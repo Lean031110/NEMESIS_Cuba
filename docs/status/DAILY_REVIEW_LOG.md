@@ -65,3 +65,16 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Documento 47 se considera suficientemente especificado para iniciar UI; faltan capturas reales, regresión visual, accesibilidad y prueba en Android por pantalla.
 - main permanece intacta; PR #12 Draft, sin merge ni deploy.
 - Bloqueo principal: crear y autorizar el repositorio privado independiente. Parámetros y gates de economía, pagos, edad, radio, geografía y capacidad permanecen en doc44.
+
+## 2026-12-03 — Auditoría del titular de Fase A en el repositorio privado
+
+- Repo confirmado: `Lean031110/NEMESIS_Cuba`, privado; rama de PR `feature/phase-a-foundation`; PR #1 abierta como Draft, base `main`; main sin modificar. Snapshot previo a este registro: HEAD `5c3c45b7cf09ff64e9230a8eb37410eb4e3a6479`. Reconsultar GitHub para el SHA actual.
+- La PR estaba mergeable según GitHub, pero no había workflow CI, checks, lockfile, Docker Compose probado, branch protection verificada ni preview Cloudflare. No se fusiona.
+- Corregido `readEnv` para que `required:false` sin valor no produzca error; tres tests añadidos. `@types/node` alineado a major 22 en cuatro workspaces. Estado IMPLEMENTED / NOT VERIFIED hasta ejecutar la suite en Node 22.
+- Docs 40 y 43 armonizados con repo y monorepo actuales; índice y README actualizados; doc 54 registra el dictamen, riesgos, gates y secuencia de continuación; doc 53 reabre la validación y checklist 42 refleja bloqueos reales. NC-080/081 registran mantener PR Draft y usar Workers Builds para previews aisladas.
+- CI_SETUP actualizado a exigir `package-lock.json` y `npm ci` antes de activar el workflow. El agente sigue sin permiso Workflows (403) y no debe intentar saltárselo.
+- Entorno de esta auditoría: Node 22.16.0/npm 10.9.2; `node_modules` ausente; Docker CLI ausente; acceso al registry npm falla con `EAI_AGAIN registry.npmjs.org`. Por ello format/lint/typecheck/tests/build/Compose = NOT TESTED después de las correcciones.
+- Cloudflare oficial: Workers Builds soporta integración GitHub y previews para ramas no productivas; el siguiente push actualiza la misma Preview URL; Free documenta 3.000 minutos de build/mes, 1 build concurrente y 20 minutos por build. Es cuota de build, no hosting ilimitado del MMO. GitHub Pages Free no es adecuado para alojar este repositorio privado.
+- Se actualizó la automatización diaria «Auditar NÉMESIS CUBA» para leer el repo privado, PR vigente, docs 42–54, CI, previews y evidencias; conserva horario flexible diario cercano a las 19:00 America/Havana y no puede fusionar/desplegar/cambiar main.
+- Decisión: mantener PR #1 Draft. Próximo paso: generar lockfile real bajo Node 22/npm 10, ejecutar suite completa y activar CI con autorización Workflows del propietario; después probar Compose, proteger main y crear preview solo tras autorización Cloudflare.
+- Fuentes verificadas: https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/ ; https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ ; https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/ ; https://docs.github.com/en/pages/getting-started-with-github-pages ; https://docs.github.com/en/actions/concepts/billing-and-usage .
