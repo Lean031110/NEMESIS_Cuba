@@ -1,0 +1,22 @@
+{
+  "name": "@nemesis/contracts",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Contratos versionados (schemas, commands, events) compartidos entre módulos según el documento 45.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}
