@@ -9,7 +9,7 @@
     "REVIEW_REQUIRED",
     "APPROVED"
   ],
-  "total_recursos": 517,
+  "total_recursos": 612,
   "procedencia_general": "recursos originales generados por el pipeline artístico del proyecto",
   "licencia_general": "propietario del proyecto (ver NOTICE.md y THIRD_PARTY_NOTICES.md)",
   "recursos": [
@@ -9455,24 +9455,24 @@
       }
     },
     {
-      "id": "WRD-001-032",
-      "name": "sheet-fachadas.png",
+      "id": "WLD2-012",
+      "name": "sheet-fachadas.png (actualizada)",
       "path": "assets/previews/sheet-fachadas.png",
       "category": "tilesets/preview",
-      "dimensions": "432x108",
+      "dimensions": "432x162",
       "formato": "PNG",
       "grid": "",
       "estado": "REVIEW_REQUIRED",
       "procedencia": "original",
       "licencia": "propietario (proyecto)",
-      "notas": "hoja de contacto del kit de fachadas",
-      "real_dimensions": "432x108",
+      "notas": "hoja de contacto ampliada con ocre, verde colonial, esquina y balcón",
+      "real_dimensions": "432x162",
       "checks": {
         "existe": true,
         "rgba": true,
         "tamano_ok": true,
         "dims_ok": true,
-        "kb": 1.8
+        "kb": 2.5
       }
     },
     {
@@ -10052,7 +10052,7 @@
       "checks": {
         "existe": true,
         "tamano_ok": true,
-        "kb": 0.8
+        "kb": 1.0
       }
     },
     {
@@ -10243,7 +10243,1881 @@
       }
     },
     {
-      "id": "ATL-492",
+      "id": "ATL-001",
+      "name": "autotile cesped-patio m1",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0001-1.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-002",
+      "name": "autotile cesped-patio m2",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0010-2.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-003",
+      "name": "autotile cesped-patio m3",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0011-3.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-004",
+      "name": "autotile cesped-patio m4",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0100-4.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-005",
+      "name": "autotile cesped-patio m5",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0101-5.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-006",
+      "name": "autotile cesped-patio m6",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0110-6.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-007",
+      "name": "autotile cesped-patio m7",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-0111-7.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-008",
+      "name": "autotile cesped-patio m8",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1000-8.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1000 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-009",
+      "name": "autotile cesped-patio m9",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1001-9.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-010",
+      "name": "autotile cesped-patio m10",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1010-10.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-011",
+      "name": "autotile cesped-patio m11",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1011-11.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-012",
+      "name": "autotile cesped-patio m12",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1100-12.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-013",
+      "name": "autotile cesped-patio m13",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1101-13.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-014",
+      "name": "autotile cesped-patio m14",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1110-14.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-015",
+      "name": "autotile cesped-patio m15",
+      "path": "assets/tilesets/autotiles/cesped-patio/at-1111-15.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-016",
+      "name": "autotile cesped-patio json",
+      "path": "assets/tilesets/autotiles/cesped-patio/autotile.json",
+      "category": "tilesets/autotiles",
+      "dimensions": "-",
+      "formato": "JSON",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mapeo máscara→pieza para el renderizador",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 0.6
+      }
+    },
+    {
+      "id": "ATL-017",
+      "name": "sheet-autotile-cesped-patio",
+      "path": "assets/previews/sheet-autotile-cesped-patio.png",
+      "category": "tilesets/preview",
+      "dimensions": "320x320",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "hoja de contacto 4×4 por máscara",
+      "real_dimensions": "320x320",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 3.3
+      }
+    },
+    {
+      "id": "ATL-018",
+      "name": "autotile cesped-adoquin m1",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0001-1.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-019",
+      "name": "autotile cesped-adoquin m2",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0010-2.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-020",
+      "name": "autotile cesped-adoquin m3",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0011-3.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-021",
+      "name": "autotile cesped-adoquin m4",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0100-4.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-022",
+      "name": "autotile cesped-adoquin m5",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0101-5.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-023",
+      "name": "autotile cesped-adoquin m6",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0110-6.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-024",
+      "name": "autotile cesped-adoquin m7",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-0111-7.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-025",
+      "name": "autotile cesped-adoquin m8",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1000-8.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1000 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-026",
+      "name": "autotile cesped-adoquin m9",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1001-9.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-027",
+      "name": "autotile cesped-adoquin m10",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1010-10.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-028",
+      "name": "autotile cesped-adoquin m11",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1011-11.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-029",
+      "name": "autotile cesped-adoquin m12",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1100-12.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-030",
+      "name": "autotile cesped-adoquin m13",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1101-13.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-031",
+      "name": "autotile cesped-adoquin m14",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1110-14.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-032",
+      "name": "autotile cesped-adoquin m15",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/at-1111-15.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-033",
+      "name": "autotile cesped-adoquin json",
+      "path": "assets/tilesets/autotiles/cesped-adoquin/autotile.json",
+      "category": "tilesets/autotiles",
+      "dimensions": "-",
+      "formato": "JSON",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mapeo máscara→pieza para el renderizador",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 0.6
+      }
+    },
+    {
+      "id": "ATL-034",
+      "name": "sheet-autotile-cesped-adoquin",
+      "path": "assets/previews/sheet-autotile-cesped-adoquin.png",
+      "category": "tilesets/preview",
+      "dimensions": "320x320",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "hoja de contacto 4×4 por máscara",
+      "real_dimensions": "320x320",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 3.3
+      }
+    },
+    {
+      "id": "ATL-035",
+      "name": "autotile agua-cesped m1",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0001-1.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-036",
+      "name": "autotile agua-cesped m2",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0010-2.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-037",
+      "name": "autotile agua-cesped m3",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0011-3.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-038",
+      "name": "autotile agua-cesped m4",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0100-4.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-039",
+      "name": "autotile agua-cesped m5",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0101-5.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-040",
+      "name": "autotile agua-cesped m6",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0110-6.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.4
+      }
+    },
+    {
+      "id": "ATL-041",
+      "name": "autotile agua-cesped m7",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-0111-7.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 0111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-042",
+      "name": "autotile agua-cesped m8",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1000-8.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1000 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "ATL-043",
+      "name": "autotile agua-cesped m9",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1001-9.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1001 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-044",
+      "name": "autotile agua-cesped m10",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1010-10.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1010 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-045",
+      "name": "autotile agua-cesped m11",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1011-11.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1011 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-046",
+      "name": "autotile agua-cesped m12",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1100-12.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1100 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-047",
+      "name": "autotile agua-cesped m13",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1101-13.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1101 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-048",
+      "name": "autotile agua-cesped m14",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1110-14.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1110 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.4
+      }
+    },
+    {
+      "id": "ATL-049",
+      "name": "autotile agua-cesped m15",
+      "path": "assets/tilesets/autotiles/agua-cesped/at-1111-15.png",
+      "category": "tilesets/autotiles",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "máscara 1111 (N/E/S/W)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "ATL-050",
+      "name": "autotile agua-cesped json",
+      "path": "assets/tilesets/autotiles/agua-cesped/autotile.json",
+      "category": "tilesets/autotiles",
+      "dimensions": "-",
+      "formato": "JSON",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mapeo máscara→pieza para el renderizador",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 0.6
+      }
+    },
+    {
+      "id": "ATL-051",
+      "name": "sheet-autotile-agua-cesped",
+      "path": "assets/previews/sheet-autotile-agua-cesped.png",
+      "category": "tilesets/preview",
+      "dimensions": "320x320",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "hoja de contacto 4×4 por máscara",
+      "real_dimensions": "320x320",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 3.8
+      }
+    },
+    {
+      "id": "WLD2-001",
+      "name": "fachada esquina",
+      "path": "assets/tilesets/facades/fachada-esquina-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "pieza modular de fachada",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-002",
+      "name": "fachada tejado-esquina",
+      "path": "assets/tilesets/facades/fachada-tejado-esquina-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "pieza modular de fachada",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-003",
+      "name": "fachada balcon",
+      "path": "assets/tilesets/facades/fachada-balcon-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "pieza modular de fachada",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-004",
+      "name": "fachada ocre plano",
+      "path": "assets/tilesets/facades/fachada-ocre-plano-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo ocre (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-005",
+      "name": "fachada ocre ventana-luz",
+      "path": "assets/tilesets/facades/fachada-ocre-ventana-luz-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo ocre (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-006",
+      "name": "fachada ocre ventana-apagada",
+      "path": "assets/tilesets/facades/fachada-ocre-ventana-apagada-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo ocre (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-007",
+      "name": "fachada ocre esquina",
+      "path": "assets/tilesets/facades/fachada-ocre-esquina-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo ocre (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-008",
+      "name": "fachada verde-colonial plano",
+      "path": "assets/tilesets/facades/fachada-verde-colonial-plano-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo verde-colonial (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-009",
+      "name": "fachada verde-colonial ventana-luz",
+      "path": "assets/tilesets/facades/fachada-verde-colonial-ventana-luz-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo verde-colonial (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-010",
+      "name": "fachada verde-colonial ventana-apagada",
+      "path": "assets/tilesets/facades/fachada-verde-colonial-ventana-apagada-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo verde-colonial (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-011",
+      "name": "fachada verde-colonial esquina",
+      "path": "assets/tilesets/facades/fachada-verde-colonial-esquina-16.png",
+      "category": "tilesets/fachadas",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "módulo verde-colonial (paleta PROPOSAL por provincia)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-013",
+      "name": "interior pared",
+      "path": "assets/tilesets/interiores/interior-pared-16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "kit de paredes interiores (paredes recortadas doc 24 §4)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-014",
+      "name": "interior pared-esquina",
+      "path": "assets/tilesets/interiores/interior-pared-esquina-16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "kit de paredes interiores (paredes recortadas doc 24 §4)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-015",
+      "name": "interior puerta",
+      "path": "assets/tilesets/interiores/interior-puerta-16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "kit de paredes interiores (paredes recortadas doc 24 §4)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-016",
+      "name": "interior ventana",
+      "path": "assets/tilesets/interiores/interior-ventana-16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "kit de paredes interiores (paredes recortadas doc 24 §4)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-017",
+      "name": "mueble sofa",
+      "path": "assets/tilesets/interiores/mueble-sofa-24x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "24x16",
+      "formato": "PNG",
+      "grid": "24x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble de interior",
+      "real_dimensions": "24x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "WLD2-018",
+      "name": "mueble mesita",
+      "path": "assets/tilesets/interiores/mueble-mesita-16x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble de interior",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-019",
+      "name": "mueble estufa",
+      "path": "assets/tilesets/interiores/mueble-estufa-16x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble de interior",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "WLD2-020",
+      "name": "comp-test-manzana.png",
+      "path": "assets/previews/comp-test-manzana.png",
+      "category": "tilesets/preview",
+      "dimensions": "576x512",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos",
+      "real_dimensions": "576x512",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 5.4
+      }
+    },
+    {
+      "id": "SPR-EXT4-001",
+      "name": "player-calzado-negro-sheet.png",
+      "path": "assets/sprites/player/player-calzado-negro-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de calzado negro; componer sobre base",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "SPR-EXT4-002",
+      "name": "player-calzado-negro-atlas.json",
+      "path": "assets/sprites/player/player-calzado-negro-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 9.9
+      }
+    },
+    {
+      "id": "SPR-EXT4-003",
+      "name": "player-calzado-blanco-sheet.png",
+      "path": "assets/sprites/player/player-calzado-blanco-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de calzado blanco; componer sobre base",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "SPR-EXT4-004",
+      "name": "player-calzado-blanco-atlas.json",
+      "path": "assets/sprites/player/player-calzado-blanco-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 10.0
+      }
+    },
+    {
+      "id": "SPR-EXT4-005",
+      "name": "player-gorra-sheet.png",
+      "path": "assets/sprites/player/player-gorra-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de accesorio gorra (coral/crema); cubre el pelo",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "SPR-EXT4-006",
+      "name": "player-gorra-atlas.json",
+      "path": "assets/sprites/player/player-gorra-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 9.7
+      }
+    },
+    {
+      "id": "SPR-EXT4-007",
+      "name": "player-mochila-sheet.png",
+      "path": "assets/sprites/player/player-mochila-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de accesorio mochila; petate + tirantes",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.4
+      }
+    },
+    {
+      "id": "SPR-EXT4-008",
+      "name": "player-mochila-atlas.json",
+      "path": "assets/sprites/player/player-mochila-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 9.8
+      }
+    },
+    {
+      "id": "SPR-EXT4-009",
+      "name": "comp-test-capas-completas.png",
+      "path": "assets/previews/comp-test-capas-completas.png",
+      "category": "sprites/preview",
+      "dimensions": "600x360",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "prueba: base+pelo+camisa+pantalón+calzado+gorra+mochila",
+      "real_dimensions": "600x360",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 2.6
+      }
+    },
+    {
+      "id": "CLM2-001",
+      "name": "niebla ligera",
+      "path": "assets/clima/niebla/niebla-ligera-tile-64.png",
+      "category": "clima/niebla",
+      "dimensions": "64x64",
+      "formato": "PNG",
+      "grid": "64x64 tileable",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "overlay translúcido para tileSprite",
+      "real_dimensions": "64x64",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.4
+      }
+    },
+    {
+      "id": "CLM2-002",
+      "name": "niebla ligera vertical",
+      "path": "assets/clima/niebla/niebla-ligera-vertical-16x192.png",
+      "category": "clima/niebla",
+      "dimensions": "16x192",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "banda vertical tileable en eje X",
+      "real_dimensions": "16x192",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.5
+      }
+    },
+    {
+      "id": "CLM2-003",
+      "name": "niebla densa",
+      "path": "assets/clima/niebla/niebla-densa-tile-64.png",
+      "category": "clima/niebla",
+      "dimensions": "64x64",
+      "formato": "PNG",
+      "grid": "64x64 tileable",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "overlay translúcido para tileSprite",
+      "real_dimensions": "64x64",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.8
+      }
+    },
+    {
+      "id": "CLM2-004",
+      "name": "niebla densa vertical",
+      "path": "assets/clima/niebla/niebla-densa-vertical-16x192.png",
+      "category": "clima/niebla",
+      "dimensions": "16x192",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "banda vertical tileable en eje X",
+      "real_dimensions": "16x192",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.5
+      }
+    },
+    {
+      "id": "CLM2-005",
+      "name": "hoja-viento-sheet.png",
+      "path": "assets/clima/hoja-viento-sheet.png",
+      "category": "clima/viento",
+      "dimensions": "32x8",
+      "formato": "PNG",
+      "grid": "4 frames de 8x8",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "partícula ligera: hoja girando al caer",
+      "real_dimensions": "32x8",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "CLM2-006",
+      "name": "hoja-viento-atlas.json",
+      "path": "assets/clima/hoja-viento-atlas.json",
+      "category": "clima/viento",
+      "dimensions": "-",
+      "formato": "JSON",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 1.5
+      }
+    },
+    {
+      "id": "CLM2-007",
+      "name": "comp-test-niebla.png",
+      "path": "assets/previews/comp-test-niebla.png",
+      "category": "clima/preview",
+      "dimensions": "432x384",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "niebla densa sobre la manzana de fachadas",
+      "real_dimensions": "432x384",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 7.6
+      }
+    },
+    {
+      "id": "UI-MCK2-001",
+      "name": "mockup mapa-360x640",
+      "path": "assets/ui/mockups/mockup-mapa-360x640.png",
+      "category": "ui/mockup",
+      "dimensions": "360x640",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementación",
+      "real_dimensions": "360x640",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 6.5
+      }
+    },
+    {
+      "id": "UI-MCK2-002",
+      "name": "mockup inventario-360x800",
+      "path": "assets/ui/mockups/mockup-inventario-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementación",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 7.1
+      }
+    },
+    {
+      "id": "UI-MCK2-003",
+      "name": "mockup mensajes-360x800",
+      "path": "assets/ui/mockups/mockup-mensajes-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementación",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 8.4
+      }
+    },
+    {
+      "id": "UI-MCK2-004",
+      "name": "mockup social-360x800",
+      "path": "assets/ui/mockups/mockup-social-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementación",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 7.8
+      }
+    },
+    {
+      "id": "ATL-582",
       "name": "npc-medico-atlas.json",
       "path": "assets/sprites/npc-medico/npc-medico-atlas.json",
       "category": "metadata/atlas",
@@ -10255,7 +12129,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-493",
+      "id": "ATL-583",
       "name": "npc-chofer-atlas.json",
       "path": "assets/sprites/npc-chofer/npc-chofer-atlas.json",
       "category": "metadata/atlas",
@@ -10267,7 +12141,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-494",
+      "id": "ATL-584",
       "name": "player-pelo-rizado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rizado.atlas.json",
       "category": "metadata/atlas",
@@ -10279,7 +12153,19 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-495",
+      "id": "ATL-585",
+      "name": "player-gorra-atlas.json",
+      "path": "assets/sprites/player/player-gorra-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-586",
       "name": "player-atlas.json",
       "path": "assets/sprites/player/player-atlas.json",
       "category": "metadata/atlas",
@@ -10291,7 +12177,19 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-496",
+      "id": "ATL-587",
+      "name": "player-mochila-atlas.json",
+      "path": "assets/sprites/player/player-mochila-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-588",
       "name": "player-pantalon-kaki.atlas.json",
       "path": "assets/sprites/player/player-pantalon-kaki.atlas.json",
       "category": "metadata/atlas",
@@ -10303,7 +12201,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-497",
+      "id": "ATL-589",
       "name": "player-pelo-rapado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rapado.atlas.json",
       "category": "metadata/atlas",
@@ -10315,7 +12213,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-498",
+      "id": "ATL-590",
       "name": "player-camisa-ocre.atlas.json",
       "path": "assets/sprites/player/player-camisa-ocre.atlas.json",
       "category": "metadata/atlas",
@@ -10327,7 +12225,19 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-499",
+      "id": "ATL-591",
+      "name": "player-calzado-blanco-atlas.json",
+      "path": "assets/sprites/player/player-calzado-blanco-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-592",
       "name": "player-camisa-crema.atlas.json",
       "path": "assets/sprites/player/player-camisa-crema.atlas.json",
       "category": "metadata/atlas",
@@ -10339,7 +12249,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-500",
+      "id": "ATL-593",
       "name": "player-pantalon-azul.atlas.json",
       "path": "assets/sprites/player/player-pantalon-azul.atlas.json",
       "category": "metadata/atlas",
@@ -10351,7 +12261,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-501",
+      "id": "ATL-594",
       "name": "player-pelo-largo.atlas.json",
       "path": "assets/sprites/player/player-pelo-largo.atlas.json",
       "category": "metadata/atlas",
@@ -10363,7 +12273,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-502",
+      "id": "ATL-595",
       "name": "player-camisa-anil.atlas.json",
       "path": "assets/sprites/player/player-camisa-anil.atlas.json",
       "category": "metadata/atlas",
@@ -10375,7 +12285,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-503",
+      "id": "ATL-596",
       "name": "player-cargando-atlas.json",
       "path": "assets/sprites/player/player-cargando-atlas.json",
       "category": "metadata/atlas",
@@ -10387,7 +12297,7 @@
       "notas": "frames=16, anims=4"
     },
     {
-      "id": "ATL-504",
+      "id": "ATL-597",
       "name": "player-acciones.atlas.json",
       "path": "assets/sprites/player/player-acciones.atlas.json",
       "category": "metadata/atlas",
@@ -10399,7 +12309,19 @@
       "notas": "frames=13, anims=1"
     },
     {
-      "id": "ATL-505",
+      "id": "ATL-598",
+      "name": "player-calzado-negro-atlas.json",
+      "path": "assets/sprites/player/player-calzado-negro-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-599",
       "name": "player-base.atlas.json",
       "path": "assets/sprites/player/player-base.atlas.json",
       "category": "metadata/atlas",
@@ -10411,7 +12333,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-506",
+      "id": "ATL-600",
       "name": "player-pelo-corto.atlas.json",
       "path": "assets/sprites/player/player-pelo-corto.atlas.json",
       "category": "metadata/atlas",
@@ -10423,7 +12345,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-507",
+      "id": "ATL-601",
       "name": "player-camisa-coral.atlas.json",
       "path": "assets/sprites/player/player-camisa-coral.atlas.json",
       "category": "metadata/atlas",
@@ -10435,7 +12357,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-508",
+      "id": "ATL-602",
       "name": "npc-estudiante-atlas.json",
       "path": "assets/sprites/npc-estudiante/npc-estudiante-atlas.json",
       "category": "metadata/atlas",
@@ -10447,7 +12369,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-509",
+      "id": "ATL-603",
       "name": "npc-trabajador-atlas.json",
       "path": "assets/sprites/npc-trabajador/npc-trabajador-atlas.json",
       "category": "metadata/atlas",
@@ -10459,7 +12381,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-510",
+      "id": "ATL-604",
       "name": "vehiculos-atlas.json",
       "path": "assets/sprites/vehiculos/vehiculos-atlas.json",
       "category": "metadata/atlas",
@@ -10471,7 +12393,7 @@
       "notas": "frames=5, anims=0"
     },
     {
-      "id": "ATL-511",
+      "id": "ATL-605",
       "name": "npc-vendedor-atlas.json",
       "path": "assets/sprites/npc-vendedor/npc-vendedor-atlas.json",
       "category": "metadata/atlas",
@@ -10483,7 +12405,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-512",
+      "id": "ATL-606",
       "name": "emotes-atlas.json",
       "path": "assets/sprites/emotes/emotes-atlas.json",
       "category": "metadata/atlas",
@@ -10495,7 +12417,7 @@
       "notas": "frames=8, anims=0"
     },
     {
-      "id": "ATL-513",
+      "id": "ATL-607",
       "name": "terrain-starter-atlas.json",
       "path": "assets/tilesets/terrain/terrain-starter-atlas.json",
       "category": "metadata/atlas",
@@ -10507,7 +12429,19 @@
       "notas": "frames=7, anims=0"
     },
     {
-      "id": "ATL-514",
+      "id": "ATL-608",
+      "name": "hoja-viento-atlas.json",
+      "path": "assets/clima/hoja-viento-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "32x8",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=4, anims=1"
+    },
+    {
+      "id": "ATL-609",
       "name": "lluvia-ligera-atlas.json",
       "path": "assets/clima/lluvia/lluvia-ligera-atlas.json",
       "category": "metadata/atlas",
@@ -10519,7 +12453,7 @@
       "notas": "frames=3, anims=1"
     },
     {
-      "id": "ATL-515",
+      "id": "ATL-610",
       "name": "salpicadura-atlas.json",
       "path": "assets/clima/lluvia/salpicadura-atlas.json",
       "category": "metadata/atlas",
@@ -10531,7 +12465,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-516",
+      "id": "ATL-611",
       "name": "lluvia-fuerte-atlas.json",
       "path": "assets/clima/lluvia/lluvia-fuerte-atlas.json",
       "category": "metadata/atlas",
