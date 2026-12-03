@@ -1,5 +1,7 @@
 # 46 — Base jugable del prototipo y guía de ejecución
 
+> **Nota de migración (2026-12-03):** esta guía se conserva para describir el prototipo de referencia. El código de `app/` no se copió en la migración documental. Sigue en el repositorio de origen [`NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`](https://github.com/Lean031110/NEMESIS_MCA/tree/game/nemesis-cuba-foundation-2026-12-02/games/nemesis-cuba/app). No asumas que existe una carpeta `app/` en este repositorio privado; recupérala solo para la auditoría autorizada KEEP / REFACTOR / REWRITE / DISCARD.
+
 **Estado:** IMPLEMENTED (código en la rama `game/nemesis-cuba-foundation-2026-12-02`).
 **Fecha:** 2026-12-03.
 **Alcance:** vertical slice local de F1/F2 descrito en el documento 35. No es un despliegue, no es multijugador y no usa dinero real.

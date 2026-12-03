@@ -8,7 +8,7 @@
 
 La documentación de producto, economía, social, audio, administración, interfaz y estados de conectividad ya permite iniciar una implementación por módulos. Se cierran aquí las decisiones técnicas que podían resolverse con la prioridad de producto existente. Los valores financieros, legales, geográficos y de capacidad que necesitan evidencia no se inventan: permanecen registrados como gates en el documento 44.
 
-**Bloqueo de entrada:** el prototipo y la documentación están dentro del repositorio público NEMESIS_MCA, cuyo régimen PolyForm Strict no es la licencia elegida para distribuir y explotar comercialmente un juego. El código de producción debe vivir en un repositorio privado independiente antes de iniciar backend, cuentas reales, multijugador o despliegue. La rama actual se conserva como expediente de diseño y referencia del prototipo; no se fusiona a main.
+**Estado de migración (2026-12-03):** el corpus documental ya está importado en el repositorio privado `Lean031110/NEMESIS_Cuba`, rama `main`. El repositorio padre `NEMESIS_MCA` conserva el expediente histórico. El código de producción debe desarrollarse únicamente en el repositorio privado; el prototipo original permanece en la rama fuente y no forma parte de esta migración documental.
 
 ## 2. Decisiones técnicas cerradas
 
@@ -63,7 +63,7 @@ Cloudflare recomienda Workers Builds para nuevas aplicaciones conectadas a Git. 
 
 ## 3. Repositorio y licencia
 
-El producto de producción se trasladará a un repositorio GitHub **privado e independiente**, propuesto como Lean031110/NEMESIS_CUBA. La cuenta propietaria crea el repositorio y autoriza al agente. La propiedad intelectual del juego será reservada por el titular; no se publicará una licencia abierta por defecto. El repositorio privado no sustituye una licencia de usuario final ni asesoría jurídica.
+El producto de producción reside en el repositorio GitHub **privado e independiente** `Lean031110/NEMESIS_Cuba` (verificado el 2026-12-03; rama predeterminada `main`). La propiedad intelectual del juego será reservada por el titular; no se publicará una licencia abierta por defecto. El repositorio privado no sustituye una decisión explícita de licencia, términos de usuario final ni asesoría jurídica.
 
 El agente debe:
 1. comprobar que el repositorio privado existe y tiene acceso;
@@ -73,7 +73,7 @@ El agente debe:
 5. iniciar el desarrollo en ramas feature del repositorio nuevo, con main protegida;
 6. abrir PRs y no fusionar ni publicar producción sin revisión.
 
-Si no puede crear o acceder al repositorio privado, no debe iniciar código de producción en el repositorio público. Debe entregar los pasos exactos que el propietario debe realizar y continuar solamente con tareas documentales no bloqueadas.
+Si el agente no puede acceder al repositorio privado `Lean031110/NEMESIS_Cuba`, no debe iniciar código de producción en el repositorio público. Debe informar el bloqueo de acceso y continuar solamente con tareas independientes no bloqueadas.
 
 ## 4. Límites entre cliente y servidor
 
@@ -199,7 +199,7 @@ Mínimos:
 
 ## 11. Orden de implementación obligatorio
 
-1. Repositorio privado independiente, licencia/avisos de propiedad, estructura, ramas protegidas y CI.
+1. Repositorio privado independiente ya creado; faltan decisión de licencia/avisos, estructura de producción, protección de ramas y CI.
 2. Modelo de datos, contratos, migraciones y núcleo de reglas puro.
 3. Identidad/sesiones, seguridad, permisos, auditoría y telemetría.
 4. Ledger autoritativo, doble partida, idempotencia real, reconciliación y simulador de economía.
@@ -229,7 +229,7 @@ Se conserva como referencia visual y funcional. El agente hará una evaluación 
 
 ## 13. Gates que se mantienen abiertos deliberadamente
 
-- Crear/acceder al repositorio privado independiente.
+- Verificar acceso del agente, protección de `main`, licencia/avisos y CI en el repositorio privado.
 - Elegir y documentar licencia/avisos comerciales definitivos y política de contribución.
 - Revisar legalidad, proveedores, territorios, fiscalidad, reembolsos y canal de distribución antes de cualquier pago/donación.
 - Obtener derechos de música por pista y territorio antes de radio comercial.

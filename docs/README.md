@@ -190,7 +190,7 @@ games/nemesis-cuba/
     research/          fuentes e investigación
     status/            42, 44 (parámetros), estado y revisión diaria
     implementation/    46 (base jugable y runbook)
-  app/                 prototipo TypeScript + React + Canvas (documento 46)
+  app/                 prototipo de referencia; permanece en la rama fuente NEMESIS_MCA y no se copió en esta migración documental
 ```
 
 Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–44 por dominio.
@@ -224,7 +224,7 @@ games/nemesis-cuba/
 ├── README.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
-├── app/                         # prototipo local, no autoridad de producción
+├── app/                         # referencia en el repo padre; no está copiada en este repo privado
 ├── brand/                       # marca original y guía
 └── docs/
     ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
@@ -239,4 +239,4 @@ games/nemesis-cuba/
     └── research/                 # fuentes e investigación
 ~~~
 
-La ruta de producción será un repositorio privado separado según NC-067. Este árbol describe el expediente actual, no la futura estructura completa del backend.
+La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.

@@ -12,12 +12,12 @@ Fecha de corte: **2026-12-03**.
 
 ## Fase
 
-- **Diseño:** especificación y línea base listas para iniciar implementación tras gate de repositorio privado. La disponibilidad de documentos no equivale a release.
+- **Diseño:** especificación y línea base listas para iniciar la fundación técnica. El repositorio privado independiente ya existe y el corpus documental se importó a `main`; aún faltan validación de acceso del agente, protección de rama, CI y pruebas de implementación. La disponibilidad de documentos no equivale a release.
 - **F1/F2 (base de plataforma y vertical slice):** iniciadas por autorización del propietario (NC-062) con un **prototipo local jugable**.
 
 ## Lo que ya funciona (prototipo local, documento 46)
 
-Ruta: `games/nemesis-cuba/app/`.
+El código del prototipo permanece en `games/nemesis-cuba/app/` dentro de la rama fuente pública `NEMESIS_MCA`; no se copió en la migración documental.
 
 - Creación de personaje con nombre visible y uno de los 16 territorios como origen.
 - Distrito 2D determinista con calles, plaza, parque y ocho tipos de edificio.
@@ -51,7 +51,7 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 
 ## Gates críticos abiertos
 
-1. Licencia y repositorio independiente para el código del juego (NC-002).
+1. Definir licencia/avisos para el código y la documentación del juego; el repositorio privado ya fue creado.
 2. Parámetros económicos y simulador de estabilidad (F0-021).
 3. Benchmark de aceptación Phaser 4 en Android modesto y navegador móvil (reabrir selección solo ante incumplimiento medido).
 4. Inventario municipal, barrios y establecimientos con fuente y licencia (F0-024).
@@ -79,5 +79,5 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 - Prototipo auditado estáticamente: movimiento/tick/estado contable en cliente, persistencia editable en localStorage, validación incompleta de snapshots/operaciones idempotentes y mapa esquemático. No es autoridad de producción.
 - Los 11 tests registrados anteriormente no fueron reejecutados por esta auditoría. No hay evidencia de ejecución CI para el HEAD consultado; no declarar CI verde.
 - UI 47 está suficientemente definida para empezar; faltan evidencias visuales reales, pruebas de regresión/accesibilidad y dispositivos físicos.
-- Bloqueo de producción: repositorio privado independiente y acceso del agente. Los demás gates PENDING/DISABLED están en doc44 y bloquean solo los módulos afectados.
+- El repositorio privado independiente ya existe. Pendiente confirmar el acceso del agente de programación, decidir licencia/avisos, proteger `main` y configurar CI. Los demás gates PENDING/DISABLED están en doc44 y bloquean solo los módulos afectados.
 - PR #12 sigue Draft y main no se modificó. No está aprobado para producción.
