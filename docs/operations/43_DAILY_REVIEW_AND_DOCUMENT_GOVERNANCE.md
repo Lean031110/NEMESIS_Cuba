@@ -1,57 +1,77 @@
 # 43 — Revisión diaria, mantenimiento documental y gobierno de cambios
 
+**Última actualización:** 2026-12-03 (America/Havana).  
+**Repositorio de producción:** `Lean031110/NEMESIS_Cuba` (privado).  
+**Rama auditada en esta actualización:** `feature/phase-a-foundation`; PR #1 hacia `main`. Verificar siempre el estado de GitHub antes de usar estos nombres como estado actual.
+
 ## 1. Propósito
 
-Cada revisión diaria busca mejoras reales de producto y verifica el estado del proyecto. El objetivo no es añadir funciones por añadir: priorizar mejoras que hagan el juego más divertido, social, sostenible, estable, ligero y claro.
+Cada revisión diaria busca mejoras verificables del producto y del proceso de ingeniería. No se trata de añadir funciones por añadir: se priorizan diversión sostenible, vida social, economía equilibrada, claridad, accesibilidad, rendimiento, seguridad y costes operativos bajos.
 
-## 2. Alcance de una revisión
+## 2. Alcance diario
 
-1. Verificar repositorio, rama de NÉMESIS CUBA, PR, HEAD, archivos y cambios.
-2. Revisar workflows, builds, pruebas, previews y errores recientes.
-3. Comprobar checklist 42 contra evidencias reales; nunca marcar código como completado por documentación.
-4. Investigar novedades relevantes sobre juegos sociales, economía virtual, retención saludable, sistemas de comunidad, radio/audio, accesibilidad, seguridad, motores 2D, PWA, despliegue y hosting.
-5. Comparar propuestas con sistemas ya definidos y buscar efectos secundarios económicos, de privacidad, abuso y coste.
-6. Añadir solo cambios con valor comprobable al backlog y documentos canónicos.
-7. Actualizar CURRENT_STATUS y DAILY_REVIEW_LOG solo si hay cambios reales o hallazgos relevantes.
-8. Registrar fuentes con URL, fecha de publicación, fecha de consulta, resumen y nivel de confianza.
+1. Verificar el repositorio privado `Lean031110/NEMESIS_Cuba`, usuario conectado, rama por defecto, ramas, HEAD, PR, base/head SHA y diferencias.
+2. Verificar workflows reales de GitHub Actions, checks, ejecuciones, artefactos, previews Cloudflare y URLs. Un documento que describe un flujo no demuestra que exista.
+3. Leer `docs/README.md` como índice, `docs/DECISION_LOG.md` como registro de decisiones, checklist 42, registro de parámetros 44, contrato 45, línea base 48, prompt 49, auditoría 50 y documentos canónicos de los módulos afectados.
+4. Revisar `docs/implementation/51`, `52`, `53` y auditorías de Fase A si siguen aplicando; comprobar que los estados coinciden con código, CI y tests.
+5. Investigar novedades sobre MMO/simuladores sociales, economía virtual, misiones/eventos, comunidades, NPC, audio, derechos musicales, assets, monetización no pay-to-win, UX móvil, accesibilidad, seguridad/moderación, motores 2D, PWA, hosting barato y CI/CD.
+6. Comparar cada propuesta con los contratos y sistemas existentes; revisar riesgos de inflación, abuso, privacidad, moderación, costes y complejidad.
+7. Actualizar solo documentos canónicos, backlog, checklist, índice, fuentes o log diario cuando exista un hallazgo comprobable y valioso.
+8. Registrar fuente, URL, fecha de publicación o última actualización, fecha de consulta, hallazgo, confianza y aplicación al proyecto.
+9. Informar con estados PASS / FAIL / BLOCKED / NOT TESTED y la evidencia. Si no hay cambio demostrable, decir «sin cambios verificables».
 
-## 3. Reglas para modificar el repositorio
+## 3. Reglas de repositorio y permisos
 
-- Trabajar exclusivamente en game/nemesis-cuba-foundation-2026-12-02 mientras siga siendo la rama autorizada.
-- No cambiar de rama, no crear ramas paralelas, no force-push, no borrar historia.
-- Nunca modificar ni fusionar main sin autorización expresa del propietario.
-- No implementar software, desplegar, comprar infraestructura, configurar proveedores o aceptar pagos durante una revisión documental automática.
-- Antes de actualizar un archivo, leer su HEAD actual y conservar cambios ajenos.
-- Commit pequeño solo cuando se aporta mejora verificable. Si no existe cambio sustancial, no crear commit vacío ni repetitivo.
-- Publicar el resumen en el PR #12; no marcarlo Ready ni fusionarlo.
-- Las decisiones económicas, legales, privacidad/edad y uso de dinero real requieren un gate explícito y no se cambian silenciosamente.
+- El repositorio de producción es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es el repositorio padre y fuente histórica; no es el destino del código productivo.
+- Trabajar sobre la rama de la PR activa autorizada. En la revisión del 2026-12-03 era `feature/phase-a-foundation` y PR #1; si la PR cambia, comprobar el estado real antes de actuar.
+- No trabajar directamente en `main`; no cambiar `main`, no fusionar PRs, no force-push, no reescribir historia ni borrar ramas.
+- No crear ramas paralelas salvo autorización específica. No hacer releases ni despliegues productivos.
+- Esta revisión diaria puede proponer y actualizar documentación, checklist, fuentes y reportes en la rama autorizada, pero **no debe implementar código de juego ni aceptar pagos, comprar infraestructura, cambiar proveedores o alterar políticas de cuenta**.
+- Antes de editar cualquier archivo: obtener HEAD y SHA actuales, leer contenido completo, preservar cambios ajenos y escribir un commit pequeño. Después hacer fetch del archivo y comparar el resultado.
+- No tocar `.github/workflows/` mientras la integración no tenga el permiso Workflows. No intentar saltarse el 403 ni ampliar los permisos de la App automáticamente.
+- Cloudflare Workers Builds es el proveedor elegido para previews web, pero no se considera conectado hasta que existan un Worker, un run exitoso y una Preview URL. La automatización no debe conectar el proveedor ni publicar una URL por su cuenta.
+- `apps/admin` no puede exponerse públicamente hasta que tenga autenticación, MFA, RBAC o una capa equivalente de Cloudflare Access.
+- Las decisiones económicas, legales, de privacidad/edad, pago, licencia, música y dinero real requieren un gate explícito y evidencia actual; no se cambian silenciosamente.
 
-## 4. Política de completado
+## 4. Política de estados y aceptación
 
-- SPECIFIED solo significa descrito.
-- IMPLEMENTED requiere código integrado en una rama/release.
-- VERIFIED requiere pruebas reproducibles PASS, evidencia y aceptación.
-- APPROVED_FOR_RELEASE exige además revisión de seguridad, privacidad, licencia, operación y aprobación humana cuando afecte pagos, datos o publicación.
-- Si una regresión aparece, volver a REOPENED; nunca mantener una casilla marcada por antigüedad.
+- **SPECIFIED:** descrito; sin código.
+- **IMPLEMENTED:** código localizado en una rama y commit.
+- **VERIFIED:** pruebas reproducibles PASS, SHA identificado, evidencia enlazada y aceptación de todos los criterios aplicables.
+- **APPROVED_FOR_RELEASE:** además de VERIFIED, revisión de seguridad, privacidad, licencia, legalidad y operación; requiere autorización humana cuando afecte pagos, exposición pública o datos.
+- Si una regresión aparece, volver a REOPENED. Nunca mantener una casilla marcada por antigüedad ni por texto de documentación.
+- Un resultado local no equivale a CI. Un build no equivale a prueba en Android. Un Preview URL no equivale a backend funcional.
 
-## 5. Qué investigar para hacer crecer el juego
+## 5. Investigación para hacer crecer el juego
 
-Priorizar:
-- nuevas misiones emergentes y eventos de comunidad;
-- progresión laboral, negocios y cadenas entre jugadores;
-- calidad de vida: perfiles, amistades, grupos, fiestas y juegos casuales;
-- mejorar NPC y simulación con coste bajo;
-- equilibrio regional, ranking y contribución;
-- contenido original, música y personalización;
-- mejoras de tutorial, accesibilidad, rendimiento, reconexión y soporte;
-- monetización cosmética y patrocinios transparentes no pay-to-win.
+Priorizar mejoras que generen relaciones entre jugadores y actividad orgánica:
+- misiones emergentes y eventos comunitarios;
+- progresión de empleos, negocios, proveedores y cadenas de suministro;
+- amistad, perfiles, comunidades, salas, fiestas, dominó y regalos con límites;
+- NPC económicos y sociales eficientes por niveles;
+- ranking provincial basado en contribución verificable, no solo riqueza;
+- tutoriales contextuales y recuperación de jugadores que vuelven tras ausencias;
+- producción de contenido original y audio con derechos;
+- monetización cosmética, donaciones y patrocinios transparentes sin ventajas competitivas.
 
-No recomendar patrones compulsivos, rachas punitivas, cajas de botín pagadas, anuncios invasivos, FOMO, compra de ventaja, extracción de datos sensibles ni spam de notificaciones.
+No recomendar rachas punitivas, FOMO, cajas de botín pagadas, anuncios invasivos, recompensas que exijan vigilancia constante, spam de notificaciones, compra de ventajas ni extracción de datos sensibles.
 
-## 6. Formato del reporte diario
+## 6. Reporte de cada revisión
 
-Fecha y hora Cuba; branch/HEAD/PR; estado de checks; cambios documentales; nuevas fuentes; oportunidades ordenadas por impacto/esfuerzo/riesgo; estado del checklist PASS/FAIL/BLOCKED/NOT TESTED; bloqueos; siguiente acción recomendada. Si no hubo novedades verificadas, reportar “sin cambios verificables” y no inventar mejoras.
+Incluir:
+- fecha y hora America/Havana;
+- repositorio, rama, HEAD, PR y estado de main;
+- checks, workflow runs, previews y pruebas reales;
+- archivos y contradicciones revisados;
+- documentos modificados y commits;
+- fuentes y fechas;
+- checklist PASS / FAIL / BLOCKED / NOT TESTED;
+- riesgos, gates y prioridad siguiente.
 
-## 7. Control de versiones
+Si no hubo novedades relevantes, escribir «sin cambios verificables» y no crear commits vacíos.
 
-Todo documento tiene fecha de revisión y enlaces a sus fuentes canónicas. El índice docs/README.md define la fuente principal por dominio. Si hay contradicción, DECISION_LOG y la regla de precedencia de cada dominio definen qué documento manda. Las propuestas no aprobadas se etiquetan PROPOSAL/PENDING.
+## 7. Control documental
+
+`docs/README.md` es la puerta de entrada y define la fuente canónica por dominio. `DECISION_LOG.md` registra decisiones aprobadas, supersedidas y pendientes. Los documentos de apoyo no duplican las reglas: enlazan a la fuente canónica. Las propuestas se etiquetan PROPOSAL/PENDING hasta su aprobación.
+
+El índice, el estado actual y el log diario se actualizan solo con cambios reales. Cada cambio debe tener motivo, fecha, autoría del agente y evidencia suficiente para reproducir la revisión.
