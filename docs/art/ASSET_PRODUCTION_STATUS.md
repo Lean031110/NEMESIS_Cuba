@@ -1,49 +1,50 @@
 # Estado de producción artística — NÉMESIS CUBA
 
-**Lote:** 1 de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-04 · **Total de recursos catalogados:** ver `assets/catalog/ASSET_CATALOG.json` (auditoría automática: 0 incidencias, `docs/art/QA_VISUAL_AUDIT.md`).
+**Lote:** 2 de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-04 · **Total de recursos catalogados:** 483 (`assets/catalog/ASSET_CATALOG.json`; auditoría automática: 0 incidencias, `docs/art/QA_VISUAL_AUDIT.md`).
 
 ## 1. Lotes
 
 | Lote | Contenido | Estado |
 |---|---|---|
-| 1 — Identidad | Logotipo (10 variantes, 30 exportaciones + favicon.ico), maestros SVG, manual de identidad, material de marca (portada, OG, banner, cuadrada, story, bienvenida, cargas) | terminado; revisión del titular pendiente |
-| 2 — Interfaz | 30 iconos de apps (120 exportaciones), 13 HUD, 11 estados, 12 edificios, kit 9-slice completo, teléfono (carcasa/barras/fondo/bloqueo), 3 mockups, hojas de contacto | terminado; revisión del titular pendiente |
-| 3 (inicial) — Personajes | Jugador 16×32 (idle+walk × 4 direcciones, atlas Phaser) + 3 bases NPC con palette-swap | starter terminado; personalización por capas, acciones y emotes pendientes |
-| 4 (inicial) — Entorno | 7 tiles de suelo + palma prop + tilesheet/atlas + prueba de composición | starter terminado; autotiles, variantes y fachadas modulares pendientes |
-| 5 — Edificios/interiores | iconos de edificio listos; módulos arquitectónicos e interiores pendientes | no iniciado |
-| 6 — Pantallas/apps | mockups de referencia (teléfono, HUD, Banco); resto de superficies del doc 47 pendientes | parcial |
-| 7 — Ambiente/promoción | clima/ciclo horario pendiente; material promocional básico del lote 1 listo | parcial |
-| 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + esta PR | terminado |
+| 1 — Identidad | Logotipo (variantes + exportaciones + favicon.ico), maestros SVG, manual de identidad, material de marca completo | terminado; revisión del titular pendiente |
+| 2 — Interfaz | 30 iconos de apps, 13 HUD, 11 estados, 12 edificios, kit 9-slice completo, teléfono, 3 mockups | terminado; revisión del titular pendiente |
+| 3 — Personajes | Jugador 16×32 (idle+walk 4 dir), **acciones (interactuar/sentado/teléfono/trabajar/dormir/daño/cargar)**, **8 emotes**, **personalización por capas (4 pelos + 4 camisas + 2 pantalones alineados)**, 5 NPCs (3 + médico + chofer) | núcleo completo; pulido fino de zancada pendiente |
+| 4 — Entorno | 10 tiles (7 + 3 variantes), palma, **mobiliario urbano (farola, banco, papelera, parada, arbusto)**, **5 vehículos (guagua, almendrón, moto, bici, triciclo) con hoja+atlas** | núcleo completo; autotiles 47-blob y transiciones pendientes |
+| 5 (inicial) — Arquitectura | **Kit de fachadas modulares 16×16 (4 colores × pared/ventana-luz/apagada + portal, cornisa, tejado, base)**, **6 muebles de interiores (mesa, silla, cama, estante, refrigeradora, TV)** | arranque terminado; más colores/piezas e interiores completos pendientes |
+| 6 — Pantallas/apps | mockups de referencia (teléfono, HUD, Banco) | parcial |
+| 7 — Ambiente/promoción | clima/ciclo horario pendiente; material promocional del lote 1 listo | parcial |
+| 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + PR #2 | terminado |
 
 ## 2. Recursos listos para integración (resumen por familia)
 
-- **Marca:** logotipos horizontal/compacto/vertical/isotipo, variantes claro/oscuro/monocromas, app icon (192/512 + maskable), favicon.ico; maestros SVG editables.
-- **UI:** 66 iconos (apps, HUD, estados, edificios) en 4 tamaños; componentes 9-slice; teléfono; tokens de color.
-- **Sprites:** jugador + 3 NPC con atlas JSON (Phaser 4).
-- **Tiles:** 7 suelos + palma + atlas.
-- **Marketing:** portada 1920×1080 (con y sin logo), OG 1200×630, banner 1920×620, fondo de portal, cuadrada 1080, story 1080×1920, bienvenida 360×800, cargas 360×800 / 1280×720.
+- **Marca (40):** logotipos con todas las variantes, maestros SVG, favicon.ico, tokens de paleta.
+- **UI (328):** 66 iconos × 4 tamaños + componentes 9-slice + teléfono + mockups + hojas de contacto.
+- **Sprites (48):** jugador (base + pelo/camisa/pantalón por capas + acciones + emotes), 5 NPCs, 5 vehículos, 5 atlas Phaser.
+- **Tilesets (47):** 10 suelos + palma + 5 mobiliario urbano + 16 fachadas modulares + 6 muebles de interiores.
+- **Marketing (11):** portada, OG, banners, story, cargas, bienvenida.
 
 ## 3. Pendientes (siguientes lotes)
 
-1. Pulir zancada del ciclo de caminar y añadir acciones/emotes del doc 24 §5.
-2. Personalización por capas (pelo, ropa, calzado, accesorios) y NPCs específicos (mayores, personal sanitario, transportistas…).
-3. Autotiles 47-blob, transiciones y 3–5 variantes por material; fachadas modulares y edificios por provincia (paletas PROPOSAL).
-4. Interiores, muebles y decoración intercambiable.
-5. Clima y ciclo horario (lluvia por capas, noche por paleta, ventanas iluminadas).
-6. Mockups de las superficies restantes del doc 47 y plantillas de las apps futuras.
-7. Validación en Android real y navegador (doc 24 §9; queda fuera del alcance del agente de arte).
+1. Pulido fino de la zancada lateral y transición idle→walk.
+2. Acciones restantes del doc 24 §5 (cargar con caja en movimiento por 4 direcciones) y emotes adicionales si el diseño del teléfono los pide.
+3. Autotiles 47-blob, bordes de transición suelo→suelo y 3–5 variantes por material.
+4. Más piezas de fachada (esquinas, balcones con barandas, relojes de pared) y colores por provincia (paletas PROPOSAL).
+5. Interiores completos: paredes recortadas, suelos por estancia y más muebles.
+6. Clima y ciclo horario (lluvia por capas, noche por paleta, ventanas iluminadas ya probadas en fachadas).
+7. Mockups de las superficies restantes del doc 47.
+8. Validación en Android real y navegador (integración por el agente técnico).
 
 ## 4. Reglas respetadas en este lote
 
-- Rama independiente `art/visual-foundation-pack-2026-12-04` desde `feature/phase-a-foundation` (PR #1 sigue abierta); sin tocar `main`, código de backend, CI, Docker ni configuración.
-- Sin recursos de terceros: todo generado por código propio; fuentes no distribuidas; sin sprites de otros juegos.
-- Logotipo legado conservado sin modificación en su ruta original.
-- Nada se marca `APPROVED` sin revisión humana; los listos están `IMPLEMENTATION_READY` y los mockups `REVIEW_REQUIRED`.
-- La gema NEM y las apps futuras están etiquetadas; NEM/CUP-R no se presentan como activos (doc 47 §14).
+- Rama independiente sobre `feature/phase-a-foundation` (PR #1 sigue abierta); sin tocar `main` ni código de backend/CI/infraestructura.
+- Sin recursos de terceros: todo generado por código propio; sin fuentes distribuidas; sin sprites de otros juegos.
+- Logotipo legado conservado intacto.
+- Nada marcado `APPROVED`; los mockups y hojas de contacto quedan `REVIEW_REQUIRED`.
+- Las apps futuras siguen etiquetadas y NEM/CUP-R no se presentan como activos.
 
 ## 5. Evidencias
 
-- Auditoría automática: `docs/art/QA_VISUAL_AUDIT.md` (dimensiones, alfa, duplicados por hash, atlas).
-- Hojas de contacto: `assets/previews/` (logotipo, iconos por familia, componentes, personajes, material de marca).
-- Pruebas de composición: teléfono con iconos reales, HUD sobre escena, tiles + personaje + almendrón, clima implícito en escenas.
+- Auditoría automática: `docs/art/QA_VISUAL_AUDIT.md` (existencia, dimensiones, alfa, hash MD5, atlas).
+- Hojas de contacto: `assets/previews/` (logotipo, iconos, componentes, personajes, fachadas, material).
+- Pruebas de composición: teléfono con apps reales, HUD sobre escena, tiles+personaje+almendrón, **capas de personalización compuestas**, **calle con fachadas modulares + guagua + farola**.
 - Catálogo completo: `assets/catalog/ASSET_CATALOG.json`.

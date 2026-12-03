@@ -22,7 +22,9 @@
 | walk (4 direcciones) | 4 c/u | listo (starter; pulir zancada en siguiente lote) |
 | right | espejo de left | listo |
 
-Pendientes por documento 24 §5: interactuar, sentarse, cargar, usar teléfono, trabajar, dormir, daño y emotes.
+Acciones adicionales (lote 2 de la rama, en `assets/sprites/player/player-acciones*`): interactuar (2 f), sentado (frente y lateral), usar teléfono (2 f), trabajar (2 f), dormir (1 f, en cama), daño (2 f) y cargar (2 f). Pendiente: pulir zancada lateral y carga en movimiento por 4 direcciones.
+
+Emotes (doc 24 §5): 8 burbujas 16×16 en `assets/sprites/emotes/` (exclamación, interrogación, corazón, zzz, enojo, gota, música, estrella) con atlas propio.
 
 ## 3. Spritesheet y atlas
 
@@ -43,7 +45,22 @@ this.load.atlas("player", "assets/sprites/player/player-sheet.png",
 
 ## 5. Bases NPC
 
-`npc-vendedor`, `npc-estudiante`, `npc-trabajador`: mismo doll con palette-swap (camisa/sombra de camisa). Sirven para poblar el primer distrito mientras llega la personalización por capas (cabello, ropa, calzado, accesorios) del lote 3 completo.
+`npc-vendedor`, `npc-estudiante`, `npc-trabajador`, `npc-medico`, `npc-chofer`: mismo doll con palette-swap (camisa/sombra de camisa). Sirven para poblar el primer distrito mientras llega la personalización por capas completa (calzado y accesorios pendientes).
+
+## 5b. Personalización por capas (lote 2 de la rama)
+
+Hojas alineadas sobre la misma rejilla 6×4 del muñeco, componibles en runtime sin multiplicar archivos:
+
+- `assets/sprites/player/player-base-*` — cuerpo sin pelo (face/torso/brazos/piernas).
+- `player-pelo-{corto, rizado, largo, rapado}-*` — capa de pelo (4 estilos).
+- `player-camisa-{crema, coral, anil, ocre}-*` — capa de camisa (4 colores).
+- `player-pantalon-{azul, kaki}-*` — capa de pantalón (2 colores).
+
+Regla de composición: base + pelo + camisa + pantalón por frame correspondiente (los nombres de frame coinciden por dirección y pose). Prueba de composición: `assets/previews/comp-test-capas-personaje.png`. Pendiente: calzado y accesorios como capas propias.
+
+## 5c. Vehículos del mundo (lote 2 de la rama)
+
+`assets/sprites/vehiculos/`: guagua (48×24), almendrón, moto, bici y triciclo (24×12/16) en vista lateral; hoja combinada + atlas `vehiculos-atlas.json`; `right` = espejo de `left`. Colisión y radio de interacción a definir con el agente técnico.
 
 ## 6. Personalización futura (regla)
 

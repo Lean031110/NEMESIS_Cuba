@@ -1,6 +1,6 @@
 # Auditoría visual automatizada — NÉMESIS CUBA
 
-**Fecha:** 2026-12-04 · **Recursos auditados:** 399 · **Incidencias:** 0
+**Fecha:** 2026-12-04 · **Recursos auditados:** 483 · **Incidencias:** 0
 
 ## Comprobaciones ejecutadas
 
@@ -24,13 +24,18 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 | brand/logo-master | 11 |
 | brand/material | 11 |
 | brand/paleta | 1 |
-| metadata/atlas | 5 |
-| sprites/npc | 6 |
-| sprites/player | 2 |
-| sprites/preview | 1 |
-| tilesets/preview | 1 |
-| tilesets/props | 1 |
-| tilesets/terrain | 9 |
+| metadata/atlas | 21 |
+| sprites/emotes | 2 |
+| sprites/npc | 8 |
+| sprites/player | 4 |
+| sprites/player-layers | 22 |
+| sprites/preview | 2 |
+| sprites/vehiculos | 7 |
+| tilesets/fachadas | 16 |
+| tilesets/interiores | 6 |
+| tilesets/preview | 3 |
+| tilesets/props | 6 |
+| tilesets/terrain | 12 |
 | ui/component | 41 |
 | ui/component-meta | 1 |
 | ui/icon-app | 120 |

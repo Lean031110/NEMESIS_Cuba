@@ -1,6 +1,6 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 399
+**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 483
 
 Estados válidos: PROPOSAL / CONCEPT / IN_PROGRESS / IMPLEMENTATION_READY / REVIEW_REQUIRED / APPROVED.
 Procedencia: recursos originales generados por código (pipeline `nmart`). Licencia: propietario del proyecto.
@@ -77,17 +77,40 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 |---|---|---|---|---|---|---|
 | BRD-PAL-001 | palette-tokens.json | `brand/palettes/palette-tokens.json` | - | JSON | IMPLEMENTATION_READY | tokens de color legibles por máquina |
 
-## metadata/atlas (5)
+## metadata/atlas (21)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| ATL-394 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-395 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-396 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-397 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-398 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
+| ATL-462 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
+| ATL-463 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
+| ATL-464 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-465 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
+| ATL-466 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-467 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-468 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-469 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-470 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-471 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-472 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-473 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
+| ATL-474 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-475 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-476 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-477 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-478 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-479 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-480 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-481 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-482 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
 
-## sprites/npc (6)
+## sprites/emotes (2)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SPR-EXT-003 | emotes-sheet.png | `assets/sprites/emotes/emotes-sheet.png` | 16x128 | PNG | IMPLEMENTATION_READY | 8 emotes de burbuja para diálogo/hud |
+| SPR-EXT-004 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON | IMPLEMENTATION_READY | atlas Phaser de emotes |
+
+## sprites/npc (8)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -97,33 +120,116 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-CHR-006 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas tipo Phaser |
 | SPR-CHR-007 | npc-trabajador-sheet.png | `assets/sprites/npc-trabajador/npc-trabajador-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | base NPC variante de paleta; personalización por capas pendiente |
 | SPR-CHR-008 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas tipo Phaser |
+| SPR-EXT-027 | npc-medico-sheet.png | `assets/sprites/npc-medico/npc-medico-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | base NPC variante de paleta |
+| SPR-EXT-028 | npc-chofer-sheet.png | `assets/sprites/npc-chofer/npc-chofer-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | base NPC variante de paleta |
 
-## sprites/player (2)
+## sprites/player (4)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-CHR-001 | player-sheet.png | `assets/sprites/player/player-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | idle(2)+caminar(4) × 4 direcciones; right = espejo |
 | SPR-CHR-002 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas tipo Phaser con pivote en pies y animaciones |
+| SPR-EXT-001 | player-acciones.png | `assets/sprites/player/player-acciones.png` | 64x128 | PNG | IMPLEMENTATION_READY | acciones: interactuar/sentado/teléfono/trabajar/dormir/daño/cargar |
+| SPR-EXT-002 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 
-## sprites/preview (1)
+## sprites/player-layers (22)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SPR-EXT-005 | player-pelo-corto.png | `assets/sprites/player/player-pelo-corto.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo corto; componer sobre player-base |
+| SPR-EXT-006 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-007 | player-pelo-rizado.png | `assets/sprites/player/player-pelo-rizado.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo rizado; componer sobre player-base |
+| SPR-EXT-008 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-009 | player-pelo-largo.png | `assets/sprites/player/player-pelo-largo.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo largo; componer sobre player-base |
+| SPR-EXT-010 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-011 | player-pelo-rapado.png | `assets/sprites/player/player-pelo-rapado.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo rapado; componer sobre player-base |
+| SPR-EXT-012 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-013 | player-base.png | `assets/sprites/player/player-base.png` | 96x128 | PNG | IMPLEMENTATION_READY | cuerpo sin pelo: base para composición de capas |
+| SPR-EXT-014 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-015 | player-camisa-crema.png | `assets/sprites/player/player-camisa-crema.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de camisa crema; componer sobre base |
+| SPR-EXT-016 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-017 | player-camisa-coral.png | `assets/sprites/player/player-camisa-coral.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de camisa coral; componer sobre base |
+| SPR-EXT-018 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-019 | player-camisa-anil.png | `assets/sprites/player/player-camisa-anil.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de camisa anil; componer sobre base |
+| SPR-EXT-020 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-021 | player-camisa-ocre.png | `assets/sprites/player/player-camisa-ocre.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de camisa ocre; componer sobre base |
+| SPR-EXT-022 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-023 | player-pantalon-azul.png | `assets/sprites/player/player-pantalon-azul.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de pantalón azul; componer sobre base |
+| SPR-EXT-024 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT-025 | player-pantalon-kaki.png | `assets/sprites/player/player-pantalon-kaki.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de pantalón kaki; componer sobre base |
+| SPR-EXT-026 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+
+## sprites/preview (2)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-CHR-009 | sheet-sprites-personajes.png | `assets/previews/sheet-sprites-personajes.png` | 1212x420 | PNG | REVIEW_REQUIRED | hoja de contacto: jugador + 3 bases NPC |
+| SPR-EXT-029 | comp-test-capas-personaje.png | `assets/previews/comp-test-capas-personaje.png` | 480x320 | PNG | REVIEW_REQUIRED | prueba de composición: base + pelo + camisa + pantalón |
 
-## tilesets/preview (1)
+## sprites/vehiculos (7)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| WRD-001-009 | veh guagua | `assets/sprites/vehiculos/veh-guagua-48x24.png` | 48x24 | PNG | IMPLEMENTATION_READY | vista lateral; right = espejo |
+| WRD-001-010 | veh almendron | `assets/sprites/vehiculos/veh-almendron-24x12.png` | 24x12 | PNG | IMPLEMENTATION_READY | vista lateral; right = espejo |
+| WRD-001-011 | veh moto | `assets/sprites/vehiculos/veh-moto-24x12.png` | 24x12 | PNG | IMPLEMENTATION_READY | vista lateral; right = espejo |
+| WRD-001-012 | veh bici | `assets/sprites/vehiculos/veh-bici-24x12.png` | 24x12 | PNG | IMPLEMENTATION_READY | vista lateral; right = espejo |
+| WRD-001-013 | veh triciclo | `assets/sprites/vehiculos/veh-triciclo-24x16.png` | 24x16 | PNG | IMPLEMENTATION_READY | vista lateral; right = espejo |
+| WRD-001-014 | vehiculos-sheet.png | `assets/sprites/vehiculos/vehiculos-sheet.png` | 240x24 | PNG | IMPLEMENTATION_READY | hoja combinada |
+| WRD-001-015 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser de vehículos |
+
+## tilesets/fachadas (16)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| WRD-001-016 | pared-crema-plano | `assets/tilesets/facades/fachada-pared-crema-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
+| WRD-001-017 | pared-crema-ventana-luz | `assets/tilesets/facades/fachada-pared-crema-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
+| WRD-001-018 | pared-crema-ventana-apagada | `assets/tilesets/facades/fachada-pared-crema-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
+| WRD-001-019 | pared-coral-plano | `assets/tilesets/facades/fachada-pared-coral-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada coral |
+| WRD-001-020 | pared-coral-ventana-luz | `assets/tilesets/facades/fachada-pared-coral-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada coral |
+| WRD-001-021 | pared-coral-ventana-apagada | `assets/tilesets/facades/fachada-pared-coral-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada coral |
+| WRD-001-022 | pared-anil-plano | `assets/tilesets/facades/fachada-pared-anil-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada anil |
+| WRD-001-023 | pared-anil-ventana-luz | `assets/tilesets/facades/fachada-pared-anil-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada anil |
+| WRD-001-024 | pared-anil-ventana-apagada | `assets/tilesets/facades/fachada-pared-anil-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada anil |
+| WRD-001-025 | pared-rosa-plano | `assets/tilesets/facades/fachada-pared-rosa-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada rosa |
+| WRD-001-026 | pared-rosa-ventana-luz | `assets/tilesets/facades/fachada-pared-rosa-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada rosa |
+| WRD-001-027 | pared-rosa-ventana-apagada | `assets/tilesets/facades/fachada-pared-rosa-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada rosa |
+| WRD-001-028 | fachada portal | `assets/tilesets/facades/fachada-portal-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
+| WRD-001-029 | fachada cornisa | `assets/tilesets/facades/fachada-cornisa-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
+| WRD-001-030 | fachada tejado | `assets/tilesets/facades/fachada-tejado-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
+| WRD-001-031 | fachada base | `assets/tilesets/facades/fachada-base-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
+
+## tilesets/interiores (6)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| WRD-001-033 | mueble mesa | `assets/tilesets/interiores/mueble-mesa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-034 | mueble silla | `assets/tilesets/interiores/mueble-silla-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-035 | mueble cama | `assets/tilesets/interiores/mueble-cama-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-036 | mueble estante | `assets/tilesets/interiores/mueble-estante-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-037 | mueble refrigeradora | `assets/tilesets/interiores/mueble-refrigeradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-038 | mueble tv | `assets/tilesets/interiores/mueble-tv-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+
+## tilesets/preview (3)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | TIL-TER-011 | comp-test-tiles-personaje.png | `assets/previews/comp-test-tiles-personaje.png` | 640x448 | PNG | REVIEW_REQUIRED | prueba de composición: tiles + palma + jugador + almendrón |
+| WRD-001-032 | sheet-fachadas.png | `assets/previews/sheet-fachadas.png` | 432x108 | PNG | REVIEW_REQUIRED | hoja de contacto del kit de fachadas |
+| WRD-001-039 | comp-test-fachadas-calle.png | `assets/previews/comp-test-fachadas-calle.png` | 480x420 | PNG | REVIEW_REQUIRED | composición: fachadas modulares + tejado + guagua + farola + jugador con capas |
 
-## tilesets/props (1)
+## tilesets/props (6)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | TIL-TER-008 | prop palma | `assets/tilesets/props/prop-palma-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | prop con pivote en base; oclusión por Y |
+| WRD-001-004 | prop farola | `assets/tilesets/props/prop-farola-12x32.png` | 12x32 | PNG | IMPLEMENTATION_READY | mobiliario urbano; pivote en base |
+| WRD-001-005 | prop banco | `assets/tilesets/props/prop-banco-16x10.png` | 16x10 | PNG | IMPLEMENTATION_READY | mobiliario urbano; pivote en base |
+| WRD-001-006 | prop papelera | `assets/tilesets/props/prop-papelera-8x12.png` | 8x12 | PNG | IMPLEMENTATION_READY | mobiliario urbano; pivote en base |
+| WRD-001-007 | prop parada | `assets/tilesets/props/prop-parada-24x24.png` | 24x24 | PNG | IMPLEMENTATION_READY | mobiliario urbano; pivote en base |
+| WRD-001-008 | prop arbusto | `assets/tilesets/props/prop-arbusto-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mobiliario urbano; pivote en base |
 
-## tilesets/terrain (9)
+## tilesets/terrain (12)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -136,6 +242,9 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | TIL-TER-007 | tile agua | `assets/tilesets/terrain/tile-agua-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | tile de suelo; variaciones pendientes |
 | TIL-TER-009 | terrain-starter-sheet.png | `assets/tilesets/terrain/terrain-starter-sheet.png` | 112x16 | PNG | IMPLEMENTATION_READY | tilesheet horizontal |
 | TIL-TER-010 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON | IMPLEMENTATION_READY | atlas Phaser; autotiles/bordes de transición pendientes |
+| WRD-001-001 | tile adoquin v2 | `assets/tilesets/terrain/tile-adoquin-2-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | variación 2 del material |
+| WRD-001-002 | tile cesped v2 | `assets/tilesets/terrain/tile-cesped-2-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | variación 2 del material |
+| WRD-001-003 | tile patio v2 | `assets/tilesets/terrain/tile-patio-2-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | variación 2 del material |
 
 ## ui/component (41)
 
