@@ -1,0 +1,14 @@
+# NÉMESIS CUBA — dependencias y artefactos locales
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Entorno: nunca commitear secretos reales
+.env
+.env.*
+!.env.example
+
+# Registros y basura local
+*.log
+.DS_Store
