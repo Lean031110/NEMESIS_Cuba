@@ -35,6 +35,41 @@ describe('packages/config — lectura de entorno', () => {
     });
   });
 
+  it('omite un campo opcional ausente sin producir un error', () => {
+    const optional: readonly EnvFieldSpec[] = [
+      { name: 'SENTRY_DSN', required: false, description: 'telemetría opcional' },
+    ];
+    const result = readEnv({}, optional);
+
+    expect(result.issues).toEqual([]);
+    expect(result.values).toEqual({});
+  });
+
+  it('trata una cadena vacía como ausente también para campos opcionales', () => {
+    const optional: readonly EnvFieldSpec[] = [
+      { name: 'SENTRY_DSN', required: false, description: 'telemetría opcional' },
+    ];
+    const result = readEnv({ SENTRY_DSN: '' }, optional);
+
+    expect(result.issues).toEqual([]);
+    expect(result.values).toEqual({});
+  });
+
+  it('conserva y valida un campo opcional cuando sí llega un valor', () => {
+    const optional: readonly EnvFieldSpec[] = [
+      {
+        name: 'SENTRY_DSN',
+        required: false,
+        pattern: /^https:\/\//,
+        description: 'telemetría opcional',
+      },
+    ];
+    const result = readEnv({ SENTRY_DSN: 'https://telemetry.example.test/abc' }, optional);
+
+    expect(result.issues).toEqual([]);
+    expect(result.values).toEqual({ SENTRY_DSN: 'https://telemetry.example.test/abc' });
+  });
+
   it('mantiene el valor explícito cuando llega', () => {
     const result = readEnv({ NODE_ENV: 'test', POSTGRES_USER: 'nemesis' }, specs);
 
