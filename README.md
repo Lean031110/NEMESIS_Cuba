@@ -24,7 +24,7 @@ El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: registro completo de los 53 documentos numerados, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
+La puerta de entrada es **`docs/README.md`**: registro de los 50 documentos numerados (01–50), más índices y anexos, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -113,7 +113,7 @@ Este directorio describe un producto de videojuego. No equivale a implementar ni
 
 ## Riesgo de licencia y publicación
 
-El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. PolyForm Strict no es una licencia de software libre/permisiva y restringe distribución y obras derivadas. Esta rama sirve para documentación y diseño. **Antes de escribir código del videojuego o planificar una explotación comercial, el propietario debe decidir una licencia adecuada y crear/migrar el producto a un repositorio independiente.** No copiar código o activos externos sin auditar su licencia. Véase AGENT_GUIDE.md.
+El repositorio de origen `NEMESIS_MCA` usa PolyForm Strict 1.0.0 y contiene avisos de derechos sobre su software/documentación. La migración a un repositorio privado no concede por sí sola una licencia pública ni elimina la necesidad de respetar los derechos del titular. Antes de distribuir el juego o explotarlo comercialmente, el propietario debe definir y documentar la licencia y los avisos aplicables. No incorporar código, imágenes, música, fuentes o dependencias externas sin auditar sus licencias. Véase AGENT_GUIDE.md.
 
 ## Primera meta demostrable
 
@@ -121,13 +121,7 @@ Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su 
 
 ## Base jugable (2026-12-03)
 
-Existe un prototipo web local en `app/` (TypeScript + React + Canvas 2D) que demuestra el bucle mínimo: crear personaje, recorrer un distrito, consultar el banco, conseguir empleo, trabajar un turno con nómina contable, comprar comida, descansar y viajar entre los 16 territorios. Usa un libro de doble partida con enteros en centavos y reloj 1:1 en `America/Havana`.
-
-```bash
-cd app && npm install && npm run dev
-```
-
-Limitaciones declaradas: una sola sesión en el navegador, sin servidor autoritativo, sin cuentas reales y con importes de prueba. El detalle, la evidencia y los riesgos están en el documento 46.
+En la rama de origen `game/nemesis-cuba-foundation-2026-12-02` existe un prototipo web local de referencia (TypeScript + React + Canvas 2D) documentado en el documento 46. **El código de `app/` no forma parte de esta migración documental**, por lo que no debe asumirse que existe en este repositorio. El agente puede recuperarlo desde [la rama de origen](https://github.com/Lean031110/NEMESIS_MCA/tree/game/nemesis-cuba-foundation-2026-12-02/games/nemesis-cuba/app) cuando vaya a realizar la auditoría KEEP / REFACTOR / REWRITE / DISCARD. Sus límites están documentados: una sola sesión local, sin servidor autoritativo, sin cuentas reales y con importes de prueba.
 
 ## Estado del trabajo
 

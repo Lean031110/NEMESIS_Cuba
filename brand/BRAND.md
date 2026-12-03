@@ -1,0 +1,70 @@
+# Identidad visual — NÉMESIS CUBA
+
+**Estado:** primera versión del logotipo, original y generada por código. Aprobación final del propietario pendiente.
+**Fecha:** 2026-12-03.
+
+## 1. Archivos
+
+| Archivo | Uso |
+|---|---|
+| `logos/nemesis-cuba-logo.svg` | Logotipo horizontal (marca + palabra). Vectorial, uso principal. |
+| `logos/nemesis-cuba-logo.png` | Exportación PNG a 1600 px de ancho. |
+| `logos/nemesis-cuba-logo-800.png` | Exportación PNG a 800 px. |
+| `logos/nemesis-cuba-icon.svg` | Marca cuadrada sin palabra, para avatares y pantallas. |
+| `logos/nemesis-cuba-icon-512.png` / `-192.png` | Iconos PWA/tienda. |
+| `logos/favicon.svg` | Favicon. |
+| `generate-logo.mjs` | Generador reproducible del logotipo (geometría + tipografía de píxeles propia). |
+
+Copias servidas por el prototipo: `app/public/logo.svg`, `app/public/icon.svg`, `app/public/favicon.svg`.
+
+## 2. Concepto
+
+La marca resume la fantasía del juego sin copiar referencias:
+
+- **Sol caribeño** sobre el mar: el mundo y el paso del día.
+- **Arcada colonial**: la ciudad habitable, el portal, el barrio.
+- **Palma**: vegetación tropical y vida cotidiana.
+- **Círculo con aro dorado**: el "mundo que no se detiene", ciclo diario y moneda ficticia como acento, nunca como promesa financiera.
+- **Palabra en tipografía de píxeles 5×7 dibujada con rectángulos**: coherente con el estilo aprobado *Costumbrismo Pixel Caribeño* (NC-028) y legible a tamaño pequeño.
+
+No se usan fuentes, iconos ni sprites de terceros. El logotipo es original y se genera desde `generate-logo.mjs`.
+
+## 3. Paleta
+
+| Token | Hex | Uso |
+|---|---|---|
+| deep | `#0d2f38` | Fondo principal, contorno de la marca |
+| teal | `#12606b` | Interior de la marca, paneles |
+| sea | `#1f7f8a` | Mar, acentos de información |
+| gold | `#e3b04b` | Aro, separadores, énfasis |
+| sun | `#f2c14e` | Sol y cifras destacadas |
+| cream | `#f6ead2` | Texto principal y arcada |
+| coral | `#d1603f` | "CUBA", llamadas a la acción |
+| ink | `#08181d` | Sombras y texto sobre claro |
+
+La paleta coincide con la dirección artística del documento 24 (turquesa, crema, coral, ocre, vegetación). Cualquier ampliación debe respetar contraste y no introducir neones ajenos al estilo.
+
+## 4. Tipografía
+
+- **Logotipo:** píxeles 5×7 propios, sin fuente externa.
+- **Interfaz:** pila del sistema (`Segoe UI`, `system-ui`) para texto; `Courier New`/monoespaciada para cifras, horas y códigos contables.
+- No se descargan fuentes de la web en el cliente del juego; si en el futuro se usa una tipografía con licencia, debe registrarse en `docs/21` y `docs/24`.
+
+## 5. Reglas de uso
+
+- Área de respeto mínima: la altura de la "N" del logotipo alrededor de la marca.
+- Tamaño mínimo del logotipo horizontal: 240 px de ancho en pantalla; por debajo, usar la marca cuadrada.
+- No deformar, rotar, añadir sombras, degradados ajenos, contornos ni recolorear fuera de la paleta.
+- No colocar el logotipo sobre fondos con poco contraste; usar la versión sobre `deep` o sobre crema.
+- La marca no debe sugerir respaldo oficial del Estado cubano, de un banco real ni de una entidad financiera. El juego es ficción y su moneda no tiene valor externo.
+
+## 6. Licencia y derechos
+
+El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. El logotipo se publica en esta rama como parte del proyecto, no como recurso de uso libre. Antes de explotación comercial o de un repositorio independiente debe decidirse la licencia definitiva (NC-002, NC-012 del registro de decisiones). No se ha copiado ningún activo de terceros.
+
+## 7. Pendiente
+
+- Revisión del propietario sobre concepto y proporciones.
+- Variante monocroma para fondos claros y para impresión.
+- Animated splash y pantalla de carga con la marca (F2/F3).
+- Verificación de contraste y de legibilidad en pantallas de 320 px.
