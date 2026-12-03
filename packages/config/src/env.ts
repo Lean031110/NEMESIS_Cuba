@@ -36,15 +36,16 @@ export function readEnv(
     const raw = source[spec.name];
 
     if (raw === undefined || raw === '') {
-      if (spec.required && spec.fallback === undefined) {
-        issues.push({ field: spec.name, message: 'requerida y sin valor' });
-        continue;
-      }
       if (spec.fallback !== undefined) {
         values[spec.name] = spec.fallback;
         continue;
       }
-      issues.push({ field: spec.name, message: 'sin valor y sin fallback definido' });
+
+      if (spec.required) {
+        issues.push({ field: spec.name, message: 'requerida y sin valor' });
+      }
+
+      // Un campo opcional ausente no se incluye en el resultado y no es un error.
       continue;
     }
 
