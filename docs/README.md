@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión:** 2026-12-03.
-**Estado del producto:** El repositorio privado de producción `Lean031110/NEMESIS_Cuba` existe. La PR #1 (`feature/phase-a-foundation` → `main`) sigue abierta como Draft, con 22 commits y 81 archivos modificados en la última verificación. La base de código es una fundación/placeholder; no hay juego multijugador, pagos ni preview desplegada. Ver auditoría 54.
+**Estado del producto:** El repositorio privado de producción `Lean031110/NEMESIS_Cuba` existe. La PR #1 (`feature/phase-a-foundation` → `main`) sigue abierta como Draft en el snapshot de auditoría 54. La base de código es una fundación/placeholder; no hay juego multijugador, pagos ni preview desplegada. Verificar GitHub para el HEAD y los contadores actuales.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -196,7 +196,7 @@ games/nemesis-cuba/   (expediente de origen, en NEMESIS_MCA)
     operations/        40, 43, INSTALL, THREAT_MODEL
     research/          fuentes e investigación
     status/            42, 44 (parámetros), estado y revisión diaria
-    implementation/    46, 48, 49, 51, 52, 53
+    implementation/    46, 48, 49, 51, 52, 53, 54
   app/                 prototipo de referencia; permanece en la rama fuente NEMESIS_MCA y no se copió en esta migración documental
 ```
 
@@ -239,7 +239,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 ## 10. Árbol canónico de implementación (actualizado)
 
 ~~~text
-games/nemesis-cuba/
+NEMESIS_Cuba/                 # raíz del repositorio privado de producción
 ├── README.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
