@@ -9,7 +9,7 @@
     "REVIEW_REQUIRED",
     "APPROVED"
   ],
-  "total_recursos": 508,
+  "total_recursos": 517,
   "procedencia_general": "recursos originales generados por el pipeline artístico del proyecto",
   "licencia_general": "propietario del proyecto (ver NOTICE.md y THIRD_PARTY_NOTICES.md)",
   "recursos": [
@@ -10077,7 +10077,173 @@
       }
     },
     {
-      "id": "ATL-484",
+      "id": "UI-MCK-001",
+      "name": "mockup portal-desktop-1280x720",
+      "path": "assets/ui/mockups/mockup-portal-desktop-1280x720.png",
+      "category": "ui/mockup",
+      "dimensions": "1280x720",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementacion",
+      "real_dimensions": "1280x720",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 13.6
+      }
+    },
+    {
+      "id": "UI-MCK-002",
+      "name": "mockup creacion-personaje-360x800",
+      "path": "assets/ui/mockups/mockup-creacion-personaje-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementacion",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 8.8
+      }
+    },
+    {
+      "id": "UI-MCK-003",
+      "name": "mockup app-trabajo-360x800",
+      "path": "assets/ui/mockups/mockup-app-trabajo-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementacion",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 7.6
+      }
+    },
+    {
+      "id": "UI-MCK-004",
+      "name": "mockup app-viajar-360x800",
+      "path": "assets/ui/mockups/mockup-app-viajar-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementacion",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 8.1
+      }
+    },
+    {
+      "id": "UI-MCK-005",
+      "name": "mockup estado-error-360x800",
+      "path": "assets/ui/mockups/mockup-estado-error-360x800.png",
+      "category": "ui/mockup",
+      "dimensions": "360x800",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "propuesta visual del doc 47; no implementacion",
+      "real_dimensions": "360x800",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 5.0
+      }
+    },
+    {
+      "id": "SPR-CRG-001",
+      "name": "player-cargando-sheet.png",
+      "path": "assets/sprites/player/player-cargando-sheet.png",
+      "category": "sprites/player",
+      "dimensions": "64x128",
+      "formato": "PNG",
+      "grid": "4x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "carga en movimiento por 4 direcciones con caja",
+      "real_dimensions": "64x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 1.3
+      }
+    },
+    {
+      "id": "SPR-CRG-002",
+      "name": "player-cargando-atlas.json",
+      "path": "assets/sprites/player/player-cargando-atlas.json",
+      "category": "sprites/player",
+      "dimensions": "64x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser con animaciones por dirección",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 7.2
+      }
+    },
+    {
+      "id": "SPR-CRG-003",
+      "name": "sheet-cargando.png",
+      "path": "assets/previews/sheet-cargando.png",
+      "category": "sprites/preview",
+      "dimensions": "240x204",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "hoja de contacto: cargar por dirección",
+      "real_dimensions": "240x204",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 1.3
+      }
+    },
+    {
+      "id": "ATL-492",
       "name": "npc-medico-atlas.json",
       "path": "assets/sprites/npc-medico/npc-medico-atlas.json",
       "category": "metadata/atlas",
@@ -10089,7 +10255,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-485",
+      "id": "ATL-493",
       "name": "npc-chofer-atlas.json",
       "path": "assets/sprites/npc-chofer/npc-chofer-atlas.json",
       "category": "metadata/atlas",
@@ -10101,7 +10267,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-486",
+      "id": "ATL-494",
       "name": "player-pelo-rizado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rizado.atlas.json",
       "category": "metadata/atlas",
@@ -10113,7 +10279,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-487",
+      "id": "ATL-495",
       "name": "player-atlas.json",
       "path": "assets/sprites/player/player-atlas.json",
       "category": "metadata/atlas",
@@ -10125,7 +10291,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-488",
+      "id": "ATL-496",
       "name": "player-pantalon-kaki.atlas.json",
       "path": "assets/sprites/player/player-pantalon-kaki.atlas.json",
       "category": "metadata/atlas",
@@ -10137,7 +10303,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-489",
+      "id": "ATL-497",
       "name": "player-pelo-rapado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rapado.atlas.json",
       "category": "metadata/atlas",
@@ -10149,7 +10315,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-490",
+      "id": "ATL-498",
       "name": "player-camisa-ocre.atlas.json",
       "path": "assets/sprites/player/player-camisa-ocre.atlas.json",
       "category": "metadata/atlas",
@@ -10161,7 +10327,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-491",
+      "id": "ATL-499",
       "name": "player-camisa-crema.atlas.json",
       "path": "assets/sprites/player/player-camisa-crema.atlas.json",
       "category": "metadata/atlas",
@@ -10173,7 +10339,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-492",
+      "id": "ATL-500",
       "name": "player-pantalon-azul.atlas.json",
       "path": "assets/sprites/player/player-pantalon-azul.atlas.json",
       "category": "metadata/atlas",
@@ -10185,7 +10351,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-493",
+      "id": "ATL-501",
       "name": "player-pelo-largo.atlas.json",
       "path": "assets/sprites/player/player-pelo-largo.atlas.json",
       "category": "metadata/atlas",
@@ -10197,7 +10363,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-494",
+      "id": "ATL-502",
       "name": "player-camisa-anil.atlas.json",
       "path": "assets/sprites/player/player-camisa-anil.atlas.json",
       "category": "metadata/atlas",
@@ -10209,7 +10375,19 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-495",
+      "id": "ATL-503",
+      "name": "player-cargando-atlas.json",
+      "path": "assets/sprites/player/player-cargando-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "64x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=16, anims=4"
+    },
+    {
+      "id": "ATL-504",
       "name": "player-acciones.atlas.json",
       "path": "assets/sprites/player/player-acciones.atlas.json",
       "category": "metadata/atlas",
@@ -10221,7 +10399,7 @@
       "notas": "frames=13, anims=1"
     },
     {
-      "id": "ATL-496",
+      "id": "ATL-505",
       "name": "player-base.atlas.json",
       "path": "assets/sprites/player/player-base.atlas.json",
       "category": "metadata/atlas",
@@ -10233,7 +10411,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-497",
+      "id": "ATL-506",
       "name": "player-pelo-corto.atlas.json",
       "path": "assets/sprites/player/player-pelo-corto.atlas.json",
       "category": "metadata/atlas",
@@ -10245,7 +10423,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-498",
+      "id": "ATL-507",
       "name": "player-camisa-coral.atlas.json",
       "path": "assets/sprites/player/player-camisa-coral.atlas.json",
       "category": "metadata/atlas",
@@ -10257,7 +10435,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-499",
+      "id": "ATL-508",
       "name": "npc-estudiante-atlas.json",
       "path": "assets/sprites/npc-estudiante/npc-estudiante-atlas.json",
       "category": "metadata/atlas",
@@ -10269,7 +10447,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-500",
+      "id": "ATL-509",
       "name": "npc-trabajador-atlas.json",
       "path": "assets/sprites/npc-trabajador/npc-trabajador-atlas.json",
       "category": "metadata/atlas",
@@ -10281,7 +10459,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-501",
+      "id": "ATL-510",
       "name": "vehiculos-atlas.json",
       "path": "assets/sprites/vehiculos/vehiculos-atlas.json",
       "category": "metadata/atlas",
@@ -10293,7 +10471,7 @@
       "notas": "frames=5, anims=0"
     },
     {
-      "id": "ATL-502",
+      "id": "ATL-511",
       "name": "npc-vendedor-atlas.json",
       "path": "assets/sprites/npc-vendedor/npc-vendedor-atlas.json",
       "category": "metadata/atlas",
@@ -10305,7 +10483,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-503",
+      "id": "ATL-512",
       "name": "emotes-atlas.json",
       "path": "assets/sprites/emotes/emotes-atlas.json",
       "category": "metadata/atlas",
@@ -10317,7 +10495,7 @@
       "notas": "frames=8, anims=0"
     },
     {
-      "id": "ATL-504",
+      "id": "ATL-513",
       "name": "terrain-starter-atlas.json",
       "path": "assets/tilesets/terrain/terrain-starter-atlas.json",
       "category": "metadata/atlas",
@@ -10329,7 +10507,7 @@
       "notas": "frames=7, anims=0"
     },
     {
-      "id": "ATL-505",
+      "id": "ATL-514",
       "name": "lluvia-ligera-atlas.json",
       "path": "assets/clima/lluvia/lluvia-ligera-atlas.json",
       "category": "metadata/atlas",
@@ -10341,7 +10519,7 @@
       "notas": "frames=3, anims=1"
     },
     {
-      "id": "ATL-506",
+      "id": "ATL-515",
       "name": "salpicadura-atlas.json",
       "path": "assets/clima/lluvia/salpicadura-atlas.json",
       "category": "metadata/atlas",
@@ -10353,7 +10531,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-507",
+      "id": "ATL-516",
       "name": "lluvia-fuerte-atlas.json",
       "path": "assets/clima/lluvia/lluvia-fuerte-atlas.json",
       "category": "metadata/atlas",

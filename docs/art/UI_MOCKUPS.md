@@ -36,6 +36,11 @@ Todos los paneles y botones son maestros 9-slice 24×24 con cortes en 8 y 16, ex
 | mockup-phone-home-360x800 | Teléfono · Inicio | carcasa, fondo, rejilla de 20 apps, dock de 4, navegación |
 | mockup-hud-mundo-360x640 | Mundo jugable | HUD superior (ubicación/hora), chip CUP, medidores, tecla E de interacción, botón teléfono, objetivo |
 | mockup-app-banco-360x800 | Teléfono · Banco | saldo, conciliación, movimientos con importes, acción, pestañas |
+| mockup-portal-desktop-1280x720 | Portal público | cabecera, héroe con estado honesto, escena real, notas de moneda/legal |
+| mockup-creacion-personaje-360x800 | Creación | usuario, selector de territorio, vista previa con capas, condiciones, privacidad |
+| mockup-app-trabajo-360x800 | Teléfono · Trabajo | estado de empleo, vacantes con requisitos/paga de prueba, pestañas |
+| mockup-app-viajar-360x800 | Teléfono · Viajar | origen fijo, destinos con estados, resumen, confirmación |
+| mockup-estado-error-360x800 | Sistema · Error | banner de reconexión, toast, acciones deshabilitadas, código de incidente |
 
 Estos tres mockups son las pruebas de composición del kit (iconos sobre teléfono, HUD sobre escena, componentes en contexto) y quedan `REVIEW_REQUIRED`.
 
@@ -43,17 +48,18 @@ Estos tres mockups son las pruebas de composición del kit (iconos sobre teléfo
 
 | # | Superficie | Estado |
 |---|---|---|
-| 1 | Portal de entrada | parcial: fondo (`assets/marketing/fondo-portal-1920x620.png`), bienvenida 360×800, banner; faltan secciones y navegación |
-| 2 | Registro e inicio de sesión | pendiente (lote 6) |
-| 3 | Selección/creación de personaje | pendiente (lote 6) |
+| 1 | Portal de entrada | mockup completo `mockup-portal-desktop-1280x720.png` (cabecera, héroe con estado honesto, escena real, notas legales) + fondo/bienvenida/banner |
+| 2 | Registro e inicio de sesión | estructura en el portal (botones ENTRAR/CREAR CUENTA); formulario completo pendiente de backend |
+| 3 | Creación de personaje | mockup completo `mockup-creacion-personaje-360x800.png` (usuario, selector de provincia, vista previa con capas, condiciones sin cifras inventadas, nota de privacidad) |
 | 4 | Pantalla de carga | recursos listos: fondo 360×800 y 1280×720 + lockup vertical |
-| 5 | Entrada al mundo | pendiente (lote 6) |
+| 5 | Entrada al mundo | pendiente |
 | 6 | HUD principal | recursos listos (mockup + medidores + iconos) |
-| 7 | Paneles de estado | pendiente (lote 6) |
-| 8 | Inventario | pendiente (lote 6; icono listo) |
-| 9 | Mapa | pendiente (lote 6; icono listo) |
-| 10 | Menús e interacciones | kit listo (menus = paneles/modal); pantalla concreta pendiente |
-| 11–20 | Tiendas, negocios, banco, mercados, viviendas, misiones, redes, mensajes, transporte, ajustes | banco: mockup listo; resto pendiente (lote 6, tras decisiones del agente técnico) |
+| 7 | Paneles de estado | kit listo; pantalla concreta pendiente |
+| 8 | Inventario | pendiente (icono listo) |
+| 9 | Mapa | pendiente (icono listo) |
+| 10 | Menús e interacciones | kit listo (paneles/modal); pantalla concreta pendiente |
+| 11–20 | Tiendas, negocios, banco, mercados, viviendas, misiones, redes, mensajes, transporte, ajustes | Banco: mockup listo; **Trabajo** `mockup-app-trabajo-360x800.png` y **Viajar** `mockup-app-viajar-360x800.png` listos; resto pendiente |
+| 21 | Errores/conectividad | `mockup-estado-error-360x800.png`: banner de reconexión, acciones deshabilitadas, código de incidente y botones copiar/reportar |
 
 Ningún mockup añade funciones no aprobadas: el Banco muestra saldo/historial/consulta (doc 47 §8.1) sin transferencias ni préstamos; NEM/CUP-R no aparecen salvo la gema NEM como CONCEPTO apagado.
 

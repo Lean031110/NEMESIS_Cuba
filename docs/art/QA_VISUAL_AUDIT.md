@@ -1,6 +1,6 @@
 # Auditoría visual automatizada — NÉMESIS CUBA
 
-**Fecha:** 2026-12-04 · **Recursos auditados:** 508 · **Incidencias:** 0
+**Fecha:** 2026-12-04 · **Recursos auditados:** 517 · **Incidencias:** 0
 
 ## Comprobaciones ejecutadas
 
@@ -28,12 +28,12 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 | clima/guia | 1 |
 | clima/lluvia | 9 |
 | clima/preview | 1 |
-| metadata/atlas | 24 |
+| metadata/atlas | 25 |
 | sprites/emotes | 2 |
 | sprites/npc | 8 |
-| sprites/player | 4 |
+| sprites/player | 6 |
 | sprites/player-layers | 22 |
-| sprites/preview | 2 |
+| sprites/preview | 3 |
 | sprites/vehiculos | 7 |
 | tilesets/fachadas | 16 |
 | tilesets/interiores | 6 |
@@ -47,7 +47,7 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 | ui/icon-estado | 44 |
 | ui/icon-hud | 52 |
 | ui/icon-master | 4 |
-| ui/mockup | 3 |
+| ui/mockup | 8 |
 | ui/phone | 5 |
 | ui/preview | 5 |
 

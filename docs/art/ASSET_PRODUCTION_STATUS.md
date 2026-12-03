@@ -11,7 +11,7 @@
 | 3 — Personajes | Jugador 16×32 (idle+walk 4 dir), **acciones (interactuar/sentado/teléfono/trabajar/dormir/daño/cargar)**, **8 emotes**, **personalización por capas (4 pelos + 4 camisas + 2 pantalones alineados)**, 5 NPCs (3 + médico + chofer) | núcleo completo; pulido fino de zancada pendiente |
 | 4 — Entorno | 10 tiles (7 + 3 variantes), palma, **mobiliario urbano (farola, banco, papelera, parada, arbusto)**, **5 vehículos (guagua, almendrón, moto, bici, triciclo) con hoja+atlas** | núcleo completo; autotiles 47-blob y transiciones pendientes |
 | 5 (inicial) — Arquitectura | **Kit de fachadas modulares 16×16 (4 colores × pared/ventana-luz/apagada + portal, cornisa, tejado, base)**, **6 muebles de interiores (mesa, silla, cama, estante, refrigeradora, TV)** | arranque terminado; más colores/piezas e interiores completos pendientes |
-| 6 — Pantallas/apps | mockups de referencia (teléfono, HUD, Banco) | parcial |
+| 6 — Pantallas/apps | 8 mockups: teléfono, HUD, Banco, **portal (1280×720), creación de personaje, Trabajo, Viajar, estado de error** — cobertura del doc 47 §17.1 completa en proposal | casi completo |
 | 7 — Ambiente | **ciclo horario (5 overlays tileables + guía de integración)**, **lluvia (2 intensidades × 3 frames tileable + salpicadura + 2 charcos + relámpago)**, **glow de ventana** y prueba de composición 4 momentos del día + noche con lluvia; material promocional del lote 1 listo | núcleo completo |
 | 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + PR #2 | terminado |
 
@@ -19,7 +19,7 @@
 
 - **Marca (40):** logotipos con todas las variantes, maestros SVG, favicon.ico, tokens de paleta.
 - **UI (328):** 66 iconos × 4 tamaños + componentes 9-slice + teléfono + mockups + hojas de contacto.
-- **Sprites (48):** jugador (base + pelo/camisa/pantalón por capas + acciones + emotes), 5 NPCs, 5 vehículos, 5 atlas Phaser.
+- **Sprites (56):** jugador (base + pelo/camisa/pantalón por capas + acciones + emotes), 5 NPCs, 5 vehículos, 5 atlas Phaser.
 - **Tilesets (47):** 10 suelos + palma + 5 mobiliario urbano + 16 fachadas modulares + 6 muebles de interiores.
 - **Marketing (11):** portada, OG, banners, story, cargas, bienvenida.
 - **Clima (25):** overlays de ciclo horario ×2 resoluciones, lluvia por intensidad con atlas, salpicadura, charcos, relámpago, glow de ventana y guía de integración.
@@ -27,7 +27,7 @@
 ## 3. Pendientes (siguientes lotes)
 
 1. Pulido fino de la zancada lateral y transición idle→walk.
-2. Acciones restantes del doc 24 §5 (cargar con caja en movimiento por 4 direcciones) y emotes adicionales si el diseño del teléfono los pide.
+2. Calzado y accesorios como capas; emotes adicionales si el diseño del teléfono los pide.
 3. Autotiles 47-blob, bordes de transición suelo→suelo y 3–5 variantes por material.
 4. Más piezas de fachada (esquinas, balcones con barandas, relojes de pared) y colores por provincia (paletas PROPOSAL).
 5. Interiores completos: paredes recortadas, suelos por estancia y más muebles.

@@ -1,6 +1,6 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 508
+**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 517
 
 Estados válidos: PROPOSAL / CONCEPT / IN_PROGRESS / IMPLEMENTATION_READY / REVIEW_REQUIRED / APPROVED.
 Procedencia: recursos originales generados por código (pipeline `nmart`). Licencia: propietario del proyecto.
@@ -119,34 +119,35 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 |---|---|---|---|---|---|---|
 | CLM-022 | comp-test-ciclo-horario.png | `assets/previews/comp-test-ciclo-horario.png` | 2472x468 | PNG | REVIEW_REQUIRED | la misma calle bajo amanecer/día/atardecer/noche y noche+lluvia con glow de ventanas |
 
-## metadata/atlas (24)
+## metadata/atlas (25)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| ATL-484 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-485 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-486 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-487 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-488 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-489 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-490 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-491 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-492 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-493 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-494 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-495 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
-| ATL-496 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-497 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-498 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-499 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-500 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-501 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
-| ATL-502 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-503 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
-| ATL-504 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
-| ATL-505 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
-| ATL-506 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-507 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-492 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-493 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-494 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-495 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-496 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-497 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-498 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-499 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-500 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-501 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-502 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-503 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
+| ATL-504 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
+| ATL-505 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-506 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-507 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-508 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-509 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-510 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
+| ATL-511 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-512 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
+| ATL-513 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
+| ATL-514 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-515 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
+| ATL-516 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
 
 ## sprites/emotes (2)
 
@@ -168,7 +169,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-EXT-027 | npc-medico-sheet.png | `assets/sprites/npc-medico/npc-medico-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | base NPC variante de paleta |
 | SPR-EXT-028 | npc-chofer-sheet.png | `assets/sprites/npc-chofer/npc-chofer-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | base NPC variante de paleta |
 
-## sprites/player (4)
+## sprites/player (6)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -176,6 +177,8 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-CHR-002 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas tipo Phaser con pivote en pies y animaciones |
 | SPR-EXT-001 | player-acciones.png | `assets/sprites/player/player-acciones.png` | 64x128 | PNG | IMPLEMENTATION_READY | acciones: interactuar/sentado/teléfono/trabajar/dormir/daño/cargar |
 | SPR-EXT-002 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-CRG-001 | player-cargando-sheet.png | `assets/sprites/player/player-cargando-sheet.png` | 64x128 | PNG | IMPLEMENTATION_READY | carga en movimiento por 4 direcciones con caja |
+| SPR-CRG-002 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones por dirección |
 
 ## sprites/player-layers (22)
 
@@ -204,12 +207,13 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-EXT-025 | player-pantalon-kaki.png | `assets/sprites/player/player-pantalon-kaki.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de pantalón kaki; componer sobre base |
 | SPR-EXT-026 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 
-## sprites/preview (2)
+## sprites/preview (3)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-CHR-009 | sheet-sprites-personajes.png | `assets/previews/sheet-sprites-personajes.png` | 1212x420 | PNG | REVIEW_REQUIRED | hoja de contacto: jugador + 3 bases NPC |
 | SPR-EXT-029 | comp-test-capas-personaje.png | `assets/previews/comp-test-capas-personaje.png` | 480x320 | PNG | REVIEW_REQUIRED | prueba de composición: base + pelo + camisa + pantalón |
+| SPR-CRG-003 | sheet-cargando.png | `assets/previews/sheet-cargando.png` | 240x204 | PNG | REVIEW_REQUIRED | hoja de contacto: cargar por dirección |
 
 ## sprites/vehiculos (7)
 
@@ -636,13 +640,18 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | UI-MISC-099 | estado-icons-master.json | `assets/ui/icons/masters/estado-icons-master.json` | 12x12 por glifo | JSON | IMPLEMENTATION_READY | maestro editable de glifos |
 | UI-MISC-149 | edificio-icons-master.json | `assets/ui/icons/masters/edificio-icons-master.json` | 12x12 por glifo | JSON | IMPLEMENTATION_READY | maestro editable de glifos |
 
-## ui/mockup (3)
+## ui/mockup (8)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | UI-KIT-095 | mockup-phone-home-360x800.png | `assets/ui/mockups/mockup-phone-home-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | mockup inicio teléfono: propuesta visual (doc 47), no implementación |
 | UI-KIT-096 | mockup-hud-mundo-360x640.png | `assets/ui/mockups/mockup-hud-mundo-360x640.png` | 360x640 | PNG | REVIEW_REQUIRED | mockup HUD sobre mundo: propuesta visual (doc 47), no implementación |
 | UI-KIT-097 | mockup-app-banco-360x800.png | `assets/ui/mockups/mockup-app-banco-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | mockup app Banco: propuesta visual (doc 47), no implementación |
+| UI-MCK-001 | mockup portal-desktop-1280x720 | `assets/ui/mockups/mockup-portal-desktop-1280x720.png` | 1280x720 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
+| UI-MCK-002 | mockup creacion-personaje-360x800 | `assets/ui/mockups/mockup-creacion-personaje-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
+| UI-MCK-003 | mockup app-trabajo-360x800 | `assets/ui/mockups/mockup-app-trabajo-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
+| UI-MCK-004 | mockup app-viajar-360x800 | `assets/ui/mockups/mockup-app-viajar-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
+| UI-MCK-005 | mockup estado-error-360x800 | `assets/ui/mockups/mockup-estado-error-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
 
 ## ui/phone (5)
 

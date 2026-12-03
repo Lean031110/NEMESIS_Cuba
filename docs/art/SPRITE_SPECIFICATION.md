@@ -22,7 +22,7 @@
 | walk (4 direcciones) | 4 c/u | listo (starter; pulir zancada en siguiente lote) |
 | right | espejo de left | listo |
 
-Acciones adicionales (lote 2 de la rama, en `assets/sprites/player/player-acciones*`): interactuar (2 f), sentado (frente y lateral), usar teléfono (2 f), trabajar (2 f), dormir (1 f, en cama), daño (2 f) y cargar (2 f). Pendiente: pulir zancada lateral y carga en movimiento por 4 direcciones.
+Acciones adicionales (en `assets/sprites/player/player-acciones*`): interactuar (2 f), sentado (frente y lateral), usar teléfono (2 f), trabajar (2 f), dormir (1 f, en cama), daño (2 f) y cargar (2 f). **Carga en movimiento por 4 direcciones**: `player-cargando-sheet.png` + atlas con `player-cargando-walk-*`. Pendiente: pulir zancada lateral.
 
 Emotes (doc 24 §5): 8 burbujas 16×16 en `assets/sprites/emotes/` (exclamación, interrogación, corazón, zzz, enojo, gota, música, estrella) con atlas propio.
 
