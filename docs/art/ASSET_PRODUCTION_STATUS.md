@@ -12,7 +12,7 @@
 | 4 — Entorno | 10 tiles (7 + 3 variantes), palma, **mobiliario urbano (farola, banco, papelera, parada, arbusto)**, **5 vehículos (guagua, almendrón, moto, bici, triciclo) con hoja+atlas** | núcleo completo; autotiles 47-blob y transiciones pendientes |
 | 5 (inicial) — Arquitectura | **Kit de fachadas modulares 16×16 (4 colores × pared/ventana-luz/apagada + portal, cornisa, tejado, base)**, **6 muebles de interiores (mesa, silla, cama, estante, refrigeradora, TV)** | arranque terminado; más colores/piezas e interiores completos pendientes |
 | 6 — Pantallas/apps | mockups de referencia (teléfono, HUD, Banco) | parcial |
-| 7 — Ambiente/promoción | clima/ciclo horario pendiente; material promocional del lote 1 listo | parcial |
+| 7 — Ambiente | **ciclo horario (5 overlays tileables + guía de integración)**, **lluvia (2 intensidades × 3 frames tileable + salpicadura + 2 charcos + relámpago)**, **glow de ventana** y prueba de composición 4 momentos del día + noche con lluvia; material promocional del lote 1 listo | núcleo completo |
 | 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + PR #2 | terminado |
 
 ## 2. Recursos listos para integración (resumen por familia)
@@ -22,6 +22,7 @@
 - **Sprites (48):** jugador (base + pelo/camisa/pantalón por capas + acciones + emotes), 5 NPCs, 5 vehículos, 5 atlas Phaser.
 - **Tilesets (47):** 10 suelos + palma + 5 mobiliario urbano + 16 fachadas modulares + 6 muebles de interiores.
 - **Marketing (11):** portada, OG, banners, story, cargas, bienvenida.
+- **Clima (25):** overlays de ciclo horario ×2 resoluciones, lluvia por intensidad con atlas, salpicadura, charcos, relámpago, glow de ventana y guía de integración.
 
 ## 3. Pendientes (siguientes lotes)
 
@@ -30,7 +31,7 @@
 3. Autotiles 47-blob, bordes de transición suelo→suelo y 3–5 variantes por material.
 4. Más piezas de fachada (esquinas, balcones con barandas, relojes de pared) y colores por provincia (paletas PROPOSAL).
 5. Interiores completos: paredes recortadas, suelos por estancia y más muebles.
-6. Clima y ciclo horario (lluvia por capas, noche por paleta, ventanas iluminadas ya probadas en fachadas).
+6. Clima: viento/niebla y sonidos de ambiente (los efectos visuales núcleo están entregados; audio fuera del alcance del agente de arte).
 7. Mockups de las superficies restantes del doc 47.
 8. Validación en Android real y navegador (integración por el agente técnico).
 

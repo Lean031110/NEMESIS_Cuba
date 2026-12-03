@@ -47,6 +47,13 @@ Reglas: sin neones; el texto nunca baja de 12 px; el color nunca es la única se
 - Tilesheet horizontal + atlas con `tile_size: 16`.
 - Pendiente (lotes siguientes): autotiles 47-blob, bordes de transición, 3–5 variantes por material.
 
+## 6b. Clima y ciclo horario (lote 7)
+
+- Overlays RGBA con alfa (amanecer/día/atardecer/noche/atenuado-interior): aplicar encima de la escena sin shaders; versión tileable 16×16 para viewports grandes. Ciclo sugerido en `assets/clima/clima-guide.json`.
+- Lluvia: tileSprite animado 64×64 tileable (2 intensidades × 3 frames, 8–10 fps); salpicadura efímera 4 frames; charcos 16×16 con alfa; relámpago = destello 1–2 frames.
+- Ventanas encendidas de noche: glow cálido 16×16 compuesto bajo la capa de oclusión.
+- Regla del doc 24 §11: sin shaders pesados, sin blur global, sin partículas abundantes; todo efecto debe poder desactivarse sin romper la escena.
+
 ## 7. Exportación y archivos
 
 - PNG con alfa para todo recurso transparente; PNG opaco para escenas de marketing; ICO multiresolución para favicon; SVG como maestro para logotipo y favicon.
