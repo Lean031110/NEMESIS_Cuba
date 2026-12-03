@@ -68,3 +68,19 @@ El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos 
 - Variante monocroma para fondos claros y para impresión.
 - Animated splash y pantalla de carga con la marca (F2/F3).
 - Verificación de contraste y de legibilidad en pantallas de 320 px.
+
+## 8. Sistema de identidad completo (2026-12-04)
+
+La primera versión del logotipo se conserva intacta en
+`logos/nemesis-cuba-logo-800.png`. El sistema completo ampliado vive en:
+
+- `IDENTITY_MANUAL.md` — manual de identidad (concepto, paleta, jerarquía, versiones, usos incorrectos).
+- `logos/masters/` — maestros SVG editables (isotipo, horizontales, monocromos, compacto, vertical, app icon, favicon).
+- `logos/exports/` — exportaciones PNG en todos los tamaños + `favicon.ico`.
+- `palettes/palette-tokens.json` — tokens de color de marca, UI y juego.
+
+Los puntos de «Pendiente» de la sección 7 quedan cubiertos por este sistema:
+variantes monocromas (claro/oscuro/negro/blanco), pantallas de carga con la
+marca (lockup vertical + fondos) y verificación de legibilidad en pequeño
+(auditoría en `docs/art/QA_VISUAL_AUDIT.md`). Falta la revisión final del
+propietario (REVIEW_REQUIRED) y el splash animado (fase de implementación).
