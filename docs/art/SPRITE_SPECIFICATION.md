@@ -56,7 +56,9 @@ Hojas alineadas sobre la misma rejilla 6×4 del muñeco, componibles en runtime 
 - `player-camisa-{crema, coral, anil, ocre}-*` — capa de camisa (4 colores).
 - `player-pantalon-{azul, kaki}-*` — capa de pantalón (2 colores).
 
-Regla de composición: base + pelo + camisa + pantalón por frame correspondiente (los nombres de frame coinciden por dirección y pose). Prueba de composición: `assets/previews/comp-test-capas-personaje.png`. Pendiente: calzado y accesorios como capas propias.
+Regla de composición: base + pelo + camisa + pantalón por frame correspondiente (los nombres de frame coinciden por dirección y pose). Prueba de composición: `assets/previews/comp-test-capas-personaje.png` y `comp-test-capas-completas.png`.
+
+Capas de cierre: `player-calzado-{negro, blanco}-*` (sólo zapatos) y accesorios `player-gorra-*` (cubre el pelo; frontal crema en vista frontal) y `player-mochila-*` (petate en la espalda, tirantes al frente). Pila completa: base + pelo + camisa + pantalón + calzado + accesorio. Pendiente: variantes de accesorio según diseño de juego.
 
 ## 5c. Vehículos del mundo (lote 2 de la rama)
 

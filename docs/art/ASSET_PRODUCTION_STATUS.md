@@ -8,11 +8,11 @@
 |---|---|---|
 | 1 — Identidad | Logotipo (variantes + exportaciones + favicon.ico), maestros SVG, manual de identidad, material de marca completo | terminado; revisión del titular pendiente |
 | 2 — Interfaz | 30 iconos de apps, 13 HUD, 11 estados, 12 edificios, kit 9-slice completo, teléfono, 3 mockups | terminado; revisión del titular pendiente |
-| 3 — Personajes | Jugador 16×32 (idle+walk 4 dir), **acciones (interactuar/sentado/teléfono/trabajar/dormir/daño/cargar)**, **8 emotes**, **personalización por capas (4 pelos + 4 camisas + 2 pantalones alineados)**, 5 NPCs (3 + médico + chofer) | núcleo completo; pulido fino de zancada pendiente |
-| 4 — Entorno | 10 tiles (7 + 3 variantes), palma, **mobiliario urbano (farola, banco, papelera, parada, arbusto)**, **5 vehículos (guagua, almendrón, moto, bici, triciclo) con hoja+atlas** | núcleo completo; autotiles 47-blob y transiciones pendientes |
-| 5 (inicial) — Arquitectura | **Kit de fachadas modulares 16×16 (4 colores × pared/ventana-luz/apagada + portal, cornisa, tejado, base)**, **6 muebles de interiores (mesa, silla, cama, estante, refrigeradora, TV)** | arranque terminado; más colores/piezas e interiores completos pendientes |
-| 6 — Pantallas/apps | 8 mockups: teléfono, HUD, Banco, **portal (1280×720), creación de personaje, Trabajo, Viajar, estado de error** — cobertura del doc 47 §17.1 completa en proposal | casi completo |
-| 7 — Ambiente | **ciclo horario (5 overlays tileables + guía de integración)**, **lluvia (2 intensidades × 3 frames tileable + salpicadura + 2 charcos + relámpago)**, **glow de ventana** y prueba de composición 4 momentos del día + noche con lluvia; material promocional del lote 1 listo | núcleo completo |
+| 3 — Personajes | Jugador 16×32 (idle+walk 4 dir), acciones (7 poses + carga en movimiento), 8 emotes, **capas completas: 4 pelos + 4 camisas + 2 pantalones + 2 calzados + gorra + mochila**, 5 NPCs | completo; sólo queda pulido fino de zancada |
+| 4 — Entorno | 10 tiles + variantes, palma, mobiliario urbano, 5 vehículos con hoja+atlas, **autotiles 16-blob de 3 transiciones (césped→patio, césped→adoquín, agua→césped con espuma) con JSON de mapeo máscara→pieza** | completo |
+| 5 — Arquitectura | Kit de fachadas: **6 colores (4 + ocre + verde colonial) × pared/ventana-luz/apagada + portal, cornisa, tejado, base, esquina, tejado-esquina a cuatro aguas y balcón**; **interiores: pared, esquina, puerta, ventana + 9 muebles (6 + sofá, mesita, estufa)** | completo (viento/niebla incluidos) |
+| 6 — Pantallas/apps | **12 mockups**: teléfono, HUD, Banco, portal (1280×720), creación de personaje, Trabajo, Viajar, estado de error, **mapa, inventario, mensajes y Némesis Social** — cobertura del doc 47 §17.1 completa en proposal | completo |
+| 7 — Ambiente | **ciclo horario (5 overlays tileables + guía)**, **lluvia (2 intensidades + salpicadura + charcos + relámpago)**, **glow de ventana**, **niebla tileable (2 densidades)** y **viento (hoja 4 frames)**; pruebas de composición | completo |
 | 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + PR #2 | terminado |
 
 ## 2. Recursos listos para integración (resumen por familia)
@@ -27,13 +27,11 @@
 ## 3. Pendientes (siguientes lotes)
 
 1. Pulido fino de la zancada lateral y transición idle→walk.
-2. Calzado y accesorios como capas; emotes adicionales si el diseño del teléfono los pide.
-3. Autotiles 47-blob, bordes de transición suelo→suelo y 3–5 variantes por material.
-4. Más piezas de fachada (esquinas, balcones con barandas, relojes de pared) y colores por provincia (paletas PROPOSAL).
-5. Interiores completos: paredes recortadas, suelos por estancia y más muebles.
-6. Clima: viento/niebla y sonidos de ambiente (los efectos visuales núcleo están entregados; audio fuera del alcance del agente de arte).
-7. Mockups de las superficies restantes del doc 47.
-8. Validación en Android real y navegador (integración por el agente técnico).
+2. Emotes adicionales si el diseño del teléfono los pide; variantes de accesorio (sombrero, bastón) según diseño de juego.
+3. 3–5 variantes por material en los suelos restantes y más transiciones si el mapa las pide.
+4. Sueldos/estancias específicas por tipo de edificio (bodega, cafetería, policlínico) tras las decisiones del agente técnico.
+5. Audio y sonidos de ambiente (fuera del alcance del agente de arte).
+6. Validación en Android real y navegador (integración por el agente técnico).
 
 ## 4. Reglas respetadas en este lote
 

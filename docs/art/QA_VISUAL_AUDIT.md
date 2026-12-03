@@ -1,6 +1,6 @@
 # Auditoría visual automatizada — NÉMESIS CUBA
 
-**Fecha:** 2026-12-04 · **Recursos auditados:** 517 · **Incidencias:** 0
+**Fecha:** 2026-12-04 · **Recursos auditados:** 612 · **Incidencias:** 0
 
 ## Comprobaciones ejecutadas
 
@@ -27,17 +27,20 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 | clima/ciclo-horario | 11 |
 | clima/guia | 1 |
 | clima/lluvia | 9 |
-| clima/preview | 1 |
-| metadata/atlas | 25 |
+| clima/niebla | 4 |
+| clima/preview | 2 |
+| clima/viento | 2 |
+| metadata/atlas | 30 |
 | sprites/emotes | 2 |
 | sprites/npc | 8 |
 | sprites/player | 6 |
-| sprites/player-layers | 22 |
-| sprites/preview | 3 |
+| sprites/player-layers | 30 |
+| sprites/preview | 4 |
 | sprites/vehiculos | 7 |
-| tilesets/fachadas | 16 |
-| tilesets/interiores | 6 |
-| tilesets/preview | 3 |
+| tilesets/autotiles | 48 |
+| tilesets/fachadas | 27 |
+| tilesets/interiores | 13 |
+| tilesets/preview | 7 |
 | tilesets/props | 6 |
 | tilesets/terrain | 12 |
 | ui/component | 41 |
@@ -47,7 +50,7 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 | ui/icon-estado | 44 |
 | ui/icon-hud | 52 |
 | ui/icon-master | 4 |
-| ui/mockup | 8 |
+| ui/mockup | 12 |
 | ui/phone | 5 |
 | ui/preview | 5 |
 

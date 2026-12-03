@@ -41,6 +41,10 @@ Todos los paneles y botones son maestros 9-slice 24×24 con cortes en 8 y 16, ex
 | mockup-app-trabajo-360x800 | Teléfono · Trabajo | estado de empleo, vacantes con requisitos/paga de prueba, pestañas |
 | mockup-app-viajar-360x800 | Teléfono · Viajar | origen fijo, destinos con estados, resumen, confirmación |
 | mockup-estado-error-360x800 | Sistema · Error | banner de reconexión, toast, acciones deshabilitadas, código de incidente |
+| mockup-mapa-360x640 | Sistema · Mapa | territorios esquemáticos con estados, panel de viaje |
+| mockup-inventario-360x800 | Sistema · Inventario | rejilla de objetos, capacidad, ficha de objeto |
+| mockup-mensajes-360x800 | Teléfono · Mensajes | lista con no leídos, conversación con burbujas |
+| mockup-social-360x800 | Teléfono · Némesis Social | tarjeta de perfil, feed de publicaciones, compositor |
 
 Estos tres mockups son las pruebas de composición del kit (iconos sobre teléfono, HUD sobre escena, componentes en contexto) y quedan `REVIEW_REQUIRED`.
 
@@ -55,8 +59,8 @@ Estos tres mockups son las pruebas de composición del kit (iconos sobre teléfo
 | 5 | Entrada al mundo | pendiente |
 | 6 | HUD principal | recursos listos (mockup + medidores + iconos) |
 | 7 | Paneles de estado | kit listo; pantalla concreta pendiente |
-| 8 | Inventario | pendiente (icono listo) |
-| 9 | Mapa | pendiente (icono listo) |
+| 8 | Inventario | mockup `mockup-inventario-360x800.png` (rejilla de objetos, capacidad, objeto seleccionado) |
+| 9 | Mapa | mockup `mockup-mapa-360x640.png` (territorios esquemáticos con estados, acción de viaje) |
 | 10 | Menús e interacciones | kit listo (paneles/modal); pantalla concreta pendiente |
 | 11–20 | Tiendas, negocios, banco, mercados, viviendas, misiones, redes, mensajes, transporte, ajustes | Banco: mockup listo; **Trabajo** `mockup-app-trabajo-360x800.png` y **Viajar** `mockup-app-viajar-360x800.png` listos; resto pendiente |
 | 21 | Errores/conectividad | `mockup-estado-error-360x800.png`: banner de reconexión, acciones deshabilitadas, código de incidente y botones copiar/reportar |

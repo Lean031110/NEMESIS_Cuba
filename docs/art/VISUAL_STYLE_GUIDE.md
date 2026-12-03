@@ -54,6 +54,10 @@ Reglas: sin neones; el texto nunca baja de 12 px; el color nunca es la única se
 - Ventanas encendidas de noche: glow cálido 16×16 compuesto bajo la capa de oclusión.
 - Regla del doc 24 §11: sin shaders pesados, sin blur global, sin partículas abundantes; todo efecto debe poder desactivarse sin romper la escena.
 
+## 6c. Autotiles de transición (lote 4, cierre)
+
+Sistema 16-blob de 4 vecinos (N=1, E=2, S=4, W=8) por transición, en `assets/tilesets/autotiles/<A>-<B>/`: 15 piezas PNG (la máscara 0 usa el tile base del terreno) + `autotile.json` con el mapeo máscara→archivo. Transiciones: césped→patio, césped→adoquín y agua→césped (costa con espuma). Máscara 15 = charco/parche de A rodeado de B. Bandas de 4 px con dither de 2 px.
+
 ## 7. Exportación y archivos
 
 - PNG con alfa para todo recurso transparente; PNG opaco para escenas de marketing; ICO multiresolución para favicon; SVG como maestro para logotipo y favicon.

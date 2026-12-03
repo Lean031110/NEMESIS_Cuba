@@ -1,6 +1,6 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 517
+**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 612
 
 Estados válidos: PROPOSAL / CONCEPT / IN_PROGRESS / IMPLEMENTATION_READY / REVIEW_REQUIRED / APPROVED.
 Procedencia: recursos originales generados por código (pipeline `nmart`). Licencia: propietario del proyecto.
@@ -113,41 +113,63 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | CLM-018 | charco 2 | `assets/clima/lluvia/charco-2-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | charco con alfa; colocar sobre suelo |
 | CLM-019 | relámpago | `assets/clima/lluvia/relampago-360x640.png` | 360x640 | PNG | IMPLEMENTATION_READY | destello blanco translúcido; mostrar 1-2 frames con lluvia fuerte |
 
-## clima/preview (1)
+## clima/niebla (4)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| CLM2-001 | niebla ligera | `assets/clima/niebla/niebla-ligera-tile-64.png` | 64x64 | PNG | IMPLEMENTATION_READY | overlay translúcido para tileSprite |
+| CLM2-002 | niebla ligera vertical | `assets/clima/niebla/niebla-ligera-vertical-16x192.png` | 16x192 | PNG | IMPLEMENTATION_READY | banda vertical tileable en eje X |
+| CLM2-003 | niebla densa | `assets/clima/niebla/niebla-densa-tile-64.png` | 64x64 | PNG | IMPLEMENTATION_READY | overlay translúcido para tileSprite |
+| CLM2-004 | niebla densa vertical | `assets/clima/niebla/niebla-densa-vertical-16x192.png` | 16x192 | PNG | IMPLEMENTATION_READY | banda vertical tileable en eje X |
+
+## clima/preview (2)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | CLM-022 | comp-test-ciclo-horario.png | `assets/previews/comp-test-ciclo-horario.png` | 2472x468 | PNG | REVIEW_REQUIRED | la misma calle bajo amanecer/día/atardecer/noche y noche+lluvia con glow de ventanas |
+| CLM2-007 | comp-test-niebla.png | `assets/previews/comp-test-niebla.png` | 432x384 | PNG | REVIEW_REQUIRED | niebla densa sobre la manzana de fachadas |
 
-## metadata/atlas (25)
+## clima/viento (2)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| ATL-492 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-493 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-494 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-495 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-496 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-497 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-498 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-499 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-500 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-501 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-502 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-503 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
-| ATL-504 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
-| ATL-505 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-506 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-507 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-508 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-509 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-510 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
-| ATL-511 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-512 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
-| ATL-513 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
-| ATL-514 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
-| ATL-515 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-516 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| CLM2-005 | hoja-viento-sheet.png | `assets/clima/hoja-viento-sheet.png` | 32x8 | PNG | IMPLEMENTATION_READY | partícula ligera: hoja girando al caer |
+| CLM2-006 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser |
+
+## metadata/atlas (30)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| ATL-582 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-583 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-584 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-585 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-586 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-587 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-588 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-589 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-590 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-591 | player-calzado-blanco-atlas.json | `assets/sprites/player/player-calzado-blanco-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-592 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-593 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-594 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-595 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-596 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
+| ATL-597 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
+| ATL-598 | player-calzado-negro-atlas.json | `assets/sprites/player/player-calzado-negro-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-599 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-600 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-601 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-602 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-603 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-604 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
+| ATL-605 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-606 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
+| ATL-607 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
+| ATL-608 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
+| ATL-609 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-610 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
+| ATL-611 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
 
 ## sprites/emotes (2)
 
@@ -180,7 +202,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-CRG-001 | player-cargando-sheet.png | `assets/sprites/player/player-cargando-sheet.png` | 64x128 | PNG | IMPLEMENTATION_READY | carga en movimiento por 4 direcciones con caja |
 | SPR-CRG-002 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones por dirección |
 
-## sprites/player-layers (22)
+## sprites/player-layers (30)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -206,14 +228,23 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-EXT-024 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 | SPR-EXT-025 | player-pantalon-kaki.png | `assets/sprites/player/player-pantalon-kaki.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de pantalón kaki; componer sobre base |
 | SPR-EXT-026 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
+| SPR-EXT4-001 | player-calzado-negro-sheet.png | `assets/sprites/player/player-calzado-negro-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de calzado negro; componer sobre base |
+| SPR-EXT4-002 | player-calzado-negro-atlas.json | `assets/sprites/player/player-calzado-negro-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| SPR-EXT4-003 | player-calzado-blanco-sheet.png | `assets/sprites/player/player-calzado-blanco-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de calzado blanco; componer sobre base |
+| SPR-EXT4-004 | player-calzado-blanco-atlas.json | `assets/sprites/player/player-calzado-blanco-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| SPR-EXT4-005 | player-gorra-sheet.png | `assets/sprites/player/player-gorra-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio gorra (coral/crema); cubre el pelo |
+| SPR-EXT4-006 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| SPR-EXT4-007 | player-mochila-sheet.png | `assets/sprites/player/player-mochila-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio mochila; petate + tirantes |
+| SPR-EXT4-008 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 
-## sprites/preview (3)
+## sprites/preview (4)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-CHR-009 | sheet-sprites-personajes.png | `assets/previews/sheet-sprites-personajes.png` | 1212x420 | PNG | REVIEW_REQUIRED | hoja de contacto: jugador + 3 bases NPC |
 | SPR-EXT-029 | comp-test-capas-personaje.png | `assets/previews/comp-test-capas-personaje.png` | 480x320 | PNG | REVIEW_REQUIRED | prueba de composición: base + pelo + camisa + pantalón |
 | SPR-CRG-003 | sheet-cargando.png | `assets/previews/sheet-cargando.png` | 240x204 | PNG | REVIEW_REQUIRED | hoja de contacto: cargar por dirección |
+| SPR-EXT4-009 | comp-test-capas-completas.png | `assets/previews/comp-test-capas-completas.png` | 600x360 | PNG | REVIEW_REQUIRED | prueba: base+pelo+camisa+pantalón+calzado+gorra+mochila |
 
 ## sprites/vehiculos (7)
 
@@ -227,7 +258,60 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WRD-001-014 | vehiculos-sheet.png | `assets/sprites/vehiculos/vehiculos-sheet.png` | 240x24 | PNG | IMPLEMENTATION_READY | hoja combinada |
 | WRD-001-015 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser de vehículos |
 
-## tilesets/fachadas (16)
+## tilesets/autotiles (48)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| ATL-001 | autotile cesped-patio m1 | `assets/tilesets/autotiles/cesped-patio/at-0001-1.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0001 (N/E/S/W) |
+| ATL-002 | autotile cesped-patio m2 | `assets/tilesets/autotiles/cesped-patio/at-0010-2.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0010 (N/E/S/W) |
+| ATL-003 | autotile cesped-patio m3 | `assets/tilesets/autotiles/cesped-patio/at-0011-3.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0011 (N/E/S/W) |
+| ATL-004 | autotile cesped-patio m4 | `assets/tilesets/autotiles/cesped-patio/at-0100-4.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0100 (N/E/S/W) |
+| ATL-005 | autotile cesped-patio m5 | `assets/tilesets/autotiles/cesped-patio/at-0101-5.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0101 (N/E/S/W) |
+| ATL-006 | autotile cesped-patio m6 | `assets/tilesets/autotiles/cesped-patio/at-0110-6.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0110 (N/E/S/W) |
+| ATL-007 | autotile cesped-patio m7 | `assets/tilesets/autotiles/cesped-patio/at-0111-7.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0111 (N/E/S/W) |
+| ATL-008 | autotile cesped-patio m8 | `assets/tilesets/autotiles/cesped-patio/at-1000-8.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1000 (N/E/S/W) |
+| ATL-009 | autotile cesped-patio m9 | `assets/tilesets/autotiles/cesped-patio/at-1001-9.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1001 (N/E/S/W) |
+| ATL-010 | autotile cesped-patio m10 | `assets/tilesets/autotiles/cesped-patio/at-1010-10.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1010 (N/E/S/W) |
+| ATL-011 | autotile cesped-patio m11 | `assets/tilesets/autotiles/cesped-patio/at-1011-11.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1011 (N/E/S/W) |
+| ATL-012 | autotile cesped-patio m12 | `assets/tilesets/autotiles/cesped-patio/at-1100-12.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1100 (N/E/S/W) |
+| ATL-013 | autotile cesped-patio m13 | `assets/tilesets/autotiles/cesped-patio/at-1101-13.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1101 (N/E/S/W) |
+| ATL-014 | autotile cesped-patio m14 | `assets/tilesets/autotiles/cesped-patio/at-1110-14.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1110 (N/E/S/W) |
+| ATL-015 | autotile cesped-patio m15 | `assets/tilesets/autotiles/cesped-patio/at-1111-15.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1111 (N/E/S/W) |
+| ATL-016 | autotile cesped-patio json | `assets/tilesets/autotiles/cesped-patio/autotile.json` | - | JSON | IMPLEMENTATION_READY | mapeo máscara→pieza para el renderizador |
+| ATL-018 | autotile cesped-adoquin m1 | `assets/tilesets/autotiles/cesped-adoquin/at-0001-1.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0001 (N/E/S/W) |
+| ATL-019 | autotile cesped-adoquin m2 | `assets/tilesets/autotiles/cesped-adoquin/at-0010-2.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0010 (N/E/S/W) |
+| ATL-020 | autotile cesped-adoquin m3 | `assets/tilesets/autotiles/cesped-adoquin/at-0011-3.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0011 (N/E/S/W) |
+| ATL-021 | autotile cesped-adoquin m4 | `assets/tilesets/autotiles/cesped-adoquin/at-0100-4.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0100 (N/E/S/W) |
+| ATL-022 | autotile cesped-adoquin m5 | `assets/tilesets/autotiles/cesped-adoquin/at-0101-5.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0101 (N/E/S/W) |
+| ATL-023 | autotile cesped-adoquin m6 | `assets/tilesets/autotiles/cesped-adoquin/at-0110-6.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0110 (N/E/S/W) |
+| ATL-024 | autotile cesped-adoquin m7 | `assets/tilesets/autotiles/cesped-adoquin/at-0111-7.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0111 (N/E/S/W) |
+| ATL-025 | autotile cesped-adoquin m8 | `assets/tilesets/autotiles/cesped-adoquin/at-1000-8.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1000 (N/E/S/W) |
+| ATL-026 | autotile cesped-adoquin m9 | `assets/tilesets/autotiles/cesped-adoquin/at-1001-9.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1001 (N/E/S/W) |
+| ATL-027 | autotile cesped-adoquin m10 | `assets/tilesets/autotiles/cesped-adoquin/at-1010-10.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1010 (N/E/S/W) |
+| ATL-028 | autotile cesped-adoquin m11 | `assets/tilesets/autotiles/cesped-adoquin/at-1011-11.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1011 (N/E/S/W) |
+| ATL-029 | autotile cesped-adoquin m12 | `assets/tilesets/autotiles/cesped-adoquin/at-1100-12.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1100 (N/E/S/W) |
+| ATL-030 | autotile cesped-adoquin m13 | `assets/tilesets/autotiles/cesped-adoquin/at-1101-13.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1101 (N/E/S/W) |
+| ATL-031 | autotile cesped-adoquin m14 | `assets/tilesets/autotiles/cesped-adoquin/at-1110-14.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1110 (N/E/S/W) |
+| ATL-032 | autotile cesped-adoquin m15 | `assets/tilesets/autotiles/cesped-adoquin/at-1111-15.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1111 (N/E/S/W) |
+| ATL-033 | autotile cesped-adoquin json | `assets/tilesets/autotiles/cesped-adoquin/autotile.json` | - | JSON | IMPLEMENTATION_READY | mapeo máscara→pieza para el renderizador |
+| ATL-035 | autotile agua-cesped m1 | `assets/tilesets/autotiles/agua-cesped/at-0001-1.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0001 (N/E/S/W) |
+| ATL-036 | autotile agua-cesped m2 | `assets/tilesets/autotiles/agua-cesped/at-0010-2.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0010 (N/E/S/W) |
+| ATL-037 | autotile agua-cesped m3 | `assets/tilesets/autotiles/agua-cesped/at-0011-3.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0011 (N/E/S/W) |
+| ATL-038 | autotile agua-cesped m4 | `assets/tilesets/autotiles/agua-cesped/at-0100-4.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0100 (N/E/S/W) |
+| ATL-039 | autotile agua-cesped m5 | `assets/tilesets/autotiles/agua-cesped/at-0101-5.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0101 (N/E/S/W) |
+| ATL-040 | autotile agua-cesped m6 | `assets/tilesets/autotiles/agua-cesped/at-0110-6.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0110 (N/E/S/W) |
+| ATL-041 | autotile agua-cesped m7 | `assets/tilesets/autotiles/agua-cesped/at-0111-7.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 0111 (N/E/S/W) |
+| ATL-042 | autotile agua-cesped m8 | `assets/tilesets/autotiles/agua-cesped/at-1000-8.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1000 (N/E/S/W) |
+| ATL-043 | autotile agua-cesped m9 | `assets/tilesets/autotiles/agua-cesped/at-1001-9.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1001 (N/E/S/W) |
+| ATL-044 | autotile agua-cesped m10 | `assets/tilesets/autotiles/agua-cesped/at-1010-10.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1010 (N/E/S/W) |
+| ATL-045 | autotile agua-cesped m11 | `assets/tilesets/autotiles/agua-cesped/at-1011-11.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1011 (N/E/S/W) |
+| ATL-046 | autotile agua-cesped m12 | `assets/tilesets/autotiles/agua-cesped/at-1100-12.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1100 (N/E/S/W) |
+| ATL-047 | autotile agua-cesped m13 | `assets/tilesets/autotiles/agua-cesped/at-1101-13.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1101 (N/E/S/W) |
+| ATL-048 | autotile agua-cesped m14 | `assets/tilesets/autotiles/agua-cesped/at-1110-14.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1110 (N/E/S/W) |
+| ATL-049 | autotile agua-cesped m15 | `assets/tilesets/autotiles/agua-cesped/at-1111-15.png` | 16x16 | PNG | IMPLEMENTATION_READY | máscara 1111 (N/E/S/W) |
+| ATL-050 | autotile agua-cesped json | `assets/tilesets/autotiles/agua-cesped/autotile.json` | - | JSON | IMPLEMENTATION_READY | mapeo máscara→pieza para el renderizador |
+
+## tilesets/fachadas (27)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -247,8 +331,19 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WRD-001-029 | fachada cornisa | `assets/tilesets/facades/fachada-cornisa-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
 | WRD-001-030 | fachada tejado | `assets/tilesets/facades/fachada-tejado-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
 | WRD-001-031 | fachada base | `assets/tilesets/facades/fachada-base-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
+| WLD2-001 | fachada esquina | `assets/tilesets/facades/fachada-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-002 | fachada tejado-esquina | `assets/tilesets/facades/fachada-tejado-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-003 | fachada balcon | `assets/tilesets/facades/fachada-balcon-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-004 | fachada ocre plano | `assets/tilesets/facades/fachada-ocre-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-005 | fachada ocre ventana-luz | `assets/tilesets/facades/fachada-ocre-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-006 | fachada ocre ventana-apagada | `assets/tilesets/facades/fachada-ocre-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-007 | fachada ocre esquina | `assets/tilesets/facades/fachada-ocre-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-008 | fachada verde-colonial plano | `assets/tilesets/facades/fachada-verde-colonial-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-009 | fachada verde-colonial ventana-luz | `assets/tilesets/facades/fachada-verde-colonial-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-010 | fachada verde-colonial ventana-apagada | `assets/tilesets/facades/fachada-verde-colonial-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-011 | fachada verde-colonial esquina | `assets/tilesets/facades/fachada-verde-colonial-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
 
-## tilesets/interiores (6)
+## tilesets/interiores (13)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -258,14 +353,25 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WRD-001-036 | mueble estante | `assets/tilesets/interiores/mueble-estante-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
 | WRD-001-037 | mueble refrigeradora | `assets/tilesets/interiores/mueble-refrigeradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
 | WRD-001-038 | mueble tv | `assets/tilesets/interiores/mueble-tv-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WLD2-013 | interior pared | `assets/tilesets/interiores/interior-pared-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-014 | interior pared-esquina | `assets/tilesets/interiores/interior-pared-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-015 | interior puerta | `assets/tilesets/interiores/interior-puerta-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-016 | interior ventana | `assets/tilesets/interiores/interior-ventana-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-017 | mueble sofa | `assets/tilesets/interiores/mueble-sofa-24x16.png` | 24x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| WLD2-018 | mueble mesita | `assets/tilesets/interiores/mueble-mesita-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| WLD2-019 | mueble estufa | `assets/tilesets/interiores/mueble-estufa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
 
-## tilesets/preview (3)
+## tilesets/preview (7)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | TIL-TER-011 | comp-test-tiles-personaje.png | `assets/previews/comp-test-tiles-personaje.png` | 640x448 | PNG | REVIEW_REQUIRED | prueba de composición: tiles + palma + jugador + almendrón |
-| WRD-001-032 | sheet-fachadas.png | `assets/previews/sheet-fachadas.png` | 432x108 | PNG | REVIEW_REQUIRED | hoja de contacto del kit de fachadas |
+| WLD2-012 | sheet-fachadas.png (actualizada) | `assets/previews/sheet-fachadas.png` | 432x162 | PNG | REVIEW_REQUIRED | hoja de contacto ampliada con ocre, verde colonial, esquina y balcón |
 | WRD-001-039 | comp-test-fachadas-calle.png | `assets/previews/comp-test-fachadas-calle.png` | 480x420 | PNG | REVIEW_REQUIRED | composición: fachadas modulares + tejado + guagua + farola + jugador con capas |
+| ATL-017 | sheet-autotile-cesped-patio | `assets/previews/sheet-autotile-cesped-patio.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
+| ATL-034 | sheet-autotile-cesped-adoquin | `assets/previews/sheet-autotile-cesped-adoquin.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
+| ATL-051 | sheet-autotile-agua-cesped | `assets/previews/sheet-autotile-agua-cesped.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
+| WLD2-020 | comp-test-manzana.png | `assets/previews/comp-test-manzana.png` | 576x512 | PNG | REVIEW_REQUIRED | manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos |
 
 ## tilesets/props (6)
 
@@ -640,7 +746,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | UI-MISC-099 | estado-icons-master.json | `assets/ui/icons/masters/estado-icons-master.json` | 12x12 por glifo | JSON | IMPLEMENTATION_READY | maestro editable de glifos |
 | UI-MISC-149 | edificio-icons-master.json | `assets/ui/icons/masters/edificio-icons-master.json` | 12x12 por glifo | JSON | IMPLEMENTATION_READY | maestro editable de glifos |
 
-## ui/mockup (8)
+## ui/mockup (12)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -652,6 +758,10 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | UI-MCK-003 | mockup app-trabajo-360x800 | `assets/ui/mockups/mockup-app-trabajo-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
 | UI-MCK-004 | mockup app-viajar-360x800 | `assets/ui/mockups/mockup-app-viajar-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
 | UI-MCK-005 | mockup estado-error-360x800 | `assets/ui/mockups/mockup-estado-error-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementacion |
+| UI-MCK2-001 | mockup mapa-360x640 | `assets/ui/mockups/mockup-mapa-360x640.png` | 360x640 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementación |
+| UI-MCK2-002 | mockup inventario-360x800 | `assets/ui/mockups/mockup-inventario-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementación |
+| UI-MCK2-003 | mockup mensajes-360x800 | `assets/ui/mockups/mockup-mensajes-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementación |
+| UI-MCK2-004 | mockup social-360x800 | `assets/ui/mockups/mockup-social-360x800.png` | 360x800 | PNG | REVIEW_REQUIRED | propuesta visual del doc 47; no implementación |
 
 ## ui/phone (5)
 
