@@ -8,7 +8,7 @@
 - **Repositorio de producción:** `Lean031110/NEMESIS_Cuba`, privado; default branch `main`.
 - **Rama de Fase A:** `feature/phase-a-foundation`.
 - **PR #1:** abierta, Draft, base `main`, no fusionada; GitHub reportó `mergeable=true` pero esto no sustituye CI ni aceptación.
-- **HEAD conocido en la última verificación:** `77ae034156f9f69db72383080aed0f0a4e909458` (verificar GitHub antes de usarlo como HEAD vigente).
+- **HEAD:** cambia con cada commit; consultar GitHub y registrar el SHA exacto en cada reporte de revisión. La auditoría 54 conserva el snapshot inicial que examinó.
 - **main:** sin cambios de esta entrega; ninguna fusión ni despliegue productivo autorizado.
 - **CI:** no hay `.github/workflows/ci.yml`; plantilla en `docs/operations/CI_SETUP.md`. La integración del agente recibe 403 por falta de permiso Workflows.
 - **Lockfile:** `package-lock.json` pendiente; REQ-A-010 BLOCKED.
