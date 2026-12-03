@@ -1,0 +1,19 @@
+{
+  "name": "@nemesis/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Proceso de simulación del monolito (jobs durables, outbox/inbox). Fase A: esqueleto; el scheduler real llega en la Fase D.",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/index.js"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

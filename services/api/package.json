@@ -1,0 +1,22 @@
+{
+  "name": "@nemesis/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "API HTTP del monolito modular de NÉMESIS CUBA (Fastify). Fase A: endpoint de salud y validación de entorno.",
+  "main": "./dist/server.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/server.js"
+  },
+  "dependencies": {
+    "fastify": "^5.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}
