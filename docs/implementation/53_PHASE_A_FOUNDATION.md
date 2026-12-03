@@ -1,0 +1,112 @@
+# 53 — Fase A: fundación del repositorio y CI
+
+**Estado al cierre de esta entrega:** ENTREGADA EN PR (pendiente de revisión del titular y de CI en GitHub).
+**Rama:** `feature/phase-a-foundation` (desde `main` a `272cd91`).
+**Fecha:** 2026-12-03 (America/Havana).
+**Fuente del alcance:** prompt 49 §5 (Fase A), doc 48 §11 paso 1, checklist 42 (Fase A) y RTM 52 (REQ-A-001..015).
+
+## 1. Alcance cubierto
+
+1. **Verificación del repositorio privado** (puerta obligatoria del prompt): `Lean031110/NEMESIS_Cuba` existe, es privado (`visibility: private`), rama por defecto `main`, acceso de lectura/escritura confirmado; historial: 3 commits de importación documental; sin PRs previos.
+2. **Verificación de la migración documental:** corpus 01–50 completo y con tamaños coincidentes; hallazgo de laguna: 8 `README.md` de subcarpeta no migrados → restaurados en esta rama con corrección de dos afirmaciones caducadas (ver §6).
+3. **Auditoría del prototipo** con matriz KEEP/REFACTOR/REWRITE/DISCARD: documento 51.
+4. **Matriz de trazabilidad de requisitos** con IDs estables: documento 52.
+5. **Andamiaje del monorepo** con TypeScript estricto, ESLint/Prettier, Vitest, Docker Compose, `.env.example` y validación de entorno.
+6. **CI de GitHub Actions** (formato, lint, typecheck, pruebas, build) en cada PR/push a ramas `feature/**` y `main`.
+7. **Licencia/avisos:** `LICENSE` con derechos reservados, `NOTICE.md` y `THIRD_PARTY_NOTICES.md` (registro de dependencias), `CONTRIBUTING.md`, `docs/operations/INSTALL.md` y `docs/operations/THREAT_MODEL.md`.
+
+## 2. Fuera de alcance (no realizado deliberadamente)
+
+- Backend funcional, auth, RBAC, PostgreSQL conectado, ledger, scheduler, WebSocket: Fases B–E (orden obligatorio del doc 48 §11; no se adelanta contenido).
+- Mundo Phaser, teléfono, portal: REQ-SYS-001+, tras la fundación.
+- Conexión de Cloudflare Workers Builds: requiere autorización del titular para conectar la GitHub App al repo privado (NC-072; pendiente en DECISION_LOG punto 16).
+- Protección de rama `main` y checks obligatorios: acción del titular en GitHub (Settings → Branches); el agente no tiene herramienta para aplicarla. **Requisito abierto hasta confirmación.**
+
+## 3. Estructura entregada
+
+```text
+.
+├── apps/web        shell React+Vite (Fase A: esqueleto honesto, sin motor)
+├── apps/admin      superficie administrativa (esqueleto; RBAC/MFA en Fase B)
+├── services/api    Fastify: GET /health + validación de entorno (semilla de /api/v1)
+├── services/worker proceso de simulación (esqueleto; scheduler real en Fase D)
+├── packages/domain   dominio puro: dinero entero + reloj Havana (KEEP del prototipo)
+├── packages/contracts envelope de eventos versionado (doc 45 §5)
+├── packages/config   validación de entorno declarativa
+├── db/migrations     convención SQL versionada (primera migración en Fase B)
+├── tests             pruebas transversales (llegan con B–E)
+├── assets            activos originales con licencia registrada (vacío por ahora)
+├── docs              corpus 01–53 + operaciones
+├── .github/workflows/ci.yml
+├── docker-compose.yml (postgres 17 + api)
+├── LICENSE / NOTICE.md / THIRD_PARTY_NOTICES.md / CONTRIBUTING.md
+└── package.json (workspaces npm)
+```
+
+## 4. CI entregada
+
+`ci.yml` ejecuta por cada push a `main`/`feature/**` y cada PR: `npm install` → `prettier --check` → `eslint` → `typecheck` (tsc por workspace) → `vitest` (unit) → `build` (vite apps + tsc services/packages).
+
+- **Jobs de migration/integration:** llegan con contenido en la Fase B (hoy no hay migraciones ni DB; no se crea un job vacío que simule cobertura).
+- **Instalación con `npm install`:** el lockfile no está comprometido (REQ-A-010 BLOCKED; el agente no puede transferir un archivo de ese tamaño por la vía disponible). Hasta resolverlo, la CI resuelve rangos semver; la versión de Node queda fijada por `.nvmrc` (22 LTS).
+
+## 5. Evidencia de la validación local (2026-12-03, Node 24.22.3 / npm 11.19.1)
+
+| Comando | Resultado |
+|---|---|
+| `npm install` | 267 paquetes instalados, sin errores |
+| `npx prettier --check .` | PASS (todos los archivos con estilo) |
+| `npx eslint .` | PASS (0 problemas) |
+| `npm run typecheck` | PASS en los 7 workspaces (0 errores) |
+| `npm run test` | PASS: 7 archivos, 31 pruebas |
+| `npm run build` | PASS: 2 builds Vite + 5 builds tsc con artefactos `dist/` |
+
+Corrección de prueba durante la validación: `packages/config/src/env.test.ts` tenía una expectativa incorrecta (esperaba cero issues pasando un entorno vacío con un campo requerido sin fallback). El código era correcto y el test estaba mal: se corrigió el test y se añadió el caso complementario (requerido sin fallback aunque otro campo aplique fallback). Se documenta aquí como corrección de test justificada (política §11 del prompt).
+
+## 6. Correcciones aplicadas a los READMEs de subcarpeta restaurados
+
+Dos afirmaciones históricas contradecían decisiones vigentes y se corrigieron al restaurarlos (precedencia del docs/README §4):
+
+1. `docs/architecture/README.md` decía «Godot es candidato preferido» → corregido a Phaser 4 + TypeScript (NC-068; docs 27 y 48).
+2. `docs/operations/README.md` decía «Cloudflare Pages es una recomendación» → corregido a Workers Builds + Static Assets + Worker Previews (NC-072; doc 40).
+
+## 7. Criterios de aceptación de Fase A (estado al cierre de esta PR)
+
+| Criterio | Estado |
+|---|---|
+| Monorepo con las 11 ubicaciones del prompt | IN_PROGRESS (entregado en PR; VERIFIED cuando el titular fusione con CI verde) |
+| TS estricto + lint/format en todos los workspaces | VERIFIED (local) / pendiente de CI en GitHub |
+| Validación de entorno con fallo explícito | VERIFIED (local: 6 pruebas de env) |
+| CI en cada PR con las puertas del prompt | IN_PROGRESS (workflow entregado; primer run pendiente del push) |
+| Docker Compose reproducible + reset | NOT TESTED (requiere máquina con Docker; instrucciones en INSTALL.md) |
+| README de instalación, contribución, licencia/avisos y threat model | VERIFIED (documentos entregados) |
+| Matriz KEEP/REFACTOR/REWRITE/DISCARD del prototipo | VERIFIED (doc 51) |
+| Matriz requisito→módulo→API→permiso→parámetro→test | VERIFIED (doc 52) |
+| Lockfile comprometido | BLOCKED (REQ-A-010; ver §4) |
+| `main` protegida con checks obligatorios | BLOCKED (acción del titular en GitHub) |
+
+**La fundación (A–E) NO está completa:** esta PR entrega la Fase A. Fases B–E siguen pendientes conforme al doc 48 §11.
+
+## 8. Riesgos y limitaciones conocidos
+
+1. `npm install` sin lockfile (REQ-A-010 BLOCKED): resolución de dependencias no bit-a-bit hasta comprometer el lock.
+2. Docker Compose no ejecutado en esta entrega (NOT TESTED).
+3. CI aún sin ejecutar: su primer run ocurre al abrir la PR; si falla, se corrige en la misma rama con evidencia de fallo→corrección.
+4. Cobertura de sentencias no instrumentada aún (vitest coverage con v8) — se activa con los módulos de Fase B (NC-073 umbral 85/95).
+5. `apps/web` y `apps/admin` son esqueletos honestos; nada del doc 47 se declara implementado.
+
+## 9. Criterios de entrada a Fase B
+
+1. PR de Fase A fusionada por el titular (con CI verde en GitHub).
+2. `main` protegida (acción del titular).
+3. Registro en DECISION_LOG de las decisiones NC-074…NC-078 (incluidas en esta PR).
+
+## 10. Archivos modificados/creados
+
+Raíz: `package.json`, `.nvmrc`, `.gitignore`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `tsconfig.base.json`, `docker-compose.yml`, `.env.example`, `LICENSE`, `NOTICE.md`, `THIRD_PARTY_NOTICES.md`, `CONTRIBUTING.md`.
+CI: `.github/workflows/ci.yml`.
+Apps: `apps/web/**` (8 archivos), `apps/admin/**` (8 archivos).
+Services: `services/api/**` (8 archivos incl. Dockerfile), `services/worker/**` (5 archivos).
+Packages: `packages/domain/**` (7), `packages/contracts/**` (5), `packages/config/**` (6).
+Estructura: `db/migrations/README.md`, `tests/README.md`, `assets/README.md`.
+Docs: 51, 52, 53; restauración de 8 READMEs de subcarpeta; actualización de `docs/README.md`, `docs/DECISION_LOG.md` y `MIGRATION.md`; nuevos `docs/operations/INSTALL.md` y `docs/operations/THREAT_MODEL.md`.
