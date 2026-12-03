@@ -4,7 +4,7 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Expediente documental importado desde:** `Lean031110/NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`, commit `d0486920221bd44cf864a234fe33b253f5509dbd`  
-**Estado:** F0 documental cerrada y **base jugable local (F1/F2) implementada**. Ver `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md`. No hay servidor, multijugador, pagos ni despliegue.
+**Estado:** documentación F0 migrada y ampliada; el prototipo local del repositorio padre se conserva como referencia (doc 46). La fundación de producción Fase A está en PR #1 Draft en `feature/phase-a-foundation`; todavía no está fusionada ni verificada por CI. Hay shells web/admin y una API mínima `/health`, pero no servidor de juego, multijugador, pagos ni despliegue.
 
 ![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
 
@@ -24,7 +24,7 @@ El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: registro de los 50 documentos numerados (01–50), más índices y anexos, estado de cada uno, fuentes canónicas por dominio, precedencia y rutas de lectura según el rol. La lista siguiente se conserva como inventario histórico.
+La puerta de entrada es **`docs/README.md`**: índice canónico de los documentos 01–54, estados, fuentes por dominio, precedencia y rutas de lectura. La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -79,6 +79,7 @@ La puerta de entrada es **`docs/README.md`**: registro de los 50 documentos nume
 51. docs/status/DAILY_REVIEW_LOG.md
 52. docs/research/SOURCES.md
 53. docs/research/EXPANSION_RESEARCH_2026-12-02.md
+54. docs/implementation/54_PHASE_A_OWNER_AUDIT_2026-12-03.md
 
 ## Motor de juego: estado de la decisión
 
@@ -144,7 +145,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio privado independiente es la fuente de trabajo de NÉMESIS CUBA. El expediente documental se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica. La implementación de producción debe respetar los gates, pruebas, licencias y aprobaciones definidos en `docs/48` y `docs/49`. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio privado independiente es la fuente de trabajo de NÉMESIS CUBA. El expediente documental se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
-La auditoría vigente del repositorio y del prototipo es el documento 50 en docs/status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md. Los informes anteriores conservan valor histórico, pero no prevalecen sobre el documento 50, DECISION_LOG ni checklist 42.
+La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.
