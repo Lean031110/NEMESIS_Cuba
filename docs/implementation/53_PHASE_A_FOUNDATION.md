@@ -12,7 +12,7 @@
 3. **Auditoría del prototipo** con matriz KEEP/REFACTOR/REWRITE/DISCARD: documento 51.
 4. **Matriz de trazabilidad de requisitos** con IDs estables: documento 52.
 5. **Andamiaje del monorepo** con TypeScript estricto, ESLint/Prettier, Vitest, Docker Compose, `.env.example` y validación de entorno.
-6. **CI de GitHub Actions** (formato, lint, typecheck, pruebas, build) en cada PR/push a ramas `feature/**` y `main`.
+6. **CI de GitHub Actions:** plantilla exacta y puertas definidas en `docs/operations/CI_SETUP.md`; el archivo `.github/workflows/ci.yml` no pudo crearse por el agente porque la integración GitHub carece del permiso «workflows» (403 verificado; NC-079). **El titular lo activa copiando la plantilla o concediendo el permiso.**
 7. **Licencia/avisos:** `LICENSE` con derechos reservados, `NOTICE.md` y `THIRD_PARTY_NOTICES.md` (registro de dependencias), `CONTRIBUTING.md`, `docs/operations/INSTALL.md` y `docs/operations/THREAT_MODEL.md`.
 
 ## 2. Fuera de alcance (no realizado deliberadamente)
@@ -36,17 +36,17 @@
 ├── db/migrations     convención SQL versionada (primera migración en Fase B)
 ├── tests             pruebas transversales (llegan con B–E)
 ├── assets            activos originales con licencia registrada (vacío por ahora)
-├── docs              corpus 01–53 + operaciones
-├── .github/workflows/ci.yml
-├── docker-compose.yml (postgres 17 + api)
+├── docs              corpus 01–53 + operaciones (INSTALL, THREAT_MODEL, CI_SETUP)
+├── docker-compose.yml (postgres 17 + api) + services/api/Dockerfile
 ├── LICENSE / NOTICE.md / THIRD_PARTY_NOTICES.md / CONTRIBUTING.md
 └── package.json (workspaces npm)
 ```
 
 ## 4. CI entregada
 
-`ci.yml` ejecuta por cada push a `main`/`feature/**` y cada PR: `npm install` → `prettier --check` → `eslint` → `typecheck` (tsc por workspace) → `vitest` (unit) → `build` (vite apps + tsc services/packages).
+Las puertas definidas (ver `docs/operations/CI_SETUP.md`): por cada push a `main`/`feature/**` y cada PR — `npm install` → `prettier --check` → `eslint` → `typecheck` (tsc por workspace) → `vitest` (unit) → `build` (vite apps + tsc services/packages).
 
+- **El archivo del workflow no pudo crearse por el agente:** la integración GitHub no tiene el permiso «workflows» para escribir en `.github/workflows/` (403 verificado dos veces; registro NC-079). La plantilla exacta está en `docs/operations/CI_SETUP.md` y el titular la activa en 2 minutos (crear el archivo con ese contenido o conceder el permiso a la App).
 - **Jobs de migration/integration:** llegan con contenido en la Fase B (hoy no hay migraciones ni DB; no se crea un job vacío que simule cobertura).
 - **Instalación con `npm install`:** el lockfile no está comprometido (REQ-A-010 BLOCKED; el agente no puede transferir un archivo de ese tamaño por la vía disponible). Hasta resolverlo, la CI resuelve rangos semver; la versión de Node queda fijada por `.nvmrc` (22 LTS).
 
@@ -77,7 +77,7 @@ Dos afirmaciones históricas contradecían decisiones vigentes y se corrigieron 
 | Monorepo con las 11 ubicaciones del prompt | IN_PROGRESS (entregado en PR; VERIFIED cuando el titular fusione con CI verde) |
 | TS estricto + lint/format en todos los workspaces | VERIFIED (local) / pendiente de CI en GitHub |
 | Validación de entorno con fallo explícito | VERIFIED (local: 6 pruebas de env) |
-| CI en cada PR con las puertas del prompt | IN_PROGRESS (workflow entregado; primer run pendiente del push) |
+| CI en cada PR con las puertas del prompt | BLOCKED hasta que el titular active `.github/workflows/ci.yml` desde la plantilla `docs/operations/CI_SETUP.md` (NC-079) |
 | Docker Compose reproducible + reset | NOT TESTED (requiere máquina con Docker; instrucciones en INSTALL.md) |
 | README de instalación, contribución, licencia/avisos y threat model | VERIFIED (documentos entregados) |
 | Matriz KEEP/REFACTOR/REWRITE/DISCARD del prototipo | VERIFIED (doc 51) |
@@ -91,22 +91,22 @@ Dos afirmaciones históricas contradecían decisiones vigentes y se corrigieron 
 
 1. `npm install` sin lockfile (REQ-A-010 BLOCKED): resolución de dependencias no bit-a-bit hasta comprometer el lock.
 2. Docker Compose no ejecutado en esta entrega (NOT TESTED).
-3. CI aún sin ejecutar: su primer run ocurre al abrir la PR; si falla, se corrige en la misma rama con evidencia de fallo→corrección.
+3. CI sin activar hasta la acción del titular (plantilla entregada; NC-079): su primer run ocurre al crear `.github/workflows/ci.yml`.
 4. Cobertura de sentencias no instrumentada aún (vitest coverage con v8) — se activa con los módulos de Fase B (NC-073 umbral 85/95).
 5. `apps/web` y `apps/admin` son esqueletos honestos; nada del doc 47 se declara implementado.
 
 ## 9. Criterios de entrada a Fase B
 
-1. PR de Fase A fusionada por el titular (con CI verde en GitHub).
+1. PR de Fase A fusionada por el titular (con CI verde en GitHub tras activar el workflow).
 2. `main` protegida (acción del titular).
-3. Registro en DECISION_LOG de las decisiones NC-074…NC-078 (incluidas en esta PR).
+3. Registro en DECISION_LOG de las decisiones NC-074…NC-079 (incluidas en esta PR).
 
 ## 10. Archivos modificados/creados
 
 Raíz: `package.json`, `.nvmrc`, `.gitignore`, `.editorconfig`, `.prettierrc.json`, `.prettierignore`, `eslint.config.js`, `tsconfig.base.json`, `docker-compose.yml`, `.env.example`, `LICENSE`, `NOTICE.md`, `THIRD_PARTY_NOTICES.md`, `CONTRIBUTING.md`.
-CI: `.github/workflows/ci.yml`.
+CI: plantilla en `docs/operations/CI_SETUP.md` (el archivo `.github/workflows/ci.yml` lo crea el titular; NC-079).
 Apps: `apps/web/**` (8 archivos), `apps/admin/**` (8 archivos).
 Services: `services/api/**` (8 archivos incl. Dockerfile), `services/worker/**` (5 archivos).
 Packages: `packages/domain/**` (7), `packages/contracts/**` (5), `packages/config/**` (6).
 Estructura: `db/migrations/README.md`, `tests/README.md`, `assets/README.md`.
-Docs: 51, 52, 53; restauración de 8 READMEs de subcarpeta; actualización de `docs/README.md`, `docs/DECISION_LOG.md` y `MIGRATION.md`; nuevos `docs/operations/INSTALL.md` y `docs/operations/THREAT_MODEL.md`.
+Docs: 51, 52, 53; restauración de 8 READMEs de subcarpeta; actualización de `docs/README.md`, `docs/DECISION_LOG.md` y `MIGRATION.md`; nuevos `docs/operations/INSTALL.md`, `docs/operations/THREAT_MODEL.md` y `docs/operations/CI_SETUP.md`.
