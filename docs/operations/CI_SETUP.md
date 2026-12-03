@@ -2,11 +2,13 @@
 
 **Situación:** la integración GitHub del agente no dispone del permiso «workflows», por lo que no puede crear archivos bajo `.github/workflows/` (403 «Resource not accessible by integration», verificado en dos intentos el 2026-12-03; registro NC-079). El workflow se entrega aquí como plantilla exacta y el titular lo activa en un paso manual.
 
-## Activación (el titular, 2 minutos)
+## Activación (después de comprometer package-lock.json)
+
+No activar esta plantilla antes de que exista el lockfile. El job usa `npm ci`; si el archivo no está en el commit, el workflow debe fallar y el gate permanece BLOCKED.
 
 Opción A (recomendada):
 
-1. En la rama `feature/phase-a-foundation` (o en main tras fusionar), crear el archivo `.github/workflows/ci.yml` con exactamente el contenido de la sección «Plantilla» de este documento.
+1. En la rama `feature/phase-a-foundation`, crear el archivo `.github/workflows/ci.yml` con exactamente el contenido de la sección «Plantilla» de este documento. No crearlo en `main` ni fusionar la PR para activar la CI.
 2. Commit «ci: activate workflow from docs/operations/CI_SETUP.md template».
 3. Al abrirse/actualizarse la PR, la CI corre con las puertas de abajo.
 
@@ -19,7 +21,7 @@ Opción B:
 
 Por cada PR y push a `main`/`feature/**`:
 
-1. `npm install --no-audit --no-fund` (Node LTS 22 fijado por `.nvmrc`)
+1. `npm ci` usando `package-lock.json` comprometido (Node 22 fijado por `.nvmrc`; npm 10 verificado por el propietario/agente)
 2. `npm run format:check` (Prettier)
 3. `npm run lint` (ESLint)
 4. `npm run typecheck` (tsc por workspace)
@@ -56,7 +58,7 @@ jobs:
           node-version-file: .nvmrc
 
       - name: Instalar dependencias
-        run: npm install --no-audit --no-fund
+        run: npm ci
 
       - name: Formato (prettier)
         run: npm run format:check
@@ -76,5 +78,5 @@ jobs:
 
 ## Notas
 
-- El lockfile sigue pendiente (REQ-A-010/NC-078): `npm install` en lugar de `npm ci`.
+- REQ-A-010/NC-078 sigue BLOCKED hasta que `package-lock.json` exista y `npm ci` pase. No sustituirlo por `npm install` en CI.
 - Nada de secretos: el workflow no define variables sensibles; los entornos vienen de GitHub Actions sin datos reales.
