@@ -113,6 +113,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
+| `art/` | Documentación del pipeline visual (lote de arte, 2026-12-04): dirección, estilo, sprites, UI, ciudades, catálogo y QA |
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
 | `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |

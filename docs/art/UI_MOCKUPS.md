@@ -1,0 +1,70 @@
+# Interfaz: kit entregado y mapas de pantallas — NÉMESIS CUBA
+
+**Estado:** el kit de componentes y los recursos del teléfono están `IMPLEMENTATION_READY`; los mockups son `REVIEW_REQUIRED` (propuesta visual al titular, doc 47). Este documento no implementa interfaz funcional: eso es responsabilidad del agente técnico.
+
+## 1. Kit de componentes entregado (`assets/ui/components/`)
+
+Todos los paneles y botones son maestros 9-slice 24×24 con cortes en 8 y 16, exportados a 2× (48×48), consumibles por Phaser NineSlice o CSS border-image.
+
+| Familia | Piezas | Estados |
+|---|---|---|
+| Paneles | panel, panel-elevado, panel-oscuro | — |
+| Botones | primario, secundario, destructivo | normal, hover, pressed |
+| Botones | quiet (fantasma transparente), disabled (común) | — |
+| Progreso | pista 9-slice, tile de relleno, tapa | — |
+| Medidores | segmentos (energía gold, ánimo sun, salud success), pista y tapas | — |
+| Pestañas | tab-activa, tab-inactiva (9-slice horizontal) | — |
+| Tarjetas | card-elevada (historial/listas) | — |
+| Diálogo | dialog-bubble 9-slice, toast con borde dorado, modal 24×32 con barra coral | — |
+| Marcos | frame dorado (confirmaciones/énfasis), tooltip | — |
+| Formularios | input 9-slice, checkbox (vacío/marcado), radio (vacío/activo), slider | — |
+| Varios | separadores H/V, chip de notificación, scroll thumb/track | — |
+
+`components.json` declara los tokens semánticos y la convención 9-slice. Los colores siguen el doc 47 §2.2 y `brand/palettes/palette-tokens.json`.
+
+## 2. Teléfono (`assets/ui/phone/`)
+
+- Carcasa 360×800 (borde tinta, notch y altavoz; pantalla interior 340×780).
+- Barra de estado 340×20 (hora, batería, señal) y barra de navegación 340×24 (inicio/notificaciones/perfil).
+- Fondo de pantalla «atardecer» 340×780 y pantalla de bloqueo (mockup con candado y hora).
+- Plantilla interna de apps (doc 47 §7.4) representada por el mockup del Banco: cabecera (icono+nombre+CUP ficticio), tarjeta de saldo, filas de historial con importes coloreados por signo, acción principal y pestañas.
+
+## 3. Mockups entregados (`assets/ui/mockups/`)
+
+| Mockup | Superficie (doc 47 §3) | Contenido |
+|---|---|---|
+| mockup-phone-home-360x800 | Teléfono · Inicio | carcasa, fondo, rejilla de 20 apps, dock de 4, navegación |
+| mockup-hud-mundo-360x640 | Mundo jugable | HUD superior (ubicación/hora), chip CUP, medidores, tecla E de interacción, botón teléfono, objetivo |
+| mockup-app-banco-360x800 | Teléfono · Banco | saldo, conciliación, movimientos con importes, acción, pestañas |
+
+Estos tres mockups son las pruebas de composición del kit (iconos sobre teléfono, HUD sobre escena, componentes en contexto) y quedan `REVIEW_REQUIRED`.
+
+## 4. Pantallas del doc 47 — cobertura actual
+
+| # | Superficie | Estado |
+|---|---|---|
+| 1 | Portal de entrada | parcial: fondo (`assets/marketing/fondo-portal-1920x620.png`), bienvenida 360×800, banner; faltan secciones y navegación |
+| 2 | Registro e inicio de sesión | pendiente (lote 6) |
+| 3 | Selección/creación de personaje | pendiente (lote 6) |
+| 4 | Pantalla de carga | recursos listos: fondo 360×800 y 1280×720 + lockup vertical |
+| 5 | Entrada al mundo | pendiente (lote 6) |
+| 6 | HUD principal | recursos listos (mockup + medidores + iconos) |
+| 7 | Paneles de estado | pendiente (lote 6) |
+| 8 | Inventario | pendiente (lote 6; icono listo) |
+| 9 | Mapa | pendiente (lote 6; icono listo) |
+| 10 | Menús e interacciones | kit listo (menus = paneles/modal); pantalla concreta pendiente |
+| 11–20 | Tiendas, negocios, banco, mercados, viviendas, misiones, redes, mensajes, transporte, ajustes | banco: mockup listo; resto pendiente (lote 6, tras decisiones del agente técnico) |
+
+Ningún mockup añade funciones no aprobadas: el Banco muestra saldo/historial/consulta (doc 47 §8.1) sin transferencias ni préstamos; NEM/CUP-R no aparecen salvo la gema NEM como CONCEPTO apagado.
+
+## 5. Reglas de accesibilidad aplicadas
+
+- Objetivos táctiles y separación ya previstos por los tamaños (botones ≥ 44×44 CSS px al integrar; los 9-slice lo permiten).
+- El color nunca es la única señal: importes con signo y color; estados con forma + color; medidores con valor numérico y etiqueta al integrar.
+- Contraste: texto cream sobre deep/teal cumple el objetivo AA de la especificación; la verificación formal queda para el equipo técnico (doc 47 §12).
+
+## 6. Nota para el agente técnico
+
+- Consumir `components.json` y `palette-tokens.json` como fuente de tokens.
+- Los mockups no son corte de implementación: los componentes reales (React) replican el estilo con los 9-slice y los iconos aquí provistos.
+- El teléfono del juego dibuja la carcasa con CSS/Phaser; los PNG de carcasa son referencia y recurso rápido.
