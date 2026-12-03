@@ -3,7 +3,7 @@
 **Fecha de revisión:** 2026-12-03 (America/Havana).  
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado).  
 **Rama:** `feature/phase-a-foundation`.  
-**PR:** [#1 — Fase A](https://github.com/Lean03110/NEMESIS_Cuba/pull/1) — abierta, Draft, base `main`.  
+**PR:** [#1 — Fase A](https://github.com/Lean031110/NEMESIS_Cuba/pull/1) — abierta, Draft, base `main`.  
 **HEAD observado al iniciar esta auditoría:** `6ba4346ca85397c9b11c35253754d8e868417e60`.  
 **Naturaleza:** auditoría técnica y documental; no es certificación de producción ni aprobación de release.
 
