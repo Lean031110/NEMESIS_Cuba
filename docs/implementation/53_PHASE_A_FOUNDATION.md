@@ -75,8 +75,8 @@ Dos afirmaciones históricas contradecían decisiones vigentes y se corrigieron 
 | Criterio | Estado |
 |---|---|
 | Monorepo con las 11 ubicaciones del prompt | IN_PROGRESS (entregado en PR; VERIFIED cuando el titular fusione con CI verde) |
-| TS estricto + lint/format en todos los workspaces | VERIFIED (local) / pendiente de CI en GitHub |
-| Validación de entorno con fallo explícito | VERIFIED (local: 6 pruebas de env) |
+| TS estricto + lint/format en todos los workspaces | PASS en snapshot inicial Node 24; revalidación Node 22 pendiente tras alinear tipos |
+| Validación de entorno con fallo explícito | IMPLEMENTED; REOPENED hasta ejecutar nuevas pruebas Node 22 tras corrección de campos opcionales (doc 54 §5.1) |
 | CI en cada PR con las puertas del prompt | BLOCKED hasta que el titular active `.github/workflows/ci.yml` desde la plantilla `docs/operations/CI_SETUP.md` (NC-079) |
 | Docker Compose reproducible + reset | NOT TESTED (requiere máquina con Docker; instrucciones en INSTALL.md) |
 | README de instalación, contribución, licencia/avisos y threat model | VERIFIED (documentos entregados) |
@@ -110,3 +110,16 @@ Services: `services/api/**` (8 archivos incl. Dockerfile), `services/worker/**` 
 Packages: `packages/domain/**` (7), `packages/contracts/**` (5), `packages/config/**` (6).
 Estructura: `db/migrations/README.md`, `tests/README.md`, `assets/README.md`.
 Docs: 51, 52, 53; restauración de 8 READMEs de subcarpeta; actualización de `docs/README.md`, `docs/DECISION_LOG.md` y `MIGRATION.md`; nuevos `docs/operations/INSTALL.md`, `docs/operations/THREAT_MODEL.md` y `docs/operations/CI_SETUP.md`.
+
+## 11. Revisión del titular (2026-12-03) — actualización posterior a la validación inicial
+
+La auditoría completa y la secuencia de cierre se registran en `docs/implementation/54_PHASE_A_OWNER_AUDIT_2026-12-03.md`. Esta sección evita presentar los resultados históricos como si cubrieran los cambios recientes.
+
+- Se corrigió `packages/config/src/env.ts`: un campo `required: false` sin valor/fallback ya no produce un error. Se añadieron tres casos de prueba (ausente, vacío y presente) en `env.test.ts`. **No están ejecutados**; el estado de validación de entorno vuelve a NOT VERIFIED.
+- Se alineó `@types/node` de los cuatro workspaces que lo declaran a la major 22 para corresponder con `.nvmrc`.
+- Se actualizó la documentación 40 para el repo privado y el monorepo real (`apps/web`, raíz de workspaces, salida `apps/web/dist`); se actualizó el manual 43 a la rama y PR del repositorio de producción.
+- La validación inicial de §5 (Node 24.22.3/npm 11.19.1; 31 pruebas) es un **snapshot histórico** previo a los cambios anteriores. No cubre los nuevos tests ni prueba compatibilidad Node 22.
+- En el entorno de auditoría posterior: Node 22.16.0/npm 10.9.2 presentes, pero `node_modules` ausente, Docker CLI ausente y acceso al registry npm fallido (`EAI_AGAIN registry.npmjs.org`). No se pudieron ejecutar format/lint/typecheck/test/build ni Compose.
+- PR #1 permanece Draft. No hay workflow `.github/workflows/ci.yml`, lockfile, branch protection ni Preview URL verificados.
+
+**Acción de cierre:** seguir la tabla de gates y el orden de trabajo en doc 54 §8–§9. No cambiar ningún criterio a VERIFIED hasta que el HEAD exacto haya pasado las pruebas pertinentes.
