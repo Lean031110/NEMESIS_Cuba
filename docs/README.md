@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión:** 2026-12-03.
-**Estado del producto:** Diseño documentado; prototipo local (46) existente; línea base de producción definida en 48–49; Fase A (fundación) en entrega en la rama `feature/phase-a-foundation` (docs 51–53). No hay backend, multijugador, pagos ni despliegue.
+**Estado del producto:** El repositorio privado de producción `Lean031110/NEMESIS_Cuba` existe. La PR #1 (`feature/phase-a-foundation` → `main`) sigue abierta como Draft, con 22 commits y 81 archivos modificados en la última verificación. La base de código es una fundación/placeholder; no hay juego multijugador, pagos ni preview desplegada. Ver auditoría 54.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -60,6 +60,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 51 | Auditoría de reutilización del prototipo | Matriz KEEP/REFACTOR/REWRITE/DISCARD con evidencia | CANÓNICO (implementation/) |
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
+| 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
 
 ### Mundo, vida y servicios
 
@@ -105,7 +106,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-078 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-081 y gates abiertos |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
@@ -114,6 +115,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
+| `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
@@ -147,7 +149,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Legal | 10; fuentes en `research/SOURCES.md` |
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
-| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` |
+| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` y auditoría 54 |
 | Implementación del prototipo | 46 |
 | Auditoría de reutilización del prototipo | 51 |
 | Requisitos con IDs estables y trazabilidad de pruebas | 52 |
@@ -174,7 +176,7 @@ Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vi
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El único bloque con estado IMPLEMENTED es el prototipo local descrito en el documento 46. Ningún sistema de pago, casino, NEM, CUP-R o multijugador está implementado. Los documentos 44 y 45 son especificaciones canónicas: sus valores y contratos no están implementados por existir. La Fase A (estructura/CI) está en entrega en la rama `feature/phase-a-foundation` con evidencia local en el documento 53; no está fusionada ni verificada en CI hasta que el titular la revise.
+El prototipo local descrito en 46 está IMPLEMENTED solo como referencia en el repositorio padre. En `Lean031110/NEMESIS_Cuba`, la fundación de Fase A está IMPLEMENTED en la rama `feature/phase-a-foundation`, pero los cambios siguen en PR #1 Draft y no están integrados en `main`; CI, lockfile y Docker Compose no están verificados. Ningún sistema de pago, casino, NEM, CUP-R ni multijugador está implementado. Los documentos 44 y 45 son especificaciones, no código. La situación detallada y sus gates están en 54.
 
 ## 6. Árbol de carpetas
 
@@ -216,9 +218,10 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
 - Nuevo `docs/implementation/51` — auditoría de reutilización del prototipo con matriz KEEP/REFACTOR/REWRITE/DISCARD y evidencia directa.
 - Nuevo `docs/implementation/52` — matriz de trazabilidad de requisitos con IDs estables (REQ-A-001…REQ-SYS-011).
-- Nuevo `docs/implementation/53` — entrega de Fase A: estructura, CI, licencia/avisos, base de pruebas y criterios de aceptación.
+- Nuevo `docs/implementation/53` — entrega de Fase A: estructura, plantilla CI, licencia/avisos, base de pruebas y criterios de aceptación.
+- PR #1 sigue en Draft; la revisión del titular y los bloqueos de CI/lockfile/Compose están registrados en `docs/implementation/54`.
 - Decisiones nuevas NC-074 a NC-078 registradas en `DECISION_LOG.md`.
-- Andamiaje del monorepo en `apps/`, `services/`, `packages/`, `db/migrations`, `tests`, `assets` con CI de GitHub Actions.
+- Andamiaje del monorepo en `apps/`, `services/`, `packages/`, `db/migrations`, `tests` y `assets`. La CI de GitHub Actions solo tiene plantilla en esta entrega: no hay workflow activo (NC-079).
 
 ## 9. Navegación por tema
 
@@ -240,8 +243,13 @@ games/nemesis-cuba/
 ├── README.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
-├── app/                         # referencia en el repo padre; no está copiada en este repo privado
 ├── brand/                       # marca original y guía
+├── apps/                        # React/Vite: web del jugador y admin (shells)
+├── services/                    # API Fastify y worker (esqueletos)
+├── packages/                    # config, contratos y dominio puro
+├── db/migrations/               # migraciones SQL versionadas
+├── tests/                       # pruebas transversales
+├── assets/                      # recursos con licencias registradas
 └── docs/
     ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
     ├── social/                   # 36
@@ -251,8 +259,8 @@ games/nemesis-cuba/
     ├── operations/               # 40, 43, INSTALL, THREAT_MODEL
     ├── status/                   # 42, 44, 50 y estado/registro/auditorías
     ├── architecture/             # 45
-    ├── implementation/           # 46, 48, 49, 51, 52, 53
+    ├── implementation/           # 46, 48, 49, 51, 52, 53, 54
     └── research/                 # fuentes e investigación
 ~~~
 
-La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.
+Este es el árbol raíz del repositorio privado de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
