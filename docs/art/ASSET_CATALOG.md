@@ -1,6 +1,6 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 612
+**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 629
 
 Estados válidos: PROPOSAL / CONCEPT / IN_PROGRESS / IMPLEMENTATION_READY / REVIEW_REQUIRED / APPROVED.
 Procedencia: recursos originales generados por código (pipeline `nmart`). Licencia: propietario del proyecto.
@@ -136,47 +136,52 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | CLM2-005 | hoja-viento-sheet.png | `assets/clima/hoja-viento-sheet.png` | 32x8 | PNG | IMPLEMENTATION_READY | partícula ligera: hoja girando al caer |
 | CLM2-006 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser |
 
-## metadata/atlas (30)
+## metadata/atlas (33)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| ATL-582 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-583 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-584 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-585 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-586 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-587 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-588 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-589 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-590 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-591 | player-calzado-blanco-atlas.json | `assets/sprites/player/player-calzado-blanco-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-592 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-593 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-594 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-595 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-596 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
-| ATL-597 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
-| ATL-598 | player-calzado-negro-atlas.json | `assets/sprites/player/player-calzado-negro-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-599 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-600 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-601 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-602 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-603 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-604 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
-| ATL-605 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-606 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
-| ATL-607 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
-| ATL-608 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-609 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
-| ATL-610 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-611 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-596 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-597 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-598 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-599 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-600 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-601 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-602 | player-baston-atlas.json | `assets/sprites/player/player-baston-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-603 | player-sombrero-atlas.json | `assets/sprites/player/player-sombrero-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-604 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-605 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-606 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-607 | player-calzado-blanco-atlas.json | `assets/sprites/player/player-calzado-blanco-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-608 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-609 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-610 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-611 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-612 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
+| ATL-613 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
+| ATL-614 | player-calzado-negro-atlas.json | `assets/sprites/player/player-calzado-negro-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
+| ATL-615 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-616 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
+| ATL-617 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
+| ATL-618 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-619 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-620 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
+| ATL-621 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-622 | emotes-extra-atlas.json | `assets/sprites/emotes/emotes-extra-atlas.json` | 16x96 | JSON+PNG | IMPLEMENTATION_READY | frames=6, anims=0 |
+| ATL-623 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
+| ATL-624 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
+| ATL-625 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
+| ATL-626 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-627 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
+| ATL-628 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
 
-## sprites/emotes (2)
+## sprites/emotes (4)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-EXT-003 | emotes-sheet.png | `assets/sprites/emotes/emotes-sheet.png` | 16x128 | PNG | IMPLEMENTATION_READY | 8 emotes de burbuja para diálogo/hud |
 | SPR-EXT-004 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON | IMPLEMENTATION_READY | atlas Phaser de emotes |
+| FIN-005 | emotes-extra-sheet.png | `assets/sprites/emotes/emotes-extra-sheet.png` | 16x96 | PNG | IMPLEMENTATION_READY | pulgar arriba/abajo, corazón roto, café, idea, dormido |
+| FIN-006 | emotes-extra-atlas.json | `assets/sprites/emotes/emotes-extra-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser |
 
 ## sprites/npc (8)
 
@@ -202,7 +207,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-CRG-001 | player-cargando-sheet.png | `assets/sprites/player/player-cargando-sheet.png` | 64x128 | PNG | IMPLEMENTATION_READY | carga en movimiento por 4 direcciones con caja |
 | SPR-CRG-002 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones por dirección |
 
-## sprites/player-layers (30)
+## sprites/player-layers (34)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -236,6 +241,10 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-EXT4-006 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 | SPR-EXT4-007 | player-mochila-sheet.png | `assets/sprites/player/player-mochila-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio mochila; petate + tirantes |
 | SPR-EXT4-008 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| FIN-001 | player-sombrero-sheet.png | `assets/sprites/player/player-sombrero-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio sombrero de paja (ala ancha) |
+| FIN-002 | player-sombrero-atlas.json | `assets/sprites/player/player-sombrero-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| FIN-003 | player-baston-sheet.png | `assets/sprites/player/player-baston-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio bastón (caña con puño) |
+| FIN-004 | player-baston-atlas.json | `assets/sprites/player/player-baston-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 
 ## sprites/preview (4)
 
@@ -343,7 +352,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WLD2-010 | fachada verde-colonial ventana-apagada | `assets/tilesets/facades/fachada-verde-colonial-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
 | WLD2-011 | fachada verde-colonial esquina | `assets/tilesets/facades/fachada-verde-colonial-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
 
-## tilesets/interiores (13)
+## tilesets/interiores (20)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -360,8 +369,15 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WLD2-017 | mueble sofa | `assets/tilesets/interiores/mueble-sofa-24x16.png` | 24x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
 | WLD2-018 | mueble mesita | `assets/tilesets/interiores/mueble-mesita-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
 | WLD2-019 | mueble estufa | `assets/tilesets/interiores/mueble-estufa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| FIN-007 | mueble mostrador | `assets/tilesets/interiores/mueble-mostrador-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-008 | mueble mesa-redonda | `assets/tilesets/interiores/mueble-mesa-redonda-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-009 | mueble balanza | `assets/tilesets/interiores/mueble-balanza-16x20.png` | 16x20 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-010 | mueble vitrina | `assets/tilesets/interiores/mueble-vitrina-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-011 | mueble caja-registradora | `assets/tilesets/interiores/mueble-caja-registradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-012 | mueble camilla | `assets/tilesets/interiores/mueble-camilla-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| FIN-013 | mueble silla-espera | `assets/tilesets/interiores/mueble-silla-espera-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
 
-## tilesets/preview (7)
+## tilesets/preview (8)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -372,6 +388,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | ATL-017 | sheet-autotile-cesped-patio | `assets/previews/sheet-autotile-cesped-patio.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-034 | sheet-autotile-cesped-adoquin | `assets/previews/sheet-autotile-cesped-adoquin.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-051 | sheet-autotile-agua-cesped | `assets/previews/sheet-autotile-agua-cesped.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
+| FIN-014 | comp-test-cafeteria.png | `assets/previews/comp-test-cafeteria.png` | 512x384 | PNG | REVIEW_REQUIRED | interior de cafetería: mosaico + paredes + mostrador + vitrina + mesas + balanza + jugador con emote café |
 
 ## tilesets/props (6)
 

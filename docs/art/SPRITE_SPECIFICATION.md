@@ -58,7 +58,7 @@ Hojas alineadas sobre la misma rejilla 6×4 del muñeco, componibles en runtime 
 
 Regla de composición: base + pelo + camisa + pantalón por frame correspondiente (los nombres de frame coinciden por dirección y pose). Prueba de composición: `assets/previews/comp-test-capas-personaje.png` y `comp-test-capas-completas.png`.
 
-Capas de cierre: `player-calzado-{negro, blanco}-*` (sólo zapatos) y accesorios `player-gorra-*` (cubre el pelo; frontal crema en vista frontal) y `player-mochila-*` (petate en la espalda, tirantes al frente). Pila completa: base + pelo + camisa + pantalón + calzado + accesorio. Pendiente: variantes de accesorio según diseño de juego.
+Capas de cierre: `player-calzado-{negro, blanco}-*` (sólo zapatos) y accesorios `player-gorra-*` (cubre el pelo), `player-mochila-*` (petate + tirantes), **`player-sombrero-*`** (ala ancha de paja) y **`player-baston-*`** (caña con puño al costado). Pila completa: base + pelo + camisa + pantalón + calzado + accesorio. Pendiente: variantes de accesorio según diseño de juego.
 
 ## 5c. Vehículos del mundo (lote 2 de la rama)
 
