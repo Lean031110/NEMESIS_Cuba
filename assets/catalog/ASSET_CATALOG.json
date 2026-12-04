@@ -9,7 +9,7 @@
     "REVIEW_REQUIRED",
     "APPROVED"
   ],
-  "total_recursos": 629,
+  "total_recursos": 630,
   "procedencia_general": "recursos originales generados por el pipeline artístico del proyecto",
   "licencia_general": "propietario del proyecto (ver NOTICE.md y THIRD_PARTY_NOTICES.md)",
   "recursos": [
@@ -12405,7 +12405,28 @@
       }
     },
     {
-      "id": "ATL-596",
+      "id": "PRV-MASTER-001",
+      "name": "hoja-maestra-revision.png",
+      "path": "assets/previews/hoja-maestra-revision.png",
+      "category": "ui/preview",
+      "dimensions": "1680x1260",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "hoja maestra: muestra curada de las 5 familias como punto de entrada único para la revisión humana del titular",
+      "real_dimensions": "1680x1260",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 32.1
+      }
+    },
+    {
+      "id": "ATL-597",
       "name": "npc-medico-atlas.json",
       "path": "assets/sprites/npc-medico/npc-medico-atlas.json",
       "category": "metadata/atlas",
@@ -12417,7 +12438,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-597",
+      "id": "ATL-598",
       "name": "npc-chofer-atlas.json",
       "path": "assets/sprites/npc-chofer/npc-chofer-atlas.json",
       "category": "metadata/atlas",
@@ -12429,7 +12450,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-598",
+      "id": "ATL-599",
       "name": "player-pelo-rizado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rizado.atlas.json",
       "category": "metadata/atlas",
@@ -12441,7 +12462,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-599",
+      "id": "ATL-600",
       "name": "player-gorra-atlas.json",
       "path": "assets/sprites/player/player-gorra-atlas.json",
       "category": "metadata/atlas",
@@ -12453,7 +12474,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-600",
+      "id": "ATL-601",
       "name": "player-atlas.json",
       "path": "assets/sprites/player/player-atlas.json",
       "category": "metadata/atlas",
@@ -12465,7 +12486,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-601",
+      "id": "ATL-602",
       "name": "player-mochila-atlas.json",
       "path": "assets/sprites/player/player-mochila-atlas.json",
       "category": "metadata/atlas",
@@ -12477,7 +12498,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-602",
+      "id": "ATL-603",
       "name": "player-baston-atlas.json",
       "path": "assets/sprites/player/player-baston-atlas.json",
       "category": "metadata/atlas",
@@ -12489,7 +12510,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-603",
+      "id": "ATL-604",
       "name": "player-sombrero-atlas.json",
       "path": "assets/sprites/player/player-sombrero-atlas.json",
       "category": "metadata/atlas",
@@ -12501,7 +12522,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-604",
+      "id": "ATL-605",
       "name": "player-pantalon-kaki.atlas.json",
       "path": "assets/sprites/player/player-pantalon-kaki.atlas.json",
       "category": "metadata/atlas",
@@ -12513,7 +12534,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-605",
+      "id": "ATL-606",
       "name": "player-pelo-rapado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rapado.atlas.json",
       "category": "metadata/atlas",
@@ -12525,7 +12546,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-606",
+      "id": "ATL-607",
       "name": "player-camisa-ocre.atlas.json",
       "path": "assets/sprites/player/player-camisa-ocre.atlas.json",
       "category": "metadata/atlas",
@@ -12537,7 +12558,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-607",
+      "id": "ATL-608",
       "name": "player-calzado-blanco-atlas.json",
       "path": "assets/sprites/player/player-calzado-blanco-atlas.json",
       "category": "metadata/atlas",
@@ -12549,7 +12570,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-608",
+      "id": "ATL-609",
       "name": "player-camisa-crema.atlas.json",
       "path": "assets/sprites/player/player-camisa-crema.atlas.json",
       "category": "metadata/atlas",
@@ -12561,7 +12582,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-609",
+      "id": "ATL-610",
       "name": "player-pantalon-azul.atlas.json",
       "path": "assets/sprites/player/player-pantalon-azul.atlas.json",
       "category": "metadata/atlas",
@@ -12573,7 +12594,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-610",
+      "id": "ATL-611",
       "name": "player-pelo-largo.atlas.json",
       "path": "assets/sprites/player/player-pelo-largo.atlas.json",
       "category": "metadata/atlas",
@@ -12585,7 +12606,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-611",
+      "id": "ATL-612",
       "name": "player-camisa-anil.atlas.json",
       "path": "assets/sprites/player/player-camisa-anil.atlas.json",
       "category": "metadata/atlas",
@@ -12597,7 +12618,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-612",
+      "id": "ATL-613",
       "name": "player-cargando-atlas.json",
       "path": "assets/sprites/player/player-cargando-atlas.json",
       "category": "metadata/atlas",
@@ -12609,7 +12630,7 @@
       "notas": "frames=16, anims=4"
     },
     {
-      "id": "ATL-613",
+      "id": "ATL-614",
       "name": "player-acciones.atlas.json",
       "path": "assets/sprites/player/player-acciones.atlas.json",
       "category": "metadata/atlas",
@@ -12621,7 +12642,7 @@
       "notas": "frames=13, anims=1"
     },
     {
-      "id": "ATL-614",
+      "id": "ATL-615",
       "name": "player-calzado-negro-atlas.json",
       "path": "assets/sprites/player/player-calzado-negro-atlas.json",
       "category": "metadata/atlas",
@@ -12633,7 +12654,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-615",
+      "id": "ATL-616",
       "name": "player-base.atlas.json",
       "path": "assets/sprites/player/player-base.atlas.json",
       "category": "metadata/atlas",
@@ -12645,7 +12666,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-616",
+      "id": "ATL-617",
       "name": "player-pelo-corto.atlas.json",
       "path": "assets/sprites/player/player-pelo-corto.atlas.json",
       "category": "metadata/atlas",
@@ -12657,7 +12678,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-617",
+      "id": "ATL-618",
       "name": "player-camisa-coral.atlas.json",
       "path": "assets/sprites/player/player-camisa-coral.atlas.json",
       "category": "metadata/atlas",
@@ -12669,7 +12690,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-618",
+      "id": "ATL-619",
       "name": "npc-estudiante-atlas.json",
       "path": "assets/sprites/npc-estudiante/npc-estudiante-atlas.json",
       "category": "metadata/atlas",
@@ -12681,7 +12702,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-619",
+      "id": "ATL-620",
       "name": "npc-trabajador-atlas.json",
       "path": "assets/sprites/npc-trabajador/npc-trabajador-atlas.json",
       "category": "metadata/atlas",
@@ -12693,7 +12714,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-620",
+      "id": "ATL-621",
       "name": "vehiculos-atlas.json",
       "path": "assets/sprites/vehiculos/vehiculos-atlas.json",
       "category": "metadata/atlas",
@@ -12705,7 +12726,7 @@
       "notas": "frames=5, anims=0"
     },
     {
-      "id": "ATL-621",
+      "id": "ATL-622",
       "name": "npc-vendedor-atlas.json",
       "path": "assets/sprites/npc-vendedor/npc-vendedor-atlas.json",
       "category": "metadata/atlas",
@@ -12717,7 +12738,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-622",
+      "id": "ATL-623",
       "name": "emotes-extra-atlas.json",
       "path": "assets/sprites/emotes/emotes-extra-atlas.json",
       "category": "metadata/atlas",
@@ -12729,7 +12750,7 @@
       "notas": "frames=6, anims=0"
     },
     {
-      "id": "ATL-623",
+      "id": "ATL-624",
       "name": "emotes-atlas.json",
       "path": "assets/sprites/emotes/emotes-atlas.json",
       "category": "metadata/atlas",
@@ -12741,7 +12762,7 @@
       "notas": "frames=8, anims=0"
     },
     {
-      "id": "ATL-624",
+      "id": "ATL-625",
       "name": "terrain-starter-atlas.json",
       "path": "assets/tilesets/terrain/terrain-starter-atlas.json",
       "category": "metadata/atlas",
@@ -12753,7 +12774,7 @@
       "notas": "frames=7, anims=0"
     },
     {
-      "id": "ATL-625",
+      "id": "ATL-626",
       "name": "hoja-viento-atlas.json",
       "path": "assets/clima/hoja-viento-atlas.json",
       "category": "metadata/atlas",
@@ -12765,7 +12786,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-626",
+      "id": "ATL-627",
       "name": "lluvia-ligera-atlas.json",
       "path": "assets/clima/lluvia/lluvia-ligera-atlas.json",
       "category": "metadata/atlas",
@@ -12777,7 +12798,7 @@
       "notas": "frames=3, anims=1"
     },
     {
-      "id": "ATL-627",
+      "id": "ATL-628",
       "name": "salpicadura-atlas.json",
       "path": "assets/clima/lluvia/salpicadura-atlas.json",
       "category": "metadata/atlas",
@@ -12789,7 +12810,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-628",
+      "id": "ATL-629",
       "name": "lluvia-fuerte-atlas.json",
       "path": "assets/clima/lluvia/lluvia-fuerte-atlas.json",
       "category": "metadata/atlas",
