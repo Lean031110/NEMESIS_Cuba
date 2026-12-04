@@ -73,7 +73,7 @@ Idempotencia; límite de solicitudes; cooldown; prohibir refinanciar circularmen
 
 Fase inicial: cuenta corriente, extractos y transferencias CUP protegidas. Después: ahorro sin interés, metas, luego préstamos NPC de bajo importe y finalmente crédito empresarial. Intereses de ahorro y modelos más complejos requieren simulación y gate específico.
 
-## 10. Addendum — liquidez flexible y equilibrio bancario — NC-086
+## 10. Addendum — liquidez flexible y equilibrio bancario — NC-088
 
 El banco conserva cartera de préstamos, depósitos, activos, obligaciones, liquidez de liquidación, pérdidas esperadas y límites de exposición. No se simula una bóveda física finita cuya cantidad de billetes pueda impedir pagos válidos.
 
