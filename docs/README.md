@@ -158,10 +158,6 @@ El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend 
 | Prompt de desarrollo general | 49 |
 | Prompt operativo de fundación headless | 57 |
 | Auditoría vigente | 50 |
-| Economía nacional y simulación híbrida | 56 |
-| Línea base para producción y orden de fases | 48 |
-| Prompt de desarrollo general | 49 |
-| Prompt de fundación headless | 57 |
 
 ## 4. Precedencia ante conflictos
 
