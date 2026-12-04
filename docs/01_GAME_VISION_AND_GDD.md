@@ -131,3 +131,11 @@ No se exige al primer MVP:
 ## 9. Éxito del producto
 
 El producto es exitoso cuando la simulación produce decisiones interesantes sin explotar a los jugadores con esperas arbitrarias, la economía puede sostenerse, el mapa nacional es transitable, el sistema funciona en móviles, y se pueden añadir módulos sin reiniciar el mundo completo.
+
+## 10. País vivo y progresión emergente — NC-080
+
+NÉMESIS CUBA no es una ciudad decorativa ni una economía de menú. Es un país ficticio persistente con hogares, trabajadores, fábricas, comercios, almacenes, cadenas productivas, transporte, servicios públicos, mercados regionales y comercio exterior abstracto. Su actividad continúa con cero jugadores conectados.
+
+El jugador se integra en una economía que ya existe y puede modificarla: comenzar buscando empleo, aprender un oficio, abrir un negocio, participar en una cooperativa, transportar mercancías, arrendar una línea industrial y, con progresión, adquirir una fábrica o dirigir una cadena empresarial. Los NPC y hogares sostienen demanda y producción agregada.
+
+El progreso se reconoce por patrimonio, oficio, reputación, contribución, empresas, colecciones, vehículos, comunidad, proyectos y experiencias, no solo por CUP. Habrá metas intermedias y nuevas rutas sin un final obligatorio. La economía nacional y la simulación híbrida se definen en doc 56.
