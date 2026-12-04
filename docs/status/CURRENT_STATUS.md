@@ -1,9 +1,15 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-03 (America/Havana).  
+**Fecha de corte:** 2026-12-03 19:50 (America/Havana).  
 **Fuente de estado:** GitHub del repositorio privado y auditoría 54.
 
 ## GitHub y entrega actual
+
+- **Snapshot de auditoría:** main = 272cd91ccf95e8cad92ebba2a82280d9d3abf01a; PR #1 HEAD = ece9791b82327b32c3918d83f8c4cbc86a9cc54d (35 commits ahead, 0 behind; comparación main...feature/phase-a-foundation). PR #1 sigue abierta, Draft y no fusionada.
+- **PR #2 visual:** abierta como Draft, rama art/visual-foundation-pack-2026-12-04, base feature/phase-a-foundation en ece9791b82327b32c3918d83f8c4cbc86a9cc54d, HEAD 523f25fcd44deb4418d8fb876436beee8318a660; 28 commits ahead, 0 behind de su base, 300 archivos según comparación. No modifica main directamente y no tiene revisión registrada.
+- **Assets PR #2:** catálogo JSON y QA declaran 629 recursos y 0 incidencias automatizadas; esto no equivale a aprobación visual ni integración. Hay contradicción documental: cuerpo de PR dice 612; ASSET_PRODUCTION_STATUS.md dice total 483 y sus familias suman 507; tabla de familias en QA suma 621 mientras encabezado/catálogo dicen 629. Reconciliar un conteo único antes de aceptar el lote.
+- **Revisión visual:** mockups y hojas siguen REVIEW_REQUIRED según la PR; QA declara revisión estética humana y Android real pendientes. No se descargaron ni inspeccionaron visualmente los PNG en esta auditoría.
+- **Reviews:** PR #1 y PR #2 sin reviews ni review threads registrados.
 
 - **Repositorio de producción:** `Lean031110/NEMESIS_Cuba`, privado; default branch `main`.
 - **Rama de Fase A:** `feature/phase-a-foundation`.
