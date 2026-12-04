@@ -1,0 +1,12 @@
+# Documentación y marca: no se reformatean con Prettier
+docs/
+brand/
+
+# Markdown general
+**/*.md
+
+# Artefactos
+package-lock.json
+node_modules/
+dist/
+coverage/

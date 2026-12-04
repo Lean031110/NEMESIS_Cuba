@@ -1,0 +1,30 @@
+{
+  "name": "nemesis-cuba",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "NÉMESIS CUBA — monorepo de producción. Fase A: fundación (estructura, CI, licencia/avisos y base de pruebas).",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --if-present --workspaces",
+    "test": "npm run test --if-present --workspaces",
+    "build": "npm run build --if-present --workspaces"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

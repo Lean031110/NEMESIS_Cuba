@@ -1,0 +1,133 @@
+# 52 — Matriz de trazabilidad de requisitos (RTM)
+
+**Estado:** VIGENTE y canónica para el inventario de requisitos.
+**Regla de gobierno:** ninguna historia se implementa sin un ID de requisito existente aquí (o añadido aquí primero). Cada fila se actualiza al cambiar su implementación o su prueba.
+**Fuentes:** prompt maestro/49, docs 42, 44, 45, 47, 48 y DECISION_LOG. Ante contradicción: precedencia del docs/README §4.
+
+## 1. Convenciones
+
+- **IDs estables:** `REQ-<DOMINIO>-<NNN>`. Dominios: `A` fundación, `B` núcleo servidor/datos, `C` ledger, `D` scheduler, `E` tiempo real, `SEC` transversal, `UI` interfaz, `SYS` sistemas post-fundación.
+- **IDs de prueba:** `T-<DOMINIO>-<NNN>` o ruta del archivo de prueba existente. Una prueba trazable puede ser unitaria, contract, integración, property/fuzz, E2E, seguridad, carga o inspección con evidencia.
+- **Estados** (doc 42): NOT_STARTED / SPECIFIED / IN_PROGRESS / VERIFIED / BLOCKED / DEFERRED.
+- Columnas: requisito → módulo (dueño, doc 48 §5) → API/comando/evento → permiso → parámetro (doc 44) → prueba.
+- Los requisitos SYS posteriores se registran con fuente canónica; sus APIs/parámetros se concretan al diseñar cada módulo con la ficha del doc 45.
+
+## 2. Fase A — Fundación de repositorio y CI
+
+| ID | Requisito | Módulo / dueño | API / evento | Permiso | Parámetro | Prueba | Estado |
+|---|---|---|---|---|---|---|---|
+| REQ-A-001 | Monorepo separado: apps/web, apps/admin, services/api, services/worker, packages/domain, packages/contracts, packages/config, db/migrations, tests, docs, assets | tooling (repo) | — | — | — | `npm run build` por workspace en CI | IN_PROGRESS |
+| REQ-A-002 | TypeScript estricto en todos los workspaces (strict + noUncheckedIndexedAccess + verbatimModuleSyntax) | tooling | — | — | — | `npm run typecheck` (tsc por workspace) | IN_PROGRESS |
+| REQ-A-003 | Lint y formato uniformes (ESLint 9 flat + Prettier) | tooling | — | — | — | `npm run lint`, `npm run format:check` | IN_PROGRESS |
+| REQ-A-004 | Validación de entorno en el arranque de servicios; fallo con mensaje exacto, nunca valores por defecto silenciosos de secretos | services/api + packages/config | — | — | — | `services/api/src/env.test.ts`, `packages/config/src/env.test.ts` | IN_PROGRESS |
+| REQ-A-005 | CI en cada PR: formato, lint, typecheck, unit, contract (cuando existan contratos), migration/integration (cuando exista DB) y build | .github/workflows/ci.yml | — | — | — | ejecución verde del workflow en el PR | IN_PROGRESS |
+| REQ-A-006 | Docker Compose local reproducible con PostgreSQL y datos sintéticos; reset documentado | infra local | — | — | — | ejecución local documentada (pendiente de máquina con Docker) | NOT_STARTED |
+| REQ-A-007 | README de instalación, guía de contribución, licencia/avisos con derechos reservados y threat model inicial | docs/operations + raíz | — | — | — | revisión en PR (archivos presentes y coherentes) | IN_PROGRESS |
+| REQ-A-008 | Base de pruebas por workspace (Vitest) con al menos una prueba real por paquete | todos los workspaces | — | — | — | `npm run test` (31 pruebas, 7 archivos) | IN_PROGRESS |
+| REQ-A-009 | Secretos fuera del repo; .env ignorado; .env.example sin secretos reales | tooling | — | — | — | inspección de .gitignore/.env.example en CI (revisión) | IN_PROGRESS |
+| REQ-A-010 | Lockfile comprometido para reproducibilidad completa de instalación | tooling | — | — | — | `npm ci` en CI | BLOCKED (ver NC-078) |
+| REQ-A-011 | Dominio puro sin dependencias de red/motor, probado sin navegador | packages/domain | — | — | — | `packages/domain` (money, havanaClock) | IN_PROGRESS |
+| REQ-A-012 | Contratos versionados de eventos (envelope del doc 45 §5) con guardia tipada | packages/contracts | envelope `EventEnvelope` | — | — | `packages/contracts/src/eventEnvelope.test.ts` | IN_PROGRESS |
+| REQ-A-013 | API HTTP mínima con endpoint de salud y arranque validado (semilla de la API versionada) | services/api | `GET /health` | público (sin datos) | — | `services/api/src/app.test.ts` | IN_PROGRESS |
+| REQ-A-014 | Auditoría del prototipo con matriz KEEP/REFACTOR/REWRITE/DISCARD antes de reutilizar nada | docs 51 | — | — | — | documento 51 entregado | IN_PROGRESS |
+| REQ-A-015 | Migración documental verificada: corpus 01–50 presente, enlaces resueltos, READMEs de subcarpeta restaurados | docs | — | — | — | comparación de árbol origen↔destino registrada en MIGRATION.md | IN_PROGRESS |
+
+## 3. Fase B — Núcleo de servidor y datos
+
+| ID | Requisito | Módulo / dueño | API / evento | Permiso | Parámetro | Prueba | Estado |
+|---|---|---|---|---|---|---|---|
+| REQ-B-001 | Modelo de dominio con ownership por módulo; sin tablas compartidas entre dueños | módulos 1–23 (doc 48 §5) | — | — | — | integración: escritura solo desde el dueño | SPECIFIED |
+| REQ-B-002 | Migraciones SQL versionadas reversibles; expand/contract para cambios incompatibles | db/migrations | — | — | — | migración desde vacío y desde versión anterior | SPECIFIED |
+| REQ-B-003 | Identidad: registro, credenciales con hashing moderno, sesiones y recuperación segura | módulo 1 (Identidad) | `POST /api/v1/auth/*` | público autenticado | — | unit + integración + E2E; fuzz de input | SPECIFIED |
+| REQ-B-004 | RBAC con MFA obligatorio para administración y separación de privilegios | módulos 1 y 22 | comandos admin | `role:admin` + MFA + reauth | — | permisos cruzados negativos, MFA obligatorio | SPECIFIED |
+| REQ-B-005 | Autorización deny-by-default por operación y objeto en HTTP y WebSocket | todos los módulos | — | por objeto | — | IDOR, permisos cruzados, rate abuse | SPECIFIED |
+| REQ-B-006 | Logs estructurados saneados, correlation IDs, métricas y trazas | módulo 22 / infra | — | — | — | unit + revisión de saneamiento (sin PII/secretos) | SPECIFIED |
+| REQ-B-007 | Rate limits por identidad, sesión, endpoint y riesgo | módulo 1 / 22 | — | — | — | abuso automatizado, ráfagas | SPECIFIED |
+| REQ-B-008 | Telemetría cliente opcional con consentimiento; incidentes agrupados; crash no banea | módulo 22 | evento `client.incident.reported` | usuario autenticado | — | unit + revisión de política | SPECIFIED |
+
+## 4. Fase C — Dinero y transacciones
+
+| ID | Requisito | Módulo / dueño | API / evento | Permiso | Parámetro | Prueba | Estado |
+|---|---|---|---|---|---|---|---|
+| REQ-C-001 | Ledger append-only de doble partida separado para CUP, NEM y CUP-R | módulo 6 (Ledger) | comando `ledger.post`; evento `ledger.transaction.posted` | interno de módulos | — | integración PostgreSQL: invariantes por asiento | SPECIFIED |
+| REQ-C-002 | Idempotencia exacta: misma key + mismo payload → recibo original; misma key + payload distinto → rechazo tipado | módulo 6 | `idempotency_key` en comando | — | — | replay, doble clic, carreras concurrentes | SPECIFIED |
+| REQ-C-003 | Restricciones: enteros seguros, moneda única por asiento, cuentas válidas, transaction ID único, saldo no negativo donde corresponda | módulo 6 | — | — | — | property/fuzz + límites | SPECIFIED |
+| REQ-C-004 | Prohibida la edición de saldo: toda corrección es asiento compensatorio con motivo y actor autorizado | módulo 6 | comando `ledger.correct` | admin + doble control | — | negativo: no existe API de edición; auditoría de corrección | SPECIFIED |
+| REQ-C-005 | Tesorería, BCN y Némesis Bank son instituciones con cuentas separadas | módulos 6–9 | — | — | — | integración: separación de libros | SPECIFIED |
+| REQ-C-006 | Pruebas de carreras, replay, caída a mitad de transacción, rollback y reconciliación | módulo 6 | — | — | — | integración dedicada | SPECIFIED |
+| REQ-C-007 | Sin pagos reales ni NEM activo; la compra manual de NEM queda en solicitud pendiente | módulo 23 | `POST /api/v1/monetization/nem-request` | usuario autenticado | PAYMENT-001 (DISABLED) | negativo: rechazo de activación | SPECIFIED |
+| REQ-C-008 | Cada fuente de CUP declara emisor, presupuesto, tope y prueba anti-inflación | módulos 6/9 | — | — | ECON-003, ECON-004, ECON-005 (PENDING) | simulación macro antes de activar | SPECIFIED |
+| REQ-C-009 | Saldo nunca calculado ni confirmado por el cliente | módulo 6 + API | — | — | — | E2E con cliente manipulado | SPECIFIED |
+
+## 5. Fase D — Scheduler y persistencia del mundo
+
+| ID | Requisito | Módulo / dueño | API / evento | Permiso | Parámetro | Prueba | Estado |
+|---|---|---|---|---|---|---|---|
+| REQ-D-001 | Jobs durables con lock/claim (SKIP LOCKED), idempotencia, retries/backoff, dead-letter, expiración y recuperación tras reinicio | módulo 5 (Tiempo/scheduler) | comando interno `job.claim` | interno | — | caída y reinicio de worker, duplicación, retraso | SPECIFIED |
+| REQ-D-002 | Outbox transaccional e inbox/receipts con consumidores idempotentes | módulos 5/6 | eventos via outbox | interno | — | entrega duplicada, reordenación, replay | SPECIFIED |
+| REQ-D-003 | UTC interno y presentación America/Havana; period IDs explícitos por día/semana | módulo 5 | — | — | TIME-001 (LOCKED) | cambio de día/horario, period IDs | IN_PROGRESS (port en packages/domain) |
+| REQ-D-004 | El mundo avanza sin cliente conectado: viajes, turnos, remesas, bodega, misiones y eventos simulados | módulos 5/16/31 | eventos `world.*` | interno | REM-001/002 (LOCKED frecuencia), RATION-001 | simulación offline + reloj manipulado en cliente | SPECIFIED |
+| REQ-D-005 | Remesa cada 3 horas con ventana de 30 min sin acumulación; importe PENDING | módulo 5 | evento `remittance.issued` | jugador receptor | REM-003/004 (PENDING) | no activar crédito hasta simulación | SPECIFIED |
+| REQ-D-006 | El reloj del cliente jamás decide tiempos del servidor | módulo 5 | — | — | — | fuzz de reloj manipulado | SPECIFIED |
+
+## 6. Fase E — Simulación y networking
+
+| ID | Requisito | Módulo / dueño | API / evento | Permiso | Parámetro | Prueba | Estado |
+|---|---|---|---|---|---|---|---|
+| REQ-E-001 | API HTTP versionada (`/api/v1`) con contratos por comando y query | todos | HTTP | autenticado | — | contract tests | SPECIFIED |
+| REQ-E-002 | WebSocket autenticado con heartbeats, reconexión y cursor de eventos | módulo 5/22 | WS | autenticado | — | reconexión, cursor, duplicados | SPECIFIED |
+| REQ-E-003 | Snapshot/delta y resync tras desconexión con conflicto tipado | todos | eventos `sync.*` | por jugador | — | resync, conflicto, versión de agregado | SPECIFIED |
+| REQ-E-004 | Cliente envía solo intenciones; servidor valida identidad, permiso, propiedad, ubicación, estado y límites | todos | comandos | — | — | cliente manipulado, teleport, abuso | SPECIFIED |
+| REQ-E-005 | Fallback HTTP degradado cuando WS cae; sin confirmación de economía offline | apps/web | — | — | — | pérdida de WS simulada | SPECIFIED |
+| REQ-E-006 | Stress test multisesión con desconexiones simultáneas | infra | — | — | SERVER-001 (PENDING) | carga/soak | SPECIFIED |
+
+## 7. Requisitos transversales de seguridad (SEC)
+
+| ID | Requisito | Fuente | Prueba | Estado |
+|---|---|---|---|---|
+| REQ-SEC-001 | Deny-by-default y autorización por objeto/operación en cada endpoint HTTP/WS | doc 48 §9 | IDOR + permisos cruzados | SPECIFIED |
+| REQ-SEC-002 | Protección CSRF/XSS/SQLi/SSRF/replay y validación de input en cada superficie | doc 48 §9 | suite de seguridad por endpoint | SPECIFIED |
+| REQ-SEC-003 | Sin secretos en repo/frontend (nunca `VITE_*` para secretos); entornos separados | doc 48 §2.5 | revisión + inspección de bundle | IN_PROGRESS |
+| REQ-SEC-004 | Sanciones: revisión humana, apelación y evidencia; nunca baneo automático por crash | doc 48 §9 | flujo de moderación | SPECIFIED |
+| REQ-SEC-005 | Backups cifrados y restore drills con RPO/RTO medidos antes de producción | doc 48 §9 | drill documentado | SPECIFIED |
+| REQ-SEC-006 | LLM sin autoridad sobre saldos, precios, impuestos, sanciones, propiedad, elecciones ni política | prompt 49 §3 | revisión de arquitectura + tests de límites de módulos | SPECIFIED |
+| REQ-SEC-007 | Moderación con reporte, bloqueo, filtros, rate limits, apelación y preservación de evidencia mínima | doc 48 §9 / módulo 22 | flujo completo | SPECIFIED |
+
+## 8. Requisitos de interfaz (UI) — resumen ejecutivo
+
+Fuente canónica única: **documento 47**. Los criterios de aceptación completos están en 47 §17; se listan aquí como filas de trazabilidad y se prueba cada una al implementar la superficie correspondiente.
+
+| ID | Requisito | Superficie | Prueba | Estado |
+|---|---|---|---|---|
+| REQ-UI-001 | Portal público sin motor cargado, con estado honesto del producto y sin promesas de sistemas inexistentes | portal | visual + E2E + contenido | SPECIFIED |
+| REQ-UI-002 | Carga con estados reales (BOOT…FATAL), sin spinner infinito ni porcentajes inventados | entrada | estados de doc 39 | SPECIFIED |
+| REQ-UI-003 | HUD del mundo con prioridades de información (estado crítico → secundario) y medidores con número+etiqueta | mundo | visual regression móvil/PC | SPECIFIED |
+| REQ-UI-004 | Teléfono como centro de servicios con plantilla única por app (propósito, estados, acciones, requisitos, frescura) | teléfono | por app + responsive 360×800 | SPECIFIED |
+| REQ-UI-005 | Accesibilidad: teclado, foco visible, AA, escala 200%, alternativas al color, reduced-motion, superficie DOM alternativa al canvas | todas | revisión manual + automatizada | SPECIFIED |
+| REQ-UI-006 | Confirmaciones con coste/requisitos/consecuencias antes de ejecutar; recibo verificable después | diálogos | E2E de acciones | SPECIFIED |
+
+## 9. Sistemas posteriores a la fundación (SYS)
+
+Orden obligatorio del doc 48 §11 (pasos 7–19). Cada sistema abre su ficha 45 y sus filas de detalle aquí al iniciarse; hoy se registran como SPECIFIED con su fuente canónica.
+
+| ID | Sistema | Módulo (doc 48 §5) | Fuente canónica | Gate notable |
+|---|---|---|---|---|
+| REQ-SYS-001 | Shell React/Phaser con carga diferida del motor y un distrito compacto | 3/4 | docs 47, 48, 26 | benchmark móvil (F0-022) |
+| REQ-SYS-002 | Fachadas compartidas, unidades privadas instanciadas y colisiones server-side | 12 | doc 30 | NC-039 |
+| REQ-SYS-003 | NPC cercanos con rutinas deterministas; simulación agregada por eventos | 17 | docs 26, 32 | presupuesto de coste |
+| REQ-SYS-004 | Necesidades, descanso, empleo, nómina, banco básico, inventario y tienda NPC | 10/11/7 | docs 02, 14, 07 | ECON-003 PENDING |
+| REQ-SYS-005 | Vivienda, electricidad, consumo, apagones, solar/baterías | 13/11 | doc 30 | ECON-005 PENDING |
+| REQ-SYS-006 | Negocios, producción, Revolico con escrow y Mercado Estatal | 14/15 | docs 31, 25 | NC-040 |
+| REQ-SYS-007 | Transporte, bodega semanal y remesas 3 h/30 min | 4/5 | docs 16, 31 | REM-003 PENDING |
+| REQ-SYS-008 | Misiones, eventos, social, feed, grupos, dominó | 16/18/19 | docs 29, 36 | EVENT-001 PENDING |
+| REQ-SYS-009 | Encuestas, elecciones ficticias, ranking provincial, ahorro y préstamos | 20/7 | docs 29, 36, 37 | ELECTION-001/BANK-002 PENDING |
+| REQ-SYS-010 | Dashboard de soporte y operación completa | 22 | doc 33 | RBAC/MFA (Fase B) |
+| REQ-SYS-011 | Radio y monetización real (NEM, donaciones, publicidad) | 23/21 | docs 38, 41 | PAYMENT-001/AUDIO-001 DISABLED |
+
+## 10. Gobernanza de esta matriz
+
+1. Toda PR declara los REQ IDs cubiertos y el estado resultante.
+2. Un REQ pasa a VERIFIED solo con pruebas reproducibles PASS y evidencia enlazada (doc 42).
+3. Nuevos requisitos se añaden con ID nuevo; los IDs no se renumeran ni se reutilizan.
+4. Cobertura objetivo (NC-073): ≥85% sentencias general, ≥95% en economía, identidad/permisos, scheduler y propiedad.
+5. La fundación no se declara completa hasta que las Fases A–E estén implementadas, integradas, documentadas y verificadas en CI (prompt 49 §5).

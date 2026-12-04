@@ -18,7 +18,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 - [~] F0-001 Visión, pilares y alcance nacional (docs 01, 05, 28).
 - [~] F0-002 Cámara 2D oblicua 3/4 y dirección artística ligera (docs 24, 27).
-- [!] F0-003 Licencia compatible y repositorio independiente del juego antes de crear código productivo.
+- [>] F0-003 Repositorio privado independiente creado y licencia provisional de derechos reservados; licencia final de distribución y revisión legal pendientes (doc 54 §7).
 - [~] F0-004 Contratos y límites de módulos, monolito modular y autoridad de servidor (docs 03, 08, 32).
 - [~] F0-005 CUP/NEM/CUP-R y reglas sin pay-to-win (docs 25, 41).
 - [~] F0-006 Banca, ahorro, préstamos y Tesorería (docs 04, 37).
@@ -47,16 +47,16 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 ## F1 — plataforma de ingeniería
 
-- [ ] F1-001 Repositorio independiente creado con licencia elegida.
-- [ ] F1-002 CI de lint, typecheck, unit, contract, integration y build.
-- [ ] F1-003 Entornos local, staging y production separados.
+- [>] F1-001 Repositorio privado independiente creado/verificado; la licencia actual reserva derechos, pero la licencia final de distribución sigue pendiente.
+- [!] F1-002 CI pendiente: no existe workflow activo; plantilla preparada, falta permiso Workflows/creación manual y checks verdes (doc 54).
+- [~] F1-003 Entornos local, preview, staging y producción especificados; todavía no desplegados/configurados.
 - [ ] F1-004 Portal público y login/registro.
-- [ ] F1-005 Backend modular y API versionada.
-- [ ] F1-006 PostgreSQL, migraciones, backups y restore demostrado.
-- [ ] F1-007 Logs, métricas, trazas, alertas y Dashboard mínimo.
-- [ ] F1-008 Loading/error screens y protocolo de reconexión.
-- [ ] F1-009 Prueba GitHub PR → preview URL → nueva actualización.
-- [ ] F1-010 Seguridad de secretos, CORS, sesiones, MFA admin y RBAC.
+- [>] F1-005 API Fastify skeleton con GET /health; dominio productivo y endpoints de juego no implementados.
+- [>] F1-006 PostgreSQL declarado en Compose; API no conectada, migraciones/backups/restore pendientes y Compose NOT TESTED.
+- [~] F1-007 Diseño de telemetría/Dashboard especificado; observabilidad operativa no implementada.
+- [~] F1-008 Estados de carga/error/reconexión especificados en doc 39; implementación pendiente.
+- [!] F1-009 Cloudflare Worker Preview no configurada; sin URL ni prueba de dos pushes (doc 40/54).
+- [~] F1-010 Threat model y requisitos documentados; auth/sesiones/MFA/RBAC/CORS productivos pendientes.
 
 ## F2 — vertical slice jugable
 
@@ -90,16 +90,16 @@ Una tarea VERIFIED exige: código localizado, versión exacta, pruebas relevante
 Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold quedan supersedidos por NC-068: Phaser 4 + TypeScript es la selección de producción para el cliente web. El benchmark en Android/navegador es una puerta de aceptación. F0 diseño documental no significa que backend, seguridad o release estén completados.
 
 ### Gate de entrada del repositorio de producción
-- [ ] Crear repositorio privado independiente Lean031110/NEMESIS_CUBA; verificar visibilidad y permisos.
-- [ ] Copiar documentos canónicos 01–50, fuentes, marca y licencias; comparar hashes/contenido.
-- [ ] Declarar propiedad reservada y registrar licencias de dependencias/assets; no publicar LICENSE abierta por defecto.
-- [ ] Proteger main, ramas feature, PR obligatoria y checks CI.
-- [ ] Mantener NEMESIS_MCA como archivo de diseño/prototipo; no escribir backend en el repo padre.
+- [x] Repositorio privado independiente Lean031110/NEMESIS_Cuba creado y visibilidad/permisos verificados (snapshot 2026-12-03).
+- [x] Corpus documental y marca migrados; auditoría de migración y READMEs recuperados en PR #1 (docs 53/54).
+- [~] LICENSE reserva derechos y THIRD_PARTY_NOTICES existe; revisar licencias de cada dependencia/asset y decidir licencia final de distribución.
+- [!] Proteger main con reglas de PR y checks CI reales; no hay evidencia de ruleset activa.
+- [x] NEMESIS_MCA se conserva como origen histórico/prototipo; el código de producción se trabaja en NEMESIS_Cuba.
 
 ### Fase A — plataforma difícil primero
-- [ ] CI GitHub Actions con format/lint, typecheck, unit, contract, migration/integration y build.
-- [ ] Monorepo inicial: apps/web, apps/admin, services/api, services/worker, packages/domain, packages/contracts, db/migrations, tests, docs y assets.
-- [ ] Node.js LTS + Fastify + TypeScript + PostgreSQL; transacciones, migraciones y backups.
+- [!] CI GitHub Actions pendiente de activación; la plantilla Fase A no incluye todavía integración DB/migraciones, que se añadirán cuando existan (doc 54).
+- [>] Monorepo inicial creado en PR #1; sigue Draft y requiere CI/lockfile/Compose antes de aceptar Fase A.
+- [>] Node 22 + Fastify + TypeScript + PostgreSQL declarados; DB aún no conectada ni migraciones/backups operativos.
 - [ ] Auth, sesiones, RBAC/MFA admin, auditoría, correlation IDs y telemetría saneada.
 - [ ] Ledger autoritativo CUP/NEM/CUP-R con idempotencia de retorno, restricciones, concurrencia, reversos y reconciliación.
 - [ ] Scheduler durable, outbox/inbox y recuperación después de reinicio.
@@ -115,8 +115,8 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 
 ### Preview y CI
 - [ ] GitHub Actions ejecuta checks PR y guarda resultados/evidencia.
-- [ ] Propietario autoriza Cloudflare GitHub App para el repositorio privado.
-- [ ] Cloudflare Workers Builds + Worker Previews genera URL aislada por PR/branch y un segundo commit actualiza la misma preview.
+- [!] Autorizar Cloudflare GitHub App solo para este repo cuando se configure la preview (todavía sin conexión).
+- [!] Worker Preview pendiente: la arquitectura está documentada, pero no hay Worker, URL ni runs verificados.
 - [ ] Previews usan datos sintéticos; main no se vincula a producción hasta aprobación explícita.
 - [ ] Backend de staging aislado; sin NEM real ni pagos.
 
@@ -129,3 +129,17 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 - [ ] Nunca cambiar NOT TESTED/BLOCKED por PASS sin evidencia.
 
 Nota: la cobertura de código no puede probar ausencia de errores. Para detalles y prompt operativo, ver documentos 48–49.
+
+## Snapshot de aceptación de Fase A (auditoría 2026-12-03)
+
+Este snapshot se limita al repositorio privado de producción y a PR #1; el estado en GitHub debe reconsultarse antes de cada cambio.
+
+- [>] F1-A-001 Corrección de campos opcionales y tres pruebas nuevas: implementada en la rama, aún NOT VERIFIED porque no se pudo ejecutar Vitest tras el cambio.
+- [!] F1-A-002 Lockfile npm real + `npm ci`: bloqueado; no inventar el archivo.
+- [!] F1-A-003 Ejecutar format/lint/typecheck/test/build con Node 22/npm 10: pendiente.
+- [!] F1-A-004 Probar Docker Compose/PostgreSQL/API health y reset: pendiente.
+- [!] F1-A-005 Crear workflow GitHub Actions y obtener checks verdes del HEAD actual: bloqueado por permiso Workflows; plantilla en docs/operations/CI_SETUP.md.
+- [!] F1-A-006 Verificar branch protection de main con PR obligatoria y checks: pendiente.
+- [!] F1-A-007 Cloudflare Worker Preview con dos pushes y URL comprobada: no configurada.
+
+La evidencia y los comandos requeridos están en `docs/implementation/54_PHASE_A_OWNER_AUDIT_2026-12-03.md`. Ninguno de los ítems anteriores permite fusionar automáticamente la PR. La revisión del titular mantiene la PR en Draft hasta cierre de los gates.
