@@ -57,7 +57,7 @@ La IA estatal se divide en controladores deterministas para economía/tesorería
 
 La electricidad se describe en documento 30: generación regional, subestaciones, circuitos por barrio y medidores de hogar. Las fachadas residenciales e interiores privados se describen en el mismo documento. No desarrollar un motor gráfico propio.
 
-## 11. NPC, economía nacional e IA de gestión ampliados — NC-084/088
+## 11. NPC, economía nacional e IA de gestión ampliados — NC-086/088
 
 Los tres niveles existentes son requisito de fundación:
 - **Local:** NPC visibles con agenda, roles, trabajo, compra, conversación, desplazamiento y estados sencillos.
