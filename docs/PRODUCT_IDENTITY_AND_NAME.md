@@ -92,7 +92,7 @@ Quedan deliberadamente abiertos para futuras decisiones narrativas: quién creó
 
 - **README y sitio público:** explicar el sentido del nombre y mostrar el lema principal.
 - **Documento de visión (01):** conservar el nombre, la fantasía central y esta identidad como referencia canónica.
-- **Marca:** alinear textos, tono y materiales visuales con «el mundo que recuerda», sin exigir rediseñar el logotipo aprobado.
+- **Marca:** alinear textos, tono y materiales visuales con «el mundo que recuerda», sin exigir rediseñar el logotipo actual.
 - **Ayuda y Academia Némesis:** ofrecer una respuesta clara a «¿Por qué se llama Némesis?».
 - **Narrativa:** sembrar pistas graduales mediante contenido del mundo; no exponer toda la explicación en la primera pantalla.
 - **Agentes de IA y colaboradores:** consultar este documento antes de escribir textos públicos, tutoriales, diálogos o lore.

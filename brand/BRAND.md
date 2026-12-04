@@ -37,7 +37,7 @@ Dentro de la ficción, NÉMESIS expande como **Núcleo de Experiencias, Memoria,
 
 **Lema principal:** «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
 
-Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica (../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición no obliga a rediseñar el logotipo ni altera sus proporciones, paleta o archivos aprobables.
+Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica [PRODUCT_IDENTITY_AND_NAME.md](../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición no exige rediseñar el logotipo actual ni altera sus proporciones, paleta o archivos existentes.
 
 ## 3. Paleta
 
