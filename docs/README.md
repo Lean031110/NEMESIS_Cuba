@@ -15,7 +15,7 @@ Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.c
 | Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 → 56 → 57 |
 | Persona que va a implementar | 03 → 07 → 12 → 56 → 32 → 39 → 40 → 42 → 44 → 45 → 48 → 49 → 57 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
-| Economía | 56 → 56 → 04 → 25 → 31 → 37 → 41 → 54/55 (laboratorio experimental) |
+| Economía | 56 → 04 → 25 → 31 → 37 → 41 → 54/55 (laboratorio experimental) |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
 
@@ -55,8 +55,12 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
-| 49 | Prompt operativo del agente | Instrucciones generales | CANÓNICO (implementation/) |\n| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
-| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |\n| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |\n| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL (economy/) |\n| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |\n| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
+| 49 | Prompt general de desarrollo | Instrucciones generales | CANÓNICO (implementation/) |
+| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
+| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |
+| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL (economy/) |
+| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |
+| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
 
 ### Mundo, vida y servicios
 
@@ -79,9 +83,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 25 | CUP, NEM, CUP-R, CADECA y mercados | Tres saldos y mercados | CANÓNICO |
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
-| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |\n| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |\n| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL / pendiente de reejecución |\n| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |
-| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta local experimental | VERIFIED como herramienta (economy/) |
-| 55 | Resultados de la campaña de 36 escenarios | Evidencia experimental del motor 1.1.0 | VERIFIED como herramienta (economy/) |
+| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta local experimental | EXPERIMENTAL / TEST_ONLY |
+| 55 | Resultados de la campaña de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL / requiere reejecución |
+| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |
 
 El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend ni aprueba parámetros. Sus pruebas/cobertura reportadas deben reejecutarse; doc 54 señala una discrepancia entre 93,33 % y 93,48 % que sigue sin reconciliarse.
 
@@ -133,6 +138,7 @@ El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend 
 | Mapa, provincias y parcelas | 05 |
 | Vivienda, energía y descanso | 30; vida en 14 |
 | Transporte y viajes | 16 |
+| Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |
 | Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |\n| Empleo, negocios y producción | 02; cadena en 31 |
 | Misiones, eventos y elecciones | 29 |
 | Social, perfiles y fiestas | 36; creadores en 17 |
@@ -149,10 +155,12 @@ El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend 
 | Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` |
 | Implementación del prototipo | 46 |
 | Línea base técnica y orden de fases | 48 |
-| Prompt de desarrollo general | 49 |\n| Prompt operativo de fundación headless | 57 |
+| Prompt de desarrollo general | 49 |
+| Prompt operativo de fundación headless | 57 |
 | Auditoría vigente | 50 |
-| Economía nacional y simulación híbrida | 56 |\n| Línea base para producción y orden de fases | 48 |
-| Prompt de desarrollo | 49 |
+| Economía nacional y simulación híbrida | 56 |
+| Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |\n| Línea base para producción y orden de fases | 48 |
+| Prompt de desarrollo general | 49 |\n| Prompt de fundación headless | 57 |
 
 ## 4. Precedencia ante conflictos
 
@@ -193,7 +201,7 @@ games/nemesis-cuba/
     operations/        40, 43
     research/          fuentes e investigación
     status/            42, 44 (parámetros), estado y revisión diaria
-    implementation/    46 (base jugable y runbook)
+    implementation/    46 (base jugable), 48–49, 57
   app/                 prototipo de referencia; permanece en la rama fuente NEMESIS_MCA y no se copió en esta migración documental
 ```
 
