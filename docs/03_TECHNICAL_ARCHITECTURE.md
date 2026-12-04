@@ -118,3 +118,11 @@ El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages co
 ## 11. Instituciones bancarias
 
 Némesis Bank es el banco comercial de los jugadores. Banco Central Némesis (BCN) gestiona política monetaria, reservas y supervisión. Tesorería del Estado administra impuestos y presupuesto. No son sinónimos; véanse docs/04 y docs/economy/37.
+
+## 12. Motores headless y simulación híbrida — NC-087
+
+La lógica de dominio se implementa como motores headless que no dependen de Phaser, React ni navegador. El cliente visual consume APIs y eventos; no tiene autoridad económica ni simula la población nacional.
+
+Los motores mínimos incluyen reloj/scheduler/eventos; persistencia/replay; identidad y permisos; ledger; catálogo/inventario/almacenes; producción y empresas; hogares/empleo/consumo; mercados/precios; logística/transporte; comercio exterior; energía/clima; NPC/agenda; movimiento/mundo; vivienda/necesidades; misiones/eventos/progresión; social y administración.
+
+Se integran por contratos versionados, transacciones y outbox/inbox. Población nacional por cohortes/lotes; NPC cercanos con detalle limitado. Esta prioridad supersede secuencias anteriores que coloquen la UI completa antes de motores económicos y NPC. Véanse docs 48, 56 y 57.
