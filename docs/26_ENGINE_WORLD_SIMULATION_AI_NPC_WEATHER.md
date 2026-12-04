@@ -56,3 +56,16 @@ El documento 32 desarrolla la arquitectura de servidor y los tres niveles de NPC
 La IA estatal se divide en controladores deterministas para economía/tesorería, electricidad, abastecimiento, movilidad, misiones/eventos y supervisión. Un modelo generativo, si se usa, solo propone texto de ambientación filtrado y aprobado; nunca tiene autoridad monetaria, electoral, contractual o sancionadora.
 
 La electricidad se describe en documento 30: generación regional, subestaciones, circuitos por barrio y medidores de hogar. Las fachadas residenciales e interiores privados se describen en el mismo documento. No desarrollar un motor gráfico propio.
+
+## 11. NPC, economía nacional e IA de gestión ampliados — NC-084/088
+
+Los tres niveles existentes son requisito de fundación:
+- **Local:** NPC visibles con agenda, roles, trabajo, compra, conversación, desplazamiento y estados sencillos.
+- **Ciudad:** NPC/negocios no visibles que avanzan por eventos e intervalos; se materializa detalle cuando hay interacción.
+- **Nacional:** cohortes de hogares, trabajadores, consumidores, empresas y perfiles socioeconómicos por región/sector; generan demanda, empleo, ahorro y consumo sin simular cada persona por frame.
+
+La simulación es coherente entre escalas. Al materializar un NPC desde una cohorte, identidad/procedencia y estado agregado se reconcilian; no se duplican ingresos, necesidades, compras o empleo.
+
+Los controladores estatales deterministas cubren producción, abastecimiento, energía, transporte, mercados, Tesorería, eventos y supervisión. No escriben tablas o libros directamente: emiten comandos/eventos que ejecutan servicios transaccionales autorizados. Cada decisión registra inputs, versión, motivo, resultado y rollback.
+
+Un LLM opcional solo redacta texto no vinculante. No decide precios, stock, salario, producción, contrato, empleo, sanción, dinero ni política. Doc 56 define economía/población y doc 57 el orden de implementación.
