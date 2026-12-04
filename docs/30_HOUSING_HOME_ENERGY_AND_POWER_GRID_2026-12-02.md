@@ -115,7 +115,7 @@ Las necesidades del hogar se degradan despacio, con periodo de gracia por ausenc
 - La factura se reproduce a partir del consumo y la tarifa versionada.
 - El descanso no altera el reloj global ni permite recuperar por encima del máximo.
 
-## 13. Integración de energía y servicios con la economía nacional — NC-080/087
+## 13. Integración de energía y servicios con la economía nacional — NC-082/087
 
 El sistema electroenergético es un subsistema productivo del país, no un medidor decorativo. Generación, combustible/insumos, disponibilidad, mantenimiento, distribución regional y reservas influyen en fábricas, almacenes frigoríficos, comercios, viviendas, transporte y servicios esenciales.
 
