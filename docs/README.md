@@ -1,6 +1,6 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión:** 2026-12-03.
+**Última revisión:** 2026-12-04.
 **Estado del producto:** Diseño documentado; prototipo local (46) existente; línea base de producción definida en 48–49. No hay backend, multijugador, pagos ni despliegue.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -56,7 +56,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
-| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
+| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |\n| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |\n| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL (economy/) |\n| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |\n| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
 
 ### Mundo, vida y servicios
 
@@ -244,3 +244,9 @@ games/nemesis-cuba/
 ~~~
 
 La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.
+
+## 10. Nueva autoridad de economía y fundación — 2026-12-04
+
+Doc 56 es la fuente canónica de economía nacional viva. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
+
+Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base.
