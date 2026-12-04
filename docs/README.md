@@ -88,7 +88,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 55 | Resultados de la campaña de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL / requiere reejecución |
 | 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |
 
-El laboratorio `tools/economy-lab/` es experimental (NC-091/075), no es backend ni aprueba parámetros. Sus pruebas/cobertura reportadas deben reejecutarse; doc 54 señala una discrepancia entre 93,33 % y 93,48 % que sigue sin reconciliarse.
+El laboratorio `tools/economy-lab/` es experimental (NC-091/092), no es backend ni aprueba parámetros. Sus pruebas/cobertura reportadas deben reejecutarse; doc 54 señala una discrepancia entre 93,33 % y 93,48 % que sigue sin reconciliarse.
 
 ### Personas, seguridad y operación
 
@@ -111,7 +111,7 @@ El laboratorio `tools/economy-lab/` es experimental (NC-091/075), no es backend 
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-090 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-092 y gates abiertos |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
@@ -252,6 +252,6 @@ La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. La a
 
 ## 10. Nueva autoridad de economía y fundación — 2026-12-04
 
-[56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-090–NC-090 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
+[56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-082–NC-090 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
 
 Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base. El conjunto de cambios está en [PR #5 — Economía nacional y fundación headless](https://github.com/Lean031110/NEMESIS_Cuba/pull/5).
