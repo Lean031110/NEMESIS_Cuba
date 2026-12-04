@@ -82,13 +82,17 @@ Operaciones: alquiler, compra, venta, depósito, mantenimiento, mejora, reforma,
 
 Los detalles y protecciones se encuentran en 14_CHARACTER_LIFE_HOME_FAMILY.md y 30_HOUSING_HOME_ENERGY_AND_POWER_GRID_2026-12-02.md. Las fachadas exteriores son compartidas; cada jugador ocupa una unidad con interior privado instanciado. La simulación de menores queda pendiente de política de edad y salvaguardas.
 
-## 5. Negocios y producción
+## 5. Empresas, fábricas y producción
 
-Cada negocio tiene forma jurídica ficticia compatible con las formas económicas representadas, actividad de juego, propietario, empleados, inventario, proveedores, local, gastos, ingresos y obligaciones.
+Cada empresa tiene forma económica ficticia, actividad, propietario, empleados, contratos, inventario, proveedores, instalaciones, almacenes, gastos, ingresos y obligaciones. La producción se ejecuta mediante recetas y órdenes; depende de insumos, personal, cualificaciones, capacidad, energía, mantenimiento y almacenamiento.
 
-Ciclo: preparar caja y presupuesto; obtener materias primas; organizar turnos; producir/prestar servicio; exponer oferta; atender demanda; registrar ventas, costes, nóminas y tributos; cerrar periodo y actualizar indicadores.
+En el escenario inicial, las fábricas y principales instalaciones industriales de fabricación comienzan como activos del Estado ficticio. Esto no obliga a que todos los comercios, restaurantes, productores agrícolas o transportistas sean estatales. Los jugadores pueden acceder progresivamente mediante arrendamiento de locales, líneas o capacidad de producción, concesión, cooperativa, asociación y finalmente adquisición completa conforme a las reglas del juego.
 
-La venta, entrega y cobro pueden exigir presencia en ciudad/provincia/local. Gestión remota solo si la acción y el contrato la permiten. La mercancía debe tener stock y procedencia. El cierre no fabrica beneficio fijo por poseer un negocio.
+Los bienes tienen lotes y procedencia. Las cadenas conectan producción, almacenes, transporte, mayoristas, comercios, servicios y hogares. No se crea stock mediante una venta o recompensa: procede del inventario inicial, producción, importación o transferencia.
+
+El país comienza con inventario nacional finito por regiones, almacenes y empresas. Los NPC sostienen oferta, consumo y demanda aun sin jugadores conectados. Los precios varían por oferta, demanda, cobertura de inventario, costes, calidad, logística y canal. Bodega/mercado estatal, agromercado, cooperativa, mayorista, comercio privado, Revolico y contratación estatal son circuitos distintos.
+
+El jugador puede progresar como trabajador, profesional, comerciante, productor, transportista, operador de almacén, importador/exportador o empresario. Los perfiles socioeconómicos se derivan de ingresos, patrimonio, educación, vivienda y estabilidad, y pueden cambiar. La fundación completa está en doc 56.
 
 ## 6. Banco, monedas, inversiones y rankings
 
