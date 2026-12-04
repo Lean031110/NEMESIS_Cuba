@@ -1,0 +1,213 @@
+{
+  "schema": "nemesis-cuba/economy-lab/result@2",
+  "engineVersion": "1.1.0",
+  "scenarioCatalogVersion": "1",
+  "generatedAt": "1970-01-01T00:00:00.000Z",
+  "configHash": "1c7b1d53",
+  "resultHash": "7e6c3978",
+  "summary": {
+    "scenarioId": "blackouts",
+    "seed": 20261203,
+    "days": 365,
+    "households": 3000,
+    "startCpi": 10260.873015873016,
+    "endCpi": 15445.473856209153,
+    "annualInflationBp": 5583,
+    "warmupInflationBp": 31,
+    "maxMonthlyInflationBp": 1147606,
+    "m1Start": 630518583,
+    "m1End": 51028915,
+    "m1GrowthBpYear": -9191,
+    "issuedNet": 3327500000,
+    "sourcesCup": 3327500000,
+    "sinksCup": 0,
+    "avgGini": 0.5854779876699715,
+    "giniEnd": 0.6970628087245532,
+    "avgUnemploymentBp": 6776,
+    "maxUnemploymentBp": 8518,
+    "avgMedianIncome": 1439,
+    "foodMissedUnits": 8353432,
+    "avgCoverageDays": 0.9077704983124874,
+    "minCoverageDays": 0,
+    "minEnergyCoverageBp": 8961,
+    "firmsStart": 80,
+    "firmsEnd": 3,
+    "bankruptcies": 77,
+    "firmProfitEnd": -49066,
+    "treasuryStart": 500000000,
+    "treasuryEnd": 402151695,
+    "treasuryArrearsEnd": 0,
+    "treasuryCoverageDays": 176,
+    "taxRevenueTotal": 0,
+    "publicWagesTotal": 832200000,
+    "procurementTotal": 62683722,
+    "remittanceTotal": 788408400,
+    "remittanceBudgetLeft": 1211591600,
+    "bankDepositsEnd": 1475227790,
+    "bankLiquidityBp": 10847,
+    "bankNplBp": 0,
+    "bankLoansEnd": 0,
+    "bankWriteOffs": 0,
+    "premiumCuprConverted": 6422000,
+    "premiumCuprSpent": 3211000,
+    "premiumCupAdvantageBp": null,
+    "findings": [
+      {
+        "code": "INFLATION_BREAKER",
+        "severity": "critical",
+        "message": "La inflación anualizada supera el límite del BCN.",
+        "evidence": "5583 bp/año"
+      },
+      {
+        "code": "HIGH_UNEMPLOYMENT",
+        "severity": "warning",
+        "message": "El desempleo supera el 25 % de la fuerza laboral.",
+        "evidence": "8516 bp"
+      },
+      {
+        "code": "FOOD_SCARCITY",
+        "severity": "critical",
+        "message": "La cobertura de alimentos cae por debajo de un día en alguna región.",
+        "evidence": "0.00 días"
+      },
+      {
+        "code": "WEALTH_CONCENTRATION",
+        "severity": "warning",
+        "message": "La concentración de riqueza supera Gini 0,6.",
+        "evidence": "0.697"
+      },
+      {
+        "code": "FIRM_BANKRUPTCY",
+        "severity": "critical",
+        "message": "Se produjeron quiebras de empresas.",
+        "evidence": "77 empresas"
+      }
+    ],
+    "reconciles": true,
+    "runtimeMs": 7442.234753
+  },
+  "checks": {
+    "conservation": true,
+    "reconciliation": true,
+    "journalSize": 73971,
+    "invariantFailures": [],
+    "reconciles": true
+  },
+  "config": {
+    "scenarioId": "blackouts",
+    "seed": 20261203,
+    "startIso": "2026-12-03T00:00:00.000Z",
+    "days": 365,
+    "tickMinutes": 1440,
+    "household": {
+      "households": 3000,
+      "dependentsPerHousehold": 2,
+      "laborForceShareBp": 5500,
+      "initialCashCup": 80000,
+      "savingsRateBp": 500,
+      "foodUnitsPerPersonDay": 3,
+      "goodsUnitsPerPersonDay": 0.3,
+      "servicesPerPersonDay": 0.2,
+      "commutesPerWorkerDay": 1,
+      "premiumHouseholdsBp": 500,
+      "premiumNemPerHousehold": 20
+    },
+    "firm": {
+      "firmsPerRegionSector": 1,
+      "initialCapitalCup": 5000000,
+      "initialInventoryUnits": 200,
+      "targetMarginBp": 2000,
+      "maxWorkers": 100000,
+      "privateWageCupDay": 10000,
+      "productivityUnitsPerWorkerDay": 45,
+      "maintenanceBpDay": 5,
+      "priceAdjustmentBp": 2500,
+      "maxDailyPriceChangeBp": 300,
+      "targetCoverageDays": 7,
+      "insolvencyThresholdCup": -500000
+    },
+    "market": {
+      "foodPriceCup": 280,
+      "goodsPriceCup": 1700,
+      "materialsPriceCup": 400,
+      "servicesPriceCup": 800,
+      "transportFareCup": 450,
+      "rentCupDay": 500,
+      "utilityBillCupDay": 300,
+      "bodegaBasketPriceCup": 5000,
+      "bodegaBasketFoodUnits": 42,
+      "salesTaxBp": 0,
+      "payrollTaxBp": 0,
+      "profitTaxBp": 0,
+      "freightCupPerUnit100km": 300,
+      "transportLossBp": 100,
+      "scarcityElasticityBp": 5000
+    },
+    "bank": {
+      "reserveRequirementBp": 1000,
+      "savingsInterestBpYear": 0,
+      "savingsInterestEnabled": false,
+      "loansEnabled": false,
+      "loanRateBpYear": 1800,
+      "maxDebtToIncomeBp": 3000,
+      "loanTermDays": 180,
+      "maxLoanCup": 50000,
+      "liquidityBreakerBp": 1500,
+      "writeOffGraceDays": 30
+    },
+    "treasury": {
+      "initialCashCup": 500000000,
+      "publicWageCupDay": 9500,
+      "publicSectorShareBp": 1500,
+      "procurementBudgetCupDay": 1000000,
+      "procurementPriceBpOfMarket": 10000,
+      "procurementMaxShareBp": 3000,
+      "transferBudgetCupDay": 0
+    },
+    "remittance": {
+      "amountCup": 300,
+      "cycleMinutes": 180,
+      "windowMinutes": 30,
+      "externalBudgetCup": 2000000000,
+      "claimProbabilityBp": 3000
+    },
+    "exchange": {
+      "nemToCuprRateCup": 10000,
+      "spreadBp": 500,
+      "perCycleCapCupr": 500000,
+      "enabled": true
+    },
+    "energy": {
+      "generationUnitsPerHousehold": 18,
+      "householdDemandUnits": 10,
+      "firmDemandUnitsPerWorker": 2,
+      "outageSeverityBp": 1000,
+      "solarCoverageBp": 0
+    },
+    "centralBank": {
+      "maxIssueCupDay": 0,
+      "inflationBreakerBpYear": 2500,
+      "reserveFloorBp": 1000
+    },
+    "shocks": {
+      "startDay": 30,
+      "durationDays": 180,
+      "transportCapacityBp": 10000,
+      "energyGenerationBp": 5500,
+      "inputCostBp": 10000,
+      "demandBp": 10000,
+      "layoffBp": 0,
+      "abandonmentBp": 0,
+      "hoardingBp": 0,
+      "populationGrowthBpPerMonth": 0,
+      "remittanceMultiplierBp": 10000,
+      "rewardSpikeCupDay": 0,
+      "bankRunBp": 0,
+      "taxEvasionBp": 0,
+      "collusionMarkupBp": 0,
+      "employerFailure": false,
+      "cupRLeakAttempt": false,
+      "multiAccountClaim": false
+    }
+  }
+}
