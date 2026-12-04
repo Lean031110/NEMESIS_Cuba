@@ -116,7 +116,7 @@ No fijar un número máximo de usuarios concurrentes hasta ejecutar pruebas de c
 
 La matriz histórica de motores en documentos 26–27 queda supersedida como recomendación por NC-068. Phaser 4 + TypeScript es el único motor seleccionado para el mundo 2D web; React mantiene portal, HUD DOM, teléfono y paneles. No desarrollar versiones paralelas en Godot y Defold. La aceptación de rendimiento sigue pendiente y requiere datos de Android modesto y navegador móvil.
 
-## 11. Motores headless de la economía y el mundo — NC-087
+## 11. Motores headless de la economía y el mundo — NC-089
 
 La simulación se ejecuta en servidor/worker y se prueba sin cliente visual. Los módulos esenciales son reloj/eventos/persistencia; identidad/ledger; catálogo/inventario/almacenes; producción/propiedad; hogares/empleo; mercados/precios; logística/transporte; energía/clima; comercio exterior; NPC/controladores de Estado; vivienda/necesidades/misiones/social.
 
