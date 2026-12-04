@@ -102,3 +102,17 @@ Cada mecánica nueva debe indicar de qué cuenta sale el dinero y a qué cuenta 
 ## 11. Contexto narrativo de remesas
 
 La remesa periódica representa una ayuda ficticia de un familiar/personaje de la historia que vive fuera del país del juego. No se solicita ni almacena información de familiares reales ni se conecta con una remesa real. La ficha de personaje puede mostrar una relación narrativa genérica, igual para todos los jugadores elegibles, y no debe dar ventajas por provincia, origen, apellido ni perfil real. El importe es una fuente controlada del modelo económico, con límites por periodo y cuenta de origen simulada. El ciclo de tres horas es un evento de ambientación/recogida, no un sustituto de empleo ni ingreso dominante.
+
+## 12. Producción nacional, almacenes y comercio exterior — NC-080/085
+
+Las secciones anteriores sobre Revolico, Mercado Estatal, impuestos, bodega y remesas permanecen vigentes, con parámetros sujetos al doc 44. Se amplía el alcance para que base industrial, almacenamiento y sector exterior formen parte del núcleo del mundo.
+
+- Inventario inicial finito y versionado por producto, región, empresa y almacén.
+- Fábricas y principales plantas industriales de fabricación estatales al inicio; arrendamiento de instalaciones/líneas/capacidad, concesiones, cooperativas, asociaciones y adquisición progresiva.
+- Recetas con insumos, mano de obra, capacidad, energía y mantenimiento; lotes trazables.
+- Almacenes industriales, agrícolas, frigoríficos, mayoristas, comerciales, personales y portuarios.
+- Transporte de carga enlaza origen, almacén, comercio y consumidor. Transferencias/entregas idempotentes.
+- Mercados diferenciados y precios por oferta, demanda, cobertura, coste, calidad y logística; precios administrados por política publicada.
+- Comercio exterior abstracto con proveedores/compradores, contratos, divisas, puertos, costes, plazos, importaciones y exportaciones.
+
+Doc 56 especifica economía nacional y aceptación. La existencia de Revolico y Mercado Estatal no significa que exista la cadena productiva completa.
