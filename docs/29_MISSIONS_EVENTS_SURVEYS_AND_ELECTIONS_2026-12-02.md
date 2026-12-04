@@ -95,7 +95,7 @@ La IA puede seleccionar plantillas, dificultad, NPC, ubicación, recursos requer
 - Una elección se puede auditar y repetir con la misma evidencia.
 - Ningún cargo elegido puede cambiar directamente el ledger ni sancionar sin procedimiento.
 
-## 9. Misiones conectadas con la economía viva — NC-080/088
+## 9. Misiones conectadas con la economía viva — NC-082/088
 
 Las misiones, contratos de trabajo, eventos y logros consumen estados reales del mundo. Ejemplos: transportar un lote existente, abastecer un comercio, entregar materias primas a una fábrica, completar una orden de producción o cumplir una exportación contratada.
 
