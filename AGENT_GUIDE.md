@@ -142,3 +142,18 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
 ## 10. Alcance de implementación vigente
 
 NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En el repositorio padre público `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio privado `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+
+
+## 11. Visión internacional y sostenibilidad comunitaria (NC-075)
+
+Antes de redactar narrativa, UX pública, roadmap, comunicación, funciones sociales o financiación, lee íntegramente docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md. Es la visión de destino aprobada; complementa, pero no reinicia, el orden de implementación de docs 09, 35 y 48.
+
+Reglas obligatorias:
+
+- El público es internacional: cubanos, diáspora y personas de cualquier país interesadas en la vida cotidiana y cultura cubanas. Representa con dignidad y diversidad; distingue fuentes reales de ficción y no romantiza ni explota dificultades.
+- El simulador de vida y la dimensión de red social son pilares del producto final. Perfiles, amistades, vivienda compartida y familia se construyen de forma gradual, con privacidad, consentimiento y moderación.
+- La sostenibilidad externa se basa en aportaciones comunitarias voluntarias y transparentes destinadas al proyecto. El propietario no busca salario, dividendos ni beneficio personal de esas aportaciones.
+- No existe autorización actual para recaudar, publicar métodos de pago, habilitar NEM real, vender cosméticos, suscripciones, anuncios o patrocinios. No implementar ninguna de estas vías sin nueva autorización expresa y sin superar los gates legal, de beneficiario, proveedor, presupuesto, contabilidad y hito.
+- Nunca usar países, residencias, identidades, cuentas prestadas o beneficiarios ficticios para eludir restricciones. No afirmar que existe una organización benéfica o una entidad sin fines de lucro sin constitución y verificación reales.
+- La comunidad puede probar, proponer, traducir, difundir y priorizar mejoras; eso no convierte las aportaciones en acciones ni concede derechos para copiar, revender o comercializar una réplica. Mantener el código y los activos protegidos de acuerdo con NC-002 y la licencia aprobada.
+- No cambiar el estado del producto, las métricas, las fechas o las capacidades prometidas sin evidencia verificable.

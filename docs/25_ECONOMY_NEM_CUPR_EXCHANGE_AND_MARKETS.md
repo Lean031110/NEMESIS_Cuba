@@ -6,10 +6,10 @@
 | Saldo | Origen | Uso | Transferencia/retiro |
 |---|---|---|---|
 | CUP libre | trabajo, producción, contratos y recompensas | economía general | P2P limitado; nunca retiro |
-| NEM | compra real aprobada | catálogo premium y conversión | no P2P ni retiro |
-| CUP-R | conversión NEM en CADECA | catálogo restringido | no P2P ni retiro |
+| NEM | saldo ficticio no habilitado; fuente/emisión pendientes | sin catálogo activo ni compra real | no P2P ni retiro |
+| CUP-R | conversión NEM en CADECA, actualmente deshabilitada | sin catálogo activo | no P2P ni retiro |
 
-Todos son saldos ficticios internos. La compra NEM es una transacción real independiente, sujeta a elegibilidad de proveedor, territorios, edad, impuestos, reembolsos y distribución.
+Todos son saldos ficticios internos. Por NC-075, la compra de NEM con dinero real y la conversión monetizada a CUP-R están DISABLED. No diseñar ni implementar cobros, solicitudes, webhooks o acreditaciones reales. Cualquier reapertura requiere una nueva autorización expresa del propietario y superar todos los gates legales, de proveedor, territorio, fiscalidad y distribución. La financiación comunitaria no se convierte en NEM.
 
 ## 2. CUP-R
 Saldo denominado en CUP, pero restringido por categoría. Para impedir pay-to-win indirecto, el catálogo inicial se limita a cosméticos, decoración, temas, marcos, emotes, coleccionables no comerciables y experiencias opcionales de audio/radio. Se excluyen transporte, comida esencial, energía, trámites necesarios, ahorro, préstamos, impuestos, apuestas, capital empresarial, inventario, alquileres, publicidad y cualquier servicio que sustituya un gasto CUP o libere CUP para competir. Lista pública, versionada y auditada. La activación de una categoría nueva requiere simulación que pruebe que no genera ventaja económica directa o indirecta.
@@ -21,11 +21,11 @@ Automática: cesta fija de bienes NPC, índice de poder adquisitivo CUP, promedi
 
 Manual: dos aprobadores, motivo, vigencia, aviso y auditoría. Sin retroactividad. CADECA de todas las ciudades consulta servicio central para evitar arbitraje local. Cotización con TTL, idempotencia y asiento contable atómico.
 
-## 4. Compra NEM
-Orden pendiente → proveedor → webhook firmado → verificación de firma/importe/moneda/cuenta/estado/no-replay → acreditación única → recibo. Reembolso/chargeback produce asiento compensatorio, nunca edición directa. Función apagada hasta aprobación legal/proveedor/canal. No ocultar ubicación o beneficiario real.
+## 4. Compra NEM — deshabilitada
+No hay compra real, solicitud de Transfermóvil, endpoint de pago, webhook, pasarela ni acreditación NEM activa. La descripción de flujo de compra queda como contexto técnico histórico, no como especificación habilitada. Por NC-075 no se implementa ni prueba un flujo de cobro hasta que el propietario reabra expresamente esta decisión.
 
-## 5. Premium y balance
-NEM puede comprar ropa, accesorios, peinados, gestos, stickers, temas, prestigio visual, interiores y fachadas puramente estéticas, vehículos de exhibición sin rendimiento y derechos opcionales de radio licenciada. Casas y carros premium no generan renta, producción, carga, velocidad sustancial, probabilidades ni acceso exclusivo a recursos. No se venden buffs funcionales que recuperen energía, ahorren CUP, aceleren procesos o modifiquen servicios. Solo cambios visuales o experiencias opcionales que no sustituyan gastos necesarios. Un buff que altere energía, salud, salario, producción, velocidad laboral o combate sería ventaja pagada y requiere aprobación aparte; recomendación: excluirlo.
+## 5. Catálogo premium — no habilitado
+No existe catálogo premium disponible ni venta de cosméticos, vehículos de exhibición, decoración o radio por dinero real/NEM bajo la estrategia vigente. La lista histórica de posibilidades estéticas solo puede considerarse material de referencia si una decisión futura reabre la monetización. Las aportaciones comunitarias no desbloquean artículos, ventajas, contenido exclusivo ni funciones sociales.
 
 ## 6. CADECA
 Servicio físico del mundo conectado a cotizador nacional: tasa, spread, límites, categorías permitidas, conversor, confirmación, recibos, historial y estado. No es banco real ni caja de efectivo.

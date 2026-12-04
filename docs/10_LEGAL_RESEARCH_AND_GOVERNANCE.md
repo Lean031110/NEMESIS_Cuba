@@ -65,3 +65,13 @@ El administrador del juego no es el Estado simulado. Separar:
 - Gestión editorial de noticias.
 
 Los cambios de políticas públicas virtuales se publican con explicación y periodo de entrada. Cambios de equilibrio no pueden alterar retroactivamente contratos o transacciones confirmadas, salvo corrección auditada por bug/exploit con política pública.
+
+## 6. Aportaciones comunitarias y operaciones internacionales
+
+La financiación comunitaria de NÉMESIS CUBA se rige por docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md y docs/economy/41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md. No se debe aceptar dinero ni publicar una campaña hasta verificar operador, beneficiario, jurisdicciones, banco, proveedor, términos, impuestos, contabilidad, reembolsos, presupuesto y hito financiable.
+
+Las normas regulatorias y los términos privados de cada proveedor son capas distintas. Una autorización regulatoria para cierta actividad no obliga a un proveedor a prestar servicio; una cuenta disponible para aportantes en un país no demuestra que el beneficiario pueda recibir o retirar fondos. En caso de conflicto o incertidumbre, mantener la recaudación deshabilitada y solicitar revisión jurídica especializada.
+
+No se deben utilizar identidades, residencias, ubicaciones, empresas, cuentas bancarias ni intermediarios ficticios. Un socio receptor solo puede intervenir si su papel es real, permitido, contractual, informado a los aportantes y contablemente verificable. No afirmar que las aportaciones son benéficas o deducibles de impuestos sin base jurídica específica.
+
+El proyecto no es una entidad benéfica ni una campaña de ayuda humanitaria a Cuba. Las aportaciones, si se autorizan, financian exclusivamente el desarrollo y operación del videojuego. La visión no representa por sí sola una determinación jurídica de licitud ni constituye asesoramiento legal.

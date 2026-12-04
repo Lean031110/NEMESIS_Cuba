@@ -16,6 +16,16 @@ El jugador podrá caminar por el mapa 2D, entrar en lugares, visitar vecinos con
 
 El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
 
+## Misión y visión de destino
+
+NÉMESIS CUBA aspira a ser un simulador social de vida inspirado en la Cuba contemporánea, abierto a personas de cualquier lugar del mundo. Queremos que cubanos, miembros de la diáspora y personas que nunca han visitado la isla puedan vivir una experiencia interactiva, descubrir la cultura y las rutinas cotidianas, construir amistades y desarrollar una vida virtual compartida.
+
+No pretende mostrar una Cuba perfecta ni convertir sus dificultades en espectáculo. Debe representar con respeto la diversidad, la creatividad, la vida familiar y comunitaria, las oportunidades y los problemas del día a día. La red social, los perfiles, las amistades, la convivencia y la familia voluntaria forman parte del destino del producto.
+
+El proyecto aspira a sostenerse con apoyo comunitario voluntario y transparente, destinado exclusivamente al desarrollo y operación del juego. El creador no busca salario, dividendos ni beneficio personal de esas aportaciones. **No se aceptarán aportaciones ni se publicará una campaña hasta verificar beneficiario, proveedor, ruta legal, presupuesto y primer hito demostrable.** Consulta [la visión de producto y sostenibilidad comunitaria](docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md).
+
+Esta es la meta de largo plazo, no el estado actual ni una promesa de fecha. Hoy existe un prototipo local de referencia y documentación; no hay un servidor multijugador público ni una pasarela de apoyo aprobada. El orden de construcción sigue los documentos 09, 35 y 48.
+
 ## Qué significa NÉMESIS
 
 **NÉMESIS es el mundo que recuerda.** El nombre expresa la idea de que cada habitante puede construir su propia historia y que sus decisiones, positivas o negativas, dejan huella en una sociedad virtual persistente. Nos inspiramos en la asociación mitológica de Némesis con la medida, el equilibrio y las consecuencias; el juego la reinterpreta sin convertirla en venganza ni castigo.
@@ -99,10 +109,10 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 ## Monedas: distinción obligatoria
 
 - **CUP libre:** moneda principal ficticia; no es CUP cubano real, no tiene valor externo ni se puede retirar.
-- **NEM:** moneda premium separada; compra real desactivada hasta aprobar proveedor, territorios, legalidad, términos y distribución.
-- **CUP-R:** saldo restringido originado por conversión unidireccional NEM→CUP-R en CADECA. No se transfiere, retira ni convierte a CUP libre; su catálogo se limita a cosméticos y experiencias opcionales que no liberen CUP ni generen ventaja.
+- **NEM:** saldo ficticio separado; compra real y catálogo premium deshabilitados por NC-075. Solo pueden reabrirse mediante nueva decisión expresa del propietario y revisión de los gates aplicables.
+- **CUP-R:** saldo restringido diseñado para conversión unidireccional desde NEM en CADECA; conversión y catálogo están deshabilitados mientras NEM no tenga fuente y habilitación aprobadas. No se transfiere, retira ni convierte a CUP libre.
 - Los tres saldos tienen libros separados; el documento 25 es la fuente económica vigente y el 31 desarrolla mercados y circuitos.
-- NEM no compra salarios, producción, seguidores, votos, energía competitiva, activos rentables ni probabilidades. La solicitud manual de recarga está diseñada en el documento 33, no implementada.
+- NEM no puede comprar salarios, producción, seguidores, votos, energía competitiva, activos rentables ni probabilidades. Los flujos de compra real descritos históricamente en el documento 33 están deshabilitados por NC-075 y no deben implementarse.
 - Casino/lotería con apuestas siguen apagados; el dominó casual sin apuestas tiene prioridad.
 
 ## Principios no negociables

@@ -1,83 +1,88 @@
 # Estado actual de NÉMESIS CUBA
 
-Fecha de corte: **2026-12-03**.
+**Fecha de corte:** 2026-12-04.  
+**Fuente de trabajo:** repositorio privado independiente LEAN031110/NEMESIS_Cuba.
 
-## GitHub
+## 1. Repositorio y separación
 
-- Repositorio: `Lean031110/NEMESIS_MCA`.
-- Rama de trabajo: `game/nemesis-cuba-foundation-2026-12-02`.
-- PR: #12 (Draft, base `main`) continúa abierto.
-- `main` no se ha modificado.
-- No hay despliegue, ni backend, ni workflows de NÉMESIS CUBA.
+- Repositorio de producción y documentación: [Lean031110/NEMESIS_Cuba](https://github.com/Lean031110/NEMESIS_Cuba).
+- Rama principal de este repositorio: main.
+- El repositorio Lean031110/NEMESIS_MCA es el origen histórico del expediente y conserva la rama de referencia del prototipo local.
+- La separación entre ambos repositorios se mantiene: el código de producción, los secretos y la futura infraestructura online no se deben trasladar al repositorio de investigación padre.
 
-## Fase
+## 2. Qué existe hoy
 
-- **Diseño:** especificación y línea base listas para iniciar la fundación técnica. El repositorio privado independiente ya existe y el corpus documental se importó a `main`; aún faltan validación de acceso del agente, protección de rama, CI y pruebas de implementación. La disponibilidad de documentos no equivale a release.
-- **F1/F2 (base de plataforma y vertical slice):** iniciadas por autorización del propietario (NC-062) con un **prototipo local jugable**.
+En el repositorio privado actual existe:
 
-## Lo que ya funciona (prototipo local, documento 46)
+- documentación de visión, diseño, arquitectura, economía, seguridad, operación y aceptación;
+- decisiones aprobadas NC-001 a NC-075;
+- identidad verbal y visual, con documentación de marca;
+- línea base de arquitectura y orden de implementación;
+- una visión internacional y de sostenibilidad comunitaria aprobada.
 
-El código del prototipo permanece en `games/nemesis-cuba/app/` dentro de la rama fuente pública `NEMESIS_MCA`; no se copió en la migración documental.
+Existe además un **prototipo local de referencia** descrito en docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md. Su código permanece en la rama de origen del repositorio NEMESIS_MCA y no forma parte de la migración documental del repositorio privado.
 
-- Creación de personaje con nombre visible y uno de los 16 territorios como origen.
-- Distrito 2D determinista con calles, plaza, parque y ocho tipos de edificio.
-- Movimiento con teclado o toque, colisión y consumo de energía.
-- Némesis Bank con libro de doble partida, saldo derivado, historial e indicador de conciliación.
-- Empleo en el Órgano de Trabajo, contrato y turnos con nómina pagada por la Tesorería.
-- Viajes a los 16 territorios con tarifa, duración y llegada persistentes.
-- Cama (3 usos diarios), siesta de 30 s, comida y ánimo.
-- Teléfono con Inicio, Perfil, Banco, Trabajo, Viajar, Ayuda y Ajustes; el resto aparece como «Próximamente».
-- Reloj 1:1 con presentación `America/Havana` y guardado local.
+El prototipo local no equivale a un servidor online ni a una versión pública. La documentación y el prototipo de referencia no demuestran que las funciones de producción estén implementadas.
 
-## Evidencia
+## 3. Lo que todavía no existe en producción
 
-- `npx tsc -b`: sin errores.
-- `npx vitest run`: 11 pruebas PASS (libro mayor y simulación).
-- `npm run build`: build de producción correcto.
-- No se ha probado en un teléfono físico ni con lector de pantalla; no hay medición de rendimiento.
+A la fecha de corte no hay:
 
-## Lo que no existe todavía
+- backend autoritativo desplegado;
+- autenticación online ni cuentas de producción;
+- mundo persistente multijugador, WebSocket o base de datos de producción;
+- servidor público, beta abierta ni capacidad de concurrencia validada;
+- comunidad social en producción, chats moderados ni convivencia/familias online;
+- pasarela de pagos, compra real NEM, tienda premium o sistema de cobro;
+- mecanismo aprobado para recibir aportaciones comunitarias;
+- campaña pública de financiación activa;
+- panel de administración de producción ni despliegue público.
 
-Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, panel administrativo, NEM, CUP-R, pagos, casino, lotería con apuestas, social, radio, negocios, catastro, energía doméstica, Revolico, Mercado Estatal, PWA instalable y despliegue.
+La infraestructura real debe construirse y validarse por fases según los documentos 09, 35 y 48. No anunciar como disponible ninguna función que solo esté especificada.
 
-## Hechos verificados
+## 4. Dirección de producto aprobada
 
-- 15 provincias + municipio especial en el mapa conceptual y en el prototipo (mapa esquemático, no geográfico).
-- 2D oblicuo 3/4 y estilo Costumbrismo Pixel Caribeño aprobados como dirección; benchmark de motor pendiente.
-- Phaser 4 + TypeScript seleccionado por NC-068; React/Vite para UI. El prototipo Canvas no es el motor de producción. Benchmark de aceptación pendiente.
-- CUP/NEM/CUP-R documentados; solo CUP existe en el prototipo y los pagos reales están apagados.
-- Logotipo original generado por código en `brand/logos/` (ver `brand/BRAND.md`).
-- Transfermóvil no se considera integrado.
+NC-074 fija el significado de NÉMESIS como «el mundo que recuerda» y el lema «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
 
-## Gates críticos abiertos
+NC-075 fija la visión final:
 
-1. Definir licencia/avisos para el código y la documentación del juego; el repositorio privado ya fue creado.
-2. Parámetros económicos y simulador de estabilidad (F0-021).
-3. Benchmark de aceptación Phaser 4 en Android modesto y navegador móvil (reabrir selección solo ante incumplimiento medido).
-4. Inventario municipal, barrios y establecimientos con fuente y licencia (F0-024).
-5. Seguridad, privacidad, edad, moderación y revisión legal (F0-018, F0-025).
-6. Hosting, coste mensual y concurrencia objetivo (F0-023).
-7. Proveedor/territorios y flujos para compras y donaciones.
-8. Licencias musicales si se activa radio con repertorio externo.
-9. Accesibilidad y rendimiento en dispositivos modestos.
+- simulador de vida y experiencia social inspirado en la Cuba contemporánea;
+- audiencia internacional: personas en Cuba, la diáspora y jugadores de cualquier país;
+- representación respetuosa de la vida cotidiana, cultura, diversidad, oportunidades y dificultades;
+- perfiles, amistades, interacciones, convivencia en viviendas y familia voluntaria como parte de la experiencia final;
+- participación comunitaria mediante pruebas, propuestas, difusión, traducciones y apoyo voluntario;
+- transparencia sobre el estado real, los hitos y el uso de cualquier recurso recibido.
 
-## Documentos de referencia inmediata
+Esta es una visión de destino. No reinicia el proyecto ni sustituye el orden técnico de implementación.
 
-- `docs/README.md` — índice y precedencia.
-- `docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` — valores PENDING/DISABLED y gates de configuración.
-- `docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md` — contrato estándar de módulos.
-- `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md` — qué hay, cómo correrlo y qué no hay.
-- `docs/status/CONSISTENCY_REPORT_2026-12-03.md` — auditoría y correcciones.
-- `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md` — evidencia por tarea.
+## 5. Financiación y monetización: estado actual
 
+- No hay campaña activa ni se están aceptando aportaciones.
+- No publicar cuentas, enlaces de cobro ni instrucciones de pago.
+- No vender NEM/CUP-R, cosméticos, suscripciones, pases, publicidad ni patrocinios comerciales bajo la estrategia actual.
+- El único modelo externo contemplado es apoyo comunitario voluntario, separado de la economía ficticia y destinado exclusivamente a gastos documentados del proyecto.
+- El propietario no busca salario, dividendos ni beneficio personal procedente de esas aportaciones.
+- No se recauda hasta verificar beneficiario, jurisdicciones, proveedor, banco, términos, impuestos, contabilidad, presupuesto, reembolsos y un primer hito demostrable.
+- No usar cuentas prestadas, entidades pantalla ni datos falsos para sortear restricciones.
 
-## Addendum de estado — auditoría final 2026-12-02
+La política canónica está en docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md, desarrollada para operaciones en docs/economy/41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md y docs/33_ADMIN_DASHBOARD_MONETIZATION_AND_DONATIONS_2026-12-02.md.
 
-- Corpus: documentos numerados 01–50; línea base técnica y orden de fases en docs/implementation/48; prompt operativo en 49; auditoría vigente en docs/status/50.
-- Decisiones de producción: Phaser 4 + TypeScript para mundo web; React/Vite para UI; Node.js LTS + Fastify + PostgreSQL; monolito modular; scheduler durable y outbox/inbox; Workers Builds + Static Assets + Worker Previews para previews estáticas y GitHub Actions para CI una vez autorizado el repo privado.
-- La app actual continúa siendo un prototipo React/Canvas local. No hay backend, autenticación, multijugador, PostgreSQL, WebSocket, Dashboard real, economía multiusuario ni URL preview.
-- Prototipo auditado estáticamente: movimiento/tick/estado contable en cliente, persistencia editable en localStorage, validación incompleta de snapshots/operaciones idempotentes y mapa esquemático. No es autoridad de producción.
-- Los 11 tests registrados anteriormente no fueron reejecutados por esta auditoría. No hay evidencia de ejecución CI para el HEAD consultado; no declarar CI verde.
-- UI 47 está suficientemente definida para empezar; faltan evidencias visuales reales, pruebas de regresión/accesibilidad y dispositivos físicos.
-- El repositorio privado independiente ya existe. Pendiente confirmar el acceso del agente de programación, decidir licencia/avisos, proteger `main` y configurar CI. Los demás gates PENDING/DISABLED están en doc44 y bloquean solo los módulos afectados.
-- PR #12 sigue Draft y main no se modificó. No está aprobado para producción.
+## 6. Decisiones técnicas y gates
+
+- Motor web seleccionado: Phaser 4 + TypeScript; React + Vite para portal, teléfono y paneles.
+- Backend objetivo: Node.js LTS + TypeScript + Fastify + PostgreSQL, como monolito modular.
+- Las funciones económicas, de tiempo, identidad y estado deben ser autoritativas en servidor.
+- La selección del motor sigue sujeta al benchmark de aceptación en Android modesto y navegador móvil.
+- Los parámetros PENDING/DISABLED del documento 44 permanecen apagados.
+- Cada módulo debe seguir el contrato de docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md.
+- Siguen pendientes la licencia definitiva, seguridad, privacidad, edad, moderación, datos geográficos, presupuesto de infraestructura, pruebas de rendimiento y preparación operativa.
+
+## 7. Referencias inmediatas
+
+- docs/README.md — índice, precedencia y fuentes canónicas.
+- docs/01_GAME_VISION_AND_GDD.md — visión del producto.
+- docs/PRODUCT_IDENTITY_AND_NAME.md — significado del nombre y trasfondo.
+- docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md — propósito internacional, red social, apoyo comunitario y gates de financiación.
+- docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md — línea base y orden de implementación.
+- docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md — prompt operativo.
+- docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md — criterios y evidencia de aceptación.

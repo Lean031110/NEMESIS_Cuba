@@ -13,12 +13,13 @@ Toda función tendrá una explicación dentro del juego. El jugador debe conocer
 La portada pública será rápida, móvil primero y ligera. Secciones:
 
 1. **Inicio:** identidad del juego, captura real del prototipo cuando exista, propuesta de valor y botones claros para jugar, registrarse o iniciar sesión.
+**Público internacional:** explicar que es un simulador social inspirado en la Cuba contemporánea, para cubanos y personas de otros países; distinguir realidad investigada y ficción.
 2. **Cómo se juega:** explicación breve de personaje, ciudades, empleo, negocios, vivienda, economía y vida social.
 3. **Mapa de Cuba:** provincias, municipio especial, ciudades disponibles y estado de desarrollo de cada zona. No mostrar como terminadas las áreas aún no implementadas.
 4. **Noticias y eventos:** anuncios del servidor, cambios, calendario de eventos y notas de versión.
 5. **Estado del servicio:** disponibilidad, latencia general, mantenimiento, incidentes conocidos y fecha de actualización.
 6. **Ayuda:** preguntas frecuentes, tutorial inicial, manuales de apps y contacto de soporte.
-7. **Donaciones:** objetivo, destino de los fondos, métodos admitidos cuando estén legalmente habilitados, historial resumido y aclaración de que donar no da ventajas.
+7. **Apoyo comunitario:** mostrar la fase real, el próximo hito, su presupuesto, el destino previsto de los fondos, avances y reportes. Mostrar un mecanismo para aportar solo después de superar el gate legal, financiero y de proveedor. El apoyo no concede ventajas y no se presenta como donación benéfica ni como ingreso personal del creador.
 8. **Cuenta:** registro, acceso, recuperación segura y política de privacidad.
 9. **Información legal:** términos, privacidad, reglas comunitarias, clasificación por edades, licencias y aviso de moneda ficticia.
 10. **¿Por qué se llama Némesis?:** explicación breve de la idea «el mundo que recuerda», su inspiración en el equilibrio y las consecuencias, y el acrónimo ficticio. El texto debe seguir docs/PRODUCT_IDENTITY_AND_NAME.md, sin presentar el acrónimo como etimología histórica.

@@ -11,10 +11,10 @@ Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.c
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → PRODUCT_IDENTITY_AND_NAME → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
+| Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 |
-| Diseño de contenido | 01 → PRODUCT_IDENTITY_AND_NAME → 14 → 16 → 28 → 29 → 30 → 34 |
+| Diseño de contenido | 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
@@ -30,6 +30,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
 | 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
+| — | PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md | Visión de destino, audiencia mundial, comunidad y financiación | CANÓNICO |
 | — | PRODUCT_IDENTITY_AND_NAME.md | Significado del nombre, identidad verbal y trasfondo | CANÓNICO |
 | 02 | Sistemas, módulos y mecánicas | Catálogo de módulos y bucles | CANÓNICO (monedas: ver 25) |
 | 13 | Plano maestro de ampliación | Integración de sistemas | CANÓNICO |
@@ -80,7 +81,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 25 | CUP, NEM, CUP-R, CADECA y mercados | Tres saldos y mercados | CANÓNICO |
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
-| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 41 | Sostenibilidad comunitaria y financiación del proyecto | Apoyo voluntario, transparencia y no pay-to-win | CANÓNICO (economy/) |
 
 ### Personas, seguridad y operación
 
@@ -103,8 +104,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-074 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-075 y gates abiertos |
 | `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |
+| `PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino, audiencia global, red social, custodia de IP y modelo de apoyo comunitario |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
@@ -122,6 +124,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 |---|---|
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
 | Nombre, lema e identidad narrativa | PRODUCT_IDENTITY_AND_NAME.md; identidad visual en ../brand/BRAND.md |
+| Misión, experiencia internacional y sostenibilidad | PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md; ejecución por fases en 09 y 48 |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
 | Reloj, calendario y tareas | 07 |

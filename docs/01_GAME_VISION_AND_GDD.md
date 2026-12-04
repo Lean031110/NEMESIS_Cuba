@@ -13,8 +13,9 @@ El objetivo es generar historias emergentes: una persona puede empezar buscando 
 - Modelo: un mundo nacional compartido, con regiones/provincias lógicas.
 - Plataforma inicial: navegador web, móvil primero; PC también.
 - Cámara/renderizado: **2D top-down oblicuo 3/4**, cuadrícula ortogonal y pixel art ligero, dirección aprobada por el propietario. No implementar 3D. El benchmark mide motor, legibilidad, rendimiento y escala; no reabre la elección de 2D.
-- Público objetivo: pendiente de validar; edad mínima, moderación y consentimiento deben definirse tras evaluación legal.
-- Monetización: sin pay-to-win. La versión de pruebas no procesa pagos; a futuro se estudian cosméticos, radio licenciada, donaciones y publicidad con rutas legales/proveedor/territorio aprobadas.
+- Edad mínima, moderación y consentimiento: pendientes de validación legal; la audiencia internacional ya está definida como destino del producto.
+- Sostenibilidad: el destino es un proyecto apoyado por la comunidad, sin enriquecimiento personal del creador. Las aportaciones voluntarias, si se habilitan, financiarán únicamente costes y mejoras documentados; no comprarán ventajas. La política canónica está en [PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md](PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md).
+- Audiencia: jugadores de Cuba, la diáspora y cualquier país; experiencia internacional y cultural, no exclusivamente local.
 
 La identidad verbal y el significado canónico del nombre se desarrollan en [PRODUCT_IDENTITY_AND_NAME.md](PRODUCT_IDENTITY_AND_NAME.md). **NÉMESIS es el mundo que recuerda:** una sociedad persistente donde las decisiones de sus habitantes dejan huella. En la ficción, el nombre también expande como **Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación**; es un acrónimo narrativo propio, no la etimología griega de la palabra.
 
@@ -29,6 +30,9 @@ La identidad verbal y el significado canónico del nombre se desarrollan en [PRO
 5. **Justicia sistémica:** reglas iguales, explicables y auditables; no manipulación secreta.
 6. **Accesibilidad:** una interfaz móvil clara y un teléfono virtual como centro de gestión.
 7. **Expansión sin reinicios globales:** funcionalidades modulares y despliegues progresivos.
+8. **Descubrimiento cultural respetuoso:** mostrar vida cotidiana cubana con diversidad, contexto y equilibrio; sin postal artificial, propaganda ni explotación de las dificultades.
+9. **Comunidad internacional:** perfiles, amistades, convivencia, hogares y familia voluntaria, con privacidad, consentimiento y moderación.
+10. **Sostenibilidad comunitaria:** crecer mediante apoyo voluntario y transparente, sin pay-to-win ni beneficio personal del creador.
 
 ## 4. Experiencia de entrada
 
@@ -40,7 +44,7 @@ La página de inicio debe ser una web completa y no solo un botón de login. Com
 - Indicadores públicos: jugadores conectados ahora, cuentas/ personajes activos (solo agregados), estado de servidores y versión actual.
 - Noticias, anuncios, eventos, notas de actualización y calendario.
 - Tarjeta pública de perfil compartible, privacidad visible y enlace que puede enviarse fuera del juego.
-- Donaciones transparentes, separadas de NEM y sin recompensa competitiva.
+- Sección de apoyo al proyecto, con estado real, presupuesto, hitos y reportes; solo habilitar aportaciones cuando el gate legal/financiero esté superado.
 - Blog/diario de desarrollo.
 - “Cómo se juega”, características, mapa de provincias y próximos sistemas.
 - Preguntas frecuentes, reglas, normas de comunidad, privacidad y términos.

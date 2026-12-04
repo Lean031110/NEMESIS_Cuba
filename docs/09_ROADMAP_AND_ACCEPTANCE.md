@@ -84,6 +84,14 @@ Gate mínimo:
 - Simulacro de caída de base de datos/cola completado.
 - SLO de disponibilidad y presupuesto aprobados.
 
+## Visión de destino y sostenibilidad comunitaria
+
+La meta del producto, su audiencia internacional, su dimensión de red social y su modelo de apoyo comunitario están definidos en PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md. Esta visión no reinicia ni altera el orden técnico por fases: los documentos 35 y 48 siguen gobernando dependencias y prioridad.
+
+La construcción de comunidad puede comenzar con avances demostrables, diarios de desarrollo, pruebas, encuestas, traducción y difusión orgánica. **No se recauda dinero en la etapa actual.** Antes de una campaña deben existir un prototipo demostrable, un hito pequeño y medible, cotizaciones de infraestructura, un presupuesto público, un beneficiario legalmente habilitado, aprobación del proveedor y reglas de contabilidad, reembolso y rendición de cuentas. La campaña solo financiará ese hito; no prometerá el juego completo ni una escala aún no probada.
+
+El crecimiento de servidores se decide por pruebas de carga, actividad real y fondos disponibles. Si la financiación no alcanza, se mantiene una demo/local reproducible, se reduce el alcance y se informa a la comunidad; no se aparenta que el hito o el servicio fueron entregados.
+
 ## Regla de salida
 
 Una fase está terminada solo cuando sus criterios se ejecutaron y los resultados quedaron en un informe. “Código escrito”, “compila” o “parece funcionar” no son criterios suficientes.
@@ -102,7 +110,7 @@ La secuencia detallada más reciente está en el documento 35. Para evitar que u
 7. F6: vivienda inicial estatal, bodega semanal, correos/remesas y energía doméstica con circuito de apagón, factura y respaldo solar/batería.
 8. F7: eventos, misiones, noticias, encuestas, manuales y moderación.
 9. F8: elecciones de barrio/ciudad, servicios avanzados, educación, salud y redes sociales por fases.
-10. F9: tienda NEM con solicitud manual y donaciones solo tras superar gate legal/proveedor/territorio/contabilidad.
+10. F9: evaluar aportaciones comunitarias voluntarias para financiar hitos definidos, solo después de superar gates legales, de proveedor, beneficiario, presupuesto, contabilidad y transparencia. La venta real de NEM permanece deshabilitada por NC-075.
 11. F10: expansión de provincias/municipios, fábricas, flotas, turismo e internacionalización.
 
 La secuencia de las fases F0–F10 de este bloque sustituye la primera aproximación del roadmap. El orden canónico vigente es:
@@ -117,7 +125,7 @@ La secuencia de las fases F0–F10 de este bloque sustituye la primera aproximac
 8. F7 — misiones, noticias, eventos, feed, perfiles, amistades, grupos, salas de texto, dominó y moderación progresiva.
 9. F8 — fiestas, ranking provincial, encuestas, elecciones, educación, salud y banca de ahorro.
 10. F9 — préstamos, intereses de ahorro, crédito empresarial y administración social avanzada tras simulaciones.
-11. F10 — radio licenciada, NEM, donaciones, anuncios externos y monetización solo si los gates legales/proveedor/territorio se cumplen.
+11. F10 — ampliar la experiencia internacional y la comunidad; audio, colaboraciones y funciones comerciales solo mediante decisión nueva y gates específicos. No vender NEM ni habilitar monetización comercial por defecto.
 12. Expansión — más municipios, fábricas, flotas, turismo, transporte ferroviario/marítimo/aéreo e internacionalización.
 
 Cada fase puede subdividirse; este orden no obliga a construirlo todo en una release. Radio comercial y monetización externa son posteriores a derechos/proveedor/territorio. La beta gratuita no debe esperar a que existan compras. Ver docs/README.md y checklist 42 para dependencias, responsables y aceptación.
