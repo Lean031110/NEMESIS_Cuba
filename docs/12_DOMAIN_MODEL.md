@@ -86,7 +86,7 @@ Cada entidad define propietario, datos mínimos, retención, permisos, transacci
 
 No guardar el historial completo de chat indefinidamente por defecto. Definir retención y export/delete según política. Los recibos de audio pueden ser agregados por estación/periodo para reportes de licencias; no necesitan almacenar hábitos individuales completos.
 
-## 11. Entidades económicas y de simulación nacional — NC-080
+## 11. Entidades económicas y de simulación nacional — NC-082
 
 Ampliación conceptual; los nombres definitivos y normalización se resuelven en schemas/migraciones.
 
