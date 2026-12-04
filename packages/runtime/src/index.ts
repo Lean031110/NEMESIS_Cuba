@@ -41,7 +41,7 @@ export {
 } from './scheduler.js';
 export type { JobStatus, NewJob, ScheduledJob } from './scheduler.js';
 
-export { RuntimeEngine, RuntimeError } from './engine.js';
+export { JobExecutionError, RuntimeEngine, RuntimeError } from './engine.js';
 export type {
   AdvanceReport,
   CreateEngineOptions,
@@ -59,3 +59,6 @@ export {
   applySchema,
 } from './postgres.js';
 export type { SqlClient, SqlResult, WorldRow } from './postgres.js';
+
+export { DurableWorker } from './worker.js';
+export type { DurableWorkerOptions, RunOutcome } from './worker.js';
