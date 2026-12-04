@@ -77,7 +77,7 @@ Cada PR ejecuta format/lint, typecheck, unit tests, schema/contract tests, migra
 
 Un módulo no pasa a IMPLEMENTED hasta tener ficha, esquema, contratos, permisos, migración, manuales base, feature flag y pruebas mínimas. No pasa a VERIFIED sin resultados reproducibles PASS y evidencia enlazada. No pasa a APPROVED_FOR_RELEASE sin pruebas de integración, seguridad, privacidad, licencia, operación y gate legal cuando aplique.
 
-## 13. Contratos para economía nacional y simulación híbrida — NC-080/087
+## 13. Contratos para economía nacional y simulación híbrida — NC-082/087
 
 Los contratos económicos deben declarar, además de las reglas de doc 45:
 - propietario de los datos de catálogo, existencias, lotes, capacidad, activos, hogares, empleo, precios, órdenes, contratos y divisas;
