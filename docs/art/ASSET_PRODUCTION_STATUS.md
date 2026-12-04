@@ -1,6 +1,6 @@
 # Estado de producción artística — NÉMESIS CUBA
 
-**Lote:** 2 de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-04 · **Total de recursos catalogados:** 483 (`assets/catalog/ASSET_CATALOG.json`; auditoría automática: 0 incidencias, `docs/art/QA_VISUAL_AUDIT.md`).
+**Lote:** 2 de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-04 · **Total de recursos catalogados:** 629 (única fuente de verdad: `assets/catalog/ASSET_CATALOG.json`; auditoría automática con 0 incidencias en `docs/art/QA_VISUAL_AUDIT.md`).
 
 ## 1. Lotes
 
@@ -17,12 +17,16 @@
 
 ## 2. Recursos listos para integración (resumen por familia)
 
-- **Marca (40):** logotipos con todas las variantes, maestros SVG, favicon.ico, tokens de paleta.
-- **UI (328):** 66 iconos × 4 tamaños + componentes 9-slice + teléfono + mockups + hojas de contacto.
-- **Sprites (56):** jugador (base + pelo/camisa/pantalón por capas + acciones + emotes), 5 NPCs, 5 vehículos, 5 atlas Phaser.
-- **Tilesets (47):** 10 suelos + palma + 5 mobiliario urbano + 16 fachadas modulares + 6 muebles de interiores.
-- **Marketing (11):** portada, OG, banners, story, cargas, bienvenida.
-- **Clima (25):** overlays de ciclo horario ×2 resoluciones, lluvia por intensidad con atlas, salpicadura, charcos, relámpago, glow de ventana y guía de integración.
+Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad; respuesta a la auditoría del agente técnico 2026-12-03):
+
+- **Marca (40):** logotipos con todas las variantes (28 exportaciones + 11 maestros SVG + 1 tokens de paleta).
+- **Marketing (11):** portada, OG, banners, story, cargas, bienvenida (`brand/material`).
+- **UI (332):** iconos (264: apps/HUD/estados/edificios), componentes 9-slice (41), teléfono (5), mockups (12), maestros y hojas de contacto.
+- **Sprites (63):** jugador (base + 6 capas de ropa + 4 accesorios + acciones + carga), 14 emotes, 5 NPCs, 5 vehículos, atlas y pruebas.
+- **Tilesets (121):** 10 suelos + variantes, autotiles 16-blob (3 transiciones), fachadas modulares (27 piezas), interiores (paredes + 16 muebles), mobiliario urbano, palma, hojas de contacto.
+- **Clima (29):** ciclo horario (5 overlays + guía), lluvia (2 intensidades + salpicadura + charcos + relámpago), niebla (2 densidades), viento, glow de ventana.
+- **Atlas y metadatos (33):** verificaciones de atlas y guías de integración.
+- **Total: 629.**
 
 ## 3. Pendientes (siguientes lotes)
 
