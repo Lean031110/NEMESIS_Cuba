@@ -53,7 +53,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
-| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
+| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO como prototipo de referencia; no es runtime de producción |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt general de desarrollo | Instrucciones generales | CANÓNICO (implementation/) |
 | 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
@@ -139,7 +139,7 @@ El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend 
 | Vivienda, energía y descanso | 30; vida en 14 |
 | Transporte y viajes | 16 |
 | Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |
-| Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |\n| Empleo, negocios y producción | 02; cadena en 31 |
+| Empleo, negocios y producción | 02; cadena en 31 |
 | Misiones, eventos y elecciones | 29 |
 | Social, perfiles y fiestas | 36; creadores en 17 |
 | Teléfono, PWA y notificaciones | 18; apps en 28 |
@@ -159,8 +159,9 @@ El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend 
 | Prompt operativo de fundación headless | 57 |
 | Auditoría vigente | 50 |
 | Economía nacional y simulación híbrida | 56 |
-| Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |\n| Línea base para producción y orden de fases | 48 |
-| Prompt de desarrollo general | 49 |\n| Prompt de fundación headless | 57 |
+| Línea base para producción y orden de fases | 48 |
+| Prompt de desarrollo general | 49 |
+| Prompt de fundación headless | 57 |
 
 ## 4. Precedencia ante conflictos
 
@@ -255,6 +256,6 @@ La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este
 
 ## 10. Nueva autoridad de economía y fundación — 2026-12-04
 
-[56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Doc 56 Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
+[56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
 
 Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base.
