@@ -145,28 +145,35 @@ Cada módulo debe entregar la ficha y contratos del documento 45, el manual asoc
 - Donaciones no otorgan NEM, poder, prioridad, votos, visibilidad ni premios; muestran finalidad, estado y política de devolución. No se habilitan sin ruta legal/proveedor admisible.
 - Las misiones/eventos diarios son opcionales y no castigan ausencias, ni usan rachas punitivas, FOMO coercitivo, anuncios intrusivos o recompensas aleatorias pagadas.
 
-## 7. Economía y fuentes/sumideros
+## 7. Economía nacional, dinero e inventario
 
-Cada flujo CUP incluye cuenta emisora, cuenta receptora, presupuesto o contrapartida, límite por periodo, condición de elegibilidad, asiento, reverso, auditoría y prueba de inflación. No existe comando genérico para editar un saldo.
+La economía nacional se rige por doc 56. Debe existir un país que produce, distribuye, consume y comercia aunque no haya jugadores conectados.
 
-- CUP libre: moneda simulada principal.
-- NEM: saldo premium separado; compra real apagada por defecto.
-- CUP-R: conversión unidireccional NEM→CUP-R con catálogo no comerciable, cosmético/entretenimiento opcional y sin sustitución de gastos CUP.
-- Ninguna moneda se mezcla en un asiento.
-- Ingresos de nómina, remesa, misiones, compras estatales o eventos salen de cuentas explícitas; la Tesorería y BCN no son saldos infinitos.
-- Impuesto de propiedad, electricidad, alquiler, precios de bodega, salarios, remesa, límites sociales, préstamos e intereses siguen PENDING hasta simulación. No se completan por intuición.
-- Los préstamos son deuda contractual en CUP con evaluación determinista, límite de exposición y provisión; nunca se ofrecen para comprar NEM, apuestas o moneda premium. La cuenta de ahorro empieza sin intereses. El interés futuro requiere fuente de financiación.
-- La progresión gratuita debe permitir todos los sistemas centrales. Los productos premium no pueden ahorrar costes CUP necesarios ni crear rentas, más capacidad, producción, velocidad, inventario, protección, alcance comercial, ventaja electoral o probabilidades.
+- CUP es flexible y contable: no hay bóveda física inicial ni patrón oro obligatorio que limite pagos válidos o crecimiento. Emisión, crédito y gasto institucional mantienen contrapartida, regla, permiso y auditoría.
+- NEM y CUP-R permanecen separados; CUP-R conserva el catálogo estricto sin pay-to-win directo o indirecto.
+- Inventario inicial finito, versionado y distribuido por región/almacén/empresa. No hay reposición mágica.
+- Producción requiere receta, insumos, mano de obra, capacidad, energía, mantenimiento y almacenamiento.
+- Fábricas industriales comienzan estatales según el escenario; jugadores pueden arrendar líneas/instalaciones/capacidad, cooperar, obtener concesiones y adquirir fábricas.
+- Almacenes, logística, mercados diferenciados, hogares NPC y comercio exterior abstracto son parte de la fundación.
+- Precios comerciales responden por ciclos a oferta/demanda, existencias, costes, calidad y logística; los administrados siguen políticas publicadas.
+- Némesis Bank, BCN y Tesorería siguen separados. Presupuesto/riesgo mantienen límites; pagos válidos no dependen de billetes físicos.
+- Cada flujo monetario y de inventario es atómico, idempotente, trazable y conciliable.
+- Cantidades, salarios, precios, recetas, capacidades, impuestos y tasas siguen TEST_ONLY/PENDING en doc 44.
 
 ## 8. NPC e IA de simulación
 
-- NPC cercanos: máquinas de estado/rutinas deterministas, navegación solo cerca del jugador, necesidades simplificadas y acciones observables.
-- NPC de la ciudad: agenda/eventos por lotes y resultados agregados por barrio.
-- Población nacional: tablas estadísticas y simulaciones agregadas; no entidades activas por persona ni ticks por frame.
-- El scheduler produce decisiones reproducibles a partir de semilla, estado, versión de reglas y ventana temporal.
-- IA estatal: módulos de abastecimiento, energía, transporte, presupuesto, clima y eventos con límites; toda acción económica pasa por el ledger.
-- LLM opcional solo para redacción/diálogo ambiental controlado, con filtro y contenido preaprobado. No controla precio, dinero, sanción, elección, propiedad ni política.
-- Toda decisión automática registra regla/model version, inputs mínimos, resultado, razón y correlation ID.
+- NPC cercanos: comportamiento determinista, navegación local, interacción y agenda.
+- NPC de ciudad: turnos, consumo, compras y rutas por eventos/intervalos.
+- Población nacional: hogares, trabajadores, consumidores y empresas agregados por cohorte/región/sector.
+- Transición agregado/individual conserva procedencia y no duplica saldo, consumo, empleo o inventario.
+- Controladores deterministas de producción/abastecimiento, energía, transporte, mercados, tesorería, eventos y supervisión.
+- Los controladores ejecutan servicios autorizados; no editan libros ni tablas directamente.
+- LLM opcional solo para diálogo ambiental no vinculante. No controla precios, dinero, stock, salarios, sanciones, propiedad ni contratos.
+- Cada decisión registra versión, inputs, explicación, resultado y correlation ID.
+
+Doc 56 define economía/población; docs 26/32 desarrollan NPC/IA; doc 57 fija el orden.
+
+## 9. Seguridad, resiliencia y datos
 
 ## 9. Seguridad, resiliencia y datos
 
@@ -197,29 +204,27 @@ Mínimos:
 - Objetivo inicial: ≥85% statement coverage general y ≥95% en dominio crítico (economía, identidad/permisos, scheduler y propiedad); además, todos los invariantes críticos deben tener pruebas positivas, negativas y de concurrencia. Si una cobertura no es viable, se documenta y no se falsea.
 - Cada requisito del backlog lleva IDs de tests y evidencia; NOT TESTED no se convierte en PASS.
 
-## 11. Orden de implementación obligatorio
+## 11. Orden de implementación obligatorio — revisión 2026-12-04
 
-1. Repositorio privado independiente ya creado; faltan decisión de licencia/avisos, estructura de producción, protección de ramas y CI.
-2. Modelo de datos, contratos, migraciones y núcleo de reglas puro.
-3. Identidad/sesiones, seguridad, permisos, auditoría y telemetría.
-4. Ledger autoritativo, doble partida, idempotencia real, reconciliación y simulador de economía.
-5. Scheduler durable, outbox/inbox, reloj, recuperación tras caída y tareas periódicas.
-6. API/WebSocket, snapshots/deltas, reconexión y cliente degradado.
-7. Cliente React/Phaser: portal, carga, HUD, teléfono y un distrito compacto.
-8. Autoridad de movimiento, colisiones, fachadas compartidas, interiores privados y NPC cercanos.
-9. Bucle jugable: necesidades, descanso, empleo, nómina, banco básico y bodega/mercado de NPC.
-10. Vivienda/propiedad, energía doméstica y apagones.
-11. Empresas, inventario, proveedores, logística, Revolico, P2P escrow y Mercado Estatal.
-12. Transporte, remesas y mandados con pruebas de estabilidad económica.
-13. Misiones/eventos y progreso a largo plazo.
-14. Social, perfiles, feed, amigos, grupos, chat, fiestas y dominó con moderación.
-15. Encuestas, elecciones ficticias y ranking provincial.
-16. Ahorro, préstamos y herramientas económicas avanzadas tras simulación.
-17. Dashboard de administración y herramientas operativas completas.
-18. Radio, monetización real, solicitudes NEM y donaciones solo cuando gates legales/proveedor/derechos se aprueben.
-19. Expandir mapa, municipios, servicios, contenido, rendimiento y carga por lotes.
+Esta secuencia supersede cualquier orden anterior que ponga UI completa antes de motores headless:
 
-No se desarrolla primero el contenido fácil para postergar la base. Tampoco se construyen todos los módulos simultáneamente: cada bloque termina con contratos, pruebas, manual, evidencia y aceptación antes de integrar el siguiente.
+1. Auditar e integrar, sin asumir merge, PR #1 (plataforma), PR #4 (lab 1.1.0) y PR #2 (assets).
+2. Núcleo: reloj, scheduler, event queue, outbox/inbox, RNG, reglas versionadas, checkpoint/replay y recuperación.
+3. Identidad, permisos, auditoría, observabilidad y ledger.
+4. Catálogo, lotes, inventario inicial nacional y almacenes.
+5. Sectores, recetas, fábricas, líneas, capacidad y producción.
+6. Propiedad empresarial, arrendamientos, concesiones, cooperativas y adquisición.
+7. Hogares NPC, necesidades, empleo, cualificaciones, salarios y movilidad socioeconómica.
+8. Mercados por canal, precios, Revolico, Mercado Estatal, mayoristas y retail.
+9. Transporte de carga, logística, energía, clima e infraestructura.
+10. Comercio exterior abstracto: puertos, contratos, importación/exportación y divisas.
+11. NPC locales/ciudad/nacionales e IA determinista/Estado.
+12. Motores headless de movimiento/mundo, vivienda, necesidades, educación, misiones, eventos, social y servicios.
+13. API HTTP/WebSocket, sincronización, reconexión, seguridad y flujos end-to-end.
+14. Campañas multisemilla, largo horizonte, carga, soak, caos, restauración y cierre de deuda crítica.
+15. Solo después: portal, HUD, teléfono, apps, Dashboard y UI completa React/Phaser.
+
+Cada fase requiere contrato doc 45, código remoto, migraciones, pruebas funcionales y de seguridad, manual, métricas y evidencia. No se desarrollan todos los módulos simultáneamente ni se avanza dejando criterios críticos sin cubrir.
 
 ## 12. Estado del prototipo preexistente
 
