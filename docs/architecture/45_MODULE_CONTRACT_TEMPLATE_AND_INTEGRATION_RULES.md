@@ -76,3 +76,20 @@ Cada PR ejecuta format/lint, typecheck, unit tests, schema/contract tests, migra
 ## 12. Criterio de aceptación del estándar
 
 Un módulo no pasa a IMPLEMENTED hasta tener ficha, esquema, contratos, permisos, migración, manuales base, feature flag y pruebas mínimas. No pasa a VERIFIED sin resultados reproducibles PASS y evidencia enlazada. No pasa a APPROVED_FOR_RELEASE sin pruebas de integración, seguridad, privacidad, licencia, operación y gate legal cuando aplique.
+
+## 13. Contratos para economía nacional y simulación híbrida — NC-080/087
+
+Los contratos económicos deben declarar, además de las reglas de doc 45:
+- propietario de los datos de catálogo, existencias, lotes, capacidad, activos, hogares, empleo, precios, órdenes, contratos y divisas;
+- fuente y destino de cada movimiento físico/financiero, unidad, procedencia, ownership, reserva y estado;
+- invariantes de conservación de stock, doble partida, capacidad, turnos, presupuesto, permisos y titularidad;
+- política de idempotencia, concurrencia, orden de eventos, retry, compensación y recuperación;
+- reglas de transición entre simulación agregada de NPC y materialización individual, sin duplicar identidad, presupuesto, empleo o consumo;
+- límites de acceso de cliente, administradores, controladores IA y servicios internos;
+- métricas de conciliación, rendimiento por ciclo y detección de anomalías.
+
+Los motores de producción, inventario, mercado, hogares, logística y comercio exterior no deben escribir directamente en tablas o libros que pertenezcan a otro módulo. Se integran mediante comandos y eventos versionados, transacciones y outbox/inbox. Un cambio de precio no puede alterar inventario; una compra no puede crear producción; una transferencia de propiedad no puede duplicar el activo.
+
+Para CUP flexible, emisión/crédito/gasto requiere una contrapartida contable, regla versionada y autorización. No se requiere una reserva física inicial de billetes ni un patrón oro. La operación bancaria se valida según saldo, crédito, riesgo y liquidación, no por una bóveda ficticia. NEM/CUP-R conserva sus restricciones.
+
+Los motores headless deben probarse sin Phaser/React. La UI se limita a consultar y enviar intenciones; el servidor valida y confirma. La especificación canónica está en doc 56 y el orden de construcción en doc 57.
