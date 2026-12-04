@@ -80,6 +80,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
 | 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 54 | Laboratorio de simulación económica, balance y estrés | Herramienta local experimental | VERIFIED como herramienta (economy/) |
+| 55 | Resultados de la campaña de 36 escenarios | Evidencia experimental del motor 1.1.0 | VERIFIED como herramienta (economy/) |
+
+El laboratorio es una herramienta local de investigación en `tools/economy-lab/` (autorización acotada NC-074); no es backend, no se despliega y no aprueba parámetros (NC-075).
 
 ### Personas, seguridad y operación
 
@@ -102,7 +106,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-073 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-075 y gates abiertos |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |

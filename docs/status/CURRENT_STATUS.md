@@ -49,6 +49,15 @@ Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, pane
 - Logotipo original generado por código en `brand/logos/` (ver `brand/BRAND.md`).
 - Transfermóvil no se considera integrado.
 
+## Laboratorio de simulación económica (herramienta local)
+
+- Ubicación: `tools/economy-lab/` (TypeScript sobre Node, sin dependencias de ejecución). Documentos [54](../economy/54_ECONOMIC_SIMULATION_LAB.md) y [55](../economy/55_ECONOMIC_SCENARIO_RESULTS.md).
+- Autorización acotada NC-074; interpretación `TEST_ONLY` en NC-075. El gate RESEARCH AND DESIGN ONLY sigue vigente para el juego.
+- Evidencia (2026-12-03): `npx tsc -p tsconfig.json` sin errores; `node --test tests/all.test.ts` 66/66 PASS; campaña de 36 escenarios sin fallos de conciliación; cobertura global 93,33 % de líneas y 74,20 % de ramas.
+- Hallazgos: la Tesorería se agota en casi toda la campaña (31 de 36 escenarios con inflación negativa), el desempleo y el Gini empeoran al alargar el horizonte, y los apagones (951,32 %) y la especulación (533,14 %) disparan la inflación; la divergencia de precios produce 21 quiebras.
+- Límites: modelo parcial (sin sector exterior, migración ni banca central endógena), suite de 90 días con una semilla por escenario y sin validación contra datos reales.
+- No es backend, no se despliega y no cambia el registro 44. Rama `feature/economy-simulation-lab`, PR abierto sin fusionar.
+
 ## Gates críticos abiertos
 
 1. Definir licencia/avisos para el código y la documentación del juego; el repositorio privado ya fue creado.
