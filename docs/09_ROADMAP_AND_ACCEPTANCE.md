@@ -123,3 +123,25 @@ La secuencia de las fases F0–F10 de este bloque sustituye la primera aproximac
 Cada fase puede subdividirse; este orden no obliga a construirlo todo en una release. Radio comercial y monetización externa son posteriores a derechos/proveedor/territorio. La beta gratuita no debe esperar a que existan compras. Ver docs/README.md y checklist 42 para dependencias, responsables y aceptación.
 
 Una función solo pasa a VERIFIED cuando exista código, pruebas reproducibles PASS y evidencia enlazada; su especificación no basta.
+
+## 12. Roadmap de fundación headless — NC-087 (vigente)
+
+Este roadmap supersede el orden anterior cuando coloque la UI completa antes de economía, NPC o motores centrales. Primero debe existir un mundo persistente y verificable con contratos/API; después se construyen las pantallas.
+
+1. Auditoría de PRs/ramas y contratos.
+2. Núcleo: reloj, scheduler durable, eventos, outbox/inbox, RNG, reglas versionadas, checkpoint/replay y recuperación.
+3. Identidad, permisos, auditoría, observabilidad y ledger.
+4. Catálogo, lotes, inventario inicial y almacenes.
+5. Sectores, recetas, fábricas, líneas, capacidad y producción.
+6. Propiedad empresarial, arrendamientos, concesiones, cooperativas y adquisición.
+7. Hogares NPC, consumo, empleo, cualificaciones, salarios y movilidad socioeconómica.
+8. Mercados por canal, precios, Revolico, Mercado Estatal, mayoristas y retail.
+9. Logística/carga, energía, clima e infraestructura.
+10. Comercio exterior: puertos, contratos, divisas, importación/exportación.
+11. NPC locales/ciudad/nacionales e IA determinista del Estado.
+12. Motores headless de movimiento, vivienda, necesidades, formación, misiones, eventos, social y servicios.
+13. API HTTP/WebSocket, sincronización, seguridad y flujos end-to-end headless.
+14. Carga, soak, caos, recuperación, balance multisemilla y cierre de deuda crítica.
+15. Solo después: portal, HUD, teléfono, apps, Dashboard y UI completa.
+
+Cada fase requiere contrato, migraciones, pruebas, manual y evidencia. No marcar una fase completa por un esqueleto. Véanse docs 48, 56 y 57.
