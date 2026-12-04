@@ -4,7 +4,7 @@
 **Versión del motor:** 1.1.0 (auditoría de corrección; ver §12).
 **Fecha:** 2026-12-03.
 **Ámbito:** herramienta local de investigación; no es backend, no se despliega.
-**Autorización:** NC-074. **Resultados:** documento 55.
+**Autorización:** NC-091. **Resultados:** documento 55.
 **Registro de parámetros:** documento 44. Ningún valor de este documento está aprobado.
 
 ## 1. Propósito
@@ -22,12 +22,12 @@ No decide si un parámetro es correcto. Detecta rangos peligrosos y deja evidenc
 
 ## 2. Conflicto de fase y resolución
 
-`AGENTS.md` mantiene el gate **RESEARCH AND DESIGN ONLY** para el juego. La orden del propietario de construir este laboratorio es una autorización explícita y acotada, registrada como **NC-074**:
+`AGENTS.md` mantiene el gate **RESEARCH AND DESIGN ONLY** para el juego. La orden del propietario de construir este laboratorio es una autorización explícita y acotada, registrada como **NC-091**:
 
 - se permite crear `tools/economy-lab/` y sus documentos 54/55;
 - no se modifica `main`, `packages/`, `apps/`, `services/` ni el CI compartido;
 - no se despliega, no se fusiona el PR y no se activan funciones del juego;
-- todos los valores son `TEST_ONLY` y el estado del registro 44 no cambia (NC-075).
+- todos los valores son `TEST_ONLY` y el estado del registro 44 no cambia (NC-092).
 
 Fuera de esta autorización, el gate sigue vigente.
 
