@@ -86,10 +86,23 @@ export interface CreateEngineOptions {
   readonly clock?: WorldClock;
   readonly owner?: string;
   readonly leaseMs?: number;
+  /** Mundo al que pertenece el motor; aísla eventos y outbox. */
+  readonly worldId?: string;
 }
 
 export class RuntimeError extends Error {
   override readonly name: string = 'RuntimeError';
+}
+
+/** El trabajo no se completó; el motor ya revirtió su efecto parcial. */
+export class JobExecutionError extends Error {
+  override readonly name: string = 'JobExecutionError';
+  constructor(
+    readonly jobId: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 const MAX_EXECUTIONS_PER_TICK = 100_000;
@@ -209,12 +222,14 @@ export class RuntimeEngine {
   #log = new EventLog();
   #owner: string;
   #leaseMs: number;
+  #worldId: string;
   #executed = 0;
   #failed = 0;
   #dead = 0;
 
   private constructor(options: CreateEngineOptions) {
     this.#seed = options.seed;
+    this.#worldId = options.worldId ?? 'world';
     this.#clock =
       options.clock ??
       createWorldClock({
@@ -223,6 +238,8 @@ export class RuntimeEngine {
       });
     this.#owner = options.owner ?? 'worker-0';
     this.#leaseMs = options.leaseMs ?? 30_000;
+    this.#log = new EventLog(this.#worldId);
+    this.#outbox = new Outbox(this.#worldId);
   }
 
   static create(options: CreateEngineOptions): RuntimeEngine {
@@ -241,6 +258,7 @@ export class RuntimeEngine {
     const engine = new RuntimeEngine({
       seed: state.seed,
       clock: validateClock(state.clock),
+      ...(options.worldId === undefined ? {} : { worldId: options.worldId }),
       ...(options.owner === undefined ? {} : { owner: options.owner }),
       ...(options.leaseMs === undefined ? {} : { leaseMs: options.leaseMs }),
     });
@@ -264,6 +282,10 @@ export class RuntimeEngine {
 
   get seed(): string {
     return this.#seed;
+  }
+
+  get worldId(): string {
+    return this.#worldId;
   }
 
   get events(): readonly EventRecord[] {
@@ -350,43 +372,120 @@ export class RuntimeEngine {
     };
   }
 
-  /** Siguiente trabajo ejecutable, descartando entradas obsoletas del índice. */
+  /**
+   * Avanza solo el reloj, sin ejecutar trabajos. Lo usa el worker duradero:
+   * el tiempo del mundo es una decisión persistida, no un efecto del bucle.
+   */
+  advanceTime(ticks: number): void {
+    if (!Number.isSafeInteger(ticks) || ticks < 0) {
+      throw new RuntimeError(`ticks inválido: ${ticks}`);
+    }
+    this.#clock = advanceClock(this.#clock, ticks);
+  }
+
+  /**
+   * Ejecuta un trabajo **ya reclamado** (por ejemplo desde PostgreSQL) y
+   * devuelve solo lo que produjo, para persistirlo en la misma transacción.
+   * Si falla, revierte el efecto parcial y lanza `JobExecutionError`.
+   */
+  runJob(
+    job: ScheduledJob,
+    handlers: HandlerMap,
+  ): {
+    readonly events: readonly EventRecord[];
+    readonly outbox: readonly OutboxMessage[];
+    readonly state: PersistedRuntimeState;
+    readonly stateHash: string;
+  } {
+    if (!this.#jobs.has(job.id)) {
+      this.#jobs.set(job.id, job);
+      this.#index(job);
+    }
+
+    const beforeEvents = this.#log.length;
+    const beforeOutbox = this.#outbox.messages.length;
+    const outcome = this.#execute(job, handlers);
+
+    if (outcome !== 'executed') {
+      const failed = this.#jobs.get(job.id);
+      throw new JobExecutionError(
+        job.id,
+        `el trabajo ${job.id} no se completó (${outcome}${failed?.lastError === undefined ? '' : `: ${failed.lastError}`})`,
+      );
+    }
+
+    return {
+      events: this.#log.records.slice(beforeEvents),
+      outbox: this.#outbox.messages.slice(beforeOutbox),
+      state: this.#snapshotState(),
+      stateHash: this.stateHash(),
+    };
+  }
+
+  /**
+   * Siguiente trabajo ejecutable con **orden global**: pendientes vencidos y
+   * leases caducados compiten por el mismo orden (tick, prioridad, id). Si se
+   * consultara un índice y luego el otro, un lease de tick menor podría
+   * ejecutarse después de un pendiente de tick mayor.
+   */
   #nextDue(): ScheduledJob | undefined {
     const nowMs = clockToUtcMs(this.#clock);
     const tick = this.#clock.tick;
 
     for (;;) {
-      const pendingTop = this.#pending.peek();
-      if (pendingTop !== undefined) {
-        const job = this.#jobs.get(pendingTop.jobId);
-        if (job === undefined || job.status !== 'pending' || job.runAtTick !== pendingTop.runAtTick) {
-          this.#pending.pop();
-          continue;
-        }
-        if (job.runAtTick <= tick) {
-          this.#pending.pop();
-          return job;
-        }
-      }
+      const pendingJob = this.#peekPending();
+      const pending = pendingJob !== undefined && pendingJob.runAtTick <= tick ? pendingJob : undefined;
+      const leasedJob = this.#peekExpiredLease(nowMs);
 
-      const leaseTop = this.#leases.peek();
-      if (leaseTop === undefined) {
+      if (pending === undefined && leasedJob === undefined) {
         return undefined;
       }
-      const leasedJob = this.#jobs.get(leaseTop.jobId);
-      if (
-        leasedJob === undefined ||
-        leasedJob.status !== 'leased' ||
-        leasedJob.leaseUntilMs !== leaseTop.leaseUntilMs
-      ) {
-        this.#leases.pop();
-        continue;
-      }
-      if (leaseTop.leaseUntilMs <= nowMs) {
+      if (pending === undefined) {
         this.#leases.pop();
         return leasedJob;
       }
-      return undefined;
+      if (leasedJob === undefined) {
+        this.#pending.pop();
+        return pending;
+      }
+      if (compareJobs(pending, leasedJob) <= 0) {
+        this.#pending.pop();
+        return pending;
+      }
+      this.#leases.pop();
+      return leasedJob;
+    }
+  }
+
+  /** Cima válida del índice de pendientes, descartando entradas obsoletas. */
+  #peekPending(): ScheduledJob | undefined {
+    for (;;) {
+      const top = this.#pending.peek();
+      if (top === undefined) {
+        return undefined;
+      }
+      const job = this.#jobs.get(top.jobId);
+      if (job === undefined || job.status !== 'pending' || job.runAtTick !== top.runAtTick) {
+        this.#pending.pop();
+        continue;
+      }
+      return job;
+    }
+  }
+
+  /** Cima válida de leases vencidos, descartando entradas obsoletas. */
+  #peekExpiredLease(nowMs: number): ScheduledJob | undefined {
+    for (;;) {
+      const top = this.#leases.peek();
+      if (top === undefined) {
+        return undefined;
+      }
+      const job = this.#jobs.get(top.jobId);
+      if (job === undefined || job.status !== 'leased' || job.leaseUntilMs !== top.leaseUntilMs) {
+        this.#leases.pop();
+        continue;
+      }
+      return top.leaseUntilMs <= nowMs ? job : undefined;
     }
   }
 
@@ -412,7 +511,11 @@ export class RuntimeEngine {
 
   #execute(job: ScheduledJob, handlers: HandlerMap): 'executed' | 'failed' | 'dead' {
     const nowMs = clockToUtcMs(this.#clock);
-    const claimed = claimJob(job, this.#owner, nowMs, this.#leaseMs);
+    // Un trabajo ya reclamado por este mismo worker conserva su lease: no se
+    // vuelve a reclamar (reclamar dos veces es un error de programación).
+    const alreadyOurs =
+      job.status === 'leased' && job.leaseOwner === this.#owner && job.leaseUntilMs !== undefined;
+    const claimed = alreadyOurs ? job : claimJob(job, this.#owner, nowMs, this.#leaseMs);
     this.#jobs.set(claimed.id, claimed);
     this.#index(claimed);
 
@@ -583,7 +686,7 @@ export class RuntimeEngine {
       this.#index(job);
     }
 
-    this.#outbox = new Outbox();
+    this.#outbox = new Outbox(this.#worldId);
     for (const message of state.outbox) {
       const enqueued = this.#outbox.enqueue({
         topic: message.topic,
