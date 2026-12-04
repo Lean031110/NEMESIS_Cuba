@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión:** 2026-12-03.
-**Estado del producto:** El repositorio privado de producción `Lean031110/NEMESIS_Cuba` existe. La PR #1 (`feature/phase-a-foundation` → `main`) sigue abierta como Draft en el snapshot de auditoría 54. La base de código es una fundación/placeholder; no hay juego multijugador, pagos ni preview desplegada. Verificar GitHub para el HEAD y los contadores actuales.
+**Última revisión:** 2026-12-03 19:50 (America/Havana).
+**Estado del producto:** El repositorio privado Lean031110/NEMESIS_Cuba tiene PR #1 (feature/phase-a-foundation → main) abierta como Draft y PR #2 de arte (art/visual-foundation-pack-2026-12-04 → feature/phase-a-foundation) abierta como Draft. Ninguna está fusionada. PR #1 HEAD ece9791b82327b32c3918d83f8c4cbc86a9cc54d; PR #2 HEAD 523f25fcd44deb4418d8fb876436beee8318a660; main permanece en 272cd91ccf95e8cad92ebba2a82280d9d3abf01a en este snapshot. No hay workflow CI, preview Cloudflare, juego multijugador ni pagos verificados. Ver DAILY_REVIEW_LOG.md y consultar GitHub antes de usar este snapshot.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
