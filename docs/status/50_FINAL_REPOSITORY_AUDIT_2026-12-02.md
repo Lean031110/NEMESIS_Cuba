@@ -138,3 +138,11 @@ Los gates bloquean solo la función afectada. Se puede avanzar con datos sintét
 La documentación ya no necesita otro ciclo de brainstorming para empezar la base de ingeniería. **Está lista para implementar la fundación técnica y los primeros vertical slices, una vez creado el repositorio privado independiente.** No está lista para activar toda la economía, recibir dinero, publicar radio comercial, operar multijugador real ni lanzar producción. Esos gates se cierran con código, simulaciones, contratos, pruebas y autorizaciones externas.
 
 PR #12 debe continuar Draft y separado de main hasta revisar si el expediente documental debe trasladarse definitivamente al nuevo repositorio. No se han modificado main, merges ni despliegues.
+
+## 12. Addendum de auditoría y nueva visión económica — 2026-12-04
+
+La auditoría original conserva el estado observado en 2026-12-02. Desde entonces existe el repositorio privado Lean031110/NEMESIS_Cuba. El laboratorio económico 1.1.0 fue publicado en PR #4 (Draft); la Fase A permanece en PR #1 (Draft) y los assets visuales en PR #2 (Draft). Ninguno se considera fusionado solo por existir en remoto.
+
+El propietario aprobó economía nacional conectada y fundación headless antes de UI. Docs 56/57 son las nuevas fuentes canónicas. Inventario finito, fábricas iniciales estatales, producción, almacenes, logística, hogares NPC, clases dinámicas, mercados diferenciados y comercio exterior abstracto forman parte de la fundación.
+
+El laboratorio 1.1.0 es herramienta parcial TEST_ONLY, no runtime ni economía final. Doc 54 contiene una discrepancia de cobertura (93,33 % en §10 y 93,48 % en §13); regenerar antes de publicar una cifra reconciliada. Esta actualización documental no ejecutó los tests. No declarar el laboratorio ni la economía nacional VERIFIED por cifras reportadas.
