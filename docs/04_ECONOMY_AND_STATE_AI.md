@@ -137,3 +137,13 @@ Compra NEM y donaciones permanecen apagadas hasta aprobar jurisdicción, proveed
 Cualquier recompensa a creadores se paga en CUP desde un presupuesto de comunidad/marketing aprobado, con límites por periodo y detección de interacción inválida. No se paga por seguidor bruto ni por likes autogenerados. La promoción de negocios usa presupuestos CUP del negocio; nunca NEM. Las ofertas de empleo de jugadores requieren negocio activo, plaza, requisitos y nómina respaldada.
 
 Ver 17_SOCIAL_NETWORK_TEXTUAL_CREATOR_ECONOMY.md y 19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md.
+
+## 13. Política monetaria simplificada y economía nacional — NC-086
+
+Se mantiene la separación Némesis Bank / BCN / Tesorería, pero la política monetaria se simplifica para el juego. La disponibilidad CUP no depende de una bóveda física inicial ni de un stock limitado de billetes; tampoco se exige una cantidad fija de oro por CUP. El oro puede ser un activo/reserva narrativa, no patrón oro obligatorio.
+
+La liquidez se modela mediante libros, cuentas, contrapartidas, reglas de emisión, crédito, activos, obligaciones y riesgos. Emisión, financiación, subsidios, compras y pagos institucionales tienen motivo, regla versionada, autorización y auditoría. Un préstamo puede crear un activo por cobrar y depósito para el prestatario en una operación atómica. El riesgo de cartera y la exposición limitan crédito, no una bóveda imaginaria.
+
+Un pago respaldado por saldo válido no falla porque se agotó el efectivo físico ficticio. La Tesorería mantiene presupuesto y puede utilizar mecanismos de financiación explícitos y registrados; la contratación pública sigue limitada por convocatoria, necesidad, cantidad y presupuesto.
+
+El Estado algorítmico utiliza controladores deterministas y acotados, no un modelo académico de política monetaria. Doc 56 fija el modelo nacional; doc 44 conserva los parámetros pendientes.
