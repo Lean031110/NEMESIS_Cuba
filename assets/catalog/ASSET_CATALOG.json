@@ -9,7 +9,7 @@
     "REVIEW_REQUIRED",
     "APPROVED"
   ],
-  "total_recursos": 612,
+  "total_recursos": 629,
   "procedencia_general": "recursos originales generados por el pipeline artístico del proyecto",
   "licencia_general": "propietario del proyecto (ver NOTICE.md y THIRD_PARTY_NOTICES.md)",
   "recursos": [
@@ -12117,7 +12117,295 @@
       }
     },
     {
-      "id": "ATL-582",
+      "id": "FIN-001",
+      "name": "player-sombrero-sheet.png",
+      "path": "assets/sprites/player/player-sombrero-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de accesorio sombrero de paja (ala ancha)",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.4
+      }
+    },
+    {
+      "id": "FIN-002",
+      "name": "player-sombrero-atlas.json",
+      "path": "assets/sprites/player/player-sombrero-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 9.8
+      }
+    },
+    {
+      "id": "FIN-003",
+      "name": "player-baston-sheet.png",
+      "path": "assets/sprites/player/player-baston-sheet.png",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "PNG",
+      "grid": "6x4 celdas de 16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "capa de accesorio bastón (caña con puño)",
+      "real_dimensions": "96x128",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "FIN-004",
+      "name": "player-baston-atlas.json",
+      "path": "assets/sprites/player/player-baston-atlas.json",
+      "category": "sprites/player-layers",
+      "dimensions": "96x128",
+      "formato": "JSON",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser alineado con las demás capas",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 9.8
+      }
+    },
+    {
+      "id": "FIN-005",
+      "name": "emotes-extra-sheet.png",
+      "path": "assets/sprites/emotes/emotes-extra-sheet.png",
+      "category": "sprites/emotes",
+      "dimensions": "16x96",
+      "formato": "PNG",
+      "grid": "6 celdas de 16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "pulgar arriba/abajo, corazón roto, café, idea, dormido",
+      "real_dimensions": "16x96",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.5
+      }
+    },
+    {
+      "id": "FIN-006",
+      "name": "emotes-extra-atlas.json",
+      "path": "assets/sprites/emotes/emotes-extra-atlas.json",
+      "category": "sprites/emotes",
+      "dimensions": "-",
+      "formato": "JSON",
+      "grid": "",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "atlas Phaser",
+      "real_dimensions": null,
+      "checks": {
+        "existe": true,
+        "tamano_ok": true,
+        "kb": 2.2
+      }
+    },
+    {
+      "id": "FIN-007",
+      "name": "mueble mostrador",
+      "path": "assets/tilesets/interiores/mueble-mostrador-32x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "32x16",
+      "formato": "PNG",
+      "grid": "32x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "32x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "FIN-008",
+      "name": "mueble mesa-redonda",
+      "path": "assets/tilesets/interiores/mueble-mesa-redonda-16x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "FIN-009",
+      "name": "mueble balanza",
+      "path": "assets/tilesets/interiores/mueble-balanza-16x20.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x20",
+      "formato": "PNG",
+      "grid": "16x20",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "16x20",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "FIN-010",
+      "name": "mueble vitrina",
+      "path": "assets/tilesets/interiores/mueble-vitrina-16x32.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x32",
+      "formato": "PNG",
+      "grid": "16x32",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "16x32",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.3
+      }
+    },
+    {
+      "id": "FIN-011",
+      "name": "mueble caja-registradora",
+      "path": "assets/tilesets/interiores/mueble-caja-registradora-16x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "FIN-012",
+      "name": "mueble camilla",
+      "path": "assets/tilesets/interiores/mueble-camilla-32x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "32x16",
+      "formato": "PNG",
+      "grid": "32x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "32x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.2
+      }
+    },
+    {
+      "id": "FIN-013",
+      "name": "mueble silla-espera",
+      "path": "assets/tilesets/interiores/mueble-silla-espera-16x16.png",
+      "category": "tilesets/interiores",
+      "dimensions": "16x16",
+      "formato": "PNG",
+      "grid": "16x16",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "mueble por tipo de establecimiento (bodega/cafetería/policlínico)",
+      "real_dimensions": "16x16",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 0.1
+      }
+    },
+    {
+      "id": "FIN-014",
+      "name": "comp-test-cafeteria.png",
+      "path": "assets/previews/comp-test-cafeteria.png",
+      "category": "tilesets/preview",
+      "dimensions": "512x384",
+      "formato": "PNG",
+      "grid": "",
+      "estado": "REVIEW_REQUIRED",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "interior de cafetería: mosaico + paredes + mostrador + vitrina + mesas + balanza + jugador con emote café",
+      "real_dimensions": "512x384",
+      "checks": {
+        "existe": true,
+        "rgba": true,
+        "tamano_ok": true,
+        "dims_ok": true,
+        "kb": 4.7
+      }
+    },
+    {
+      "id": "ATL-596",
       "name": "npc-medico-atlas.json",
       "path": "assets/sprites/npc-medico/npc-medico-atlas.json",
       "category": "metadata/atlas",
@@ -12129,7 +12417,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-583",
+      "id": "ATL-597",
       "name": "npc-chofer-atlas.json",
       "path": "assets/sprites/npc-chofer/npc-chofer-atlas.json",
       "category": "metadata/atlas",
@@ -12141,7 +12429,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-584",
+      "id": "ATL-598",
       "name": "player-pelo-rizado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rizado.atlas.json",
       "category": "metadata/atlas",
@@ -12153,7 +12441,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-585",
+      "id": "ATL-599",
       "name": "player-gorra-atlas.json",
       "path": "assets/sprites/player/player-gorra-atlas.json",
       "category": "metadata/atlas",
@@ -12165,7 +12453,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-586",
+      "id": "ATL-600",
       "name": "player-atlas.json",
       "path": "assets/sprites/player/player-atlas.json",
       "category": "metadata/atlas",
@@ -12177,7 +12465,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-587",
+      "id": "ATL-601",
       "name": "player-mochila-atlas.json",
       "path": "assets/sprites/player/player-mochila-atlas.json",
       "category": "metadata/atlas",
@@ -12189,7 +12477,31 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-588",
+      "id": "ATL-602",
+      "name": "player-baston-atlas.json",
+      "path": "assets/sprites/player/player-baston-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-603",
+      "name": "player-sombrero-atlas.json",
+      "path": "assets/sprites/player/player-sombrero-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "96x128",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=24, anims=0"
+    },
+    {
+      "id": "ATL-604",
       "name": "player-pantalon-kaki.atlas.json",
       "path": "assets/sprites/player/player-pantalon-kaki.atlas.json",
       "category": "metadata/atlas",
@@ -12201,7 +12513,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-589",
+      "id": "ATL-605",
       "name": "player-pelo-rapado.atlas.json",
       "path": "assets/sprites/player/player-pelo-rapado.atlas.json",
       "category": "metadata/atlas",
@@ -12213,7 +12525,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-590",
+      "id": "ATL-606",
       "name": "player-camisa-ocre.atlas.json",
       "path": "assets/sprites/player/player-camisa-ocre.atlas.json",
       "category": "metadata/atlas",
@@ -12225,7 +12537,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-591",
+      "id": "ATL-607",
       "name": "player-calzado-blanco-atlas.json",
       "path": "assets/sprites/player/player-calzado-blanco-atlas.json",
       "category": "metadata/atlas",
@@ -12237,7 +12549,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-592",
+      "id": "ATL-608",
       "name": "player-camisa-crema.atlas.json",
       "path": "assets/sprites/player/player-camisa-crema.atlas.json",
       "category": "metadata/atlas",
@@ -12249,7 +12561,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-593",
+      "id": "ATL-609",
       "name": "player-pantalon-azul.atlas.json",
       "path": "assets/sprites/player/player-pantalon-azul.atlas.json",
       "category": "metadata/atlas",
@@ -12261,7 +12573,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-594",
+      "id": "ATL-610",
       "name": "player-pelo-largo.atlas.json",
       "path": "assets/sprites/player/player-pelo-largo.atlas.json",
       "category": "metadata/atlas",
@@ -12273,7 +12585,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-595",
+      "id": "ATL-611",
       "name": "player-camisa-anil.atlas.json",
       "path": "assets/sprites/player/player-camisa-anil.atlas.json",
       "category": "metadata/atlas",
@@ -12285,7 +12597,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-596",
+      "id": "ATL-612",
       "name": "player-cargando-atlas.json",
       "path": "assets/sprites/player/player-cargando-atlas.json",
       "category": "metadata/atlas",
@@ -12297,7 +12609,7 @@
       "notas": "frames=16, anims=4"
     },
     {
-      "id": "ATL-597",
+      "id": "ATL-613",
       "name": "player-acciones.atlas.json",
       "path": "assets/sprites/player/player-acciones.atlas.json",
       "category": "metadata/atlas",
@@ -12309,7 +12621,7 @@
       "notas": "frames=13, anims=1"
     },
     {
-      "id": "ATL-598",
+      "id": "ATL-614",
       "name": "player-calzado-negro-atlas.json",
       "path": "assets/sprites/player/player-calzado-negro-atlas.json",
       "category": "metadata/atlas",
@@ -12321,7 +12633,7 @@
       "notas": "frames=24, anims=0"
     },
     {
-      "id": "ATL-599",
+      "id": "ATL-615",
       "name": "player-base.atlas.json",
       "path": "assets/sprites/player/player-base.atlas.json",
       "category": "metadata/atlas",
@@ -12333,7 +12645,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-600",
+      "id": "ATL-616",
       "name": "player-pelo-corto.atlas.json",
       "path": "assets/sprites/player/player-pelo-corto.atlas.json",
       "category": "metadata/atlas",
@@ -12345,7 +12657,7 @@
       "notas": "frames=8, anims=1"
     },
     {
-      "id": "ATL-601",
+      "id": "ATL-617",
       "name": "player-camisa-coral.atlas.json",
       "path": "assets/sprites/player/player-camisa-coral.atlas.json",
       "category": "metadata/atlas",
@@ -12357,7 +12669,7 @@
       "notas": "frames=24, anims=1"
     },
     {
-      "id": "ATL-602",
+      "id": "ATL-618",
       "name": "npc-estudiante-atlas.json",
       "path": "assets/sprites/npc-estudiante/npc-estudiante-atlas.json",
       "category": "metadata/atlas",
@@ -12369,7 +12681,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-603",
+      "id": "ATL-619",
       "name": "npc-trabajador-atlas.json",
       "path": "assets/sprites/npc-trabajador/npc-trabajador-atlas.json",
       "category": "metadata/atlas",
@@ -12381,7 +12693,7 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-604",
+      "id": "ATL-620",
       "name": "vehiculos-atlas.json",
       "path": "assets/sprites/vehiculos/vehiculos-atlas.json",
       "category": "metadata/atlas",
@@ -12393,7 +12705,7 @@
       "notas": "frames=5, anims=0"
     },
     {
-      "id": "ATL-605",
+      "id": "ATL-621",
       "name": "npc-vendedor-atlas.json",
       "path": "assets/sprites/npc-vendedor/npc-vendedor-atlas.json",
       "category": "metadata/atlas",
@@ -12405,7 +12717,19 @@
       "notas": "frames=24, anims=8"
     },
     {
-      "id": "ATL-606",
+      "id": "ATL-622",
+      "name": "emotes-extra-atlas.json",
+      "path": "assets/sprites/emotes/emotes-extra-atlas.json",
+      "category": "metadata/atlas",
+      "dimensions": "16x96",
+      "formato": "JSON+PNG",
+      "estado": "IMPLEMENTATION_READY",
+      "procedencia": "original",
+      "licencia": "propietario (proyecto)",
+      "notas": "frames=6, anims=0"
+    },
+    {
+      "id": "ATL-623",
       "name": "emotes-atlas.json",
       "path": "assets/sprites/emotes/emotes-atlas.json",
       "category": "metadata/atlas",
@@ -12417,7 +12741,7 @@
       "notas": "frames=8, anims=0"
     },
     {
-      "id": "ATL-607",
+      "id": "ATL-624",
       "name": "terrain-starter-atlas.json",
       "path": "assets/tilesets/terrain/terrain-starter-atlas.json",
       "category": "metadata/atlas",
@@ -12429,7 +12753,7 @@
       "notas": "frames=7, anims=0"
     },
     {
-      "id": "ATL-608",
+      "id": "ATL-625",
       "name": "hoja-viento-atlas.json",
       "path": "assets/clima/hoja-viento-atlas.json",
       "category": "metadata/atlas",
@@ -12441,7 +12765,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-609",
+      "id": "ATL-626",
       "name": "lluvia-ligera-atlas.json",
       "path": "assets/clima/lluvia/lluvia-ligera-atlas.json",
       "category": "metadata/atlas",
@@ -12453,7 +12777,7 @@
       "notas": "frames=3, anims=1"
     },
     {
-      "id": "ATL-610",
+      "id": "ATL-627",
       "name": "salpicadura-atlas.json",
       "path": "assets/clima/lluvia/salpicadura-atlas.json",
       "category": "metadata/atlas",
@@ -12465,7 +12789,7 @@
       "notas": "frames=4, anims=1"
     },
     {
-      "id": "ATL-611",
+      "id": "ATL-628",
       "name": "lluvia-fuerte-atlas.json",
       "path": "assets/clima/lluvia/lluvia-fuerte-atlas.json",
       "category": "metadata/atlas",
