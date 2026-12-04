@@ -62,7 +62,7 @@ Toda transmisión exitosa de vivienda incorpora el impuesto de propiedad definid
 
 El documento 41 añade el principio de sustitución económica: un objeto no es seguro solo porque no se venda por CUP. Si NEM/CUP-R paga transporte, comida, electricidad, trámites o cualquier servicio que otro jugador debe pagar en CUP, libera CUP para adquirir ventaja en el mercado. Esa categoría se considera ventaja indirecta y queda excluida. CUP-R solo paga categorías cosméticas/no comerciables y entretenimiento opcional (por ejemplo, radio). Una revisión económica comparará jugadores free/premium antes de aceptar una categoría nueva.
 
-## 13. Liquidez CUP y economía nacional — NC-086
+## 13. Liquidez CUP y economía nacional — NC-088
 
 CUP libre es la moneda principal ficticia. Su disponibilidad no depende de una caja física con billetes iniciales ni de patrón oro obligatorio. El oro puede existir como activo/reserva narrativa, no como convertibilidad fija.
 
