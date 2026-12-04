@@ -130,7 +130,7 @@ La política CUP-R de docs 25/41 es más estricta que el diseño inicial: solo c
 
 Némesis Bank no es el BCN. El banco es comercial; BCN gestiona política monetaria y supervisión; Tesorería recauda y administra el presupuesto estatal. Ver docs 04 y 37.
 
-## 13. Ciclo nacional de producción y comercio — NC-080
+## 13. Ciclo nacional de producción y comercio — NC-082
 
 El ciclo canónico es: **recursos/producción primaria → proveedores → fábricas/transformación → almacenes → transporte/distribución → mayoristas y comercios → hogares, empresas y servicios → demanda, ingresos y nuevas órdenes de producción**.
 
