@@ -103,7 +103,7 @@ Cada mecánica nueva debe indicar de qué cuenta sale el dinero y a qué cuenta 
 
 La remesa periódica representa una ayuda ficticia de un familiar/personaje de la historia que vive fuera del país del juego. No se solicita ni almacena información de familiares reales ni se conecta con una remesa real. La ficha de personaje puede mostrar una relación narrativa genérica, igual para todos los jugadores elegibles, y no debe dar ventajas por provincia, origen, apellido ni perfil real. El importe es una fuente controlada del modelo económico, con límites por periodo y cuenta de origen simulada. El ciclo de tres horas es un evento de ambientación/recogida, no un sustituto de empleo ni ingreso dominante.
 
-## 12. Producción nacional, almacenes y comercio exterior — NC-080/085
+## 12. Producción nacional, almacenes y comercio exterior — NC-082/085
 
 Las secciones anteriores sobre Revolico, Mercado Estatal, impuestos, bodega y remesas permanecen vigentes, con parámetros sujetos al doc 44. Se amplía el alcance para que base industrial, almacenamiento y sector exterior formen parte del núcleo del mundo.
 
