@@ -82,6 +82,8 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-072 | 2026-12-02 | Cloudflare Workers Builds + Workers Static Assets se elige para previews automáticas del frontend; GitHub Actions mantiene CI | Aprobada para staging; requiere autorización del propietario | Cada push a branch/PR autorizado crea o actualiza Worker Preview aislada; Free: 3.000 min de build/mes, 1 build concurrente, 20 min timeout según documentación; backend MMO se despliega aparte. Wrangler >=4.135.0; docs 40 y fuentes oficiales |
 | NC-073 | 2026-12-02 | 100% de criterios de aceptación deben tener pruebas trazables; umbral inicial de cobertura 85% general y 95% módulos críticos | Aprobada como estándar de calidad | Cobertura no prueba ausencia de bugs; combinar unit, property/fuzz, integración PostgreSQL, E2E, seguridad, carga, reconexión, accesibilidad y dispositivo real; docs 45 y 48 |
 
+| NC-074 | 2026-12-04 | La identidad oficial de NÉMESIS CUBA será «el mundo que recuerda»; el nombre se inspira en la medida, el equilibrio y las consecuencias, y dentro de la ficción expande como «Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación» | Aprobada por el propietario; canónica en documentación | Acrónimo y trasfondo son creaciones narrativas propias, no etimología griega. Las decisiones dejan huella sin convertir el juego en un sistema de venganza/castigo; ver docs/PRODUCT_IDENTITY_AND_NAME.md |
+
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
@@ -102,4 +104,4 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 16. Dominio final y cuenta Cloudflare; el modelo de preview y su configuración están decididos, pero conectar el repositorio privado requiere autorización del propietario.
 
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice a 01–50. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-074 fija la identidad verbal y la semilla narrativa del nombre; no modifica las decisiones técnicas, económicas ni los gates de publicación. NC-066 queda ampliada por el índice a 01–50. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.

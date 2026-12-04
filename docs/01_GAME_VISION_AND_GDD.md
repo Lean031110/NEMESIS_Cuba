@@ -16,6 +16,10 @@ El objetivo es generar historias emergentes: una persona puede empezar buscando 
 - Público objetivo: pendiente de validar; edad mínima, moderación y consentimiento deben definirse tras evaluación legal.
 - Monetización: sin pay-to-win. La versión de pruebas no procesa pagos; a futuro se estudian cosméticos, radio licenciada, donaciones y publicidad con rutas legales/proveedor/territorio aprobadas.
 
+La identidad verbal y el significado canónico del nombre se desarrollan en [PRODUCT_IDENTITY_AND_NAME.md](PRODUCT_IDENTITY_AND_NAME.md). **NÉMESIS es el mundo que recuerda:** una sociedad persistente donde las decisiones de sus habitantes dejan huella. En la ficción, el nombre también expande como **Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación**; es un acrónimo narrativo propio, no la etimología griega de la palabra.
+
+**Lema principal:** «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
+
 ## 3. Fantasía y pilares
 
 1. **Vida creíble:** las decisiones cotidianas tienen coste y consecuencias.

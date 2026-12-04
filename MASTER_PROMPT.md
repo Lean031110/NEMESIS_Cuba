@@ -193,7 +193,7 @@ Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_
 
 ## D. Addendum obligatorio de producto y reglas canónicas
 
-Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
+Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Consulta también docs/PRODUCT_IDENTITY_AND_NAME.md antes de redactar textos públicos, tutoriales, diálogos, campañas o trasfondo narrativo. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
 
 - Revolico es clasificados informales de jugadores; Mercado Estatal es compra pública separada, precio fijo, calidad, cupo y presupuesto.
 - Las fachadas residenciales son compartidas; cada vivienda ocupa una unidad existente con interior privado instanciado. No crear una casa visible por cuenta.

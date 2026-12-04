@@ -16,6 +16,16 @@ El jugador podrá caminar por el mapa 2D, entrar en lugares, visitar vecinos con
 
 El mundo seguirá funcionando aunque un jugador cierre sesión. La autoridad del estado estará en el servidor. Las reglas económicas y administrativas se ejecutarán mediante código determinista y auditable; el núcleo del Estado no dependerá de un LLM.
 
+## Qué significa NÉMESIS
+
+**NÉMESIS es el mundo que recuerda.** El nombre expresa la idea de que cada habitante puede construir su propia historia y que sus decisiones, positivas o negativas, dejan huella en una sociedad virtual persistente. Nos inspiramos en la asociación mitológica de Némesis con la medida, el equilibrio y las consecuencias; el juego la reinterpreta sin convertirla en venganza ni castigo.
+
+Dentro del universo ficticio, NÉMESIS también significa **Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación**. Es una expansión narrativa creada para el juego, no una traducción ni etimología de la palabra griega.
+
+> **El mundo no se detiene por ti. Pero nunca será el mismo después de ti.**
+
+La explicación canónica del nombre, el acrónimo ficticio y su trasfondo se desarrolla en [docs/PRODUCT_IDENTITY_AND_NAME.md](docs/PRODUCT_IDENTITY_AND_NAME.md).
+
 ## Repositorio de trabajo
 
 Repositorio privado: `https://github.com/Lean031110/NEMESIS_Cuba`.

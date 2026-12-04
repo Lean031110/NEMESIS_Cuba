@@ -1,6 +1,6 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión:** 2026-12-03.
+**Última revisión:** 2026-12-04.
 **Estado del producto:** Diseño documentado; prototipo local (46) existente; línea base de producción definida en 48–49. No hay backend, multijugador, pagos ni despliegue.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -11,10 +11,10 @@ Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.c
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
+| Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → PRODUCT_IDENTITY_AND_NAME → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 |
-| Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
+| Diseño de contenido | 01 → PRODUCT_IDENTITY_AND_NAME → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
@@ -29,7 +29,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
-| 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
+| 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |\n| — | PRODUCT_IDENTITY_AND_NAME.md | Significado del nombre, identidad verbal y trasfondo | CANÓNICO |
 | 02 | Sistemas, módulos y mecánicas | Catálogo de módulos y bucles | CANÓNICO (monedas: ver 25) |
 | 13 | Plano maestro de ampliación | Integración de sistemas | CANÓNICO |
 | 23 | Auditoría integral de coherencia | Revisión | AUDITORÍA |
@@ -102,8 +102,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-073 y gates abiertos |
-| `research/SOURCES.md` | Registro de fuentes con fecha y uso |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-074 y gates abiertos |
+| `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |\n| `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
@@ -118,7 +118,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Dominio | Manda |
 |---|---|
-| Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
+| Visión, fantasía y alcance | 01; ampliación en 13 y 28 |\n| Nombre, lema e identidad narrativa | PRODUCT_IDENTITY_AND_NAME.md; identidad visual en ../brand/BRAND.md |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
 | Reloj, calendario y tareas | 07 |

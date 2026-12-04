@@ -196,6 +196,12 @@
     https://www.unrealengine.com/  
     Uso: motor general de alta fidelidad; se evaluó como desajustado para el alcance 2D pixel-art mobile-first y el objetivo de autonomía/licencia.
 
+## Mitología e identidad del nombre — 2026-12-04
+
+74. **Theoi Greek Mythology — Nemesis: Greek Goddess of Retribution & Indignation.**  
+    https://www.theoi.com/Daimon/Nemesis.html  
+    Uso: referencia secundaria para la inspiración mitológica: indignación ante actos injustos, retribución y moderación de la fortuna inmerecida; presenta a Némesis como una figura asociada a mantener el equilibrio. No se utiliza para afirmar que la palabra signifique literalmente «el mundo que recuerda» ni para justificar mecánicas punitivas. El acrónimo y la interpretación de marca son creaciones originales del juego. Consulta: 2026-12-04.
+
 ## Protocolo de actualización
 
 Antes de cada fase con impacto legal o técnico, buscar publicaciones posteriores a la fecha de corte, registrar fecha de consulta y reemplazar referencias obsoletas. Si la fuente primaria no puede consultarse, dejar el requisito pendiente; nunca presentar una interpretación no verificada como ley vigente.
