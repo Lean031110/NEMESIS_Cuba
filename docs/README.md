@@ -248,10 +248,10 @@ games/nemesis-cuba/
     └── research/                 # fuentes e investigación
 ~~~
 
-La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.
+La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. La actualización de la economía nacional está en PR #5 (Draft), apilada sobre PR #4. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.
 
 ## 10. Nueva autoridad de economía y fundación — 2026-12-04
 
 [56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
 
-Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base.
+Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base. El conjunto de cambios está en [PR #5 — Economía nacional y fundación headless](https://github.com/Lean031110/NEMESIS_Cuba/pull/5).
