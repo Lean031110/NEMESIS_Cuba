@@ -12,16 +12,16 @@ Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.c
 | Si eres… | Lee en este orden |
 |---|---|
 | Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
-| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 → 56 → 57 |
+| Persona que va a implementar | 03 → 07 → 12 → 56 → 32 → 39 → 40 → 42 → 44 → 45 → 48 → 49 → 57 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
-| Economía | 04 → 25 → 31 → 37 → 41 |
+| Economía | 56 → 56 → 04 → 25 → 31 → 37 → 41 → 54/55 (laboratorio experimental) |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
 
 ## 2. Registro completo de documentos
 
-La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La línea base de arquitectura y las decisiones cerradas están en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
+La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md). La línea base de arquitectura y orden de fases están en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); las reglas generales del agente en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md); la economía nacional en [56](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) y la misión operativa de fundación en [57](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md).
 
 Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procesos internos).
 
@@ -55,7 +55,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
-| 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
+| 49 | Prompt operativo del agente | Instrucciones generales | CANÓNICO (implementation/) |\n| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
 | 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |\n| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |\n| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL (economy/) |\n| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |\n| 57 | Prompt de fundación de motores | Plan operativo headless y por fases | CANÓNICO (implementation/) |
 
 ### Mundo, vida y servicios
@@ -79,11 +79,11 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 25 | CUP, NEM, CUP-R, CADECA y mercados | Tres saldos y mercados | CANÓNICO |
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
-| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |\n| 54 | Laboratorio de simulación económica | Herramienta experimental TEST_ONLY | EXPERIMENTAL (economy/) |\n| 55 | Resultados de escenarios económicos | Evidencia experimental del motor 1.1.0 | EXPERIMENTAL / pendiente de reejecución |\n| 56 | Economía nacional viva y simulación híbrida | Producción, fábricas, stock, hogares, mercados y comercio exterior | CANÓNICO (economy/) |
 | 54 | Laboratorio de simulación económica, balance y estrés | Herramienta local experimental | VERIFIED como herramienta (economy/) |
 | 55 | Resultados de la campaña de 36 escenarios | Evidencia experimental del motor 1.1.0 | VERIFIED como herramienta (economy/) |
 
-El laboratorio es una herramienta local de investigación en `tools/economy-lab/` (autorización acotada NC-074); no es backend, no se despliega y no aprueba parámetros (NC-075).
+El laboratorio `tools/economy-lab/` es experimental (NC-074/075), no es backend ni aprueba parámetros. Sus pruebas/cobertura reportadas deben reejecutarse; doc 54 señala una discrepancia entre 93,33 % y 93,48 % que sigue sin reconciliarse.
 
 ### Personas, seguridad y operación
 
@@ -106,7 +106,7 @@ El laboratorio es una herramienta local de investigación en `tools/economy-lab/
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-075 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-088 y gates abiertos |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
@@ -133,7 +133,7 @@ El laboratorio es una herramienta local de investigación en `tools/economy-lab/
 | Mapa, provincias y parcelas | 05 |
 | Vivienda, energía y descanso | 30; vida en 14 |
 | Transporte y viajes | 16 |
-| Empleo, negocios y producción | 02; cadena en 31 |
+| Economía nacional, producción y cadenas | 56; mercados en 31; monedas en 25 |\n| Empleo, negocios y producción | 02; cadena en 31 |
 | Misiones, eventos y elecciones | 29 |
 | Social, perfiles y fiestas | 36; creadores en 17 |
 | Teléfono, PWA y notificaciones | 18; apps en 28 |
@@ -149,9 +149,9 @@ El laboratorio es una herramienta local de investigación en `tools/economy-lab/
 | Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` |
 | Implementación del prototipo | 46 |
 | Línea base técnica y orden de fases | 48 |
-| Prompt de desarrollo | 49 |
+| Prompt de desarrollo general | 49 |\n| Prompt operativo de fundación headless | 57 |
 | Auditoría vigente | 50 |
-| Línea base para producción y orden de fases | 48 |
+| Economía nacional y simulación híbrida | 56 |\n| Línea base para producción y orden de fases | 48 |
 | Prompt de desarrollo | 49 |
 
 ## 4. Precedencia ante conflictos
@@ -187,7 +187,7 @@ games/nemesis-cuba/
     01..35             documentos numerados (se conservan en la raíz por enlaces históricos)
     architecture/      45 (contratos de módulos)
     audio/             38
-    economy/           37, 41
+    economy/           37, 41, 54, 55, 56
     social/            36
     ux/                39
     operations/        40, 43
@@ -201,7 +201,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 
 ## 7. Novedades de la revisión 2026-12-03
 
-- Índice reconstruido con registro 01–46 y estados documentales.
+- Índice reconstruido con registro 01–57 y estados documentales.
 - Documento 02 armonizado con el modelo de tres saldos (25) y con la separación Némesis Bank / BCN / Tesorería (04, 37).
 - Decisiones NC-064 a NC-066: autorización del prototipo local, su stack y la puerta de entrada documental.
 - Nuevo `docs/implementation/46` con la base jugable, su evidencia y sus límites.
@@ -233,13 +233,13 @@ games/nemesis-cuba/
 └── docs/
     ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
     ├── social/                   # 36
-    ├── economy/                  # 37, 41
+    ├── economy/                  # 37, 41, 54–56
     ├── audio/                    # 38
     ├── ux/                       # 39, 47
     ├── operations/               # 40, 43
     ├── status/                   # 42, 44, 50 y estado/registro/auditorías
     ├── architecture/             # 45
-    ├── implementation/           # 46, 48, 49
+    ├── implementation/           # 46, 48, 49, 57
     └── research/                 # fuentes e investigación
 ~~~
 
@@ -247,6 +247,6 @@ La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este
 
 ## 10. Nueva autoridad de economía y fundación — 2026-12-04
 
-Doc 56 es la fuente canónica de economía nacional viva. Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
+[56 — Economía nacional viva](economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md) es la fuente canónica de economía nacional; [57 — Prompt de fundación de motores](implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md) es la orden operativa vigente. Doc 56 Docs 04, 25, 31 y 37 siguen siendo canónicos en detalles institucionales, monetarios, mercados y banca, leídos conforme a NC-080–NC-088 y doc 56. El laboratorio 54/55 es experimental y no fuente de parámetros aprobados.
 
 Doc 57 contiene el prompt operativo: primero motores headless, NPC, IA determinista, persistencia y APIs; después UI completa. Se superseden secciones antiguas que releguen fábricas, almacenes o comercio exterior a una expansión lejana. El contenido puede habilitarse progresivamente; contratos y motores forman parte de la base.
