@@ -205,10 +205,10 @@ Toda nueva idea se evalúa por valor jugable, coste operativo, efecto económico
 
 | ID | Idea | Prioridad futura | Contrato que conviene reservar ahora |
 |---|---|---|---|
-| FUT-001 | Fábricas por ciudad | P2 | producción, insumos, lotes, personal, energía, inventario y distribución |
+| FUT-001 | Fábricas y motor de producción nacional | P0/P1 — fundación | catálogo, recetas, activos estatales iniciales, líneas, capacidad, insumos, personal, energía, mantenimiento, lotes, almacenes y distribución; doc 56 |
 | FUT-002 | Agricultura, pesca y ganadería | P3 | terreno, temporadas, ciclos, insumos, cosecha y cadena fría |
 | FUT-003 | Viajes al extranjero | P3 | país, ciudad, frontera, aeropuerto/puerto, permisos ficticios y divisa interna |
-| FUT-004 | Puertos, aeropuertos y logística internacional | P3 | nodos de transporte, carga, tarifas, rutas y aduanas ficticias |
+| FUT-004 | Puertos, comercio exterior y logística internacional abstracta | P1 — fundación | proveedores/compradores externos, contratos, divisas, stock portuario, importación/exportación, carga, tarifas y entrega; doc 56 |
 | FUT-005 | Turismo y hostelería | P3 | reservas, habitaciones, servicios, reseñas y ocupación |
 | FUT-006 | Servicios de agua, energía y comunicaciones | P2 | capacidad, incidencia, reparación, cobertura y tarifas |
 | FUT-007 | Transporte ferroviario, marítimo y aéreo | P2/P3 | rutas, horarios, terminales, mantenimiento y billetes |
@@ -276,3 +276,21 @@ Estas funciones pasan de idea a **SPECIFIED**, no a implementadas:
 Se corrige una política económica: CUP-R no paga servicios que sustituyan gastos CUP o liberen CUP (transporte, comida esencial, energía, ahorro, préstamos, trámites necesarios, inventario, anuncios, etc.). Solo cosméticos, decoración, coleccionables no transferibles y entretenimiento opcional. Esta regla evita pay-to-win indirecto.
 
 El backlog mantiene como P0 la licencia, datos geográficos, benchmark, simulador económico, límites del hosting, edad/legalidad, privacidad y moderación mientras no exista evidencia.
+
+## 11. Riesgos y prioridades revisados — 2026-12-04
+
+La decisión aprobada convierte en fundación los sistemas antes anotados como expansión: fábricas/producción, almacenes, logística de carga, hogares NPC y demanda agregada, clases socioeconómicas dinámicas, mercados multicanal y comercio exterior abstracto. No basta con reservar campos en una UI: deben existir contratos, entidades, motores y pruebas headless.
+
+Riesgos P0/P1:
+- Inventario inicial re-aplicado y mercancía duplicada tras reinicio.
+- Producción sin insumos o sobre capacidad.
+- Arrendamiento parcial que duplica líneas, lotes o capacidad.
+- Mercados que venden una unidad dos veces o permiten reservas solapadas.
+- Precios erráticos por actualización en cada operación.
+- Cohortes NPC que crean demanda o CUP sin fuente.
+- Clases estáticas que bloquean movilidad o crean privilegios ocultos.
+- Comercio exterior como grifo infinito de bienes/divisas.
+- Falta de efectivo físico ficticio que bloquee pagos válidos.
+- IA/LLM con autoridad sobre dinero, stock, contrato o sanción.
+
+FUT-001 y FUT-004 dejan de ser expansión lejana. El contenido se habilita progresivamente, pero contratos y motores pertenecen a la fundación. Prioridad y aceptación: docs 48, 56 y 57.
