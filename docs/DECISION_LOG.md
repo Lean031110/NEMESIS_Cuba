@@ -123,3 +123,11 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 
 NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice a 01–50. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
 
+## Reconciliación de numeración de decisiones — 2026-12-04
+
+Para evitar colisiones entre ramas antes de integrar los PR:
+- **NC-074 a NC-081:** se conservan exactamente para las decisiones de Fase A del PR #1.
+- **NC-082 a NC-090:** decisiones aprobadas de economía nacional y fundación headless en esta actualización.
+- **NC-091 y NC-092:** autorización y condición TEST_ONLY del Economic Simulation Lab 1.1.0, que antes aparecían erróneamente como NC-074/NC-075 en la rama del laboratorio.
+
+Las referencias del doc 54, el índice y los documentos que citan la nueva economía se han armonizado. Las referencias históricas de Fase A no se deben renumerar. Esta separación de IDs debe conservarse al integrar PR #1, #2, #4 y #5.
