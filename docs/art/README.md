@@ -12,5 +12,6 @@
 | [ASSET_CATALOG.md](ASSET_CATALOG.md) | catálogo generado (tabla por familia; detalle en `assets/catalog/ASSET_CATALOG.json`) |
 | [ASSET_PRODUCTION_STATUS.md](ASSET_PRODUCTION_STATUS.md) | estado de lotes, pendientes y evidencias |
 | [QA_VISUAL_AUDIT.md](QA_VISUAL_AUDIT.md) | auditoría visual automatizada (dimensiones, alfa, duplicados, atlas) |
+| [REVIEW_GUIDE.md](REVIEW_GUIDE.md) | guía de revisión humana del titular: orden, hojas y checklist de 15 puntos |
 
 Reglas de precedencia: el doc 24 es la fuente canónica de dirección artística; estos documentos la operativizan sin contradecirla. Los recursos y su trazabilidad reales están en `assets/catalog/ASSET_CATALOG.json`.
