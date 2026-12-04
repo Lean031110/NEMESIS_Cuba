@@ -55,9 +55,15 @@ Los pagos separan principal, interés y comisión. Se permiten pagos anticipados
 
 Las garantías/collaterales quedan desactivadas en primera versión. No se hipotecan viviendas sin diseño contractual, consentimiento y procedimiento independiente.
 
-## 7. Equilibrio bancario
+## 7. Equilibrio bancario y liquidez flexible
 
-El banco mantiene cartera de préstamos, depósitos, reservas, liquidez, pérdidas esperadas y límites. El BCN aplica parámetros y circuit breakers. No se permite emitir CUP sin contrapartida. La concesión de préstamos se detiene si el banco no cumple liquidez, capital/reserva o métricas de mora.
+El banco conserva cartera de préstamos, depósitos, activos, obligaciones, liquidez de liquidación, pérdidas esperadas y límites de exposición. No se simula una bóveda física finita cuya cantidad de billetes pueda impedir pagos válidos.
+
+Un préstamo puede crear un depósito CUP al acreditarse, registrando simultáneamente el activo por cobrar del banco y el depósito del cliente. La concesión depende de capacidad de pago, concentración, mora, exposición y reglas versionadas, no de la falta de efectivo físico imaginario. La liquidación de pagos respaldados por saldo válido debe funcionar.
+
+El BCN aplica instrumentos simples de liquidez/emisión. Tesorería utiliza presupuesto, ingresos, obligaciones y financiación registrada. Compras públicas mantienen cupos y presupuestos explícitos. Ninguna institución crea dinero o activos sin contrapartida, motivo, permiso y auditoría.
+
+El oro no es patrón de convertibilidad ni respaldo fijo por CUP. Puede constar como activo/reserva narrativa; no se implementa gestión de oro al detalle. Intereses de ahorro y préstamos avanzados siguen sujetos al doc 44; esta política no aprueba tasas ni importes. Véanse docs 04, 25 y 56.
 
 ## 8. Antiexploit
 
