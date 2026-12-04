@@ -138,7 +138,7 @@ Cualquier recompensa a creadores se paga en CUP desde un presupuesto de comunida
 
 Ver 17_SOCIAL_NETWORK_TEXTUAL_CREATOR_ECONOMY.md y 19_ADMIN_SECURITY_ANTICHEAT_ANALYTICS.md.
 
-## 13. Política monetaria simplificada y economía nacional — NC-086
+## 13. Política monetaria simplificada y economía nacional — NC-088
 
 Se mantiene la separación Némesis Bank / BCN / Tesorería, pero la política monetaria se simplifica para el juego. La disponibilidad CUP no depende de una bóveda física inicial ni de un stock limitado de billetes; tampoco se exige una cantidad fija de oro por CUP. El oro puede ser un activo/reserva narrativa, no patrón oro obligatorio.
 
