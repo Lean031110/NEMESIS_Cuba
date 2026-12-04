@@ -124,7 +124,7 @@ Cada fase puede subdividirse; este orden no obliga a construirlo todo en una rel
 
 Una función solo pasa a VERIFIED cuando exista código, pruebas reproducibles PASS y evidencia enlazada; su especificación no basta.
 
-## 12. Roadmap de fundación headless — NC-087 (vigente)
+## 12. Roadmap de fundación headless — NC-089 (vigente)
 
 Este roadmap supersede el orden anterior cuando coloque la UI completa antes de economía, NPC o motores centrales. Primero debe existir un mundo persistente y verificable con contratos/API; después se construyen las pantallas.
 
