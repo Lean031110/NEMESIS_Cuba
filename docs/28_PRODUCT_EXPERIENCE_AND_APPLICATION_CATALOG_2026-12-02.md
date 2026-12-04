@@ -20,7 +20,8 @@ La portada pública será rápida, móvil primero y ligera. Secciones:
 6. **Ayuda:** preguntas frecuentes, tutorial inicial, manuales de apps y contacto de soporte.
 7. **Donaciones:** objetivo, destino de los fondos, métodos admitidos cuando estén legalmente habilitados, historial resumido y aclaración de que donar no da ventajas.
 8. **Cuenta:** registro, acceso, recuperación segura y política de privacidad.
-9. **Información legal:** términos, privacidad, reglas comunitarias, clasificación por edades, licencias y aviso de moneda ficticia.\n10. **¿Por qué se llama Némesis?:** explicación breve de la idea «el mundo que recuerda», su inspiración en el equilibrio y las consecuencias, y el acrónimo ficticio. El texto debe seguir docs/PRODUCT_IDENTITY_AND_NAME.md, sin presentar el acrónimo como etimología histórica.
+9. **Información legal:** términos, privacidad, reglas comunitarias, clasificación por edades, licencias y aviso de moneda ficticia.
+10. **¿Por qué se llama Némesis?:** explicación breve de la idea «el mundo que recuerda», su inspiración en el equilibrio y las consecuencias, y el acrónimo ficticio. El texto debe seguir docs/PRODUCT_IDENTITY_AND_NAME.md, sin presentar el acrónimo como etimología histórica.
 
 La portada no debe cargar el motor del juego, cientos de sprites ni conexiones WebSocket antes de que el jugador pulse «Jugar».
 

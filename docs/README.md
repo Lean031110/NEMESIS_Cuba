@@ -29,7 +29,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
-| 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |\n| — | PRODUCT_IDENTITY_AND_NAME.md | Significado del nombre, identidad verbal y trasfondo | CANÓNICO |
+| 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
+| — | PRODUCT_IDENTITY_AND_NAME.md | Significado del nombre, identidad verbal y trasfondo | CANÓNICO |
 | 02 | Sistemas, módulos y mecánicas | Catálogo de módulos y bucles | CANÓNICO (monedas: ver 25) |
 | 13 | Plano maestro de ampliación | Integración de sistemas | CANÓNICO |
 | 23 | Auditoría integral de coherencia | Revisión | AUDITORÍA |
@@ -103,7 +104,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Documento | Función |
 |---|---|
 | `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-074 y gates abiertos |
-| `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |\n| `research/SOURCES.md` | Registro de fuentes con fecha y uso |
+| `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |
+| `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
@@ -118,7 +120,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Dominio | Manda |
 |---|---|
-| Visión, fantasía y alcance | 01; ampliación en 13 y 28 |\n| Nombre, lema e identidad narrativa | PRODUCT_IDENTITY_AND_NAME.md; identidad visual en ../brand/BRAND.md |
+| Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
+| Nombre, lema e identidad narrativa | PRODUCT_IDENTITY_AND_NAME.md; identidad visual en ../brand/BRAND.md |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
 | Reloj, calendario y tareas | 07 |
