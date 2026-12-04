@@ -32,7 +32,8 @@ Reglas: sin neones; el texto nunca baja de 12 px; el color nunca es la única se
 ## 4. Tipografía en recursos
 
 - Logotipo: «Némesis Pixel» 5×7 propia (véase `brand/IDENTITY_MANUAL.md`).
-- En mockups PNG el texto se renderiza con esa tipografía de píxeles propia en mayúsculas; en la interfaz real (React) la tipografía es del sistema (doc 47 §2.3). Los mockups son propuesta visual, no fuente de implementación.
+- En mockups PNG el texto funcional se renderiza con la sans-serif legible del sistema (base 16 px, mínimo 12 px, interlineado 1.4–1.6, sin textos enteramente en mayúsculas), tal como exige el documento canónico 47 §2.3. Los mockups deben representar la interfaz REAL que se implementará: textos medidos (wrap), nunca superpuestos, cortados ni ilegibles.
+- La tipografía pixelada propia se reserva para el logotipo, isotipo y elementos decorativos puntuales; NUNCA sustituye la tipografía funcional de la interfaz. Los cifras de reloj/saldos usan monoespaciada (doc 47 §2.3).
 
 ## 5. Sprites y atlas
 

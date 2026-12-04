@@ -1,30 +1,30 @@
 {
-  "bit_order": {
-    "N": 1,
-    "E": 2,
-    "S": 4,
-    "W": 8
-  },
-  "materiales": {
-    "A_interior": "cesped",
-    "B_exterior": "adoquin"
-  },
-  "piezas": {
-    "0": "../terrain/tile-cesped-2-16.png",
-    "1": "at-0001-1.png",
-    "2": "at-0010-2.png",
-    "3": "at-0011-3.png",
-    "4": "at-0100-4.png",
-    "5": "at-0101-5.png",
-    "6": "at-0110-6.png",
-    "7": "at-0111-7.png",
-    "8": "at-1000-8.png",
-    "9": "at-1001-9.png",
-    "10": "at-1010-10.png",
-    "11": "at-1011-11.png",
-    "12": "at-1100-12.png",
-    "13": "at-1101-13.png",
-    "14": "at-1110-14.png",
-    "15": "at-1111-15.png"
-  }
+ "bit_order": {
+  "N": 1,
+  "E": 2,
+  "S": 4,
+  "W": 8
+ },
+ "materiales": {
+  "A_interior": "cesped",
+  "B_exterior": "adoquin"
+ },
+ "piezas": {
+  "0": "../../terrain/tile-cesped-2-16.png",
+  "1": "at-0001-1.png",
+  "2": "at-0010-2.png",
+  "3": "at-0011-3.png",
+  "4": "at-0100-4.png",
+  "5": "at-0101-5.png",
+  "6": "at-0110-6.png",
+  "7": "at-0111-7.png",
+  "8": "at-1000-8.png",
+  "9": "at-1001-9.png",
+  "10": "at-1010-10.png",
+  "11": "at-1011-11.png",
+  "12": "at-1100-12.png",
+  "13": "at-1101-13.png",
+  "14": "at-1110-14.png",
+  "15": "at-1111-15.png"
+ }
 }

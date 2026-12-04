@@ -1,0 +1,26 @@
+{
+ "sprite": "lada-3q.png",
+ "size": [
+  28,
+  18
+ ],
+ "grid": "16x16",
+ "pivot": "centro del chasis (0.5, 0.6)",
+ "collision": {
+  "box": [
+   24,
+   12
+  ],
+  "offset": [
+   2,
+   3
+  ]
+ },
+ "vista": "top-down oblicuo 3/4, frente a la izquierda",
+ "identidad": "techo plano de esquinas rectas, pilares rectos, parachoques plástico negro, faro rectangular",
+ "variantes": [
+  "lada-3q-crema",
+  "lada-3q-verde"
+ ],
+ "estado": "REVIEW_REQUIRED"
+}

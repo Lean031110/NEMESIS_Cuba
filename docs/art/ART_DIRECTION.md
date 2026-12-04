@@ -67,3 +67,15 @@ Brief → boceto en rejilla → sprite → limpieza → paleta → atlas+metadat
 7. Sin duplicados (hash MD5) ni archivos muertos.
 8. Composición de prueba (tiles + personaje + clima sobre ciudad).
 La auditoría automatizada de 1–7 está en `docs/art/QA_VISUAL_AUDIT.md`; la 8 en `assets/previews/`.
+
+
+## Nota de reconstrucción (2026-12-04)
+
+El requisito de sencillez móvil-first NO es permiso para dibujos planos sin
+personalidad (orden del propietario). Estándar de las muestras maestras
+(`assets/samples/`): siluetas reconocibles, agrupaciones de color intencionales,
+sombras coherentes, detalles suficientes para identificar almendrones/Lada,
+NPC distintos por silueta (no recolor), fachadas con portales, rejas, balcones
+y tejas de tres épocas, clima con alfa real y escena legible debajo. Todo
+recurso pasa el ciclo A-J y la escala 0-5 por 8 criterios (mínimo 4 por
+criterio para aprobar; aprobación SOLO tras revisión humana).

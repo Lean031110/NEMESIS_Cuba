@@ -26,11 +26,13 @@ Criterios: legibilidad del isotipo a 16 px; NÉMESIS sin deformar; CUBA en ribbo
 
 | Hoja / prueba | Qué revisar |
 |---|---|
-| `sheet-sprites-personajes.png` | jugador + 5 NPCs: mismo muñeco, paletas distintas; pies alineados |
+| `sheet-sprites-personajes.png` | jugador + NPCs: **personas distintas** por silueta, ropa, pelo, proporciones y accesorios (nunca el mismo muñeco recoloreado); pies alineados |
 | `comp-test-capas-completas.png` | pila base+pelo+camisa+pantalón+calzado+gorra/mochila/sombrero/bastón sin desalineación |
 | `sheet-cargando.png` | carga en 4 direcciones: caja al frente/espalda/hombro según vista |
 
 Criterios: zancada de 4 fases (contacto/paso) sin zapatos flotantes; transparencia limpia; pivote en pies (0.5, 1.0).
+
+> Orden del propietario (2026-12-04): la reutilización de una base técnica está permitida, pero NO produce personajes prácticamente idénticos. Cada NPC debe reconocerse sin depender del color de la ropa. La instrucción anterior de «mismo muñeco con paletas distintas» queda SUPERADA.
 
 ## 4. Mundo
 

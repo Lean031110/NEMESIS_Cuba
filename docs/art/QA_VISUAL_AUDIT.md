@@ -1,6 +1,8 @@
 # Auditoría visual automatizada — NÉMESIS CUBA
 
-**Fecha:** 2026-12-04 · **Recursos auditados:** 629 · **Incidencias:** 0
+**Fecha:** 2026-12-04 (reconstrucción, 2ª pasada) · **Herramienta:** `tools/art/audit_visual.py` (en el repo) · **Datos crudos:** `QA_VISUAL_AUDIT_DATA.json`
+
+> Aviso (orden §18): la pasada anterior reportaba «0 incidencias» con pruebas que no cubrían los requisitos reales. La nueva herramienta sí detecta rutas rotas, fondos opacos no permitidos, atlas que mezclan acciones y catálogo desfasado, y corrigió lo detectado. La validación automática NO equivale a aprobación visual humana.
 
 ## Comprobaciones ejecutadas
 
@@ -59,3 +61,23 @@ TODAS LAS COMPROBACIONES PASAN. Sin duplicados ni desajustes.
 - La revisión estética humana (coherencia, proporciones, legibilidad subjetiva) queda en estado REVIEW_REQUIRED y requiere el ojo del titular.
 - Las hojas de contacto (`assets/previews/`) son el soporte para esa revisión.
 - La verificación en dispositivo móvil real (doc 24 §9, doc 47 §17) sigue pendiente de integración.
+
+
+## Segunda pasada (reconstrucción 2026-12-04)
+
+Hallazgos confirmados del propietario y su corrección:
+
+| Incidencia detectada | Cantidad | Corregido |
+|---|---|---|
+| Rutas de autotile rotas (`../terrain/`) | 3 | Sí — `../../terrain/` |
+| Animación que mezclaba 8 acciones (`player-acciones`) | 1 | Sí — 8 animaciones separadas |
+| Rutas duplicadas en catálogo (mismo fichero, 2 registros) | 31 | Sí — 600 registros únicos con `categories` |
+| Logo legado sin registrar | 1 | Sí — `BRD-LOGO-LEGACY-800` |
+| Overlays de ciclo con bandas planas (degradado ausente) | 10 (5 grandes + tiles) | Sí — degradado suave con dithering, alfa 30-118 |
+| Relámpago opaco plano (rectángulo blanco) | 1 | Sí — rayo ramificado con alfa 8-217, 2 frames |
+| Lluvia con rayas gruesas | 2 mantos | Sí — trazos de 1 px con alfa 60-170 |
+| Fachadas opacas sin alfa (permitido: llenan tile completo) | 25 | No aplica (política: muros de tile completo pueden ser opacos) |
+
+Muestras maestras: además, revisión visual asistida (modelo de visión, ~10 rondas)
+sobre personajes, vehículos, arquitectura, clima, UI y escenas, con corrección
+iterativa. Pendiente: revisión humana del propietario (REVIEW_REQUIRED en todo).

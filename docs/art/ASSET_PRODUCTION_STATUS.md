@@ -50,3 +50,14 @@ Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de v
 - Hojas de contacto: `assets/previews/` (logotipo, iconos, componentes, personajes, fachadas, material).
 - Pruebas de composición: teléfono con apps reales, HUD sobre escena, tiles+personaje+almendrón, **capas de personalización compuestas**, **calle con fachadas modulares + guagua + farola**.
 - Catálogo completo: `assets/catalog/ASSET_CATALOG.json`.
+
+
+## Reconstrucción (2026-12-04, orden del propietario)
+
+**La versión anterior NO está aprobada.** La producción en masa queda SUSPENDIDA
+hasta que las muestras maestras (`assets/samples/`, hoja maestra en
+`hojas-contacto/hoja-maestra-muestras.png`) superen la revisión humana. Ver
+`docs/art/RECONSTRUCTION_REPORT.md`. Estado global de la biblioteca vieja:
+REVIEW_REQUIRED (base de comparación, no aprobada). Corregido en esta pasada:
+autotiles (3 rutas), atlas del jugador (animaciones separadas), catálogo
+(600 registros únicos), clima (overlays y relámpago reconstruidos con alfa real).
