@@ -94,3 +94,13 @@ La IA puede seleccionar plantillas, dificultad, NPC, ubicación, recursos requer
 - Las encuestas muestran cómo se utilizarán los resultados.
 - Una elección se puede auditar y repetir con la misma evidencia.
 - Ningún cargo elegido puede cambiar directamente el ledger ni sancionar sin procedimiento.
+
+## 9. Misiones conectadas con la economía viva — NC-082/088
+
+Las misiones, contratos de trabajo, eventos y logros consumen estados reales del mundo. Ejemplos: transportar un lote existente, abastecer un comercio, entregar materias primas a una fábrica, completar una orden de producción o cumplir una exportación contratada.
+
+Una misión no crea mercancías ni CUP sin presupuesto y procedencia. Las recompensas monetarias proceden de una cuenta financiadora definida, con límite, frecuencia, versión de regla y asiento contable. Las recompensas de artículos reservan un lote real o invocan un evento de entrega explícito. Las misiones repetibles no pueden convertirse en fuentes ilimitadas de dinero o stock.
+
+Eventos económicos pueden modificar demanda, transporte, producción o servicios, pero deben ser eventos versionados y auditables: convocatoria, duración, presupuesto, stock, región, efectos previstos, límites, métricas y rollback. No se usan para esconder fallos de producción o corregir permanentemente un baseline desequilibrado.
+
+La IA puede seleccionar plantillas y diálogos; las acciones/recompensas se validan mediante reglas deterministas. Los controladores estatales no alteran precios, contratos, activos, elecciones o dinero sin autorización registrada. Véanse docs 56 y 57.

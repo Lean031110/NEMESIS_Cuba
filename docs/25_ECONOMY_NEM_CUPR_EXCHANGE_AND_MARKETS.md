@@ -61,3 +61,11 @@ Toda transmisión exitosa de vivienda incorpora el impuesto de propiedad definid
 ## 12. Catálogo CUP-R endurecido contra pay-to-win indirecto
 
 El documento 41 añade el principio de sustitución económica: un objeto no es seguro solo porque no se venda por CUP. Si NEM/CUP-R paga transporte, comida, electricidad, trámites o cualquier servicio que otro jugador debe pagar en CUP, libera CUP para adquirir ventaja en el mercado. Esa categoría se considera ventaja indirecta y queda excluida. CUP-R solo paga categorías cosméticas/no comerciables y entretenimiento opcional (por ejemplo, radio). Una revisión económica comparará jugadores free/premium antes de aceptar una categoría nueva.
+
+## 13. Liquidez CUP y economía nacional — NC-088
+
+CUP libre es la moneda principal ficticia. Su disponibilidad no depende de una caja física con billetes iniciales ni de patrón oro obligatorio. El oro puede existir como activo/reserva narrativa, no como convertibilidad fija.
+
+Esto no permite dinero sin control: emisión institucional, gasto, crédito, compra pública, remesas y recompensas usan cuentas explícitas, contrapartidas, reglas versionadas, límites cuando corresponda y auditoría. Un préstamo puede crear un depósito acreditado registrando en la misma operación el activo por cobrar del banco. El crédito se limita por solvencia y exposición, no por una bóveda finita de billetes.
+
+Mercados y circuitos premium se integran en doc 56. NEM/CUP-R mantienen las restricciones de NC-055 y docs 41; no pagan bienes productivos, inventario, transporte, alimentos esenciales, insumos, licencias rentables ni ventajas competitivas directas o indirectas.

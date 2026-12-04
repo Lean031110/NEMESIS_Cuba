@@ -70,11 +70,17 @@ Para evitar que el arbitraje se convierta en dinero fácil:
 - Bienes perecederos pueden perder valor si la demora lo justifica.
 - No permitir compras simultáneas de la misma unidad de stock.
 
-## 7. Futuras fábricas y cadenas de suministro
+## 7. Cadena productiva, almacenes y transporte de carga — fundación
 
-Cada ciudad podrá tener sectores productivos y nodos logísticos. Las futuras fábricas deberán conectarse a insumos de origen regional/importado, mano de obra, habilidades, energía y agua, capacidad de planta, mantenimiento y turnos, inventarios de entrada/salida, transporte de carga, contratos, impuestos y ventas, e impacto local en empleo, precios y servicios.
+La logística industrial y comercial es parte de la fundación. Conecta productores, fábricas, almacenes, mayoristas, comercios, puertos y consumidores mediante órdenes de carga y entrega persistentes.
 
-La interfaz de producto debe reservar campos equivalentes a región de origen, región actual, ubicación de stock, ruta, lote de producción y procedencia, aunque las fábricas no se implementen en el MVP.
+Almacenes industriales, agrícolas, frigoríficos, mayoristas, minoristas, personales y portuarios tienen capacidad, zonas, costes, conservación y permisos. Vehículos de carga tienen capacidad, combustible/energía, velocidad, mantenimiento, personal, coste y ruta.
+
+Una orden reserva mercancía, capacidad, vehículo, origen, destino y ventana de entrega. El despacho descuenta stock del origen; la recepción acredita destino una sola vez. Cancelaciones, pérdidas, deterioro, retrasos y entregas parciales tienen estados y movimientos explícitos. La mercancía no puede venderse, despacharse o reservarse dos veces.
+
+El jugador puede ser transportista, dueño de flota, operador de almacén, distribuidor o proveedor. Costes logísticos afectan precios regionales; no se permite arbitraje sin coste, capacidad, tiempo o riesgo.
+
+La red incluye puertos y terminales de carga para comercio exterior abstracto. Fábricas empiezan estatales en el escenario, con alquiler de líneas/capacidad, concesiones, cooperativas y adquisición gradual. Doc 56 contiene las reglas completas.
 
 ## 8. Pruebas de aceptación futuras
 

@@ -213,7 +213,7 @@ No:
 
 No pares por haber completado una demo. Termina cada fase, pasa pruebas, documenta, integra por PR y sigue a la próxima fase hasta que todas las funciones autorizadas estén implementadas o exista un bloqueo externo real. Mantén un tablero honesto; no escondas los bloqueos ni afirmes que el juego entero está terminado mientras haya módulos pendientes.
 
-**Primera tarea al recibir este prompt:** verifica el repositorio privado; audita el prototipo y su migración; crea la matriz requisito→módulo→API/evento→permiso→parámetro→test; prepara Fase A con CI, estructura, licencia/avisos y base de pruebas. No empieces con contenido decorativo.
+**Primera tarea vigente:** lee y ejecuta el prompt 57. Audita ramas y PR de plataforma, laboratorio y assets; crea la matriz de integración; comienza los motores headless por dependencias. No empieces la UI completa.
 
 ---
 
@@ -239,4 +239,12 @@ Antes de comenzar:
 8. Actualiza enlaces relativos y referencias cruzadas después de la migración; verifica que cada documento canónico esté presente y que los enlaces resuelvan.
 9. Mantén el prompt, arquitectura, stack, orden de fases, criterios de prueba y demás instrucciones de este documento. Esta sección añade el destino de trabajo, no reemplaza ni reduce las instrucciones anteriores.
 
-**URL canónica del repositorio de producción:** https://github.com/Lean031110/NEMESIS_Cuba  
+**URL canónica del repositorio de producción:** https://github.com/Lean031110/NEMESIS_Cuba
+
+## 16. Prompt operativo vigente — 2026-12-04
+
+Este documento conserva reglas generales. La misión de fundación ejecutable se consolidó en docs/implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md. En caso de contradicción, docs 56/57 y el orden actualizado de doc 48 prevalecen sobre órdenes antiguas de investigación, UI temprana o expansión tardía de fábricas/comercio exterior.
+
+El agente debe terminar primero núcleo de ejecución, ledger, inventario/almacenes, producción/fábricas, propiedad/arrendamientos, hogares/trabajo/clases, mercados/precios, logística/energía, comercio exterior, NPC, IA determinista, mundo/vida, APIs y recuperación. La UI completa empieza después de que esos criterios estén verificados.
+
+El laboratorio 54/55 sigue siendo TEST_ONLY y parcial. No se presenta como economía nacional terminada.

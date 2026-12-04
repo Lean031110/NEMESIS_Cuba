@@ -114,3 +114,13 @@ Las necesidades del hogar se degradan despacio, con periodo de gracia por ausenc
 - La energía almacenada no puede quedar negativa ni producirse más de la capacidad posible.
 - La factura se reproduce a partir del consumo y la tarifa versionada.
 - El descanso no altera el reloj global ni permite recuperar por encima del máximo.
+
+## 13. Integración de energía y servicios con la economía nacional — NC-082/087
+
+El sistema electroenergético es un subsistema productivo del país, no un medidor decorativo. Generación, combustible/insumos, disponibilidad, mantenimiento, distribución regional y reservas influyen en fábricas, almacenes frigoríficos, comercios, viviendas, transporte y servicios esenciales.
+
+La energía se asigna por capacidad, demanda y reglas de prioridad. Una interrupción puede detener una línea, reducir producción, consumir combustible de respaldo, afectar conservación de perecederos o retrasar un despacho. Los costes y consecuencias se registran en el ciclo económico correspondiente; no se destruye mercancía automáticamente sin regla de deterioro versionada.
+
+La producción energética también requiere recursos, capacidad y mantenimiento. El motor puede modelar perfiles agregados por región/circuito sin simular flujo físico de ingeniería. Debe evitar asignar la misma energía disponible dos veces.
+
+Los ciclos de generación/asignación se coordinan con fábricas, hogares y almacenes mediante el scheduler de doc 07. Las reglas se conectan con doc 56; cifras y frecuencias permanecen en doc 44.

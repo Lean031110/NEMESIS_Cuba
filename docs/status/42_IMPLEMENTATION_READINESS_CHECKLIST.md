@@ -129,3 +129,27 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 - [ ] Nunca cambiar NOT TESTED/BLOCKED por PASS sin evidencia.
 
 Nota: la cobertura de código no puede probar ausencia de errores. Para detalles y prompt operativo, ver documentos 48–49.
+
+## Addendum NC-082 a NC-090 — economía nacional y fundación headless
+
+La nueva economía nacional (doc 56) y el prompt de fundación (doc 57) amplían el checklist existente sin cambiar sus estados por inferencia documental. Las filas históricas F0–F10 se conservan como registro; no se marcan IMPLEMENTED/VERIFIED por añadir especificaciones.
+
+Agregar al seguimiento del programa estos gates pendientes:
+- [ ] Auditoría de integración de PR #1 plataforma, PR #2 assets y PR #4 laboratorio económico; verificar código real, dependencias, CI y conflictos antes de integrarlos.
+- [ ] Runtime headless: clock, scheduler durable, event queue, outbox/inbox, RNG versionado, checkpoints, replay y recuperación.
+- [ ] Identidad, permisos, auditoría y ledger CUP/NEM/CUP-R; liquidez CUP flexible sin patrón oro ni bóveda física limitante, con contrapartidas verificables.
+- [ ] Catálogo de productos, snapshot de inventario inicial finito/idempotente, lotes, almacenes y conservación.
+- [ ] Fábricas inicialmente estatales, recetas, insumos, personal, energía, mantenimiento, producción y stock conciliado.
+- [ ] Contratos de alquiler/concesión/cooperativa/adquisición; derechos y activos sin duplicación.
+- [ ] Hogares NPC agregados, presupuesto/consumo, empleo, cualificaciones, salarios y perfiles socioeconómicos dinámicos.
+- [ ] Mercados por canal, motor de precios por oferta/demanda, Revolico, Mercado Estatal y mercados mayoristas.
+- [ ] Logística de carga, rutas, transporte, almacenamiento, energía y nodos regionales/portuarios.
+- [ ] Comercio exterior abstracto: contratos, importación/exportación, stock y cuentas de divisas conciliadas.
+- [ ] NPC locales/ciudad/nacionales y controladores deterministas del Estado sin autoridad LLM de dominio.
+- [ ] Motores headless de mundo, movimiento, vivienda, necesidades, educación/habilidades, misiones, eventos, social y administración.
+- [ ] APIs HTTP/WebSocket, snapshots/deltas, reconexión y flujo jugador→empleo→nómina→compra→producción→venta→impuestos sin UI.
+- [ ] Campañas multisemilla 90 días/1/3/5 años, carga/soak/caos, restore y benchmarks documentados.
+
+La UI completa (portal, HUD, teléfono, apps y Dashboard) permanece como gate posterior a los motores y APIs. Se permiten CLI, harness y pantallas técnicas mínimas para validar. Ver docs 48, 56 y 57.
+
+El registro de cobertura del laboratorio 54 contiene discrepancia (93,33 % vs 93,48 %); permanece pendiente de reejecución y reconciliación. No confundir la cantidad de tests reportada con validación de la economía nacional completa.

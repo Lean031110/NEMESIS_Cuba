@@ -6,9 +6,10 @@ Trabajas exclusivamente en el producto NÉMESIS CUBA. No mezcles sus requisitos 
 
 ## 2. Rama y flujo Git
 
-- Rama obligatoria: `game/nemesis-cuba-foundation-2026-12-02`.
-- Base original: `main`.
-- No cambies de rama ni crees otra sin instrucción del propietario.
+- Repositorio de producción obligatorio: Lean031110/NEMESIS_Cuba (privado).
+- La rama se elige por fase/PR desde la base remota vigente; no existe obligación de trabajar en la antigua rama del repositorio público.
+- Nunca trabajes directamente en main, nunca hagas force-push y no fusiones PR sin aprobación.
+- Inspecciona ramas y PR existentes antes de crear una nueva para no duplicar ni pisar trabajo.
 - No hagas force-push, no reescribas historia y no hagas merge a `main`.
 - Conserva los cambios ajenos; inspecciona `git status`, `git log` y el diff antes de tocar archivos.
 - Trabaja en commits pequeños, descriptivos y verificables.
@@ -142,3 +143,17 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
 ## 10. Alcance de implementación vigente
 
 NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En el repositorio padre público `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio privado `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+
+## 11. Dirección vigente de fundación — 2026-12-04
+
+Esta sección supersede instrucciones antiguas que fijen ramas del repositorio público, limiten el trabajo exclusivamente a investigación/diseño o posterguen fábricas y comercio exterior.
+
+- Producción solo en el repositorio privado Lean031110/NEMESIS_Cuba.
+- Economía nacional canónica: docs/economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md.
+- Prompt operativo: docs/implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md.
+- El país funciona con cero jugadores: inventario inicial finito, fábricas inicialmente estatales, producción, almacenes, logística, hogares/trabajo/clases dinámicas, mercados diferenciados, precios por oferta/demanda y comercio exterior abstracto.
+- Los jugadores pueden arrendar líneas/instalaciones/capacidad, cooperar, obtener concesiones y progresar hasta adquirir fábricas.
+- Construir motores headless, persistencia, APIs, NPC e IA determinista antes de UI completa. Se permiten CLI y harness de pruebas.
+- El laboratorio 1.1.0 (docs 54/55, PR #4) es experimental y parcial; preservarlo, verificarlo y ampliarlo sin regresión.
+- Los valores cuantitativos permanecen PENDING/TEST_ONLY según doc 44.
+- Cada módulo termina con contrato doc 45, pruebas, seguridad, rendimiento, manual y evidencia remota. No declarar completo un esqueleto.

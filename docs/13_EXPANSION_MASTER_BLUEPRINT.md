@@ -129,3 +129,13 @@ Fuentes canónicas ampliadas:
 La política CUP-R de docs 25/41 es más estricta que el diseño inicial: solo cosméticos, decoración, coleccionables no comerciables y entretenimiento opcional. No puede pagar transporte, comida esencial, electricidad, préstamos, ahorro, trámites necesarios, anuncios, inventario ni cualquier servicio que libere CUP.
 
 Némesis Bank no es el BCN. El banco es comercial; BCN gestiona política monetaria y supervisión; Tesorería recauda y administra el presupuesto estatal. Ver docs 04 y 37.
+
+## 13. Ciclo nacional de producción y comercio — NC-082
+
+El ciclo canónico es: **recursos/producción primaria → proveedores → fábricas/transformación → almacenes → transporte/distribución → mayoristas y comercios → hogares, empresas y servicios → demanda, ingresos y nuevas órdenes de producción**.
+
+El ciclo integra empleo/salarios, energía, crédito, impuestos, Tesorería, contratación pública, comercio exterior e inversión en capacidad. NPC generan oferta, trabajo, consumo y demanda agregada aun sin jugadores; los jugadores pueden intervenir en cualquier eslabón.
+
+Los activos fabriles de fabricación comienzan estatales según el escenario; los jugadores acceden mediante arrendamientos, concesiones, cooperativas, asociaciones y adquisición progresiva. El stock inicial es finito y versionado. Almacenes y rutas forman parte del modelo base. Mercados tienen reglas/precios por canal y los precios deben poder explicarse desde existencias, demanda, costes, calidad y logística.
+
+Doc 56 especifica el sistema; doc 57 define su implementación. Esta sección supersede diagramas históricos que dejen industria y comercio exterior fuera del ciclo central.

@@ -14,7 +14,7 @@ Antes de hacer cualquier cambio:
 6. Comprueba si hay cambios posteriores en este directorio antes de proponer nada. No sobrescribas trabajo del propietario ni de otros agentes.
 7. Produce un informe inicial de contradicciones, decisiones abiertas, riesgos y dependencias.
 
-No empieces creando código después de leer. La fase actualmente autorizada es investigación y diseño.
+Esta instrucción histórica queda supersedida por la actualización del propietario del 2026-12-04 y docs 56/57: se autoriza completar la fundación de producción únicamente en el repositorio privado, por fases, sin tocar main y sin UI completa antes de motores headless.
 
 ## B. Visión del producto
 
@@ -170,22 +170,9 @@ Al final de cada etapa:
 - Mantén un Draft PR para revisión cuando la rama ya tenga un cambio coherente.
 - No merges ni despliegues de producción sin aprobación.
 
-## J. Primera tarea que debes ejecutar al recibir este prompt
+## J. Primera tarea vigente al recibir este prompt
 
-**Completar la Fase 0, no implementar.** Produce:
-1. Auditoría del repositorio y del branch.
-2. Matriz de requisitos → documento → módulo → fase → prueba.
-3. Estudio comparativo del motor/renderizador y stack backend.
-4. Diseño técnico con diagramas.
-5. Modelo económico inicial con ecuaciones, supuestos y escenarios de estrés.
-6. Diseño del Estado algorítmico con límites y pruebas de estabilidad.
-7. Especificación de geografía para todos los territorios.
-8. Registro legal actualizado a la fecha de la investigación.
-9. Presupuesto de recursos y coste mensual por escenarios.
-10. Lista de contradicciones, riesgos, preguntas de decisión y recomendaciones.
-11. Informe de revisión adversarial en el que intentes refutar tus propias propuestas.
-
-No declares Fase 0 cerrada hasta que cada entregable tenga evidencia y criterios de aceptación. Espera aprobación expresa para comenzar la Fase 1.
+Lee y ejecuta docs/implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md. Audita el estado remoto de PRs/ramas de plataforma, laboratorio y assets; crea la matriz de integración y comienza la fundación headless con contratos, código, migraciones y pruebas. No esperes aprobación adicional para tareas técnicas ya autorizadas. Las decisiones de producto, parámetros finales, legalidad, pagos, gasto y merges siguen requiriendo aprobación cuando corresponda.
 
 ## Auditoría ampliada y diseño visual (2026-12-02)
 Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`, `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md` y `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`. NC-026 a NC-036 actualizan la visión. La tasa NEM→CUP-R no se fija sin simulación; los pagos siguen apagados hasta validación legal/proveedor; el motor debe compararse en móvil; assets deben tener licencia registrada; clima requiere fuente y TTL; NPC nacionales se simulan por niveles. No conviertas una propuesta de auditoría en código de producción sin autorización.
@@ -238,3 +225,11 @@ Esta sección supersede las instrucciones históricas que ordenaban detenerse en
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
 Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
+
+## K. Actualización vinculante del propietario — economía nacional y motores headless
+
+Docs 56 y 57 son la especificación y el prompt operativos vigentes. Superseden fases antiguas que releguen fábricas, comercio exterior, almacenes o clases socioeconómicas a expansiones lejanas, así como órdenes históricas de detenerse solo en investigación.
+
+La economía tiene inventario inicial finito, producción, fábricas estatales iniciales, arrendamientos/adquisición, almacenes, hogares NPC, trabajo, perfiles socioeconómicos dinámicos, mercados por canal, precios por oferta/demanda, logística y comercio exterior abstracto. El país funciona aunque no haya jugadores conectados.
+
+La prioridad es completar motores headless, persistencia, APIs, NPC, IA determinista, mundo y vida. Portal, HUD, teléfono y UI completa se construyen después de verificar la fundación. Un LLM no tiene autoridad económica ni administrativa. Todo parámetro permanece PENDING/TEST_ONLY hasta balance y aprobación.

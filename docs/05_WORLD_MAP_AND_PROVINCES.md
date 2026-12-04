@@ -110,3 +110,11 @@ La asignación de parcelas del apartado 5 se interpreta junto con NC-039 y el do
 Los establecimientos mínimos por localidad, municipio y capital provincial se especifican en el documento 28. Cada nodo municipal tendrá servicios esenciales representados; los asentamientos pequeños pueden usar edificios compactos o agencias, mientras los hospitales de referencia, universidades y aeropuertos se concentran por escala. La generación eléctrica es regional y las ciudades tienen distribución/subestación y servicio, no una central térmica completa obligatoria en cada una.
 
 El inventario de nombres municipales, límites, geometrías, barrios y puntos de servicio aún debe verificarse con datos oficiales y licencia geográfica antes de cargar el mapa productivo. Que un municipio aparezca como nodo no significa que todas sus calles o edificios estén modelados.
+
+## 10. Economía regional y nodos productivos — NC-082
+
+Cada provincia/territorio forma parte de un país económico conectado, no de una economía aislada. Las regiones pueden diferir en perfil productivo, empleo, hogares, demanda, almacenes, mercados, servicios, energía, transporte y acceso a puertos/rutas.
+
+El mapa de dominio contempla nodos productivos y logísticos: unidades agrícolas, fábricas, almacenes, centros de distribución, mercados mayoristas, terminales de carga y puertos. La presencia inicial y capacidades concretas se definen con datos sintéticos y doc 44; no se inventan ubicaciones o infraestructuras reales sin fuente.
+
+El jugador puede producir en una zona, transportar a otra, abastecer comercios, trabajar, arrendar activos y negociar contratos. Véanse docs 16 y 56.

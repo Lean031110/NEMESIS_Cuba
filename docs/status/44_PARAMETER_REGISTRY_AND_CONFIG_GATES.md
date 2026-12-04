@@ -63,3 +63,33 @@ Los parámetros viven en un servicio versionado, no en constantes duplicadas. Ca
 ## 5. Aceptación
 
 Debe poder listarse todo parámetro PENDING, impedir activar funciones bloqueadas, reproducir una operación con su snapshot exacto y volver al rule set previo sin modificar operaciones confirmadas. Ninguna cifra en documentos de sistema puede inventarse fuera de este registro o DECISION_LOG.
+
+## 6. Parámetros nuevos de economía nacional — 2026-12-04
+
+Todas estas entradas comienzan PENDING_SIMULATION o TEST_ONLY; no se inventan valores de producción.
+
+| ID | Parámetro | Estado | Requiere |
+|---|---|---|---|
+| WORLD-ECON-001 | Snapshot de inventario inicial por producto/región/almacén/empresa | PENDING_SIMULATION | baseline, conciliación, seed/version e idempotencia |
+| PRODUCT-001 | Catálogo, unidades, calidad y bienes esenciales | PENDING_OWNER/SIMULATION | lista y schema de datos |
+| PRODUCTION-001 | Recetas, insumos, subproductos y coeficientes | PENDING_SIMULATION | balance de stock y costes |
+| FACTORY-001 | Número, sector, capacidad y estado de fábricas iniciales | PENDING_SIMULATION | catálogo y producción regional; titularidad estatal inicial aprobada |
+| FACTORY-002 | Renta, plazo y elegibilidad de arrendamiento/concesión | PENDING_SIMULATION | contratos, caja, progresión y abuso |
+| FACTORY-003 | Coste y condiciones de adquisición de fábrica completa | PENDING_OWNER/SIMULATION | metas de progresión y concentración |
+| WAREHOUSE-001 | Capacidad, coste, conservación y pérdidas por almacén | PENDING_SIMULATION | unidades y pruebas de inventario |
+| LOGISTICS-001 | Carga, coste, combustible, velocidad y tiempo | PENDING_SIMULATION | rutas, desgaste, pérdidas y benchmark |
+| HOUSEHOLD-001 | Composición/tamaño/perfil de hogares por región | PENDING_SIMULATION | población sintética y sensibilidad |
+| CONSUMPTION-001 | Cestas, necesidades, sustitución y prioridad | PENDING_SIMULATION | baseline, demanda cubierta y escasez |
+| LABOR-001 | Salarios, cualificaciones, productividad y participación | PENDING_SIMULATION | empleo, inactividad y nómina |
+| SOCIO-001 | Indicadores/umbrales de perfiles socioeconómicos | PENDING_OWNER/SIMULATION | transparencia, movilidad y no discriminación |
+| PRICE-001 | Formación de precios por producto/región/canal | PENDING_SIMULATION | elasticidades, suavizado y sensibilidad |
+| PRICE-002 | Intervalo de actualización y límites de variación | PENDING_SIMULATION | estrés, estabilidad y UX |
+| MARKET-001 | Presupuesto, cupo y stock de compra pública | PENDING_SIMULATION | necesidades y capacidad fiscal |
+| TRADE-001 | Perfiles externos y cotizaciones sintéticas | PENDING_SIMULATION | oferta/demanda, seed y volatilidad |
+| TRADE-002 | Costes, divisas, seguros, aduanas y plazos | PENDING_SIMULATION | contratos y conciliación |
+| MONEY-001 | Reglas de liquidez/emisión CUP y financiación de Tesorería | PENDING_OWNER/SIMULATION | contrapartidas, inflación y auditoría; sin patrón oro |
+| BANK-004 | Depósitos creados por préstamo y límites de crédito | PENDING_SIMULATION | ledger, riesgo, mora y recuperación |
+| NPC-ECON-001 | Frecuencia de cohortes y materialización individual | PENDING_BENCHMARK | coste, reconciliación y carga |
+| AI-ECON-001 | Límites de controladores económicos del Estado | PENDING_OWNER/SIMULATION | escenarios sombra, explicación y rollback |
+
+La política conceptual de liquidez flexible y ausencia de patrón oro obligatorio está aprobada; parámetros de emisión, presupuesto y crédito no. Ninguna cifra del laboratorio 54/55 se convierte automáticamente en valor aprobado.

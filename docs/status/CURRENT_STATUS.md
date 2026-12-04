@@ -1,92 +1,84 @@
 # Estado actual de NÉMESIS CUBA
 
-Fecha de corte: **2026-12-03**.
+**Corte documental:** 2026-12-04, America/Havana.  
+**Repositorio de producción:** Lean031110/NEMESIS_Cuba (privado).  
+**Rama por defecto:** main.  
+**Estado general:** documentación y diseño en evolución; fundación técnica en PRs Draft; no existe juego de producción desplegado.
 
-## GitHub
+## 1. Estado remoto verificado
 
-- Repositorio: `Lean031110/NEMESIS_MCA`.
-- Rama de trabajo: `game/nemesis-cuba-foundation-2026-12-02`.
-- PR: #12 (Draft, base `main`) continúa abierto.
-- `main` no se ha modificado.
-- No hay despliegue, ni backend, ni workflows de NÉMESIS CUBA.
+| Elemento | Estado | Observación |
+|---|---|---|
+| Repositorio privado | VERIFIED | Lean031110/NEMESIS_Cuba; producción no va en el repositorio público padre |
+| main | BASELINE | Fuente de referencia; esta actualización no la modifica |
+| PR #1 — Phase A foundation | Draft / Open | feature/phase-a-foundation; no asumir integración |
+| PR #2 — visual foundation | Draft / Open | art/visual-foundation-pack-2026-12-04; assets no equivalen a UI |
+| PR #4 — Economic Simulation Lab 1.1.0 | Draft / Open | feature/economy-simulation-lab; código tools/economy-lab y docs 54/55; no es runtime productivo |
+| Issue #3 | Open | Portabilidad/auditoría del laboratorio y brechas |
+| PR #5 — visión económica y fundación headless | Draft / Open | docs/national-economy-world-foundation → feature/economy-simulation-lab; no apunta a main |
+| PR del repositorio padre | Histórico | No copiar versión 1.0.0 para sustituir el 1.1.0 privado |
 
-## Fase
+Esta actualización va en rama separada para no pisar el laboratorio ni la Fase A.
 
-- **Diseño:** especificación y línea base listas para iniciar la fundación técnica. El repositorio privado independiente ya existe y el corpus documental se importó a `main`; aún faltan validación de acceso del agente, protección de rama, CI y pruebas de implementación. La disponibilidad de documentos no equivale a release.
-- **F1/F2 (base de plataforma y vertical slice):** iniciadas por autorización del propietario (NC-062) con un **prototipo local jugable**.
+## 2. Lo que existe y lo que no existe
 
-## Lo que ya funciona (prototipo local, documento 46)
+### Documentación
+- Corpus 01–57; especificación económica 56 y prompt 57 están propuestos en PR #5 Draft.
+- Fuentes canónicas: README, DECISION_LOG, docs 44/45/48/49/56/57.
+- Diseño 2D, identidad cubana, stack y contratos documentados.
 
-El código del prototipo permanece en `games/nemesis-cuba/app/` dentro de la rama fuente pública `NEMESIS_MCA`; no se copió en la migración documental.
+### Código y herramientas
+- tools/economy-lab está en PR #4; package.json declara versión 1.1.0.
+- Doc 54 reporta 66 pruebas PASS, typecheck y campañas experimentales; en esta revisión no se reejecutaron localmente.
+- Doc 54 reporta 93,33 % y 93,48 % como cobertura global en secciones distintas; cifra pendiente de reconciliación.
+- Fase A tiene trabajo en PR #1; los tests locales reportados no se consideran CI verde ni integración en main sin verificación.
+- El prototipo local descrito en doc 46 es referencia, no servidor autoritativo.
 
-- Creación de personaje con nombre visible y uno de los 16 territorios como origen.
-- Distrito 2D determinista con calles, plaza, parque y ocho tipos de edificio.
-- Movimiento con teclado o toque, colisión y consumo de energía.
-- Némesis Bank con libro de doble partida, saldo derivado, historial e indicador de conciliación.
-- Empleo en el Órgano de Trabajo, contrato y turnos con nómina pagada por la Tesorería.
-- Viajes a los 16 territorios con tarifa, duración y llegada persistentes.
-- Cama (3 usos diarios), siesta de 30 s, comida y ánimo.
-- Teléfono con Inicio, Perfil, Banco, Trabajo, Viajar, Ayuda y Ajustes; el resto aparece como «Próximamente».
-- Reloj 1:1 con presentación `America/Havana` y guardado local.
+No declarar integrados en main el backend MMO, auth de producción, PostgreSQL operativo, WebSocket, NPC persistentes, fábricas/cadena completas, almacenes productivos, economía NPC, mercados dinámicos, comercio exterior, IA estatal runtime ni UI Phaser final. Pagos reales, recargas NEM, casino con apuestas y radio comercial permanecen apagados.
 
-## Evidencia
+## 3. Visión económica vigente
 
-- `npx tsc -b`: sin errores.
-- `npx vitest run`: 11 pruebas PASS (libro mayor y simulación).
-- `npm run build`: build de producción correcto.
-- No se ha probado en un teléfono físico ni con lector de pantalla; no hay medición de rendimiento.
+Doc 56 define un país que funciona con cero jugadores conectados. Los jugadores participan en producción, distribución, consumo, empleo, mercados, empresas y comercio exterior.
 
-## Lo que no existe todavía
+- Inventario inicial finito y procedencia de mercancías.
+- Fábricas y principales instalaciones industriales de fabricación estatales al inicio.
+- Arrendamiento de instalaciones/líneas/capacidad, concesiones, cooperativas, asociaciones y adquisición progresiva.
+- Almacenes industriales, agrícolas, frigoríficos, mayoristas, comerciales, personales y portuarios.
+- Hogares/cohortes NPC, empleo, salarios, consumo y perfiles socioeconómicos dinámicos.
+- Mercados distintos con precios por oferta/demanda, stock, costes, calidad, canal y logística.
+- Comercio exterior abstracto con contratos, puertos, importaciones, exportaciones y divisas ficticias.
+- CUP flexible y auditable, sin patrón oro obligatorio ni bóveda física finita; NEM/CUP-R conserva restricciones.
 
-Servidor autoritativo, autenticación, multijugador, WebSocket, PostgreSQL, panel administrativo, NEM, CUP-R, pagos, casino, lotería con apuestas, social, radio, negocios, catastro, energía doméstica, Revolico, Mercado Estatal, PWA instalable y despliegue.
+Los parámetros cuantitativos siguen PENDING/TEST_ONLY en doc 44.
 
-## Hechos verificados
+## 4. Orden de implementación vigente
 
-- 15 provincias + municipio especial en el mapa conceptual y en el prototipo (mapa esquemático, no geográfico).
-- 2D oblicuo 3/4 y estilo Costumbrismo Pixel Caribeño aprobados como dirección; benchmark de motor pendiente.
-- Phaser 4 + TypeScript seleccionado por NC-068; React/Vite para UI. El prototipo Canvas no es el motor de producción. Benchmark de aceptación pendiente.
-- CUP/NEM/CUP-R documentados; solo CUP existe en el prototipo y los pagos reales están apagados.
-- Logotipo original generado por código en `brand/logos/` (ver `brand/BRAND.md`).
-- Transfermóvil no se considera integrado.
+Seguir docs 48 y 57: auditoría de PRs; núcleo de ejecución y persistencia; identidad/ledger; catálogo/inventario/almacenes; fábricas/producción/propiedad; hogares/trabajo/clases; mercados/precios; logística/energía; comercio exterior; NPC/IA determinista; mundo/vida; APIs end-to-end; carga/recuperación; UI completa después.
 
-## Laboratorio de simulación económica (herramienta local)
+## 5. Gates abiertos
 
-- Ubicación: `tools/economy-lab/` (TypeScript sobre Node, sin dependencias de ejecución). Documentos [54](../economy/54_ECONOMIC_SIMULATION_LAB.md) y [55](../economy/55_ECONOMIC_SCENARIO_RESULTS.md).
-- Autorización acotada NC-074; interpretación `TEST_ONLY` en NC-075. El gate RESEARCH AND DESIGN ONLY sigue vigente para el juego.
-- Evidencia (2026-12-03): `npx tsc -p tsconfig.json` sin errores; `node --test tests/all.test.ts` 66/66 PASS; campaña de 36 escenarios sin fallos de conciliación; cobertura global 93,33 % de líneas y 74,20 % de ramas.
-- Hallazgos: la Tesorería se agota en casi toda la campaña (31 de 36 escenarios con inflación negativa), el desempleo y el Gini empeoran al alargar el horizonte, y los apagones (951,32 %) y la especulación (533,14 %) disparan la inflación; la divergencia de precios produce 21 quiebras.
-- Límites: modelo parcial (sin sector exterior, migración ni banca central endógena), suite de 90 días con una semilla por escenario y sin validación contra datos reales.
-- No es backend, no se despliega y no cambia el registro 44. Rama `feature/economy-simulation-lab`, PR abierto sin fusionar.
+- Reconciliar cobertura del laboratorio y ampliar branch coverage/invariantes.
+- Verificar que los escenarios activan los shocks anunciados; ampliar campañas multisemilla.
+- Implementar o documentar checkpoint/restore versionado con replay idéntico.
+- Definir snapshots iniciales, catálogos, recetas, capacidades, salarios, consumo, precios y costes con doc 44.
+- Configurar CI real y proteger main; no inferir CI verde de un informe local.
+- Cerrar licencia/avisos y cadena de licencias de código/assets.
+- Revisar edad, privacidad, moderación y seguridad.
+- Validar datos geográficos con fuente/licencia.
+- Medir rendimiento en Android modesto, navegador móvil y backend bajo carga.
+- Mantener pagos, donaciones, radio comercial y azar bloqueados hasta resolver gates legales/proveedor/derechos.
 
-## Gates críticos abiertos
+## 6. Evidencia y estados
 
-1. Definir licencia/avisos para el código y la documentación del juego; el repositorio privado ya fue creado.
-2. Parámetros económicos y simulador de estabilidad (F0-021).
-3. Benchmark de aceptación Phaser 4 en Android modesto y navegador móvil (reabrir selección solo ante incumplimiento medido).
-4. Inventario municipal, barrios y establecimientos con fuente y licencia (F0-024).
-5. Seguridad, privacidad, edad, moderación y revisión legal (F0-018, F0-025).
-6. Hosting, coste mensual y concurrencia objetivo (F0-023).
-7. Proveedor/territorios y flujos para compras y donaciones.
-8. Licencias musicales si se activa radio con repertorio externo.
-9. Accesibilidad y rendimiento en dispositivos modestos.
+Usar SPECIFIED, IMPLEMENTED, VERIFIED, BLOCKED, DEFERRED y APPROVED_FOR_RELEASE. Un documento o PR Draft no equivale a código integrado en main. Un test reportado no equivale a test reejecutado en esta revisión. Cada criterio necesita prueba trazable y evidencia.
 
-## Documentos de referencia inmediata
-
-- `docs/README.md` — índice y precedencia.
-- `docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md` — valores PENDING/DISABLED y gates de configuración.
-- `docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md` — contrato estándar de módulos.
-- `docs/implementation/46_PROTOTYPE_BASE_AND_RUNBOOK.md` — qué hay, cómo correrlo y qué no hay.
-- `docs/status/CONSISTENCY_REPORT_2026-12-03.md` — auditoría y correcciones.
-- `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md` — evidencia por tarea.
-
-
-## Addendum de estado — auditoría final 2026-12-02
-
-- Corpus: documentos numerados 01–50; línea base técnica y orden de fases en docs/implementation/48; prompt operativo en 49; auditoría vigente en docs/status/50.
-- Decisiones de producción: Phaser 4 + TypeScript para mundo web; React/Vite para UI; Node.js LTS + Fastify + PostgreSQL; monolito modular; scheduler durable y outbox/inbox; Workers Builds + Static Assets + Worker Previews para previews estáticas y GitHub Actions para CI una vez autorizado el repo privado.
-- La app actual continúa siendo un prototipo React/Canvas local. No hay backend, autenticación, multijugador, PostgreSQL, WebSocket, Dashboard real, economía multiusuario ni URL preview.
-- Prototipo auditado estáticamente: movimiento/tick/estado contable en cliente, persistencia editable en localStorage, validación incompleta de snapshots/operaciones idempotentes y mapa esquemático. No es autoridad de producción.
-- Los 11 tests registrados anteriormente no fueron reejecutados por esta auditoría. No hay evidencia de ejecución CI para el HEAD consultado; no declarar CI verde.
-- UI 47 está suficientemente definida para empezar; faltan evidencias visuales reales, pruebas de regresión/accesibilidad y dispositivos físicos.
-- El repositorio privado independiente ya existe. Pendiente confirmar el acceso del agente de programación, decidir licencia/avisos, proteger `main` y configurar CI. Los demás gates PENDING/DISABLED están en doc44 y bloquean solo los módulos afectados.
-- PR #12 sigue Draft y main no se modificó. No está aprobado para producción.
+## 7. Documentos clave
+- docs/README.md — índice y precedencia.
+- docs/DECISION_LOG.md — decisiones aprobadas.
+- docs/economy/56_NATIONAL_ECONOMY_AND_WORLD_SIMULATION.md — economía nacional viva.
+- docs/implementation/57_FOUNDATION_ENGINES_IMPLEMENTATION_PROMPT.md — prompt operativo.
+- docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md — arquitectura/orden.
+- docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md — reglas generales.
+- docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md — cifras y gates.
+- docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md — contrato de módulos.
+- docs/economy/54_ECONOMIC_SIMULATION_LAB.md y 55 — laboratorio experimental/resultados.

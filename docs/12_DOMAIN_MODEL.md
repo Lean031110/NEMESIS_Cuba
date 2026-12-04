@@ -85,3 +85,19 @@ Cada entidad define propietario, datos mínimos, retención, permisos, transacci
 - Cliente: ClientBuild, ClientCompatibility, ClientConnectionState, ClientIncident, ReconnectCursor, AssetManifest, LoadingStage.
 
 No guardar el historial completo de chat indefinidamente por defecto. Definir retención y export/delete según política. Los recibos de audio pueden ser agregados por estación/periodo para reportes de licencias; no necesitan almacenar hábitos individuales completos.
+
+## 11. Entidades económicas y de simulación nacional — NC-082
+
+Ampliación conceptual; los nombres definitivos y normalización se resuelven en schemas/migraciones.
+
+- Catálogo: ProductDefinition, ProductVariant, UnitDefinition, ProductionRecipe, RecipeInput, RecipeOutput.
+- Stock: InventoryLot, InventoryReservation, InventoryMovement, StockSnapshot, InitialWorldInventory, SpoilageRecord, InventoryAdjustment.
+- Activos y producción: ProductiveAsset, Factory, ProductionFacility, ProductionLine, CapacityLease, FactoryLease, Concession, OwnershipTransfer, ProductionOrder, ProductionBatch, MaintenanceOrder, DowntimeRecord.
+- Empresas y trabajo: Enterprise, EnterpriseOwnership, EnterpriseBranch, Cooperative, JointVenture, JobPosition, EmploymentContract, Shift, PayrollRun, SkillCredential.
+- Hogares: HouseholdCohort, HouseholdSegment, HouseholdBudget, ConsumptionBasket, HouseholdNeed, EmploymentProfile, SocioeconomicProfile, MobilityTransition.
+- Almacén y logística: Warehouse, StorageZone, WarehouseCapacity, FreightOrder, FreightLoad, TransportRoute, Shipment, Delivery, PortStorage, LogisticsContract.
+- Mercados: MarketChannel, MarketListing, MarketOrder, MarketTrade, MarketPriceObservation, PriceRuleVersion, StateProcurementCall, WholesaleContract, Escrow, Dispute.
+- Comercio exterior: ExternalMarketProfile, ForeignSupplier, ForeignBuyer, TradeContract, ImportOrder, ExportOrder, ForeignCurrencyAccount, CustomsCharge, ShipmentInsurance, PortReceipt.
+- Simulación: SimulationRun, SimulationCheckpoint, RuleSetVersion, RandomStreamState, EconomicEvent, ScenarioRun, MetricSnapshot, PolicyProposal, PolicyExecution, ReconciliationReport.
+
+Saldos, lotes, activos y derechos tienen dueños de datos separados. Los agregados deben poder reconciliarse con operaciones individuales cuando un NPC se materializa.

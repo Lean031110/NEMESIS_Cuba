@@ -107,3 +107,13 @@ Decisiones actuales:
 - NC-073: 100% de criterios de aceptación trazados a pruebas; cobertura objetivo 85% general y 95% para dominios críticos, más pruebas de integración, abuso, seguridad, carga, visuales y dispositivos.
 
 El inventario de código y riesgos del prototipo, las pruebas no reejecutadas en esta auditoría, los estados reales de CI/preview y los gates pendientes se registran en docs/status/50. La existencia de la documentación no convierte una feature en implementada ni verificada.
+
+## 12. Supersesión de alcance económico y orden de fundación — 2026-12-04
+
+Doc 56 es la especificación canónica de economía nacional viva. Fábricas, producción, almacenes, logística, hogares NPC, clases socioeconómicas dinámicas, mercados diferenciados y comercio exterior abstracto no son futuras decoraciones: modelos, contratos y motores headless forman parte de la fundación.
+
+Doc 57 fija el orden: núcleo de ejecución, ledger, inventario, producción, propiedad, hogares/empleo, mercados, logística, comercio exterior, NPC/IA, motores de mundo/vida y APIs; la UI completa queda después. El contenido se activa progresivamente, pero la arquitectura debe admitirlo desde la base.
+
+La liquidez CUP no requiere patrón oro ni bóveda física finita. Emisión/crédito sigue siendo contable y auditable; presupuesto público y riesgo crediticio conservan reglas. Parámetros cuantitativos siguen PENDING en doc 44.
+
+Esta sección supersede el orden anterior cuando relega fábricas o comercio exterior a F10/expansión, y cualquier lectura que considere suficiente la economía parcial del laboratorio 54/55.

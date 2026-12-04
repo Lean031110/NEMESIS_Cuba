@@ -4,7 +4,7 @@
 **Versión del motor:** 1.1.0 (auditoría de corrección; ver §12).
 **Fecha:** 2026-12-03.
 **Ámbito:** herramienta local de investigación; no es backend, no se despliega.
-**Autorización:** NC-074. **Resultados:** documento 55.
+**Autorización:** NC-091. **Resultados:** documento 55.
 **Registro de parámetros:** documento 44. Ningún valor de este documento está aprobado.
 
 ## 1. Propósito
@@ -22,12 +22,12 @@ No decide si un parámetro es correcto. Detecta rangos peligrosos y deja evidenc
 
 ## 2. Conflicto de fase y resolución
 
-`AGENTS.md` mantiene el gate **RESEARCH AND DESIGN ONLY** para el juego. La orden del propietario de construir este laboratorio es una autorización explícita y acotada, registrada como **NC-074**:
+`AGENTS.md` mantiene el gate **RESEARCH AND DESIGN ONLY** para el juego. La orden del propietario de construir este laboratorio es una autorización explícita y acotada, registrada como **NC-091**:
 
 - se permite crear `tools/economy-lab/` y sus documentos 54/55;
 - no se modifica `main`, `packages/`, `apps/`, `services/` ni el CI compartido;
 - no se despliega, no se fusiona el PR y no se activan funciones del juego;
-- todos los valores son `TEST_ONLY` y el estado del registro 44 no cambia (NC-075).
+- todos los valores son `TEST_ONLY` y el estado del registro 44 no cambia (NC-092).
 
 Fuera de esta autorización, el gate sigue vigente.
 
@@ -236,7 +236,7 @@ de verificar conservación, conciliación y determinismo, y se explicó el motiv
 | Exportación JSON/CSV/Markdown | cumple |
 | Benchmarks 1k/10k/100k | cumple |
 | Invariantes con unit/property/integración/determinismo/regresión/rendimiento | cumple |
-| Cobertura ≥ 85 % general | cumple (93,48 %) |
+| Cobertura ≥ 85 % general | PENDIENTE DE RECONCILIACIÓN: §10 reporta 93,33 % y esta tabla decía 93,48 %; regenerar cobertura antes de afirmar cifra única |
 | Cobertura ≥ 95 % en módulos críticos | **no alcanzado** (ver §10; brecha documentada, sin maquillar) |
 | Ningún parámetro marcado APPROVED | cumple |
 
@@ -251,3 +251,9 @@ node src/cli/main.ts suite --scenarios all --seeds 20261203 --days 90 --out repo
 ```
 
 Los informes de la campaña están en `tools/economy-lab/reports/examples/`. Los resultados se interpretan en el documento 55.
+
+## 15. Alcance frente a economía nacional aprobada — 2026-12-04
+
+Este laboratorio es una herramienta parcial de análisis y pruebas, no la implementación de la economía nacional de doc 56. No incluye todavía todos los motores nacionales: snapshot multi-almacén, catálogo amplio, recetas/fábricas y propiedad/arrendamientos, logística completa, mercados multicanal, clases dinámicas y comercio exterior con puertos/divisas.
+
+Los resultados siguen TEST_ONLY. No son parámetros de producción ni evidencia de que el mundo esté completo. La diferencia de cobertura de §10/§13 debe resolverse regenerando el informe en el entorno de ejecución.

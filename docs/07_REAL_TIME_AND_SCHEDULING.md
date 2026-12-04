@@ -74,3 +74,13 @@ Tras una caída, ningún job puede duplicar paquetes, sobres, saldos, votos, rec
 El ciclo de carga, pérdida de conexión, reconexión y fallback se especifica en docs/ux/39. La interfaz distingue BOOT, ASSETS, AUTH, CONNECT, SYNC, READY, DEGRADED, MAINTENANCE y FATAL. WebSocket reintenta con backoff exponencial y jitter, límite y fallback HTTP. El servidor decide posición, llegada, transacciones y acciones persistentes. Nunca confirmar una compra, viaje, voto, transferencia, recompensa, remesa o publicación monetizada desde caché.
 
 Los jobs de radio y audio no transmiten el flujo desde el servidor de simulación: el scheduler administra vencimiento de derechos y rotación de playlist; los clientes descargan pistas estáticas desde CDN cuando estén autorizados.
+
+## 9. Calendario de economía nacional y simulación híbrida — NC-082/087
+
+El scheduler durable es la autoridad temporal de los ciclos económicos definidos en doc 56. No debe existir un reloj independiente por fábrica, mercado, hogar o NPC. Los subsistemas registran jobs versionados, con clave idempotente, ventana de ejecución, orden determinista y política de retry.
+
+Los ciclos pueden incluir energía e infraestructura; turnos y nóminas; producción; movimientos de almacén; entregas y rutas; actualización de precios por canal; consumo de hogares; liquidación de contratos externos; impuestos y presupuesto; agendas NPC; métricas y conciliación. Cada sistema define su propia frecuencia en doc 44; no todos corren cada tick ni cada segundo.
+
+La progresión offline se calcula mediante eventos y cohortes, no mediante simulación frame a frame de cada NPC. Al reconectar, el mundo procesa exclusivamente el intervalo permitido, en orden cronológico, y no vuelve a acreditar salarios, compras, producción, intereses, entregas o recompensas ya ejecutadas.
+
+El orden de ciclos y dependencias debe ser explícito: no consumir un producto antes de recibirlo, no pagar una nómina antes del periodo y no ejecutar un evento futuro antes de su hora. Los checkpoints conservan estado del scheduler, reglas y RNG para recuperación determinista.
