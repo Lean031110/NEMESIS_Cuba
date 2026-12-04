@@ -1,17 +1,21 @@
 /**
  * Persistencia del núcleo de ejecución en PostgreSQL (doc 57 Fase 1).
  *
- * - El estado del mundo se guarda con versión optimista: dos workers no pueden
- *   pisarse el checkpoint sin detectarlo.
- * - Los eventos se insertan con `ON CONFLICT (idempotency_key) DO NOTHING`:
- *   un reintento nunca duplica el hecho.
- * - El reclamo de trabajos usa `FOR UPDATE SKIP LOCKED` y respeta leases
- *   vencidos, de modo que un worker caído no bloquea la cola.
+ * Todas las operaciones están acotadas por mundo:
+ * - Estado con versión optimista.
+ * - Eventos con secuencia **por mundo** y clave de idempotencia única por
+ *   mundo; el identificador del evento también se deriva del mundo.
+ * - Trabajos con clave primaria (world_id, id): el mismo id en dos mundos son
+ *   dos trabajos distintos y no pueden interferir.
+ * - Outbox e inbox durables, también por mundo.
+ * - El reclamo incrementa `attempts` y excluye los trabajos agotados: un
+ *   worker que muere repetidamente termina en dead-letter, no en bucle.
  *
  * El módulo no importa `pg` en tiempo de carga: acepta cualquier cliente con
  * `query` (y `exec` para el esquema), incluido PGlite en pruebas.
  */
-import type { EventRecord } from './events.js';
+import type { EventRecord, OutboxMessage } from './events.js';
+import { canonicalJson, type JsonValue } from './hash.js';
 import type { PersistedRuntimeState } from './engine.js';
 import type { JobStatus, ScheduledJob } from './scheduler.js';
 
@@ -67,6 +71,22 @@ export class PostgresRuntimeStore {
 
   constructor(client: SqlClient) {
     this.#client = client;
+  }
+
+  /**
+   * Ejecuta `fn` dentro de una transacción real. El cliente debe ser una
+   * conexión dedicada (no un pool compartido entre llamadas concurrentes).
+   */
+  async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    await this.#client.query('BEGIN');
+    try {
+      const result = await fn();
+      await this.#client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await this.#client.query('ROLLBACK');
+      throw error;
+    }
   }
 
   async loadWorld(worldId: string): Promise<WorldRow | null> {
@@ -142,21 +162,22 @@ export class PostgresRuntimeStore {
     return asNumber(row.version, 'version');
   }
 
-  /** Inserta eventos; las claves ya vistas se ignoran y no rompen el reintento. */
+  /** Inserta eventos con la secuencia del mundo; las claves ya vistas se ignoran. */
   async appendEvents(worldId: string, records: readonly EventRecord[]): Promise<number> {
     let inserted = 0;
 
     for (const record of records) {
       const result = await this.#client.query(
         `INSERT INTO runtime_events
-           (id, world_id, type, version, producer, subject, tick, payload,
+           (world_id, sequence, id, type, version, producer, subject, tick, payload,
             idempotency_key, previous_hash, hash)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)
-         ON CONFLICT (idempotency_key) DO NOTHING
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10, $11, $12)
+         ON CONFLICT (world_id, idempotency_key) DO NOTHING
          RETURNING sequence`,
         [
-          record.id,
           worldId,
+          record.sequence,
+          record.id,
           record.type,
           record.version,
           record.producer,
@@ -169,9 +190,43 @@ export class PostgresRuntimeStore {
         ],
       );
       inserted += result.rows.length;
+      if (result.rows.length === 0) {
+        // La clave ya existía. Solo es un reintento legítimo si la operación
+        // es la misma; reutilizarla para otro contenido oculta un error.
+        const existing = await this.#client.query(
+          `SELECT type, version, producer, subject, tick, payload
+             FROM runtime_events
+            WHERE world_id = $1 AND idempotency_key = $2`,
+          [worldId, record.idempotencyKey],
+        );
+        const row = existing.rows[0] as Record<string, unknown> | undefined;
+        if (row !== undefined) {
+          const same =
+            String(row['type']) === record.type &&
+            asNumber(row['version'], 'version') === record.version &&
+            String(row['producer']) === record.producer &&
+            (row['subject'] ?? undefined) === record.subject &&
+            asNumber(row['tick'], 'tick') === record.tick &&
+            canonicalJson(row['payload'] as JsonValue) === canonicalJson(record.payload);
+          if (!same) {
+            throw new PersistenceError(
+              `la clave de idempotencia ${record.idempotencyKey} de ${worldId} ya identifica otro evento`,
+            );
+          }
+        }
+      }
     }
 
     return inserted;
+  }
+
+  async loadJob(worldId: string, jobId: string): Promise<ScheduledJob | null> {
+    const result = await this.#client.query(
+      'SELECT * FROM runtime_jobs WHERE world_id = $1 AND id = $2',
+      [worldId, jobId],
+    );
+    const row = result.rows[0] as Record<string, unknown> | undefined;
+    return row === undefined ? null : jobFromRow(row);
   }
 
   async loadEvents(worldId: string): Promise<EventRecord[]> {
@@ -208,20 +263,21 @@ export class PostgresRuntimeStore {
   async upsertJob(worldId: string, job: ScheduledJob): Promise<void> {
     await this.#client.query(
       `INSERT INTO runtime_jobs
-         (id, world_id, subsystem, handler, run_at_tick, priority, payload, dedupe_key,
+         (world_id, id, subsystem, handler, run_at_tick, priority, payload, dedupe_key,
           status, attempts, max_attempts, lease_owner, lease_until_ms, last_error)
        VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14)
-       ON CONFLICT (id) DO UPDATE
+       ON CONFLICT (world_id, id) DO UPDATE
          SET status = EXCLUDED.status,
              attempts = EXCLUDED.attempts,
              run_at_tick = EXCLUDED.run_at_tick,
              lease_owner = EXCLUDED.lease_owner,
              lease_until_ms = EXCLUDED.lease_until_ms,
              last_error = EXCLUDED.last_error,
-             updated_at = now()`,
+             updated_at = now()
+         WHERE runtime_jobs.world_id = EXCLUDED.world_id`,
       [
-        job.id,
         worldId,
+        job.id,
         job.subsystem,
         job.handler,
         job.runAtTick,
@@ -239,8 +295,13 @@ export class PostgresRuntimeStore {
   }
 
   /**
-   * Reclama el siguiente trabajo ejecutable. Dos workers concurrentes nunca
-   * reciben el mismo id; un lease vencido vuelve a estar disponible.
+   * Reclama el siguiente trabajo ejecutable de **este mundo**.
+   *
+   * - Incrementa `attempts` en el mismo acto de reclamar: un worker que muere
+   *   consume un intento, igual que una ejecución fallida.
+   * - Los trabajos con `attempts >= max_attempts` no se reclaman: pasan a
+   *   `dead` para inspección.
+   * - Dos workers concurrentes nunca reciben la misma fila (`SKIP LOCKED`).
    */
   async claimNextJob(
     worldId: string,
@@ -249,30 +310,196 @@ export class PostgresRuntimeStore {
     nowMs: number,
     leaseUntilMs: number,
   ): Promise<ScheduledJob | null> {
+    await this.#client.query(
+      `UPDATE runtime_jobs
+          SET status = 'dead',
+              lease_owner = NULL,
+              lease_until_ms = NULL,
+              last_error = COALESCE(last_error, 'intentos agotados'),
+              updated_at = now()
+        WHERE world_id = $1
+          AND status IN ('pending', 'leased')
+          AND attempts >= max_attempts`,
+      [worldId],
+    );
+
     const result = await this.#client.query(
       `UPDATE runtime_jobs AS job
           SET status = 'leased',
+              attempts = job.attempts + 1,
               lease_owner = $3,
               lease_until_ms = $5,
               updated_at = now()
-        WHERE job.id = (
-          SELECT candidate.id
-            FROM runtime_jobs AS candidate
-           WHERE candidate.world_id = $1
-             AND (
-                   (candidate.status = 'pending' AND candidate.run_at_tick <= $2)
-                OR (candidate.status = 'leased' AND candidate.lease_until_ms <= $4)
-             )
-           ORDER BY candidate.run_at_tick ASC, candidate.priority DESC, candidate.id ASC
-           LIMIT 1
-           FOR UPDATE SKIP LOCKED
-        )
+        WHERE job.world_id = $1
+          AND job.id = (
+            SELECT candidate.id
+              FROM runtime_jobs AS candidate
+             WHERE candidate.world_id = $1
+               AND candidate.attempts < candidate.max_attempts
+               AND (
+                     (candidate.status = 'pending' AND candidate.run_at_tick <= $2)
+                  OR (candidate.status = 'leased' AND candidate.lease_until_ms <= $4)
+               )
+             ORDER BY candidate.run_at_tick ASC, candidate.priority DESC, candidate.id ASC
+             LIMIT 1
+             FOR UPDATE SKIP LOCKED
+          )
         RETURNING job.*`,
       [worldId, tick, owner, nowMs, leaseUntilMs],
     );
 
     const row = result.rows[0] as Record<string, unknown> | undefined;
     return row === undefined ? null : jobFromRow(row);
+  }
+
+  /** Cierra un trabajo reclamado: `done` o `dead`. */
+  async finishJob(
+    worldId: string,
+    jobId: string,
+    status: 'done' | 'dead',
+    lastError?: string,
+  ): Promise<void> {
+    const result = await this.#client.query(
+      `UPDATE runtime_jobs
+          SET status = $3,
+              lease_owner = NULL,
+              lease_until_ms = NULL,
+              last_error = $4,
+              updated_at = now()
+        WHERE world_id = $1 AND id = $2 AND status = 'leased'
+        RETURNING id`,
+      [worldId, jobId, status, lastError ?? null],
+    );
+    if (result.rows.length === 0) {
+      throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado`);
+    }
+  }
+
+  /** Devuelve un trabajo reclamado a `pending` para un reintento determinista. */
+  async deferJob(
+    worldId: string,
+    jobId: string,
+    runAtTick: number,
+    lastError: string,
+  ): Promise<void> {
+    const result = await this.#client.query(
+      `UPDATE runtime_jobs
+          SET status = 'pending',
+              run_at_tick = $3,
+              lease_owner = NULL,
+              lease_until_ms = NULL,
+              last_error = $4,
+              updated_at = now()
+        WHERE world_id = $1 AND id = $2 AND status = 'leased'
+        RETURNING id`,
+      [worldId, jobId, runAtTick, lastError],
+    );
+    if (result.rows.length === 0) {
+      throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado`);
+    }
+  }
+
+  async appendOutbox(worldId: string, messages: readonly OutboxMessage[]): Promise<number> {
+    let inserted = 0;
+    for (const message of messages) {
+      const result = await this.#client.query(
+        `INSERT INTO runtime_outbox
+           (world_id, id, topic, payload, dedupe_key, created_at_ms, attempts, published_at_ms)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8)
+         ON CONFLICT (world_id, dedupe_key) DO NOTHING
+         RETURNING id`,
+        [
+          worldId,
+          message.id,
+          message.topic,
+          JSON.stringify(message.payload),
+          message.dedupeKey,
+          message.createdAtMs,
+          message.attempts,
+          message.publishedAtMs ?? null,
+        ],
+      );
+      inserted += result.rows.length;
+    }
+    return inserted;
+  }
+
+  async loadOutbox(worldId: string): Promise<OutboxMessage[]> {
+    const result = await this.#client.query(
+      `SELECT id, topic, payload, dedupe_key, created_at_ms, attempts, published_at_ms
+         FROM runtime_outbox
+        WHERE world_id = $1
+        ORDER BY created_at_ms ASC, id ASC`,
+      [worldId],
+    );
+
+    return result.rows.map((raw) => {
+      const row = raw as Record<string, unknown>;
+      return {
+        id: String(row['id']),
+        topic: String(row['topic']),
+        payload: row['payload'] as OutboxMessage['payload'],
+        createdAtMs: asNumber(row['created_at_ms'], 'created_at_ms'),
+        dedupeKey: String(row['dedupe_key']),
+        attempts: asNumber(row['attempts'], 'attempts'),
+        ...(row['published_at_ms'] === null || row['published_at_ms'] === undefined
+          ? {}
+          : { publishedAtMs: asNumber(row['published_at_ms'], 'published_at_ms') }),
+      } satisfies OutboxMessage;
+    });
+  }
+
+  async markOutboxPublished(
+    worldId: string,
+    messageId: string,
+    publishedAtMs: number,
+  ): Promise<void> {
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox
+          SET published_at_ms = $3
+        WHERE world_id = $1 AND id = $2 AND published_at_ms IS NULL
+        RETURNING id`,
+      [worldId, messageId, publishedAtMs],
+    );
+    if (result.rows.length === 0) {
+      throw new PersistenceError(`mensaje de outbox ${messageId} desconocido o ya publicado`);
+    }
+  }
+
+  async failOutbox(worldId: string, messageId: string): Promise<void> {
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox
+          SET attempts = attempts + 1
+        WHERE world_id = $1 AND id = $2
+        RETURNING id`,
+      [worldId, messageId],
+    );
+    if (result.rows.length === 0) {
+      throw new PersistenceError(`mensaje de outbox ${messageId} desconocido en ${worldId}`);
+    }
+  }
+
+  /**
+   * Registra la entrega en el inbox. Devuelve `true` solo la primera vez, de
+   * modo que una entrega repetida no vuelve a aplicar el efecto.
+   */
+  async recordInbox(worldId: string, messageId: string): Promise<boolean> {
+    const result = await this.#client.query(
+      `INSERT INTO runtime_inbox (world_id, message_id)
+       VALUES ($1, $2)
+       ON CONFLICT (world_id, message_id) DO NOTHING
+       RETURNING message_id`,
+      [worldId, messageId],
+    );
+    return result.rows.length === 1;
+  }
+
+  async hasInbox(worldId: string, messageId: string): Promise<boolean> {
+    const result = await this.#client.query(
+      'SELECT 1 AS present FROM runtime_inbox WHERE world_id = $1 AND message_id = $2',
+      [worldId, messageId],
+    );
+    return result.rows.length === 1;
   }
 }
 
