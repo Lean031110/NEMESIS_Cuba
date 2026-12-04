@@ -111,7 +111,7 @@ Los establecimientos mínimos por localidad, municipio y capital provincial se e
 
 El inventario de nombres municipales, límites, geometrías, barrios y puntos de servicio aún debe verificarse con datos oficiales y licencia geográfica antes de cargar el mapa productivo. Que un municipio aparezca como nodo no significa que todas sus calles o edificios estén modelados.
 
-## 10. Economía regional y nodos productivos — NC-080
+## 10. Economía regional y nodos productivos — NC-082
 
 Cada provincia/territorio forma parte de un país económico conectado, no de una economía aislada. Las regiones pueden diferir en perfil productivo, empleo, hogares, demanda, almacenes, mercados, servicios, energía, transporte y acceso a puertos/rutas.
 
