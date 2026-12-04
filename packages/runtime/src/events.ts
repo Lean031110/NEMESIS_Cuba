@@ -6,6 +6,9 @@
  * - La clave de idempotencia hace que un reintento no duplique el evento.
  * - El outbox desacopla «ocurrió un hecho» de «se publicó fuera», y el inbox
  *   garantiza efecto único aunque el transporte entregue dos veces.
+ * - La identidad (id de evento y de mensaje) incluye el mundo: la misma clave
+ *   en dos mundos son dos operaciones distintas.
+ * - Reutilizar una clave con otro contenido es un error, no un dedupe.
  */
 import { hashJson, sha256Hex, type JsonValue } from './hash.js';
 
@@ -75,9 +78,31 @@ function assertDraft(draft: EventDraft): void {
   }
 }
 
-/** Identificador estable derivado de la clave de idempotencia. */
-export function eventIdFor(idempotencyKey: string): string {
-  return `evt_${sha256Hex(idempotencyKey).slice(0, 20)}`;
+/**
+ * Identificador estable de la operación. Incluye el ámbito (mundo) porque la
+ * misma clave de idempotencia en dos mundos distintos son dos operaciones
+ * distintas y no pueden compartir identificador ni fila.
+ */
+export function eventIdFor(idempotencyKey: string, scope = 'global'): string {
+  return `evt_${sha256Hex(`${scope}\u0000${idempotencyKey}`).slice(0, 20)}`;
+}
+
+function assertSameOperation(
+  existing: { type: string; version: number; producer: string; subject?: string; payload: JsonValue },
+  draft: EventDraft,
+): void {
+  const same =
+    existing.type === draft.type &&
+    existing.version === draft.version &&
+    existing.producer === draft.producer &&
+    existing.subject === draft.subject &&
+    hashJson(existing.payload) === hashJson(draft.payload);
+  if (!same) {
+    throw new EventError(
+      `la clave de idempotencia ${draft.idempotencyKey} ya identifica otra operación ` +
+        `(tipo, productor o contenido distintos)`,
+    );
+  }
 }
 
 export interface AppendResult {
@@ -89,6 +114,15 @@ export interface AppendResult {
 export class EventLog {
   #records: EventRecord[] = [];
   #byKey = new Map<string, EventRecord>();
+  readonly #scope: string;
+
+  /** `scope` es el mundo: aísla identificadores y claves entre mundos. */
+  constructor(scope = 'global') {
+    if (scope.trim().length === 0) {
+      throw new EventError('el ámbito del log de eventos no puede estar vacío');
+    }
+    this.#scope = scope;
+  }
 
   get length(): number {
     return this.#records.length;
@@ -107,13 +141,14 @@ export class EventLog {
 
     const existing = this.#byKey.get(draft.idempotencyKey);
     if (existing !== undefined) {
+      assertSameOperation(existing, draft);
       return { record: existing, duplicate: true };
     }
 
     const sequence = this.lastSequence + 1;
     const base: Omit<EventRecord, 'hash'> = {
       sequence,
-      id: eventIdFor(draft.idempotencyKey),
+      id: eventIdFor(draft.idempotencyKey, this.#scope),
       type: draft.type,
       version: draft.version,
       producer: draft.producer,
@@ -197,6 +232,15 @@ export interface OutboxMessage {
 export class Outbox {
   #messages: OutboxMessage[] = [];
   #byKey = new Map<string, OutboxMessage>();
+  readonly #scope: string;
+
+  /** `scope` es el mundo: dos mundos pueden repetir la misma clave. */
+  constructor(scope = 'global') {
+    if (scope.trim().length === 0) {
+      throw new EventError('el ámbito del outbox no puede estar vacío');
+    }
+    this.#scope = scope;
+  }
 
   get messages(): readonly OutboxMessage[] {
     return this.#messages;
@@ -210,6 +254,11 @@ export class Outbox {
   }): OutboxMessage {
     const existing = this.#byKey.get(input.dedupeKey);
     if (existing !== undefined) {
+      if (existing.topic !== input.topic || hashJson(existing.payload) !== hashJson(input.payload)) {
+        throw new EventError(
+          `la clave ${input.dedupeKey} ya identifica otro mensaje de outbox (topic o contenido distintos)`,
+        );
+      }
       return existing;
     }
     if (input.topic.trim().length === 0) {
@@ -217,7 +266,7 @@ export class Outbox {
     }
 
     const message: OutboxMessage = {
-      id: `out_${sha256Hex(input.dedupeKey).slice(0, 20)}`,
+      id: `out_${sha256Hex(`${this.#scope}\u0000${input.dedupeKey}`).slice(0, 20)}`,
       topic: input.topic,
       payload: input.payload,
       createdAtMs: input.createdAtMs,
