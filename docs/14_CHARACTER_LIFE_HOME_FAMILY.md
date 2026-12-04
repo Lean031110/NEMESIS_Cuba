@@ -114,3 +114,15 @@ El jugador nuevo puede acceder a una habitación o apartamento estatal básico c
 La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; cada una recupera hasta el 50% de la barra (con tope del 100%) durante las tres primeras siestas del día y la recuperación disminuye desde la cuarta. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
 
 La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.
+
+## 10. Hogar, consumo y posición socioeconómica — NC-084
+
+El personaje del jugador sigue siendo individual y autoritativo. Sus necesidades, salario, inventario personal, vivienda y relaciones se procesan con detalle. Los hogares NPC nacionales se representan mediante cohortes y presupuestos agregados, conforme a doc 56.
+
+Se distinguen dos conceptos:
+- **Estatus/reputación social:** reconocimiento por formación, empleo, logros, contribución, actividad comunitaria y trayectoria.
+- **Perfil socioeconómico:** perfil estadístico dinámico derivado de ingresos, estabilidad, patrimonio, ahorro/deuda, ocupación, educación, vivienda y capacidad de consumo.
+
+El estatus no es una clase económica y la riqueza no concede automáticamente reputación. Los perfiles pueden subir o bajar; no son castas permanentes ni requisitos ocultos que bloquean la progresión.
+
+La alimentación y los gastos de vivienda/servicios consumen recursos reales del inventario o saldos; precios y disponibilidad proceden de mercados y almacenes compartidos, no de tablas locales que crean productos. Las necesidades del jugador se balancean para generar decisiones, no castigar la desconexión. Las reglas nacionales de hogares/cestas/consumo están en doc 56 y los parámetros siguen PENDING/TEST_ONLY en doc 44.
