@@ -66,3 +66,13 @@ Idempotencia; límite de solicitudes; cooldown; prohibir refinanciar circularmen
 ## 9. Fases
 
 Fase inicial: cuenta corriente, extractos y transferencias CUP protegidas. Después: ahorro sin interés, metas, luego préstamos NPC de bajo importe y finalmente crédito empresarial. Intereses de ahorro y modelos más complejos requieren simulación y gate específico.
+
+## 10. Addendum — liquidez flexible y equilibrio bancario — NC-086
+
+El banco conserva cartera de préstamos, depósitos, activos, obligaciones, liquidez de liquidación, pérdidas esperadas y límites de exposición. No se simula una bóveda física finita cuya cantidad de billetes pueda impedir pagos válidos.
+
+Un préstamo puede crear un depósito CUP al acreditarse, registrando simultáneamente el activo por cobrar del banco y el depósito del cliente. La concesión depende de capacidad de pago, concentración, mora, exposición y reglas versionadas, no de la falta de efectivo físico imaginario. La liquidación de pagos respaldados por saldo válido debe funcionar.
+
+El BCN aplica instrumentos simples de liquidez/emisión. Tesorería utiliza presupuesto, ingresos, obligaciones y financiación registrada. Compras públicas mantienen cupos y presupuestos explícitos. Ninguna institución crea dinero o activos sin contrapartida, motivo, permiso y auditoría.
+
+El oro no es patrón de convertibilidad ni respaldo fijo por CUP. Puede constar como activo/reserva narrativa; no se implementa gestión de oro al detalle. Intereses de ahorro y préstamos avanzados siguen sujetos al doc 44; esta política no aprueba tasas ni importes. Véanse docs 04, 25 y 56.
