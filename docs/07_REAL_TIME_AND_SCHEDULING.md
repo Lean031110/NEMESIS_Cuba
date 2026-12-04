@@ -75,7 +75,7 @@ El ciclo de carga, pérdida de conexión, reconexión y fallback se especifica e
 
 Los jobs de radio y audio no transmiten el flujo desde el servidor de simulación: el scheduler administra vencimiento de derechos y rotación de playlist; los clientes descargan pistas estáticas desde CDN cuando estén autorizados.
 
-## 9. Calendario de economía nacional y simulación híbrida — NC-080/087
+## 9. Calendario de economía nacional y simulación híbrida — NC-082/087
 
 El scheduler durable es la autoridad temporal de los ciclos económicos definidos en doc 56. No debe existir un reloj independiente por fábrica, mercado, hogar o NPC. Los subsistemas registran jobs versionados, con clave idempotente, ventana de ejecución, orden determinista y política de retry.
 
