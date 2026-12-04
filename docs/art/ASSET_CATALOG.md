@@ -368,10 +368,10 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | TIL-TER-011 | comp-test-tiles-personaje.png | `assets/previews/comp-test-tiles-personaje.png` | 640x448 | PNG | REVIEW_REQUIRED | prueba de composición: tiles + palma + jugador + almendrón |
 | WLD2-012 | sheet-fachadas.png (actualizada) | `assets/previews/sheet-fachadas.png` | 432x162 | PNG | REVIEW_REQUIRED | hoja de contacto ampliada con ocre, verde colonial, esquina y balcón |
 | WRD-001-039 | comp-test-fachadas-calle.png | `assets/previews/comp-test-fachadas-calle.png` | 480x420 | PNG | REVIEW_REQUIRED | composición: fachadas modulares + tejado + guagua + farola + jugador con capas |
+| WLD2-020 | comp-test-manzana.png | `assets/previews/comp-test-manzana.png` | 576x512 | PNG | REVIEW_REQUIRED | manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos |
 | ATL-017 | sheet-autotile-cesped-patio | `assets/previews/sheet-autotile-cesped-patio.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-034 | sheet-autotile-cesped-adoquin | `assets/previews/sheet-autotile-cesped-adoquin.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-051 | sheet-autotile-agua-cesped | `assets/previews/sheet-autotile-agua-cesped.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
-| WLD2-020 | comp-test-manzana.png | `assets/previews/comp-test-manzana.png` | 576x512 | PNG | REVIEW_REQUIRED | manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos |
 
 ## tilesets/props (6)
 
