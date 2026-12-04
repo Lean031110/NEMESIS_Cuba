@@ -115,7 +115,7 @@ La cama permite recuperar energía al 100% hasta tres veces por día de juego. L
 
 La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.
 
-## 10. Hogar, consumo y posición socioeconómica — NC-084
+## 10. Hogar, consumo y posición socioeconómica — NC-086
 
 El personaje del jugador sigue siendo individual y autoritativo. Sus necesidades, salario, inventario personal, vivienda y relaciones se procesan con detalle. Los hogares NPC nacionales se representan mediante cohortes y presupuestos agregados, conforme a doc 56.
 
