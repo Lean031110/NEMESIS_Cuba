@@ -357,3 +357,26 @@ Stardew Valley y Sunflower Land son referencias de principios de diseño y loops
 73. **Cloudflare Workers — Static Assets**, actualizado 30-11-2026.  
     https://developers.cloudflare.com/workers/static-assets/  
     Uso: entrega y cacheo de assets estáticos desde Cloudflare, fallback SPA y posibilidad de integrar frontend React/Vite sin servir cada asset desde el backend de simulación.
+
+
+## Actualización de ingeniería, previews, runtime y accesibilidad — consulta 2026-12-03 19:50 America/Havana
+
+28. Node.js Release Working Group — https://github.com/nodejs/Release. Calendario vivo consultado 2026-12-03: Node 22 Maintenance LTS con fin previsto 2027-04-30; Node 24 Maintenance LTS con fin 2028-04-30; Node 26 Active LTS desde 2026-10-28 y fin previsto 2029-04-30. Hecho; confianza alta. Propuesta: mantener Node 22 para cerrar Fase A y evaluar migración probada a Node 26 antes de abril de 2027; no cambiar .nvmrc ahora.
+
+29. Node.js Releases — https://nodejs.org/en/about/previous-releases. Actualización visible consultada: Node 22 actualizado 2026-11-11; Node 26 LTS desde 2026-10-28; Node 27 Alpha no apto para producción. Hecho; confianza alta. No usar Node 27 en producción.
+
+30. Phaser 4 Releases — https://phaser.io/download/phaser4. Última versión visible consultada: Phaser 4.2.1 (2026-07-09). Hecho; confianza alta. Propuesta: fijar versión exacta al integrar Phaser y validarla con benchmark Android/web; no usar latest sin lockfile.
+
+31. Cloudflare Workers Builds limits & pricing — https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/. Actualizado 2026-10-28; consultado 2026-12-03 19:50 Havana. Free declara 3.000 minutos de build/mes, 1 build concurrente, timeout 20 min, 2 vCPU, 8 GB RAM, 20 GB disco y retención 90 días. Son límites de compilación, no hosting del backend MMO. Hecho; confianza alta.
+
+32. Cloudflare Build branches — https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/. Actualizado 2026-11-08; consultado 2026-12-03 19:50 Havana. Las ramas no productivas generan previews si Preview Builds está habilitado; la rama productiva ejecuta build/deploy. Hecho; confianza alta. No conectar en esta auditoría.
+
+33. Cloudflare Worker Previews — https://developers.cloudflare.com/workers/previews/. Actualizado 2026-11-30; consultado 2026-12-03 19:50 Havana. Cada rama tiene variables, secretos, bindings y observabilidad propios; requiere Wrangler 4.135.0 o posterior. Diferenciar Previews aisladas de Version URLs que pueden usar recursos productivos. Hecho; confianza alta.
+
+34. Cloudflare GitHub integration — https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/. Actualizado 2026-11-10; consultado 2026-12-03 19:50 Havana. Puede comentar PR con estado y Preview URL; pushes sucesivos actualizan la URL de la rama. Hecho; confianza alta. Criterio sigue siendo observar build, comentario, URL y segundo push; no hay evidencia de ello en NÉMESIS.
+
+35. Cloudflare Static Assets billing — https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/. Actualizado 2026-11-12; consultado 2026-12-03 19:50 Havana. Solicitudes atendidas como static assets son gratuitas e ilimitadas según la documentación; solicitudes que ejecutan Worker script se facturan según Workers pricing. Hecho; confianza alta. No cubre API, PostgreSQL, scheduler, WebSocket ni simulación.
+
+36. W3C WCAG 2.2 — https://www.w3.org/TR/WCAG22/. Recomendación publicada 2023-10-05; consultada 2026-12-03 19:50 Havana. Contraste AA mínimo 4.5:1 para texto normal; resize hasta 200%; reflow a 320 CSS px; target mínimo AA 24×24 CSS px con excepciones; 44×44 CSS px corresponde al criterio mejorado AAA. Hecho; confianza alta. Aclaración propuesta: conservar 44×44 como objetivo táctil de comodidad en doc 47, no llamarlo mínimo AA.
+
+37. OWASP Authorization Cheat Sheet — https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html. Página viva consultada 2026-12-03 19:50 Havana. Recomienda deny-by-default y validar permisos en cada solicitud. Hecho; confianza alta; impacto crítico para autorización HTTP/WebSocket.
