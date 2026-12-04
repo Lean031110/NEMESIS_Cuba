@@ -19,10 +19,10 @@
 | Animación | Frames | Estado |
 |---|---|---|
 | idle (4 direcciones) | 2 c/u (respiración) | listo |
-| walk (4 direcciones) | 4 c/u | listo (starter; pulir zancada en siguiente lote) |
+| walk (4 direcciones) | 4 c/u | listo: 4 fases (contacto 0/2, paso 1/3), pie alzado sin huecos |
 | right | espejo de left | listo |
 
-Acciones adicionales (en `assets/sprites/player/player-acciones*`): interactuar (2 f), sentado (frente y lateral), usar teléfono (2 f), trabajar (2 f), dormir (1 f, en cama), daño (2 f) y cargar (2 f). **Carga en movimiento por 4 direcciones**: `player-cargando-sheet.png` + atlas con `player-cargando-walk-*`. Pendiente: pulir zancada lateral.
+Acciones adicionales (en `assets/sprites/player/player-acciones*`): interactuar (2 f), sentado (frente y lateral), usar teléfono (2 f), trabajar (2 f), dormir (1 f, en cama), daño (2 f) y cargar (2 f). **Carga en movimiento por 4 direcciones**: `player-cargando-sheet.png` + atlas con `player-cargando-walk-*`. Zancada pulida (2026-12-04): frontal sin huecos (pie alzado pegado a la pierna, zapato en fila 27) y perfil de 4 fases reales (contacto/paso) con rebote de cuerpo y talón trasero alzado.
 
 Emotes (doc 24 §5): 8 burbujas 16×16 en `assets/sprites/emotes/` (exclamación, interrogación, corazón, zzz, enojo, gota, música, estrella) con atlas propio.
 
