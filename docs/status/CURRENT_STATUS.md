@@ -15,7 +15,7 @@
 | PR #2 — visual foundation | Draft / Open | art/visual-foundation-pack-2026-12-04; assets no equivalen a UI |
 | PR #4 — Economic Simulation Lab 1.1.0 | Draft / Open | feature/economy-simulation-lab; código tools/economy-lab y docs 54/55; no es runtime productivo |
 | Issue #3 | Open | Portabilidad/auditoría del laboratorio y brechas |
-| Rama documental | docs/national-economy-world-foundation | Propuesta de cambios canónicos 56/57 y armonizaciones |
+| PR #5 — visión económica y fundación headless | Draft / Open | docs/national-economy-world-foundation → feature/economy-simulation-lab; no apunta a main |
 | PR del repositorio padre | Histórico | No copiar versión 1.0.0 para sustituir el 1.1.0 privado |
 
 Esta actualización va en rama separada para no pisar el laboratorio ni la Fase A.
@@ -23,7 +23,7 @@ Esta actualización va en rama separada para no pisar el laboratorio ni la Fase 
 ## 2. Lo que existe y lo que no existe
 
 ### Documentación
-- Corpus previo 01–55 y especificación económica 56 / prompt 57 propuestos en esta rama.
+- Corpus 01–57; especificación económica 56 y prompt 57 están propuestos en PR #5 Draft.
 - Fuentes canónicas: README, DECISION_LOG, docs 44/45/48/49/56/57.
 - Diseño 2D, identidad cubana, stack y contratos documentados.
 
