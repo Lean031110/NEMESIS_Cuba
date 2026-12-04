@@ -132,7 +132,7 @@ No se exige al primer MVP:
 
 El producto es exitoso cuando la simulación produce decisiones interesantes sin explotar a los jugadores con esperas arbitrarias, la economía puede sostenerse, el mapa nacional es transitable, el sistema funciona en móviles, y se pueden añadir módulos sin reiniciar el mundo completo.
 
-## 10. País vivo y progresión emergente — NC-080
+## 10. País vivo y progresión emergente — NC-082
 
 NÉMESIS CUBA no es una ciudad decorativa ni una economía de menú. Es un país ficticio persistente con hogares, trabajadores, fábricas, comercios, almacenes, cadenas productivas, transporte, servicios públicos, mercados regionales y comercio exterior abstracto. Su actividad continúa con cero jugadores conectados.
 
