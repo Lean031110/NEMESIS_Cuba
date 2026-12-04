@@ -108,3 +108,11 @@ Se reservarán espacios fijos para anuncios en zonas de tránsito alto de cada p
 ## 8. Regla de coherencia
 
 No se anuncia en la interfaz un edificio, app, botón, horario o servicio si todavía no existe un endpoint o una interacción definida que lo respalde. Si una función está planificada, se muestra como «Próximamente» o se oculta mediante feature flag.
+
+## 9. Dependencia de motores headless y secuencia de experiencia — NC-087
+
+Este documento continúa siendo la especificación de experiencia y catálogo de aplicaciones, pero **no autoriza a construir ahora la UI completa**. El orden vigente está en docs 48 y 57: primero contratos, APIs y motores headless; después portal, HUD, teléfono, apps y Dashboard completos.
+
+Las apps Trabajo, Negocios, Bodega, Revolico, Vivienda, Energía, Banco y otras son superficies de consulta/comandos de módulos de dominio, no bases de datos ni reglas económicas independientes. Cada aplicación consume la misma fuente de verdad de inventario, contratos, cuentas, precios, energía, propiedad y empleo.
+
+No mostrar controles que prometan acciones sin endpoint, permiso y operación autoritativa. Mientras los motores no estén implementados, mantener funciones como SPECIFIED/FEATURE-FLAGGED o Próximamente; no simular resultados en cliente. La interfaz futura debe exponer disponibilidad, precio, stock, requisitos, entrega y consecuencias de forma comprensible.
