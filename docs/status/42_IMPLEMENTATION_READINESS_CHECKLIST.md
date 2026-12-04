@@ -130,7 +130,7 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 
 Nota: la cobertura de código no puede probar ausencia de errores. Para detalles y prompt operativo, ver documentos 48–49.
 
-## Addendum NC-080 a NC-088 — economía nacional y fundación headless
+## Addendum NC-082 a NC-090 — economía nacional y fundación headless
 
 La nueva economía nacional (doc 56) y el prompt de fundación (doc 57) amplían el checklist existente sin cambiar sus estados por inferencia documental. Las filas históricas F0–F10 se conservan como registro; no se marcan IMPLEMENTED/VERIFIED por añadir especificaciones.
 
