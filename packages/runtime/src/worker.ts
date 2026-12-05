@@ -15,7 +15,12 @@
  * handler y no se puede compartir con otra ejecución concurrente.
  */
 import { randomUUID } from 'node:crypto';
-import { RuntimeEngine, type HandlerMap, type PersistedRuntimeState, type RuntimeCheckpoint } from './engine.js';
+import {
+  RuntimeEngine,
+  type HandlerMap,
+  type PersistedRuntimeState,
+  type RuntimeCheckpoint,
+} from './engine.js';
 import type { OutboxMessage } from './events.js';
 import { OptimisticConcurrencyError, PersistenceError, PostgresRuntimeStore } from './postgres.js';
 import type { ScheduledJob } from './scheduler.js';
@@ -23,14 +28,57 @@ import type { ScheduledJob } from './scheduler.js';
 export type RunOutcome = 'idle' | 'executed' | 'failed' | 'dead';
 
 export interface OutboxLeaseDrainOptions {
+  /**
+   * Envía el mensaje fuera de PostgreSQL. El `signal` se aborta cuando el
+   * publicador pierde el lease (renovación rechazada o fallo de base de
+   * datos durante el heartbeat), para que el transporte pueda cancelar.
+   */
+  readonly publish: (message: OutboxMessage, signal: AbortSignal) => Promise<void>;
+  /**
+   * Fuente de tiempo en milisegundos. Se consulta **en cada paso** (reclamo,
+   * renovación, liberación y confirmación), nunca se congela al inicio del
+   * drenaje. Inyectable para pruebas deterministas.
+   */
+  readonly clock?: () => number;
   /** Publicador; por defecto el `owner` del worker. */
   readonly owner?: string;
   readonly leaseMs?: number;
   readonly maxMessages?: number;
   readonly baseBackoffMs?: number;
   readonly maxBackoffMs?: number;
+  /**
+   * Periodo de renovación mientras `publish()` está pendiente. Por defecto
+   * `leaseMs / 3` (mínimo 1 ms) y siempre se limpia al terminar.
+   */
+  readonly heartbeatIntervalMs?: number;
   /** Token nuevo por reclamación; inyectable para pruebas deterministas. */
   readonly tokenFactory?: () => string;
+}
+
+/** Entero válido para las opciones del drenaje, con mínimo explícito. */
+function requireDrainInt(value: number, label: string, min: number): number {
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new PersistenceError(
+      `${label} inválido: ${String(value)} (se esperaba un entero seguro >= ${min})`,
+    );
+  }
+  return value;
+}
+
+/**
+ * Backoff determinista `base * 2^(attempts-1)` acotado a `maxMs`. El
+ * exponente se limita antes de multiplicar para no desbordar el entero seguro.
+ */
+function backoffDelay(attempts: number, baseMs: number, maxMs: number): number {
+  if (baseMs === 0) {
+    return 0;
+  }
+  const exponent = Math.max(0, attempts - 1);
+  if (exponent > 52) {
+    return maxMs;
+  }
+  const scaled = baseMs * 2 ** exponent;
+  return Number.isSafeInteger(scaled) ? Math.min(maxMs, scaled) : maxMs;
 }
 
 export interface OutboxLeaseDrainReport {
@@ -190,7 +238,13 @@ export class DurableWorker {
       return 'dead';
     }
 
-    await this.#store.deferJob(this.#worldId, job.id, this.#owner, job.runAtTick + attempts, reason);
+    await this.#store.deferJob(
+      this.#worldId,
+      job.id,
+      this.#owner,
+      job.runAtTick + attempts,
+      reason,
+    );
     return 'failed';
   }
 
@@ -240,19 +294,36 @@ export class DurableWorker {
    * - Un fallo de PostgreSQL al confirmar **no** se trata como fallo de
    *   transporte: se propaga como `PersistenceError` para no reenviar a ciegas.
    */
-  async drainOutboxLeased(
-    nowMs: number,
-    publish: (message: OutboxMessage) => Promise<void>,
-    options: OutboxLeaseDrainOptions = {},
-  ): Promise<OutboxLeaseDrainReport> {
+  async drainOutboxLeased(options: OutboxLeaseDrainOptions): Promise<OutboxLeaseDrainReport> {
+    const publish = options.publish;
+    if (typeof publish !== 'function') {
+      throw new PersistenceError('drainOutboxLeased requiere una función publish');
+    }
     const owner = options.owner ?? this.#owner;
     if (owner.trim().length === 0) {
       throw new PersistenceError('el publicador del outbox no puede estar vacío');
     }
-    const leaseMs = options.leaseMs ?? this.#leaseMs;
-    const maxMessages = options.maxMessages ?? 100;
-    const baseBackoffMs = options.baseBackoffMs ?? 1_000;
-    const maxBackoffMs = options.maxBackoffMs ?? 60_000;
+    const clock = options.clock ?? (() => Date.now());
+    const readNow = (): number => {
+      const value = clock();
+      if (!Number.isSafeInteger(value) || value < 0) {
+        throw new PersistenceError(`reloj inválido: ${String(value)} (se esperaba un entero >= 0)`);
+      }
+      return value;
+    };
+    const leaseMs = requireDrainInt(options.leaseMs ?? this.#leaseMs, 'duración de lease', 1);
+    const maxMessages = requireDrainInt(options.maxMessages ?? 100, 'maxMessages', 0);
+    const baseBackoffMs = requireDrainInt(options.baseBackoffMs ?? 1_000, 'baseBackoffMs', 0);
+    const maxBackoffMs = requireDrainInt(
+      options.maxBackoffMs ?? 60_000,
+      'maxBackoffMs',
+      baseBackoffMs,
+    );
+    const heartbeatIntervalMs = requireDrainInt(
+      options.heartbeatIntervalMs ?? Math.max(1, Math.floor(leaseMs / 3)),
+      'heartbeatIntervalMs',
+      1,
+    );
     const tokenFactory = options.tokenFactory ?? (() => randomUUID());
 
     let published = 0;
@@ -261,32 +332,96 @@ export class DurableWorker {
     let leasesLost = 0;
 
     for (let i = 0; i < maxMessages; i += 1) {
+      const claimedAtMs = readNow();
       const token = tokenFactory();
       const lease = await this.#store.claimOutboxMessage({
         worldId: this.#worldId,
         owner,
         token,
-        nowMs,
+        nowMs: claimedAtMs,
         leaseMs,
       });
       if (lease === null) {
         break;
       }
 
+      // Heartbeat: renueva el lease mientras el transporte está pendiente. La
+      // cadena serial evita renovaciones solapadas; `clearInterval` + `await`
+      // garantizan que no queda ningún temporizador ni promesa en vuelo.
+      const controller = new AbortController();
+      let leaseLost = false;
+      let heartbeatError: unknown = null;
+      let heartbeat: Promise<void> = Promise.resolve();
+      const timer = setInterval(() => {
+        heartbeat = heartbeat.then(async () => {
+          if (leaseLost || heartbeatError !== null) {
+            return;
+          }
+          try {
+            const renewed = await this.#store.renewOutboxLease({
+              worldId: this.#worldId,
+              messageId: lease.message.id,
+              owner,
+              token,
+              nowMs: readNow(),
+              leaseMs,
+            });
+            if (!renewed) {
+              leaseLost = true;
+              controller.abort(new PersistenceError('lease perdido durante el envío'));
+            }
+          } catch (error) {
+            heartbeatError = error;
+            leaseLost = true;
+            controller.abort(error instanceof Error ? error : new PersistenceError(String(error)));
+          }
+        });
+      }, heartbeatIntervalMs);
+      timer.unref();
+
+      let transportError: unknown = null;
       try {
-        await publish(lease.message);
+        await publish(lease.message, controller.signal);
       } catch (error) {
-        const detail = error instanceof Error ? error.message : String(error);
-        // Backoff determinista: base * 2^(intentos-1), acotado.
-        const exponent = Math.max(0, lease.message.attempts - 1);
-        const backoffMs = Math.min(maxBackoffMs, baseBackoffMs * 2 ** exponent);
+        transportError = error;
+      } finally {
+        clearInterval(timer);
+        await heartbeat;
+      }
+
+      // Un fallo de PostgreSQL en el heartbeat no es un fallo del transporte:
+      // se propaga como error de persistencia y el lease queda para que venza.
+      if (heartbeatError !== null) {
+        const detail =
+          heartbeatError instanceof Error ? heartbeatError.message : String(heartbeatError);
+        throw new PersistenceError(
+          `falló la renovación del lease de ${lease.message.id} mientras se publicaba: ${detail}`,
+        );
+      }
+
+      if (leaseLost) {
+        // Sin autoridad no se confirma ni se libera: el mensaje se reentrega
+        // en un drenaje posterior. Se corta este drenaje para no reclamar en
+        // caliente el mismo mensaje que otro publicador acaba de tomar.
+        leasesLost += 1;
+        break;
+      }
+
+      if (transportError !== null) {
+        const detail =
+          transportError instanceof Error ? transportError.message : String(transportError);
+        const nowMs = readNow();
+        const nextAttemptMs = Math.min(
+          Number.MAX_SAFE_INTEGER,
+          nowMs + backoffDelay(lease.message.attempts, baseBackoffMs, maxBackoffMs),
+        );
         const outcome = await this.#store.releaseFailedOutboxLease({
           worldId: this.#worldId,
           messageId: lease.message.id,
           owner,
           token,
           nowMs,
-          nextAttemptMs: nowMs + backoffMs,
+          nextAttemptMs,
           lastError: `transporte: ${detail}`,
         });
         if (outcome === 'dead') {
@@ -306,7 +441,7 @@ export class DurableWorker {
           messageId: lease.message.id,
           owner,
           token,
-          publishedAtMs: nowMs,
+          nowMs: readNow(),
         });
       } catch (error) {
         const detail = error instanceof Error ? error.message : String(error);
