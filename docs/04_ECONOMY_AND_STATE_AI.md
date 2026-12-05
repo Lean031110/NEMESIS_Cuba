@@ -1,35 +1,47 @@
 # 04 — Economía, banca y Estado inteligente
 
-## 1. Instituciones distintas
+## 1. Instituciones distintas y estructura territorial
 
-### Némesis Bank — banco comercial
+### Gobierno Central y gobiernos subnacionales
 
-Responsabilidades:
-- Cuentas corrientes, ahorro, depósitos y extractos de jugadores/empresas.
-- Transferencias, pagos, préstamos y conciliación.
-- Evaluación de capacidad de pago usando únicamente datos internos de juego.
-- Límites operativos, alertas de fraude y soporte de cuentas.
+Existe un solo **Gobierno Central** para todo el país. Cada una de las 15 provincias tiene un gobierno autónomo dentro de competencias delegadas por el marco nacional. Isla de la Juventud, por ser municipio especial, tiene una administración territorial equivalente, no un gobierno provincial.
 
-### Banco Central Némesis (BCN) — autoridad monetaria
+El Gobierno Central dicta reglas comunes, aprueba el presupuesto nacional, coordina proyectos interprovinciales y recibe rendición de cuentas. Los gobiernos provinciales administran su presupuesto y políticas locales autorizadas. Ninguna autoridad provincial puede crear moneda, editar saldos ni comprometer el presupuesto de otro territorio.
 
-Responsabilidades:
-- Política monetaria, reservas, liquidez sistémica y reglas de emisión.
-- Supervisión de Némesis Bank y compensación interbancaria.
-- Tasa de referencia, reglas de cambio ficticio y estabilidad financiera.
-- Circuit breakers y límites de riesgo agregados.
+El método de selección de presidentes/gobernadores y de la autoridad nacional queda pendiente de una decisión específica; la existencia de las instituciones es obligatoria.
 
-El BCN no atiende cuentas corrientes de jugadores ni sustituye a Némesis Bank.
+### Némesis Bank — red de bancos comerciales territoriales
 
-### Tesorería del Estado
+Némesis Bank es la red comercial nacional, no un balance bancario único. Comprende:
+- 15 bancos provinciales, uno por provincia.
+- Una institución bancaria territorial equivalente para Isla de la Juventud.
 
-Entidad separada del banco:
-- Recauda impuestos, tasas y multas confirmadas.
-- Mantiene presupuesto anual y caja disponible.
-- Paga salarios públicos, compras, transferencias y obras.
-- Mantiene deuda, obligaciones y activos públicos.
-- Publica informes del presupuesto y ejecución.
+Cada institución mantiene cuentas, depósitos, préstamos, liquidez, capital, resultados, riesgos, estadísticas y **libro contable propio**. Las sucursales municipales pertenecen al banco de su jurisdicción y no crean balances independientes por defecto.
 
-Un pago de impuesto mueve dinero de una cuenta del jugador a la cuenta de Tesorería mediante Némesis Bank. El Banco no “se queda” todos los impuestos ni la Tesorería crea dinero automáticamente.
+### Banco Central Némesis (BCN) — autoridad monetaria única
+
+Existe un único BCN para todo el país. Le corresponden:
+- Política monetaria nacional, emisión autorizada y límites.
+- Supervisión de los 16 bancos territoriales.
+- Reservas, liquidez y reglas prudenciales.
+- Compensación, liquidación y conciliación interbancaria.
+- Estadísticas del sistema financiero y medidas de riesgo sistémico.
+
+El BCN no mantiene las cuentas corrientes ordinarias de los jugadores ni sustituye a los bancos territoriales.
+
+### Tesorería Nacional y tesorerías subnacionales
+
+Existe una Tesorería Nacional, 15 tesorerías provinciales y una tesorería territorial equivalente para Isla de la Juventud.
+
+Cada tesorería posee presupuesto, cuentas de sistema, libro fiscal, ingresos, gastos, obligaciones, deuda y estadísticas propios. La Tesorería no es un banco: no administra depósitos comerciales ni puede alterar los libros de Némesis Bank.
+
+Un impuesto se abona a la tesorería competente mediante una operación bancaria contabilizada. Una transferencia nacional a una provincia debe tener asignación presupuestaria, autorización, evento y auditoría; nunca es una edición directa de saldo.
+
+### Moneda y balances regionales
+
+CUP es una sola moneda nacional. Los 16 bancos usan la misma unidad de cuenta, pero mantienen balances, libros, reservas, depósitos, carteras y riesgos separados. NEM y CUP-R conservan sus libros y restricciones independientes según docs/25 y 41.
+
+La estructura detallada de instituciones, libros, ámbitos territoriales y reglas está en `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md` (NC-098).
 
 ## 2. Contabilidad obligatoria
 
@@ -44,6 +56,8 @@ Libro mayor de doble partida, append-only:
 - Emisión y destrucción de moneda se contabilizan contra cuentas especiales de contrapartida y límites de política.
 
 Invariantes: no transacciones duplicadas, no transferencias parciales, no saldo negativo salvo crédito explícito aprobado, no doble cobro de impuesto, no cobro retroactivo oculto.
+
+Cada transacción pertenece a un libro (`ledger_book_id`) y a una institución (`institution_id`) con ámbito nacional, provincial o territorial. Cada libro concilia por separado y por moneda. Los consolidados nacionales se construyen desde esos libros sin borrar su separación. Las operaciones entre bancos usan un flujo de compensación/liquidación del BCN; no escriben directamente en el libro de otro banco. Los presupuestos de tesorería también se mantienen separados de los balances bancarios.
 
 ## 3. Fuentes y sumideros
 
@@ -92,6 +106,9 @@ No existe una única función objetivo perfecta. Documenta trade-offs y bandas; 
 - No puede dejar un servicio esencial sin financiación mínima sin registrar una crisis y escalar a revisión.
 - No puede cambiar políticas con efecto inmediato a mitad de un periodo sin regla transitoria.
 - Cada política tiene versión, fecha de vigencia, fórmula, objetivo, simulación previa, límite, explicación y condición de rollback.
+- Cada política local identifica `territory_id`, versión y ámbito. Una regla provincial solo cambia ese territorio; el marco nacional establece límites y prevalece cuando existe conflicto.
+- Los cambios que afecten a más de una provincia requieren una política nacional o un acuerdo/operación explícita, con impacto y liquidación documentados.
+- Los indicadores provinciales se agregan a estadísticas nacionales sin exponer PII ni confundir depósitos de bancos con caja de tesorerías.
 - Toda acción excepcional requiere revisión del operador y registro.
 - Operador humano puede pausar una política, pero no editar saldos sin auditoría.
 
