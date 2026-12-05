@@ -1,0 +1,4 @@
+node_modules/
+.pgdata/
+*.log
+evidence-local.json

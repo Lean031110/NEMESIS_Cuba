@@ -1,0 +1,14 @@
+{
+  "name": "@nemesis/runtime-hardening-pg17",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Laboratorio aislado de endurecimiento del runtime contra PostgreSQL 17 real (no PGlite).",
+  "scripts": {
+    "harness": "node run.mjs"
+  },
+  "dependencies": {
+    "embedded-postgres": "17.12.0-beta.19",
+    "pg": "^8.13.0"
+  }
+}
