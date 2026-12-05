@@ -84,3 +84,28 @@ variantes monocromas (claro/oscuro/negro/blanco), pantallas de carga con la
 marca (lockup vertical + fondos) y verificación de legibilidad en pequeño
 (auditoría en `docs/art/QA_VISUAL_AUDIT.md`). Falta la revisión final del
 propietario (REVIEW_REQUIRED) y el splash animado (fase de implementación).
+
+
+## 9. Emblema seleccionado por el propietario (2026-12-05)
+
+El propietario ha seleccionado como emblema principal la propuesta de barrio:
+una casa que enmarca fachadas y vida comunitaria, el sol naciente y un camino
+compartido. Su significado está alineado con la fantasía del simulador: hogar,
+barrio, vida cotidiana y un mundo que continúa evolucionando.
+
+- Maestro vectorial: `logos/nemesis-cuba-emblem-selected.svg`.
+- Favicon vectorial: `logos/favicon.svg`.
+- El SVG es escalable y debe ser la fuente para futuras exportaciones PNG,
+  ICO, iconos PWA y piezas de marketing.
+- Las propuestas anteriores se conservan en el sistema visual como material
+  histórico/de referencia; no deben sobrescribir este emblema sin nueva
+  aprobación del propietario.
+- La paleta del nuevo emblema utiliza azul petróleo `#06384b`, marfil
+  `#f7ecd7` y naranja cálido `#f07832`. La paleta general de interfaz
+  existente no cambia automáticamente por esta selección.
+
+La exportación PNG de alta resolución y las variantes rasterizadas se
+incorporarán al paquete de marca en una pasada de assets dedicada. GitHub no
+ofrece un icono de repositorio independiente configurable mediante el flujo
+normal de archivos; el emblema del README es la representación visible en la
+portada del repositorio. La imagen social/preview se configura por separado.
