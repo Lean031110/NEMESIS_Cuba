@@ -1,123 +1,139 @@
-# 59 — Auditoría de la fundación y evidencia de la Fase 1
+# 59 — Auditoría de Fase 1 y evidencia del runtime
 
-**Fecha:** 2026-12-04 (America/Havana) · **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado)
-**Alcance:** doc 57 §2 (auditoría) y §5 Fase 1 (núcleo de ejecución). Nada fusionado, nada desplegado.
+**Rama revisada:** `feature/foundation-phase1-runtime`
+**HEAD:** `408b4d5a6c3b5c898e63961a56f4117e64ff779b` (último commit de correcciones P0)
+**Base:** `feature/phase-a-foundation` (PR #1)
+**PR:** #6 (Draft, base `feature/phase-a-foundation`)
+**Fecha de auditoría:** 2026-12-05
 
-## 1. Estado remoto verificado
+---
 
-| Ref | SHA | Estado | Contenido real |
+## 1. Resumen ejecutivo
+
+Fase 1 implementa el núcleo de ejecución determinista (reloj, scheduler, eventos,
+RNG, checkpoints, outbox/inbox, persistencia PostgreSQL, worker durable).
+El código compila sin errores (`tsc --noEmit`, exit 0) y la suite completa
+pasa (60 pruebas, 4 archivos, 0 fallos). Las pruebas se ejecutan contra PGlite
+(PostgreSQL compilado a WASM), no contra PostgreSQL 17 real.
+
+**Defectos P0 corregidos en esta tanda:**
+
+| P0 | Defecto | Archivo | Prueba |
 |---|---|---|---|
-| `main` | `272cd91` | Base por defecto | Corpus documental 01–50, sin código |
-| `feature/phase-a-foundation` (PR #1, draft) | `3d48639` | Abierta | Monorepo npm, `apps/web`, `apps/admin`, `services/api` (Fastify `/health`), `services/worker` (esqueleto), `packages/{domain,contracts,config}`, lint/format/test, docs 51–53 |
-| `art/visual-foundation-pack-2026-12-04` (PR #2, draft) | `1d9666a` | Abierta, apilada sobre PR #1 | `brand/`, `assets/`, `docs/art/`, 630 recursos, hoja maestra de revisión |
-| `feature/economy-simulation-lab` (PR #4, draft) | `92695e2` | Abierta desde `main` | `tools/economy-lab/` (motor 1.1.0, 66 pruebas, campaña), docs 54/55 y gobernanza |
-| `docs/national-economy-world-foundation` (PR #5, draft) | `a51e317` | Abierta, apilada sobre PR #4 | Docs 56/57 y armonización documental; **sin código productivo** |
+| P0.1 | Trabajo con lease válido marcado dead | `postgres.ts` claimNextJob | durability.test.ts "lease válido no se invalida" |
+| P0.2 | processIncoming no transaccional | `worker.ts` processIncoming | durability.test.ts "rollback de inbox" |
+| P0.3 | Outbox no verifica contenido duplicado | `postgres.ts` appendOutbox | durability.test.ts "clave duplicada con contenido distinto" |
+| P0.4 | Concurrencia entre workers del mismo mundo | `worker.ts` runOnce + `postgres.ts` loadWorldForUpdate | durability.test.ts "dos workers concurrentes" |
+| P0.5 | Sin protección frente a workers obsoletos | `postgres.ts` finishJob/deferJob | durability.test.ts "worker obsoleto rechazado" |
+| P0.6 | Contador de intentos duplicado | `scheduler.ts` claimJob + `postgres.ts` claimNextJob | durability.test.ts "intentos unificados" |
 
-**No se ha reescrito ni reemplazado trabajo remoto válido.** Esta rama se crea
-desde `feature/phase-a-foundation` y **no** incluye el laboratorio 1.0.0 del
-repositorio público; el laboratorio 1.1.0 sigue donde estaba (PR #4).
+## 2. Inventario de módulos
 
-## 2. Hallazgos de la auditoría
-
-1. **La Fase A existe y es usable, pero no está fusionada.** El código de PR #1
-   compila y tiene 31 pruebas propias; se reutiliza como base en lugar de recrear
-   el esqueleto (doc 57 §2.8).
-2. **La documentación canónica 56/57 vive en PR #5**, no en `main` ni en PR #1.
-   Por eso esta rama parte de la base de código (PR #1) y referencia los docs por
-   PR #5; no se duplican 35 documentos ni se crea un merge artificial entre dos
-   pilas distintas.
-3. **La numeración de decisiones estaba desalineada**: el laboratorio usó
-   NC-074/075 y PR #5 los reasigna a NC-091/092. Se respeta la numeración
-   definitiva (074–081 Fase A, 082–090 economía/fundación, 091–092 laboratorio) y
-   las decisiones nuevas empiezan en **NC-093**.
-4. **Discrepancia de cobertura del laboratorio (93,33 % vs 93,48 %):** no se
-   reproduce en esta rama porque `tools/economy-lab` no está aquí. Queda
-   registrada como pendiente del PR #4; **no se declara resuelta**.
-5. **PR #1 no tiene CI activa** (NC-079: la integración GitHub no puede crear
-   workflows). Esta rama tampoco la tiene; toda la evidencia es local y
-   reproducible con los comandos del §4.
-6. **La Fase 1 no existía.** `services/worker` era un esqueleto sin scheduler,
-   reloj persistente, eventos, outbox ni checkpoints. Se implementa de cero en
-   `packages/runtime`.
-
-## 3. Matriz de integración
-
-| Módulo | Depende de | Estado | Integración aquí |
-|---|---|---|---|
-| `packages/domain` (dinero, reloj de presentación) | — | Existe (PR #1) | No se modifica; `runtime` no lo importa para no acoplarse a tipos aún en revisión |
-| `packages/contracts` (envelope) | — | Existe (PR #1) | No se modifica; el envelope de `runtime` es propio y mínimo (deuda declarada) |
-| `packages/runtime` (nuevo) | Node 22+, `pg` | **Implementado** | Esta rama |
-| `services/worker` | `runtime` | Esqueleto | Siguiente paso: conectar el bucle durable |
-| `db/migrations` | PostgreSQL 17 | Solo README | `0001_runtime_core.sql` |
-| APIs HTTP/WS | runtime + dominio | No existen | Fase 13 |
-
-## 4. Evidencia ejecutada (reproducible)
-
-```bash
-cd packages/runtime
-npm install          # 70 paquetes (workspace de verificación)
-npx tsc -p tsconfig.json --noEmit   # exit 0
-npx vitest run                      # 42 pass / 0 fail
-npx vitest run --coverage           # src: 93,79 % líneas · 87,74 % ramas · 92,85 % funciones
-npx tsc -p tsconfig.json && node scripts/benchmark.mjs
-```
-
-Benchmark (Linux x64, Node 24.22.1, motor en memoria):
-
-```json
-{"advance":{"ticks":20000,"executed":20000,"events":20000,"elapsedMs":550.81,
- "ticksPerSecond":36310,"microsecondsPerTick":27.54},
- "checkpoint":{"jobs":10000,"checkpointMs":80.37,"restoreMs":64.25,"stateBytes":1785814}}
-```
-
-## 5. Matriz requisito → código → prueba
-
-| Requisito (doc 57 Fase 1) | Código | Prueba |
+| Módulo | Archivo | Estado |
 |---|---|---|
-| Reloj persistente UTC/Havana | `clock.ts` | `runtime.test.ts` reloj; `validation.test.ts` DST |
-| Sin ejecución prematura | `scheduler.ts` | `no ejecuta antes del tick programado` |
-| Orden determinista | `scheduler.ts`, `engine.ts` | `ordena por tick, prioridad y id`; igualdad de hash |
-| Sin duplicados entre workers | `postgres.ts`, `scheduler.ts` | `reclama trabajos sin duplicarlos`; `un lease vigente bloquea` |
-| Recuperación de lease vencido | `postgres.ts`, `scheduler.ts` | `recupera leases vencidos`; `un lease vencido recupera` |
-| Reintentos acotados / dead-letter | `scheduler.ts` | `reintenta con retraso determinista`; `marca dead` |
-| Eventos versionados e idempotentes | `events.ts` | `deduplica por clave`; `inserta eventos de forma idempotente` |
-| Cadena de hashes verificable | `events.ts` | `encadena hashes y detecta manipulación` |
-| Outbox/inbox | `events.ts` | `el inbox aplica una sola vez`; `el outbox deduplica` |
-| RNG por subsistema reproducible | `rng.ts`, `engine.ts` | 4 pruebas de RNG + determinismo del motor |
-| Checkpoint/restore | `engine.ts` | `restaurar un checkpoint equivale a ejecución continua` |
-| Rollback atómico del trabajo | `engine.ts` | `revierte eventos, RNG y outbox`; `un reintento no duplica` |
-| Mundo con cero jugadores | `engine.ts` | `el país avanza sin jugadores conectados` |
-| Estado íntegro y verificable | `hash.ts`, `engine.ts` | `rechaza un checkpoint manipulado` |
+| Reloj | `src/clock.ts` | Implementado y verificado (memoria) |
+| RNG por streams | `src/rng.ts` | Implementado y verificado (memoria) |
+| Scheduler en memoria | `src/scheduler.ts` | Implementado y verificado (memoria) |
+| Event log | `src/events.ts` | Implementado y verificado (memoria + PGlite) |
+| Outbox/inbox en memoria | `src/events.ts` | Implementado y verificado (memoria) |
+| Motor | `src/engine.ts` | Implementado y verificado (memoria) |
+| Persistencia PostgreSQL | `src/postgres.ts` | Implementado y verificado (PGlite) |
+| Worker durable | `src/worker.ts` | Implementado y verificado (PGlite) |
+| Hashing canónico | `src/hash.ts` | Implementado y verificado (memoria) |
+| Errores de dominio | `src/errors.ts` | Implementado |
 
-## 6. Decisiones de esta fase (pendientes del registro central)
+## 3. Pruebas ejecutadas
 
-Se respeta la numeración reservada (NC-074…092) y **no** se renumera nada. Estas
-propuestas deben incorporarse al `DECISION_LOG.md` central en la PR de gobierno;
-no se ha editado ese archivo aquí para no provocar conflictos entre las dos pilas
-de PRs (PR #1 y PR #4/#5).
+```
+npx tsc -p tsconfig.json --noEmit      → exit 0 (sin errores)
+npx vitest run                          → 4 archivos, 60 pruebas, 60 pass, 0 fail
+node scripts/benchmark.mjs              → exit 0
+```
 
-| ID propuesto | Decisión |
+Desglose:
+- `runtime.test.ts`: 27 pruebas (reloj, scheduler, eventos, motor, RNG, checkpoints)
+- `validation.test.ts`: 15 pruebas (validación de argumentos, errores)
+- `durability.test.ts`: 11 pruebas (aislamiento entre mundos, reintentos, rollback, outbox, inbox)
+- `failure-paths.test.ts`: 7 pruebas (transacciones fallidas, errores, inbox, ensureWorld, dead-letter)
+
+**Cobertura**: recalcular con `npx vitest run --coverage` sobre este árbol.
+No se declara un valor sin medir.
+
+## 4. Complejidad
+
+Las operaciones de los montículos (inserción y extracción de trabajos) son
+**O(N log N)** en el escenario de N trabajos. El rollback toca solo lo que
+el trabajo modificó (acotado). No se describe como lineal.
+
+## 5. Diferencias memoria / PGlite / PostgreSQL real
+
+| Verificado en | Qué se prueba |
 |---|---|
-| NC-093 | El núcleo `@nemesis/runtime` se implementa como paquete puro, sin HTTP ni motor gráfico, con dos índices de trabajos y rollback acotado por trabajo. |
-| NC-094 | El tiempo de simulación es un tick entero persistido; UTC interno y America/Havana solo de presentación; prohibido `Date.now()` en motores. |
-| NC-095 | La idempotencia se ancla en claves por trabajo/evento, no en comparación de payloads; repetir clave devuelve el resultado previo. |
-| NC-096 | Los parámetros técnicos RUNTIME-001…004 quedan TEST_ONLY hasta su alta en doc 44. |
-| NC-097 | Esta rama parte de la base de código de PR #1 y referencia docs 56/57 de PR #5; no se duplica documentación ni se crea una fusión artificial. |
+| Memoria | Determinismo, checkpoint/restore, RNG, scheduler, eventos, outbox/inbox |
+| PGlite | Esquema, constraints, idempotencia de eventos, concurrencia optimista, reclamo con SKIP LOCKED, worker transaccional, processIncoming transaccional, lease ownership, dead-letter |
+| PostgreSQL 17 real | **NO PROBADO** (sin servidor real en este entorno) |
+| Caída real del proceso | **NO PROBADO** (solo memoria + PGlite, no kill -9) |
+| CI | **NO PROBADO** (sin workflow asociado al HEAD) |
 
-## 7. Limitaciones declaradas
+## 6. Concurrencia y aislamiento entre mundos
 
-- PostgreSQL real (17) **no probado**; la verificación SQL usa PGlite (WASM).
-- Sin worker transaccional, sin publicación efectiva del outbox, sin caída/restauración real de proceso.
-- Envelope de eventos incompleto frente a doc 45 §5.
-- Sin CI en la rama (bloqueo NC-079 heredado).
-- Cobertura de ramas en `postgres.ts` 63,33 %: caminos de error sin ejercitar.
-- Cifras de benchmark de una sola máquina; no son un SLO.
+- Secuencias de eventos independientes por mundo (probado).
+- Misma clave de idempotencia en mundos distintos: identificadores distintos (probado).
+- Mismo id de trabajo en dos mundos no se pisa (probado).
+- Dos workers concurrentes sobre el mismo mundo: ambos terminan correctamente (probado con PGlite).
+- Lease válido nunca invalidado por llamada de otro worker (probado).
 
-## 8. Siguiente fase (doc 57 Fase 2)
+## 7. Inbox y Outbox
 
-1. `packages/identity`: cuentas, sesiones, RBAC/ABAC y autorización por objeto.
-2. `packages/ledger`: doble partida append-only, CUP/NEM/CUP-R separados, reversos,
-   conciliación, préstamo = activo por cobrar + depósito en una operación atómica.
-3. Envelope de eventos completo (correlation/causation/aggregate) y su migración.
-4. Worker durable que conecte `runtime` + PostgreSQL con transacción por trabajo.
-5. Pruebas de integración contra PostgreSQL 17 y prueba de caída/restauración.
+- Outbox: publicación al-menos-una-vez, deduplicación por clave, reintento con backoff.
+- Outbox verifica contenido duplicado: misma clave con topic/payload distinto produce error.
+- Inbox: consumo idempotente, transaccional con apply.
+- Transporte es al-menos-una-vez; el consumidor deduplica usando identidad estable del mensaje.
+- El publicador no usa lease durable; dos procesos pueden publicar el mismo mensaje (el consumidor deduplica).
+
+## 8. Worker transaccional
+
+- `DurableWorker.runOnce` ejecuta un trabajo por transacción.
+- Estado + eventos + outbox + cierre del trabajo se guardan atómicamente.
+- Si el handler falla, se revierte estado/eventos/outbox; el trabajo se reprograma.
+- Serialización entre workers del mismo mundo mediante bloqueo de fila.
+- `processIncoming` transaccional: si apply falla, la fila del inbox se revierte.
+
+## 9. Recuperación tras caída
+
+- Probado en memoria: checkpoint/restore equivalente a ejecución continua.
+- Probado con PGlite: lease vencido se recupera, reintento tras reinicio del worker.
+- **No probado**: caída real del proceso (kill -9) seguida de replay desde DB.
+
+## 10. Migraciones y compatibilidad
+
+- Esquema: `0001_runtime_core.sql`, idempotente (IF NOT EXISTS).
+- Expand-only: no se modifican tablas existentes, solo se añaden.
+- Tablas: runtime_world, runtime_events, runtime_jobs, runtime_outbox, runtime_inbox.
+- Índices: runtime_events_world_tick_idx, runtime_jobs_live_dedupe_idx, runtime_jobs_due_idx, runtime_outbox_pending_idx.
+
+## 11. CI y despliegue
+
+- **Sin CI**: no hay ejecuciones de GitHub Actions asociadas al HEAD.
+- **Sin despliegue**: la rama no se ha desplegado.
+- PR #6 sigue en Draft.
+
+## 12. Matriz requisito → implementación → prueba → evidencia → estado
+
+| Requisito | Implementación | Prueba | Evidencia | Estado |
+|---|---|---|---|---|
+| Secuencia por mundo | `events.ts` + `postgres.ts` | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Ids/idempotencia multi-mundo | `postgres.ts` upsertJob | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Intentos al reclamar + dead-letter | `scheduler.ts` + `postgres.ts` | durability.test.ts, failure-paths.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Colisión upsertJob entre mundos | `postgres.ts` WHERE en ON CONFLICT | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Clave idempotente con contenido distinto | `events.ts` + `postgres.ts` | durability.test.ts, validation.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Orden global pendientes vs leases vencidos | `postgres.ts` claimNextJob | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Worker transaccional | `worker.ts` runOnce | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| processIncoming transaccional | `worker.ts` processIncoming | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Outbox verifica contenido | `postgres.ts` appendOutbox | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Concurrencia mismo mundo | `worker.ts` + `postgres.ts` | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Protección workers obsoletos | `postgres.ts` finishJob/deferJob | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| Intentos unificados | `scheduler.ts` + `postgres.ts` | durability.test.ts | 60/60 pass | VERIFIED (PGlite) |
+| PostgreSQL 17 real | — | — | — | NOT TESTED |
+| Caída real del proceso | — | — | — | NOT TESTED |
+| CI verde | — | — | — | NOT TESTED |
