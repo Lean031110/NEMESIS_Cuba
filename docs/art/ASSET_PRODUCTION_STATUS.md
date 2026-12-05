@@ -1,6 +1,8 @@
 # Estado de producción artística — NÉMESIS CUBA
 
-**Lote:** 9 (emblema seleccionado + NPCs §7.2) de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-06 · **Total de recursos catalogados:** 840 (única fuente de verdad: `assets/catalog/ASSET_CATALOG.json`; auditoría automática con 0 incidencias en `docs/art/QA_VISUAL_AUDIT.md`; auditoría completa en `docs/art/AUDIT_COMPLETO_2026-12-06.md`).
+**Lote:** 9 (emblema seleccionado + NPCs §7.2 + pasada correctiva) de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-05 (America/Havana) · **Total de recursos catalogados:** 842 (única fuente de verdad: `assets/catalog/ASSET_CATALOG.json`; auditoría automática v2 con 0 incidencias y comprobaciones demostradas por pruebas en `docs/art/QA_VISUAL_AUDIT.md`; auditoría completa con cronología verificada en `docs/art/AUDIT_COMPLETO_2026-12-05.md`)
+
+**Estados del catálogo (verificados):** 560 IMPLEMENTATION_READY · 278 REVIEW_REQUIRED · 4 CONCEPT · **0 APPROVED**. `IMPLEMENTATION_READY` significa preparado **técnicamente** (generado, registrado y verificado por la auditoría automática); NO implica aprobación visual del titular — esa la otorga solo su revisión humana, que sigue siendo el bloqueo global para escalar producción y sustituir la biblioteca anterior.
 
 ## 1. Lotes
 
@@ -18,25 +20,34 @@
 
 ## 2. Recursos listos para integración (resumen por familia)
 
-Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad; respuesta a la auditoría del agente técnico 2026-12-03 y a la auditoría completa del 2026-12-06):
+Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad; respuesta a la auditoría del agente técnico 2026-12-03, a la auditoría completa y a la pasada correctiva del 2026-12-05):
 
-- **Marca (79):** logotipo legacy + sistema (28 exportaciones + 11 maestros SVG + 1 tokens de paleta + 1 legado), material de marketing (11) y **emblema seleccionado (27: 25 exportaciones + 2 maestros SVG)**.
-- **Marketing (11):** portada, OG, banners, story, cargas, bienvenida (`brand/material`).
-- **UI (333):** iconos (268: apps/HUD/estados/edificios), componentes 9-slice (41), teléfono (5), mockups (12), maestros, hojas de contacto y verificaciones.
+- **Marca (79):** logotipo legacy (1) + sistema (28 exportaciones + 11 maestros SVG + 1 tokens de paleta), material de marketing (11, `brand/material`) y **emblema seleccionado (27 registros: 25 exportaciones + 2 maestros SVG; los maestros los subió el titular el 2026-12-05 y se registraron)**.
+- **UI (333):** iconos (264: apps/HUD/estados/edificios), componentes 9-slice (41), teléfono (5), mockups (12), maestros, hojas de contacto y verificaciones.
 - **Sprites (63):** jugador (base + 6 capas de ropa + 4 accesorios + acciones + carga), 14 emotes, 5 NPCs, 5 vehículos, atlas y pruebas.
 - **Tilesets (121):** 10 suelos + variantes, autotiles 16-blob (3 transiciones), fachadas modulares (27 piezas), interiores (paredes + 16 muebles), mobiliario urbano, palma, hojas de contacto.
-- **Clima (30):** ciclo horario (5 overlays + guía), lluvia (2 intensidades + salpicadura + charcos + relámpago), niebla (2 densidades), viento, glow de ventana, pruebas.
-- **Muestras maestras de la reconstrucción (212):** identidad (3 conceptos), jugador con capas, **5 NPCs (vendedor, estudiante, médico, chofer)**, almendrón/Lada, arquitectura (45 piezas), escenas (calle + interior), teléfono + app, clima.
+- **Clima (31):** ciclo horario (5 overlays + guía), lluvia (2 intensidades + salpicadura + charcos + relámpago, con su atlas registrado), niebla (2 densidades), viento, glow de ventana, pruebas.
+- **Muestras maestras de la reconstrucción (213):** identidad (3 conceptos), jugador con capas, **5 NPCs (vendedor, estudiante, médico, chofer)**, almendrón/Lada, arquitectura (45 piezas), escenas (calle + interior), teléfono + app, clima, y la presentación de diferenciación 4×.
 - **Atlas y metadatos (2):** verificaciones de atlas y guías de integración.
-- **Total: 840.**
+- **Total: 842.**
+
+> Los 23 materiales de revisión (22 en `assets/previews/` + `hoja-maestra-muestras.png`)
+> están exentos de registro por política documentada; su evidencia está en la auditoría.
 
 ## 3. Pendientes (siguientes lotes)
 
+0. **Bloqueo global:** revisión humana del titular de las hojas de contacto (hoja maestra,
+   hoja del emblema con damero de transparencia, diferenciación 4×). Suspensión vigente de
+   nuevas familias (guagua, motorinas, motos, bicicletas, manzana) hasta su decisión.
 1. Emotes adicionales si el diseño del teléfono los pide; variantes de accesorio (sombrero, bastón) según diseño de juego.
 3. 3–5 variantes por material en los suelos restantes y más transiciones si el mapa las pide.
 4. Sueldos/estancias específicas por tipo de edificio (bodega, cafetería, policlínico) tras las decisiones del agente técnico.
 5. Audio y sonidos de ambiente (fuera del alcance del agente de arte).
 6. Validación en Android real y navegador (integración por el agente técnico).
+7. **Integración PWA pendiente (exportado ≠ integrado):** los iconos PWA (192/512/maskable)
+   y el favicon están exportados y registrados en `brand/logos/exports/`, pero
+   `apps/web/index.html` todavía NO enlaza favicon ni manifiesto PWA. La integración
+   en el runtime solo se hará tras la aprobación visual del emblema por el titular.
 
 ## 4. Reglas respetadas en este lote
 
@@ -48,9 +59,14 @@ Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de v
 
 ## 5. Evidencias
 
-- Auditoría automática: `docs/art/QA_VISUAL_AUDIT.md` (existencia, dimensiones, alfa, hash MD5, atlas).
-- Hojas de contacto: `assets/previews/` (logotipo, iconos, componentes, personajes, fachadas, material).
-- Pruebas de composición: teléfono con apps reales, HUD sobre escena, tiles+personaje+almendrón, **capas de personalización compuestas**, **calle con fachadas modulares + guagua + farola**.
+- Auditoría automática v2: `docs/art/QA_VISUAL_AUDIT.md` (comprobaciones reales demostradas por
+  `tools/art/test_audit_visual.py`; evidencia por archivo con rutas relativas en
+  `docs/art/QA_VISUAL_AUDIT_DATA.json`).
+- Hojas de contacto: `assets/previews/` (logotipo, iconos, componentes, personajes, fachadas,
+  material; **hoja del emblema con damero de transparencia**).
+- Pruebas de composición: teléfono con apps reales, HUD sobre escena, tiles+personaje+almendrón,
+  **capas de personalización compuestas**, **calle con fachadas modulares + guagua + farola**,
+  **diferenciación de 5 personajes en presentación 4× etiquetada**.
 - Catálogo completo: `assets/catalog/ASSET_CATALOG.json`.
 
 

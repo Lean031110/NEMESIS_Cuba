@@ -1,6 +1,6 @@
 # Documentación de arte — NÉMESIS CUBA
 
-**Rama:** `art/visual-foundation-pack-2026-12-04` · **Lote:** 9 (emblema seleccionado + auditoría completa 2026-12-06).
+**Rama:** `art/visual-foundation-pack-2026-12-04` · **Lote:** 9 (emblema seleccionado + NPCs §7.2 + pasada correctiva del 2026-12-05 tras la segunda revisión del titular).
 
 | Documento | Contenido |
 |---|---|
@@ -11,8 +11,8 @@
 | [CITY_VISUAL_DESIGN.md](CITY_VISUAL_DESIGN.md) | PROPOSAL de paleta/ambiente por provincia |
 | [ASSET_CATALOG.md](ASSET_CATALOG.md) | catálogo generado (tabla por familia; detalle en `assets/catalog/ASSET_CATALOG.json`; se regenera con `tools/art/gen_catalog_md.py`) |
 | [ASSET_PRODUCTION_STATUS.md](ASSET_PRODUCTION_STATUS.md) | estado de lotes, pendientes y evidencias |
-| [QA_VISUAL_AUDIT.md](QA_VISUAL_AUDIT.md) | auditoría visual automatizada (dimensiones, alfa, duplicados, atlas) |
-| [AUDIT_COMPLETO_2026-12-06.md](AUDIT_COMPLETO_2026-12-06.md) | auditoría completa de todo lo hecho (hallazgos, inventario, pendientes priorizados) |
+| [QA_VISUAL_AUDIT.md](QA_VISUAL_AUDIT.md) | auditoría visual automatizada v2 (comprobaciones reales + pruebas; se regenera desde la evidencia con `tools/art/gen_qa_audit_md.py`) |
+| [AUDIT_COMPLETO_2026-12-05.md](AUDIT_COMPLETO_2026-12-05.md) | auditoría completa de todo lo hecho (hallazgos H1-H23, cronología verificada del catálogo, pendientes priorizados) |
 | [REVIEW_GUIDE.md](REVIEW_GUIDE.md) | guía de revisión humana del titular: orden, hojas y checklist de 15 puntos |
 | [RECONSTRUCTION_REPORT.md](RECONSTRUCTION_REPORT.md) | reconstrucción visual 2026-12-04: diagnóstico, muestras maestras, fuentes editables |
 

@@ -3,15 +3,30 @@
 **Para:** el titular (revisión visual que la auditoría automática no puede hacer).
 **Punto de partida único:** [`assets/previews/hoja-maestra-revision.png`](../../assets/previews/hoja-maestra-revision.png) — muestra curada de las cinco familias. Después, revisar en este orden:
 
-## 1. Identidad
+## 1. Identidad — EMBLEMA ELEGIDO POR EL TITULAR (prioridad 1)
 
-| Hoja | Qué revisar |
+**Material obligatorio:** [`assets/previews/hoja-emblema-seleccionado.png`](../../assets/previews/hoja-emblema-seleccionado.png)
+
+| Hoja / archivo | Qué revisar |
 |---|---|
-| `hoja-maestra-revision.png` (sección IDENTIDAD) | lectura del concepto: sol + arcada + palma + aro dorado; proporciones del lockup horizontal |
-| `assets/previews/logo-system-sheet.png` | variantes oscura/clara/monocromas sobre sus fondos; área de respeto |
-| `assets/previews/brand-material-sheet.png` | portada/banner/story: ¿«sólo por la captura se reconoce Cuba»? |
+| `hoja-emblema-seleccionado.png` (material obligatorio) | **el emblema elegido por usted**: la **casa** que enmarca **fachadas del barrio**, el **sol naciente** y el **camino compartido**; lectura correcta a 256 px sobre los tres fondos (damero = transparencia real, marfil, petróleo); legibilidad de la escala real 16→256 px sobre damero; variantes mono marfil/petróleo con mitad sólida (contraste) y mitad damero (transparencia); PWA 192/512 (a 120 px) y maskable opaco por diseño |
+| `brand/logos/nemesis-cuba-emblem-selected.svg` | el maestro vectorial que USTED eligió (no se sustituye) |
+| `assets/samples/personajes/comp-test-diferenciacion-x4.png` | presentación 4× de los 5 personajes (ver §3) |
+| `assets/previews/logo-system-sheet.png` · `assets/previews/brand-material-sheet.png` | el sistema del logotipo anterior y el material de marketing — **material de referencia histórica** del concepto anterior (sol + arcada + palma + aro dorado), NO el emblema vigente |
 
-Criterios: legibilidad del isotipo a 16 px; NÉMESIS sin deformar; CUBA en ribbon coral; sin neones fuera de paleta.
+Criterios sobre el emblema elegido: petróleo `#06384b` · marfil `#f7ecd7` · naranja `#f07832`;
+NÉMESIS sin deformar; la silueta debe leerse «casa + fachadas + sol naciente + camino
+compartido» incluso a 16-32 px.
+
+> Observación conocida (retroalimentación de la revisión visual asistida, pendiente de
+> SU decisión): en el maestro SVG, el **camino** es el elemento menos legible — a ciertos
+> tamaños se lee casi como un **skyline abstracto**. Si decide retocarlo, el maestro SVG
+> es la fuente única y las exportaciones se regeneran con `tools/art/gen_emblema_exports.py`.
+> Cualquier propuesta alternativa se presentaría como **variante opcional separada**,
+> nunca como sustitución del emblema elegido.
+
+> El favicon vectorial del sitio (`brand/logos/favicon.svg`) es una copia exacta del
+> maestro (alias intencional declarado en `tools/art/audit_exceptions.json`).
 
 ## 2. Iconos (66 glifos)
 
@@ -26,9 +41,13 @@ Criterios: legibilidad del isotipo a 16 px; NÉMESIS sin deformar; CUBA en ribbo
 
 | Hoja / prueba | Qué revisar |
 |---|---|
-| `sheet-sprites-personajes.png` | jugador + NPCs: **personas distintas** por silueta, ropa, pelo, proporciones y accesorios (nunca el mismo muñeco recoloreado); pies alineados |
+| `assets/samples/personajes/comp-test-diferenciacion-x4.png` | **prueba anti-recolor legible** (escalado entero 4×, sobre damero): los 5 personajes — jugador, vendedor, estudiante, médico, chofer — con sus 3 poses; personas distintas por silueta, ropa, pelo, proporciones y accesorios (nunca el mismo muñeco recoloreado) |
+| `sheet-sprites-personajes.png` | jugador + NPCs a tamaño de producción; pies alineados |
 | `comp-test-capas-completas.png` | pila base+pelo+camisa+pantalón+calzado+gorra/mochila/sombrero/bastón sin desalineación |
 | `sheet-cargando.png` | carga en 4 direcciones: caja al frente/espalda/hombro según vista |
+
+(La hoja original sin escalar, `comp-test-diferenciacion.png` 72×190, se conserva
+en el mismo directorio para verificación a escala 1×.)
 
 Criterios: zancada de 4 fases (contacto/paso) sin zapatos flotantes; transparencia limpia; pivote en pies (0.5, 1.0).
 
