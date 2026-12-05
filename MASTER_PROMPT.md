@@ -220,7 +220,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus 
 
 - La dirección visual 2D oblicua 3/4 está aprobada. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
 - CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
-- Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
+- Némesis Bank es la red de bancos comerciales territoriales; el Banco Central Némesis (BCN) es la autoridad monetaria nacional única; Tesorería se organiza en nivel nacional y provincial/territorial para gestionar presupuestos fiscales. El detalle vinculante está en NC-098 y doc 63.
 - Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
 - Ahorros y préstamos se habilitan por fases tras ledger, liquidez, provisiones, simulaciones y límites; sin crédito para casino/NEM.
 - Radio no puede utilizar música comercial sin derechos adecuados de composición y master para videojuego/radio; el servidor de simulación no transmite streams a cada jugador.
