@@ -4,11 +4,29 @@ Estado: diseño financiero ficticio. No ofrece servicios financieros reales ni c
 
 ## 1. Separación institucional obligatoria
 
-- **Némesis Bank:** banco comercial del mundo. Mantiene cuentas de jugadores, empresas y organizaciones; ejecuta depósitos, transferencias, ahorro, préstamos y pagos.
-- **Banco Central Némesis (BCN):** autoridad monetaria simulada. Define reglas de liquidez, reservas, emisión autorizada, tasas de referencia, compensación y supervisión del sistema.
-- **Tesorería del Estado:** entidad fiscal separada que recauda impuestos y administra presupuesto y gasto público.
+### Némesis Bank — red comercial territorial
 
-El documento 04 queda armonizado con esta separación. Ninguna de las tres instituciones puede editar saldos sin asientos y auditoría.
+Némesis Bank es la red bancaria comercial nacional, no un único banco con un balance común. La integran:
+- Un banco provincial en cada una de las 15 provincias.
+- Una institución bancaria territorial equivalente para el municipio especial Isla de la Juventud.
+
+Cada banco administra cuentas de jugadores, empresas y organizaciones de su jurisdicción; ejecuta depósitos, transferencias, ahorro, préstamos y pagos. Cada institución conserva su libro, balance, liquidez, cartera, riesgos, ingresos, gastos y estadísticas propios. Las sucursales/agencias municipales pertenecen al banco de su jurisdicción.
+
+### Banco Central Némesis (BCN) — autoridad monetaria única
+
+El BCN es una institución nacional única. Define reglas de liquidez, reservas, emisión autorizada, tasas de referencia, compensación interbancaria, supervisión prudencial y estabilidad del sistema. Supervisa los 16 bancos territoriales. No es banco minorista y no mantiene las cuentas corrientes ordinarias de los jugadores.
+
+### Tesorería Nacional y tesorerías provinciales/territoriales
+
+La Tesorería Nacional recauda y administra ingresos, presupuesto y gastos de alcance nacional. Cada provincia tiene una tesorería propia; Isla de la Juventud tiene una tesorería territorial equivalente. Cada una mantiene libro fiscal y presupuesto separados. Las tesorerías no son bancos ni administran depósitos comerciales.
+
+### Gobierno Central y gobiernos subnacionales
+
+Existe un Gobierno Central único y un gobierno autónomo por cada provincia. Isla de la Juventud tiene una administración territorial equivalente, sin cambiar su condición de municipio especial. Los gobiernos administran competencias y presupuestos públicos, pero no editan saldos bancarios ni crean moneda.
+
+### Moneda y libros
+
+CUP es una moneda nacional única. No existen CUP de Camagüey y CUP de La Habana como monedas distintas. Lo separado son los libros, balances, presupuestos, riesgos y estadísticas de cada institución territorial. NEM/CUP-R permanecen separados según docs/25 y 41.
 
 ## 2. Cuentas del jugador
 
@@ -47,7 +65,7 @@ No usar dinero real, datos personales externos, amistad, provincia de origen, NE
 
 La oferta contiene principal, moneda (CUP libre únicamente), tasa fija o variable definida, comisión, calendario, pago total estimado, cuota, fecha de vencimiento, periodo de gracia, penalizaciones máximas, amortización, posibilidad de pago anticipado y condiciones de reestructuración.
 
-El jugador acepta mediante confirmación explícita. El servidor verifica capacidad y crea el préstamo como activo por cobrar del banco y depósito/abono para el jugador en una sola transacción. No se concede crédito en NEM ni CUP-R. Los préstamos entre jugadores quedan fuera del MVP.
+El jugador acepta mediante confirmación explícita. El servidor identifica el banco territorial que administra la cuenta, verifica capacidad y crea el préstamo como activo por cobrar del banco y depósito/abono para el jugador en el mismo libro y una sola transacción. No se concede crédito en NEM ni CUP-R. Los préstamos entre jugadores quedan fuera del MVP.
 
 ## 6. Pago, mora y protección
 
@@ -57,7 +75,7 @@ Las garantías/collaterales quedan desactivadas en primera versión. No se hipot
 
 ## 7. Equilibrio bancario
 
-El banco mantiene cartera de préstamos, depósitos, reservas, liquidez, pérdidas esperadas y límites. El BCN aplica parámetros y circuit breakers. No se permite emitir CUP sin contrapartida. La concesión de préstamos se detiene si el banco no cumple liquidez, capital/reserva o métricas de mora.
+Cada banco provincial/territorial mantiene cartera de préstamos, depósitos, reservas, liquidez, pérdidas esperadas y límites en su propio libro. El BCN supervisa los 16 bancos, define parámetros nacionales y circuit breakers, y opera la compensación interbancaria. No se permite emitir CUP sin contrapartida. La concesión de préstamos se detiene en la institución afectada si no cumple liquidez, capital/reserva o métricas de mora. Un problema de un banco no se oculta sumándolo a otro.
 
 ## 8. Antiexploit
 
