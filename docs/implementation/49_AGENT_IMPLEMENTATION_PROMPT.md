@@ -88,7 +88,9 @@ No empieces haciendo decenas de edificios y pantallas decorativas. Construye pri
 - Clave idempotente: misma key + mismo payload devuelve el recibo original; misma key + payload distinto se rechaza.
 - Restricciones para enteros seguros, moneda única por asiento, cuentas válidas, transaction ID único, saldo no negativo donde corresponda y concurrencia.
 - Pruebas de carreras, replay, doble clic, caída a mitad de transacción, rollback y reconciliación.
-- Tesorería, BCN y Némesis Bank son instituciones separadas.
+- Némesis Bank es una red de 15 bancos provinciales y una institución bancaria territorial para Isla de la Juventud; cada uno mantiene su propio libro. BCN es una autoridad monetaria nacional única. Hay una Tesorería Nacional y 16 tesorerías subnacionales (15 provinciales + Isla de la Juventud); las tesorerías no son bancos. Gobierno Central único y gobierno autónomo por provincia, con administración territorial equivalente para Isla de la Juventud.
+- CUP es una única moneda nacional; balances, libros y presupuestos se segregan por institución/territorio. Las transferencias entre bancos requieren operación interbancaria idempotente y liquidación del BCN; no se permite escritura cruzada entre libros.
+- Antes de modificar ledger, banca, gobierno, impuestos, estadísticas o comercio interprovincial, leer docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md y docs/planning/64_GAME_RELEASE_ROADMAP.md. NC-098 está aprobada como arquitectura, no como implementación.
 - No activar pagos ni NEM real.
 
 **Fase D — Scheduler y persistencia del mundo**

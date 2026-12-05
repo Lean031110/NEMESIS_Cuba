@@ -76,9 +76,13 @@ La compra/asignación se realiza con una transacción atómica y restricción ú
 
 ## 6. Ciudades e instituciones
 
-Cada ciudad/asentamiento urbano incluido como jugable debe tener como mínimo una zona residencial/parcelas, un punto bancario de Némesis Bank, un centro de salud (policlínico/consultorio) y acceso a una red hospitalaria. En cabeceras municipales y centros regionales el paquete incluye hospital o instalación de mayor capacidad; cuando el tamaño no justifique un hospital propio, el centro de salud enlaza mediante ruta a su hospital de referencia. Cada ciudad dispone además de mercado o punto de abastecimiento, acceso al transporte y trámites básicos. La cobertura se valida por ciudad/municipio, no se deja como edificios meramente decorativos.
+Cada ciudad/asentamiento urbano incluido como jugable debe tener como mínimo una zona residencial/parcelas, una sucursal o agencia del banco provincial correspondiente de la red Némesis Bank (o del banco territorial de Isla de la Juventud), un centro de salud (policlínico/consultorio) y acceso a una red hospitalaria. En cabeceras municipales y centros regionales el paquete incluye hospital o instalación de mayor capacidad; cuando el tamaño no justifique un hospital propio, el centro de salud enlaza mediante ruta a su hospital de referencia. Cada ciudad dispone además de mercado o punto de abastecimiento, acceso al transporte y trámites básicos. La cobertura se valida por ciudad/municipio, no se deja como edificios meramente decorativos.
 
 La presencia de un edificio en el mapa no debe ser solo decorativa: debe enlazar con una interfaz, capacidad, horarios, coste, inventario, personal o servicio.
+
+### Instituciones de cada jurisdicción
+
+Cada una de las 15 provincias tiene un gobierno provincial, un banco provincial de Némesis Bank y una tesorería provincial. Isla de la Juventud conserva su categoría de municipio especial y cuenta con una administración territorial, un banco y una tesorería equivalentes. Existe un solo Gobierno Central, un único Banco Central Némesis y una Tesorería Nacional para todo el país. Los bancos y tesorerías subnacionales mantienen libros y balances separados; CUP sigue siendo una moneda nacional común. Ver documento 63.
 
 ## 7. Transporte y viajes
 
@@ -110,3 +114,14 @@ La asignación de parcelas del apartado 5 se interpreta junto con NC-039 y el do
 Los establecimientos mínimos por localidad, municipio y capital provincial se especifican en el documento 28. Cada nodo municipal tendrá servicios esenciales representados; los asentamientos pequeños pueden usar edificios compactos o agencias, mientras los hospitales de referencia, universidades y aeropuertos se concentran por escala. La generación eléctrica es regional y las ciudades tienen distribución/subestación y servicio, no una central térmica completa obligatoria en cada una.
 
 El inventario de nombres municipales, límites, geometrías, barrios y puntos de servicio aún debe verificarse con datos oficiales y licencia geográfica antes de cargar el mapa productivo. Que un municipio aparezca como nodo no significa que todas sus calles o edificios estén modelados.
+
+
+## 10. Instituciones y geografía administrativa
+
+- Las 15 provincias y el municipio especial son jurisdicciones estables, con `territory_id` propio.
+- Toda provincia tiene una administración provincial, un banco provincial y una tesorería provincial.
+- Isla de la Juventud tiene instituciones territoriales equivalentes, sin cambiar su tipo geográfico.
+- El Gobierno Central, el BCN y la Tesorería Nacional son instituciones únicas de alcance nacional.
+- La base de datos comparte infraestructura, pero registros, libros, permisos y estadísticas se aíslan por `territory_id` e `institution_id`.
+- Los nodos urbanos pueden mostrar sucursales de la institución territorial; no crean nuevas instituciones financieras por cada edificio.
+- El servicio mínimo nacional exige que cada jurisdicción tenga una zona de aparición, un punto de transporte y servicios esenciales funcionales. El detalle de calles/interiores puede expandirse por lotes.

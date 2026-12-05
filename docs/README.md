@@ -36,6 +36,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 28 | Experiencia, sitio público, ciudades y apps | UX de producto | CANÓNICO |
 | 34 | Manuales, tutoriales y ayuda | Contenido de ayuda | CANÓNICO |
 | 35 | Auditoría integrada y gates de publicación | Precedencia y release | AUDITORÍA / CANÓNICO en gates |
+| 64 | Roadmap de versiones del juego | Objetivos y gates de 0.1.0–1.0.0 | CANÓNICO (planning/) |
 
 ### Arquitectura y datos
 
@@ -53,6 +54,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
+| 63 | Gobierno, banca, tesorerías y economía provincial | Arquitectura territorial e institucional NC-098 | CANÓNICO (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
@@ -106,13 +108,16 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-081 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones registradas NC-001…NC-081 y NC-098; rangos NC-082…NC-097 preservados según reconciliación de gobierno |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
+| `architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md` | Modelo nacional/provincial aprobado por NC-098 |
+| `planning/64_GAME_RELEASE_ROADMAP.md` | Objetivos, alcance y gates por versión del juego |
+| `status/65_PROVINCIAL_MODEL_ALIGNMENT_AUDIT.md` | Auditoría de armonización documental del modelo provincial |
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
 | `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |
@@ -128,17 +133,17 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 |---|---|
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
 | Módulos y sistemas | 02; integración en 13 |
-| Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
+| Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27; modelo institucional en 63 |
 | Reloj, calendario y tareas | 07 |
 | Cuentas, privacidad y confianza | 06; administración en 19 y 33 |
 | Modelo de datos | 12 |
 | Monedas, NEM, CUP-R y mercados | 25; circuitos en 31 |
-| Banca, ahorro y préstamos | 37; instituciones en 04 |
-| Mapa, provincias y parcelas | 05 |
+| Banca, ahorro y préstamos | 37; red territorial e instituciones en 04 y 63 |
+| Mapa, provincias y parcelas | 05; modelo institucional territorial en 63 |
 | Vivienda, energía y descanso | 30; vida en 14 |
 | Transporte y viajes | 16 |
 | Empleo, negocios y producción | 02; cadena en 31 |
-| Misiones, eventos y elecciones | 29 |
+| Misiones, eventos y elecciones | 29; estructura de gobierno nacional/provincial en 63 |
 | Social, perfiles y fiestas | 36; creadores en 17 |
 | Teléfono, PWA y notificaciones | 18; apps en 28 |
 | Ayuda y tutoriales | 34 |
@@ -146,7 +151,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Carga, errores y reconexión | 39 |
 | Staging, CI y previews | 40; base PostgreSQL de test en `operations/NEON_TEST_DATABASE.md` |
 | Monetización y donaciones | 41; operación en 33 |
-| Roadmap y aceptación | 09; gates en 35 y 42 |
+| Roadmap y aceptación | fases técnicas en 09; objetivos de versiones en 64; gates en 35 y 42 |
 | Legal | 10; fuentes en `research/SOURCES.md` |
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
@@ -157,14 +162,19 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Línea base técnica y orden de fases | 48 |
 | Prompt de desarrollo | 49 |
 | Auditoría vigente | 50 |
+| Modelo territorial/institucional | 63 (NC-098) |
+| Objetivos por versión | 64 |
+| Auditoría de armonización provincial | 65 |
 
 ## 4. Precedencia ante conflictos
 
 1. `DECISION_LOG.md` para decisiones aprobadas, supersesiones y su historial.
-2. Documento canónico más reciente del dominio (tabla anterior).
-3. Documentos de contexto y auditorías anteriores quedan como historia; si contradicen, se corrigen o se etiquetan como supersedidos.
-4. Backlog, propuestas y borradores no son decisiones aprobadas.
-5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
+2. Para el modelo nacional/provincial de gobierno, banca, tesorerías, CUP y aislamiento territorial prevalecen NC-098 y el documento 63.
+3. Para objetivos de cada versión del producto prevalece el documento 64; el documento 09 sigue gobernando fases técnicas y gates de ingeniería.
+4. Documento canónico más reciente del dominio (tabla anterior).
+5. Documentos de contexto y auditorías anteriores quedan como historia; si contradicen, se corrigen o se etiquetan como supersedidos.
+6. Backlog, propuestas y borradores no son decisiones aprobadas.
+7. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
 Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada, el prompt del agente y la auditoría vigente están en 48–50 y en DECISION_LOG.
 
@@ -201,7 +211,7 @@ games/nemesis-cuba/   (expediente de origen, en NEMESIS_MCA)
   app/                 prototipo de referencia; permanece en la rama fuente NEMESIS_MCA y no se copió en esta migración documental
 ```
 
-Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–45 por dominio y los anexos operativos.
+Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–45 por dominio y los anexos operativos; los documentos 63–65 incorporan la arquitectura provincial aprobada y su roadmap sin declarar implementación.
 
 ## 7. Novedades de la revisión 2026-12-03
 
@@ -232,6 +242,8 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Cómo funciona el reloj y el descanso?** 07, 14 §9, NC-014 y NC-044.
 - **¿Qué pasa si el jugador se desconecta?** 07 §5, 14 §2, 39.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
+- **¿Cómo se organizan gobiernos, bancos y tesorerías por territorio?** 63.
+- **¿Qué objetivo tiene cada versión del juego?** 64.
 - **¿Qué está implementado hoy?** 44 y `status/42`.
 - **¿Qué falta antes de producción?** 42 y `status/CURRENT_STATUS.md`.
 - **¿Qué se reutiliza del prototipo?** 51.
@@ -258,8 +270,9 @@ NEMESIS_Cuba/                 # raíz del repositorio privado de producción
     ├── audio/                    # 38
     ├── ux/                       # 39, 47
     ├── operations/               # 40, 43, INSTALL, THREAT_MODEL
-    ├── status/                   # 42, 44, 50 y estado/registro/auditorías
-    ├── architecture/             # 45
+    ├── status/                   # 42, 44, 50, 65 y estado/registro/auditorías
+    ├── architecture/             # 45, 63
+    ├── planning/                 # 64
     ├── implementation/           # 46, 48, 49, 51, 52, 53, 54
     └── research/                 # fuentes e investigación
 ~~~
@@ -270,3 +283,12 @@ Este es el árbol raíz del repositorio privado de producción `Lean031110/NEMES
 ## 11. Entorno de base de datos de pruebas (2026-12-05)
 
 La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
+
+
+## 12. Modelo institucional territorial y roadmap (NC-098, 2026-12-05)
+
+- `architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md` es la fuente canónica del Gobierno Central, gobiernos provinciales, instituciones de Isla de la Juventud, BCN, bancos territoriales, tesorerías y libros/estadísticas segregados.
+- `planning/64_GAME_RELEASE_ROADMAP.md` define la meta de cada versión de producto, desde 0.1.0 hasta 1.0.0. No sustituye las fases de ingeniería de doc 09.
+- `status/65_PROVINCIAL_MODEL_ALIGNMENT_AUDIT.md` registra los documentos armonizados y las tareas que siguen PROPOSED.
+- NC-098 está aprobada como arquitectura por el propietario; la implementación productiva y sus pruebas siguen pendientes.
+- Esta documentación se prepara en una rama de revisión independiente; no modifica `main` ni la rama activa de hardening.

@@ -10,7 +10,8 @@ Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices
 - `CharacterSkill`, `CharacterNeed`, `CharacterCredential`.
 
 ## 2. Geografía
-- `Territory`: país, provincia o municipio especial.
+- `Territory`: país, provincia o municipio especial, con tipo y `territory_id` estable.
+- `GovernmentUnit`: Gobierno Central, gobierno provincial o administración territorial especial; ámbito, competencias, mandato y estado.
 - `Municipality`, `Settlement`, `District`.
 - `MapFeature`: feature id, geometría, tipo, fuente, licencia y versión.
 - `Parcel`: polygon/geometry, región, zonificación, estado.
@@ -19,11 +20,18 @@ Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices
 
 ## 3. Economía y finanzas
 - `Currency`: id, código, precisión, estado.
-- `LedgerAccount`: tipo, owner, moneda, estado.
-- `LedgerTransaction`: id, idempotency_key, tipo, status, origin, reference, created_at.
+- `FinancialInstitution`: tipo (BCN, banco territorial, tesorería), jurisdicción, código estable y estado.
+- `BankInstitution`: banco provincial o banco territorial especial; pertenece a una jurisdicción y a la red Némesis Bank.
+- `TreasuryInstitution`: Tesorería Nacional, provincial o territorial especial.
+- `LedgerBook`: libro segregado por institución, territorio y moneda.
+- `LedgerAccount`: tipo, owner, moneda, `ledger_book_id`, estado.
+- `LedgerTransaction`: id, `idempotency_key`, tipo, status, `ledger_book_id`, ámbito territorial, referencia y fecha.
 - `LedgerEntry`: transaction_id, account_id, debit_minor, credit_minor.
 - `BankAccount`: ledger_account_id, holder, product, limits.
-- `TreasuryBudget`: periodo, ingresos esperados, gastos, deuda y reservas.
+- `TreasuryBudget`: periodo, ingresos esperados, gastos, deuda y reservas por tesorería/territorio.
+- `InterbankSettlement`: operación coordinada, bancos participantes, cuentas de compensación, estado y conciliación del BCN.
+- `ProvincialEconomicPolicyVersion`: territorio, versión, vigencia, límites nacionales, simulación y auditoría.
+- `NationalConsolidationSnapshot`: agregación nacional reproducible desde libros territoriales.
 - `TaxRuleVersion`, `TaxAssessment`, `PaymentSchedule`.
 - `CurrencySupplyEvent`, `MonetaryPolicyVersion`.
 - `Asset`, `MarketOrder`, `OrderFill`, `PriceSnapshot`.
@@ -72,7 +80,7 @@ Este es un mapa conceptual, no un esquema SQL aprobado. Normalización, índices
 - Administración: ClientErrorEvent, ErrorFingerprint, Incident, ModerationCase, PlayerRestriction, ManualPaymentRequest, DonationRecord, AdSlot, AdCampaign, NewsRevision.
 - Ayuda: HelpArticle, HelpVersion, TutorialProgress.
 
-Cada entidad define propietario, datos mínimos, retención, permisos, transacciones y eventos. Los votos individuales tienen privacidad reforzada; los errores de cliente se guardan saneados y separados del ledger.
+Cada entidad define propietario, datos mínimos, retención, permisos, transacciones y eventos. Las instituciones financieras y fiscales declaran `institution_id`, `territory_id` y `ledger_book_id`; los libros no se mezclan aunque compartan CUP. Los votos individuales tienen privacidad reforzada; los errores de cliente se guardan saneados y separados del ledger.
 
 
 ## 10. Social, banca avanzada y medios

@@ -99,21 +99,56 @@
 
 ## B. Ledger financiero
 
-### B.1 Separación de entidades
+### B.1 Separación de entidades e instituciones territoriales
 
-| Entidad | Rol | Monedas que gestiona |
-|---|---|---|
-| Némesis Bank | Banco comercial del juego | CUP (cuentas de jugadores) |
-| Banco Central Némesis | Banco central | NEM (emisión, reservas) |
-| Tesorería | Tesorería del estado/sistema | CUP-R (crédito), CUP (fiscal) |
+El sistema monetario nacional usa CUP, pero la banca y las tesorerías tienen libros separados por institución y territorio.
 
-Cada entidad tiene su propio plan de cuentas y sus propias cuentas de sistema.
+| Entidad | Cantidad | Función |
+|---|---:|---|
+| Gobierno Central | 1 | Marco nacional, presupuesto y coordinación política |
+| Gobierno provincial | 15 | Administración autónoma dentro de competencias nacionales |
+| Administración de Isla de la Juventud | 1 | Equivalente territorial, sin cambiar su condición de municipio especial |
+| Banco Central Némesis | 1 | Autoridad monetaria, reservas, supervisión y compensación |
+| Bancos provinciales Némesis Bank | 15 | Cuentas, depósitos, préstamos y pagos con libros propios |
+| Banco territorial de Isla de la Juventud | 1 | Institución bancaria equivalente, con libro propio |
+| Tesorería Nacional | 1 | Presupuesto, ingresos y gastos nacionales |
+| Tesorerías provinciales | 15 | Presupuesto y libro fiscal de cada provincia |
+| Tesorería territorial de Isla de la Juventud | 1 | Libro fiscal de la jurisdicción especial |
+
+Némesis Bank es la **red comercial**, no una única institución con un balance común. Los 16 bancos conservan balances, depósitos, cartera, liquidez, riesgos y estadísticas separados. El BCN es único y supervisa/compensa el sistema completo. Las tesorerías son instituciones fiscales separadas de los bancos.
+
+CUP es una moneda nacional única; no hay tipos de cambio provinciales. La separación consiste en libros, presupuestos, balances e indicadores regionales. NEM y CUP-R permanecen en libros independientes conforme a docs/25 y 41.
+
+La base de datos inicial será compartida, con aislamiento lógico por `institution_id`, `territory_id` y `ledger_book_id`; no se crearán 16 bases de datos ni 16 backends independientes.
+
+### B.1.1 Libros y ámbitos
+
+- Cada banco tiene un libro CUP propio.
+- Cada tesorería tiene su libro fiscal propio.
+- El BCN mantiene sus libros nacionales de reservas y liquidación.
+- Cada cuenta pertenece a un único libro y a una única institución.
+- Cada asiento se registra en el libro de su transacción.
+- Cada libro concilia por separado y por moneda.
+- El consolidado nacional se calcula desde los libros segregados; no los fusiona ni permite escritura cruzada.
+
+### B.1.2 Operaciones interprovinciales
+
+Una transferencia entre dos bancos territoriales requiere una entidad coordinadora global (`interbank_settlements`) con idempotencia global y movimientos internos balanceados por libro:
+
+1. Validar origen, destino, titularidad, moneda, saldo, permisos y límites.
+2. Crear la operación de transferencia con identificador único.
+3. Registrar los asientos del banco de origen.
+4. Registrar los asientos del banco de destino.
+5. Liquidar/compensar las posiciones entre bancos mediante cuentas del BCN.
+6. Conciliar todos los participantes con el mismo identificador de liquidación.
+
+No se permite que un banco escriba directamente en el libro de otro. Una caída parcial no puede dejar una transferencia confirmada solo en uno de los bancos; se debe usar una transacción coordinada/saga durable con estados explícitos, idempotencia, reconciliación y reverso/compensación cuando corresponda.
 
 ### B.2 Monedas
 
 | Moneda | Código | Naturaleza | Entidad emisora |
 |---|---|---|---|
-| CUP | CUP | Flexible, no depende de bóveda física ni patrón oro | Némesis Bank (bajo autorización del Banco Central) |
+| CUP | CUP | Moneda económica nacional única; no hay CUP provinciales ni tipos de cambio locales | Los bancos provinciales de Némesis Bank crean depósitos mediante crédito dentro de sus libros, sujetos a autorización y límites del BCN |
 | NEM | NEM | Moneda del metaverso | Banco Central Némesis |
 | CUP-R | CUP-R | Crédito/recurso | Tesorería |
 
@@ -146,54 +181,111 @@ Cuentas de sistema (no pertenecen a jugadores):
 - `SYSTEM_CUP_ISSUER`: cuenta de emisión de CUP
 - `SYSTEM_NEM_ISSUER`: cuenta de emisión de NEM
 - `SYSTEM_CUPR_ISSUER`: cuenta de emisión de CUP-R
-- `SYSTEM_TREASURY`: cuenta de tesorería
+- `SYSTEM_NATIONAL_TREASURY`: cuenta de sistema de la Tesorería Nacional (en su propio libro).
+- `SYSTEM_PROVINCIAL_TREASURY`: cuenta de sistema de cada tesorería provincial (en el libro de esa provincia).
+- `SYSTEM_SPECIAL_TERRITORY_TREASURY`: cuenta de sistema de la tesorería territorial de Isla de la Juventud.
 
-### B.4 Estructura de tablas
+### B.4 Estructura de tablas (diseño conceptual)
+
+La migración real se diseñará después de aprobar el modelo territorial. El esquema siguiente es conceptual, no una migración ejecutable. Presupone que `territories` ya contiene el país, las 15 provincias y el municipio especial.
 
 ```sql
--- Plan de cuentas
-CREATE TABLE ledger_accounts (
+CREATE TABLE financial_institutions (
   id UUID PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
+  institution_type TEXT NOT NULL CHECK (
+    institution_type IN (
+      'central_bank',
+      'provincial_bank',
+      'special_territory_bank',
+      'national_treasury',
+      'provincial_treasury',
+      'special_territory_treasury'
+    )
+  ),
+  territory_id UUID NOT NULL REFERENCES territories(id),
+  status TEXT NOT NULL,
+  UNIQUE (institution_type, territory_id),
+  UNIQUE (id, territory_id)
+);
+
+CREATE TABLE ledger_books (
+  id UUID PRIMARY KEY,
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
+  currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
+  status TEXT NOT NULL,
+  UNIQUE (institution_id, currency),
+  UNIQUE (id, institution_id, territory_id, currency),
+  FOREIGN KEY (institution_id, territory_id)
+    REFERENCES financial_institutions(id, territory_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE ledger_accounts (
+  id UUID PRIMARY KEY,
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
+  code TEXT NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
-  entity TEXT NOT NULL CHECK (entity IN ('bank','central_bank','treasury')),
-  owner_id UUID,  -- NULL para cuentas de sistema
+  owner_id UUID,
   balance BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (ledger_book_id, code),
+  UNIQUE (id, ledger_book_id, currency),
+  FOREIGN KEY (ledger_book_id, institution_id, territory_id, currency)
+    REFERENCES ledger_books(id, institution_id, territory_id, currency) ON DELETE RESTRICT
 );
 
--- Asientos contables
-CREATE TABLE ledger_entries (
-  id UUID PRIMARY KEY,
-  transaction_id UUID NOT NULL,
-  account_id UUID NOT NULL REFERENCES ledger_accounts(id),
-  type TEXT NOT NULL CHECK (type IN ('debit','credit')),
-  amount BIGINT NOT NULL CHECK (amount > 0),
-  currency TEXT NOT NULL,
-  description TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- Transacciones (agrupador de asientos)
 CREATE TABLE ledger_transactions (
   id UUID PRIMARY KEY,
-  idempotency_key TEXT NOT NULL UNIQUE,
-  type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee')),
+  idempotency_key TEXT NOT NULL,
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
+  currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
+  type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee','adjustment')),
   description TEXT,
   status TEXT NOT NULL CHECK (status IN ('pending','committed','reversed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  committed_at TIMESTAMPTZ
+  committed_at TIMESTAMPTZ,
+  UNIQUE (ledger_book_id, idempotency_key),
+  UNIQUE (id, ledger_book_id, currency),
+  FOREIGN KEY (ledger_book_id, institution_id, territory_id, currency)
+    REFERENCES ledger_books(id, institution_id, territory_id, currency) ON DELETE RESTRICT
 );
 
--- Índices
+CREATE TABLE ledger_entries (
+  id UUID PRIMARY KEY,
+  transaction_id UUID NOT NULL,
+  account_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
+  currency TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('debit','credit')),
+  amount BIGINT NOT NULL CHECK (amount > 0),
+  description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (transaction_id, ledger_book_id, currency)
+    REFERENCES ledger_transactions(id, ledger_book_id, currency) ON DELETE RESTRICT,
+  FOREIGN KEY (account_id, ledger_book_id, currency)
+    REFERENCES ledger_accounts(id, ledger_book_id, currency) ON DELETE RESTRICT
+);
+
 CREATE INDEX idx_ledger_entries_transaction ON ledger_entries(transaction_id);
 CREATE INDEX idx_ledger_entries_account ON ledger_entries(account_id);
-CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempotency_key);
+CREATE INDEX idx_ledger_transactions_book_status ON ledger_transactions(ledger_book_id, status);
 ```
 
+Invariantes del esquema:
+- `financial_institutions` registra el BCN único, los 16 bancos territoriales y las 17 tesorerías (una nacional, 15 provinciales y una territorial especial). La unicidad por tipo/jurisdicción evita duplicar la institución de una misma jurisdicción.
+- Cada libro pertenece a una institución y territorio.
+- Una cuenta y una transacción pertenecen al mismo libro e institución; la FK compuesta también exige que coincida la moneda.
+- Cada asiento debe referenciar una transacción y una cuenta del mismo libro y moneda. Las FK compuestas impiden mezclar libros.
+- La clave idempotente de una operación interna se scopea por libro. Las operaciones que cruzan varios libros tienen una entidad coordinadora global con idempotencia propia (B.13).
+- `balance` es una proyección/snapshot; el historial de asientos es la autoridad contable.
 ### B.5 Invariantes
 
 1. **Doble partida**: toda transacción tiene al menos 2 asientos; suma de débitos = suma de créditos.
@@ -218,21 +310,21 @@ CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempote
 
 **Depósito:**
 ```
-1. Crear transaction.
-2. Crear 2 entries: debit SYSTEM_ISSUER, credit cuenta destino.
-3. Actualizar balances.
+1. Crear transaction en el libro de la institución competente.
+2. Crear 2 entries: debit de la cuenta de contrapartida autorizada, credit cuenta destino.
+3. Actualizar balances dentro de la misma transacción.
 4. Marcar committed.
 ```
 
-**Préstamo (operación compuesta):**
+La cuenta emisora/contrapartida pertenece al mismo libro; un depósito entre libros se modela como operación coordinada, no como asiento que cruza libros.
+
+**Préstamo CUP concedido por el banco provincial correspondiente:**
 ```
-1. Crear transaction.
-2. Crear cuenta por cobrar (asset) para el prestatario.
-3. Crear depósito (credit) en cuenta del prestatario.
-4. Asientos: debit cuenta por cobrar, credit depósito del prestatario.
-   También: debit SYSTEM_ISSUER, credit cuenta por cobrar (creación del activo).
-5. Todo en una transacción atómica.
+Dr  Cuentas por cobrar — préstamo (activo del banco)      X
+Cr  Depósito del prestatario (pasivo del banco)           X
 ```
+
+La contrapartida del depósito es el derecho de cobro del banco. No se añade un segundo par de asientos que vuelva a acreditar/cancelar la cuenta por cobrar. Si el banco necesita fondearse con reservas del BCN, esa es otra operación separada: débito de reservas y crédito de la obligación/préstamo del banco frente al BCN. Ambas operaciones usan libros y referencias coordinadas, sin mezclar sus contrapartidas.
 
 **Reverso:**
 ```
@@ -244,7 +336,9 @@ CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempote
 
 ### B.7 Conciliación
 
-- Verificación periódica: suma de balances de todas las cuentas = 0 (por moneda).
+- Verificación periódica por `ledger_book_id` y moneda: suma firmada de saldos contables = 0 en cada libro.
+- Conciliación adicional del consolidado nacional por moneda, conservando identificación de cada institución y eliminando posiciones interinstitucionales según reglas de consolidación.
+- La compensación interbancaria se concilia por separado en el BCN; no se compensa ocultando diferencias entre bancos.
 - Reporte de discrepancias.
 - Log de conciliación con timestamp y resultado.
 
@@ -293,6 +387,25 @@ interface LedgerService {
 ```
 
 ---
+
+### B.12 Invariantes multiinstitución
+
+1. Una cuenta pertenece exactamente a un `ledger_book_id` y una institución.
+2. Un asiento y su transacción deben pertenecer al mismo libro y moneda; aplicar FK compuestas o triggers para impedir cruces.
+3. Ningún banco puede leer/escribir directamente el libro de otro.
+4. Un banco no puede escribir cuentas de una tesorería, ni una tesorería puede escribir depósitos de un banco.
+5. Cada banco y tesorería concilia por institución, libro y moneda; el consolidado nacional se calcula sin borrar la separación.
+6. Las transferencias interbancarias usan una operación coordinadora y cuentas de compensación/liquidación del BCN.
+7. Una misma operación interprovincial no puede acreditarse dos veces aunque se reintente en distintos servicios.
+8. Los libros y reglas mantienen historial inmutable, versión y auditoría.
+
+### B.13 Requisitos de base para la liquidación interbancaria
+
+El diseño productivo deberá añadir entidades de referencia para `financial_institutions`, `ledger_books` e `interbank_settlements`. La operación coordinadora tendrá clave idempotente global, bancos participantes, importe, moneda, estado, fechas, eventos y referencia a las transacciones internas de cada libro. Las cuentas de compensación del BCN se concilian separadamente. No se implementa una transferencia multi-libro mediante escritura directa entre tablas.
+
+### B.14 Reglas provinciales y aislamiento
+
+Los parámetros económicos por provincia usan `territory_id`, versión, vigencia, autor, motivo y límites delegados por reglas nacionales. Un cambio local no puede afectar otra jurisdicción. Los cambios con efectos entre provincias requieren operación, contrato o política nacional explícita. No hay valores numéricos aprobados en este plan; siguen sujetos al registro de parámetros y simulación.
 
 ## C. Secuencia de implementación (cuando Fase 1 esté aprobada)
 

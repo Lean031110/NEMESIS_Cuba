@@ -54,7 +54,7 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 - PostgreSQL como fuente persistente de verdad; cola duradera y outbox transaccional. Cache/pub-sub adicional solo si las mediciones lo justifican.
 - Arquitectura inicial de monolito modular con límites de dominio estrictos; no microservicios prematuros.
 - Contenedores para entornos reproducibles y despliegues progresivos.
-- Un mundo económico nacional compartido con regiones/provincias lógicas conectadas, no 16 economías aisladas.
+- Un solo país y mercado nacional compartido, con 15 gobiernos/bancos/tesorerías provinciales y una administración/banco/tesorería equivalente para Isla de la Juventud. Hay una única moneda CUP, pero los libros, balances y presupuestos se segregan por institución y territorio. No son 16 mundos, bases de datos ni monedas separados. Las relaciones interprovinciales son explícitas y auditables. El modelo vinculante está en docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md (NC-098).
 
 No conviertas estas opciones en decisiones irrevocables sin comparar licencias, rendimiento en teléfonos modestos, tamaño de descarga, latencia, coste de hosting, soporte y facilidad de operación en conectividad limitada.
 
@@ -138,8 +138,14 @@ Ningún módulo puede escribir directamente tablas de otro módulo. Interactúa 
 
 ## G. Contrato de economía y Estado
 
-- Némesis Bank es la interfaz bancaria y red de pagos. El Banco Central Némesis administra moneda, liquidez y cuentas bancarias del mundo.
-- La Tesorería del Estado es otra entidad: recauda, presupuesta y paga servicios y nóminas públicas.
+- **Gobierno:** existe un solo Gobierno Central y un gobierno autónomo por cada una de las 15 provincias. Isla de la Juventud, municipio especial, tiene administración territorial equivalente, no un gobierno provincial. El Gobierno Central establece el marco nacional; cada autoridad local actúa solo dentro de competencias delegadas. El método de selección de autoridades queda pendiente de su propia decisión.
+- **Némesis Bank:** es una red comercial con 15 bancos provinciales y una institución bancaria equivalente para Isla de la Juventud. Cada institución administra sus cuentas y conserva libro, balance, reservas, cartera, riesgos y estadísticas propios.
+- **Banco Central Némesis (BCN):** existe uno solo para todo el país. Supervisa los 16 bancos territoriales, administra política monetaria y reservas, y coordina compensación/liquidación interbancaria. No es banco minorista ni sustituye a los bancos provinciales.
+- **Tesorerías:** existe una Tesorería Nacional, 15 tesorerías provinciales y una tesorería territorial equivalente para Isla de la Juventud. Cada una mantiene presupuesto, libro fiscal, ingresos y gastos propios. Tesorería y banco son instituciones distintas.
+- **Moneda:** CUP es una única moneda nacional; no existen monedas provinciales ni tipos de cambio locales. Los libros bancarios y fiscales, balances, presupuestos, riesgos y estadísticas permanecen segregados por institución/territorio. NEM y CUP-R siguen sus libros y restricciones separados según docs/25 y 41.
+- **Transferencias y comercio:** una transferencia entre bancos provinciales usa una operación coordinadora idempotente y liquidación en el BCN; no se permite escritura directa en el libro de otra institución. El comercio entre provincias usa CUP nacional, precios/costes/logística locales y eventos auditables.
+- **Reglas territoriales:** cada provincia puede mantener configuración económica propia, versionada y limitada por el marco nacional. Un cambio local no modifica otra provincia; cualquier efecto interprovincial debe ser explícito, autorizado y liquidable.
+- El contrato completo está en docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md. Los objetivos de cada versión están en docs/planning/64_GAME_RELEASE_ROADMAP.md. No declares estas instituciones implementadas por el hecho de estar documentadas.
 - Toda emisión monetaria debe tener motivo, límite, cuenta contrapartida, versión de política y registro auditable.
 - Impuestos y multas nacen de reglas vigentes en el juego y hechos verificables; una IA no puede inventar una deuda.
 - Toda sanción tiene aviso, evidencia, importe, base normativa del juego, plazo y apelación.
@@ -214,7 +220,7 @@ Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus 
 
 - La dirección visual 2D oblicua 3/4 está aprobada. Phaser 4 + TypeScript es el motor web seleccionado por NC-068; benchmark de aceptación en Android/navegador sigue pendiente. Godot 4/Defold quedan descartados para la primera implementación.
 - CUP-R solo compra cosmética/no comerciable y entretenimiento opcional. Está prohibido que sustituya gastos CUP necesarios o libere CUP para ventajas.
-- Némesis Bank es el banco comercial; Banco Central Némesis (BCN) es autoridad monetaria; Tesorería gestiona presupuesto fiscal.
+- Némesis Bank es la red de bancos comerciales territoriales; el Banco Central Némesis (BCN) es la autoridad monetaria nacional única; Tesorería se organiza en nivel nacional y provincial/territorial para gestionar presupuestos fiscales. El detalle vinculante está en NC-098 y doc 63.
 - Social graph, tarjeta de perfil, amistades, salas, grupos y fiestas tienen controles de privacidad/moderación obligatorios; no exponer saldos, dirección, correo ni teléfono en tarjetas públicas.
 - Ahorros y préstamos se habilitan por fases tras ledger, liquidez, provisiones, simulaciones y límites; sin crédito para casino/NEM.
 - Radio no puede utilizar música comercial sin derechos adecuados de composición y master para videojuego/radio; el servidor de simulación no transmite streams a cada jugador.
@@ -238,3 +244,16 @@ Esta sección supersede las instrucciones históricas que ordenaban detenerse en
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
 Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
+
+
+## Actualización obligatoria NC-098 — arquitectura territorial y versiones
+
+Antes de tocar gobierno, bancos, tesorerías, impuestos, reglas económicas, ledger, estadísticas o comercio entre provincias, lee íntegramente:
+- `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md`: modelo institucional canónico.
+- `docs/planning/64_GAME_RELEASE_ROADMAP.md`: objetivo y gates por versión.
+- `docs/status/65_PROVINCIAL_MODEL_ALIGNMENT_AUDIT.md`: armonización y pendientes.
+- `docs/DECISION_LOG.md`: NC-098.
+
+No vuelvas a diseñar Némesis Bank como un solo banco/balance; no crees CUP por provincia; no mezcles tesorería y banca; no introduzcas 16 bases de datos. El ledger se diseña desde su primera migración con `institution_id`, `territory_id` y `ledger_book_id`, libros independientes y liquidación interbancaria explícita.
+
+La decisión NC-098 está aprobada como arquitectura por el propietario; la implementación, los parámetros económicos y las pruebas multiinstitución siguen pendientes. Mantén esa diferencia visible en informes, PRs y estado de requisitos.

@@ -63,16 +63,21 @@ Los resultados se publican agregados. La Administración debe añadir una respue
 
 ### Estructura
 
-- **Barrio:** un presidente o representante de barrio.
-- **Ciudad/municipio:** un dirigente municipal elegido por los jugadores elegibles de esa ciudad.
-- **Provincia:** una coordinación provincial posterior, si la población y la carga de gobierno lo justifican.
-- Los cargos nacionales, si se crean, quedan fuera de la primera fase.
+- **País:** un Gobierno Central, dirigido por una autoridad nacional (presidente o cargo equivalente).
+- **Provincia:** un gobierno autónomo por cada una de las 15 provincias, dirigido por un gobernador/presidente provincial o cargo equivalente.
+- **Isla de la Juventud:** administración territorial equivalente, respetando su condición de municipio especial.
+- **Ciudad/municipio:** dirigentes y representantes locales según la escala y las competencias delegadas.
+- **Barrio:** un presidente o representante de barrio cuando la participación y la carga de gobierno lo justifiquen.
+
+La existencia de los niveles nacional y provincial/territorial es una decisión de arquitectura (NC-098), no una opción condicionada a población. La cantidad de cargos auxiliares, comités o representantes municipales sí puede escalar según población y carga de gobierno.
 
 La elección es una mecánica cívica ficticia del juego. No representa, sustituye ni describe procedimientos electorales de la República de Cuba.
 
 ### Funciones de los cargos
 
-Los representantes pueden proponer proyectos, priorizar una partida presupuestaria previamente asignada, convocar reuniones, organizar eventos y responder encuestas. No pueden crear CUP libremente, alterar impuestos sin procedimiento, modificar saldos, confiscar propiedades, sancionar jugadores ni cambiar las reglas del servidor. Las acciones con impacto económico necesitan presupuesto, aprobación y auditoría.
+El Gobierno Central fija el marco nacional y competencias. Los gobiernos provinciales administran presupuestos locales y reglas expresamente delegadas, sin invadir otras provincias. La administración de Isla de la Juventud ejerce atribuciones equivalentes dentro de su jurisdicción especial. Los mecanismos de selección de gobernador/presidente provincial y de la autoridad nacional quedan pendientes de una decisión de gobernanza; no se deben inferir a partir de las elecciones municipales.
+
+Los representantes pueden proponer proyectos, priorizar una partida presupuestaria previamente asignada, convocar reuniones, organizar eventos y responder encuestas. No pueden crear CUP, alterar saldos de bancos o jugadores, usar el presupuesto de otra jurisdicción, emitir NEM/CUP-R, confiscar propiedades, sancionar jugadores ni cambiar las reglas nacionales. Las reglas locales solo se aplican dentro del territorio, dentro de las competencias delegadas y con versión, vigencia, simulación/auditoría y rollback. Las acciones con impacto económico necesitan presupuesto, aprobación y auditoría. Los bancos provinciales y sus libros no están bajo edición directa del gobernador: Némesis Bank administra los depósitos; el BCN supervisa; las tesorerías administran fondos públicos. Las estadísticas provinciales se agregan en el panel nacional sin exponer datos personales.
 
 ### Integridad
 

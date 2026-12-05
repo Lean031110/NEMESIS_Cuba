@@ -101,9 +101,10 @@ El monolito se organiza por dominios con esquemas/servicios y propietarios de es
 4. Movimiento y transporte: posición confirmada, rutas, cola de viaje, tarifas y combustible.
 5. Tiempo y scheduler: periodos diarios/semanales, turnos, remesas, bodega, vencimientos y eventos.
 6. Ledger: único dueño de asientos y saldos CUP/NEM/CUP-R; doble partida, monedas separadas, inmutabilidad y conciliación.
-7. Banco comercial: cuentas corrientes/ahorro, depósitos, préstamos y amortización. No crea ni altera asientos directamente.
-8. Banco Central Némesis: reglas monetarias ficticias, reservas, bandas y límites. No gestiona depósitos de jugadores.
-9. Tesorería: presupuesto, impuestos, gasto, subvenciones y cuentas del Estado.
+7. Red bancaria Némesis Bank: 15 bancos provinciales y una institución bancaria territorial equivalente para Isla de la Juventud; cada uno administra sus clientes y conserva libro, balance, depósitos, cartera, liquidez y riesgos propios. Ninguno altera asientos directamente.
+8. Banco Central Némesis: autoridad monetaria única; reglas, reservas, bandas, límites, supervisión de los 16 bancos territoriales y compensación/liquidación interbancaria. No gestiona depósitos minoristas.
+9. Tesorerías: una Nacional, 15 provinciales y una territorial equivalente para Isla de la Juventud; cada una mantiene presupuesto y libro fiscal separados de los bancos.
+10. Gobierno: un Gobierno Central y un gobierno autónomo por cada provincia; Isla de la Juventud tiene administración territorial equivalente y conserva su condición de municipio especial. Las competencias locales están limitadas por el marco nacional.
 10. Trabajo y formación: ofertas, requisitos, contratos, turnos, nóminas y progresión.
 11. Necesidades y hogar: energía, ánimo, salud ficticia, descanso, comida y consumo de vivienda.
 12. Vivienda y catastro: edificio compartido, unidad individual, alquiler/propiedad, permisos, escrow y transmisión.
@@ -254,3 +255,7 @@ Estos gates no bloquean el desarrollo de infraestructura genérica ni la lógica
 - Documento 49 es el prompt operativo para el agente.
 
 Ante cualquier contradicción, registrar el hallazgo, identificar la regla más reciente y actualizar la fuente secundaria. No inventar un comportamiento para “hacer que compile”.
+
+### Actualización NC-098 (2026-12-05)
+
+El modelo territorial-institucional obligatorio y la separación de libros/moneda se especifican en `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md`. Los objetivos de cada release de producto están en `docs/planning/64_GAME_RELEASE_ROADMAP.md`. El modelo se diseña desde el ledger inicial: `institution_id`, `territory_id`, `ledger_book_id`, conciliación por libro y liquidación interbancaria mediante BCN. CUP es una sola moneda nacional; los libros y balances de las 16 instituciones bancarias territoriales y de las tesorerías se mantienen separados. La implementación permanece pendiente de los gates técnicos de Fase 1 y Fase 2.

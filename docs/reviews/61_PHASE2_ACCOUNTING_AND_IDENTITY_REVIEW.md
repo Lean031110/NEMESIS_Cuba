@@ -55,7 +55,7 @@ El segundo par **acredita** la cuenta por cobrar, que el primero había debitado
 **Corrección (contrapartida correcta):** el préstamo crea un activo (derecho a cobrar) y un pasivo (depósito del cliente) por el mismo importe. Dos asientos, no cuatro:
 
 ```
-Préstamo de importe X (libros de Némesis Bank, moneda CUP):
+Préstamo de importe X (libro del banco provincial correspondiente de la red Némesis Bank, moneda nacional CUP):
   Dr  Cuentas por cobrar — préstamo (activo)      X
   Cr  Depósito del prestatario (pasivo)            X
 ```
@@ -157,7 +157,7 @@ Ninguna emisión se ejecuta sin: (1) contrapartida contable, (2) autorización d
 
 | Tipo de saldo | Entidad autorizada | Contrapartida |
 |---|---|---|
-| Depósitos CUP de jugadores | Némesis Bank (bajo límites del Banco Central) | Cuentas por cobrar / reservas |
+| Depósitos CUP de jugadores | Banco provincial correspondiente de la red Némesis Bank (bajo regulación del BCN) | Cuentas por cobrar / reservas |
 | Reservas / dinero de banco central (CUP) | Banco Central Némesis | Préstamo al banco / emisión |
 | NEM | Banco Central Némesis | Cuenta de emisión |
 | CUP-R | Tesorería | Recurso/autorización |
@@ -187,6 +187,26 @@ Control: RBAC + ABAC + **doble autorización** para emisión y para cuentas de s
 
 ---
 
+# Parte B.13 — Revisión adicional multiinstitución provincial (NC-098)
+
+El plan de Fase 2 no puede implementar un único `bank` genérico y luego dividir sus saldos. Desde el modelo inicial debe distinguir:
+- Un único BCN nacional.
+- 15 bancos provinciales y un banco territorial equivalente para Isla de la Juventud.
+- Una Tesorería Nacional, 15 tesorerías provinciales y una tesorería territorial equivalente.
+- Un Gobierno Central y 15 gobiernos provinciales, más administración territorial especial.
+
+Requisitos de esquema:
+1. `institution_id`, `territory_id` y `ledger_book_id` forman parte del contexto contable.
+2. Cada cuenta y asiento pertenece a un solo libro.
+3. Claves únicas y restricciones se scopean al libro cuando corresponda.
+4. Un asiento no puede cruzar libros ni monedas.
+5. La compensación entre dos bancos se coordina mediante una operación global y cuentas del BCN; cada banco conserva sus propios asientos.
+6. Los libros de tesorerías permanecen separados de los libros de Némesis Bank.
+7. Los agregados nacionales se calculan desde libros segregados y no sustituyen su contabilidad.
+8. El scope territorial se valida en permisos, API, eventos, consultas y trabajos asíncronos.
+
+**Estado:** PROPOSED para implementación; requisito arquitectónico aprobado por NC-098. Se necesitan pruebas multi-banco, multi-tesorería, liquidación interbancaria, aislamiento y conciliación nacional/territorial. Nada de esto se declara implementado por esta revisión.
+
 # Parte C — Recomendaciones antes de implementar Fase 2
 
 1. Corregir el ejemplo de préstamo (B.1) y fijar la contrapartida correcta.
@@ -194,6 +214,8 @@ Control: RBAC + ABAC + **doble autorización** para emisión y para cuentas de s
 3. Añadir FK de asiento→transacción y la regla de moneda única (B.4/B.5).
 4. Definir sesión con estado + refresh con detección de reutilización (A).
 5. Especificar parámetros criptográficos y 2FA para roles privilegiados.
-6. Escribir las pruebas de invariantes (doble partida, reverso único, concurrencia) **antes** de cualquier endpoint.
+6. Incorporar `institution_id`, `territory_id` y `ledger_book_id` y probar aislamiento entre bancos/tesorerías.
+7. Diseñar compensación interbancaria con operación global idempotente y conciliación independiente por libro.
+8. Escribir las pruebas de invariantes (doble partida, reverso único, concurrencia) **antes** de cualquier endpoint.
 
 Nada de esto se implementa en esta misión. La Fase 2 sigue bloqueada hasta que Fase 1 esté aprobada (doc 62).
