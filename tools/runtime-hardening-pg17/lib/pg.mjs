@@ -57,11 +57,28 @@ export function asSqlClient(client) {
   };
 }
 
-export function readMigrationSql() {
-  return readFileSync(
-    path.join(REPO_ROOT, 'db', 'migrations', '0001_runtime_core.sql'),
-    'utf8',
-  );
+export const MIGRATIONS = ['0001_runtime_core.sql', '0002_outbox_durable_lease.sql'];
+
+export function readMigrationSql(name = '0001_runtime_core.sql') {
+  if (!MIGRATIONS.includes(name)) {
+    throw new Error(`migración desconocida: ${name}`);
+  }
+  return readFileSync(path.join(REPO_ROOT, 'db', 'migrations', name), 'utf8');
+}
+
+/** Crea una base adicional en el cluster del laboratorio (p. ej. migraciones). */
+export async function createDatabase(server, name) {
+  const admin = makeClient(server, 'postgres');
+  await admin.connect();
+  try {
+    await admin.query(`CREATE DATABASE ${JSON.stringify(name)}`).catch((error) => {
+      if (!/already exists/.test(String(error.message))) {
+        throw error;
+      }
+    });
+  } finally {
+    await admin.end();
+  }
 }
 
 /**

@@ -3,7 +3,10 @@ import path from 'node:path';
 
 const WORKER_PATH = path.resolve(import.meta.dirname, '..', 'workers', 'crash-worker.mjs');
 
-export function spawnCrashWorker(env, { mode, worldId, owner = 'crash-worker', marker = '' }) {
+export function spawnCrashWorker(
+  env,
+  { mode, worldId, owner = 'crash-worker', marker = '', leaseMs = '', nowMs = '' },
+) {
   return spawn(process.execPath, [WORKER_PATH], {
     env: {
       ...process.env,
@@ -11,6 +14,8 @@ export function spawnCrashWorker(env, { mode, worldId, owner = 'crash-worker', m
       WORLD_ID: worldId,
       OWNER: owner,
       MARKER: marker,
+      LEASE_MS: String(leaseMs),
+      NOW_MS: String(nowMs),
       PGHOST: env.server.host,
       PGPORT: String(env.server.port),
       PGDATABASE: env.database,

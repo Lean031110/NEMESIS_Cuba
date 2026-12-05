@@ -7,7 +7,11 @@
  *   - partial_tx: escribe un evento y un mensaje de outbox directamente dentro
  *     de una transacción abierta y se bloquea antes del COMMIT.
  *   - publisher_crash: lee el outbox pendiente, "envía" (escribe un marcador) y
- *     se bloquea ANTES de marcar el mensaje como publicado.
+ *     se bloquea ANTES de marcar el mensaje como publicado (drainOutbox sin
+ *     lease; simula el límite de entrega, no un broker real).
+ *   - publisher_lease_crash: reclama el mensaje con lease durable, "envía"
+ *     (marcador) dentro del callback de publicación y muere ANTES del ack
+ *     condicionado al token.
  */
 import { writeFileSync } from 'node:fs';
 import { Client } from 'pg';
@@ -88,6 +92,30 @@ async function main() {
     );
     signal('IN_TX');
     blockForever();
+    return;
+  }
+
+  if (MODE === 'publisher_lease_crash') {
+    const store = new PostgresRuntimeStore(asSqlClient(client));
+    const worker = new DurableWorker({
+      store,
+      worldId,
+      owner,
+      handlers: {},
+      leaseMs: Number(process.env.LEASE_MS || 5000),
+    });
+    const nowMs = Number(process.env.NOW_MS || Date.now());
+    await worker.drainOutboxLeased(
+      nowMs,
+      async (message) => {
+        writeFileSync(marker, `sent:${message.id}`);
+        signal('SENT');
+        // Nunca resuelve: no hay ack y el proceso será SIGKILL.
+        blockForever();
+      },
+      { leaseMs: Number(process.env.LEASE_MS || 5000) },
+    );
+    signal('UNEXPECTED_RETURN');
     return;
   }
 
