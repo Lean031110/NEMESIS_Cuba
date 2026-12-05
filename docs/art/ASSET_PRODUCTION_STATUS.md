@@ -1,6 +1,6 @@
 # Estado de producción artística — NÉMESIS CUBA
 
-**Lote:** 2 de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-04 · **Total de recursos catalogados:** 629 (única fuente de verdad: `assets/catalog/ASSET_CATALOG.json`; auditoría automática con 0 incidencias en `docs/art/QA_VISUAL_AUDIT.md`).
+**Lote:** 9 (emblema seleccionado + NPCs §7.2) de la rama `art/visual-foundation-pack-2026-12-04` · **Fecha:** 2026-12-06 · **Total de recursos catalogados:** 840 (única fuente de verdad: `assets/catalog/ASSET_CATALOG.json`; auditoría automática con 0 incidencias en `docs/art/QA_VISUAL_AUDIT.md`; auditoría completa en `docs/art/AUDIT_COMPLETO_2026-12-06.md`).
 
 ## 1. Lotes
 
@@ -14,19 +14,21 @@
 | 6 — Pantallas/apps | **12 mockups**: teléfono, HUD, Banco, portal (1280×720), creación de personaje, Trabajo, Viajar, estado de error, **mapa, inventario, mensajes y Némesis Social** — cobertura del doc 47 §17.1 completa en proposal | completo |
 | 7 — Ambiente | **ciclo horario (5 overlays tileables + guía)**, **lluvia (2 intensidades + salpicadura + charcos + relámpago)**, **glow de ventana**, **niebla tileable (2 densidades)** y **viento (hoja 4 frames)**; pruebas de composición | completo |
 | 8 — Auditoría/entrega | catálogo + QA automático + hojas de contacto + PR #2 | terminado |
+| 9 — Emblema + NPCs §7.2 | rasterización del emblema elegido por el titular (2026-12-05): PNG 16-1024, monocromas marfil/petróleo, PWA 192/512 + maskable, favicon dedicado + ICO, hoja de contacto (27 recursos en `brand/emblem*`); **NPCs médico y chofer** con siluetas propias (bata + gafas / gorra con insignia + guayabera), 20 recursos, prueba de diferenciación de 5 personajes | terminado (REVIEW_REQUIRED: revisión humana pendiente) |
 
 ## 2. Recursos listos para integración (resumen por familia)
 
-Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad; respuesta a la auditoría del agente técnico 2026-12-03):
+Cifras reconciliadas con `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad; respuesta a la auditoría del agente técnico 2026-12-03 y a la auditoría completa del 2026-12-06):
 
-- **Marca (40):** logotipos con todas las variantes (28 exportaciones + 11 maestros SVG + 1 tokens de paleta).
+- **Marca (79):** logotipo legacy + sistema (28 exportaciones + 11 maestros SVG + 1 tokens de paleta + 1 legado), material de marketing (11) y **emblema seleccionado (27: 25 exportaciones + 2 maestros SVG)**.
 - **Marketing (11):** portada, OG, banners, story, cargas, bienvenida (`brand/material`).
-- **UI (332):** iconos (264: apps/HUD/estados/edificios), componentes 9-slice (41), teléfono (5), mockups (12), maestros y hojas de contacto.
+- **UI (333):** iconos (268: apps/HUD/estados/edificios), componentes 9-slice (41), teléfono (5), mockups (12), maestros, hojas de contacto y verificaciones.
 - **Sprites (63):** jugador (base + 6 capas de ropa + 4 accesorios + acciones + carga), 14 emotes, 5 NPCs, 5 vehículos, atlas y pruebas.
 - **Tilesets (121):** 10 suelos + variantes, autotiles 16-blob (3 transiciones), fachadas modulares (27 piezas), interiores (paredes + 16 muebles), mobiliario urbano, palma, hojas de contacto.
-- **Clima (29):** ciclo horario (5 overlays + guía), lluvia (2 intensidades + salpicadura + charcos + relámpago), niebla (2 densidades), viento, glow de ventana.
-- **Atlas y metadatos (33):** verificaciones de atlas y guías de integración.
-- **Total: 629.**
+- **Clima (30):** ciclo horario (5 overlays + guía), lluvia (2 intensidades + salpicadura + charcos + relámpago), niebla (2 densidades), viento, glow de ventana, pruebas.
+- **Muestras maestras de la reconstrucción (212):** identidad (3 conceptos), jugador con capas, **5 NPCs (vendedor, estudiante, médico, chofer)**, almendrón/Lada, arquitectura (45 piezas), escenas (calle + interior), teléfono + app, clima.
+- **Atlas y metadatos (2):** verificaciones de atlas y guías de integración.
+- **Total: 840.**
 
 ## 3. Pendientes (siguientes lotes)
 

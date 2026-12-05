@@ -52,14 +52,22 @@ def png_stats(path):
         mode = im.mode
         w, h = im.size
         if mode in ("RGBA", "LA", "PA"):
-            alpha = im.convert("RGBA").getchannel("A")
+            rgba = im.convert("RGBA")
+            alpha = rgba.getchannel("A")
             hist = alpha.histogram()
             total = w * h
             zero = sum(hist[:1])          # alfa == 0
             opaque_px = sum(hist[255:256])  # alfa == 255
             semi = total - zero - opaque_px
+            # color de paleta rota del pipeline (fallback de nmart.upscale)
+            magenta = 0
+            if total <= 262144:
+                for p in rgba.getdata():
+                    if p[0] > 250 and p[1] < 6 and p[2] > 250 and p[3] > 0:
+                        magenta += 1
             return {"mode": mode, "w": w, "h": h, "alpha_zero_pct": round(100 * zero / total, 2),
-                    "opaque_pct": round(100 * opaque_px / total, 2), "semi_pct": round(100 * semi / total, 2)}
+                    "opaque_pct": round(100 * opaque_px / total, 2), "semi_pct": round(100 * semi / total, 2),
+                    "magenta_px": magenta}
         return {"mode": mode, "w": w, "h": h, "alpha_zero_pct": None, "opaque_pct": None, "semi_pct": None}
     except Exception as e:
         return {"error": str(e)}
@@ -91,6 +99,8 @@ def audit():
     for r, st in stats["files"].items():
         if "error" in st:
             issues["png_ilegible"].append({"path": r, "error": st["error"]}); continue
+        if st.get("magenta_px"):
+            issues["paleta_rota_magenta"].append({"path": r, "magenta_px": st["magenta_px"]})
         if any(x in r for x in OVERLAY_MUST_BLEND):
             # overlay: no puede ser opaco (>85% píxeles alfa 255) ni bandas sólidas
             if st["opaque_pct"] is not None and st["opaque_pct"] > 85:

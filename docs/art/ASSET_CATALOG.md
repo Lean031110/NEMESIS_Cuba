@@ -1,10 +1,48 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión:** 2026-12-04 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 629
+**Versión:** 2026-12-06.2 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 840
 
 Estados válidos: PROPOSAL / CONCEPT / IN_PROGRESS / IMPLEMENTATION_READY / REVIEW_REQUIRED / APPROVED.
 Procedencia: recursos originales generados por código (pipeline `nmart`). Licencia: propietario del proyecto.
-El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
+El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json` (única fuente de verdad;
+este documento se regenera con `tools/art/gen_catalog_md.py`).
+
+## brand/emblem (25)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| BRD-EMBLEM-016 | nemesis-cuba-emblem-16.png | `brand/logos/exports/nemesis-cuba-emblem-16.png` | 16x16 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 16 px |
+| BRD-EMBLEM-032 | nemesis-cuba-emblem-32.png | `brand/logos/exports/nemesis-cuba-emblem-32.png` | 32x32 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 32 px |
+| BRD-EMBLEM-048 | nemesis-cuba-emblem-48.png | `brand/logos/exports/nemesis-cuba-emblem-48.png` | 48x48 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 48 px |
+| BRD-EMBLEM-064 | nemesis-cuba-emblem-64.png | `brand/logos/exports/nemesis-cuba-emblem-64.png` | 64x64 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 64 px |
+| BRD-EMBLEM-1024 | nemesis-cuba-emblem-1024.png | `brand/logos/exports/nemesis-cuba-emblem-1024.png` | 1024x1024 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 1024 px |
+| BRD-EMBLEM-128 | nemesis-cuba-emblem-128.png | `brand/logos/exports/nemesis-cuba-emblem-128.png` | 128x128 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 128 px |
+| BRD-EMBLEM-192 | nemesis-cuba-emblem-192.png | `brand/logos/exports/nemesis-cuba-emblem-192.png` | 192x192 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 192 px |
+| BRD-EMBLEM-256 | nemesis-cuba-emblem-256.png | `brand/logos/exports/nemesis-cuba-emblem-256.png` | 256x256 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 256 px |
+| BRD-EMBLEM-512 | nemesis-cuba-emblem-512.png | `brand/logos/exports/nemesis-cuba-emblem-512.png` | 512x512 | PNG | REVIEW_REQUIRED | emblema seleccionado, raster del maestro SVG a 512 px |
+| BRD-EMBLEM-app-192 | nemesis-cuba-emblem-app-192.png | `brand/logos/exports/nemesis-cuba-emblem-app-192.png` | 192x192 | PNG | REVIEW_REQUIRED | icono PWA 192 px: emblema al 78% sobre fondo petróleo, esquinas redondeadas |
+| BRD-EMBLEM-app-512 | nemesis-cuba-emblem-app-512.png | `brand/logos/exports/nemesis-cuba-emblem-app-512.png` | 512x512 | PNG | REVIEW_REQUIRED | icono PWA 512 px: emblema al 78% sobre fondo petróleo, esquinas redondeadas |
+| BRD-EMBLEM-app-maskable-512 | nemesis-cuba-emblem-app-maskable-512.png | `brand/logos/exports/nemesis-cuba-emblem-app-maskable-512.png` | 512x512 | PNG | REVIEW_REQUIRED | icono PWA maskable: emblema al 60% (zona segura 80%), cuadrado opaco |
+| BRD-EMBLEM-favicon-128 | nemesis-cuba-emblem-favicon-128.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-128.png` | 128x128 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-16 | nemesis-cuba-emblem-favicon-16.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-16.png` | 16x16 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-192 | nemesis-cuba-emblem-favicon-192.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-192.png` | 192x192 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-256 | nemesis-cuba-emblem-favicon-256.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-256.png` | 256x256 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-32 | nemesis-cuba-emblem-favicon-32.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-32.png` | 32x32 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-48 | nemesis-cuba-emblem-favicon-48.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-48.png` | 48x48 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-512 | nemesis-cuba-emblem-favicon-512.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-512.png` | 512x512 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-64 | nemesis-cuba-emblem-favicon-64.png | `brand/logos/exports/nemesis-cuba-emblem-favicon-64.png` | 64x64 | PNG | REVIEW_REQUIRED | favicon dedicado 16×16 (silueta propia) escalado nearest |
+| BRD-EMBLEM-favicon-ico | nemesis-cuba-emblem-favicon.ico | `brand/logos/exports/nemesis-cuba-emblem-favicon.ico` | 16-256 multires | ICO | REVIEW_REQUIRED | favicon.ico multiresolución generado desde la silueta dedicada |
+| BRD-EMBLEM-mono-marfil-48 | nemesis-cuba-emblem-mono-marfil-48.png | `brand/logos/exports/nemesis-cuba-emblem-mono-marfil-48.png` | 48x48 | PNG | REVIEW_REQUIRED | variante monocroma marfil #f7ecd7 (fondos oscuros) |
+| BRD-EMBLEM-mono-marfil-512 | nemesis-cuba-emblem-mono-marfil-512.png | `brand/logos/exports/nemesis-cuba-emblem-mono-marfil-512.png` | 512x512 | PNG | REVIEW_REQUIRED | variante monocroma marfil #f7ecd7 (fondos oscuros) |
+| BRD-EMBLEM-mono-petroleo-48 | nemesis-cuba-emblem-mono-petroleo-48.png | `brand/logos/exports/nemesis-cuba-emblem-mono-petroleo-48.png` | 48x48 | PNG | REVIEW_REQUIRED | variante monocroma petróleo #06384b (fondos claros) |
+| BRD-EMBLEM-mono-petroleo-512 | nemesis-cuba-emblem-mono-petroleo-512.png | `brand/logos/exports/nemesis-cuba-emblem-mono-petroleo-512.png` | 512x512 | PNG | REVIEW_REQUIRED | variante monocroma petróleo #06384b (fondos claros) |
+
+## brand/emblem-master (2)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| BRD-EMBLEM-MASTER-001 | nemesis-cuba-emblem-selected.svg | `brand/logos/nemesis-cuba-emblem-selected.svg` | 1024x1024 (viewBox) | SVG | REVIEW_REQUIRED | maestro vectorial del emblema ELEGIDO por el titular (commit f26ffe6, 2026-12-05) |
+| BRD-EMBLEM-MASTER-002 | favicon.svg | `brand/logos/favicon.svg` | 1024x1024 (viewBox) | SVG | REVIEW_REQUIRED | copia del emblema como favicon vectorial del sitio (commit 5428658) |
 
 ## brand/logo (28)
 
@@ -36,8 +74,14 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | BRD-LOGO-035 | nemesis-cuba-app-icon-192.png | `brand/logos/exports/nemesis-cuba-app-icon-192.png` | 192x192 | PNG | IMPLEMENTATION_READY |  |
 | BRD-LOGO-036 | nemesis-cuba-app-icon-512.png | `brand/logos/exports/nemesis-cuba-app-icon-512.png` | 512x512 | PNG | IMPLEMENTATION_READY |  |
 | BRD-LOGO-037 | nemesis-cuba-app-icon-maskable-512.png | `brand/logos/exports/nemesis-cuba-app-icon-maskable-512.png` | 512x512 | PNG | IMPLEMENTATION_READY |  |
-| BRD-LOGO-038 | favicon.ico | `brand/logos/exports/favicon.ico` | 16x16 | ICO | IMPLEMENTATION_READY | favicon multiresolución |
+| BRD-LOGO-038 | favicon.ico | `brand/logos/exports/favicon.ico` | 16/32/48 | ICO | IMPLEMENTATION_READY | favicon multiresolución |
 | BRD-LOGO-039 | logo-system-sheet.png | `brand/logos/previews/logo-system-sheet.png` | 680x380 | PNG | REVIEW_REQUIRED | hoja de contacto del sistema de logotipo |
+
+## brand/logo-legacy (1)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| BRD-LOGO-LEGACY-800 | nemesis-cuba-logo-800.png | `brand/logos/nemesis-cuba-logo-800.png` |  | PNG | REVIEW_REQUIRED | logo legado para comparación; el nuevo sistema de identidad se decide tras revisión humana |
 
 ## brand/logo-master (11)
 
@@ -99,7 +143,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 |---|---|---|---|---|---|---|
 | CLM-021 | clima-guide.json | `assets/clima/clima-guide.json` | - | JSON | IMPLEMENTATION_READY | guía de integración en Phaser y ciclo sugerido |
 
-## clima/lluvia (9)
+## clima/lluvia (10)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
@@ -112,6 +156,7 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | CLM-017 | charco 1 | `assets/clima/lluvia/charco-1-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | charco con alfa; colocar sobre suelo |
 | CLM-018 | charco 2 | `assets/clima/lluvia/charco-2-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | charco con alfa; colocar sobre suelo |
 | CLM-019 | relámpago | `assets/clima/lluvia/relampago-360x640.png` | 360x640 | PNG | IMPLEMENTATION_READY | destello blanco translúcido; mostrar 1-2 frames con lluvia fuerte |
+| CLM-REL-SHEET | relampago-sheet.png | `assets/clima/lluvia/relampago-sheet.png` |  | PNG | REVIEW_REQUIRED | 2 frames del relámpago reconstruido con alfa real; atlas relampago-atlas.json |
 
 ## clima/niebla (4)
 
@@ -136,52 +181,273 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | CLM2-005 | hoja-viento-sheet.png | `assets/clima/hoja-viento-sheet.png` | 32x8 | PNG | IMPLEMENTATION_READY | partícula ligera: hoja girando al caer |
 | CLM2-006 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser |
 
-## metadata/atlas (33)
+## metadata/atlas (2)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| ATL-596 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-597 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-598 | player-pelo-rizado.atlas.json | `assets/sprites/player/player-pelo-rizado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-599 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-600 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-601 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-602 | player-baston-atlas.json | `assets/sprites/player/player-baston-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-603 | player-sombrero-atlas.json | `assets/sprites/player/player-sombrero-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-604 | player-pantalon-kaki.atlas.json | `assets/sprites/player/player-pantalon-kaki.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-605 | player-pelo-rapado.atlas.json | `assets/sprites/player/player-pelo-rapado.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-606 | player-camisa-ocre.atlas.json | `assets/sprites/player/player-camisa-ocre.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-607 | player-calzado-blanco-atlas.json | `assets/sprites/player/player-calzado-blanco-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-608 | player-camisa-crema.atlas.json | `assets/sprites/player/player-camisa-crema.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-609 | player-pantalon-azul.atlas.json | `assets/sprites/player/player-pantalon-azul.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-610 | player-pelo-largo.atlas.json | `assets/sprites/player/player-pelo-largo.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-611 | player-camisa-anil.atlas.json | `assets/sprites/player/player-camisa-anil.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-612 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=16, anims=4 |
-| ATL-613 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON+PNG | IMPLEMENTATION_READY | frames=13, anims=1 |
-| ATL-614 | player-calzado-negro-atlas.json | `assets/sprites/player/player-calzado-negro-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=0 |
-| ATL-615 | player-base.atlas.json | `assets/sprites/player/player-base.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-616 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=1 |
-| ATL-617 | player-camisa-coral.atlas.json | `assets/sprites/player/player-camisa-coral.atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=1 |
-| ATL-618 | npc-estudiante-atlas.json | `assets/sprites/npc-estudiante/npc-estudiante-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-619 | npc-trabajador-atlas.json | `assets/sprites/npc-trabajador/npc-trabajador-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-620 | vehiculos-atlas.json | `assets/sprites/vehiculos/vehiculos-atlas.json` | 240x24 | JSON+PNG | IMPLEMENTATION_READY | frames=5, anims=0 |
-| ATL-621 | npc-vendedor-atlas.json | `assets/sprites/npc-vendedor/npc-vendedor-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
-| ATL-622 | emotes-extra-atlas.json | `assets/sprites/emotes/emotes-extra-atlas.json` | 16x96 | JSON+PNG | IMPLEMENTATION_READY | frames=6, anims=0 |
-| ATL-623 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON+PNG | IMPLEMENTATION_READY | frames=8, anims=0 |
-| ATL-624 | terrain-starter-atlas.json | `assets/tilesets/terrain/terrain-starter-atlas.json` | 112x16 | JSON+PNG | IMPLEMENTATION_READY | frames=7, anims=0 |
-| ATL-625 | hoja-viento-atlas.json | `assets/clima/hoja-viento-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-626 | lluvia-ligera-atlas.json | `assets/clima/lluvia/lluvia-ligera-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
-| ATL-627 | salpicadura-atlas.json | `assets/clima/lluvia/salpicadura-atlas.json` | 32x8 | JSON+PNG | IMPLEMENTATION_READY | frames=4, anims=1 |
-| ATL-628 | lluvia-fuerte-atlas.json | `assets/clima/lluvia/lluvia-fuerte-atlas.json` | 192x64 | JSON+PNG | IMPLEMENTATION_READY | frames=3, anims=1 |
+| ATL-597 | npc-medico-atlas.json | `assets/sprites/npc-medico/npc-medico-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+| ATL-598 | npc-chofer-atlas.json | `assets/sprites/npc-chofer/npc-chofer-atlas.json` | 96x128 | JSON+PNG | IMPLEMENTATION_READY | frames=24, anims=8 |
+
+## samples/arquitectura (45)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-ARQU-103 | comp-test-fachadas-diversas-x3.png | `assets/samples/arquitectura/comp-test-fachadas-diversas-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-104 | comp-test-fachadas-diversas.png | `assets/samples/arquitectura/comp-test-fachadas-diversas.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-105 | edificio-cincuentas-64x88-x3.png | `assets/samples/arquitectura/edificio-cincuentas-64x88-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-106 | edificio-cincuentas-64x88.png | `assets/samples/arquitectura/edificio-cincuentas-64x88.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-107 | edificio-cincuentas-64x88.svg | `assets/samples/arquitectura/edificio-cincuentas-64x88.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-108 | edificio-colonial-64x96-x3.png | `assets/samples/arquitectura/edificio-colonial-64x96-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-109 | edificio-colonial-64x96.png | `assets/samples/arquitectura/edificio-colonial-64x96.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-110 | edificio-colonial-64x96.svg | `assets/samples/arquitectura/edificio-colonial-64x96.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-111 | edificio-contemporanea-64x88-x3.png | `assets/samples/arquitectura/edificio-contemporanea-64x88-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-112 | edificio-contemporanea-64x88.png | `assets/samples/arquitectura/edificio-contemporanea-64x88.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-113 | edificio-contemporanea-64x88.svg | `assets/samples/arquitectura/edificio-contemporanea-64x88.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-114 | pieza-arco-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-arco-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-115 | pieza-arco-colonial-16x32.png | `assets/samples/arquitectura/pieza-arco-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-116 | pieza-arco-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-arco-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-117 | pieza-balcon-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-balcon-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-118 | pieza-balcon-colonial-16x32.png | `assets/samples/arquitectura/pieza-balcon-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-119 | pieza-balcon-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-balcon-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-120 | pieza-base-16x8.png | `assets/samples/arquitectura/pieza-base-16x8.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-121 | pieza-base-16x8.svg | `assets/samples/arquitectura/pieza-base-16x8.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-122 | pieza-columna-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-columna-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-123 | pieza-columna-colonial-16x32.png | `assets/samples/arquitectura/pieza-columna-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-124 | pieza-columna-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-columna-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-125 | pieza-cornisa-16x8.png | `assets/samples/arquitectura/pieza-cornisa-16x8.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-126 | pieza-cornisa-16x8.svg | `assets/samples/arquitectura/pieza-cornisa-16x8.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-127 | pieza-parapeto-16x8.png | `assets/samples/arquitectura/pieza-parapeto-16x8.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-128 | pieza-parapeto-16x8.svg | `assets/samples/arquitectura/pieza-parapeto-16x8.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-129 | pieza-pared-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-pared-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-130 | pieza-pared-colonial-16x32.png | `assets/samples/arquitectura/pieza-pared-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-131 | pieza-pared-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-pared-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-132 | pieza-porton-reja-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-porton-reja-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-133 | pieza-porton-reja-colonial-16x32.png | `assets/samples/arquitectura/pieza-porton-reja-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-134 | pieza-porton-reja-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-porton-reja-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-135 | pieza-puerta-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-puerta-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-136 | pieza-puerta-colonial-16x32.png | `assets/samples/arquitectura/pieza-puerta-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-137 | pieza-puerta-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-puerta-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-138 | pieza-tejado-tejas-16x16.png | `assets/samples/arquitectura/pieza-tejado-tejas-16x16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-139 | pieza-ventana-moderna-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-ventana-moderna-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-140 | pieza-ventana-moderna-colonial-16x32.png | `assets/samples/arquitectura/pieza-ventana-moderna-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-141 | pieza-ventana-moderna-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-ventana-moderna-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-142 | pieza-ventana-persiana-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-ventana-persiana-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-143 | pieza-ventana-persiana-colonial-16x32.png | `assets/samples/arquitectura/pieza-ventana-persiana-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-144 | pieza-ventana-persiana-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-ventana-persiana-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-145 | pieza-ventana-reja-cincuentas-16x32.png | `assets/samples/arquitectura/pieza-ventana-reja-cincuentas-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-146 | pieza-ventana-reja-colonial-16x32.png | `assets/samples/arquitectura/pieza-ventana-reja-colonial-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ARQU-147 | pieza-ventana-reja-contemporanea-16x32.png | `assets/samples/arquitectura/pieza-ventana-reja-contemporanea-16x32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/clima (7)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-CLIM-158 | escena-base-360x640.png | `assets/samples/clima/escena-base-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-159 | prueba-niebla-360x640.png | `assets/samples/clima/prueba-niebla-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-160 | prueba-noche-lluvia-relampago-360x640.png | `assets/samples/clima/prueba-noche-lluvia-relampago-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-161 | prueba-overlay-amanecer-360x640.png | `assets/samples/clima/prueba-overlay-amanecer-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-162 | prueba-overlay-atardecer-360x640.png | `assets/samples/clima/prueba-overlay-atardecer-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-163 | prueba-overlay-dia-360x640.png | `assets/samples/clima/prueba-overlay-dia-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-CLIM-164 | prueba-overlay-noche-360x640.png | `assets/samples/clima/prueba-overlay-noche-360x640.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/escenas (10)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-ESCE-148 | calle-cubana-200x196-x3.png | `assets/samples/escenas/calle-cubana-200x196-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-149 | calle-cubana-200x196.png | `assets/samples/escenas/calle-cubana-200x196.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-150 | calle-cubana-amanecer-200x196-x3.png | `assets/samples/escenas/calle-cubana-amanecer-200x196-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-151 | calle-cubana-amanecer-200x196.png | `assets/samples/escenas/calle-cubana-amanecer-200x196.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-152 | calle-cubana-atardecer-200x196-x3.png | `assets/samples/escenas/calle-cubana-atardecer-200x196-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-153 | calle-cubana-atardecer-200x196.png | `assets/samples/escenas/calle-cubana-atardecer-200x196.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-154 | calle-cubana-noche-200x196-x3.png | `assets/samples/escenas/calle-cubana-noche-200x196-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-155 | calle-cubana-noche-200x196.png | `assets/samples/escenas/calle-cubana-noche-200x196.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-156 | interior-vivienda-176x144-x3.png | `assets/samples/escenas/interior-vivienda-176x144-x3.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-157 | interior-vivienda-176x144.png | `assets/samples/escenas/interior-vivienda-176x144.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/hojas-contacto (1)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-HOJA-100 | hoja-maestra-muestras.png | `assets/samples/hojas-contacto/hoja-maestra-muestras.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/identidad (61)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-IDEN-039 | concepto-a-ventanita-favicon-128.png | `assets/samples/identidad/concepto-a-ventanita-favicon-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-040 | concepto-a-ventanita-favicon-16.png | `assets/samples/identidad/concepto-a-ventanita-favicon-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-041 | concepto-a-ventanita-favicon-192.png | `assets/samples/identidad/concepto-a-ventanita-favicon-192.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-042 | concepto-a-ventanita-favicon-256.png | `assets/samples/identidad/concepto-a-ventanita-favicon-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-043 | concepto-a-ventanita-favicon-32.png | `assets/samples/identidad/concepto-a-ventanita-favicon-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-044 | concepto-a-ventanita-favicon-48.png | `assets/samples/identidad/concepto-a-ventanita-favicon-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-045 | concepto-a-ventanita-favicon-512.png | `assets/samples/identidad/concepto-a-ventanita-favicon-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-046 | concepto-a-ventanita-favicon-64.png | `assets/samples/identidad/concepto-a-ventanita-favicon-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-047 | concepto-a-ventanita-favicon.ico | `assets/samples/identidad/concepto-a-ventanita-favicon.ico` |  | ICO | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-048 | concepto-a-ventanita-isotipo-128.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-049 | concepto-a-ventanita-isotipo-16.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-050 | concepto-a-ventanita-isotipo-256.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-051 | concepto-a-ventanita-isotipo-32.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-052 | concepto-a-ventanita-isotipo-48.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-053 | concepto-a-ventanita-isotipo-48.svg | `assets/samples/identidad/concepto-a-ventanita-isotipo-48.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-054 | concepto-a-ventanita-isotipo-512.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-055 | concepto-a-ventanita-isotipo-64.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-056 | concepto-a-ventanita-isotipo-claro-48.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-claro-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-057 | concepto-a-ventanita-isotipo-mono-48.png | `assets/samples/identidad/concepto-a-ventanita-isotipo-mono-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-058 | concepto-a-ventanita-logo-horizontal.png | `assets/samples/identidad/concepto-a-ventanita-logo-horizontal.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-059 | concepto-b-tocororo-favicon-128.png | `assets/samples/identidad/concepto-b-tocororo-favicon-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-060 | concepto-b-tocororo-favicon-16.png | `assets/samples/identidad/concepto-b-tocororo-favicon-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-061 | concepto-b-tocororo-favicon-192.png | `assets/samples/identidad/concepto-b-tocororo-favicon-192.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-062 | concepto-b-tocororo-favicon-256.png | `assets/samples/identidad/concepto-b-tocororo-favicon-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-063 | concepto-b-tocororo-favicon-32.png | `assets/samples/identidad/concepto-b-tocororo-favicon-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-064 | concepto-b-tocororo-favicon-48.png | `assets/samples/identidad/concepto-b-tocororo-favicon-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-065 | concepto-b-tocororo-favicon-512.png | `assets/samples/identidad/concepto-b-tocororo-favicon-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-066 | concepto-b-tocororo-favicon-64.png | `assets/samples/identidad/concepto-b-tocororo-favicon-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-067 | concepto-b-tocororo-favicon.ico | `assets/samples/identidad/concepto-b-tocororo-favicon.ico` |  | ICO | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-068 | concepto-b-tocororo-isotipo-128.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-069 | concepto-b-tocororo-isotipo-16.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-070 | concepto-b-tocororo-isotipo-256.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-071 | concepto-b-tocororo-isotipo-32.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-072 | concepto-b-tocororo-isotipo-48.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-073 | concepto-b-tocororo-isotipo-48.svg | `assets/samples/identidad/concepto-b-tocororo-isotipo-48.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-074 | concepto-b-tocororo-isotipo-512.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-075 | concepto-b-tocororo-isotipo-64.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-076 | concepto-b-tocororo-isotipo-claro-48.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-claro-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-077 | concepto-b-tocororo-isotipo-mono-48.png | `assets/samples/identidad/concepto-b-tocororo-isotipo-mono-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-078 | concepto-b-tocororo-logo-horizontal.png | `assets/samples/identidad/concepto-b-tocororo-logo-horizontal.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-079 | concepto-c-malecon-favicon-128.png | `assets/samples/identidad/concepto-c-malecon-favicon-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-080 | concepto-c-malecon-favicon-16.png | `assets/samples/identidad/concepto-c-malecon-favicon-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-081 | concepto-c-malecon-favicon-192.png | `assets/samples/identidad/concepto-c-malecon-favicon-192.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-082 | concepto-c-malecon-favicon-256.png | `assets/samples/identidad/concepto-c-malecon-favicon-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-083 | concepto-c-malecon-favicon-32.png | `assets/samples/identidad/concepto-c-malecon-favicon-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-084 | concepto-c-malecon-favicon-48.png | `assets/samples/identidad/concepto-c-malecon-favicon-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-085 | concepto-c-malecon-favicon-512.png | `assets/samples/identidad/concepto-c-malecon-favicon-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-086 | concepto-c-malecon-favicon-64.png | `assets/samples/identidad/concepto-c-malecon-favicon-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-087 | concepto-c-malecon-favicon.ico | `assets/samples/identidad/concepto-c-malecon-favicon.ico` |  | ICO | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-088 | concepto-c-malecon-isotipo-128.png | `assets/samples/identidad/concepto-c-malecon-isotipo-128.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-089 | concepto-c-malecon-isotipo-16.png | `assets/samples/identidad/concepto-c-malecon-isotipo-16.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-090 | concepto-c-malecon-isotipo-256.png | `assets/samples/identidad/concepto-c-malecon-isotipo-256.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-091 | concepto-c-malecon-isotipo-32.png | `assets/samples/identidad/concepto-c-malecon-isotipo-32.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-092 | concepto-c-malecon-isotipo-48.png | `assets/samples/identidad/concepto-c-malecon-isotipo-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-093 | concepto-c-malecon-isotipo-48.svg | `assets/samples/identidad/concepto-c-malecon-isotipo-48.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-094 | concepto-c-malecon-isotipo-512.png | `assets/samples/identidad/concepto-c-malecon-isotipo-512.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-095 | concepto-c-malecon-isotipo-64.png | `assets/samples/identidad/concepto-c-malecon-isotipo-64.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-096 | concepto-c-malecon-isotipo-claro-48.png | `assets/samples/identidad/concepto-c-malecon-isotipo-claro-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-097 | concepto-c-malecon-isotipo-mono-48.png | `assets/samples/identidad/concepto-c-malecon-isotipo-mono-48.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-098 | concepto-c-malecon-logo-horizontal.png | `assets/samples/identidad/concepto-c-malecon-logo-horizontal.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-IDEN-099 | hoja-contacto-identidad.png | `assets/samples/identidad/hoja-contacto-identidad.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/personajes (58)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-PERS-001 | comp-test-capas-muestra.png | `assets/samples/personajes/comp-test-capas-muestra.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-002 | comp-test-diferenciacion.png | `assets/samples/personajes/comp-test-diferenciacion.png` |  | PNG | REVIEW_REQUIRED | prueba anti-recolor: 5 personajes (jugador, vendedor, estudiante, médico, chofer), 3 poses cada uno |
+| SAMPLE-PERS-003 | npc-estudiante-muestra-atlas.json | `assets/samples/personajes/npc-estudiante-muestra-atlas.json` |  | JSON | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-004 | npc-estudiante-muestra-idle-down-lento.gif | `assets/samples/personajes/npc-estudiante-muestra-idle-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-005 | npc-estudiante-muestra-idle-down.gif | `assets/samples/personajes/npc-estudiante-muestra-idle-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-006 | npc-estudiante-muestra-idle-left-lento.gif | `assets/samples/personajes/npc-estudiante-muestra-idle-left-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-007 | npc-estudiante-muestra-idle-left.gif | `assets/samples/personajes/npc-estudiante-muestra-idle-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-008 | npc-estudiante-muestra-sheet.png | `assets/samples/personajes/npc-estudiante-muestra-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-009 | npc-estudiante-muestra-walk-down-lento.gif | `assets/samples/personajes/npc-estudiante-muestra-walk-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-010 | npc-estudiante-muestra-walk-down.gif | `assets/samples/personajes/npc-estudiante-muestra-walk-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-011 | npc-estudiante-muestra-walk-left-lento.gif | `assets/samples/personajes/npc-estudiante-muestra-walk-left-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-012 | npc-estudiante-muestra-walk-left.gif | `assets/samples/personajes/npc-estudiante-muestra-walk-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-013 | npc-vendedor-muestra-atlas.json | `assets/samples/personajes/npc-vendedor-muestra-atlas.json` |  | JSON | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-014 | npc-vendedor-muestra-idle-down-lento.gif | `assets/samples/personajes/npc-vendedor-muestra-idle-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-015 | npc-vendedor-muestra-idle-down.gif | `assets/samples/personajes/npc-vendedor-muestra-idle-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-016 | npc-vendedor-muestra-idle-left-lento.gif | `assets/samples/personajes/npc-vendedor-muestra-idle-left-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-017 | npc-vendedor-muestra-idle-left.gif | `assets/samples/personajes/npc-vendedor-muestra-idle-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-018 | npc-vendedor-muestra-sheet.png | `assets/samples/personajes/npc-vendedor-muestra-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-019 | npc-vendedor-muestra-walk-down-lento.gif | `assets/samples/personajes/npc-vendedor-muestra-walk-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-020 | npc-vendedor-muestra-walk-down.gif | `assets/samples/personajes/npc-vendedor-muestra-walk-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-021 | npc-vendedor-muestra-walk-left-lento.gif | `assets/samples/personajes/npc-vendedor-muestra-walk-left-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-022 | npc-vendedor-muestra-walk-left.gif | `assets/samples/personajes/npc-vendedor-muestra-walk-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-023 | player-idle-down-lento.gif | `assets/samples/personajes/player-idle-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-024 | player-idle-down.gif | `assets/samples/personajes/player-idle-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-025 | player-idle-left.gif | `assets/samples/personajes/player-idle-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-026 | player-muestra-atlas.json | `assets/samples/personajes/player-muestra-atlas.json` |  | JSON | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-027 | player-muestra-base-sheet.png | `assets/samples/personajes/player-muestra-base-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-028 | player-muestra-calzado-negro-sheet.png | `assets/samples/personajes/player-muestra-calzado-negro-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-029 | player-muestra-camisa-anil-sheet.png | `assets/samples/personajes/player-muestra-camisa-anil-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-030 | player-muestra-gorra-sheet.png | `assets/samples/personajes/player-muestra-gorra-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-031 | player-muestra-mochila-sheet.png | `assets/samples/personajes/player-muestra-mochila-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-032 | player-muestra-pantalon-kaki-sheet.png | `assets/samples/personajes/player-muestra-pantalon-kaki-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-033 | player-muestra-pelo-corto-sheet.png | `assets/samples/personajes/player-muestra-pelo-corto-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-034 | player-muestra-pelo-rizado-sheet.png | `assets/samples/personajes/player-muestra-pelo-rizado-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-035 | player-muestra-sheet.png | `assets/samples/personajes/player-muestra-sheet.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-036 | player-walk-down-lento.gif | `assets/samples/personajes/player-walk-down-lento.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-037 | player-walk-down.gif | `assets/samples/personajes/player-walk-down.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-038 | player-walk-left.gif | `assets/samples/personajes/player-walk-left.gif` |  | GIF | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-PERS-039 | npc-medico-muestra-sheet.png | `assets/samples/personajes/npc-medico-muestra-sheet.png` |  | PNG | REVIEW_REQUIRED | NPC de la reconstrucción (§7.2): hoja 96×128 con idle+andar por dirección |
+| SAMPLE-PERS-040 | npc-medico-muestra-atlas.json | `assets/samples/personajes/npc-medico-muestra-atlas.json` |  | JSON | REVIEW_REQUIRED | atlas con animaciones separadas por acción y dirección |
+| SAMPLE-PERS-041 | npc-medico-muestra-idle-down.gif | `assets/samples/personajes/npc-medico-muestra-idle-down.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-042 | npc-medico-muestra-idle-down-lento.gif | `assets/samples/personajes/npc-medico-muestra-idle-down-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-043 | npc-medico-muestra-idle-left.gif | `assets/samples/personajes/npc-medico-muestra-idle-left.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-044 | npc-medico-muestra-idle-left-lento.gif | `assets/samples/personajes/npc-medico-muestra-idle-left-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-045 | npc-medico-muestra-walk-down.gif | `assets/samples/personajes/npc-medico-muestra-walk-down.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-046 | npc-medico-muestra-walk-down-lento.gif | `assets/samples/personajes/npc-medico-muestra-walk-down-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-047 | npc-medico-muestra-walk-left.gif | `assets/samples/personajes/npc-medico-muestra-walk-left.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-048 | npc-medico-muestra-walk-left-lento.gif | `assets/samples/personajes/npc-medico-muestra-walk-left-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-049 | npc-chofer-muestra-sheet.png | `assets/samples/personajes/npc-chofer-muestra-sheet.png` |  | PNG | REVIEW_REQUIRED | NPC de la reconstrucción (§7.2): hoja 96×128 con idle+andar por dirección |
+| SAMPLE-PERS-050 | npc-chofer-muestra-atlas.json | `assets/samples/personajes/npc-chofer-muestra-atlas.json` |  | JSON | REVIEW_REQUIRED | atlas con animaciones separadas por acción y dirección |
+| SAMPLE-PERS-051 | npc-chofer-muestra-idle-down.gif | `assets/samples/personajes/npc-chofer-muestra-idle-down.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-052 | npc-chofer-muestra-idle-down-lento.gif | `assets/samples/personajes/npc-chofer-muestra-idle-down-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-053 | npc-chofer-muestra-idle-left.gif | `assets/samples/personajes/npc-chofer-muestra-idle-left.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-054 | npc-chofer-muestra-idle-left-lento.gif | `assets/samples/personajes/npc-chofer-muestra-idle-left-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-055 | npc-chofer-muestra-walk-down.gif | `assets/samples/personajes/npc-chofer-muestra-walk-down.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-056 | npc-chofer-muestra-walk-down-lento.gif | `assets/samples/personajes/npc-chofer-muestra-walk-down-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+| SAMPLE-PERS-057 | npc-chofer-muestra-walk-left.gif | `assets/samples/personajes/npc-chofer-muestra-walk-left.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
+| SAMPLE-PERS-058 | npc-chofer-muestra-walk-left-lento.gif | `assets/samples/personajes/npc-chofer-muestra-walk-left-lento.gif` |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
+
+## samples/ui (2)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-UI-101 | mockup-app-trabajo-360x800.png | `assets/samples/ui/mockup-app-trabajo-360x800.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-UI-102 | mockup-phone-home-360x800.png | `assets/samples/ui/mockup-phone-home-360x800.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+
+## samples/vehiculos (28)
+
+| ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
+|---|---|---|---|---|---|---|
+| SAMPLE-VEHI-165 | almendron-3q-celeste-x2.png | `assets/samples/vehiculos/almendron-3q-celeste-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-166 | almendron-3q-celeste-x4.png | `assets/samples/vehiculos/almendron-3q-celeste-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-167 | almendron-3q-celeste-x6.png | `assets/samples/vehiculos/almendron-3q-celeste-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-168 | almendron-3q-celeste.png | `assets/samples/vehiculos/almendron-3q-celeste.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-169 | almendron-3q-meta.json | `assets/samples/vehiculos/almendron-3q-meta.json` |  | JSON | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-170 | almendron-3q-ocre-x2.png | `assets/samples/vehiculos/almendron-3q-ocre-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-171 | almendron-3q-ocre-x4.png | `assets/samples/vehiculos/almendron-3q-ocre-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-172 | almendron-3q-ocre-x6.png | `assets/samples/vehiculos/almendron-3q-ocre-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-173 | almendron-3q-ocre.png | `assets/samples/vehiculos/almendron-3q-ocre.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-174 | almendron-3q-x2.png | `assets/samples/vehiculos/almendron-3q-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-175 | almendron-3q-x4.png | `assets/samples/vehiculos/almendron-3q-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-176 | almendron-3q-x6.png | `assets/samples/vehiculos/almendron-3q-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-177 | almendron-3q.png | `assets/samples/vehiculos/almendron-3q.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-178 | almendron-3q.svg | `assets/samples/vehiculos/almendron-3q.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-179 | lada-3q-crema-x2.png | `assets/samples/vehiculos/lada-3q-crema-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-180 | lada-3q-crema-x4.png | `assets/samples/vehiculos/lada-3q-crema-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-181 | lada-3q-crema-x6.png | `assets/samples/vehiculos/lada-3q-crema-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-182 | lada-3q-crema.png | `assets/samples/vehiculos/lada-3q-crema.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-183 | lada-3q-meta.json | `assets/samples/vehiculos/lada-3q-meta.json` |  | JSON | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-184 | lada-3q-verde-x2.png | `assets/samples/vehiculos/lada-3q-verde-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-185 | lada-3q-verde-x4.png | `assets/samples/vehiculos/lada-3q-verde-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-186 | lada-3q-verde-x6.png | `assets/samples/vehiculos/lada-3q-verde-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-187 | lada-3q-verde.png | `assets/samples/vehiculos/lada-3q-verde.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-188 | lada-3q-x2.png | `assets/samples/vehiculos/lada-3q-x2.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-189 | lada-3q-x4.png | `assets/samples/vehiculos/lada-3q-x4.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-190 | lada-3q-x6.png | `assets/samples/vehiculos/lada-3q-x6.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-191 | lada-3q.png | `assets/samples/vehiculos/lada-3q.png` |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-192 | lada-3q.svg | `assets/samples/vehiculos/lada-3q.svg` |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 
 ## sprites/emotes (4)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| SPR-EXT-003 | emotes-sheet.png | `assets/sprites/emotes/emotes-sheet.png` | 16x128 | PNG | IMPLEMENTATION_READY | 8 emotes de burbuja para diálogo/hud |
-| SPR-EXT-004 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON | IMPLEMENTATION_READY | atlas Phaser de emotes |
 | FIN-005 | emotes-extra-sheet.png | `assets/sprites/emotes/emotes-extra-sheet.png` | 16x96 | PNG | IMPLEMENTATION_READY | pulgar arriba/abajo, corazón roto, café, idea, dormido |
 | FIN-006 | emotes-extra-atlas.json | `assets/sprites/emotes/emotes-extra-atlas.json` | - | JSON | IMPLEMENTATION_READY | atlas Phaser |
+| SPR-EXT-003 | emotes-sheet.png | `assets/sprites/emotes/emotes-sheet.png` | 16x128 | PNG | IMPLEMENTATION_READY | 8 emotes de burbuja para diálogo/hud |
+| SPR-EXT-004 | emotes-atlas.json | `assets/sprites/emotes/emotes-atlas.json` | 16x128 | JSON | IMPLEMENTATION_READY | atlas Phaser de emotes |
 
 ## sprites/npc (8)
 
@@ -202,15 +468,19 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 |---|---|---|---|---|---|---|
 | SPR-CHR-001 | player-sheet.png | `assets/sprites/player/player-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | idle(2)+caminar(4) × 4 direcciones; right = espejo |
 | SPR-CHR-002 | player-atlas.json | `assets/sprites/player/player-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas tipo Phaser con pivote en pies y animaciones |
-| SPR-EXT-001 | player-acciones.png | `assets/sprites/player/player-acciones.png` | 64x128 | PNG | IMPLEMENTATION_READY | acciones: interactuar/sentado/teléfono/trabajar/dormir/daño/cargar |
-| SPR-EXT-002 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 | SPR-CRG-001 | player-cargando-sheet.png | `assets/sprites/player/player-cargando-sheet.png` | 64x128 | PNG | IMPLEMENTATION_READY | carga en movimiento por 4 direcciones con caja |
 | SPR-CRG-002 | player-cargando-atlas.json | `assets/sprites/player/player-cargando-atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones por dirección |
+| SPR-EXT-001 | player-acciones.png | `assets/sprites/player/player-acciones.png` | 64x128 | PNG | IMPLEMENTATION_READY | acciones: interactuar/sentado/teléfono/trabajar/dormir/daño/cargar |
+| SPR-EXT-002 | player-acciones.atlas.json | `assets/sprites/player/player-acciones.atlas.json` | 64x128 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 
 ## sprites/player-layers (34)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
+| FIN-001 | player-sombrero-sheet.png | `assets/sprites/player/player-sombrero-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio sombrero de paja (ala ancha) |
+| FIN-002 | player-sombrero-atlas.json | `assets/sprites/player/player-sombrero-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
+| FIN-003 | player-baston-sheet.png | `assets/sprites/player/player-baston-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio bastón (caña con puño) |
+| FIN-004 | player-baston-atlas.json | `assets/sprites/player/player-baston-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 | SPR-EXT-005 | player-pelo-corto.png | `assets/sprites/player/player-pelo-corto.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo corto; componer sobre player-base |
 | SPR-EXT-006 | player-pelo-corto.atlas.json | `assets/sprites/player/player-pelo-corto.atlas.json` | 96x64 | JSON | IMPLEMENTATION_READY | atlas Phaser con animaciones |
 | SPR-EXT-007 | player-pelo-rizado.png | `assets/sprites/player/player-pelo-rizado.png` | 96x64 | PNG | IMPLEMENTATION_READY | capa de pelo estilo rizado; componer sobre player-base |
@@ -241,18 +511,14 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | SPR-EXT4-006 | player-gorra-atlas.json | `assets/sprites/player/player-gorra-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 | SPR-EXT4-007 | player-mochila-sheet.png | `assets/sprites/player/player-mochila-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio mochila; petate + tirantes |
 | SPR-EXT4-008 | player-mochila-atlas.json | `assets/sprites/player/player-mochila-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
-| FIN-001 | player-sombrero-sheet.png | `assets/sprites/player/player-sombrero-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio sombrero de paja (ala ancha) |
-| FIN-002 | player-sombrero-atlas.json | `assets/sprites/player/player-sombrero-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
-| FIN-003 | player-baston-sheet.png | `assets/sprites/player/player-baston-sheet.png` | 96x128 | PNG | IMPLEMENTATION_READY | capa de accesorio bastón (caña con puño) |
-| FIN-004 | player-baston-atlas.json | `assets/sprites/player/player-baston-atlas.json` | 96x128 | JSON | IMPLEMENTATION_READY | atlas Phaser alineado con las demás capas |
 
 ## sprites/preview (4)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
 | SPR-CHR-009 | sheet-sprites-personajes.png | `assets/previews/sheet-sprites-personajes.png` | 1212x420 | PNG | REVIEW_REQUIRED | hoja de contacto: jugador + 3 bases NPC |
-| SPR-EXT-029 | comp-test-capas-personaje.png | `assets/previews/comp-test-capas-personaje.png` | 480x320 | PNG | REVIEW_REQUIRED | prueba de composición: base + pelo + camisa + pantalón |
 | SPR-CRG-003 | sheet-cargando.png | `assets/previews/sheet-cargando.png` | 240x204 | PNG | REVIEW_REQUIRED | hoja de contacto: cargar por dirección |
+| SPR-EXT-029 | comp-test-capas-personaje.png | `assets/previews/comp-test-capas-personaje.png` | 480x320 | PNG | REVIEW_REQUIRED | prueba de composición: base + pelo + camisa + pantalón |
 | SPR-EXT4-009 | comp-test-capas-completas.png | `assets/previews/comp-test-capas-completas.png` | 600x360 | PNG | REVIEW_REQUIRED | prueba: base+pelo+camisa+pantalón+calzado+gorra+mochila |
 
 ## sprites/vehiculos (7)
@@ -324,6 +590,17 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
+| WLD2-001 | fachada esquina | `assets/tilesets/facades/fachada-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-002 | fachada tejado-esquina | `assets/tilesets/facades/fachada-tejado-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-003 | fachada balcon | `assets/tilesets/facades/fachada-balcon-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
+| WLD2-004 | fachada ocre plano | `assets/tilesets/facades/fachada-ocre-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-005 | fachada ocre ventana-luz | `assets/tilesets/facades/fachada-ocre-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-006 | fachada ocre ventana-apagada | `assets/tilesets/facades/fachada-ocre-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-007 | fachada ocre esquina | `assets/tilesets/facades/fachada-ocre-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
+| WLD2-008 | fachada verde-colonial plano | `assets/tilesets/facades/fachada-verde-colonial-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-009 | fachada verde-colonial ventana-luz | `assets/tilesets/facades/fachada-verde-colonial-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-010 | fachada verde-colonial ventana-apagada | `assets/tilesets/facades/fachada-verde-colonial-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
+| WLD2-011 | fachada verde-colonial esquina | `assets/tilesets/facades/fachada-verde-colonial-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
 | WRD-001-016 | pared-crema-plano | `assets/tilesets/facades/fachada-pared-crema-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
 | WRD-001-017 | pared-crema-ventana-luz | `assets/tilesets/facades/fachada-pared-crema-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
 | WRD-001-018 | pared-crema-ventana-apagada | `assets/tilesets/facades/fachada-pared-crema-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada crema |
@@ -340,35 +617,11 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | WRD-001-029 | fachada cornisa | `assets/tilesets/facades/fachada-cornisa-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
 | WRD-001-030 | fachada tejado | `assets/tilesets/facades/fachada-tejado-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
 | WRD-001-031 | fachada base | `assets/tilesets/facades/fachada-base-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo de fachada compartido |
-| WLD2-001 | fachada esquina | `assets/tilesets/facades/fachada-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
-| WLD2-002 | fachada tejado-esquina | `assets/tilesets/facades/fachada-tejado-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
-| WLD2-003 | fachada balcon | `assets/tilesets/facades/fachada-balcon-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | pieza modular de fachada |
-| WLD2-004 | fachada ocre plano | `assets/tilesets/facades/fachada-ocre-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
-| WLD2-005 | fachada ocre ventana-luz | `assets/tilesets/facades/fachada-ocre-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
-| WLD2-006 | fachada ocre ventana-apagada | `assets/tilesets/facades/fachada-ocre-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
-| WLD2-007 | fachada ocre esquina | `assets/tilesets/facades/fachada-ocre-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo ocre (paleta PROPOSAL por provincia) |
-| WLD2-008 | fachada verde-colonial plano | `assets/tilesets/facades/fachada-verde-colonial-plano-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
-| WLD2-009 | fachada verde-colonial ventana-luz | `assets/tilesets/facades/fachada-verde-colonial-ventana-luz-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
-| WLD2-010 | fachada verde-colonial ventana-apagada | `assets/tilesets/facades/fachada-verde-colonial-ventana-apagada-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
-| WLD2-011 | fachada verde-colonial esquina | `assets/tilesets/facades/fachada-verde-colonial-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | módulo verde-colonial (paleta PROPOSAL por provincia) |
 
 ## tilesets/interiores (20)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| WRD-001-033 | mueble mesa | `assets/tilesets/interiores/mueble-mesa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WRD-001-034 | mueble silla | `assets/tilesets/interiores/mueble-silla-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WRD-001-035 | mueble cama | `assets/tilesets/interiores/mueble-cama-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WRD-001-036 | mueble estante | `assets/tilesets/interiores/mueble-estante-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WRD-001-037 | mueble refrigeradora | `assets/tilesets/interiores/mueble-refrigeradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WRD-001-038 | mueble tv | `assets/tilesets/interiores/mueble-tv-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
-| WLD2-013 | interior pared | `assets/tilesets/interiores/interior-pared-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
-| WLD2-014 | interior pared-esquina | `assets/tilesets/interiores/interior-pared-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
-| WLD2-015 | interior puerta | `assets/tilesets/interiores/interior-puerta-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
-| WLD2-016 | interior ventana | `assets/tilesets/interiores/interior-ventana-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
-| WLD2-017 | mueble sofa | `assets/tilesets/interiores/mueble-sofa-24x16.png` | 24x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
-| WLD2-018 | mueble mesita | `assets/tilesets/interiores/mueble-mesita-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
-| WLD2-019 | mueble estufa | `assets/tilesets/interiores/mueble-estufa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
 | FIN-007 | mueble mostrador | `assets/tilesets/interiores/mueble-mostrador-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
 | FIN-008 | mueble mesa-redonda | `assets/tilesets/interiores/mueble-mesa-redonda-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
 | FIN-009 | mueble balanza | `assets/tilesets/interiores/mueble-balanza-16x20.png` | 16x20 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
@@ -376,19 +629,32 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | FIN-011 | mueble caja-registradora | `assets/tilesets/interiores/mueble-caja-registradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
 | FIN-012 | mueble camilla | `assets/tilesets/interiores/mueble-camilla-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
 | FIN-013 | mueble silla-espera | `assets/tilesets/interiores/mueble-silla-espera-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble por tipo de establecimiento (bodega/cafetería/policlínico) |
+| WLD2-013 | interior pared | `assets/tilesets/interiores/interior-pared-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-014 | interior pared-esquina | `assets/tilesets/interiores/interior-pared-esquina-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-015 | interior puerta | `assets/tilesets/interiores/interior-puerta-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-016 | interior ventana | `assets/tilesets/interiores/interior-ventana-16.png` | 16x16 | PNG | IMPLEMENTATION_READY | kit de paredes interiores (paredes recortadas doc 24 §4) |
+| WLD2-017 | mueble sofa | `assets/tilesets/interiores/mueble-sofa-24x16.png` | 24x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| WLD2-018 | mueble mesita | `assets/tilesets/interiores/mueble-mesita-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| WLD2-019 | mueble estufa | `assets/tilesets/interiores/mueble-estufa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior |
+| WRD-001-033 | mueble mesa | `assets/tilesets/interiores/mueble-mesa-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-034 | mueble silla | `assets/tilesets/interiores/mueble-silla-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-035 | mueble cama | `assets/tilesets/interiores/mueble-cama-32x16.png` | 32x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-036 | mueble estante | `assets/tilesets/interiores/mueble-estante-16x32.png` | 16x32 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-037 | mueble refrigeradora | `assets/tilesets/interiores/mueble-refrigeradora-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
+| WRD-001-038 | mueble tv | `assets/tilesets/interiores/mueble-tv-16x16.png` | 16x16 | PNG | IMPLEMENTATION_READY | mueble de interior; colisión a definir por el mundo |
 
 ## tilesets/preview (8)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
-| TIL-TER-011 | comp-test-tiles-personaje.png | `assets/previews/comp-test-tiles-personaje.png` | 640x448 | PNG | REVIEW_REQUIRED | prueba de composición: tiles + palma + jugador + almendrón |
-| WLD2-012 | sheet-fachadas.png (actualizada) | `assets/previews/sheet-fachadas.png` | 432x162 | PNG | REVIEW_REQUIRED | hoja de contacto ampliada con ocre, verde colonial, esquina y balcón |
-| WRD-001-039 | comp-test-fachadas-calle.png | `assets/previews/comp-test-fachadas-calle.png` | 480x420 | PNG | REVIEW_REQUIRED | composición: fachadas modulares + tejado + guagua + farola + jugador con capas |
-| WLD2-020 | comp-test-manzana.png | `assets/previews/comp-test-manzana.png` | 576x512 | PNG | REVIEW_REQUIRED | manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos |
 | ATL-017 | sheet-autotile-cesped-patio | `assets/previews/sheet-autotile-cesped-patio.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-034 | sheet-autotile-cesped-adoquin | `assets/previews/sheet-autotile-cesped-adoquin.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | ATL-051 | sheet-autotile-agua-cesped | `assets/previews/sheet-autotile-agua-cesped.png` | 320x320 | PNG | REVIEW_REQUIRED | hoja de contacto 4×4 por máscara |
 | FIN-014 | comp-test-cafeteria.png | `assets/previews/comp-test-cafeteria.png` | 512x384 | PNG | REVIEW_REQUIRED | interior de cafetería: mosaico + paredes + mostrador + vitrina + mesas + balanza + jugador con emote café |
+| TIL-TER-011 | comp-test-tiles-personaje.png | `assets/previews/comp-test-tiles-personaje.png` | 640x448 | PNG | REVIEW_REQUIRED | prueba de composición: tiles + palma + jugador + almendrón |
+| WLD2-012 | sheet-fachadas.png (actualizada) | `assets/previews/sheet-fachadas.png` | 432x162 | PNG | REVIEW_REQUIRED | hoja de contacto ampliada con ocre, verde colonial, esquina y balcón |
+| WLD2-020 | comp-test-manzana.png | `assets/previews/comp-test-manzana.png` | 576x512 | PNG | REVIEW_REQUIRED | manzana con esquinas, balcones, tejado a 4 aguas y colores nuevos |
+| WRD-001-039 | comp-test-fachadas-calle.png | `assets/previews/comp-test-fachadas-calle.png` | 480x420 | PNG | REVIEW_REQUIRED | composición: fachadas modulares + tejado + guagua + farola + jugador con capas |
 
 ## tilesets/props (6)
 
@@ -790,24 +1056,14 @@ El detalle completo por recurso está en `assets/catalog/ASSET_CATALOG.json`.
 | UI-KIT-093 | wallpaper-atardecer-340x780.png | `assets/ui/phone/wallpaper-atardecer-340x780.png` | 340x780 | PNG | IMPLEMENTATION_READY | fondo con oscurecido |
 | UI-KIT-094 | lockscreen-340x780.png | `assets/ui/phone/lockscreen-340x780.png` | 340x780 | PNG | REVIEW_REQUIRED | mockup de bloqueo |
 
-## ui/preview (5)
+## ui/preview (6)
 
 | ID | Nombre | Ruta | Dimensiones | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|
+| PRV-MASTER-001 | hoja-maestra-revision.png | `assets/previews/hoja-maestra-revision.png` | 1680x1260 | PNG | REVIEW_REQUIRED | hoja maestra: muestra curada de las 5 familias como punto de entrada único para la revisión humana del titular |
 | UI-APP-122 | sheet-icons-apps.png | `assets/previews/sheet-icons-apps.png` | 640x352 | PNG | REVIEW_REQUIRED | hoja de contacto de iconos de apps |
+| UI-KIT-098 | sheet-ui-components.png | `assets/previews/sheet-ui-components.png` | 480x352 | PNG | REVIEW_REQUIRED | hoja de contacto del kit |
 | UI-MISC-054 | sheet-icons-hud.png | `assets/previews/sheet-icons-hud.png` | 512x160 | PNG | REVIEW_REQUIRED | hoja de contacto |
 | UI-MISC-100 | sheet-icons-estado.png | `assets/previews/sheet-icons-estado.png` | 512x160 | PNG | REVIEW_REQUIRED | hoja de contacto |
 | UI-MISC-150 | sheet-icons-edificio.png | `assets/previews/sheet-icons-edificio.png` | 512x160 | PNG | REVIEW_REQUIRED | hoja de contacto |
-| UI-KIT-098 | sheet-ui-components.png | `assets/previews/sheet-ui-components.png` | 480x352 | PNG | REVIEW_REQUIRED | hoja de contacto del kit |
 
-## Composición de carpetas
-
-```text
-brand/            identidad: logos (masters SVG, exports, legacy), palettes, manual
-assets/ui         iconos (apps/hud/estado/edificios), componentes, teléfono, mockups
-assets/sprites    personaje jugador y bases NPC con atlas
-assets/tilesets   tiles de arranque y props
-assets/marketing  portadas, banners, pantallas de carga/bienvenida
-assets/previews   hojas de contacto y pruebas de composición
-assets/catalog    este catálogo (JSON)
-```

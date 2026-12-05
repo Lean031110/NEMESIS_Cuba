@@ -13,6 +13,7 @@
 5. Tamaño de archivo por debajo de 400 KB.
 6. Duplicados exactos por hash MD5.
 7. Integridad de atlas: imagen existe, meta.size coincide y los frames están dentro del lienzo.
+8. **NUEVA (2026-12-06): color de paleta rota** — píxeles magenta (255,0,255), el valor de fallback del pipeline al escalar caracteres fuera de paleta.
 
 ## Resultado
 
@@ -81,3 +82,25 @@ Hallazgos confirmados del propietario y su corrección:
 Muestras maestras: además, revisión visual asistida (modelo de visión, ~10 rondas)
 sobre personajes, vehículos, arquitectura, clima, UI y escenas, con corrección
 iterativa. Pendiente: revisión humana del propietario (REVIEW_REQUIRED en todo).
+
+## Tercera pasada (emblema seleccionado, 2026-12-06)
+
+| Incidencia detectada | Cantidad | Corregido |
+|---|---|---|
+| Archivos del emblema añadidos por el titular sin registrar (`favicon.svg`, `nemesis-cuba-emblem-selected.svg`) | 2 | Sí — BRD-EMBLEM-MASTER-001/002 + 25 exportaciones rasterizadas registradas |
+| App-icon 192 con esquinas poco redondeadas (alfa 1,3% < política 3% de `brand/logos/`) | 1 | Sí — radio 26% ⇒ alfa 5,7-5,8% |
+| Favicon dedicado: sol/camino sin separación y tejado con interior hueco | 2 | Sí — 1 fila marfil de separación + tejado sólido (revisión VLM 2 rondas) |
+| Hoja de contacto del emblema: solapes y etiquetas cortadas | 1ª versión | Sí — rejilla fija con canales de 64 px y etiquetas cortas |
+| **NUEVA COMPROBACIÓN** de color de paleta rota (magenta del pipeline) añadida a la herramienta | — | detecta 2 defectos latentes de la entrega previa (ver abajo) |
+| Exportaciones de vehículos (almendrón/Lada ×3 variantes ×4 tamaños, 24 archivos): `export()` no pasaba `PALV` ⇒ colores propios ('r','h','G2') transparentes en la base y **magenta** en los escalados | 24 | Sí — `export()` corregido con `pal=PALV`; regenerados y verificados |
+| Escena del interior: el carácter 'O' no existía en PAL (huecos) y, sobre todo, la composición estaba invertida: suelo arriba (0-63), muro en 64-79 y muebles flotando en transparencia (40,5% del lienzo) | 1 escena | Sí — muro arriba (0-79) con puerta/ventana/cuadro, mosaico abajo (80-143), muebles apoyados; 0% alfa-0; VLM PASS |
+| Hoja maestra de muestras: escala FRACCIONARIA (1,83×) en los paneles fragmentaba el pixel art | 14 paneles | Sí — `panel()` ahora escala solo a enteros ≥1× (NEAREST); VLM PASS |
+
+**Estado tras la pasada (emblema + NPCs + defectos latentes):** catálogo 840 registros /
+840 rutas únicas / declarado 840; 0 incidencias (incluida la nueva comprobación de
+magenta). Nueva cobertura: `brand/emblem` (25), `brand/emblem-master` (2) y
+`samples/personajes` pasa de 38 a 58 (NPCs médico y chofer del §7.2, con motor
+extendido: bata médica, gafas, insignia de gorra, mochila con masa visible y cola de
+caballo más legible). Catálogo `.md` regenerado desde el JSON con
+`tools/art/gen_catalog_md.py`. Auditoría completa:
+`docs/art/AUDIT_COMPLETO_2026-12-06.md`.

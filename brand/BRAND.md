@@ -109,3 +109,26 @@ incorporarán al paquete de marca en una pasada de assets dedicada. GitHub no
 ofrece un icono de repositorio independiente configurable mediante el flujo
 normal de archivos; el emblema del README es la representación visible en la
 portada del repositorio. La imagen social/preview se configura por separado.
+
+## 10. Pasada de rasterización del emblema (2026-12-06)
+
+La pasada de assets dedicada declarada pendiente en §9 está **hecha**
+(generador reproducible `tools/art/gen_emblema_exports.py`, 27 recursos
+registrados en `assets/catalog/ASSET_CATALOG.json`, categorías
+`brand/emblem` y `brand/emblem-master`, estado REVIEW_REQUIRED a la espera de
+la revisión formal del raster):
+
+| Grupo | Archivos |
+|---|---|
+| Exportaciones del vector | `logos/exports/nemesis-cuba-emblem-{16,32,48,64,128,192,256,512,1024}.png` |
+| Monocromas contraste | `nemesis-cuba-emblem-mono-marfil-{48,512}.png` (fondos oscuros) · `mono-petroleo-{48,512}.png` (fondos claros) |
+| Iconos PWA | `nemesis-cuba-emblem-app-192.png` · `-app-512.png` (emblema 78%, esquinas 26%) · `-app-maskable-512.png` (zona segura 60%) |
+| Favicon | `nemesis-cuba-emblem-favicon-{16…512}.png` (silueta dedicada 16×16: casa + sol + camino) + `nemesis-cuba-emblem-favicon.ico` multiresolución |
+| Revisión | `assets/previews/hoja-emblema-seleccionado.png` (fondos, escala real, variantes, usos) |
+
+Retroalimentación de la revisión visual asistida para consideración del
+propietario: en el maestro SVG el «camino» es el elemento menos legible (se
+lee casi como skyline); cualquier retoque se hace sobre el SVG y se
+regeneran las exportaciones con el mismo generador. Las propuestas anteriores
+permanecen como material histórico (§9) y nada se marca APPROVED sin la
+revisión humana del titular.

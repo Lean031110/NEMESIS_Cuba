@@ -101,10 +101,13 @@ Ejecutada con `tools/art/audit_visual.py`:
 
 ## 7. Pendientes (declarados, no ocultos)
 
-1. Decisión del propietario sobre identidad (3 conceptos) antes de reconstruir el
-   sistema completo de marca (Lote de identidad).
-2. Reconstrucción completa por familias siguiendo este estándar: NPCs restantes
-   (médico, chofer + vecinos/comerciantes), acciones del jugador (sentarse, teléfono,
+1. ~~Decisión del propietario sobre identidad (3 conceptos)~~ — **resuelta el
+   2026-12-05**: el titular eligió el emblema del barrio (commit f26ffe6;
+   rasterizado el 2026-12-06, ver `brand/BRAND.md` §9-10 y
+   `docs/art/AUDIT_COMPLETO_2026-12-06.md`).
+2. Reconstrucción completa por familias siguiendo este estándar: ~~NPCs restantes
+   (médico, chofer~~ — **hechos el 2026-12-06** con `tools/art/gen_muestra_npcs.py`;
+   quedan + vecinos/comerciantes), acciones del jugador (sentarse, teléfono,
    dormir, etc. con atlas separados ya corregidos), vehículos restantes (guagua,
    motorina, moto, bici, bicitaxi, triciclo), manzana completa, cafetería/bodega/taller,
    vegetación completa, animales, mockups restantes (portal desktop, banco, mapa,

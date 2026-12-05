@@ -183,9 +183,12 @@ def lada(body="f", body_sh="x", roof=None):
 
 
 def export(canvas, name, master_svg=None, svg_rows=None):
-    save(canvas, f"{OUT}/{name}.png")
+    # BUG corregido (auditoría 2026-12-06): hay que pasar PALV; sin ella,
+    # save/upscale usan PAL y los colores propios del vehículo ('r', 'h', 'G2')
+    # quedaban transparentes en la base y MAGENTA en los escalados.
+    save(canvas, f"{OUT}/{name}.png", pal=PALV)
     for n in (2, 4, 6):
-        upscale(canvas, n).save(f"{OUT}/{name}-x{n}.png")
+        upscale(canvas, n, pal=PALV).save(f"{OUT}/{name}-x{n}.png")
     if svg_rows is not None:
         map_to_svg(svg_rows, PALV, f"{OUT}/{name}.svg", pxsize=8)
     return canvas

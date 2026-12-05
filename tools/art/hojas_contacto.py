@@ -28,11 +28,17 @@ def checker(w, h, s=8, c1=(246, 246, 246), c2=(214, 214, 214)):
 
 
 def panel(img, x, y, w, h, title, dr):
-    """coloca una imagen escalada (NEAREST) en el panel con fondo ajedrez."""
+    """coloca una imagen escalada en el panel con fondo ajedrez.
+    Sprites pixel art: escala ENTERA (1x, 2x, 3x) con NEAREST — nunca
+    fraccionaria (1.83x fragmenta el pixel art); solo los mockups de UI,
+    que no son sprites, se ajustan al panel si son más grandes."""
     box = checker(w, h)
     ratio = min((w - 8) / img.width, (h - 26) / img.height)
-    ratio = max(min(ratio, 4), 0.05)
-    sc = max(int(img.width * ratio), 8), max(int(img.height * ratio), 8)
+    if ratio >= 1:
+        s = int(ratio)
+        sc = (img.width * s, img.height * s)
+    else:
+        sc = (max(int(img.width * ratio), 8), max(int(img.height * ratio), 8))
     im2 = img.resize(sc, Image.NEAREST)
     box.paste(im2, ((w - sc[0]) // 2, 22 + (h - 26 - sc[1]) // 2), im2.convert("RGBA"))
     dr2 = ImageDraw.Draw(box)
@@ -42,9 +48,9 @@ def panel(img, x, y, w, h, title, dr):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    # hoja maestra: 4 columnas × 3 filas de paneles
+    # hoja maestra: 4 columnas × 4 filas de paneles (14 muestras)
     PW, PH = 360, 300
-    sheet = Image.new("RGB", (PW * 4 + 50, PH * 3 + 40), (242, 238, 230))
+    sheet = Image.new("RGB", (PW * 4 + 50, PH * 4 + 40), (242, 238, 230))
     dr = ImageDraw.Draw(sheet)
     dr.text((16, 8), "NÉMESIS CUBA — muestras maestras de la reconstrucción (REVIEW_REQUIRED)", font=ui_font(18, True), fill=(20, 20, 24))
     P = []
@@ -60,6 +66,8 @@ def main():
         ("2. Jugador: capas, 4 direcciones, idle+andar", load("personajes/player-muestra-sheet.png")),
         ("3a. NPC vendedor (delantal, gorra, canas)", load("personajes/npc-vendedor-muestra-sheet.png")),
         ("3b. NPC estudiante (uniforme, cola, mochila)", load("personajes/npc-estudiante-muestra-sheet.png")),
+        ("3c. NPC médico (bata blanca, gafas)", load("personajes/npc-medico-muestra-sheet.png")),
+        ("3d. NPC chofer (guayabera, gorra con insignia)", load("personajes/npc-chofer-muestra-sheet.png")),
         ("4. Almendrón y Lada (top-down 3/4)", load("vehiculos/almendron-3q-x4.png")),
         ("5. Fachadas modulares: 3 épocas", load("arquitectura/comp-test-fachadas-diversas.png")),
         ("6. Calle cubana compuesta", load("escenas/calle-cubana-200x196.png")),

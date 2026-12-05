@@ -62,6 +62,12 @@ def draw_head(layers, cfg, direction, hy, bob=0):
         ey, ey2 = hy + 5, hy + 5
         px(base, 6, ey, "k"); px(base, 9, ey2, "k")
         px(base, 7, hy + 7, sks); px(base, 8, hy + 7, sks)
+        if cfg.get("gafas"):
+            # gafas: armazón oscura alrededor de los ojos + puente + brazos
+            px(base, 5, ey, "k"); px(base, 7, ey, "k")
+            px(base, 8, ey, "k"); px(base, 10, ey, "k")
+            px(base, 7, ey - 1, "k"); px(base, 8, ey - 1, "k")
+            px(base, 4, ey - 1, "k"); px(base, 11, ey - 1, "k")   # brazos
         if cfg.get("mustache"):
             for i in (6, 7, 8, 9):
                 px(base, i, hy + 6, "k")
@@ -69,6 +75,9 @@ def draw_head(layers, cfg, direction, hy, bob=0):
         pass  # nuca: el pelo cubre (capa pelo)
     else:  # perfil izquierdo (derecha = espejo)
         px(base, x0 + 3, hy + 5, "k")            # ojo de perfil
+        if cfg.get("gafas"):
+            px(base, x0 + 2, hy + 5, "k"); px(base, x0 + 4, hy + 5, "k")
+            px(base, x0 + 3, hy + 4, "k")
         px(base, x0 + 1, hy + 6, sk)               # nariz
         px(base, x0 + 1, hy + 6, sks)
         if cfg.get("mustache"):
@@ -144,6 +153,15 @@ def draw_garment_details(layers, cfg, direction, x0, ty, th, tw):
         elif name == "uniforme":
             # blusa con cuello blanco
             px(shirt, 7, ty, "w"); px(shirt, 8, ty, "w")
+        elif name == "bata":
+            # bata médica blanca: abertura central (uniforme interior añil),
+            # bolsillo con bolígrafo y acento de estetoscopio en el pecho
+            for j in range(1, th):
+                px(shirt, 7, ty + j, "a"); px(shirt, 8, ty + j, "a")
+            px(shirt, 5, ty + 2, "F"); px(shirt, 5, ty + 3, "F")
+            px(shirt, 5, ty + 2, "U")
+            if tw >= 10:
+                px(shirt, 6, ty + 1, "U"); px(shirt, 9, ty + 1, "R")
         elif name == "stripes":
             for j in range(0, th, 2):
                 for i in range(tw):
@@ -320,10 +338,12 @@ def draw_hair(layers, cfg, direction, hy, bob=0, frame=0):
             for j in range(8, 10):
                 px(hair, x0 + 8, hy + j + sw, H1)
                 px(hair, x0 + 9, hy + j + sw, H1)
-        else:  # down: mechón lateral
+        else:  # down: mechón lateral más visible (2 px de ancho)
             for j in range(3, 7):
+                px(hair, x0 + 8, hy + j, H1)
                 px(hair, x0 + 9, hy + j, H1)
             px(hair, x0 + 9, hy + 7 + sw, H1)
+            px(hair, x0 + 8, hy + 7 + sw, H1)
     elif hh == "gris_canas":
         for i in range(3, 7): put(i, 0)
         for i in range(2, 8): put(i, 1)
@@ -359,6 +379,11 @@ def draw_accessories(layers, cfg, direction, hy, ty, bob=0, frame=0):
             # sombreado + visera
             for i in range(0, 10):
                 px(acc, x0 + i, hy2 + 1, "x" if col != "x" else "k")
+            if cfg.get("cap_badge"):
+                # insignia dorada en el frontal (p. ej. gorra de chofer)
+                bx = x0 + (1 if direction == "left" else 4)
+                px(acc, bx, hy2, "U")
+                px(acc, bx + 1, hy2, "U")
             if direction == "down":
                 for i in range(4, 8):
                     px(acc, x0 + i, hy2 + 2, "x" if col != "x" else "k")
@@ -380,11 +405,25 @@ def draw_accessories(layers, cfg, direction, hy, ty, bob=0, frame=0):
                 for j in range(3):
                     for i in range(cfg.get("torso_w", 10) - 2):
                         px(acc, x0 + 1 + i, ty2 + j, col)
-            else:
+            elif direction == "down":
                 x0 = (W - cfg.get("torso_w", 10)) // 2
+                twm = cfg.get("torso_w", 10)
+                s1, s2 = x0 + 2, x0 + twm - 3
                 # tirantes al hombro
-                px(acc, x0 + 2, ty2, col); px(acc, x0 + 7, ty2, col)
-                px(acc, x0 + 2, ty2 + 1, col); px(acc, x0 + 7, ty2 + 1, col)
+                px(acc, s1, ty2, col); px(acc, s2, ty2, col)
+                px(acc, s1, ty2 + 1, col); px(acc, s2, ty2 + 1, col)
+                # masa de la mochila asomando sobre los hombros (señal visual)
+                for i in range(2, twm - 2):
+                    px(acc, x0 + i, ty2 - 1, col)
+            else:  # perfil: bulto a la espalda (lado derecho del lienzo)
+                x0 = (W - cfg.get("torso_w", 10)) // 2
+                twp = cfg.get("torso_w", 10)
+                bx = x0 + twp - 2
+                for j in range(4):
+                    for i in range(2):
+                        px(acc, bx + i, ty2 + j, col)
+                # tirante visible al hombro
+                px(acc, bx, ty2, col); px(acc, bx + 1, ty2, col)
         elif name == "bastón":
             gy = ty + cfg.get("torso_h", 6)
             col = "o"

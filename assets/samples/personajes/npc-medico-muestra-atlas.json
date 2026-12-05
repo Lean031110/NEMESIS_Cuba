@@ -1,0 +1,347 @@
+{
+ "frames": {
+  "npc-medico-muestra-idle-down-0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-down-1": {
+   "frame": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-down-0": {
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-down-1": {
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-down-2": {
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-down-3": {
+   "frame": {
+    "x": 80,
+    "y": 0,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-up-0": {
+   "frame": {
+    "x": 0,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-up-1": {
+   "frame": {
+    "x": 16,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-up-0": {
+   "frame": {
+    "x": 32,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-up-1": {
+   "frame": {
+    "x": 48,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-up-2": {
+   "frame": {
+    "x": 64,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-up-3": {
+   "frame": {
+    "x": 80,
+    "y": 32,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-left-0": {
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-left-1": {
+   "frame": {
+    "x": 16,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-left-0": {
+   "frame": {
+    "x": 32,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-left-1": {
+   "frame": {
+    "x": 48,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-left-2": {
+   "frame": {
+    "x": 64,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-left-3": {
+   "frame": {
+    "x": 80,
+    "y": 64,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-right-0": {
+   "frame": {
+    "x": 0,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-idle-right-1": {
+   "frame": {
+    "x": 16,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-right-0": {
+   "frame": {
+    "x": 32,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-right-1": {
+   "frame": {
+    "x": 48,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-right-2": {
+   "frame": {
+    "x": 64,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  },
+  "npc-medico-muestra-walk-right-3": {
+   "frame": {
+    "x": 80,
+    "y": 96,
+    "w": 16,
+    "h": 32
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   }
+  }
+ },
+ "animations": {
+  "npc-medico-muestra-idle-down": [
+   "npc-medico-muestra-idle-down-0",
+   "npc-medico-muestra-idle-down-1"
+  ],
+  "npc-medico-muestra-walk-down": [
+   "npc-medico-muestra-walk-down-0",
+   "npc-medico-muestra-walk-down-1",
+   "npc-medico-muestra-walk-down-2",
+   "npc-medico-muestra-walk-down-3"
+  ],
+  "npc-medico-muestra-idle-up": [
+   "npc-medico-muestra-idle-up-0",
+   "npc-medico-muestra-idle-up-1"
+  ],
+  "npc-medico-muestra-walk-up": [
+   "npc-medico-muestra-walk-up-0",
+   "npc-medico-muestra-walk-up-1",
+   "npc-medico-muestra-walk-up-2",
+   "npc-medico-muestra-walk-up-3"
+  ],
+  "npc-medico-muestra-idle-left": [
+   "npc-medico-muestra-idle-left-0",
+   "npc-medico-muestra-idle-left-1"
+  ],
+  "npc-medico-muestra-walk-left": [
+   "npc-medico-muestra-walk-left-0",
+   "npc-medico-muestra-walk-left-1",
+   "npc-medico-muestra-walk-left-2",
+   "npc-medico-muestra-walk-left-3"
+  ],
+  "npc-medico-muestra-idle-right": [
+   "npc-medico-muestra-idle-right-0",
+   "npc-medico-muestra-idle-right-1"
+  ],
+  "npc-medico-muestra-walk-right": [
+   "npc-medico-muestra-walk-right-0",
+   "npc-medico-muestra-walk-right-1",
+   "npc-medico-muestra-walk-right-2",
+   "npc-medico-muestra-walk-right-3"
+  ]
+ },
+ "meta": {
+  "image": "npc-medico-muestra-sheet.png",
+  "size": {
+   "w": 96,
+   "h": 128
+  },
+  "scale": "1",
+  "frame_grid": "16x32",
+  "app": "Phaser 4",
+  "formato": "atlas JSON hash",
+  "pivot": "pies (0.5, 1.0)",
+  "nota": "animaciones separadas por acción y dirección; right = espejo de left"
+ }
+}

@@ -23,6 +23,13 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "assets", "samples", "escenas")
 SPR = os.path.join(ROOT, "assets", "samples")
 
+# fix 2026-12-06 (auditoría): el carácter 'O' (tono claro emparejado con la
+# sombra 't' en muebles y paredes) no existía en PAL y quedaba TRANSPARENTE en
+# la base y MAGENTA en el escalado ×3. Se mapea a 'e' (beige) — tono claro
+# dentro de la paleta declarada, sin colores huérfanos.
+PALE = dict(PAL)
+PALE["O"] = PAL["e"]
+
 # ------------------------------------------------------------------- vegetación
 def palma_real(h=96):
     """Palma real: tallo único alto y delgado, penacho arqueado (Roystonea regia)."""
@@ -374,50 +381,50 @@ NPC_EST_CFG = {
 # ------------------------------------------------------------------- escena 2
 def interior_vivienda():
     """Sala-comedor-cocina cubana: mosaico hidráulico, mecedora, sofá,
-    TV vieja, refri, cocina de gas con ollas, plantas y cuadros."""
+    TV vieja, refri, cocina de gas con ollas, plantas y cuadros.
+    Corregido 2026-12-06 (auditoría + revisión VLM): el suelo estaba arriba
+    y los muebles flotaban sin muros; ahora muro arriba (0-79), mosaico abajo
+    (80-143) y los muebles apoyados sobre el suelo."""
     Wc, Hc = 176, 144
     c = mk(Wc, Hc)
-    # suelo de mosaico hidráulico (4×4 motivos)
-    for ty in range(4):
-        for tx in range(11):
-            cc(c, suelo_tile("mosaico"), tx * 16, ty * 16)
-    # pared superior con puerta y ventana
-    for y in range(64, 80):
+    # ---- muro superior (0..79) crema con friso, zócalo abajo
+    for y in range(0, 79):
         for x in range(Wc):
             px(c, x, y, "C" if y % 7 else "w")
     for x in range(Wc):
-        px(c, x, 64, "f")
-    # puerta en la pared superior
-    cc(c, mk(1, 1), 0, 0)
-    for j in range(50, 64):
+        px(c, x, 78, "f")
+        px(c, x, 79, "x")
+    # ---- suelo de mosaico hidráulico (4×4 motivos) en toda la zona baja
+    for ty in range(4):
+        for tx in range(11):
+            cc(c, suelo_tile("mosaico"), tx * 16, 80 + ty * 16)
+    # ---- puerta en el muro (120..135, hasta el zócalo)
+    for j in range(50, 78):
         for i in range(120, 136):
             px(c, i, j, "O" if i in (120, 135) else ("o" if j % 4 else "t"))
-    # ventana con reja y cortina en la pared
-    for j in range(50, 64):
+    px(c, 132, 64, "U")                                  # pomo cromo
+    # ---- ventana con reja y cortina en el muro (24..47)
+    for j in range(50, 66):
         for i in range(24, 48):
             px(c, i, j, "D")
         if j % 2 == 0:
             for i in range(26, 46):
                 px(c, i, j, "p" if (i // 4) % 2 else "C")
     for i in (26, 31, 36, 41):
-        for j in range(50, 64):
+        for j in range(50, 66):
             px(c, i, j, "k")
-    # sala (izquierda)
+    # ---- sala (izquierda)
     cc(c, sofa(), 8, 96)
     cc(c, tv_vieja(), 56, 96)
-    cc(c, cuadro(), 30, 70)
+    cc(c, cuadro(), 30, 60)
     cc(c, planta_maceta(), 12, 86)
-    # comedor (centro)
+    # ---- comedor (centro)
     cc(c, mesa_redonda(), 88, 104)
     cc(c, mecedora(), 118, 100)
-    # cocina (derecha)
+    # ---- cocina (derecha)
     cc(c, refri(), 150, 92)
     cc(c, cocina_gas(), 132, 118)
     cc(c, olla_presion(), 136, 112)
-    # personaje sentado en la mecedora (idle)
-    layers = new_layers()
-    draw_frame(layers, PLAYER_WALK_CFG, "down", 0, "idle")
-    # sombras suaves de muebles
     return c
 
 
@@ -434,8 +441,8 @@ def main():
         sc.save(f"{OUT}/calle-cubana-{name}-200x196.png", "PNG")
         sc.resize((200 * 3, 196 * 3), Image.NEAREST).save(f"{OUT}/calle-cubana-{name}-200x196-x3.png", "PNG")
     inter = interior_vivienda()
-    save(inter, f"{OUT}/interior-vivienda-176x144.png")
-    upscale(inter, 3).save(f"{OUT}/interior-vivienda-176x144-x3.png")
+    save(inter, f"{OUT}/interior-vivienda-176x144.png", pal=PALE)
+    upscale(inter, 3, pal=PALE).save(f"{OUT}/interior-vivienda-176x144-x3.png")
     print("OK escenas ->", OUT)
 
 
