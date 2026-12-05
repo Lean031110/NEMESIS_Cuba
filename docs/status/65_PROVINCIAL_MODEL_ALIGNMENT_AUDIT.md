@@ -75,6 +75,10 @@ La fuente de verdad es `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_E
 9. El fallo de un módulo territorial no corrompe otros libros.
 10. Las estadísticas por territorio y país son reproducibles para una misma versión de reglas.
 
+## 5.1 Reconciliación de IDs NC
+
+Los rangos NC-082 a NC-097 permanecen asignados conforme a la reconciliación documental de la rama `governance/nc-reconciliation`; no se renumeran ni se reutilizan. NC-098 es la siguiente decisión añadida y está registrada en `docs/DECISION_LOG.md`. Las lagunas en la lista de filas del DECISION_LOG de esta rama no implican que esos rangos estén disponibles.
+
 ## 6. Límites y pendientes
 
 - El diseño está especificado; no hay instituciones bancarias o gobiernos provinciales productivos por el hecho de documentarlos.
