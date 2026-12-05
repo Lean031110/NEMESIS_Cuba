@@ -187,35 +187,45 @@ Cuentas de sistema (no pertenecen a jugadores):
 
 ### B.4 Estructura de tablas (diseño conceptual)
 
-La migración real se diseñará después de aprobar el modelo territorial. El siguiente esquema muestra las relaciones que no pueden faltar; no es una migración lista para ejecutar.
+La migración real se diseñará después de aprobar el modelo territorial. El esquema siguiente es conceptual, no una migración ejecutable. Presupone que `territories` ya contiene el país, las 15 provincias y el municipio especial.
 
 ```sql
 CREATE TABLE financial_institutions (
   id UUID PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
   institution_type TEXT NOT NULL CHECK (
-    institution_type IN ('central_bank','provincial_bank','special_territory_bank','national_treasury','provincial_treasury','special_territory_treasury')
+    institution_type IN (
+      'central_bank',
+      'provincial_bank',
+      'special_territory_bank',
+      'national_treasury',
+      'provincial_treasury',
+      'special_territory_treasury'
+    )
   ),
   territory_id UUID NOT NULL REFERENCES territories(id),
   status TEXT NOT NULL,
-  UNIQUE (institution_type, territory_id)
+  UNIQUE (institution_type, territory_id),
+  UNIQUE (id, territory_id)
 );
 
 CREATE TABLE ledger_books (
   id UUID PRIMARY KEY,
-  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
-  territory_id UUID NOT NULL REFERENCES territories(id),
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
   status TEXT NOT NULL,
   UNIQUE (institution_id, currency),
-  UNIQUE (id, institution_id, territory_id, currency)
+  UNIQUE (id, institution_id, territory_id, currency),
+  FOREIGN KEY (institution_id, territory_id)
+    REFERENCES financial_institutions(id, territory_id) ON DELETE RESTRICT
 );
 
 CREATE TABLE ledger_accounts (
   id UUID PRIMARY KEY,
-  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
-  territory_id UUID NOT NULL REFERENCES territories(id),
-  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
   code TEXT NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
@@ -233,9 +243,9 @@ CREATE TABLE ledger_accounts (
 CREATE TABLE ledger_transactions (
   id UUID PRIMARY KEY,
   idempotency_key TEXT NOT NULL,
-  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
-  territory_id UUID NOT NULL REFERENCES territories(id),
-  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
+  institution_id UUID NOT NULL,
+  territory_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
   type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee','adjustment')),
   description TEXT,
@@ -270,12 +280,12 @@ CREATE INDEX idx_ledger_transactions_book_status ON ledger_transactions(ledger_b
 ```
 
 Invariantes del esquema:
-- `financial_institutions` registra el BCN único, los 16 bancos territoriales y las 17 tesorerías (una nacional, 15 provinciales y una territorial especial).
+- `financial_institutions` registra el BCN único, los 16 bancos territoriales y las 17 tesorerías (una nacional, 15 provinciales y una territorial especial). La unicidad por tipo/jurisdicción evita duplicar la institución de una misma jurisdicción.
 - Cada libro pertenece a una institución y territorio.
-- Una cuenta y una transacción pertenecen al mismo libro y moneda; las FK compuestas impiden mezclar libros o monedas en un asiento.
-- El identificador/idempotency key local se scopea por libro. Las operaciones que cruzan varios libros tienen una entidad coordinadora global con idempotencia propia (B.13).
-- Los balances visibles son proyecciones o snapshots del libro; el historial de asientos sigue siendo la autoridad.
-
+- Una cuenta y una transacción pertenecen al mismo libro e institución; la FK compuesta también exige que coincida la moneda.
+- Cada asiento debe referenciar una transacción y una cuenta del mismo libro y moneda. Las FK compuestas impiden mezclar libros.
+- La clave idempotente de una operación interna se scopea por libro. Las operaciones que cruzan varios libros tienen una entidad coordinadora global con idempotencia propia (B.13).
+- `balance` es una proyección/snapshot; el historial de asientos es la autoridad contable.
 ### B.5 Invariantes
 
 1. **Doble partida**: toda transacción tiene al menos 2 asientos; suma de débitos = suma de créditos.
