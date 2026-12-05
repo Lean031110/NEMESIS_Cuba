@@ -16,10 +16,11 @@ piezas de marketing». Esta pasada ejecuta esa rasterización:
   6. Registro de todos los recursos en `assets/catalog/ASSET_CATALOG.json`.
 
 Reproducción: python3 tools/art/gen_emblema_exports.py (Pillow + cairosvg).
-Idempotente: vuelve a ejecutar limpio (borra y regenera sus salidas).
+Idempotente: re-ejecutar regenera sus salidas sin cambiar versión del
+catálogo ni crear registros (el catálogo se escribe SOLO si el contenido
+cambia, vía tools/art/catalog_io.py).
 """
 import io
-import json
 import os
 import sys
 
@@ -28,6 +29,7 @@ from PIL import Image, ImageDraw
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.dirname(__file__))
 import nmart  # noqa: E402
+import catalog_io  # noqa: E402
 
 try:
     import cairosvg
@@ -42,7 +44,8 @@ NARANJA = (240, 120, 50)    # #f07832  naranja cálido
 SVG_MASTER = os.path.join(ROOT, "brand/logos/nemesis-cuba-emblem-selected.svg")
 EXPORTS = os.path.join(ROOT, "brand/logos/exports")
 PREVIEWS = os.path.join(ROOT, "assets/previews")
-CATALOG = os.path.join(ROOT, "assets/catalog/ASSET_CATALOG.json")
+CATALOG_RELPATH = "assets/catalog/ASSET_CATALOG.json"
+CATALOG = os.path.join(ROOT, CATALOG_RELPATH)
 
 EMBLEM_SIZES = [16, 32, 48, 64, 128, 192, 256, 512, 1024]
 FAVICON_SIZES = [16, 32, 48, 64, 128, 192, 256, 512]
@@ -149,10 +152,34 @@ def checkerboard(w, h, cell=16, c1=(255, 255, 255), c2=(232, 232, 232)):
     return im
 
 
-def contact_sheet(paths):
+def tile_damero(rgba, margen=8, celda=8):
+    """Recurso con transparencia compuesto sobre DAMERO: los píxeles
+    transparentes se ven como tablero, nunca como fondo opaco/negro."""
+    lado = max(rgba.width, rgba.height) + margen * 2
+    t = checkerboard(lado, lado, celda).convert("RGBA")
+    t.alpha_composite(rgba, ((lado - rgba.width) // 2, (lado - rgba.height) // 2))
+    return t.convert("RGB")
+
+
+def tile_mixto(rgba, fondo_solido, lado=120, celda=8):
+    """Mitad izquierda fondo sólido (contraste) + mitad derecha damero
+    (transparencia real visible), para variantes que se usan sobre fondos
+    distintos. El recurso se reduce a lado-28 para que el damero quede
+    visible ALREDEDOR del icono y no quede tapado."""
+    t = Image.new("RGB", (lado, lado), fondo_solido)
+    t.paste(checkerboard(lado // 2, lado, celda), (lado // 2, 0))
+    t = t.convert("RGBA")
+    r = rgba.resize((lado - 28, lado - 28), Image.LANCZOS)
+    t.alpha_composite(r, ((lado - r.width) // 2, (lado - r.height) // 2))
+    return t.convert("RGB")
+
+
+def contact_sheet():
     """Hoja de contacto del emblema para la revisión humana del titular.
-    Rejilla fija: 3 filas (fondos / escala / variantes) con canales de 64 px
-    y etiquetas cortas para no invadir la columna vecina."""
+    Rejilla fija: 3 filas (fondos / escala / variantes) con canales de 64 px.
+    Regla de la revisión del 2026-12-05: TODO recurso con transparencia se
+    compone sobre DAMERO (o mitad damero + mitad sólida para contraste);
+    los iconos transparentes nunca deben parecer fondos opacos/negros."""
     W, H = 1180, 980
     im = Image.new("RGB", (W, H), (6, 56, 75))
     dr = ImageDraw.Draw(im)
@@ -160,66 +187,68 @@ def contact_sheet(paths):
     label_f = nmart.ui_font(16)
     small_f = nmart.ui_font(13)
 
-    def label(xy, text, f=small_f, fill=(157, 179, 173)):
+    def label(xy, text, f=small_f, fill=(214, 226, 222)):
         dr.text(xy, text, font=f, fill=fill)
 
     label((40, 26), "EMBLEMA SELECCIONADO — NÉMESIS CUBA (barrio · sol · camino)", title_f, (247, 236, 215))
     label((40, 66), "maestro: brand/logos/nemesis-cuba-emblem-selected.svg · petróleo #06384b · marfil #f7ecd7 · naranja #f07832")
+    label((40, 84), "damero = transparencia real · fondo sólido = contraste · variantes inferiores mostradas a 120 px")
 
-    # ---- fila 1: 256 px sobre tres fondos (damas = transparencia)
-    y1 = 100
+    # ---- fila 1: 256 px sobre tres fondos (damero = transparencia)
+    y1 = 108
     emb256 = render_svg(256)
-    tiles = [("transparente", None), ("marfil", (247, 236, 215)), ("petróleo", (6, 56, 75))]
-    tile_notes = {"transparente": "", "marfil": " (marco destaca)", "petróleo": " (marco se funde)"}
+    tiles = [("damero (transparencia)", None), ("marfil", (247, 236, 215)), ("petróleo", (6, 56, 75))]
+    tile_notes = {"damero (transparencia)": "", "marfil": " · marco destaca", "petróleo": " · marco se funde"}
     for k, (name, bg) in enumerate(tiles):
-        x = 40 + k * 360                       # 280 px tile + 80 canal
+        x = 40 + k * 360
         base = checkerboard(280, 280, 14) if bg is None else Image.new("RGB", (280, 280), bg)
         base = base.convert("RGBA")
         base.alpha_composite(emb256, (12, 12))
         im.paste(base.convert("RGB"), (x, y1))
-        label((x, y1 + 288), f"256 px · fondo {name}{tile_notes[name]}")
+        label((x, y1 + 288), f"256 px · {name}{tile_notes[name]}")
 
-    # ---- fila 2: escala real (16..256) con base alineada + favicon dedicado
-    # (el emblema ocupa ~77% de su lienzo: margen de seguridad del maestro SVG)
-    y2b = 680                                   # línea base común (suelo)
-    label((40, 430), "ESCALA REAL (lienzo; el arte lleva margen del maestro)")
+    # ---- fila 2: escala real (16..256) sobre damero + favicon dedicado
+    y2b = 700                                   # línea base común (suelo); separada de las
+                                                # etiquetas de la fila 1 (sin solapes, ronda VLM 3)
+    label((40, 430), "ESCALA REAL sobre damero (lienzo; el arte lleva margen del maestro)")
     x = 40
     for n in (16, 32, 48, 64, 128, 256):
         e = render_svg(n)
-        im.paste(e.convert("RGB"), (x, y2b - n))
+        t = tile_damero(e, margen=8, celda=8)
+        im.paste(t, (x, y2b - t.height))
         label((x, y2b + 10), f"{n} px")
-        x += n + 64
-    # favicon dedicado: ×6 (96 px) y a tamaño real (16 px)
+        x += t.width + 20
+    # favicon dedicado: ×6 (96 px) y a tamaño real (16 px), ambos sobre damero
     fav = nmart.to_img(favicon_canvas(), pal=PAL_EMblema)
     fav_big = fav.resize((96, 96), Image.NEAREST)
-    im.paste(fav_big.convert("RGB"), (x, y2b - 96))
+    im.paste(tile_damero(fav_big, margen=8), (x, y2b - 112))
     label((x, y2b + 10), "favicon ×6")
-    im.paste(fav.convert("RGB"), (x + 140, y2b - 16))
-    label((x + 128, y2b + 10), "real 16")
+    im.paste(tile_damero(fav, margen=8), (x + 130, y2b - 32))
+    label((x + 122, y2b + 10), "real 16")
 
-    # ---- fila 3: variantes y usos (5 tiles de 120 + canal 64)
+    # ---- fila 3: variantes y usos (mitad sólida = contraste / mitad damero)
     y3 = 730
     xs = [40, 224, 408, 592, 776]
     mono_m = mono_variant(120, MARFIL)
-    im.paste(Image.new("RGB", (120, 120), (6, 56, 75)), (xs[0], y3))
-    im.paste(mono_m.convert("RGB"), (xs[0], y3), mono_m)
+    im.paste(tile_mixto(mono_m, (6, 56, 75)), (xs[0], y3))
     label((xs[0], y3 + 128), "mono marfil")
     mono_p = mono_variant(120, PETROLEO)
-    im.paste(Image.new("RGB", (120, 120), (247, 236, 215)), (xs[1], y3))
-    im.paste(mono_p.convert("RGB"), (xs[1], y3), mono_p)
+    im.paste(tile_mixto(mono_p, (247, 236, 215)), (xs[1], y3))
     label((xs[1], y3 + 128), "mono petróleo")
     a192 = app_icon(192).resize((120, 120), Image.LANCZOS)
-    im.paste(a192.convert("RGB"), (xs[2], y3))
-    label((xs[2], y3 + 128), "PWA 192")
+    im.paste(tile_mixto(a192, (6, 56, 75)), (xs[2], y3))
+    label((xs[2], y3 + 128), "PWA 192 · a 120 px")
     a512 = app_icon(512).resize((120, 120), Image.LANCZOS)
-    im.paste(a512.convert("RGB"), (xs[3], y3))
-    label((xs[3], y3 + 128), "PWA 512")
+    im.paste(tile_mixto(a512, (6, 56, 75)), (xs[3], y3))
+    label((xs[3], y3 + 128), "PWA 512 · a 120 px")
     m512 = app_icon(512, maskable=True).resize((120, 120), Image.LANCZOS)
+    # maskable: opaco por diseño (zona segura PWA) — fondo sólido completo
+    im.paste(Image.new("RGB", (120, 120), (247, 236, 215)), (xs[4], y3))
     im.paste(m512.convert("RGB"), (xs[4], y3))
-    label((xs[4], y3 + 128), "maskable (60% zona)")
+    label((xs[4], y3 + 128), "maskable (opaco por diseño)")
 
     # ---- pie (debajo de todo el contenido)
-    label((40, 940), "REVIEW_REQUIRED — rasterización del emblema elegido por el titular (2026-12-05); nada se marca APPROVED sin su revisión.")
+    label((40, 940), "REVIEW_REQUIRED — rasterización del emblema elegido por el titular (2026-12-05, America/Havana); nada se marca APPROVED sin su revisión.")
     out = os.path.join(PREVIEWS, "hoja-emblema-seleccionado.png")
     im.save(out, "PNG")
     return out
@@ -246,18 +275,16 @@ def registro(id_, path, category, formato, dims, estado, notas, extra=None):
 
 
 def registrar(registros):
-    cat = json.load(open(CATALOG, encoding="utf-8"))
+    """Registra en el catálogo a través de catalog_io (punto único de
+    escritura): reemplaza los registros con los mismos ids, reordena y NO
+    degrada la versión global (la versión se deriva del contenido)."""
+    cat = catalog_io.cargar()
     before = len(cat["recursos"])
     ids = {r["id"] for r in registros}
     cat["recursos"] = [r for r in cat["recursos"] if r["id"] not in ids]
     cat["recursos"].extend(registros)
-    cat["recursos"].sort(key=lambda r: (r["category"], r["id"]))
-    cat["total_recursos"] = len(cat["recursos"])
-    cat["version"] = "2026-12-06.1"
-    with open(CATALOG, "w", encoding="utf-8") as fh:
-        json.dump(cat, fh, ensure_ascii=False, indent=1)
-        fh.write("\n")
-    return before, len(cat["recursos"])
+    cambio, version = catalog_io.guardar(cat)
+    return before, len(cat["recursos"]), version, cambio
 
 
 # ---------------------------------------------------------------- principal
@@ -322,14 +349,18 @@ def main():
                         "maestro vectorial del emblema ELEGIDO por el titular (commit f26ffe6, 2026-12-05)"))
     reg.append(registro("BRD-EMBLEM-MASTER-002", "brand/logos/favicon.svg",
                         "brand/emblem-master", "SVG", "1024x1024 (viewBox)", "REVIEW_REQUIRED",
-                        "copia del emblema como favicon vectorial del sitio (commit 5428658)"))
+                        "favicon vectorial del sitio: copia exacta del maestro como alias "
+                        "intencional (commit 5428658); excepción declarada en "
+                        "tools/art/audit_exceptions.json",
+                        extra={"alias_de": "brand/logos/nemesis-cuba-emblem-selected.svg"}))
 
     # 6) hoja de contacto (previews: exenta de registro por política)
-    hoja = contact_sheet([os.path.join(ROOT, r["path"]) for r in reg])
+    hoja = contact_sheet()
 
-    before, after = registrar(reg)
+    before, after, version, cambio = registrar(reg)
     print(f"exportaciones: {len(reg)} recursos registrados")
-    print(f"catálogo: {before} -> {after}")
+    print(f"catálogo: {before} -> {after} · versión {version} · "
+          f"{'contenido actualizado' if cambio else 'sin cambios (contenido idéntico)'}")
     print(f"hoja de contacto: {hoja}")
     print("hecho")
 
