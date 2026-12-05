@@ -38,6 +38,9 @@ La fuente de verdad es `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_E
 | `docs/economy/37_NEMESIS_BANK_SAVINGS_AND_PLAYER_LOANS.md` | Némesis Bank se define como red de 16 instituciones con libros separados |
 | `docs/planning/PHASE2_IDENTITY_AND_LEDGER_PLAN.md` | El esquema de Fase 2 incorpora book/institution/territory y evita un único banco genérico |
 | `docs/reviews/61_PHASE2_ACCOUNTING_AND_IDENTITY_REVIEW.md` | Se incorpora requisito de aislamiento multiinstitución y conciliación interbancaria |
+| `docs/DECISION_LOG.md` | Registra NC-098 como arquitectura aprobada; implementación pendiente |
+| `MASTER_PROMPT.md` | Actualiza el modelo económico nacional/provincial y obliga a leer docs 63/64/65 |
+| `AGENT_GUIDE.md` | Añade instrucciones vinculantes para agentes antes de tocar economía y banca |
 | `docs/09_ROADMAP_AND_ACCEPTANCE.md` | Distingue fases técnicas del objetivo de cada release y remite al doc 64 |
 | `docs/README.md` | Registra las fuentes canónicas 63/64/65 y la precedencia |
 | `MASTER_PROMPT.md` | Instruye al agente a seguir el modelo de provincias, bancos y libros segregados |
@@ -80,7 +83,7 @@ La fuente de verdad es `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_E
 
 ## 7. Verificación de esta entrega
 
-Esta entrega solo puede declararse **documentalmente armonizada** tras comprobar los reemplazos, enlaces, IDs de decisión y ausencia de frases obsoletas en los documentos listados. No declara implementación ni pruebas de runtime.
+**Resultado de revisión documental:** los archivos enumerados en §3 se han actualizado en esta rama y sus textos se han vuelto a leer. Las referencias principales apuntan a docs 63 y 64; NC-098 existe una sola vez en el registro de decisiones. Se realizó una búsqueda de frases obsoletas sobre un único banco y gobierno provincial opcional en los documentos centrales. La verificación cubre coherencia documental, no una prueba exhaustiva de cada archivo histórico del repositorio. No declara implementación ni pruebas de runtime.
 
 No se modifican:
 - `main`.
@@ -88,4 +91,4 @@ No se modifican:
 - La PR #6.
 - Migraciones SQL ni código de runtime.
 
-Se trabaja en rama documental independiente, con PR Draft para revisión e integración después de que termine la misión de hardening.
+Se trabaja en rama documental independiente, derivada de `hardening/runtime-pg17-evidence`. La entrega debe revisarse mediante un Draft PR dirigido a esa rama; no se integra hasta que el agente de hardening finalice y el responsable revise el solapamiento. No toca `main` ni actualiza directamente la rama del otro agente.
