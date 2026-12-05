@@ -129,3 +129,9 @@ Una función solo pasa a VERIFIED cuando exista código, pruebas reproducibles P
 Las fases F0–F10 organizan el trabajo técnico, pero no son por sí solas los números de versión del producto. El documento `docs/planning/64_GAME_RELEASE_ROADMAP.md` define los objetivos de 0.1.0 a 1.0.0, los gates de cada release y la política de versionado semántico. El modelo territorial e institucional obligatorio que debe respetar cada versión está en `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md`.
 
 La estructura multi-banco y multi-tesorería se diseña desde el ledger inicial; no se debe añadir como una migración improvisada después de que existan saldos de jugadores.
+
+## Versiones jugables
+
+Las fases F0–F10 organizan el trabajo técnico, pero no son por sí solas los números de versión del producto. El documento `docs/planning/64_GAME_RELEASE_ROADMAP.md` define los objetivos de 0.1.0 a 1.0.0, los gates de cada release y la política de versionado semántico. El modelo territorial e institucional obligatorio que debe respetar cada versión está en `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md`.
+
+La estructura multi-banco y multi-tesorería se diseña desde el ledger inicial; no se debe añadir como una migración improvisada después de que existan saldos de jugadores.
