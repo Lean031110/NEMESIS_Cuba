@@ -12,9 +12,9 @@
 | WORLD-03 | Transporte | Rutas, horarios, billetes, costes y viajes | Crítica |
 | TIME-01 | Reloj | Hora, calendario, tareas y eventos durables | Crítica |
 | FIN-01 | Libro mayor CUP | Cuentas, asientos, saldos derivados y conciliación | Crítica |
-| FIN-02 | Némesis Bank comercial | Cuenta corriente, ahorro y transferencias CUP; préstamos por fases | Crítica |
-| FIN-03 | Banco Central Némesis | Política monetaria, reservas, liquidez y supervisión | Alta |
-| FIN-04 | Tesorería | Presupuesto público, impuestos, deuda y gasto | Alta |
+| FIN-02 | Red Némesis Bank | 15 bancos provinciales + banco territorial de Isla de la Juventud; cuentas y libros CUP separados | Crítica |
+| FIN-03 | Banco Central Némesis | Autoridad monetaria única; reservas, liquidez, compensación y supervisión de 16 bancos territoriales | Alta |
+| FIN-04 | Red de tesorerías | Una Tesorería Nacional + 15 provinciales + una territorial especial; presupuestos y libros separados | Alta |
 | FIN-05 | NEM/CUP-R premium | Recargas, conversión restringida, catálogo y reversos; compras desactivadas | Alta, bloqueado por gates legal/proveedor |
 | ECON-01 | Mercado | Bienes, precios, oferta, demanda y liquidez | Alta |
 | ECON-02 | Inversiones | Instrumentos ficticios, órdenes y rentabilidad/riesgo | Posterior |
@@ -26,7 +26,7 @@
 | HOME-02 | Hogar y familia | Permisos, convivencia, relaciones y visitas | Posterior |
 | BIZ-01 | Negocios | Registro, compras, inventario, producción, ventas y empleados | Alta |
 | CITY-01 | Servicios | Bancos, salud, mercados, escuelas y oficinas | Alta |
-| GOV-01 | Estado algorítmico | Sensores, políticas, simulación, aplicación y auditoría | Alta |
+| GOV-01 | Gobierno y Estado algorítmico | Un Gobierno Central + gobiernos provinciales y administración territorial; políticas versionadas y auditables | Alta |
 | LAW-01 | Reglas y sanciones | Infracciones simuladas, evidencias, notificación y apelación | Alta |
 | SOCIAL-01 | Red social | Feed, perfiles, tarjeta compartible, publicaciones y algoritmo | Posterior |
 | SOCIAL-02 | Grafo social y comunidad | Amigos, grupos, salas de texto, fiestas, regalos y dominó | Posterior, moderación obligatoria |
@@ -94,9 +94,9 @@ La venta, entrega y cobro pueden exigir presencia en ciudad/provincia/local. Ges
 
 CUP es la moneda principal ficticia del mundo, no dinero cubano real. CUP libre es la moneda económica ficticia. NEM es premium, no transferible ni retirable; puede convertirse unidireccionalmente a CUP-R en CADECA solo cuando la función esté habilitada. CUP-R es restringido y su catálogo vigente se limita a cosméticos, decoración, coleccionables no comerciables y entretenimiento opcional; no puede sustituir gastos CUP necesarios ni liberar CUP para obtener ventaja. Los tres libros permanecen separados. Compras reales NEM siguen desactivadas hasta revisión jurídica, territorial, del proveedor y del canal. Ver docs/25 y 41.
 
-Némesis Bank es el banco comercial de jugadores y empresas; el Banco Central Némesis (BCN) gestiona política monetaria, liquidez y reservas; Tesorería administra impuestos y presupuesto público. Las cuentas de las tres instituciones son distintas. Ahorro comienza sin interés y los préstamos solo se habilitan después de ledger, liquidez, provisiones y simulaciones según docs/04 y 37. Inversiones, acciones, bonos y divisas son instrumentos ficticios, sin conexión con mercados ni dinero real.
+Némesis Bank es una red comercial con un banco por provincia y una institución equivalente para Isla de la Juventud; cada banco posee su propio libro y balance. El BCN es una única autoridad monetaria nacional que supervisa los 16 bancos y liquida operaciones interbancarias. La Tesorería Nacional y las tesorerías provinciales/territorial mantienen presupuestos y libros fiscales separados. Existe un solo Gobierno Central y un gobierno por provincia, más una administración territorial equivalente para Isla de la Juventud. CUP es nacional: lo separado son los libros, presupuestos, balances y estadísticas, no la moneda. Ver documento 63; el roadmap de releases está en 64. Ahorro comienza sin interés y los préstamos solo se habilitan después de ledger, liquidez, provisiones y simulaciones según docs/04 y 37. Inversiones, acciones, bonos y divisas son instrumentos ficticios, sin conexión con mercados ni dinero real.
 
-Rankings separados: patrimonio neto estimado, saldo bancario, ingreso legal por periodo, negocio, contribución fiscal, logros y participación. No mezclar facturación, saldo y patrimonio en una sola lista ni publicar datos privados.
+Cada sistema económico conserva su ámbito territorial: una regla local no cambia otra provincia salvo evento, contrato o política nacional explícitos. Las estadísticas se presentan por provincia/territorio y como agregado nacional, sin exponer datos personales. Los rankings siguen separados: patrimonio neto estimado, saldo bancario, ingreso legal por periodo, negocio, contribución fiscal, logros y participación. No mezclar facturación, saldo y patrimonio en una sola lista ni publicar datos privados.
 
 Ver 15_CURRENCY_CUP_NEM_GAMBLING.md y 04_ECONOMY_AND_STATE_AI.md.
 
