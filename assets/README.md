@@ -10,3 +10,20 @@ registrada. Reglas:
 
 Estado de Fase A: vacío deliberadamente. El pipeline artístico (doc 24) se
 activa tras la fundación de ingeniería.
+
+## Estructura actual (rama de arte, 2026-12-04)
+
+```text
+assets/
+  catalog/    ASSET_CATALOG.json (registro completo por recurso)
+  ui/         icons/ (apps, hud, estado, edificio + masters), components/,
+              phone/, mockups/
+  sprites/    player/ y npc-*/ (sheet PNG + atlas JSON Phaser 4)
+  tilesets/   terrain/ (tiles + sheet + atlas), props/
+  marketing/  portadas, banners, OG, story, pantallas de carga/bienvenida
+  previews/   hojas de contacto y pruebas de composición (QA)
+```
+
+Estado: recursos originales listos para integración; su trazabilidad,
+dimensiones y auditoría están en `docs/art/QA_VISUAL_AUDIT.md` y en
+`docs/art/ASSET_PRODUCTION_STATUS.md`. La marca sigue viviendo en `brand/`.

@@ -68,3 +68,80 @@ El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos 
 - Variante monocroma para fondos claros y para impresión.
 - Animated splash y pantalla de carga con la marca (F2/F3).
 - Verificación de contraste y de legibilidad en pantallas de 320 px.
+
+## 8. Sistema de identidad completo (2026-12-04)
+
+La primera versión del logotipo se conserva intacta en
+`logos/nemesis-cuba-logo-800.png`. El sistema completo ampliado vive en:
+
+- `IDENTITY_MANUAL.md` — manual de identidad (concepto, paleta, jerarquía, versiones, usos incorrectos).
+- `logos/masters/` — maestros SVG editables (isotipo, horizontales, monocromos, compacto, vertical, app icon, favicon).
+- `logos/exports/` — exportaciones PNG en todos los tamaños + `favicon.ico`.
+- `palettes/palette-tokens.json` — tokens de color de marca, UI y juego.
+
+Los puntos de «Pendiente» de la sección 7 quedan cubiertos por este sistema:
+variantes monocromas (claro/oscuro/negro/blanco), pantallas de carga con la
+marca (lockup vertical + fondos) y verificación de legibilidad en pequeño
+(auditoría en `docs/art/QA_VISUAL_AUDIT.md`). Falta la revisión final del
+propietario (REVIEW_REQUIRED) y el splash animado (fase de implementación).
+
+
+## 9. Emblema seleccionado por el propietario (2026-12-05)
+
+El propietario ha seleccionado como emblema principal la propuesta de barrio:
+una casa que enmarca fachadas y vida comunitaria, el sol naciente y un camino
+compartido. Su significado está alineado con la fantasía del simulador: hogar,
+barrio, vida cotidiana y un mundo que continúa evolucionando.
+
+- Maestro vectorial: `logos/nemesis-cuba-emblem-selected.svg`.
+- Favicon vectorial: `logos/favicon.svg` (copia exacta del maestro — alias
+  intencional, ver §10 y `tools/art/audit_exceptions.json`).
+- El SVG es escalable y debe ser la fuente para futuras exportaciones PNG,
+  ICO, iconos PWA y piezas de marketing.
+- Las propuestas anteriores se conservan en el sistema visual como material
+  histórico/de referencia; no deben sobrescribir este emblema sin nueva
+  aprobación del propietario.
+- La paleta del nuevo emblema utiliza azul petróleo `#06384b`, marfil
+  `#f7ecd7` y naranja cálido `#f07832`. La paleta general de interfaz
+  existente no cambia automáticamente por esta selección.
+
+La pasada de rasterización declarada pendiente en versiones anteriores de
+esta sección YA SE EJECUTÓ (2026-12-05, America/Havana; ver §10): los
+recursos están exportados y registrados, pero **esperan la revisión visual
+del titular** — nada se considera aprobado hasta su veredicto. GitHub no
+ofrece un icono de repositorio independiente configurable mediante el flujo
+normal de archivos; el emblema del README es la representación visible en la
+portada del repositorio. La imagen social/preview se configura por separado.
+
+## 10. Pasada de rasterización del emblema (2026-12-05, America/Havana)
+
+La pasada de assets dedicada declarada pendiente en §9 está **ejecutada**
+(generador reproducible `tools/art/gen_emblema_exports.py`), con **27
+registros añadidos al catálogo** — 25 exportaciones nuevas + los 2 SVG
+maestros que ya existían y solo faltaban registrar (categorías
+`brand/emblem` y `brand/emblem-master`). Estado REVIEW_REQUIRED: los
+recursos están listos técnicamente pero **aún esperan la revisión visual del
+titular** (0 APPROVED):
+
+| Grupo | Archivos |
+|---|---|
+| Exportaciones del vector | `logos/exports/nemesis-cuba-emblem-{16,32,48,64,128,192,256,512,1024}.png` |
+| Monocromas contraste | `nemesis-cuba-emblem-mono-marfil-{48,512}.png` (fondos oscuros) · `mono-petroleo-{48,512}.png` (fondos claros) |
+| Iconos PWA | `nemesis-cuba-emblem-app-192.png` · `-app-512.png` (emblema 78%, esquinas 26%) · `-app-maskable-512.png` (zona segura 60%) |
+| Favicon | `nemesis-cuba-emblem-favicon-{16…512}.png` (silueta dedicada 16×16: casa + sol + camino) + `nemesis-cuba-emblem-favicon.ico` multiresolución |
+| Revisión | `assets/previews/hoja-emblema-seleccionado.png` (fondos, escala real sobre damero, variantes con mitad sólida/damero, usos) |
+
+Retroalimentación de la revisión visual asistida para consideración del
+propietario: en el maestro SVG el «camino» es el elemento menos legible (se
+lee casi como skyline); cualquier retoque se hace sobre el SVG y se
+regeneran las exportaciones con el mismo generador. Las propuestas anteriores
+permanecen como material histórico (§9) y nada se marca APPROVED sin la
+revisión humana del titular.
+
+### Exportado ≠ integrado (estado real)
+
+Los iconos PWA y el favicon están **exportados y registrados** en
+`brand/logos/exports/`, pero la aplicación web **todavía no los usa**:
+`apps/web/index.html` no enlaza favicon ni manifiesto PWA. La integración en
+el runtime queda pendiente de la aprobación visual del emblema por el titular
+(sin cambios de integración antes de su veredicto, por orden expresa).

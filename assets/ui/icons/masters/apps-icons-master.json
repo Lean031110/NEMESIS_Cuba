@@ -1,0 +1,539 @@
+{
+  "legend": {
+    ".": null,
+    "W": "0xf6ead2",
+    "D": "0x8181d",
+    "A": "0xd1603f",
+    "G": "0xe3b04b",
+    "U": "0xf2c14e",
+    "S": "0x1f7f8a",
+    "T": "0x12606b",
+    "E": "0x6fae5c",
+    "N": "0x3f5d8c",
+    "R": "0xe8a0a8",
+    "O": "0xd9a066",
+    "P": "0x17414b",
+    "L": "0xe4d6be",
+    "M": "0x9db3ad"
+  },
+  "tile": {
+    "base_16x16": "assets/ui/icons/apps/<nombre>-<tamaño>.png",
+    "bg": [
+      "brand.teal",
+      "brand.sea"
+    ],
+    "borde": "brand.deep"
+  },
+  "apps": {
+    "academia": {
+      "grid": [
+        "............",
+        "............",
+        "....WWWW....",
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        ".WWWWWWWWWW.",
+        "..WWWWWWWW..",
+        "......A.....",
+        ".....A......",
+        "....AAAA....",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "ajustes": {
+      "grid": [
+        "............",
+        "....W..W....",
+        ".W..WWWW..W.",
+        "....W..W....",
+        "...WWWWWW...",
+        "..WW....WW..",
+        "..WW....WW..",
+        "...WWWWWW...",
+        "....W..W....",
+        ".W..WWWW..W.",
+        "....W..W....",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "ayuda": {
+      "grid": [
+        "............",
+        "...WWWWWW...",
+        "..W......W..",
+        "..W.WW...W..",
+        "..W..WW..W..",
+        "..W......W..",
+        "..W..WW..W..",
+        "..W......W..",
+        "...WWWWWW...",
+        ".....WW.....",
+        ".....W......",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "banco": {
+      "grid": [
+        "............",
+        "....WWWW....",
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "..W.W..W.W..",
+        "..W.W..W.W..",
+        "..W.W..W.W..",
+        "..W.W..W.W..",
+        "..W.W..W.W..",
+        ".WWWWWWWWWW.",
+        ".GGGGGGGGGG."
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "bodega": {
+      "grid": [
+        "............",
+        "..WWWWWWWW..",
+        "..W.GG.A.W..",
+        "..W.GG.A.W..",
+        "..WWWWWWWW..",
+        "..W.A.GG.W..",
+        "..W.A.GG.W..",
+        "..WWWWWWWW..",
+        "..W.GG.A.W..",
+        "..W.GG.A.W..",
+        "..WWWWWWWW..",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "cadeca": {
+      "grid": [
+        "............",
+        "..WWWWWWWW..",
+        ".W........W.",
+        ".W..GGGG..W.",
+        ".W.G....G.W.",
+        ".W.G.WW.G.W.",
+        ".W.G....G.W.",
+        ".W..GGGG..W.",
+        ".W........W.",
+        ".WWWWWWWWWW.",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "correos": {
+      "grid": [
+        "............",
+        "............",
+        "..WWWWWWWW..",
+        ".WWW....WWW.",
+        ".WW......WW.",
+        ".W........W.",
+        ".W........W.",
+        ".WWWWWWWWWW.",
+        ".WA.......W.",
+        "..WWWWWWWW..",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "donaciones": {
+      "grid": [
+        "............",
+        "..AA....AA..",
+        ".AAAA..AAAA.",
+        ".AAAA..AAAA.",
+        ".AAAAAAAAAA.",
+        ".AAAAAAAAAA.",
+        "..AAAAAAAA..",
+        "...AAAAAA...",
+        "....GGGG....",
+        "....G..G....",
+        "....GGGG....",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "educacion": {
+      "grid": [
+        "............",
+        "............",
+        "..WW....WW..",
+        ".WWWW..WWWW.",
+        ".W..W..W..W.",
+        ".W..W..W..W.",
+        ".W..W..W..W.",
+        ".W..W..W..W.",
+        ".W..W..W..W.",
+        "..WWW..WWW..",
+        "...GGGGGG...",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "elecciones": {
+      "grid": [
+        "............",
+        "....GGGG....",
+        "....G..G....",
+        "....GGGG....",
+        "............",
+        ".WWWWWWWWWW.",
+        ".W........W.",
+        ".W..EE....W.",
+        ".W.EE.E...W.",
+        ".W........W.",
+        ".WWWWWWWWWW.",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "encuestas": {
+      "grid": [
+        "............",
+        "....GGGG....",
+        "....G..G....",
+        "....G..G....",
+        "............",
+        ".WWWWWWWWWW.",
+        ".WW.EE.....W",
+        ".WW.EE..GG.W",
+        ".WW......G.W",
+        ".WWWWWWWWWW.",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "energia": {
+      "grid": [
+        "............",
+        "....WWWW....",
+        "...W....W...",
+        "...W.UU.W...",
+        "...W.UU.W...",
+        "...W.UU.W...",
+        "....WWWW....",
+        ".....GG.....",
+        ".....GG.....",
+        "..A..GG..A..",
+        "...A.GG.A...",
+        ".....GG....."
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "eventos": {
+      "grid": [
+        "............",
+        "..A......A..",
+        "..A......A..",
+        ".WWWWWWWWWW.",
+        ".WU.U.U.U.W.",
+        ".W.UUUUU.W..",
+        "..WWWWWWW...",
+        "..W.U.U.W...",
+        "..WU.U.U.W..",
+        "..W..U..W...",
+        "..WWWWWWW...",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "inicio": {
+      "grid": [
+        "............",
+        ".....WW.....",
+        "....WWWW....",
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        ".WWWWWWWWWW.",
+        ".WWWWWWWWWW.",
+        ".WWW.AA.WWW.",
+        ".WWW.AA.WWW.",
+        ".WWW.AA.WWW.",
+        ".WWWAAAAWWW.",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "mapa": {
+      "grid": [
+        "............",
+        "......A.....",
+        ".....AAA....",
+        ".....AAA....",
+        ".....A.A....",
+        ".....A......",
+        ".WW..W..WW..",
+        ".WWW.W.WWW..",
+        ".W.WWWWW.W..",
+        ".W.W.W.W.W..",
+        ".WWWWW.WWW..",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "mercado": {
+      "grid": [
+        "............",
+        "............",
+        ".AAWWAAWWAA.",
+        ".AAWWAAWWAA.",
+        "............",
+        "..WWWWWWWW..",
+        "..W.WW.W.W..",
+        "..W.WW.W.W..",
+        "..W.WW.W.W..",
+        "..WWWWWWWW..",
+        "..A......A..",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "misiones": {
+      "grid": [
+        "............",
+        ".W..........",
+        ".W.AAAA.....",
+        ".W.AGGA.....",
+        ".W.AGGA.....",
+        ".W.AAAA.....",
+        ".W..........",
+        ".W..........",
+        ".W..........",
+        ".W..........",
+        ".WWW........",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "negocios": {
+      "grid": [
+        "............",
+        "............",
+        "..AAWWAAWW..",
+        "..AAWWAAWW..",
+        "............",
+        "..WWWWWWWW..",
+        "..W..GG..W..",
+        "..W.GGGG.W..",
+        "..W.G..G.W..",
+        "..W.GGGG.W..",
+        "..WWWWWWWW..",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "noticias": {
+      "grid": [
+        "............",
+        "............",
+        ".WWWWWWWWWW.",
+        ".W.WWWW.WWW.",
+        ".W.WWWW.WWW.",
+        ".W.WW.W.WWW.",
+        ".W.WWWW.WWW.",
+        ".W.WWWW.W.W.",
+        ".W.WW.W.WWW.",
+        ".W.WWWW.W.W.",
+        ".WWWWWWWWWW.",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "notificaciones": {
+      "grid": [
+        "............",
+        ".....WW.....",
+        "....WWWW....",
+        "....WWWW....",
+        "...WWWWWW...",
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "............",
+        "....G..A....",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "perfil": {
+      "grid": [
+        "............",
+        "...WWWWWW...",
+        "..W......W..",
+        "..W.WWWW.W..",
+        "..W.WAAW.W..",
+        "..W.WAAW.W..",
+        "..W......W..",
+        "..WWWWWWWW..",
+        ".WWWWWWWWWW.",
+        ".WWWWWWWWWW.",
+        "..WWWWWWWW..",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "publicidad": {
+      "grid": [
+        "............",
+        "............",
+        "..WWW...A...",
+        "..WWWW..A..A",
+        "..WWWW.A...A",
+        "..WWWW.A...A",
+        "..WWWW..A..A",
+        "..WWW...A...",
+        "............",
+        "............",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "revolico": {
+      "grid": [
+        "............",
+        "..WWWWWWWW..",
+        ".WWWWWWWWWW.",
+        ".A.WWWWWW.G.",
+        "..WWWWWWWW..",
+        "..WDWWWWDW..",
+        "..WWWWWWWW..",
+        "..WDWWWWDW..",
+        "..WWWWWWWW..",
+        "..WDWWWWDW..",
+        "..WWWWWWWW..",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "salud": {
+      "grid": [
+        "............",
+        "............",
+        "....WWWW....",
+        "....WWWW....",
+        ".WWWWWWWWWW.",
+        ".WWWWWWWWWW.",
+        ".WWWWWWWWWW.",
+        "....WWWW....",
+        "....WWWW....",
+        "............",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "social": {
+      "grid": [
+        "............",
+        "..WW....WW..",
+        ".WAAW..WGGW.",
+        ".WAAW..WGGW.",
+        "..WW....WW..",
+        ".WWWWWWWWW..",
+        "............",
+        ".....AA.....",
+        "....AAAA....",
+        "....AAAA....",
+        ".....AA.....",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "tienda-nem": {
+      "grid": [
+        "............",
+        ".....GG.....",
+        "....G..G....",
+        "...G....G...",
+        "..G.WWWW.G..",
+        ".G.WWWWWW.G.",
+        ".G.WWWWWW.G.",
+        ".G.WWWWWW.G.",
+        "..G.WWWW.G..",
+        "...G....G...",
+        "....G..G....",
+        ".....GG....."
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "trabajo": {
+      "grid": [
+        "............",
+        "............",
+        "....A..A....",
+        "....AAAA....",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "..WW.GG.WW..",
+        "..WW.GG.WW..",
+        "..WWWWWWWW..",
+        "..WWWWWWWW..",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "transporte": {
+      "grid": [
+        "............",
+        "............",
+        "..WWWWWWWW..",
+        "..WSSWWSSW..",
+        "..WSSWWSSW..",
+        "..WWWWWWWW..",
+        "..WWA..AWW..",
+        "..WWWWWWWW..",
+        "..DDDDDDDD..",
+        ".DD.DD.DD...",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.sea"
+    },
+    "viajar": {
+      "grid": [
+        "............",
+        "............",
+        ".WWWWWWWWWW.",
+        ".WSSWWSSWSS.",
+        ".WSSWWSSWSS.",
+        ".WWWWWWWWWW.",
+        ".WWWWWWWWWW.",
+        ".A..W..W..A.",
+        ".DDDDDDDDDD.",
+        ".D.D....D.D.",
+        "............",
+        "............"
+      ],
+      "tile_bg": "brand.teal"
+    },
+    "vivienda": {
+      "grid": [
+        "............",
+        ".....WW.....",
+        "....WWWW....",
+        "...WWWWWW...",
+        "..WWWWWWWW..",
+        ".WWWWWWWWWW.",
+        ".WWW..G.WWW.",
+        ".WWW.GG.WWW.",
+        ".WWW..G.WWW.",
+        ".WWW.AA.WWW.",
+        ".WWW.AA.WWW.",
+        ".WWWWWWWWWW."
+      ],
+      "tile_bg": "brand.sea"
+    }
+  }
+}

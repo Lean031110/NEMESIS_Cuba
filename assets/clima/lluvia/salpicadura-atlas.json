@@ -1,0 +1,52 @@
+{
+ "frames": {
+  "salpicadura-0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "salpicadura-1": {
+   "frame": {
+    "x": 16,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "salpicadura-2": {
+   "frame": {
+    "x": 32,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  },
+  "salpicadura-3": {
+   "frame": {
+    "x": 48,
+    "y": 0,
+    "w": 16,
+    "h": 16
+   }
+  }
+ },
+ "animations": {
+  "salpicadura": [
+   "salpicadura-0",
+   "salpicadura-1",
+   "salpicadura-2",
+   "salpicadura-3"
+  ]
+ },
+ "meta": {
+  "image": "salpicadura-sheet.png",
+  "size": {
+   "w": 64,
+   "h": 16
+  },
+  "uso": "sprite efímero sobre charcos; 4 frames a 10 fps"
+ }
+}
