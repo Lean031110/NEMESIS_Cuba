@@ -106,6 +106,24 @@ export class PostgresRuntimeStore {
     };
   }
 
+  /** Como `loadWorld`, pero bloquea la fila (`FOR UPDATE`) para serializar
+   *  operaciones del mismo mundo entre workers concurrentes. */
+  async loadWorldForUpdate(worldId: string): Promise<WorldRow | null> {
+    const result = await this.#client.query(
+      'SELECT version, state, state_hash FROM runtime_world WHERE id = $1 FOR UPDATE',
+      [worldId],
+    );
+    const row = result.rows[0] as WorldDbRow | undefined;
+    if (row === undefined) {
+      return null;
+    }
+    return {
+      version: asNumber(row.version, 'version'),
+      state: row.state as PersistedRuntimeState,
+      stateHash: String(row.state_hash),
+    };
+  }
+
   /** Inserta o actualiza con control optimista; devuelve la versión nueva. */
   async saveWorld(
     worldId: string,
@@ -194,7 +212,7 @@ export class PostgresRuntimeStore {
         // La clave ya existía. Solo es un reintento legítimo si la operación
         // es la misma; reutilizarla para otro contenido oculta un error.
         const existing = await this.#client.query(
-          `SELECT type, version, producer, subject, tick, payload
+          `SELECT id, type, version, producer, subject, tick, payload, previous_hash, hash
              FROM runtime_events
             WHERE world_id = $1 AND idempotency_key = $2`,
           [worldId, record.idempotencyKey],
@@ -202,12 +220,15 @@ export class PostgresRuntimeStore {
         const row = existing.rows[0] as Record<string, unknown> | undefined;
         if (row !== undefined) {
           const same =
+            String(row['id']) === record.id &&
             String(row['type']) === record.type &&
             asNumber(row['version'], 'version') === record.version &&
             String(row['producer']) === record.producer &&
             (row['subject'] ?? undefined) === record.subject &&
             asNumber(row['tick'], 'tick') === record.tick &&
-            canonicalJson(row['payload'] as JsonValue) === canonicalJson(record.payload);
+            canonicalJson(row['payload'] as JsonValue) === canonicalJson(record.payload) &&
+            String(row['previous_hash']) === record.previousHash &&
+            String(row['hash']) === record.hash;
           if (!same) {
             throw new PersistenceError(
               `la clave de idempotencia ${record.idempotencyKey} de ${worldId} ya identifica otro evento`,
@@ -261,7 +282,7 @@ export class PostgresRuntimeStore {
   }
 
   async upsertJob(worldId: string, job: ScheduledJob): Promise<void> {
-    await this.#client.query(
+    const result = await this.#client.query(
       `INSERT INTO runtime_jobs
          (world_id, id, subsystem, handler, run_at_tick, priority, payload, dedupe_key,
           status, attempts, max_attempts, lease_owner, lease_until_ms, last_error)
@@ -274,7 +295,10 @@ export class PostgresRuntimeStore {
              lease_until_ms = EXCLUDED.lease_until_ms,
              last_error = EXCLUDED.last_error,
              updated_at = now()
-         WHERE runtime_jobs.world_id = EXCLUDED.world_id`,
+         WHERE runtime_jobs.subsystem = EXCLUDED.subsystem
+           AND runtime_jobs.handler = EXCLUDED.handler
+           AND runtime_jobs.dedupe_key = EXCLUDED.dedupe_key
+       RETURNING id`,
       [
         worldId,
         job.id,
@@ -292,6 +316,19 @@ export class PostgresRuntimeStore {
         job.lastError ?? null,
       ],
     );
+    if (result.rows.length === 0) {
+      // Conflicto sobre (world_id, id) con campos inmutables distintos.
+      const existing = await this.#client.query(
+        'SELECT subsystem, handler, dedupe_key FROM runtime_jobs WHERE world_id = $1 AND id = $2',
+        [worldId, job.id],
+      );
+      const row = existing.rows[0] as Record<string, unknown> | undefined;
+      if (row !== undefined) {
+        throw new PersistenceError(
+          `el trabajo ${job.id} de ${worldId} ya describe otra operación (campos inmutables distintos)`,
+        );
+      }
+    }
   }
 
   /**
@@ -318,9 +355,12 @@ export class PostgresRuntimeStore {
               last_error = COALESCE(last_error, 'intentos agotados'),
               updated_at = now()
         WHERE world_id = $1
-          AND status IN ('pending', 'leased')
-          AND attempts >= max_attempts`,
-      [worldId],
+          AND (
+                (status = 'pending' AND attempts >= max_attempts)
+             OR (status = 'leased' AND lease_until_ms IS NOT NULL
+                 AND lease_until_ms <= $2 AND attempts >= max_attempts)
+          )`,
+      [worldId, nowMs],
     );
 
     const result = await this.#client.query(
@@ -352,26 +392,27 @@ export class PostgresRuntimeStore {
     return row === undefined ? null : jobFromRow(row);
   }
 
-  /** Cierra un trabajo reclamado: `done` o `dead`. */
+  /** Cierra un trabajo reclamado: `done` o `dead`. Requiere ser el dueño del lease. */
   async finishJob(
     worldId: string,
     jobId: string,
     status: 'done' | 'dead',
+    owner: string,
     lastError?: string,
   ): Promise<void> {
     const result = await this.#client.query(
       `UPDATE runtime_jobs
-          SET status = $3,
+          SET status = $4,
               lease_owner = NULL,
               lease_until_ms = NULL,
-              last_error = $4,
+              last_error = $5,
               updated_at = now()
-        WHERE world_id = $1 AND id = $2 AND status = 'leased'
+        WHERE world_id = $1 AND id = $2 AND status = 'leased' AND lease_owner = $3
         RETURNING id`,
-      [worldId, jobId, status, lastError ?? null],
+      [worldId, jobId, owner, status, lastError ?? null],
     );
     if (result.rows.length === 0) {
-      throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado`);
+      throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado por ${owner}`);
     }
   }
 
@@ -379,20 +420,21 @@ export class PostgresRuntimeStore {
   async deferJob(
     worldId: string,
     jobId: string,
+    owner: string,
     runAtTick: number,
     lastError: string,
   ): Promise<void> {
     const result = await this.#client.query(
       `UPDATE runtime_jobs
           SET status = 'pending',
-              run_at_tick = $3,
+              run_at_tick = $4,
               lease_owner = NULL,
               lease_until_ms = NULL,
-              last_error = $4,
+              last_error = $5,
               updated_at = now()
-        WHERE world_id = $1 AND id = $2 AND status = 'leased'
+        WHERE world_id = $1 AND id = $2 AND status = 'leased' AND lease_owner = $3
         RETURNING id`,
-      [worldId, jobId, runAtTick, lastError],
+      [worldId, jobId, owner, runAtTick, lastError],
     );
     if (result.rows.length === 0) {
       throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado`);
@@ -420,6 +462,23 @@ export class PostgresRuntimeStore {
         ],
       );
       inserted += result.rows.length;
+      if (result.rows.length === 0) {
+        const existing = await this.#client.query(
+          `SELECT topic, payload FROM runtime_outbox WHERE world_id = $1 AND dedupe_key = $2`,
+          [worldId, message.dedupeKey],
+        );
+        const row = existing.rows[0] as Record<string, unknown> | undefined;
+        if (row !== undefined) {
+          const same =
+            String(row['topic']) === message.topic &&
+            canonicalJson(row['payload'] as JsonValue) === canonicalJson(message.payload);
+          if (!same) {
+            throw new PersistenceError(
+              `la clave de outbox ${message.dedupeKey} de ${worldId} ya identifica otro mensaje`,
+            );
+          }
+        }
+      }
     }
     return inserted;
   }
