@@ -1,12 +1,22 @@
 /**
- * Arranca un servidor PostgreSQL 17 REAL y sin privilegios usando los binarios
- * de `@embedded-postgres/linux-x64` (instalados por `embedded-postgres`).
+ * Arranca un servidor PostgreSQL REAL y sin privilegios.
  *
- * No es PGlite: es el ejecutable `postgres` de verdad, inicializado con
- * `initdb` en un directorio temporal y servido por TCP en localhost.
+ * Dos modos:
+ *  1. Local (por defecto): binarios de PostgreSQL (17 o 18) indicados por
+ *     `PGBIN` (o los de `@embedded-postgres/linux-x64`), inicializados con
+ *     `initdb` en un directorio temporal y servidos por TCP en localhost.
+ *  2. CI / servidor externo: `NEMESIS_TEST_PG_URL` apunta a un PostgreSQL ya
+ *     arrancado (por ejemplo el servicio `postgres:18` de GitHub Actions). El
+ *     laboratorio crea bases desechables y las borra al terminar.
+ *
+ * En ambos casos las bases son desechables y los datos sintéticos.
+ *
+ * `NEMESIS_PG_FSYNC=on` activa fsync/full_page_writes. Por defecto están
+ * apagados para acelerar el laboratorio: eso NO es evidencia de durabilidad
+ * física y el informe lo declara.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, rmSync, readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Client } from 'pg';
@@ -18,14 +28,7 @@ function resolvePgBin() {
   if (process.env.PGBIN) {
     return process.env.PGBIN;
   }
-  return path.join(
-    LAB_ROOT,
-    'node_modules',
-    '@embedded-postgres',
-    'linux-x64',
-    'native',
-    'bin',
-  );
+  return path.join(LAB_ROOT, 'node_modules', '@embedded-postgres', 'linux-x64', 'native', 'bin');
 }
 
 export const PGBIN = resolvePgBin();
@@ -40,6 +43,7 @@ export function makeClient(server, database = 'postgres') {
     host: server.host,
     port: server.port,
     user: server.user,
+    ...(server.password === undefined ? {} : { password: server.password }),
     database,
   });
 }
@@ -57,21 +61,34 @@ export function asSqlClient(client) {
   };
 }
 
-export const MIGRATIONS = ['0001_runtime_core.sql', '0002_outbox_durable_lease.sql'];
+const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 
-export function readMigrationSql(name = '0001_runtime_core.sql') {
-  if (!MIGRATIONS.includes(name)) {
-    throw new Error(`migración desconocida: ${name}`);
-  }
-  return readFileSync(path.join(REPO_ROOT, 'db', 'migrations', name), 'utf8');
+/** Migraciones versionadas presentes en `db/migrations`, en orden. */
+export function listMigrations() {
+  return readdirSync(MIGRATIONS_DIR)
+    .filter((name) => /^\d{4}_[a-z0-9_]+\.sql$/.test(name))
+    .sort();
 }
 
-/** Crea una base adicional en el cluster del laboratorio (p. ej. migraciones). */
+export const MIGRATIONS = listMigrations();
+
+export function readMigrationSql(name = MIGRATIONS[0]) {
+  if (!MIGRATIONS.includes(name)) {
+    throw new Error(`migración desconocida: ${name} (disponibles: ${MIGRATIONS.join(', ')})`);
+  }
+  return readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8');
+}
+
+/** Crea (o recrea) una base adicional en el cluster del laboratorio. */
 export async function createDatabase(server, name) {
   const admin = makeClient(server, 'postgres');
   await admin.connect();
   try {
-    await admin.query(`CREATE DATABASE ${JSON.stringify(name)}`).catch((error) => {
+    if (server.source === 'external') {
+      // El servicio de CI es desechable: se recrea para partir de cero.
+      await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(name)} WITH (FORCE)`);
+    }
+    await admin.query(`CREATE DATABASE ${quoteIdent(name)}`).catch((error) => {
       if (!/already exists/.test(String(error.message))) {
         throw error;
       }
@@ -81,51 +98,70 @@ export async function createDatabase(server, name) {
   }
 }
 
-/**
- * Inicializa y arranca un cluster PostgreSQL 17 real.
- * Devuelve `{ host, port, user, dataDir, stop(), version }`.
- */
-export async function startPostgres({ database = 'nemesis' } = {}) {
-  const dataDir = mkdtempSync(path.join(tmpdir(), 'nemesis-pg17-'));
-  const port = 55000 + Math.floor(Math.random() * 4000);
-  const host = '127.0.0.1';
+function quoteIdent(name) {
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) {
+    throw new Error(`nombre de base inválido: ${name}`);
+  }
+  return `"${name}"`;
+}
 
-  // initdb exige un directorio vacío: el socket se crea DESPUÉS.
-  execFileSync(bin('initdb'), ['-D', dataDir, '-U', 'postgres', '--auth=trust', '--no-sync'], {
-    stdio: 'ignore',
-  });
-  const socketDir = path.join(dataDir, 'sock');
-  mkdirSync(socketDir, { recursive: true });
+async function attachExternal(url, database) {
+  const parsed = new URL(url);
+  if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
+    throw new Error(`NEMESIS_TEST_PG_URL debe ser postgres:// (recibido ${parsed.protocol})`);
+  }
+  const server = {
+    source: 'external',
+    host: parsed.hostname,
+    port: Number(parsed.port === '' ? 5432 : parsed.port),
+    user: decodeURIComponent(parsed.username) || 'postgres',
+    ...(parsed.password === '' ? {} : { password: decodeURIComponent(parsed.password) }),
+    dataDir: null,
+  };
 
-  execFileSync(
-    bin('pg_ctl'),
-    [
-      '-D',
-      dataDir,
-      '-o',
-      `-p ${port} -k ${socketDir} -h ${host} -c fsync=off -c full_page_writes=off`,
-      '-l',
-      path.join(dataDir, 'server.log'),
-      '-w',
-      'start',
-    ],
-    { stdio: 'ignore' },
-  );
-
-  const server = { host, port, user: 'postgres', dataDir };
   const admin = makeClient(server, 'postgres');
   await admin.connect();
-  const versionRow = await admin.query('SELECT version()');
-  const version = versionRow.rows[0].version;
-  await admin.query(`CREATE DATABASE ${JSON.stringify(database)}`).catch(async (error) => {
-    if (!/already exists/.test(String(error.message))) {
-      throw error;
-    }
-  });
-  await admin.end();
+  try {
+    const versionRow = await admin.query('SELECT version()');
+    server.version = versionRow.rows[0].version;
+    await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE ${quoteIdent(database)}`);
+  } finally {
+    await admin.end();
+  }
 
-  server.version = version;
   server.stop = async () => {
+    const cleanup = makeClient(server, 'postgres');
+    await cleanup.connect();
+    try {
+      await cleanup.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
+    } finally {
+      await cleanup.end();
+    }
+  };
+  return server;
+}
+
+/**
+ * Inicializa y arranca un cluster PostgreSQL real, o se conecta a uno externo.
+ * Devuelve `{ source, host, port, user, dataDir, stop(), version }`.
+ *
+ * La limpieza se garantiza también cuando `initdb`, `pg_ctl` o la conexión
+ * inicial fallan: el directorio temporal y el proceso no quedan vivos.
+ */
+export async function startPostgres({ database = 'nemesis' } = {}) {
+  const externalUrl = process.env.NEMESIS_TEST_PG_URL;
+  if (externalUrl) {
+    return attachExternal(externalUrl, database);
+  }
+
+  const dataDir = mkdtempSync(path.join(tmpdir(), 'nemesis-pg-'));
+  const port = 55000 + Math.floor(Math.random() * 4000);
+  const host = '127.0.0.1';
+  const fsync = process.env.NEMESIS_PG_FSYNC === 'on' ? 'on' : 'off';
+  let started = false;
+
+  const stopProcess = () => {
     try {
       execFileSync(bin('pg_ctl'), ['-D', dataDir, '-m', 'immediate', '-w', 'stop'], {
         stdio: 'ignore',
@@ -133,9 +169,56 @@ export async function startPostgres({ database = 'nemesis' } = {}) {
     } catch {
       // el servidor puede haber muerto ya (prueba de caída)
     }
-    rmSync(dataDir, { recursive: true, force: true });
   };
-  return server;
+
+  try {
+    // initdb exige un directorio vacío: el socket se crea DESPUÉS.
+    execFileSync(bin('initdb'), ['-D', dataDir, '-U', 'postgres', '--auth=trust', '--no-sync'], {
+      stdio: 'ignore',
+    });
+    const socketDir = path.join(dataDir, 'sock');
+    mkdirSync(socketDir, { recursive: true });
+
+    execFileSync(
+      bin('pg_ctl'),
+      [
+        '-D',
+        dataDir,
+        '-o',
+        `-p ${port} -k ${socketDir} -h ${host} -c fsync=${fsync} -c full_page_writes=${fsync}`,
+        '-l',
+        path.join(dataDir, 'server.log'),
+        '-w',
+        'start',
+      ],
+      { stdio: 'ignore' },
+    );
+    started = true;
+
+    const server = { source: 'embedded', host, port, user: 'postgres', dataDir, fsync };
+    const admin = makeClient(server, 'postgres');
+    await admin.connect();
+    const versionRow = await admin.query('SELECT version()');
+    server.version = versionRow.rows[0].version;
+    await admin.query(`CREATE DATABASE ${quoteIdent(database)}`).catch((error) => {
+      if (!/already exists/.test(String(error.message))) {
+        throw error;
+      }
+    });
+    await admin.end();
+
+    server.stop = async () => {
+      stopProcess();
+      rmSync(dataDir, { recursive: true, force: true });
+    };
+    return server;
+  } catch (error) {
+    if (started) {
+      stopProcess();
+    }
+    rmSync(dataDir, { recursive: true, force: true });
+    throw error;
+  }
 }
 
 /** Espera hasta que `check()` devuelva verdadero o venza el tiempo. */

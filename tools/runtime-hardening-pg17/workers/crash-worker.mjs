@@ -15,10 +15,7 @@
  */
 import { writeFileSync } from 'node:fs';
 import { Client } from 'pg';
-import {
-  DurableWorker,
-  PostgresRuntimeStore,
-} from '../../../packages/runtime/dist/index.js';
+import { DurableWorker, PostgresRuntimeStore } from '../../../packages/runtime/dist/index.js';
 
 const MODE = process.env.MODE;
 const worldId = process.env.WORLD_ID;
@@ -105,16 +102,16 @@ async function main() {
       leaseMs: Number(process.env.LEASE_MS || 5000),
     });
     const nowMs = Number(process.env.NOW_MS || Date.now());
-    await worker.drainOutboxLeased(
-      nowMs,
-      async (message) => {
+    await worker.drainOutboxLeased({
+      clock: () => nowMs,
+      publish: async (message) => {
         writeFileSync(marker, `sent:${message.id}`);
         signal('SENT');
         // Nunca resuelve: no hay ack y el proceso será SIGKILL.
         blockForever();
       },
-      { leaseMs: Number(process.env.LEASE_MS || 5000) },
-    );
+      leaseMs: Number(process.env.LEASE_MS || 5000),
+    });
     signal('UNEXPECTED_RETURN');
     return;
   }
