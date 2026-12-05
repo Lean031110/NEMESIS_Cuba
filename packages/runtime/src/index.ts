@@ -58,7 +58,19 @@ export {
   PostgresRuntimeStore,
   applySchema,
 } from './postgres.js';
-export type { SqlClient, SqlResult, WorldRow } from './postgres.js';
+export type {
+  OutboxFailureOutcome,
+  OutboxLease,
+  OutboxLeaseState,
+  SqlClient,
+  SqlResult,
+  WorldRow,
+} from './postgres.js';
 
 export { DurableWorker } from './worker.js';
-export type { DurableWorkerOptions, RunOutcome } from './worker.js';
+export type {
+  DurableWorkerOptions,
+  OutboxLeaseDrainOptions,
+  OutboxLeaseDrainReport,
+  RunOutcome,
+} from './worker.js';
