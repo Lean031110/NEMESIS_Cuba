@@ -14,12 +14,32 @@
  * El cliente SQL debe ser una conexión dedicada: la transacción incluye el
  * handler y no se puede compartir con otra ejecución concurrente.
  */
+import { randomUUID } from 'node:crypto';
 import { RuntimeEngine, type HandlerMap, type PersistedRuntimeState, type RuntimeCheckpoint } from './engine.js';
 import type { OutboxMessage } from './events.js';
 import { OptimisticConcurrencyError, PersistenceError, PostgresRuntimeStore } from './postgres.js';
 import type { ScheduledJob } from './scheduler.js';
 
 export type RunOutcome = 'idle' | 'executed' | 'failed' | 'dead';
+
+export interface OutboxLeaseDrainOptions {
+  /** Publicador; por defecto el `owner` del worker. */
+  readonly owner?: string;
+  readonly leaseMs?: number;
+  readonly maxMessages?: number;
+  readonly baseBackoffMs?: number;
+  readonly maxBackoffMs?: number;
+  /** Token nuevo por reclamación; inyectable para pruebas deterministas. */
+  readonly tokenFactory?: () => string;
+}
+
+export interface OutboxLeaseDrainReport {
+  readonly published: number;
+  readonly failed: number;
+  readonly dead: number;
+  /** Envíos que ocurrieron pero cuyo lease ya no era vigente al confirmar. */
+  readonly leasesLost: number;
+}
 
 export interface DurableWorkerOptions {
   readonly store: PostgresRuntimeStore;
@@ -201,6 +221,109 @@ export class DurableWorker {
     }
 
     return { published, failed };
+  }
+
+  /**
+   * Publica el outbox con concesión durable (lease) por mensaje.
+   *
+   * Contrato:
+   * - Primero se reclama y se confirma el lease en PostgreSQL; después se
+   *   publica fuera; al final se confirma con el token. Ninguna transacción
+   *   permanece abierta mientras se habla con el transporte.
+   * - Dos publicadores concurrentes no reclaman el mismo mensaje mientras el
+   *   lease está vigente (`FOR UPDATE SKIP LOCKED`).
+   * - Un fallo de transporte libera el lease con backoff determinista; al
+   *   agotar `max_attempts` el mensaje pasa a dead-letter inspeccionable.
+   * - Si el envío pudo aceptarse y la confirmación falla (o el lease venció
+   *   mientras se publicaba), el mensaje se reentrega: at-least-once. La
+   *   unicidad del efecto la da el inbox del consumidor, no el publicador.
+   * - Un fallo de PostgreSQL al confirmar **no** se trata como fallo de
+   *   transporte: se propaga como `PersistenceError` para no reenviar a ciegas.
+   */
+  async drainOutboxLeased(
+    nowMs: number,
+    publish: (message: OutboxMessage) => Promise<void>,
+    options: OutboxLeaseDrainOptions = {},
+  ): Promise<OutboxLeaseDrainReport> {
+    const owner = options.owner ?? this.#owner;
+    if (owner.trim().length === 0) {
+      throw new PersistenceError('el publicador del outbox no puede estar vacío');
+    }
+    const leaseMs = options.leaseMs ?? this.#leaseMs;
+    const maxMessages = options.maxMessages ?? 100;
+    const baseBackoffMs = options.baseBackoffMs ?? 1_000;
+    const maxBackoffMs = options.maxBackoffMs ?? 60_000;
+    const tokenFactory = options.tokenFactory ?? (() => randomUUID());
+
+    let published = 0;
+    let failed = 0;
+    let dead = 0;
+    let leasesLost = 0;
+
+    for (let i = 0; i < maxMessages; i += 1) {
+      const token = tokenFactory();
+      const lease = await this.#store.claimOutboxMessage({
+        worldId: this.#worldId,
+        owner,
+        token,
+        nowMs,
+        leaseMs,
+      });
+      if (lease === null) {
+        break;
+      }
+
+      try {
+        await publish(lease.message);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        // Backoff determinista: base * 2^(intentos-1), acotado.
+        const exponent = Math.max(0, lease.message.attempts - 1);
+        const backoffMs = Math.min(maxBackoffMs, baseBackoffMs * 2 ** exponent);
+        const outcome = await this.#store.releaseFailedOutboxLease({
+          worldId: this.#worldId,
+          messageId: lease.message.id,
+          owner,
+          token,
+          nowMs,
+          nextAttemptMs: nowMs + backoffMs,
+          lastError: `transporte: ${detail}`,
+        });
+        if (outcome === 'dead') {
+          dead += 1;
+        } else if (outcome === 'lost') {
+          leasesLost += 1;
+        } else {
+          failed += 1;
+        }
+        continue;
+      }
+
+      let delivered: boolean;
+      try {
+        delivered = await this.#store.markOutboxDelivered({
+          worldId: this.#worldId,
+          messageId: lease.message.id,
+          owner,
+          token,
+          publishedAtMs: nowMs,
+        });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new PersistenceError(
+          `el mensaje ${lease.message.id} se envió pero falló la confirmación en PostgreSQL: ${detail}`,
+        );
+      }
+      if (delivered) {
+        published += 1;
+      } else {
+        // El lease venció mientras se publicaba y otro publicador lo reclamó.
+        // El envío ya ocurrió: se reentregará (at-least-once).
+        leasesLost += 1;
+      }
+    }
+
+    return { published, failed, dead, leasesLost };
   }
 
   /**
