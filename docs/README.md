@@ -12,7 +12,7 @@ Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.c
 | Si eres… | Lee en este orden |
 |---|---|
 | Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 → 51 → 52 → 53 |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
@@ -116,6 +116,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
 | `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |
+| `operations/NEON_TEST_DATABASE.md` | Base PostgreSQL Neon aislada, roles mínimos y variables de conexión para agentes/CI |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
@@ -143,7 +144,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Ayuda y tutoriales | 34 |
 | Audio y radio | 38 |
 | Carga, errores y reconexión | 39 |
-| Staging, CI y previews | 40 |
+| Staging, CI y previews | 40; base PostgreSQL de test en `operations/NEON_TEST_DATABASE.md` |
 | Monetización y donaciones | 41; operación en 33 |
 | Roadmap y aceptación | 09; gates en 35 y 42 |
 | Legal | 10; fuentes en `research/SOURCES.md` |
@@ -264,3 +265,8 @@ NEMESIS_Cuba/                 # raíz del repositorio privado de producción
 ~~~
 
 Este es el árbol raíz del repositorio privado de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
+
+
+## 11. Entorno de base de datos de pruebas (2026-12-05)
+
+La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
