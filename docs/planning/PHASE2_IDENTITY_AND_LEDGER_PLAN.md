@@ -133,7 +133,7 @@ La base de datos inicial será compartida, con aislamiento lógico por `institut
 
 ### B.1.2 Operaciones interprovinciales
 
-Una transferencia entre dos bancos territoriales requiere una operación coordinadora con idempotencia global y movimientos internos balanceados por libro:
+Una transferencia entre dos bancos territoriales requiere una entidad coordinadora global (`interbank_settlements`) con idempotencia global y movimientos internos balanceados por libro:
 
 1. Validar origen, destino, titularidad, moneda, saldo, permisos y límites.
 2. Crear la operación de transferencia con identificador único.
@@ -181,7 +181,9 @@ Cuentas de sistema (no pertenecen a jugadores):
 - `SYSTEM_CUP_ISSUER`: cuenta de emisión de CUP
 - `SYSTEM_NEM_ISSUER`: cuenta de emisión de NEM
 - `SYSTEM_CUPR_ISSUER`: cuenta de emisión de CUP-R
-- `SYSTEM_TREASURY`: cuenta de tesorería
+- `SYSTEM_NATIONAL_TREASURY`: cuenta de sistema de la Tesorería Nacional (en su propio libro).
+- `SYSTEM_PROVINCIAL_TREASURY`: cuenta de sistema de cada tesorería provincial (en el libro de esa provincia).
+- `SYSTEM_SPECIAL_TERRITORY_TREASURY`: cuenta de sistema de la tesorería territorial de Isla de la Juventud.
 
 ### B.4 Estructura de tablas (diseño conceptual)
 
@@ -195,7 +197,8 @@ CREATE TABLE financial_institutions (
     institution_type IN ('central_bank','provincial_bank','special_territory_bank','national_treasury','provincial_treasury','special_territory_treasury')
   ),
   territory_id UUID NOT NULL REFERENCES territories(id),
-  status TEXT NOT NULL
+  status TEXT NOT NULL,
+  UNIQUE (institution_type, territory_id)
 );
 
 CREATE TABLE ledger_books (
@@ -222,7 +225,9 @@ CREATE TABLE ledger_accounts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (ledger_book_id, code),
-  UNIQUE (id, ledger_book_id, currency)
+  UNIQUE (id, ledger_book_id, currency),
+  FOREIGN KEY (ledger_book_id, institution_id, territory_id, currency)
+    REFERENCES ledger_books(id, institution_id, territory_id, currency) ON DELETE RESTRICT
 );
 
 CREATE TABLE ledger_transactions (
@@ -238,7 +243,9 @@ CREATE TABLE ledger_transactions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   committed_at TIMESTAMPTZ,
   UNIQUE (ledger_book_id, idempotency_key),
-  UNIQUE (id, ledger_book_id, currency)
+  UNIQUE (id, ledger_book_id, currency),
+  FOREIGN KEY (ledger_book_id, institution_id, territory_id, currency)
+    REFERENCES ledger_books(id, institution_id, territory_id, currency) ON DELETE RESTRICT
 );
 
 CREATE TABLE ledger_entries (
@@ -293,11 +300,13 @@ Invariantes del esquema:
 
 **Depósito:**
 ```
-1. Crear transaction.
-2. Crear 2 entries: debit SYSTEM_ISSUER, credit cuenta destino.
-3. Actualizar balances.
+1. Crear transaction en el libro de la institución competente.
+2. Crear 2 entries: debit de la cuenta de contrapartida autorizada, credit cuenta destino.
+3. Actualizar balances dentro de la misma transacción.
 4. Marcar committed.
 ```
+
+La cuenta emisora/contrapartida pertenece al mismo libro; un depósito entre libros se modela como operación coordinada, no como asiento que cruza libros.
 
 **Préstamo CUP concedido por el banco provincial correspondiente:**
 ```
