@@ -1,0 +1,308 @@
+# Plan técnico de Fase 2 — Identidad y Ledger financiero
+
+**Estado:** Diseño técnico (sin implementación productiva)
+**Prerequisito:** Fase 1 corregida y revisada (PR #6, Draft)
+**Fecha:** 2026-12-05
+
+---
+
+## A. Identidad y permisos
+
+### A.1 Cuentas y sesiones
+
+**Modelo de cuenta:**
+- `accounts` (id UUID PK, email UNIQUE, display_name, created_at, updated_at, status)
+- `sessions` (id UUID PK, account_id FK, token_hash, created_at, expires_at, revoked_at, ip_address, user_agent)
+- `auth_methods` (id, account_id FK, provider, provider_user_id, created_at) — soporte para múltiples métodos
+
+**Autenticación:**
+- Registro: email + contraseña (bcrypt/argon2) o proveedor externo (OAuth2).
+- Login: verificación de credenciales, creación de sesión, emisión de token.
+- Token: JWT firmado (HS256/RS256) con claims (sub=account_id, exp, iat, jti).
+- Refresh: token de refresh rotativo, invalidación del anterior.
+- Logout: revocación de sesión (revoked_at = now).
+- Revocación masiva: revocar todas las sesiones de una cuenta.
+
+**Protección contra suplantación y replay:**
+- Nonce por sesión (jti) verificado en cada request.
+- CSRF token para formularios web.
+- Rate limiting por IP y por cuenta.
+- Bloqueo temporal tras N intentos fallidos.
+- Verificación de email antes de activar cuenta.
+- 2FA opcional (TOTP).
+
+### A.2 RBAC y ABAC
+
+**Roles:**
+| Rol | Descripción |
+|---|---|
+| `player` | Jugador estándar |
+| `moderator` | Moderador de contenido |
+| `admin` | Administrador del mundo |
+| `system` | Proceso automatizado |
+| `bank_operator` | Operador de Némesis Bank |
+| `central_bank_operator` | Operador del Banco Central Némesis |
+| `treasury_operator` | Operador de Tesorería |
+
+**Permisos (operaciones):**
+- `account.read`, `account.update`, `account.delete`
+- `session.create`, `session.revoke`
+- `world.read`, `world.write`, `world.admin`
+- `job.schedule`, `job.cancel`
+- `event.read`, `event.emit`
+- `ledger.read`, `ledger.transfer`, `ledger.deposit`, `ledger.withdraw`
+- `audit.read`
+
+**ABAC (atributos):**
+- Jurisdicción del jugador (territorio dentro del juego).
+- Nivel de reputación.
+- Estado de la cuenta (activa, suspendida, baneada).
+- Propiedad del objeto (owner_id == account_id).
+
+**Autorización por objeto:**
+- Cada recurso tiene `owner_id`. Solo el owner o un admin puede modificarlo.
+- Los recursos compartidos requieren membership explícita.
+
+### A.3 Auditoría
+
+- `audit_log` (id, actor_id, action, resource_type, resource_id, timestamp, ip_address, details JSONB).
+- Inmutable: append-only.
+- Cada acción administrativa genera entrada.
+- Consulta por actor, recurso o rango temporal.
+
+### A.4 Matriz de roles/permisos/operaciones
+
+| Operación | player | moderator | admin | system | bank_op | cb_op | treasury_op |
+|---|---|---|---|---|---|---|---|
+| account.read (propio) | ✓ | ✓ | ✓ | — | — | — | — |
+| account.read (otros) | — | ✓ | ✓ | — | — | — | — |
+| session.revoke (propio) | ✓ | ✓ | ✓ | — | — | — | — |
+| session.revoke (otros) | — | — | ✓ | — | — | — | — |
+| world.read | ✓ | ✓ | ✓ | ✓ | — | — | — |
+| world.write | — | — | ✓ | ✓ | — | — | — |
+| world.admin | — | — | ✓ | — | — | — | — |
+| job.schedule | — | — | ✓ | ✓ | — | — | — |
+| ledger.read (propio) | ✓ | — | ✓ | ✓ | ✓ | ✓ | ✓ |
+| ledger.transfer | ✓ | — | ✓ | ✓ | ✓ | — | — |
+| ledger.deposit | — | — | — | ✓ | ✓ | ✓ | ✓ |
+| audit.read | — | — | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+### A.5 Privacidad de datos de jugadores
+
+- PII (email, IP, nombre real) cifrada en reposo.
+- Solo el propio jugador y admins autorizados pueden ver PII.
+- Logs de auditoría no incluyen PII sin necesidad.
+- Derecho a eliminación (soft delete + anonimización).
+- Consentimiento explícito para datos opcionales.
+
+---
+
+## B. Ledger financiero
+
+### B.1 Separación de entidades
+
+| Entidad | Rol | Monedas que gestiona |
+|---|---|---|
+| Némesis Bank | Banco comercial del juego | CUP (cuentas de jugadores) |
+| Banco Central Némesis | Banco central | NEM (emisión, reservas) |
+| Tesorería | Tesorería del estado/sistema | CUP-R (crédito), CUP (fiscal) |
+
+Cada entidad tiene su propio plan de cuentas y sus propias cuentas de sistema.
+
+### B.2 Monedas
+
+| Moneda | Código | Naturaleza | Entidad emisora |
+|---|---|---|---|
+| CUP | CUP | Flexible, no depende de bóveda física ni patrón oro | Némesis Bank (bajo autorización del Banco Central) |
+| NEM | NEM | Moneda del metaverso | Banco Central Némesis |
+| CUP-R | CUP-R | Crédito/recurso | Tesorería |
+
+El CUP es flexible: toda emisión, gasto o creación de crédito debe tener
+contrapartida contable, autorización y auditoría. Un préstamo genera el activo
+por cobrar y el depósito correspondiente dentro de una misma operación atómica.
+
+### B.3 Plan de cuentas
+
+```
+1000 Activos
+  1100 Caja y equivalentes
+  1200 Cuentas por cobrar (préstamos)
+  1300 Reservas
+2000 Pasivos
+  2100 Depósitos de clientes
+  2200 Cuentas por pagar
+3000 Patrimonio
+  3100 Capital
+  3200 Resultados acumulados
+4000 Ingresos
+  4100 Comisiones
+  4200 Intereses ganados
+5000 Gastos
+  5100 Intereses pagados
+  5200 Provisiones
+```
+
+Cuentas de sistema (no pertenecen a jugadores):
+- `SYSTEM_CUP_ISSUER`: cuenta de emisión de CUP
+- `SYSTEM_NEM_ISSUER`: cuenta de emisión de NEM
+- `SYSTEM_CUPR_ISSUER`: cuenta de emisión de CUP-R
+- `SYSTEM_TREASURY`: cuenta de tesorería
+
+### B.4 Estructura de tablas
+
+```sql
+-- Plan de cuentas
+CREATE TABLE ledger_accounts (
+  id UUID PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
+  currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
+  entity TEXT NOT NULL CHECK (entity IN ('bank','central_bank','treasury')),
+  owner_id UUID,  -- NULL para cuentas de sistema
+  balance BIGINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Asientos contables
+CREATE TABLE ledger_entries (
+  id UUID PRIMARY KEY,
+  transaction_id UUID NOT NULL,
+  account_id UUID NOT NULL REFERENCES ledger_accounts(id),
+  type TEXT NOT NULL CHECK (type IN ('debit','credit')),
+  amount BIGINT NOT NULL CHECK (amount > 0),
+  currency TEXT NOT NULL,
+  description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Transacciones (agrupador de asientos)
+CREATE TABLE ledger_transactions (
+  id UUID PRIMARY KEY,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee')),
+  description TEXT,
+  status TEXT NOT NULL CHECK (status IN ('pending','committed','reversed')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  committed_at TIMESTAMPTZ
+);
+
+-- Índices
+CREATE INDEX idx_ledger_entries_transaction ON ledger_entries(transaction_id);
+CREATE INDEX idx_ledger_entries_account ON ledger_entries(account_id);
+CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempotency_key);
+```
+
+### B.5 Invariantes
+
+1. **Doble partida**: toda transacción tiene al menos 2 asientos; suma de débitos = suma de créditos.
+2. **Balance = 0 inicial**: toda cuenta nueva empieza con balance 0.
+3. **Append-only**: no se modifican ni eliminan asientos. Las correcciones se hacen con asientos de reverso.
+4. **Idempotencia**: `idempotency_key` único por transacción. Reintentar devuelve el mismo resultado.
+5. **Atomicidad**: una transacción se aplica completamente o no se aplica.
+6. **Auditoría**: toda transacción tiene actor, timestamp y descripción.
+7. **Separación de monedas**: una transacción solo opera en una moneda.
+8. **Cuentas de sistema**: no se pueden eliminar ni modificar su tipo.
+
+### B.6 Operaciones
+
+**Transferencia:**
+```
+1. Verificar saldo suficiente en cuenta origen.
+2. Crear transaction (idempotency_key).
+3. Crear 2 entries: debit origen, credit destino.
+4. Actualizar balances (dentro de la misma transacción DB).
+5. Marcar transaction como committed.
+```
+
+**Depósito:**
+```
+1. Crear transaction.
+2. Crear 2 entries: debit SYSTEM_ISSUER, credit cuenta destino.
+3. Actualizar balances.
+4. Marcar committed.
+```
+
+**Préstamo (operación compuesta):**
+```
+1. Crear transaction.
+2. Crear cuenta por cobrar (asset) para el prestatario.
+3. Crear depósito (credit) en cuenta del prestatario.
+4. Asientos: debit cuenta por cobrar, credit depósito del prestatario.
+   También: debit SYSTEM_ISSUER, credit cuenta por cobrar (creación del activo).
+5. Todo en una transacción atómica.
+```
+
+**Reverso:**
+```
+1. Crear transaction de tipo 'reversal' referenciando la original.
+2. Crear asientos inversos (debit↔credit).
+3. Actualizar balances.
+4. Marcar original como 'reversed', nueva como 'committed'.
+```
+
+### B.7 Conciliación
+
+- Verificación periódica: suma de balances de todas las cuentas = 0 (por moneda).
+- Reporte de discrepancias.
+- Log de conciliación con timestamp y resultado.
+
+### B.8 Límites
+
+- Límite de transferencia por transacción (configurable, TEST_ONLY).
+- Límite diario por cuenta (configurable, TEST_ONLY).
+- Saldo mínimo (configurable, TEST_ONLY).
+- Máximo de cuentas por jugador (configurable, TEST_ONLY).
+
+### B.9 Eventos del ledger
+
+Cada operación financiera emite un evento en el EventLog del mundo:
+- `ledger.transfer.completed`
+- `ledger.deposit.completed`
+- `ledger.withdrawal.completed`
+- `ledger.loan.created`
+- `ledger.loan.repaid`
+- `ledger.reversal.created`
+
+Los eventos incluyen: transaction_id, from_account, to_account, amount, currency, timestamp.
+
+### B.10 Plan de pruebas
+
+1. **Unitarias**: validación de argumentos, cálculo de balances, verificación de doble partida.
+2. **Integración**: transacción completa (transfer, deposit, loan, reversal) contra PGlite.
+3. **Idempotencia**: reintento de la misma transacción no duplica asientos.
+4. **Concurrencia**: dos transferencias simultáneas no corrompen balances.
+5. **Reverso**: reversar una transacción restaura balances.
+6. **Conciliación**: verificación de suma de balances = 0.
+7. **Auditoría**: toda operación genera entrada de auditoría.
+
+### B.11 Contratos (interfaces)
+
+```ts
+interface LedgerService {
+  createAccount(ownerId: string, currency: Currency, type: AccountType): Promise<Account>;
+  getBalance(accountId: string): Promise<bigint>;
+  transfer(from: string, to: string, amount: bigint, currency: Currency, idempotencyKey: string): Promise<Transaction>;
+  deposit(to: string, amount: bigint, currency: Currency, idempotencyKey: string): Promise<Transaction>;
+  withdraw(from: string, amount: bigint, currency: Currency, idempotencyKey: string): Promise<Transaction>;
+  createLoan(borrower: string, amount: bigint, currency: Currency, idempotencyKey: string): Promise<Transaction>;
+  reverse(transactionId: string, idempotencyKey: string): Promise<Transaction>;
+  reconcile(currency: Currency): Promise<ReconciliationReport>;
+}
+```
+
+---
+
+## C. Secuencia de implementación (cuando Fase 1 esté aprobada)
+
+1. Esquema de base de datos (migración 0002).
+2. Servicio de identidad (cuentas, sesiones, auth).
+3. Servicio de permisos (RBAC/ABAC).
+4. Servicio de ledger (cuentas, transacciones, asientos).
+5. Integración con EventLog del runtime.
+6. Pruebas unitarias + integración.
+7. Auditoría.
+8. Documentación de API.
+
+**No se implementa nada hasta que Fase 1 esté corregida, revisada y aprobada.**
