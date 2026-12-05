@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">NÉMESIS CUBA — emblema del barrio</title>
+  <desc id="desc">Una casa que enmarca un barrio cubano, el sol naciente y un camino compartido.</desc>
+  <defs>
+    <clipPath id="inner"><path d="M512 228 832 468v390H192V468z"/></clipPath>
+  </defs>
+  <path fill="#06384b" d="M512 88c-18 0-35 6-50 18L118 348c-37 28-47 80-22 120 17 27 45 43 76 43h16v310c0 63 51 114 114 114h420c63 0 114-51 114-114V511h16c31 0 59-16 76-43 25-40 15-92-22-120L562 106c-15-12-32-18-50-18z"/>
+  <path fill="#f7ecd7" d="M512 210 230 420v396h564V420z"/>
+  <g clip-path="url(#inner)">
+    <path fill="#f07832" d="M512 340a148 148 0 0 1 148 148H364a148 148 0 0 1 148-148z"/>
+    <path fill="#f07832" d="m252 360 38-26 96 138-38 26zm112-76 46-15 55 165-46 15zm148-25h48v174h-48zm146 12 46 15-55 165-46-15zm118 63 38 26-96 138-38-26z"/>
+    <path fill="#06384b" d="M185 470h210v346H185z"/>
+    <path fill="#f7ecd7" d="M224 572h42v244h-42zm91 0h42v244h-42z"/>
+    <path fill="#06384b" d="M382 525h178v291H382z"/>
+    <path fill="#f7ecd7" d="M421 620h42v196h-42zm78 0h34v196h-34z"/>
+    <path fill="#06384b" d="M540 490h310v326H540z"/>
+    <path fill="#f7ecd7" d="M592 614h44v202h-44zm96-10h46v212h-46zm97 10h42v202h-42z"/>
+    <path fill="#06384b" d="M650 500h210v116H650z"/>
+    <path fill="#f7ecd7" d="M681 533h18v66h-18zm34 0h18v66h-18zm34 0h18v66h-18zm34 0h18v66h-18zm34 0h18v66h-18z"/>
+    <path fill="#06384b" d="M180 472c55-46 108-36 133 2 53-18 99 8 104 58 44 5 73 39 67 83H180z"/>
+    <path fill="#f07832" d="M180 514 398 586v42L180 557z"/>
+    <path fill="#f7ecd7" d="M325 816c60-72 141-113 240-124 74-8 145 10 215 54 39 24 78 59 116 105H325z"/>
+    <path fill="#06384b" d="M506 816c39-42 90-64 152-65 66-1 129 22 191 65z"/>
+    <path fill="#f7ecd7" d="M278 816c77-82 162-130 256-145 85-14 166 1 242 45 49 28 94 62 135 100H278z"/>
+    <path fill="#06384b" d="M512 816c51-36 103-54 158-53 64 1 123 19 177 53z"/>
+  </g>
+  <path fill="none" stroke="#06384b" stroke-width="14" stroke-linejoin="round" d="M230 420 512 210 794 420"/>
+</svg>
