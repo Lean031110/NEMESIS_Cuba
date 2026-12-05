@@ -112,3 +112,17 @@ La descripción de la PR debe corregirse (no se hizo en esta misión para no mod
 ## 11. Conclusión del baseline
 
 El código del HEAD real es íntegro y coherente con lo probado. La suite existente (PGlite) sigue verde. La descripción de PR #6 y los números citados están desactualizados y deben corregirse. La verificación contra PostgreSQL 17 real, concurrencia y caída abrupta se realizó en esta misión con resultados positivos (doc 62).
+
+---
+
+## 12. Adenda 2026-12-05 — entrega 2 (lease durable del outbox)
+
+Este documento es una fotografía del baseline en `ef698109` y no se reescribe. La entrega posterior (rama `hardening/outbox-durable-lease-pg17`, desde `487928cd`) cambia estos puntos:
+
+- El riesgo 1 de §10 («outbox sin lease durable») queda **mitigado en el camino nuevo**: `drainOutboxLeased()` reclama con `FOR UPDATE SKIP LOCKED`, token de fencing por reclamación, renovación, ack condicionado, backoff y dead-letter. `drainOutbox()` se conserva sin lease por compatibilidad. La entrega sigue siendo al-menos-una-vez.
+- El laboratorio PostgreSQL 17 pasa de **27 a 36 pruebas** (nuevo módulo `i-outbox-lease` y una prueba adicional de cadena de hashes en `b-persistence`). Resultado: **36/36 pass**.
+- Se corrigieron las debilidades de la suite señaladas en revisión: base de migración separada, cadena de hashes real en `b-persistence`, concurrencia con bloqueo real de PostgreSQL en `f-concurrency`, parada del servidor en `finally` y aclaración del alcance del módulo `h`.
+- Siguen abiertos: CI (NC-079), durabilidad física con `fsync=on`, envelope incompleto, cuotas por mundo.
+- Los números de la descripción de PR #6 (§9) siguen sin corregirse: no se modificó la PR #6 en esta tarea.
+
+Evidencia y detalle: `docs/status/62_RUNTIME_HARDENING_EVIDENCE.md` §10; diseño implementado: `docs/planning/OUTBOX_DURABLE_LEASE_DESIGN.md`.

@@ -37,6 +37,29 @@ export class OptimisticConcurrencyError extends PersistenceError {
   override readonly name: string = 'OptimisticConcurrencyError';
 }
 
+export interface OutboxLease {
+  readonly message: OutboxMessage;
+  readonly owner: string;
+  readonly token: string;
+  readonly leaseUntilMs: number;
+}
+
+/** Resultado de liberar una concesión fallida. */
+export type OutboxFailureOutcome = 'retry' | 'dead' | 'lost';
+
+export interface OutboxLeaseState {
+  readonly id: string;
+  readonly attempts: number;
+  readonly maxAttempts: number;
+  readonly nextAttemptMs: number;
+  readonly publishedAtMs?: number;
+  readonly leaseOwner?: string;
+  readonly leaseToken?: string;
+  readonly leaseUntilMs?: number;
+  readonly lastError?: string;
+  readonly deadLetteredAtMs?: number;
+}
+
 export interface WorldRow {
   readonly version: number;
   readonly state: PersistedRuntimeState;
@@ -536,6 +559,255 @@ export class PostgresRuntimeStore {
     if (result.rows.length === 0) {
       throw new PersistenceError(`mensaje de outbox ${messageId} desconocido en ${worldId}`);
     }
+  }
+
+  /**
+   * Reclama un mensaje pendiente con concesión temporal (lease durable).
+   *
+   * - `FOR UPDATE SKIP LOCKED`: dos publicadores concurrentes nunca reciben la
+   *   misma fila mientras la concesión esté vigente.
+   * - `attempts` se incrementa **al reclamar**, igual que en los trabajos: una
+   *   caída del publicador consume un intento.
+   * - El `token` debe ser nuevo en cada reclamación; es el fencing que impide
+   *   que un publicador obsoleto confirme o libere una reclamación ajena.
+   * - Antes de reclamar, los mensajes con intentos agotados pasan a dead-letter
+   *   (inspeccionables, nunca borrados).
+   */
+  async claimOutboxMessage(input: {
+    worldId: string;
+    owner: string;
+    token: string;
+    nowMs: number;
+    leaseMs?: number;
+  }): Promise<OutboxLease | null> {
+    const { worldId, owner, token, nowMs } = input;
+    if (worldId.trim().length === 0) {
+      throw new PersistenceError('el mundo del outbox no puede estar vacío');
+    }
+    if (owner.trim().length === 0) {
+      throw new PersistenceError('el publicador debe tener un owner no vacío');
+    }
+    if (token.trim().length === 0) {
+      throw new PersistenceError('la concesión del outbox requiere un token');
+    }
+    const leaseMs = input.leaseMs ?? 30_000;
+    if (!Number.isSafeInteger(leaseMs) || leaseMs <= 0) {
+      throw new PersistenceError(`duración de lease inválida: ${leaseMs}`);
+    }
+    const leaseUntilMs = nowMs + leaseMs;
+
+    await this.#client.query(
+      `UPDATE runtime_outbox
+          SET lease_owner = NULL,
+              lease_token = NULL,
+              lease_until_ms = NULL,
+              dead_lettered_at_ms = $2,
+              last_error = COALESCE(last_error, 'intentos agotados')
+        WHERE world_id = $1
+          AND published_at_ms IS NULL
+          AND dead_lettered_at_ms IS NULL
+          AND attempts >= max_attempts
+          AND (lease_until_ms IS NULL OR lease_until_ms <= $2)`,
+      [worldId, nowMs],
+    );
+
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox AS m
+          SET lease_owner = $3,
+              lease_token = $4,
+              lease_until_ms = $5,
+              attempts = m.attempts + 1
+        WHERE m.world_id = $1
+          AND m.id = (
+            SELECT c.id
+              FROM runtime_outbox AS c
+             WHERE c.world_id = $1
+               AND c.published_at_ms IS NULL
+               AND c.dead_lettered_at_ms IS NULL
+               AND c.attempts < c.max_attempts
+               AND c.next_attempt_ms <= $2
+               AND (c.lease_until_ms IS NULL OR c.lease_until_ms <= $2)
+             ORDER BY c.next_attempt_ms ASC, c.created_at_ms ASC, c.id ASC
+             LIMIT 1
+             FOR UPDATE SKIP LOCKED
+          )
+        RETURNING m.id, m.topic, m.payload, m.dedupe_key, m.created_at_ms,
+                  m.attempts, m.lease_owner, m.lease_token, m.lease_until_ms`,
+      [worldId, nowMs, owner, token, leaseUntilMs],
+    );
+
+    const row = result.rows[0] as Record<string, unknown> | undefined;
+    if (row === undefined) {
+      return null;
+    }
+    return {
+      message: {
+        id: String(row['id']),
+        topic: String(row['topic']),
+        payload: row['payload'] as OutboxMessage['payload'],
+        dedupeKey: String(row['dedupe_key']),
+        createdAtMs: asNumber(row['created_at_ms'], 'created_at_ms'),
+        attempts: asNumber(row['attempts'], 'attempts'),
+      },
+      owner: String(row['lease_owner']),
+      token: String(row['lease_token']),
+      leaseUntilMs: asNumber(row['lease_until_ms'], 'lease_until_ms'),
+    };
+  }
+
+  /**
+   * Renueva una concesión vigente. Devuelve `false` si el token ya no es el
+   * dueño actual o si la concesión venció: un publicador obsoleto no puede
+   * prolongar su lease.
+   */
+  async renewOutboxLease(input: {
+    worldId: string;
+    messageId: string;
+    owner: string;
+    token: string;
+    nowMs: number;
+    leaseMs?: number;
+  }): Promise<boolean> {
+    const leaseMs = input.leaseMs ?? 30_000;
+    const leaseUntilMs = input.nowMs + leaseMs;
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox
+          SET lease_until_ms = $6
+        WHERE world_id = $1
+          AND id = $2
+          AND published_at_ms IS NULL
+          AND dead_lettered_at_ms IS NULL
+          AND lease_owner = $3
+          AND lease_token = $4
+          AND lease_until_ms >= $5
+        RETURNING id`,
+      [input.worldId, input.messageId, input.owner, input.token, input.nowMs, leaseUntilMs],
+    );
+    return result.rows.length === 1;
+  }
+
+  /**
+   * Confirma la entrega exigiendo el token de la reclamación. Devuelve `false`
+   * (sin efectos) si el token ya no es el vigente: el mensaje sigue pendiente y
+   * será reentregado, lo que mantiene la entrega al-menos-una-vez.
+   */
+  async markOutboxDelivered(input: {
+    worldId: string;
+    messageId: string;
+    owner: string;
+    token: string;
+    publishedAtMs: number;
+  }): Promise<boolean> {
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox
+          SET published_at_ms = $5,
+              lease_owner = NULL,
+              lease_token = NULL,
+              lease_until_ms = NULL
+        WHERE world_id = $1
+          AND id = $2
+          AND published_at_ms IS NULL
+          AND dead_lettered_at_ms IS NULL
+          AND lease_owner = $3
+          AND lease_token = $4
+        RETURNING id`,
+      [input.worldId, input.messageId, input.owner, input.token, input.publishedAtMs],
+    );
+    return result.rows.length === 1;
+  }
+
+  /**
+   * Libera una concesión tras un fallo de transporte aplicando backoff
+   * determinista (calculado por el llamador). Si el mensaje agotó sus intentos
+   * pasa a dead-letter en la misma operación.
+   *
+   * `lost` significa que el token ya no era el vigente: otro publicador lo
+   * reclamó. En ese caso esta llamada no modifica nada.
+   */
+  async releaseFailedOutboxLease(input: {
+    worldId: string;
+    messageId: string;
+    owner: string;
+    token: string;
+    nowMs: number;
+    nextAttemptMs: number;
+    lastError: string;
+  }): Promise<OutboxFailureOutcome> {
+    const result = await this.#client.query(
+      `UPDATE runtime_outbox
+          SET lease_owner = NULL,
+              lease_token = NULL,
+              lease_until_ms = NULL,
+              last_error = $6,
+              dead_lettered_at_ms = CASE
+                WHEN attempts >= max_attempts THEN $5
+                ELSE dead_lettered_at_ms
+              END,
+              next_attempt_ms = CASE
+                WHEN attempts >= max_attempts THEN next_attempt_ms
+                ELSE $7
+              END
+        WHERE world_id = $1
+          AND id = $2
+          AND published_at_ms IS NULL
+          AND dead_lettered_at_ms IS NULL
+          AND lease_owner = $3
+          AND lease_token = $4
+        RETURNING (dead_lettered_at_ms IS NOT NULL) AS dead`,
+      [
+        input.worldId,
+        input.messageId,
+        input.owner,
+        input.token,
+        input.nowMs,
+        input.lastError,
+        input.nextAttemptMs,
+      ],
+    );
+    const row = result.rows[0] as { dead: unknown } | undefined;
+    if (row === undefined) {
+      return 'lost';
+    }
+    return row.dead === true ? 'dead' : 'retry';
+  }
+
+  /** Estado de concesión del outbox (inspección y pruebas). */
+  async loadOutboxLeaseState(worldId: string): Promise<OutboxLeaseState[]> {
+    const result = await this.#client.query(
+      `SELECT id, attempts, max_attempts, published_at_ms, lease_owner, lease_token,
+              lease_until_ms, next_attempt_ms, last_error, dead_lettered_at_ms
+         FROM runtime_outbox
+        WHERE world_id = $1
+        ORDER BY created_at_ms ASC, id ASC`,
+      [worldId],
+    );
+    return result.rows.map((raw) => {
+      const row = raw as Record<string, unknown>;
+      return {
+        id: String(row['id']),
+        attempts: asNumber(row['attempts'], 'attempts'),
+        maxAttempts: asNumber(row['max_attempts'], 'max_attempts'),
+        nextAttemptMs: asNumber(row['next_attempt_ms'], 'next_attempt_ms'),
+        ...(row['published_at_ms'] === null || row['published_at_ms'] === undefined
+          ? {}
+          : { publishedAtMs: asNumber(row['published_at_ms'], 'published_at_ms') }),
+        ...(row['lease_owner'] === null || row['lease_owner'] === undefined
+          ? {}
+          : { leaseOwner: String(row['lease_owner']) }),
+        ...(row['lease_token'] === null || row['lease_token'] === undefined
+          ? {}
+          : { leaseToken: String(row['lease_token']) }),
+        ...(row['lease_until_ms'] === null || row['lease_until_ms'] === undefined
+          ? {}
+          : { leaseUntilMs: asNumber(row['lease_until_ms'], 'lease_until_ms') }),
+        ...(row['last_error'] === null || row['last_error'] === undefined
+          ? {}
+          : { lastError: String(row['last_error']) }),
+        ...(row['dead_lettered_at_ms'] === null || row['dead_lettered_at_ms'] === undefined
+          ? {}
+          : { deadLetteredAtMs: asNumber(row['dead_lettered_at_ms'], 'dead_lettered_at_ms') }),
+      };
+    });
   }
 
   /**

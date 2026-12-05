@@ -13,7 +13,10 @@ async function connect(env) {
 }
 
 export async function run(suite, env) {
-  await suite.test('caída del publicador tras enviar y antes de marcar: reentrega al-menos-una-vez + dedupe', async () => {
+  // Este módulo conserva el publicador SIN lease (`drainOutbox`) a propósito:
+  // demuestra el límite de entrega al-menos-una-vez y el dedupe del consumidor.
+  // No usa un broker real: el "envío" es un marcador de archivo.
+  await suite.test('publicador sin lease: caída tras enviar y antes de marcar → reentrega al-menos-una-vez + dedupe', async () => {
     const worldId = 'pub-world';
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
