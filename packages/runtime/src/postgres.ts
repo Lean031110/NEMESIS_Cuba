@@ -83,6 +83,35 @@ function asNumber(value: unknown, label: string): number {
   throw new PersistenceError(`${label} no es un número entero: ${String(value)}`);
 }
 
+/**
+ * Validaciones compartidas por las operaciones con lease. Un parámetro
+ * inválido debe fallar antes de llegar a SQL: nunca debe producir fechas
+ * negativas, vencimientos desbordados ni comparaciones ambiguas.
+ */
+function requireSafeInt(value: number, label: string, min: number): number {
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new PersistenceError(
+      `${label} inválido: ${String(value)} (se esperaba un entero seguro >= ${min})`,
+    );
+  }
+  return value;
+}
+
+function requireLeaseMs(value: number): number {
+  return requireSafeInt(value, 'duración de lease', 1);
+}
+
+/** Vencimiento `nowMs + leaseMs`, rechazando el desbordamiento del entero. */
+function leaseDeadline(nowMs: number, leaseMs: number): number {
+  const until = nowMs + leaseMs;
+  if (!Number.isSafeInteger(until)) {
+    throw new PersistenceError(
+      `el vencimiento del lease desborda el entero seguro: ${nowMs} + ${leaseMs}`,
+    );
+  }
+  return until;
+}
+
 interface WorldDbRow {
   version: unknown;
   state: unknown;
@@ -162,7 +191,15 @@ export class PostgresRuntimeStore {
          VALUES ($1, 1, $2, $3, $4, $5, $6, $7::jsonb)
          ON CONFLICT (id) DO NOTHING
          RETURNING version`,
-        [worldId, state.clock.tick, state.clock.epochMs, state.clock.tickMs, state.seed, stateHash, payload],
+        [
+          worldId,
+          state.clock.tick,
+          state.clock.epochMs,
+          state.clock.tickMs,
+          state.seed,
+          stateHash,
+          payload,
+        ],
       );
       const row = inserted.rows[0] as { version: unknown } | undefined;
       if (row === undefined) {
@@ -435,7 +472,9 @@ export class PostgresRuntimeStore {
       [worldId, jobId, owner, status, lastError ?? null],
     );
     if (result.rows.length === 0) {
-      throw new PersistenceError(`el trabajo ${jobId} de ${worldId} no estaba arrendado por ${owner}`);
+      throw new PersistenceError(
+        `el trabajo ${jobId} de ${worldId} no estaba arrendado por ${owner}`,
+      );
     }
   }
 
@@ -590,11 +629,9 @@ export class PostgresRuntimeStore {
     if (token.trim().length === 0) {
       throw new PersistenceError('la concesión del outbox requiere un token');
     }
-    const leaseMs = input.leaseMs ?? 30_000;
-    if (!Number.isSafeInteger(leaseMs) || leaseMs <= 0) {
-      throw new PersistenceError(`duración de lease inválida: ${leaseMs}`);
-    }
-    const leaseUntilMs = nowMs + leaseMs;
+    requireSafeInt(nowMs, 'instante de reclamo', 0);
+    const leaseMs = requireLeaseMs(input.leaseMs ?? 30_000);
+    const leaseUntilMs = leaseDeadline(nowMs, leaseMs);
 
     await this.#client.query(
       `UPDATE runtime_outbox
@@ -656,9 +693,15 @@ export class PostgresRuntimeStore {
   }
 
   /**
-   * Renueva una concesión vigente. Devuelve `false` si el token ya no es el
-   * dueño actual o si la concesión venció: un publicador obsoleto no puede
-   * prolongar su lease.
+   * Renueva una concesión vigente.
+   *
+   * Frontera única compartida con el reclamo: la concesión está **activa** si
+   * `lease_until_ms > nowMs` y **vencida** si `lease_until_ms <= nowMs`. Por
+   * tanto un lease vencido no se puede renovar aunque el token siga siendo el
+   * mismo y nadie lo haya reclamado todavía.
+   *
+   * Devuelve `false` si el token ya no es el dueño actual o si la concesión
+   * venció: un publicador obsoleto no puede prolongar su lease.
    */
   async renewOutboxLease(input: {
     worldId: string;
@@ -668,8 +711,9 @@ export class PostgresRuntimeStore {
     nowMs: number;
     leaseMs?: number;
   }): Promise<boolean> {
-    const leaseMs = input.leaseMs ?? 30_000;
-    const leaseUntilMs = input.nowMs + leaseMs;
+    requireSafeInt(input.nowMs, 'instante de renovación', 0);
+    const leaseMs = requireLeaseMs(input.leaseMs ?? 30_000);
+    const leaseUntilMs = leaseDeadline(input.nowMs, leaseMs);
     const result = await this.#client.query(
       `UPDATE runtime_outbox
           SET lease_until_ms = $6
@@ -679,7 +723,7 @@ export class PostgresRuntimeStore {
           AND dead_lettered_at_ms IS NULL
           AND lease_owner = $3
           AND lease_token = $4
-          AND lease_until_ms >= $5
+          AND lease_until_ms > $5
         RETURNING id`,
       [input.worldId, input.messageId, input.owner, input.token, input.nowMs, leaseUntilMs],
     );
@@ -687,17 +731,22 @@ export class PostgresRuntimeStore {
   }
 
   /**
-   * Confirma la entrega exigiendo el token de la reclamación. Devuelve `false`
-   * (sin efectos) si el token ya no es el vigente: el mensaje sigue pendiente y
-   * será reentregado, lo que mantiene la entrega al-menos-una-vez.
+   * Confirma la entrega exigiendo el token de la reclamación **y un lease
+   * todavía vigente en el instante de confirmación**.
+   *
+   * `nowMs` es la hora actual de quien confirma; se persiste como
+   * `published_at_ms`, de modo que no se puede escribir una hora antigua. Si
+   * `lease_until_ms <= nowMs` la operación no modifica la fila y devuelve
+   * `false`: el mensaje sigue pendiente y será reentregado (at-least-once).
    */
   async markOutboxDelivered(input: {
     worldId: string;
     messageId: string;
     owner: string;
     token: string;
-    publishedAtMs: number;
+    nowMs: number;
   }): Promise<boolean> {
+    requireSafeInt(input.nowMs, 'instante de confirmación', 0);
     const result = await this.#client.query(
       `UPDATE runtime_outbox
           SET published_at_ms = $5,
@@ -710,8 +759,9 @@ export class PostgresRuntimeStore {
           AND dead_lettered_at_ms IS NULL
           AND lease_owner = $3
           AND lease_token = $4
+          AND lease_until_ms > $5
         RETURNING id`,
-      [input.worldId, input.messageId, input.owner, input.token, input.publishedAtMs],
+      [input.worldId, input.messageId, input.owner, input.token, input.nowMs],
     );
     return result.rows.length === 1;
   }
@@ -721,8 +771,12 @@ export class PostgresRuntimeStore {
    * determinista (calculado por el llamador). Si el mensaje agotó sus intentos
    * pasa a dead-letter en la misma operación.
    *
-   * `lost` significa que el token ya no era el vigente: otro publicador lo
-   * reclamó. En ese caso esta llamada no modifica nada.
+   * Exige la misma frontera que el resto: `lease_until_ms > nowMs`. Un lease
+   * vencido no se puede liberar (ni marcar como fallido) con el token viejo.
+   *
+   * `lost` significa que el token ya no era el vigente o que la concesión
+   * venció: otro publicador puede reclamarlo. En ese caso esta llamada no
+   * modifica nada.
    */
   async releaseFailedOutboxLease(input: {
     worldId: string;
@@ -733,6 +787,8 @@ export class PostgresRuntimeStore {
     nextAttemptMs: number;
     lastError: string;
   }): Promise<OutboxFailureOutcome> {
+    requireSafeInt(input.nowMs, 'instante de liberación', 0);
+    requireSafeInt(input.nextAttemptMs, 'próximo intento', 0);
     const result = await this.#client.query(
       `UPDATE runtime_outbox
           SET lease_owner = NULL,
@@ -753,6 +809,7 @@ export class PostgresRuntimeStore {
           AND dead_lettered_at_ms IS NULL
           AND lease_owner = $3
           AND lease_token = $4
+          AND lease_until_ms > $5
         RETURNING (dead_lettered_at_ms IS NOT NULL) AS dead`,
       [
         input.worldId,
