@@ -144,6 +144,7 @@ export function claimJob(
   return Object.freeze({
     ...job,
     status: 'leased' as const,
+    attempts: job.attempts + 1,
     leaseOwner: owner,
     leaseUntilMs: nowMs + leaseMs,
   });
@@ -154,7 +155,7 @@ export function completeJob(job: ScheduledJob): ScheduledJob {
     throw new SchedulerError(`solo se completa un trabajo arrendado (${job.id}: ${job.status})`);
   }
   const { leaseOwner: _leaseOwner, leaseUntilMs: _leaseUntilMs, lastError: _lastError, ...rest } = job;
-  return Object.freeze({ ...rest, status: 'done' as const, attempts: job.attempts + 1 });
+  return Object.freeze({ ...rest, status: 'done' as const });
 }
 
 /**
@@ -166,8 +167,8 @@ export function failJob(job: ScheduledJob, error: string): ScheduledJob {
     throw new SchedulerError(`solo falla un trabajo arrendado (${job.id}: ${job.status})`);
   }
 
-  const attempts = job.attempts + 1;
   const { leaseOwner: _leaseOwner, leaseUntilMs: _leaseUntilMs, ...rest } = job;
+  const attempts = job.attempts;
 
   if (attempts >= job.maxAttempts) {
     return Object.freeze({ ...rest, status: 'dead' as const, attempts, lastError: error });
