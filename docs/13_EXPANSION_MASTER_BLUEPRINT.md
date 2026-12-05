@@ -8,6 +8,10 @@ NÉMESIS CUBA será un simulador de vida 2D, persistente y multijugador. El juga
 
 El teléfono virtual es el centro de gestión, no un sustituto del mundo físico. El mapa representa dónde está el personaje; el teléfono permite consultar servicios, planificar y solicitar acciones. Una acción que requiera presencia debe validarse contra la ubicación autoritativa del servidor.
 
+## 1.1 Modelo nacional y provincial obligatorio
+
+El país es único y compartido, pero su administración económica se organiza en 16 jurisdicciones subnacionales: 15 provincias y el municipio especial Isla de la Juventud. Existe un Gobierno Central, un BCN y una Tesorería Nacional; cada provincia cuenta con su propio gobierno, banco de Némesis Bank y tesorería. Isla de la Juventud cuenta con equivalentes territoriales sin dejar de ser municipio especial. CUP es nacional; libros, balances, presupuestos, estadísticas y reglas locales se segregan por institución/territorio. Ver docs/63 y NC-098.
+
 ## 2. Principios que ordenan todas las funciones
 
 1. **Tres saldos separados:** CUP libre es la moneda principal ficticia; NEM es premium comprada con dinero real solo cuando sea legal y admisible; CUP-R es saldo denominado en CUP, restringido y originado por conversión NEM→CUP-R en CADECA. No hay conversión inversa ni retiro. La regla anterior NC-016 queda supersedida por NC-026; ver documento 25.
@@ -28,7 +32,7 @@ El teléfono virtual es el centro de gestión, no un sustituto del mundo físico
 | Identidad y personaje | cuenta, avatar, reputación, estado vital | autenticación, catálogo de apariencia | saldos ni permisos de otros |
 | Mundo y movimiento | mapa, posición, edificios, visitas | geografía, servidor autoritativo | teletransportes decididos por cliente |
 | Transporte y logística | guagua, carro propio, particular, combustible, carga | mapa, tiempo, inventario, CUP | creación de dinero |
-| Economía | CUP, doble partida, Banco, Tesorería, comercio | identidad, catálogo, ubicación, producción | moneda premium NEM |
+| Economía | CUP nacional, ledger segregado, 16 bancos territoriales, BCN, tesorerías nacional/provinciales y comercio | identidad, territorio, contratos y producción | mezclar libros o crear monedas provinciales |
 | Premium | NEM, recargas, catálogo cosmético | proveedor de pago, recibos, controles antifraude | CUP, salarios, dividendos, apuestas |
 | Vida y hogar | energía, hambre, ánimo, salud, vivienda, familia | personaje, tiempo, edificios | datos personales innecesarios |
 | Trabajo y empresas | vacantes, requisitos, contratos, inventario, ventas | ubicación, formación, reputación, economía | editar saldos directamente |
@@ -67,7 +71,7 @@ Versión nueva → manifiesto de novedades → anuncio con resumen y explicació
 | F5 | rutas interprovinciales, guagua, carro y combustible | viaje calculado por distancia y medio |
 | F6 | empresas, empleo publicado por jugadores y logística provincial | oferta, stock, transporte y venta coherentes |
 | F7 | Némesis Social, perfiles compartibles, amistades, grupos, salas de texto, fiestas y dominó | comunidad moderada, privacidad y feed reproducible |
-| F8 | Némesis Bank ahorro/préstamos, eventos y gobierno local | solvencia, liquidez, presupuesto y auditoría probados |
+| F8 | Banco Central, gobiernos nacional/provinciales, tesorerías territoriales, ahorro/préstamos y políticas regionales | solvencia, liquidez, presupuestos, aislamiento territorial y auditoría probados |
 | F9 | Radio/licencias, donaciones y NEM | derechos, proveedor y legalidad aprobados; sin pay-to-win |
 | F9 | dominó, casino/lotería condicionados y La Calle | ocio probado, con protecciones y puertas legales |
 | F10 | panel de administración y operación nacional | observabilidad, simulación de políticas y recuperación |
@@ -128,4 +132,4 @@ Fuentes canónicas ampliadas:
 
 La política CUP-R de docs 25/41 es más estricta que el diseño inicial: solo cosméticos, decoración, coleccionables no comerciables y entretenimiento opcional. No puede pagar transporte, comida esencial, electricidad, préstamos, ahorro, trámites necesarios, anuncios, inventario ni cualquier servicio que libere CUP.
 
-Némesis Bank no es el BCN. El banco es comercial; BCN gestiona política monetaria y supervisión; Tesorería recauda y administra el presupuesto estatal. Ver docs 04 y 37.
+Némesis Bank es la red de 15 bancos provinciales y una institución bancaria territorial equivalente para Isla de la Juventud. Cada uno conserva su libro y balance. El BCN es una autoridad monetaria nacional única; la Tesorería Nacional y las tesorerías subnacionales son instituciones fiscales separadas. El Gobierno Central es único y cada provincia tiene gobierno autónomo dentro de competencias nacionales. CUP es nacional, no hay monedas provinciales. Ver docs 04, 37 y 63. Los objetivos de cada versión jugable están en doc 64.
