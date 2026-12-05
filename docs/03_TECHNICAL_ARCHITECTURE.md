@@ -117,4 +117,4 @@ El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages co
 
 ## 11. Instituciones bancarias
 
-Némesis Bank es el banco comercial de los jugadores. Banco Central Némesis (BCN) gestiona política monetaria, reservas y supervisión. Tesorería del Estado administra impuestos y presupuesto. No son sinónimos; véanse docs/04 y docs/economy/37.
+Némesis Bank es la red comercial formada por 15 bancos provinciales y una institución bancaria equivalente para Isla de la Juventud; cada institución conserva su libro, balance y riesgos. Existe un solo Banco Central Némesis (BCN), que regula, supervisa los 16 bancos territoriales y liquida las operaciones interbancarias. Existe una Tesorería Nacional y una tesorería por provincia, más una territorial equivalente para Isla de la Juventud; sus libros fiscales son distintos de los bancarios. Existe un Gobierno Central y un gobierno por provincia, más una administración territorial para la isla. CUP es una moneda nacional única; los balances y reglas se segregan por institución y jurisdicción. Ver NC-098 y docs/04, 37 y 63.
