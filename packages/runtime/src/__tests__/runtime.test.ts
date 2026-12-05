@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 
 import {
+  EventError,
   EventLog,
   Inbox,
   Outbox,
@@ -176,12 +177,21 @@ describe('eventos y mensajería', () => {
     });
     const duplicate = outbox.enqueue({
       topic: 'events',
-      payload: { a: 2 },
+      payload: { a: 1 },
       createdAtMs: 1000,
       dedupeKey: 'out-1',
     });
 
     expect(duplicate.id).toBe(message.id);
+    // La misma clave con otro contenido es un error de programación, no un dedupe.
+    expect(() =>
+      outbox.enqueue({
+        topic: 'events',
+        payload: { a: 2 },
+        createdAtMs: 1000,
+        dedupeKey: 'out-1',
+      }),
+    ).toThrow(EventError);
     expect(outbox.pending()).toHaveLength(1);
     outbox.fail(message.id);
     expect(outbox.pending()[0]?.attempts).toBe(1);
