@@ -102,8 +102,10 @@ export class DurableWorker {
    * por un fallo de dominio (el fallo ya quedó registrado en la base).
    */
   async runOnce(nowMs: number): Promise<RunOutcome> {
-    const { engine, version } = await this.loadEngine();
-    const tick = engine.clock.tick;
+    // Cargar estado para obtener el tick (necesario para reclamar).
+    const initial = await this.loadEngine();
+    const tick = initial.engine.clock.tick;
+
     const job = await this.#store.claimNextJob(
       this.#worldId,
       tick,
@@ -111,25 +113,44 @@ export class DurableWorker {
       nowMs,
       nowMs + this.#leaseMs,
     );
-
     if (job === null) {
       return 'idle';
     }
 
+    let domainError: unknown = null;
     try {
       await this.#store.transaction(async () => {
-        // El handler corre dentro de la transacción: si lanza, no se escribe
-        // estado, ni eventos, ni outbox, ni el cierre del trabajo.
+        // Bloqueo del mundo para serializar workers del mismo mundo.
+        const world = await this.#store.loadWorldForUpdate(this.#worldId);
+        if (world === null) {
+          throw new PersistenceError(`el mundo ${this.#worldId} no existe`);
+        }
+        const events = await this.#store.loadEvents(this.#worldId);
+        const checkpoint: RuntimeCheckpoint = {
+          state: world.state,
+          stateHash: world.stateHash,
+          events,
+        };
+        const engine = RuntimeEngine.restore(checkpoint, {
+          worldId: this.#worldId,
+          owner: this.#owner,
+          leaseMs: this.#leaseMs,
+        });
+
         const result = engine.runJob(job, this.#handlers);
         await this.#store.appendEvents(this.#worldId, result.events);
         await this.#store.appendOutbox(this.#worldId, result.outbox);
-        await this.#store.saveWorld(this.#worldId, result.state, result.stateHash, version);
-        await this.#store.finishJob(this.#worldId, job.id, 'done');
+        await this.#store.saveWorld(this.#worldId, result.state, result.stateHash, world.version);
+        await this.#store.finishJob(this.#worldId, job.id, 'done', this.#owner);
       });
-      return 'executed';
     } catch (error) {
-      return this.#recordFailure(job, error);
+      domainError = error;
     }
+
+    if (domainError !== null) {
+      return this.#recordFailure(job, domainError);
+    }
+    return 'executed';
   }
 
   async #recordFailure(job: ScheduledJob, error: unknown): Promise<RunOutcome> {
@@ -145,11 +166,11 @@ export class DurableWorker {
     const exhausted = attempts >= job.maxAttempts;
 
     if (exhausted) {
-      await this.#store.finishJob(this.#worldId, job.id, 'dead', reason);
+      await this.#store.finishJob(this.#worldId, job.id, 'dead', this.#owner, reason);
       return 'dead';
     }
 
-    await this.#store.deferJob(this.#worldId, job.id, job.runAtTick + attempts, reason);
+    await this.#store.deferJob(this.#worldId, job.id, this.#owner, job.runAtTick + attempts, reason);
     return 'failed';
   }
 
@@ -187,11 +208,20 @@ export class DurableWorker {
    * incluso si el transporte lo entrega varias veces o el proceso reinicia.
    */
   async processIncoming<T>(messageId: string, apply: () => Promise<T>): Promise<T | null> {
-    const first = await this.#store.recordInbox(this.#worldId, messageId);
-    if (!first) {
+    let result: T | null = null;
+    let wasFirst = false;
+    await this.#store.transaction(async () => {
+      const first = await this.#store.recordInbox(this.#worldId, messageId);
+      if (!first) {
+        return;
+      }
+      wasFirst = true;
+      result = await apply();
+    });
+    if (!wasFirst) {
       return null;
     }
-    return apply();
+    return result;
   }
 
   /** Estado actualmente persistido (para inspección y pruebas). */
