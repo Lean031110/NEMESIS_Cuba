@@ -68,8 +68,8 @@ describe('caminos de error de la persistencia', () => {
       PersistenceError,
     );
     await expect(store.failOutbox('errores', 'no-existe')).rejects.toThrow(PersistenceError);
-    await expect(store.finishJob('errores', 'no-existe', 'done')).rejects.toThrow(PersistenceError);
-    await expect(store.deferJob('errores', 'no-existe', 5, 'x')).rejects.toThrow(PersistenceError);
+    await expect(store.finishJob('errores', 'no-existe', 'done', 'w')).rejects.toThrow(PersistenceError);
+    await expect(store.deferJob('errores', 'no-existe', 'w', 5, 'x')).rejects.toThrow(PersistenceError);
     expect(await store.loadJob('errores', 'no-existe')).toBeNull();
     expect(await store.hasInbox('errores', 'no-existe')).toBe(false);
     expect(await worker.persistedState()).not.toBeNull();
@@ -113,7 +113,7 @@ describe('caminos de error de la persistencia', () => {
     const second = await store.loadWorld('idem');
     expect(second?.version).toBe(first?.version);
 
-    expect(() => new DurableWorker({ store, worldId: ' ', owner: new DurableWorker({ store, worldId: 'ok', owner: 'w', handlers: {} }).worldId, handlers: {} })).toThrow(
+    expect(() => new DurableWorker({ store, worldId: ' ', owner: 'w', handlers: {} })).toThrow(
       PersistenceError,
     );
     expect(() => new DurableWorker({ store, worldId: 'x', owner: '', handlers: {} })).toThrow(
