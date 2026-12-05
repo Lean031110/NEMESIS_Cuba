@@ -268,7 +268,7 @@ describe('orden global de ejecución', () => {
     // En el tick 5 ambos son ejecutables: gana el de tick menor (orden global).
     const next = await store.claimNextJob('orden', 5, 'worker-b', 5 * TICK_MS, 5 * TICK_MS + 1);
     expect(next?.id).toBe('viejo');
-    await store.finishJob('orden', 'viejo', 'done');
+    await store.finishJob('orden', 'viejo', 'done', 'worker-b');
 
     const after = await store.claimNextJob('orden', 5, 'worker-b', 5 * TICK_MS, 5 * TICK_MS + 1);
     expect(after?.id).toBe('nuevo');
@@ -323,7 +323,7 @@ describe('outbox e inbox durables', () => {
     await schedule('outbox', 'msg', 1);
     expect(await w.runOnce(TICK_MS)).toBe('executed');
 
-    const published: string[] = [];
+    let published: string[] = [];
     let failsOnce = true;
     const publish = async (message: { id: string }): Promise<void> => {
       if (failsOnce) {
