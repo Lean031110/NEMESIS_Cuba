@@ -108,7 +108,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones NC-001…NC-098, supersesiones y gates abiertos |
+| `DECISION_LOG.md` | Decisiones registradas NC-001…NC-081 y NC-098; rangos NC-082…NC-097 preservados según reconciliación de gobierno |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
