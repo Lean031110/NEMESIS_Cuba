@@ -30,18 +30,22 @@ La fuente de verdad es `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_E
 | Documento | Cambio de armonización |
 |---|---|
 | `docs/02_SYSTEMS_AND_GAMEPLAY.md` | FIN-02/FIN-03/FIN-04 y GOV-01 distinguen red bancaria, BCN, tesorerías y gobierno multinivel |
+| `docs/03_TECHNICAL_ARCHITECTURE.md` | Arquitectura institucional técnica; bancos provinciales, BCN y tesorerías por jurisdicción |
 | `docs/04_ECONOMY_AND_STATE_AI.md` | Aclara 16 bancos territoriales, 16 tesorerías subnacionales, Gobierno Central único y BCN único |
 | `docs/05_WORLD_MAP_AND_PROVINCES.md` | Define las 16 jurisdicciones subnacionales y servicios bancarios/administrativos territoriales |
 | `docs/12_DOMAIN_MODEL.md` | Añade instituciones, libros, ámbito territorial, presupuestos y políticas versionadas |
 | `docs/13_EXPANSION_MASTER_BLUEPRINT.md` | Incorpora el aislamiento lógico, las relaciones económicas y la dependencia del modelo territorial |
+| `docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md` | Aclara que su descripción institucional anterior era abreviada y queda supersedida por NC-098 |
 | `docs/29_MISSIONS_EVENTS_SURVEYS_AND_ELECTIONS_2026-12-02.md` | El gobierno provincial deja de ser opcional como institución; el método de selección de autoridades queda pendiente |
 | `docs/economy/37_NEMESIS_BANK_SAVINGS_AND_PLAYER_LOANS.md` | Némesis Bank se define como red de 16 instituciones con libros separados |
-| `docs/planning/PHASE2_IDENTITY_AND_LEDGER_PLAN.md` | El esquema de Fase 2 incorpora book/institution/territory y evita un único banco genérico |
+| `docs/planning/PHASE2_IDENTITY_AND_LEDGER_PLAN.md` | El esquema conceptual de Fase 2 vincula institución, territorio y libro con restricciones compuestas |
 | `docs/reviews/61_PHASE2_ACCOUNTING_AND_IDENTITY_REVIEW.md` | Se incorpora requisito de aislamiento multiinstitución y conciliación interbancaria |
 | `docs/DECISION_LOG.md` | Registra NC-098 como arquitectura aprobada; implementación pendiente |
 | `MASTER_PROMPT.md` | Actualiza el modelo económico nacional/provincial y obliga a leer docs 63/64/65 |
 | `AGENT_GUIDE.md` | Añade instrucciones vinculantes para agentes antes de tocar economía y banca |
 | `docs/09_ROADMAP_AND_ACCEPTANCE.md` | Distingue fases técnicas del objetivo de cada release y remite al doc 64 |
+| `docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md` | Actualiza el baseline técnico y ordena diseñar multiinstitución desde el ledger inicial |
+| `docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md` | Añade instrucciones para el agente sobre bancos, gobiernos y libros territoriales |
 | `docs/README.md` | Registra las fuentes canónicas 63/64/65 y la precedencia |
 | `MASTER_PROMPT.md` | Instruye al agente a seguir el modelo de provincias, bancos y libros segregados |
 
@@ -83,7 +87,7 @@ La fuente de verdad es `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_E
 
 ## 7. Verificación de esta entrega
 
-**Resultado de revisión documental:** los archivos enumerados en §3 se han actualizado en esta rama y sus textos se han vuelto a leer. Las referencias principales apuntan a docs 63 y 64; NC-098 existe una sola vez en el registro de decisiones. Se realizó una búsqueda de frases obsoletas sobre un único banco y gobierno provincial opcional en los documentos centrales. La verificación cubre coherencia documental, no una prueba exhaustiva de cada archivo histórico del repositorio. No declara implementación ni pruebas de runtime.
+**Resultado de revisión documental:** los archivos enumerados en §3 se han actualizado en esta rama y sus textos se han vuelto a leer. Las referencias principales apuntan a docs 63 y 64; NC-098 aparece una sola vez como fila de decisión en `docs/DECISION_LOG.md`. Se realizó una búsqueda de frases obsoletas sobre un único banco y gobierno provincial opcional en los documentos centrales y operativos enumerados. La verificación cubre coherencia documental, no una prueba exhaustiva de cada archivo histórico del repositorio. No declara implementación ni pruebas de runtime.
 
 No se modifican:
 - `main`.
