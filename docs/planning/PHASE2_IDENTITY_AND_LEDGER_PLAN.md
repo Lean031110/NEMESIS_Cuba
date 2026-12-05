@@ -183,10 +183,31 @@ Cuentas de sistema (no pertenecen a jugadores):
 - `SYSTEM_CUPR_ISSUER`: cuenta de emisión de CUP-R
 - `SYSTEM_TREASURY`: cuenta de tesorería
 
-### B.4 Estructura de tablas
+### B.4 Estructura de tablas (diseño conceptual)
+
+La migración real se diseñará después de aprobar el modelo territorial. El siguiente esquema muestra las relaciones que no pueden faltar; no es una migración lista para ejecutar.
 
 ```sql
--- Plan de cuentas
+CREATE TABLE financial_institutions (
+  id UUID PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  institution_type TEXT NOT NULL CHECK (
+    institution_type IN ('central_bank','provincial_bank','special_territory_bank','national_treasury','provincial_treasury','special_territory_treasury')
+  ),
+  territory_id UUID NOT NULL REFERENCES territories(id),
+  status TEXT NOT NULL
+);
+
+CREATE TABLE ledger_books (
+  id UUID PRIMARY KEY,
+  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
+  territory_id UUID NOT NULL REFERENCES territories(id),
+  currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
+  status TEXT NOT NULL,
+  UNIQUE (institution_id, currency),
+  UNIQUE (id, institution_id, territory_id, currency)
+);
+
 CREATE TABLE ledger_accounts (
   id UUID PRIMARY KEY,
   institution_id UUID NOT NULL REFERENCES financial_institutions(id),
@@ -196,8 +217,7 @@ CREATE TABLE ledger_accounts (
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
-  entity TEXT NOT NULL CHECK (entity IN ('bank','central_bank','treasury')),
-  owner_id UUID,  -- NULL para cuentas de sistema
+  owner_id UUID,
   balance BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -205,39 +225,49 @@ CREATE TABLE ledger_accounts (
   UNIQUE (id, ledger_book_id, currency)
 );
 
--- Asientos contables
-CREATE TABLE ledger_entries (
-  id UUID PRIMARY KEY,
-  transaction_id UUID NOT NULL REFERENCES ledger_transactions(id) ON DELETE RESTRICT,
-  account_id UUID NOT NULL REFERENCES ledger_accounts(id) ON DELETE RESTRICT,
-  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
-  type TEXT NOT NULL CHECK (type IN ('debit','credit')),
-  amount BIGINT NOT NULL CHECK (amount > 0),
-  currency TEXT NOT NULL,
-  description TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
--- Transacciones (agrupador de asientos)
 CREATE TABLE ledger_transactions (
   id UUID PRIMARY KEY,
-  idempotency_key TEXT NOT NULL UNIQUE,
+  idempotency_key TEXT NOT NULL,
   institution_id UUID NOT NULL REFERENCES financial_institutions(id),
   territory_id UUID NOT NULL REFERENCES territories(id),
   ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
-  type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee')),
+  type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee','adjustment')),
   description TEXT,
   status TEXT NOT NULL CHECK (status IN ('pending','committed','reversed')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  committed_at TIMESTAMPTZ
+  committed_at TIMESTAMPTZ,
+  UNIQUE (ledger_book_id, idempotency_key),
+  UNIQUE (id, ledger_book_id, currency)
 );
 
--- Índices
+CREATE TABLE ledger_entries (
+  id UUID PRIMARY KEY,
+  transaction_id UUID NOT NULL,
+  account_id UUID NOT NULL,
+  ledger_book_id UUID NOT NULL,
+  currency TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('debit','credit')),
+  amount BIGINT NOT NULL CHECK (amount > 0),
+  description TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  FOREIGN KEY (transaction_id, ledger_book_id, currency)
+    REFERENCES ledger_transactions(id, ledger_book_id, currency) ON DELETE RESTRICT,
+  FOREIGN KEY (account_id, ledger_book_id, currency)
+    REFERENCES ledger_accounts(id, ledger_book_id, currency) ON DELETE RESTRICT
+);
+
 CREATE INDEX idx_ledger_entries_transaction ON ledger_entries(transaction_id);
 CREATE INDEX idx_ledger_entries_account ON ledger_entries(account_id);
-CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempotency_key);
+CREATE INDEX idx_ledger_transactions_book_status ON ledger_transactions(ledger_book_id, status);
 ```
+
+Invariantes del esquema:
+- `financial_institutions` registra el BCN único, los 16 bancos territoriales y las 17 tesorerías (una nacional, 15 provinciales y una territorial especial).
+- Cada libro pertenece a una institución y territorio.
+- Una cuenta y una transacción pertenecen al mismo libro y moneda; las FK compuestas impiden mezclar libros o monedas en un asiento.
+- El identificador/idempotency key local se scopea por libro. Las operaciones que cruzan varios libros tienen una entidad coordinadora global con idempotencia propia (B.13).
+- Los balances visibles son proyecciones o snapshots del libro; el historial de asientos sigue siendo la autoridad.
 
 ### B.5 Invariantes
 
@@ -269,15 +299,13 @@ CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempote
 4. Marcar committed.
 ```
 
-**Préstamo (operación compuesta):**
+**Préstamo CUP concedido por el banco provincial correspondiente:**
 ```
-1. Crear transaction.
-2. Crear cuenta por cobrar (asset) para el prestatario.
-3. Crear depósito (credit) en cuenta del prestatario.
-4. Asientos: debit cuenta por cobrar, credit depósito del prestatario.
-   También: debit SYSTEM_ISSUER, credit cuenta por cobrar (creación del activo).
-5. Todo en una transacción atómica.
+Dr  Cuentas por cobrar — préstamo (activo del banco)      X
+Cr  Depósito del prestatario (pasivo del banco)           X
 ```
+
+La contrapartida del depósito es el derecho de cobro del banco. No se añade un segundo par de asientos que vuelva a acreditar/cancelar la cuenta por cobrar. Si el banco necesita fondearse con reservas del BCN, esa es otra operación separada: débito de reservas y crédito de la obligación/préstamo del banco frente al BCN. Ambas operaciones usan libros y referencias coordinadas, sin mezclar sus contrapartidas.
 
 **Reverso:**
 ```
@@ -289,7 +317,9 @@ CREATE INDEX idx_ledger_transactions_idempotency ON ledger_transactions(idempote
 
 ### B.7 Conciliación
 
-- Verificación periódica: suma de balances de todas las cuentas = 0 (por moneda).
+- Verificación periódica por `ledger_book_id` y moneda: suma firmada de saldos contables = 0 en cada libro.
+- Conciliación adicional del consolidado nacional por moneda, conservando identificación de cada institución y eliminando posiciones interinstitucionales según reglas de consolidación.
+- La compensación interbancaria se concilia por separado en el BCN; no se compensa ocultando diferencias entre bancos.
 - Reporte de discrepancias.
 - Log de conciliación con timestamp y resultado.
 
