@@ -99,21 +99,56 @@
 
 ## B. Ledger financiero
 
-### B.1 Separación de entidades
+### B.1 Separación de entidades e instituciones territoriales
 
-| Entidad | Rol | Monedas que gestiona |
-|---|---|---|
-| Némesis Bank | Banco comercial del juego | CUP (cuentas de jugadores) |
-| Banco Central Némesis | Banco central | NEM (emisión, reservas) |
-| Tesorería | Tesorería del estado/sistema | CUP-R (crédito), CUP (fiscal) |
+El sistema monetario nacional usa CUP, pero la banca y las tesorerías tienen libros separados por institución y territorio.
 
-Cada entidad tiene su propio plan de cuentas y sus propias cuentas de sistema.
+| Entidad | Cantidad | Función |
+|---|---:|---|
+| Gobierno Central | 1 | Marco nacional, presupuesto y coordinación política |
+| Gobierno provincial | 15 | Administración autónoma dentro de competencias nacionales |
+| Administración de Isla de la Juventud | 1 | Equivalente territorial, sin cambiar su condición de municipio especial |
+| Banco Central Némesis | 1 | Autoridad monetaria, reservas, supervisión y compensación |
+| Bancos provinciales Némesis Bank | 15 | Cuentas, depósitos, préstamos y pagos con libros propios |
+| Banco territorial de Isla de la Juventud | 1 | Institución bancaria equivalente, con libro propio |
+| Tesorería Nacional | 1 | Presupuesto, ingresos y gastos nacionales |
+| Tesorerías provinciales | 15 | Presupuesto y libro fiscal de cada provincia |
+| Tesorería territorial de Isla de la Juventud | 1 | Libro fiscal de la jurisdicción especial |
+
+Némesis Bank es la **red comercial**, no una única institución con un balance común. Los 16 bancos conservan balances, depósitos, cartera, liquidez, riesgos y estadísticas separados. El BCN es único y supervisa/compensa el sistema completo. Las tesorerías son instituciones fiscales separadas de los bancos.
+
+CUP es una moneda nacional única; no hay tipos de cambio provinciales. La separación consiste en libros, presupuestos, balances e indicadores regionales. NEM y CUP-R permanecen en libros independientes conforme a docs/25 y 41.
+
+La base de datos inicial será compartida, con aislamiento lógico por `institution_id`, `territory_id` y `ledger_book_id`; no se crearán 16 bases de datos ni 16 backends independientes.
+
+### B.1.1 Libros y ámbitos
+
+- Cada banco tiene un libro CUP propio.
+- Cada tesorería tiene su libro fiscal propio.
+- El BCN mantiene sus libros nacionales de reservas y liquidación.
+- Cada cuenta pertenece a un único libro y a una única institución.
+- Cada asiento se registra en el libro de su transacción.
+- Cada libro concilia por separado y por moneda.
+- El consolidado nacional se calcula desde los libros segregados; no los fusiona ni permite escritura cruzada.
+
+### B.1.2 Operaciones interprovinciales
+
+Una transferencia entre dos bancos territoriales requiere una operación coordinadora con idempotencia global y movimientos internos balanceados por libro:
+
+1. Validar origen, destino, titularidad, moneda, saldo, permisos y límites.
+2. Crear la operación de transferencia con identificador único.
+3. Registrar los asientos del banco de origen.
+4. Registrar los asientos del banco de destino.
+5. Liquidar/compensar las posiciones entre bancos mediante cuentas del BCN.
+6. Conciliar todos los participantes con el mismo identificador de liquidación.
+
+No se permite que un banco escriba directamente en el libro de otro. Una caída parcial no puede dejar una transferencia confirmada solo en uno de los bancos; se debe usar una transacción coordinada/saga durable con estados explícitos, idempotencia, reconciliación y reverso/compensación cuando corresponda.
 
 ### B.2 Monedas
 
 | Moneda | Código | Naturaleza | Entidad emisora |
 |---|---|---|---|
-| CUP | CUP | Flexible, no depende de bóveda física ni patrón oro | Némesis Bank (bajo autorización del Banco Central) |
+| CUP | CUP | Moneda económica nacional única; no hay CUP provinciales ni tipos de cambio locales | Los bancos provinciales de Némesis Bank crean depósitos mediante crédito dentro de sus libros, sujetos a autorización y límites del BCN |
 | NEM | NEM | Moneda del metaverso | Banco Central Némesis |
 | CUP-R | CUP-R | Crédito/recurso | Tesorería |
 
@@ -154,7 +189,10 @@ Cuentas de sistema (no pertenecen a jugadores):
 -- Plan de cuentas
 CREATE TABLE ledger_accounts (
   id UUID PRIMARY KEY,
-  code TEXT NOT NULL UNIQUE,
+  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
+  territory_id UUID NOT NULL REFERENCES territories(id),
+  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
+  code TEXT NOT NULL,
   name TEXT NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('asset','liability','equity','income','expense')),
   currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
@@ -162,14 +200,17 @@ CREATE TABLE ledger_accounts (
   owner_id UUID,  -- NULL para cuentas de sistema
   balance BIGINT NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (ledger_book_id, code),
+  UNIQUE (id, ledger_book_id, currency)
 );
 
 -- Asientos contables
 CREATE TABLE ledger_entries (
   id UUID PRIMARY KEY,
-  transaction_id UUID NOT NULL,
-  account_id UUID NOT NULL REFERENCES ledger_accounts(id),
+  transaction_id UUID NOT NULL REFERENCES ledger_transactions(id) ON DELETE RESTRICT,
+  account_id UUID NOT NULL REFERENCES ledger_accounts(id) ON DELETE RESTRICT,
+  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
   type TEXT NOT NULL CHECK (type IN ('debit','credit')),
   amount BIGINT NOT NULL CHECK (amount > 0),
   currency TEXT NOT NULL,
@@ -181,6 +222,10 @@ CREATE TABLE ledger_entries (
 CREATE TABLE ledger_transactions (
   id UUID PRIMARY KEY,
   idempotency_key TEXT NOT NULL UNIQUE,
+  institution_id UUID NOT NULL REFERENCES financial_institutions(id),
+  territory_id UUID NOT NULL REFERENCES territories(id),
+  ledger_book_id UUID NOT NULL REFERENCES ledger_books(id),
+  currency TEXT NOT NULL CHECK (currency IN ('CUP','NEM','CUP-R')),
   type TEXT NOT NULL CHECK (type IN ('transfer','deposit','withdrawal','payment','loan','reversal','fee')),
   description TEXT,
   status TEXT NOT NULL CHECK (status IN ('pending','committed','reversed')),
@@ -293,6 +338,25 @@ interface LedgerService {
 ```
 
 ---
+
+### B.12 Invariantes multiinstitución
+
+1. Una cuenta pertenece exactamente a un `ledger_book_id` y una institución.
+2. Un asiento y su transacción deben pertenecer al mismo libro y moneda; aplicar FK compuestas o triggers para impedir cruces.
+3. Ningún banco puede leer/escribir directamente el libro de otro.
+4. Un banco no puede escribir cuentas de una tesorería, ni una tesorería puede escribir depósitos de un banco.
+5. Cada banco y tesorería concilia por institución, libro y moneda; el consolidado nacional se calcula sin borrar la separación.
+6. Las transferencias interbancarias usan una operación coordinadora y cuentas de compensación/liquidación del BCN.
+7. Una misma operación interprovincial no puede acreditarse dos veces aunque se reintente en distintos servicios.
+8. Los libros y reglas mantienen historial inmutable, versión y auditoría.
+
+### B.13 Requisitos de base para la liquidación interbancaria
+
+El diseño productivo deberá añadir entidades de referencia para `financial_institutions`, `ledger_books` e `interbank_settlements`. La operación coordinadora tendrá clave idempotente global, bancos participantes, importe, moneda, estado, fechas, eventos y referencia a las transacciones internas de cada libro. Las cuentas de compensación del BCN se concilian separadamente. No se implementa una transferencia multi-libro mediante escritura directa entre tablas.
+
+### B.14 Reglas provinciales y aislamiento
+
+Los parámetros económicos por provincia usan `territory_id`, versión, vigencia, autor, motivo y límites delegados por reglas nacionales. Un cambio local no puede afectar otra jurisdicción. Los cambios con efectos entre provincias requieren operación, contrato o política nacional explícita. No hay valores numéricos aprobados en este plan; siguen sujetos al registro de parámetros y simulación.
 
 ## C. Secuencia de implementación (cuando Fase 1 esté aprobada)
 
