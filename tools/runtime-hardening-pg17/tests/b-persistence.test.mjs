@@ -36,15 +36,46 @@ export async function run(suite, env) {
     assert.deepEqual(stateAfter, stateBefore);
   });
 
+  await suite.test('un trabajo ejecutado produce una cadena de hashes no vacía y verificable', async () => {
+    const chainWorld = 'persist-chain';
+    const client = makeClient(env.server, env.database);
+    await client.connect();
+    const store = new PostgresRuntimeStore(asSqlClient(client));
+    const handlers = {
+      emit: (job, ctx) => {
+        ctx.emit({ type: 'chain.first', version: 1, payload: { id: job.id }, key: `evt-${job.id}-1` });
+        ctx.emit({ type: 'chain.second', version: 1, payload: { id: job.id }, key: `evt-${job.id}-2` });
+      },
+    };
+    const worker = new DurableWorker({ store, worldId: chainWorld, owner: 'wchain', handlers, leaseMs: 5000 });
+    await worker.ensureWorld('semilla-cadena');
+    await store.upsertJob(
+      chainWorld,
+      createJob({ id: 'chain', subsystem: 's', handler: 'emit', runAtTick: 0, payload: {}, dedupeKey: 'chain' }),
+    );
+    const outcome = await worker.runOnce(0);
+    const events = await store.loadEvents(chainWorld);
+    await client.end();
+
+    assert.equal(outcome, 'executed');
+    assert.equal(events.length, 2, 'la cadena no puede estar vacía');
+    assert.equal(events[0].sequence, 1);
+    assert.equal(events[1].sequence, 2);
+    assert.equal(events[1].previousHash, events[0].hash, 'cada evento encadena el hash anterior');
+
+    const log = new runtime.EventLog(chainWorld);
+    log.load(events);
+    assert.equal(log.verify(), null, 'la cadena persistida verifica sin errores');
+    assert.equal(log.headHash, events[1].hash);
+  });
+
   await suite.test('secuencia de eventos se restaura por mundo y encadena hashes', async () => {
     const client = makeClient(env.server, env.database);
     await client.connect();
     const store = new PostgresRuntimeStore(asSqlClient(client));
     const events = await store.loadEvents(worldId);
     await client.end();
-    // Sin eventos aún: la secuencia arranca vacía y consistente.
     assert.ok(Array.isArray(events));
-    // Encadenado: cada previousHash = hash anterior (si hubiera).
     for (let i = 1; i < events.length; i += 1) {
       assert.equal(events[i].previousHash, events[i - 1].hash);
     }
