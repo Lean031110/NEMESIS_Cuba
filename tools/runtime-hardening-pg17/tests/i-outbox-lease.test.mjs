@@ -9,7 +9,13 @@
  * fallo de PostgreSQL durante el heartbeat; limpieza de temporizadores;
  * aislamiento entre mundos; y la carrera de un publicador lento.
  */
-import { assert, makeClient, asSqlClient, readMigrationSql, runtime } from '../lib/harness-imports.mjs';
+import {
+  assert,
+  makeClient,
+  asSqlClient,
+  readMigrationSql,
+  runtime,
+} from '../lib/harness-imports.mjs';
 import { spawnCrashWorker, waitForTag, killHard } from '../lib/child.mjs';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -486,162 +492,174 @@ export async function run(suite, env) {
     },
   );
 
-  await suite.test('parámetros inválidos fallan antes de SQL y no alteran ninguna fila', async () => {
-    const worldId = 'lease-validation';
-    await createWorld(env, worldId);
-    await appendMessages(env, worldId, [message('v', 0)]);
+  await suite.test(
+    'parámetros inválidos fallan antes de SQL y no alteran ninguna fila',
+    async () => {
+      const worldId = 'lease-validation';
+      await createWorld(env, worldId);
+      await appendMessages(env, worldId, [message('v', 0)]);
 
-    const client = await connect(env);
-    const store = new PostgresRuntimeStore(asSqlClient(client));
-    try {
-      const base = { worldId, owner: 'p', token: 't', nowMs: 100, leaseMs: 1_000 };
-      await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: 0 }), /lease/i);
-      await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: -5 }), /lease/i);
-      await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: 1.5 }), /lease/i);
-      await assert.rejects(store.claimOutboxMessage({ ...base, nowMs: -1 }), /reclamo/i);
-      await assert.rejects(store.claimOutboxMessage({ ...base, nowMs: 1.25 }), /reclamo/i);
-      await assert.rejects(
-        store.claimOutboxMessage({ ...base, nowMs: Number.MAX_SAFE_INTEGER, leaseMs: 10 }),
-        /desborda/i,
-      );
-      await assert.rejects(store.claimOutboxMessage({ ...base, owner: '   ' }), /owner no vacío|owner/i);
-      await assert.rejects(store.claimOutboxMessage({ ...base, token: '' }), /token/i);
+      const client = await connect(env);
+      const store = new PostgresRuntimeStore(asSqlClient(client));
+      try {
+        const base = { worldId, owner: 'p', token: 't', nowMs: 100, leaseMs: 1_000 };
+        await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: 0 }), /lease/i);
+        await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: -5 }), /lease/i);
+        await assert.rejects(store.claimOutboxMessage({ ...base, leaseMs: 1.5 }), /lease/i);
+        await assert.rejects(store.claimOutboxMessage({ ...base, nowMs: -1 }), /reclamo/i);
+        await assert.rejects(store.claimOutboxMessage({ ...base, nowMs: 1.25 }), /reclamo/i);
+        await assert.rejects(
+          store.claimOutboxMessage({ ...base, nowMs: Number.MAX_SAFE_INTEGER, leaseMs: 10 }),
+          /desborda/i,
+        );
+        await assert.rejects(
+          store.claimOutboxMessage({ ...base, owner: '   ' }),
+          /owner no vacío|owner/i,
+        );
+        await assert.rejects(store.claimOutboxMessage({ ...base, token: '' }), /token/i);
 
-      const worker = new DurableWorker({ store, worldId, owner: 'p', handlers: {} });
-      const publish = async () => {};
-      await assert.rejects(worker.drainOutboxLeased({ publish, leaseMs: 0 }), /lease/i);
-      await assert.rejects(worker.drainOutboxLeased({ publish, maxMessages: -1 }), /maxMessages/i);
-      await assert.rejects(
-        worker.drainOutboxLeased({ publish, baseBackoffMs: 500, maxBackoffMs: 100 }),
-        /maxBackoffMs/i,
-      );
-      await assert.rejects(
-        worker.drainOutboxLeased({ publish, heartbeatIntervalMs: 0 }),
-        /heartbeatIntervalMs/i,
-      );
-      await assert.rejects(worker.drainOutboxLeased({ publish, clock: () => -1 }), /reloj/i);
-      await assert.rejects(worker.drainOutboxLeased({ unicamenteInvalido: true }), /publish/i);
+        const worker = new DurableWorker({ store, worldId, owner: 'p', handlers: {} });
+        const publish = async () => {};
+        await assert.rejects(worker.drainOutboxLeased({ publish, leaseMs: 0 }), /lease/i);
+        await assert.rejects(
+          worker.drainOutboxLeased({ publish, maxMessages: -1 }),
+          /maxMessages/i,
+        );
+        await assert.rejects(
+          worker.drainOutboxLeased({ publish, baseBackoffMs: 500, maxBackoffMs: 100 }),
+          /maxBackoffMs/i,
+        );
+        await assert.rejects(
+          worker.drainOutboxLeased({ publish, heartbeatIntervalMs: 0 }),
+          /heartbeatIntervalMs/i,
+        );
+        await assert.rejects(worker.drainOutboxLeased({ publish, clock: () => -1 }), /reloj/i);
+        await assert.rejects(worker.drainOutboxLeased({ unicamenteInvalido: true }), /publish/i);
 
-      // maxMessages = 0 no reclama nada.
-      const report = await worker.drainOutboxLeased({ publish, maxMessages: 0 });
-      assert.deepEqual(report, { published: 0, failed: 0, dead: 0, leasesLost: 0 });
+        // maxMessages = 0 no reclama nada.
+        const report = await worker.drainOutboxLeased({ publish, maxMessages: 0 });
+        assert.deepEqual(report, { published: 0, failed: 0, dead: 0, leasesLost: 0 });
 
-      const state = (await store.loadOutboxLeaseState(worldId))[0];
-      assert.equal(state.attempts, 0, 'ningún reclamo inválido consumió un intento');
-      assert.equal(state.leaseOwner, undefined);
-      assert.equal(state.nextAttemptMs, 0);
-    } finally {
-      await client.end();
-    }
-  });
+        const state = (await store.loadOutboxLeaseState(worldId))[0];
+        assert.equal(state.attempts, 0, 'ningún reclamo inválido consumió un intento');
+        assert.equal(state.leaseOwner, undefined);
+        assert.equal(state.nextAttemptMs, 0);
+      } finally {
+        await client.end();
+      }
+    },
+  );
 
-  await suite.test('fallo de transporte: backoff determinista, reintento y dead-letter', async () => {
-    const worldId = 'lease-backoff';
-    await createWorld(env, worldId);
-    await appendMessages(env, worldId, [message('b', 0)]);
+  await suite.test(
+    'fallo de transporte: backoff determinista, reintento y dead-letter',
+    async () => {
+      const worldId = 'lease-backoff';
+      await createWorld(env, worldId);
+      await appendMessages(env, worldId, [message('b', 0)]);
 
-    const client = await connect(env);
-    const store = new PostgresRuntimeStore(asSqlClient(client));
-    try {
-      const worker = new DurableWorker({ store, worldId, owner: 'pub', handlers: {} });
-      let now = 1_000;
-      let fail = true;
-      const publish = async () => {
-        if (fail) {
-          fail = false;
-          throw new Error('transporte caído');
-        }
-      };
-      const clock = () => now;
-      const options = {
-        publish,
-        clock,
-        leaseMs: 500,
-        baseBackoffMs: 1_000,
-        maxBackoffMs: 4_000,
-      };
+      const client = await connect(env);
+      const store = new PostgresRuntimeStore(asSqlClient(client));
+      try {
+        const worker = new DurableWorker({ store, worldId, owner: 'pub', handlers: {} });
+        let now = 1_000;
+        let fail = true;
+        const publish = async () => {
+          if (fail) {
+            fail = false;
+            throw new Error('transporte caído');
+          }
+        };
+        const clock = () => now;
+        const options = {
+          publish,
+          clock,
+          leaseMs: 500,
+          baseBackoffMs: 1_000,
+          maxBackoffMs: 4_000,
+        };
 
-      const r1 = await worker.drainOutboxLeased(options);
-      assert.deepEqual(r1, { published: 0, failed: 1, dead: 0, leasesLost: 0 });
+        const r1 = await worker.drainOutboxLeased(options);
+        assert.deepEqual(r1, { published: 0, failed: 1, dead: 0, leasesLost: 0 });
 
-      const afterFailure = await store.loadOutboxLeaseState(worldId);
-      assert.equal(afterFailure[0].attempts, 1);
-      assert.equal(afterFailure[0].nextAttemptMs, 2_000, 'backoff = base * 2^(1-1)');
-      assert.equal(afterFailure[0].leaseOwner, undefined, 'el lease se libera tras fallar');
-      assert.match(String(afterFailure[0].lastError), /transporte: transporte caído/);
-      assert.equal(afterFailure[0].publishedAtMs, undefined);
+        const afterFailure = await store.loadOutboxLeaseState(worldId);
+        assert.equal(afterFailure[0].attempts, 1);
+        assert.equal(afterFailure[0].nextAttemptMs, 2_000, 'backoff = base * 2^(1-1)');
+        assert.equal(afterFailure[0].leaseOwner, undefined, 'el lease se libera tras fallar');
+        assert.match(String(afterFailure[0].lastError), /transporte: transporte caído/);
+        assert.equal(afterFailure[0].publishedAtMs, undefined);
 
-      now = 1_999;
-      const tooEarly = await worker.drainOutboxLeased(options);
-      assert.deepEqual(tooEarly, { published: 0, failed: 0, dead: 0, leasesLost: 0 });
+        now = 1_999;
+        const tooEarly = await worker.drainOutboxLeased(options);
+        assert.deepEqual(tooEarly, { published: 0, failed: 0, dead: 0, leasesLost: 0 });
 
-      now = 2_000;
-      const r2 = await worker.drainOutboxLeased(options);
-      assert.deepEqual(r2, { published: 1, failed: 0, dead: 0, leasesLost: 0 });
-      const published = await store.loadOutboxLeaseState(worldId);
-      assert.equal(
-        published[0].publishedAtMs,
-        2_000,
-        'la confirmación usa el reloj actual, no la hora del primer reclamo',
-      );
-    } finally {
-      await client.end();
-    }
+        now = 2_000;
+        const r2 = await worker.drainOutboxLeased(options);
+        assert.deepEqual(r2, { published: 1, failed: 0, dead: 0, leasesLost: 0 });
+        const published = await store.loadOutboxLeaseState(worldId);
+        assert.equal(
+          published[0].publishedAtMs,
+          2_000,
+          'la confirmación usa el reloj actual, no la hora del primer reclamo',
+        );
+      } finally {
+        await client.end();
+      }
 
-    // Dead-letter: max_attempts = 2, siempre falla.
-    const deadWorld = 'lease-dead';
-    await createWorld(env, deadWorld);
-    await appendMessages(env, deadWorld, [message('d', 0)]);
-    const deadClient = await connect(env);
-    const deadStore = new PostgresRuntimeStore(asSqlClient(deadClient));
-    try {
-      await deadClient.query(
-        `UPDATE runtime_outbox SET max_attempts = 2 WHERE world_id = $1 AND id = 'd'`,
-        [deadWorld],
-      );
-      const worker = new DurableWorker({
-        store: deadStore,
-        worldId: deadWorld,
-        owner: 'pub',
-        handlers: {},
-      });
-      const alwaysFail = async () => {
-        throw new Error('transporte muerto');
-      };
-      let now = 1_000;
-      const options = {
-        publish: alwaysFail,
-        clock: () => now,
-        leaseMs: 100,
-        baseBackoffMs: 100,
-        maxBackoffMs: 1_000,
-      };
-      const first = await worker.drainOutboxLeased(options);
-      assert.equal(first.failed, 1);
-      now = 2_000;
-      const second = await worker.drainOutboxLeased(options);
-      assert.equal(second.dead, 1, 'al agotar max_attempts pasa a dead-letter');
+      // Dead-letter: max_attempts = 2, siempre falla.
+      const deadWorld = 'lease-dead';
+      await createWorld(env, deadWorld);
+      await appendMessages(env, deadWorld, [message('d', 0)]);
+      const deadClient = await connect(env);
+      const deadStore = new PostgresRuntimeStore(asSqlClient(deadClient));
+      try {
+        await deadClient.query(
+          `UPDATE runtime_outbox SET max_attempts = 2 WHERE world_id = $1 AND id = 'd'`,
+          [deadWorld],
+        );
+        const worker = new DurableWorker({
+          store: deadStore,
+          worldId: deadWorld,
+          owner: 'pub',
+          handlers: {},
+        });
+        const alwaysFail = async () => {
+          throw new Error('transporte muerto');
+        };
+        let now = 1_000;
+        const options = {
+          publish: alwaysFail,
+          clock: () => now,
+          leaseMs: 100,
+          baseBackoffMs: 100,
+          maxBackoffMs: 1_000,
+        };
+        const first = await worker.drainOutboxLeased(options);
+        assert.equal(first.failed, 1);
+        now = 2_000;
+        const second = await worker.drainOutboxLeased(options);
+        assert.equal(second.dead, 1, 'al agotar max_attempts pasa a dead-letter');
 
-      const state = (await deadStore.loadOutboxLeaseState(deadWorld))[0];
-      assert.equal(state.attempts, 2);
-      assert.equal(state.deadLetteredAtMs, 2_000);
-      assert.match(String(state.lastError), /transporte muerto/);
-      assert.equal(state.publishedAtMs, undefined);
+        const state = (await deadStore.loadOutboxLeaseState(deadWorld))[0];
+        assert.equal(state.attempts, 2);
+        assert.equal(state.deadLetteredAtMs, 2_000);
+        assert.match(String(state.lastError), /transporte muerto/);
+        assert.equal(state.publishedAtMs, undefined);
 
-      const exhausted = await deadStore.claimOutboxMessage({
-        worldId: deadWorld,
-        owner: 'pub',
-        token: 'tok',
-        nowMs: 9_999,
-        leaseMs: 100,
-      });
-      assert.equal(exhausted, null, 'un mensaje en dead-letter no se vuelve a reclamar');
-      const legacy = await deadStore.loadOutbox(deadWorld);
-      assert.equal(legacy.length, 1, 'el mensaje sigue inspeccionable, no se borra');
-    } finally {
-      await deadClient.end();
-    }
-  });
+        const exhausted = await deadStore.claimOutboxMessage({
+          worldId: deadWorld,
+          owner: 'pub',
+          token: 'tok',
+          nowMs: 9_999,
+          leaseMs: 100,
+        });
+        assert.equal(exhausted, null, 'un mensaje en dead-letter no se vuelve a reclamar');
+        const legacy = await deadStore.loadOutbox(deadWorld);
+        assert.equal(legacy.length, 1, 'el mensaje sigue inspeccionable, no se borra');
+      } finally {
+        await deadClient.end();
+      }
+    },
+  );
 
   await suite.test(
     'caída del publicador tras enviar y antes del ack: reentrega y efecto único',
@@ -701,74 +719,77 @@ export async function run(suite, env) {
     },
   );
 
-  await suite.test('aislamiento entre mundos, orden estable y rollback de confirmación', async () => {
-    const worldA = 'lease-world-a';
-    const worldB = 'lease-world-b';
-    await createWorld(env, worldA);
-    await createWorld(env, worldB);
-    await appendMessages(env, worldA, [
-      message('z', 30, 'key-z'),
-      message('a', 10, 'key-a'),
-      message('m', 20, 'key-m'),
-    ]);
-    // Mismo id y misma dedupe_key que en el mundo A: debe ser independiente.
-    await appendMessages(env, worldB, [message('z', 30, 'key-z')]);
+  await suite.test(
+    'aislamiento entre mundos, orden estable y rollback de confirmación',
+    async () => {
+      const worldA = 'lease-world-a';
+      const worldB = 'lease-world-b';
+      await createWorld(env, worldA);
+      await createWorld(env, worldB);
+      await appendMessages(env, worldA, [
+        message('z', 30, 'key-z'),
+        message('a', 10, 'key-a'),
+        message('m', 20, 'key-m'),
+      ]);
+      // Mismo id y misma dedupe_key que en el mundo A: debe ser independiente.
+      await appendMessages(env, worldB, [message('z', 30, 'key-z')]);
 
-    const client = await connect(env);
-    const store = new PostgresRuntimeStore(asSqlClient(client));
-    try {
-      const order = [];
-      for (;;) {
-        const lease = await store.claimOutboxMessage({
-          worldId: worldA,
-          owner: 'a',
-          token: `a-${order.length}`,
+      const client = await connect(env);
+      const store = new PostgresRuntimeStore(asSqlClient(client));
+      try {
+        const order = [];
+        for (;;) {
+          const lease = await store.claimOutboxMessage({
+            worldId: worldA,
+            owner: 'a',
+            token: `a-${order.length}`,
+            nowMs: 0,
+            leaseMs: 1_000,
+          });
+          if (lease === null) break;
+          order.push(lease.message.id);
+          assert.equal(
+            await store.markOutboxDelivered({
+              worldId: worldA,
+              messageId: lease.message.id,
+              owner: 'a',
+              token: `a-${order.length - 1}`,
+              nowMs: 1,
+            }),
+            true,
+          );
+        }
+        assert.deepEqual(order, ['a', 'm', 'z'], 'orden por created_at_ms y luego id');
+
+        const bState = await store.loadOutboxLeaseState(worldB);
+        assert.equal(bState[0].attempts, 0, 'el mundo B no se toca');
+        assert.equal(bState[0].publishedAtMs, undefined);
+
+        // Rollback de confirmación: token incorrecto no marca nada.
+        const leaseB = await store.claimOutboxMessage({
+          worldId: worldB,
+          owner: 'b',
+          token: 'right',
           nowMs: 0,
           leaseMs: 1_000,
         });
-        if (lease === null) break;
-        order.push(lease.message.id);
+        assert.equal(leaseB?.message.id, 'z');
         assert.equal(
           await store.markOutboxDelivered({
-            worldId: worldA,
-            messageId: lease.message.id,
-            owner: 'a',
-            token: `a-${order.length - 1}`,
-            nowMs: 1,
+            worldId: worldB,
+            messageId: 'z',
+            owner: 'b',
+            token: 'wrong',
+            nowMs: 5,
           }),
-          true,
+          false,
         );
+        assert.equal((await store.loadOutboxLeaseState(worldB))[0].publishedAtMs, undefined);
+      } finally {
+        await client.end();
       }
-      assert.deepEqual(order, ['a', 'm', 'z'], 'orden por created_at_ms y luego id');
-
-      const bState = await store.loadOutboxLeaseState(worldB);
-      assert.equal(bState[0].attempts, 0, 'el mundo B no se toca');
-      assert.equal(bState[0].publishedAtMs, undefined);
-
-      // Rollback de confirmación: token incorrecto no marca nada.
-      const leaseB = await store.claimOutboxMessage({
-        worldId: worldB,
-        owner: 'b',
-        token: 'right',
-        nowMs: 0,
-        leaseMs: 1_000,
-      });
-      assert.equal(leaseB?.message.id, 'z');
-      assert.equal(
-        await store.markOutboxDelivered({
-          worldId: worldB,
-          messageId: 'z',
-          owner: 'b',
-          token: 'wrong',
-          nowMs: 5,
-        }),
-        false,
-      );
-      assert.equal((await store.loadOutboxLeaseState(worldB))[0].publishedAtMs, undefined);
-    } finally {
-      await client.end();
-    }
-  });
+    },
+  );
 
   await suite.test(
     'heartbeat: un envío más largo que el lease se confirma y limpia sus temporizadores',
