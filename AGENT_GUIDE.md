@@ -126,6 +126,8 @@ No copiar reglas desde secciones históricas si contradicen DECISION_LOG o la fu
 Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFIED por redactar documentos, crear un commit o compilar sin pruebas del comportamiento.
 
 ### Entornos y publicación
+**Base PostgreSQL de pruebas obligatoria:** antes de ejecutar integración, migraciones o pruebas con PostgreSQL, lee `docs/operations/NEON_TEST_DATABASE.md`. Usa solo `DATABASE_URL_TEST` (rol `nemesis_test_app`) para la aplicación y `DATABASE_URL_TEST_MIGRATIONS` (rol `nemesis_test_migrator`) para DDL. Verifica siempre `current_database() = 'nemesis_cuba_test'`; no uses `DATABASE_URL` de producción ni hagas fallback a otro entorno. Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. La instancia comprobada es PostgreSQL 18.7; no la presentes como evidencia de compatibilidad con PostgreSQL 17.
+
 
 No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio privado; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
 
