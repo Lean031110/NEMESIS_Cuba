@@ -144,3 +144,23 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
 ## 10. Alcance de implementación vigente
 
 NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En el repositorio padre público `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio privado `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+
+
+## 11. Actualización obligatoria NC-098 — modelo nacional/provincial
+
+Antes de implementar o modificar economía, banca, tesorería, gobierno, ledger, estadísticas, impuestos o comercio entre provincias, lee:
+- `docs/architecture/63_PROVINCIAL_GOVERNANCE_BANKING_AND_ECONOMY.md`
+- `docs/planning/64_GAME_RELEASE_ROADMAP.md`
+- `docs/status/65_PROVINCIAL_MODEL_ALIGNMENT_AUDIT.md`
+- `docs/DECISION_LOG.md` (NC-098)
+
+Reglas vinculantes:
+- Un único Gobierno Central; un gobierno autónomo por provincia; administración territorial equivalente para Isla de la Juventud, que sigue siendo municipio especial.
+- Un único Banco Central Némesis; 15 bancos provinciales y un banco territorial equivalente para Isla de la Juventud.
+- Una Tesorería Nacional, 15 tesorerías provinciales y una tesorería territorial equivalente.
+- CUP es una moneda nacional única; cada banco y tesorería mantiene sus propios libros, balances, presupuestos y estadísticas.
+- Las reglas provinciales son configurables, versionadas y limitadas por las reglas nacionales. Una regla local no altera otra provincia.
+- El comercio y los pagos entre bancos territoriales requieren operaciones coordinadas, idempotentes y liquidación auditable en el BCN. Ninguna institución escribe directamente en el libro de otra.
+- Usar una infraestructura PostgreSQL compartida con aislamiento lógico; no crear 16 bases de datos ni 16 motores económicos independientes.
+
+NC-098 es una decisión de arquitectura aprobada, no evidencia de implementación. Mantén SPECIFIED/PROPOSED hasta que existan código, pruebas reales, evidencia y aceptación. No modificar main, ni la rama de otro agente, ni hacer merge sin autorización expresa. Si trabajas en una rama independiente, abre Draft PR hacia la rama de integración correspondiente y notifica al agente responsable para coordinar la revisión.
