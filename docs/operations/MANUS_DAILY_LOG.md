@@ -12,3 +12,14 @@
 - **SHA de código validado:** `3c956a0` (`fix(web): harden notification lifecycle`).
 - **Limitaciones:** GitHub Actions no tiene ejecuciones ni checks para esta PR; los resultados serán evidencia local, no CI remota. Persistencia servidor, eventos y E2E móvil siguen fuera del alcance.
 - **Siguiente recomendación única:** añadir una prueba de montaje/desmontaje del `NotificationProvider` cuando el frontend incorpore un entorno DOM de testing, sin conectar todavía eventos reales del servidor.
+
+
+## 2026-12-06 — UI-002: gestión inteligente de prioridades y cola
+
+- **Estado:** implementación local en `feature/ui-002-notification-queue-management`, basada en `feature/web-visual-notifications`; UI-001/PR #11 no se modifica ni se fusiona.
+- **Implementación:** prioridades `CRITICAL/HIGH/NORMAL/LOW`, defaults por categoría, 3 visibles y 50 pendientes por defecto, orden prioridad+FIFO, promoción al cerrar, deduplicación global, overflow contabilizado y consultable, límites configurables, IDs únicos y expiración/cleanup también para pendientes.
+- **Interfaz:** contador y panel expandible de pendientes, prioridad textual accesible, indicador de overflow revisable, responsive móvil y reducción de movimiento; sin modal ni robo de foco para `CRITICAL`.
+- **Pruebas:** 31 pruebas de store con Vitest/fake timers, incluyendo ráfagas de 10 y 100, límites, promoción, cierre de pendientes, overflow, deduplicación visible/pendiente, expiración pendiente, timers huérfanos, IDs y cleanup. No se añadió entorno DOM; la prueba de montaje React queda pendiente.
+- **Validación:** `npm test` PASS; 6 workspaces, 12 archivos y 63 pruebas. `npm run typecheck` PASS; `npm run build` PASS; `npm run format:check` PASS; `npm run lint` PASS; `git diff --check` PASS. Los tres comandos específicos de `@nemesis/web` también PASS: 2 archivos, 31 pruebas; typecheck; build.
+- **Documentación:** `docs/implementation/NOTIFICATIONS_UI.md` actualizado con la política exacta y sus límites.
+- **Siguiente recomendación única:** ejecutar la batería completa final, revisar el diff y crear el commit/PR Draft de UI-002 sin iniciar UI-003.

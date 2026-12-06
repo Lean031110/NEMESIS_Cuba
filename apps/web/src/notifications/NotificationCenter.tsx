@@ -3,13 +3,14 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import './notificationCenter.css';
 import {
-  createNotifyApi,
   createDismissHandler,
+  createNotifyApi,
   NotificationStore,
   type Notification,
   type NotifyApi,
@@ -31,6 +32,13 @@ const CATEGORY_SYMBOLS = {
   ERROR: '×',
 } as const;
 
+const PRIORITY_LABELS = {
+  CRITICAL: 'Crítica',
+  HIGH: 'Alta',
+  NORMAL: 'Normal',
+  LOW: 'Baja',
+} as const;
+
 export interface NotificationProviderProps {
   children: ReactNode;
   store?: NotificationStore;
@@ -42,8 +50,9 @@ export function NotificationProvider({
 }: NotificationProviderProps) {
   const store = useMemo(() => suppliedStore ?? new NotificationStore(), [suppliedStore]);
   const notify = useMemo(() => createNotifyApi(store), [store]);
-  const notifications = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const state = useSyncExternalStore(store.subscribe, store.getViewState, store.getViewState);
   const dismiss = useMemo(() => createDismissHandler(store), [store]);
+  const [showPending, setShowPending] = useState(false);
 
   useEffect(() => {
     if (suppliedStore) return;
@@ -53,14 +62,62 @@ export function NotificationProvider({
   return (
     <NotificationContext.Provider value={notify}>
       {children}
-      <aside
-        className="notification-center"
-        aria-label="Notificaciones temporales"
-        aria-live="polite"
-      >
-        {notifications.map((notification) => (
-          <NotificationCard key={notification.id} notification={notification} onDismiss={dismiss} />
+      <aside className="notification-center" aria-label="Notificaciones temporales">
+        <div className="notification-center__announcer" aria-live="polite" aria-atomic="true">
+          {state.pendingCount > 0
+            ? `${state.pendingCount} notificaciones pendientes.`
+            : state.overflow.sinceViewed > 0
+              ? `Se omitieron ${state.overflow.sinceViewed} notificaciones por límite.`
+              : ''}
+        </div>
+        {state.visible.map((notification) => (
+          <NotificationCard
+            key={notification.id}
+            notification={notification}
+            onDismiss={dismiss}
+            announce
+          />
         ))}
+        {state.pendingCount > 0 && (
+          <button
+            className="notification-center__pending-toggle"
+            type="button"
+            aria-expanded={showPending}
+            aria-controls="notification-pending-list"
+            onClick={() => setShowPending((current) => !current)}
+          >
+            {showPending ? 'Ocultar pendientes' : `Ver ${state.pendingCount} pendientes`}
+          </button>
+        )}
+        {state.overflow.sinceViewed > 0 && (
+          <div className="notification-center__overflow" role="status">
+            <span>
+              Se omitieron {state.overflow.sinceViewed}{' '}
+              {state.overflow.sinceViewed === 1 ? 'aviso' : 'avisos'} por límite.
+            </span>
+            <button type="button" onClick={store.acknowledgeOverflow}>
+              Marcar revisado
+            </button>
+          </div>
+        )}
+        {showPending && state.pendingCount > 0 && (
+          <section
+            id="notification-pending-list"
+            className="notification-center__pending"
+            aria-label="Notificaciones pendientes"
+          >
+            <h2>Pendientes</h2>
+            <div role="list">
+              {state.pending.map((notification) => (
+                <NotificationCard
+                  key={notification.id}
+                  notification={notification}
+                  onDismiss={dismiss}
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </aside>
     </NotificationContext.Provider>
   );
@@ -75,21 +132,27 @@ export function useNotify(): NotifyApi {
 interface NotificationCardProps {
   notification: Notification;
   onDismiss: (id: string) => void;
+  announce?: boolean;
 }
 
-function NotificationCard({ notification, onDismiss }: NotificationCardProps) {
+function NotificationCard({ notification, onDismiss, announce = false }: NotificationCardProps) {
   const label = CATEGORY_LABELS[notification.category];
   return (
     <article
       className={`notification-card notification-card--${notification.category.toLowerCase()}`}
-      role="status"
+      role={announce ? 'status' : undefined}
     >
       <span className="notification-card__symbol" aria-hidden="true">
         {CATEGORY_SYMBOLS[notification.category]}
       </span>
       <div className="notification-card__body">
         <p className="notification-card__category">{label}</p>
-        <h2>{notification.title}</h2>
+        <div className="notification-card__heading">
+          <h2>{notification.title}</h2>
+          <span className="notification-card__priority">
+            Prioridad {PRIORITY_LABELS[notification.priority]}
+          </span>
+        </div>
         <p>{notification.message}</p>
       </div>
       <button
