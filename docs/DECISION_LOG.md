@@ -116,3 +116,15 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 20. Autorizar Cloudflare GitHub App solo para `Lean031110/NEMESIS_Cuba`, crear Worker Preview y comprobar URL/push; mantener admin privado (NC-081).
 
 NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice al corpus migrado y la auditoría vigente 54. NC-074–NC-079 registran la entrega de Fase A dentro del repositorio privado —incluyendo la limitación del permiso workflows—, sin fusionar ni desplegar. NC-080 mantiene la PR Draft hasta cerrar evidencias técnicas; NC-081 selecciona el flujo de previews Cloudflare sin despliegue productivo automático. La auditoría de titular está en doc 54. Las decisiones no convierten placeholders en sistemas implementados ni sustituyen gates legales, económicos y técnicos.
+
+
+## Decisión de implementación UI — 2026-12-05
+
+| ID | Fecha | Decisión | Estado | Límite |
+|---|---|---|---|---|
+| UI-001 | 2026-12-05 | El cliente web usa un `NotificationStore` en memoria y un `NotificationProvider` React para avisos temporales; la API expone `notify.success/info/warning/error`, con apilado, cierre manual, expiración y deduplicación opcional | Implementada en `feature/web-visual-notifications`; pendiente de PR Draft | No persiste avisos, no ejecuta operaciones de dominio y no sustituye la bandeja de servidor de 24 horas definida en NC-022 |
+
+
+### Enmienda UI-001 — 2026-12-06
+
+El sistema temporal de notificaciones limita las duraciones positivas a 24 horas, usa 5 segundos como fallback para valores no finitos, negativos o cero, y exige cleanup de timers/recursos al cerrar o desmontar. El `NotificationProvider` solo dispone el store que crea internamente; un store recibido por `store` permanece bajo propiedad del llamador. Esta enmienda no convierte la bandeja en persistente ni habilita eventos de servidor.
