@@ -22,4 +22,5 @@
 - **Pruebas:** 31 pruebas de store con Vitest/fake timers, incluyendo ráfagas de 10 y 100, límites, promoción, cierre de pendientes, overflow, deduplicación visible/pendiente, expiración pendiente, timers huérfanos, IDs y cleanup. No se añadió entorno DOM; la prueba de montaje React queda pendiente.
 - **Validación:** `npm test` PASS; 6 workspaces, 12 archivos y 63 pruebas. `npm run typecheck` PASS; `npm run build` PASS; `npm run format:check` PASS; `npm run lint` PASS; `git diff --check` PASS. Los tres comandos específicos de `@nemesis/web` también PASS: 2 archivos, 31 pruebas; typecheck; build.
 - **Documentación:** `docs/implementation/NOTIFICATIONS_UI.md` actualizado con la política exacta y sus límites.
-- **Siguiente recomendación única:** ejecutar la batería completa final, revisar el diff y crear el commit/PR Draft de UI-002 sin iniciar UI-003.
+- **SHA de implementación validado:** `2cd1c9f` (`feat(web): add notification queue management`).
+- **Siguiente recomendación única:** añadir una prueba de montaje/desmontaje del `NotificationProvider` cuando el frontend incorpore un entorno DOM de testing, sin conectar todavía eventos reales del servidor.
