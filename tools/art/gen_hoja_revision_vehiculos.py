@@ -159,8 +159,12 @@ def main():
         # tira de tamaño real 1× (damero local, dentro del panel)
         tira = checker(w + 24, h + 18, 6).convert("RGBA")
         tira.alpha_composite(base_img, (12, 9))
-        im.paste(tira.convert("RGB"), (MARGEN + 10, y0 + ROW_H - h - 26))
-        dr.text((MARGEN + 10 + w + 30, y0 + ROW_H - h - 26 + h // 2), "1× (tamaño real)",
+        # tira elevada 16 px (corrección de solape con el texto de sombra,
+        # detectado por VLM y verificado geométricamente en la sesión de
+        # consolidación): la tira termina en y0+ROW_H-24 y el texto de
+        # sombra empieza en y0+ROW_H-16, con 8 px de separación
+        im.paste(tira.convert("RGB"), (MARGEN + 10, y0 + ROW_H - h - 42))
+        dr.text((MARGEN + 10 + w + 30, y0 + ROW_H - h - 42 + h // 2), "1× (tamaño real)",
                 font=f_dat, fill=(110, 116, 122), anchor="lm")
         dr.text((MARGEN + 8, y0 + ROW_H - 16), "sombra: elipse al 70 % (como en la escena)",
                 font=f_dat, fill=(96, 104, 112))

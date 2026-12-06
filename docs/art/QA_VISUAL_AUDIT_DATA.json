@@ -6734,9 +6734,9 @@
     "magenta": "ok",
     "duplicados": "ok"
    },
-   "bytes": 106082,
-   "kb": 103.6,
-   "sha256": "375c1ef63873420c0ddc454c7376a72986e2a196a3c783a6dfde9aabdb6e1dc9",
+   "bytes": 106191,
+   "kb": 103.7,
+   "sha256": "13d706381525e82c0eb09806d6dbe1b6e8353395472b9535ad1efb6545ecbd69",
    "real": "1008x852",
    "politica_alfa": "hoja",
    "nota_alfa": "paquete de revisión de vehículos existentes: composición etiquetada (los sprites de producción son almendron-3q.png y lada-3q.png, sí sujetos a requiere_alfa)",

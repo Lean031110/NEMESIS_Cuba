@@ -1,6 +1,6 @@
 # Auditoría visual automatizada — NÉMESIS CUBA
 
-**Herramienta:** `tools/art/audit_visual.py` (v2) · **Datos crudos por archivo:** `docs/art/QA_VISUAL_AUDIT_DATA.json` · **Pruebas de la herramienta:** `tools/art/test_audit_visual.py` · **Regenerado:** 2026-12-05 (America/Havana)
+**Herramienta:** `tools/art/audit_visual.py` (v2) · **Datos crudos por archivo:** `docs/art/QA_VISUAL_AUDIT_DATA.json` · **Pruebas de la herramienta:** `tools/art/test_audit_visual.py` · **Regenerado:** 2026-12-06 (America/Havana)
 
 > Aviso (revisión del titular, 2026-12-05): la versión anterior de esta
 > auditoría afirmaba comprobaciones que en realidad no ejecutaba y reportaba
