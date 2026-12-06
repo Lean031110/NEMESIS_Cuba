@@ -10,12 +10,18 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 
-# Capa de dependencias: reproducible con `npm ci` y el lockfile raíz.
-COPY package.json package-lock.json ./
+# Capa de dependencias: reproducible con `npm ci` y el lockfile raíz. `npm ci`
+# exige que **todos** los espacios de trabajo del lockfile estén presentes, así
+# que se copian los package.json de cada uno y nada más en esta capa.
+COPY package.json package-lock.json .nvmrc ./
+COPY apps/admin/package.json apps/admin/
+COPY apps/web/package.json apps/web/
+COPY packages/config/package.json packages/config/
+COPY packages/contracts/package.json packages/contracts/
+COPY packages/domain/package.json packages/domain/
 COPY packages/runtime/package.json packages/runtime/
 COPY services/api/package.json services/api/
 COPY services/worker/package.json services/worker/
-COPY apps/web/package.json apps/web/
 RUN npm ci --no-audit --no-fund
 
 # Código y compilación completa del espacio de trabajo.
