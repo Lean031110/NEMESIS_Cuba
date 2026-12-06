@@ -24,8 +24,10 @@ COPY services/api/package.json services/api/
 COPY services/worker/package.json services/worker/
 RUN npm ci --no-audit --no-fund
 
-# Código y compilación completa del espacio de trabajo.
+# Código y compilación completa del espacio de trabajo. Se copian también las
+# apps porque `npm run build --workspaces` las incluye.
 COPY tsconfig.base.json ./
+COPY apps ./apps
 COPY packages ./packages
 COPY services ./services
 COPY db ./db
