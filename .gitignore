@@ -12,3 +12,6 @@ coverage/
 # Registros y basura local
 *.log
 .DS_Store
+
+# Evidencia generada por el laboratorio (se publica como artefacto de CI)
+tools/runtime-hardening-pg17/evidence-*.json

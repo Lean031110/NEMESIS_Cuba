@@ -17,8 +17,20 @@
  * y leases por vencimiento), de modo que avanzar N ticks con N trabajos es
  * O(N log N), no O(N²). El rollback toca solo lo que el trabajo modificó.
  */
-import { advanceClock, clockToUtcMs, createWorldClock, validateClock, type WorldClock } from './clock.js';
-import { EventLog, Outbox, type EventDraft, type EventRecord, type OutboxMessage } from './events.js';
+import {
+  advanceClock,
+  clockToUtcMs,
+  createWorldClock,
+  validateClock,
+  type WorldClock,
+} from './clock.js';
+import {
+  EventLog,
+  Outbox,
+  type EventDraft,
+  type EventRecord,
+  type OutboxMessage,
+} from './events.js';
 import { hashJson, type JsonValue } from './hash.js';
 import { RngStream, type RngSnapshot } from './rng.js';
 import {
@@ -139,7 +151,11 @@ class MinHeap {
       const parent = (index - 1) >> 1;
       const parentNode = this.#items[parent];
       const current = this.#items[index];
-      if (parentNode === undefined || current === undefined || this.#compare(parentNode, current) <= 0) {
+      if (
+        parentNode === undefined ||
+        current === undefined ||
+        this.#compare(parentNode, current) <= 0
+      ) {
         break;
       }
       this.#items[parent] = current;
@@ -168,11 +184,19 @@ class MinHeap {
       const atLeft = this.#items[left];
       const atRight = this.#items[right];
 
-      if (atLeft !== undefined && atSmallest !== undefined && this.#compare(atLeft, atSmallest) < 0) {
+      if (
+        atLeft !== undefined &&
+        atSmallest !== undefined &&
+        this.#compare(atLeft, atSmallest) < 0
+      ) {
         smallest = left;
       }
       const atNewSmallest = this.#items[smallest];
-      if (atRight !== undefined && atNewSmallest !== undefined && this.#compare(atRight, atNewSmallest) < 0) {
+      if (
+        atRight !== undefined &&
+        atNewSmallest !== undefined &&
+        this.#compare(atRight, atNewSmallest) < 0
+      ) {
         smallest = right;
       }
       if (smallest === index) {
@@ -249,7 +273,10 @@ export class RuntimeEngine {
     return new RuntimeEngine(options);
   }
 
-  static restore(checkpoint: RuntimeCheckpoint, options: Partial<CreateEngineOptions> = {}): RuntimeEngine {
+  static restore(
+    checkpoint: RuntimeCheckpoint,
+    options: Partial<CreateEngineOptions> = {},
+  ): RuntimeEngine {
     const state = checkpoint.state;
     if (state.version !== 1) {
       throw new RuntimeError(`versión de estado no soportada: ${state.version}`);
@@ -266,7 +293,10 @@ export class RuntimeEngine {
     engine.#loadState(state);
     engine.#log.load(checkpoint.events);
 
-    if (engine.#log.lastSequence !== state.eventSequence || engine.#log.headHash !== state.eventHash) {
+    if (
+      engine.#log.lastSequence !== state.eventSequence ||
+      engine.#log.headHash !== state.eventHash
+    ) {
       throw new RuntimeError('el checkpoint no concuerda con el log de eventos');
     }
     if (engine.stateHash() !== checkpoint.stateHash) {
@@ -318,7 +348,9 @@ export class RuntimeEngine {
 
   /** Trabajos pendientes ordenados por su próxima ejecución. */
   pendingJobs(): readonly ScheduledJob[] {
-    return [...this.#jobs.values()].filter((job) => job.status === 'pending' || job.status === 'leased').sort(compareJobs);
+    return [...this.#jobs.values()]
+      .filter((job) => job.status === 'pending' || job.status === 'leased')
+      .sort(compareJobs);
   }
 
   /** Avanza `ticks` ejecutando trabajos vencidos en cada tick. */
@@ -435,7 +467,8 @@ export class RuntimeEngine {
 
     for (;;) {
       const pendingJob = this.#peekPending();
-      const pending = pendingJob !== undefined && pendingJob.runAtTick <= tick ? pendingJob : undefined;
+      const pending =
+        pendingJob !== undefined && pendingJob.runAtTick <= tick ? pendingJob : undefined;
       const leasedJob = this.#peekExpiredLease(nowMs);
 
       if (pending === undefined && leasedJob === undefined) {
@@ -576,22 +609,22 @@ export class RuntimeEngine {
 
   #context(job: ScheduledJob): JobContext {
     const clock = this.#clock;
-    const engine = this;
 
+    // Funciones flecha: conservan el `this` del motor sin alias explícito.
     return {
       clock,
-      rng(stream: string): RngStream {
+      rng: (stream: string): RngStream => {
         // La clave incluye el subsistema: dos subsistemas que pidan «prices»
         // no comparten secuencia, y una restauración encuentra el mismo stream.
         const key = `${job.subsystem}:${stream}`;
-        let rng = engine.#rngs.get(key);
+        let rng = this.#rngs.get(key);
         if (rng === undefined) {
-          rng = RngStream.create(engine.#seed, key);
-          engine.#rngs.set(key, rng);
+          rng = RngStream.create(this.#seed, key);
+          this.#rngs.set(key, rng);
         }
         return rng;
       },
-      emit(input) {
+      emit: (input) => {
         const draft: EventDraft = {
           type: input.type,
           version: input.version,
@@ -601,10 +634,10 @@ export class RuntimeEngine {
           idempotencyKey: input.key,
           ...(input.subject === undefined ? {} : { subject: input.subject }),
         };
-        return engine.#log.append(draft).record;
+        return this.#log.append(draft).record;
       },
-      publish(input) {
-        return engine.#outbox.enqueue({
+      publish: (input) => {
+        return this.#outbox.enqueue({
           topic: input.topic,
           payload: input.payload,
           createdAtMs: clockToUtcMs(clock),

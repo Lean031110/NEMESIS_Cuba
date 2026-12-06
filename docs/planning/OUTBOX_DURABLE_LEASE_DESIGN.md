@@ -85,9 +85,13 @@ UPDATE runtime_outbox AS m
 
 Todas exigen `lease_owner = $owner AND lease_token = $token`:
 
-- **Renovar** (`renewOutboxLease`): solo si `lease_until_ms >= nowMs`; un lease vencido no se prolonga.
-- **Confirmar** (`markOutboxDelivered`): `published_at_ms = $now`, limpia el lease. Devuelve `false` sin efectos si el token ya no es el vigente.
-- **Liberar tras fallo** (`releaseFailedOutboxLease`): limpia el lease, guarda `last_error` y aplica o dead-letter. Devuelve `'retry' | 'dead' | 'lost'`; `'lost'` = otro publicador ya reclamó.
+Frontera única, idéntica al claim: **activo si `lease_until_ms > nowMs`**, **vencido si `lease_until_ms <= nowMs`**.
+
+- **Renovar** (`renewOutboxLease`): exige `lease_until_ms > nowMs`; un lease vencido no se prolonga aunque el token siga siendo el mismo y nadie lo haya reclamado.
+- **Confirmar** (`markOutboxDelivered`): exige `lease_until_ms > nowMs` y escribe `published_at_ms = nowMs` (la hora de **quien confirma**, no una hora congelada). Devuelve `false` sin efectos si el token ya no es el vigente o el lease venció.
+- **Liberar tras fallo** (`releaseFailedOutboxLease`): exige `lease_until_ms > nowMs`; limpia el lease, guarda `last_error` y aplica backoff o dead-letter. Devuelve `'retry' | 'dead' | 'lost'`; `'lost'` = otro publicador ya reclamó o el lease venció.
+
+Además, todos los tiempos y opciones se validan antes de llegar a SQL: enteros seguros, `leaseMs > 0`, `maxMessages >= 0`, backoff no negativo, `maxBackoffMs >= baseBackoffMs`, `heartbeatIntervalMs > 0` y vencimiento sin desbordar `Number.MAX_SAFE_INTEGER`.
 
 Reutilizar el mismo `lease_owner` no basta para confirmar: el token viejo falla aunque el nombre coincida.
 
@@ -100,17 +104,22 @@ Al liberar con `attempts >= max_attempts`, el mensaje pasa a dead-letter (`dead_
 ## 7. Flujo del publicador (`DurableWorker.drainOutboxLeased`)
 
 ```
-reclamar (token nuevo) ──► publicar fuera de la transacción ──► confirmar con token
-        │                              │
-        │                              ├─ fallo de transporte ─► liberar + backoff / dead
-        │                              └─ éxito ───────────────► ack
+reclamar (token nuevo) ──► publicar + heartbeat ──► confirmar con token y hora actual
+        │                         │
+        │                         ├─ renovación rechazada ─► abortar, no ack, leasesLost
+        │                         ├─ fallo de BD ──────────► PersistenceError (lease expira)
+        │                         └─ fallo de transporte ──► liberar + backoff / dead
         └─ sin mensaje ─► fin
 ```
 
 Reglas implementadas:
 
+- **Reloj inyectable**: `clock()` se consulta en el reclamo, en cada renovación, al liberar y al confirmar. El parámetro `nowMs` congelado desapareció de la API.
+- **Heartbeat**: mientras `publish()` está pendiente se renueva el lease cada `heartbeatIntervalMs` (por defecto `leaseMs / 3`). Las renovaciones se serializan y el temporizador se limpia con `clearInterval` + `await` de la renovación en vuelo, incluso si `publish()` lanza.
+- **Señal de cancelación**: `publish(message, signal)` recibe un `AbortSignal` que se aborta al perder el lease o al fallar PostgreSQL.
+- **Pérdida de autoridad**: si la renovación devuelve `false`, no se confirma ni se libera; se cuenta `leasesLost`, se aborta la señal y se corta el drenaje para no reclamar en caliente el mismo mensaje.
 - Ninguna transacción queda abierta mientras se habla con el transporte: no se mezcla I/O externo con locks.
-- Un fallo de PostgreSQL **al confirmar** no se trata como fallo de transporte: se propaga como `PersistenceError` (el mensaje ya se envió; no se reenvía por un error de base de datos).
+- Un fallo de PostgreSQL **en el heartbeat o al confirmar** no se trata como fallo de transporte: se propaga como `PersistenceError` (el mensaje puede haberse enviado; no se reenvía a ciegas y el lease queda para que venza).
 - Si el ack devuelve `false` (lease vencido o reclamado por otro), el envío ya ocurrió: se cuenta `leasesLost` y el mensaje se reentrega.
 - El reporte devuelve `{ published, failed, dead, leasesLost }`.
 
@@ -130,23 +139,28 @@ Reglas implementadas:
 
 ## 9. Pruebas implementadas (módulo `i-outbox-lease`)
 
-Todas contra PostgreSQL 17.12 real (`tools/runtime-hardening-pg17`):
+Todas contra PostgreSQL 17 y 18 reales (`tools/runtime-hardening-pg17`), 13 pruebas:
 
 | Prueba | Escenario | Resultado |
 |---|---|---|
 | Migración | 0002 desde cero y upgrade de 0001 con mensajes pendientes; defaults, CHECK, índices, reaplicación | pass |
-| Claim concurrente | 2 publicadores, 2 conexiones, 5 mensajes | pass (sin duplicados) |
+| Claim concurrente con contención | trigger `pg_sleep(0.12)` en `runtime_outbox`; 2 publicadores, 12 mensajes; ventanas de reclamo solapadas medidas | pass (0 duplicados) |
 | Lease vigente / vencido | reclamo bloqueado antes del vencimiento, recuperado al vencer | pass |
+| Vencimiento con el mismo token | renovar/confirmar/liberar en `lease_until_ms` fallan y **no escriben la fila**; en `lease_until_ms - 1` sí funcionan | pass |
 | Fencing | token viejo no renueva/confirma/libera aunque reutilice `lease_owner` | pass |
-| Fallo + backoff + dead-letter | `next_attempt_ms` exacto, reintento, agotamiento inspeccionable | pass |
+| Validación de parámetros | 11 combinaciones inválidas rechazadas antes de SQL, sin tocar filas | pass |
+| Fallo + backoff + dead-letter | `next_attempt_ms` exacto con reloj inyectado, reintento, agotamiento inspeccionable | pass |
 | Caída antes del ack | SIGKILL del publicador con lease; reentrega; efecto único de consumo | pass |
 | Aislamiento / orden / rollback | mismo id en dos mundos, orden `created_at_ms,id`, ack con token erróneo | pass |
+| Heartbeat | envío de 600 ms con lease de 150 ms: renueva ≥ 4 veces, confirma y no deja temporizadores | pass |
+| Pérdida del lease | otro publicador roba el token: `AbortSignal` abortado, sin ack, `leasesLost: 1` | pass |
+| Fallo de BD en heartbeat | error de persistencia (no de transporte); fila sin confirmar, lease intacto | pass |
 | Carrera de publicador lento | el lease vence al publicar; otro confirma; se documenta at-least-once | pass |
 
 ## 10. Lo que queda fuera
 
-- **Despliegue**: no se aplicó en Neon ni en producción; solo en el cluster temporal del laboratorio.
-- **CI**: sigue BLOCKED por NC-079 (sin permiso de workflows).
-- **Durabilidad física**: el laboratorio usa `fsync=off`; no se declara supervivencia a corte de energía.
+- **Despliegue**: no se aplicó en Neon ni en producción; solo en bases desechables del laboratorio.
+- **CI**: los workflows están versionados en `.github/workflows/`; su ejecución real depende del permiso `workflows` de la GitHub App (ver `docs/status/66`).
+- **Durabilidad física**: el laboratorio usa `fsync=off` salvo `NEMESIS_PG_FSYNC=on`; no se declara supervivencia a corte de energía.
 - **Broker real**: el "envío" es un marcador de archivo/callback; no hay broker ni confirmación de terceros.
-- **Renovación automática**: existe `renewOutboxLease`, pero `drainOutboxLeased` no lanza un heartbeat; un envío que dure más que `leaseMs` se solapa y se documenta como at-least-once.
+- **Confirmación exactamente-una-vez**: no existe ni se promete. El heartbeat reduce (no elimina) las ventanas de reentrega; el contrato es al-menos-una-vez con inbox idempotente.

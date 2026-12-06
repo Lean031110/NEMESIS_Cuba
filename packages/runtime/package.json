@@ -6,7 +6,9 @@
   "description": "Núcleo de ejecución de NÉMESIS CUBA: reloj persistente, scheduler durable, outbox/inbox, RNG por streams, checkpoints y replay (doc 57 Fase 1).",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

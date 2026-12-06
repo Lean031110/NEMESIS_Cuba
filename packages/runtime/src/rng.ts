@@ -101,7 +101,9 @@ export class RngStream {
     const result = Math.imul(rotl(Math.imul(s1, 5) >>> 0, 7), 9) >>> 0;
     const t = (s1 << 9) >>> 0;
 
-    const nextS2 = (s2 ^ s0) >>> 0;
+    // xoshiro128** canónico: s2 ^= s0 ^ t (el término `t` forma parte del
+    // algoritmo; omitirlo producía una variante no documentada).
+    const nextS2 = (s2 ^ s0 ^ t) >>> 0;
     const nextS3 = (s3 ^ s1) >>> 0;
     const nextS1 = (s1 ^ nextS2) >>> 0;
     const nextS0 = (s0 ^ nextS3) >>> 0;
