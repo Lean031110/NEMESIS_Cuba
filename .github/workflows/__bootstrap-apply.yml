@@ -18,7 +18,9 @@ jobs:
         run: |
           git config user.name 'nemesis-bot'
           git config user.email 'bot@users.noreply.github.com'
-          git fetch origin transport/nemesis-p1
+          # El árbol probado vive en la rama de transporte del repositorio de
+          # trabajo (público, solo transporte).
+          git fetch https://github.com/Lean031110/NEMESIS_MCA.git transport/nemesis-p1
           git read-tree --reset -u FETCH_HEAD
           # Los archivos de workflow solo se pueden modificar con el permiso
           # `workflows`: se conservan los de HEAD y se descarta cualquier
