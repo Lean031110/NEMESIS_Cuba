@@ -23,4 +23,5 @@
 - **Validación:** `npm test` PASS; 6 workspaces, 12 archivos y 63 pruebas. `npm run typecheck` PASS; `npm run build` PASS; `npm run format:check` PASS; `npm run lint` PASS; `git diff --check` PASS. Los tres comandos específicos de `@nemesis/web` también PASS: 2 archivos, 31 pruebas; typecheck; build.
 - **Documentación:** `docs/implementation/NOTIFICATIONS_UI.md` actualizado con la política exacta y sus límites.
 - **SHA de implementación validado:** `2cd1c9f` (`feat(web): add notification queue management`).
+- **GitHub:** PR Draft #14 abierta en `https://github.com/Lean031110/NEMESIS_Cuba/pull/14`, base `feature/web-visual-notifications`, head `feature/ui-002-notification-queue-management`; no hay checks remotos reportados. La PR #11 sigue abierta y Draft, con base `feature/phase-a-foundation` y head `feature/web-visual-notifications`; no se modificó ni fusionó.
 - **Siguiente recomendación única:** añadir una prueba de montaje/desmontaje del `NotificationProvider` cuando el frontend incorpore un entorno DOM de testing, sin conectar todavía eventos reales del servidor.

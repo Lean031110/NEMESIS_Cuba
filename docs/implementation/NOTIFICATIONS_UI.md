@@ -57,7 +57,7 @@ La integración con eventos del servidor, historial persistente, acciones contex
 
 ## UI-002 — gestión de cola y prioridades
 
-**Estado:** implementada en `feature/ui-002-notification-queue-management`; la validación y la PR Draft deben quedar asociadas al SHA final de esta rama. UI-001 permanece intacta como rama base y no se fusiona aquí.
+**Estado:** implementada en `feature/ui-002-notification-queue-management`; validada localmente y publicada en la [PR Draft #14](https://github.com/Lean031110/NEMESIS_Cuba/pull/14), con base `feature/web-visual-notifications`. UI-001 permanece intacta como rama base y no se fusiona aquí. GitHub reporta actualmente cero checks remotos para la PR.
 
 El store mantiene una colección única en memoria y la divide en visibles y pendientes. La capacidad predeterminada es de **3 visibles + 50 pendientes**; ambas capacidades se pueden configurar con enteros seguros no negativos. Un valor inválido recupera el fallback predeterminado. La capacidad total efectiva es la suma de ambas y no se aceptan avisos silenciosamente más allá de ella.
 
