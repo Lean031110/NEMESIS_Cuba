@@ -65,3 +65,13 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Documento 47 se considera suficientemente especificado para iniciar UI; faltan capturas reales, regresión visual, accesibilidad y prueba en Android por pantalla.
 - main permanece intacta; PR #12 Draft, sin merge ni deploy.
 - Bloqueo principal: crear y autorizar el repositorio privado independiente. Parámetros y gates de economía, pagos, edad, radio, geografía y capacidad permanecen en doc44.
+
+## 2026-12-06 — Revisión automatizada de NÉMESIS CUBA
+
+- Rama/HEAD revisados: `main` actualizado desde `origin/main`, `62fd86a` (`Define global product vision and community-funded sustainability model`). Esta ejecución continúa en `docs/daily-review-2026-12-06`; `main` no se modifica directamente.
+- PR Draft revisadas: existen PR abiertas de fundación, runtime/outbox, infraestructura, documentación, economía y UI. Las PR #1 y #4 tienen como base `main`; las demás revisadas parten de ramas de trabajo. Ninguna se fusionó durante esta ejecución; por tanto, no se repite su implementación ni se inicia código de producción paralelo.
+- Evidencia revisada: el repositorio en `main` contiene documentación y no contiene todavía una aplicación ejecutable, `package.json` raíz, workflow CI activo ni `docs/operations/MANUS_DAILY_LOG.md`. La convención de registro vigente es este archivo.
+- Cambios de esta ejecución: se añade únicamente este registro para conservar la trazabilidad de la inspección diaria. No se alteran economía CUP/NEM, base de datos, autenticación, inventarios ni contratos API.
+- Pruebas y controles: `git diff --check` PASS sobre el cambio documental; no hay suite de código aplicable en `main` para esta microtarea.
+- Bloqueos: la siguiente implementación de F1 no debe duplicarse mientras las PR Draft de fundación sigan sin decisión del titular; la CI y la estructura ejecutable no están presentes en `main`.
+- Siguiente microtarea recomendada: revisar y decidir la PR Draft de fundación que contiene la estructura ejecutable y su evidencia local, antes de abrir otra implementación sobre `main`.
