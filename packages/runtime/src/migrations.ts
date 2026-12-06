@@ -213,13 +213,13 @@ export async function runMigrations(
   if (dryRun) {
     // Un dry-run **no escribe**: ni siquiera crea la tabla de historial. Solo
     // informa de lo que haría, que es lo que se espera de una simulación.
-    const exists = await client.query(
-      `SELECT to_regclass($1) IS NOT NULL AS exists`,
-      [`public.${MIGRATIONS_TABLE}`],
-    );
-    const applied = (exists.rows[0] as { exists?: boolean } | undefined)?.exists === true
-      ? await readApplied(client)
-      : [];
+    const exists = await client.query(`SELECT to_regclass($1) IS NOT NULL AS exists`, [
+      `public.${MIGRATIONS_TABLE}`,
+    ]);
+    const applied =
+      (exists.rows[0] as { exists?: boolean } | undefined)?.exists === true
+        ? await readApplied(client)
+        : [];
     const plan = planMigrations(files, applied);
     return {
       applied: [],

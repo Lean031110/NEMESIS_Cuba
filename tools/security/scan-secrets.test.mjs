@@ -66,8 +66,16 @@ describe('tools/security/scan-secrets', () => {
   it('acepta credenciales de fixture solo dentro de archivos *.test.* de src/ y tools/', () => {
     const root = workspace();
     const password = 'sup3r-s3cret-value';
-    write(root, 'services/api/src/app.test.ts', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
-    write(root, 'tools/lab/x.test.mjs', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
+    write(
+      root,
+      'services/api/src/app.test.ts',
+      `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`,
+    );
+    write(
+      root,
+      'tools/lab/x.test.mjs',
+      `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`,
+    );
 
     const result = scan(root);
 
@@ -79,7 +87,11 @@ describe('tools/security/scan-secrets', () => {
     const root = workspace();
     const password = 'sup3r-s3cret-value';
     // Mismo directorio, mismo sufijo de nombre, sin ser `.test.`: debe marcar.
-    write(root, 'services/api/src/app-test.ts', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
+    write(
+      root,
+      'services/api/src/app-test.ts',
+      `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`,
+    );
 
     const result = scan(root);
 
