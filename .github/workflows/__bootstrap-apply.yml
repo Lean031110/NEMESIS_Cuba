@@ -29,6 +29,9 @@ jobs:
           git fetch --depth=1 transport transport/nemesis-p0
           echo "origen: $(git rev-parse FETCH_HEAD)"
           git read-tree --reset -u FETCH_HEAD
+          # El token del runner no puede tocar workflows: se conservan los de
+          # la rama y se aplica el resto del arbol probado.
+          git checkout HEAD -- .github/workflows/
           test -f .nvmrc || { echo 'falta .nvmrc en el arbol transportado'; exit 1; }
           test -f package-lock.json || { echo 'falta package-lock.json en el arbol transportado'; exit 1; }
 

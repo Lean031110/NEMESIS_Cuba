@@ -63,5 +63,8 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      - name: Pruebas del escáner
+        run: npm run test:tools
+
       - name: Sin credenciales reales en el árbol
         run: node tools/security/scan-secrets.mjs --root .
