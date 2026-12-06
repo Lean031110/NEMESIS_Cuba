@@ -62,12 +62,24 @@ jobs:
 
       - name: Laboratorio completo contra PostgreSQL ${{ matrix.pg }}
         working-directory: tools/runtime-hardening-pg17
-        run: node run.mjs
+        run: |
+          set +e
+          node run.mjs 2>&1 | tee lab.log
+          status="${PIPESTATUS[0]}"
+          if [ "$status" -ne 0 ]; then
+            resumen=$(grep -E "✖|Error|error:|failed|FALLO" lab.log | tail -8 | tr "\n" "|" | cut -c1-2500)
+            echo "::error title=Laboratorio PG${{ matrix.pg }}::${resumen:-sin lineas de error reconocibles}"
+            echo "--- ultimas 60 lineas ---"
+            tail -60 lab.log
+          fi
+          exit "$status"
 
       - name: Publicar evidencia
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pg${{ matrix.pg }}-evidence
-          path: tools/runtime-hardening-pg17/evidence-pg${{ matrix.pg }}.json
+          path: |
+            tools/runtime-hardening-pg17/evidence-pg${{ matrix.pg }}.json
+            tools/runtime-hardening-pg17/lab.log
           if-no-files-found: warn
