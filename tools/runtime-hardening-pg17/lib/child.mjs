@@ -56,7 +56,7 @@ export function waitForTag(child, tag, timeoutMs = 20000) {
         finish(
           reject,
           new Error(
-            `el hijo termin\u00f3 antes de ${tag} (code=${code} sig=${sig}); buffer=${JSON.stringify(buffer)}`,
+            `el hijo terminó antes de ${tag} (code=${code} sig=${sig}); buffer=${JSON.stringify(buffer)}`,
           ),
         );
       }

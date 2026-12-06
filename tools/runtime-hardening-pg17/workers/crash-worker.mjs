@@ -1,16 +1,16 @@
 /**
- * Proceso hijo que ser\u00e1 interrumpido con SIGKILL desde la prueba.
+ * Proceso hijo que será interrumpido con SIGKILL desde la prueba.
  * Modos (variable de entorno MODE):
  *   - worker_crash: reclama un trabajo con DurableWorker, entra en el handler,
  *     genera evento/outbox (en memoria del motor) y se queda bloqueado DENTRO
- *     de la transacci\u00f3n, sin confirmar.
+ *     de la transacción, sin confirmar.
  *   - partial_tx: escribe un evento y un mensaje de outbox directamente dentro
- *     de una transacci\u00f3n abierta y se bloquea antes del COMMIT.
- *   - publisher_crash: lee el outbox pendiente, "env\u00eda" (escribe un marcador) y
+ *     de una transacción abierta y se bloquea antes del COMMIT.
+ *   - publisher_crash: lee el outbox pendiente, "envía" (escribe un marcador) y
  *     se bloquea ANTES de marcar el mensaje como publicado (drainOutbox sin
- *     lease; simula el l\u00edmite de entrega, no un broker real).
- *   - publisher_lease_crash: reclama el mensaje con lease durable, "env\u00eda"
- *     (marcador) dentro del callback de publicaci\u00f3n y muere ANTES del ack
+ *     lease; simula el límite de entrega, no un broker real).
+ *   - publisher_lease_crash: reclama el mensaje con lease durable, "envía"
+ *     (marcador) dentro del callback de publicación y muere ANTES del ack
  *     condicionado al token.
  */
 import { writeFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ const client = new Client({
 function blockForever() {
   const sab = new SharedArrayBuffer(4);
   const view = new Int32Array(sab);
-  // Bloqueo s\u00edncrono de bajo CPU; el proceso sigue vivo hasta SIGKILL.
+  // Bloqueo síncrono de bajo CPU; el proceso sigue vivo hasta SIGKILL.
   Atomics.wait(view, 0, 0, 10 * 60 * 1000);
 }
 
@@ -67,7 +67,7 @@ async function main() {
     };
     const worker = new DurableWorker({ store, worldId, owner, handlers, leaseMs: 60000 });
     await worker.runOnce(Date.now());
-    // No deber\u00eda llegar aqu\u00ed (nos matan dentro del handler).
+    // No debería llegar aquí (nos matan dentro del handler).
     signal('UNEXPECTED_RETURN');
     return;
   }
@@ -108,7 +108,7 @@ async function main() {
       publish: async (message) => {
         writeFileSync(marker, `sent:${message.id}`);
         signal('SENT');
-        // Nunca resuelve: no hay ack y el proceso ser\u00e1 SIGKILL.
+        // Nunca resuelve: no hay ack y el proceso será SIGKILL.
         blockForever();
       },
       leaseMs: Number(process.env.LEASE_MS || 5000),
