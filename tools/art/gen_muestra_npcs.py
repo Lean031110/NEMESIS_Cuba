@@ -15,6 +15,11 @@ personajes — la hoja original (72×190, sin tocar) MÁS una presentación
 legible con escalado entero 4× nearest-neighbor, nombres de los 5
 personajes y sus 3 poses sobre damero (comp-test-diferenciacion-x4.png;
 orden del titular 2026-12-05: conservar también la original sin escalar).
+La hoja 4× es una COMPOSICIÓN DE REVISIÓN (no sprite de producción): su
+damero representa la transparencia de los sprites, y su maquetación es
+dinámica (columna de texto medida con textbbox/textlength, descripciones
+en varias líneas, lienzo dimensionado por el texto y verificación
+automática de límites: ningún texto cortado, ningún solape).
 Registra los recursos en el catálogo vía tools/art/catalog_io.py (la
 versión del catálogo se deriva del contenido; ningún generador la fija a
 mano ni degrada la global).
@@ -102,15 +107,115 @@ def build_diferenciacion_5(path, path_x4=None):
     return path
 
 
+def _envolver(dr, texto, font, ancho_max):
+    """Divide `texto` en líneas cuya anchura (textlength) no exceda
+    `ancho_max`: las descripciones largas se parten en 2+ líneas en lugar
+    de desbordarse (tercera revisión del titular)."""
+    lineas, actual = [], ""
+    for palabra in texto.split(" "):
+        prueba = (actual + " " + palabra).strip()
+        if dr.textlength(prueba, font=font) <= ancho_max or not actual:
+            actual = prueba
+        else:
+            lineas.append(actual)
+            actual = palabra
+    if actual:
+        lineas.append(actual)
+    return lineas
+
+
+def _solapan(a, b):
+    """Solapamiento real entre dos cajas (x0, y0, x1, y1)."""
+    return not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def _verificar_limites(textos, W, H, damero):
+    """Comprobación de límites exigida por el titular: cada texto dentro del
+    lienzo, ninguno invadiendo el damero de los sprites y sin solapes entre
+    textos. Devuelve la lista de violaciones (vacía = correcto)."""
+    violaciones = []
+    for s, bb in textos:
+        if bb[0] < 0 or bb[1] < 0 or bb[2] > W or bb[3] > H:
+            violaciones.append(f"«{s[:38]}» fuera del lienzo {W}x{H} (bbox {bb})")
+        if _solapan(bb, damero):
+            violaciones.append(f"«{s[:38]}» invade el área de sprites (bbox {bb})")
+    for i in range(len(textos)):
+        for j in range(i + 1, len(textos)):
+            if _solapan(textos[i][1], textos[j][1]):
+                violaciones.append(
+                    f"«{textos[i][0][:24]}» y «{textos[j][0][:24]}» se solapan")
+    return violaciones
+
+
 def _hoja_diferenciacion_x4(base, path):
-    """Presentación legible 4× de la prueba de diferenciación."""
+    """Presentación legible 4× de la prueba de diferenciación.
+
+    COMPOSICIÓN DE REVISIÓN, no sprite de producción: reúne sprites reales
+    escalados 4× nearest-neighbor con etiquetas legibles; el damero
+    representa la TRANSPARENCIA de los sprites (la hoja en sí es opaca por
+    diseño, no es un recurso de producción).
+
+    Maquetación dinámica (corrección de la tercera revisión del titular,
+    2026-12-05): la columna de texto se dimensiona midiendo los rótulos con
+    textlength/textbbox, las descripciones se parten en varias líneas, el
+    lienzo crece según el texto y se verifica que NINGÚN texto exceda el
+    lienzo, invada el damero ni se solape con otro rótulo. Devuelve la
+    geometría usada (canvas, damero y cajas de texto) para que las pruebas
+    automáticas verifiquen los límites de forma independiente.
+    """
     ESC = 4
     esc = base.resize((base.width * ESC, base.height * ESC), Image.NEAREST)
-    IZQ, ARR, PIE = 170, 96, 34
-    W, H = IZQ + esc.width + 24, ARR + esc.height + PIE
+    f_tit, f_sub = ui_font(19, bold=True), ui_font(12)
+    f_modo, f_dir = ui_font(12, bold=True), ui_font(11)
+    f_nom, f_desc, f_pie = ui_font(15, bold=True), ui_font(11), ui_font(11)
+
+    MARGEN, HUECO = 16, 12
+    ANCHO_DESC_MAX = 240          # las descripciones largas se parten en 2-3 líneas
+
+    dummy = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+    largo = lambda t, f: int(dummy.textlength(t, font=f))
+    alto_linea = lambda f: int(dummy.textbbox((0, 0), "Ág", font=f)[3]) + 4
+
+    # ---- 1) descripciones partidas en líneas + anchura real de la columna
+    descripciones = [_envolver(dummy, rasgos, f_desc, ANCHO_DESC_MAX)
+                     for _, rasgos in NOMBRES_5]
+    ancho_col = max(
+        [largo(f"{r + 1} · {n}", f_nom) for r, (n, _) in enumerate(NOMBRES_5)]
+        + [largo(l, f_desc) for lineas in descripciones for l in lineas])
+    IZQ = MARGEN + ancho_col + HUECO
+
+    # ---- 2) título / subtítulo / pie: el lienzo se adapta al texto
+    titulo = "PRUEBA ANTI-RECOLOR — 5 PERSONAJES × 3 POSES"
+    subtitulo = ("escala entera 4× (nearest-neighbor) · damero = transparencia de "
+                 "los sprites · composición de revisión, no sprite de producción · "
+                 "cada personaje debe reconocerse por silueta, ropa y accesorios")
+    pie = ("original sin escalar: comp-test-diferenciacion.png (72×190) · "
+           "REVIEW_REQUIRED: pendiente del veredicto humano del titular")
+    ancho_wrap = max(IZQ + esc.width - MARGEN, 260)
+    lineas_sub = _envolver(dummy, subtitulo, f_sub, ancho_wrap)
+    lineas_pie = _envolver(dummy, pie, f_pie, ancho_wrap)
+    W = max(IZQ + esc.width + MARGEN, MARGEN + largo(titulo, f_tit) + 8)
+
+    # ---- 3) geometría vertical calculada (nada pegado ni cortado)
+    h_tit, h_sub, h_pie = alto_linea(f_tit), alto_linea(f_sub), alto_linea(f_pie)
+    h_pose = alto_linea(f_modo) + alto_linea(f_dir) + 4
+    y_tit = MARGEN
+    y_sub = y_tit + h_tit + 2
+    sub_fondo = y_sub + len(lineas_sub) * h_sub
+    ARR = sub_fondo + 10 + h_pose + 4
+    PIE = len(lineas_pie) * h_pie + 18
+    H = ARR + esc.height + PIE
+
     im = Image.new("RGB", (W, H), (245, 243, 238))
     dr = ImageDraw.Draw(im)
-    # damero bajo los sprites (transparencia visible)
+    textos = []          # (texto, caja) — evidencia para la verificación
+
+    def rótulo(xy, s, f, fill, anchor="la"):
+        dr.text(xy, s, font=f, fill=fill, anchor=anchor)
+        bb = dr.textbbox(xy, s, font=f, anchor=anchor)
+        textos.append((s, list(bb)))
+
+    # ---- 4) damero bajo los sprites (transparencia visible)
     dam = Image.new("RGB", (esc.width, esc.height), (250, 250, 250))
     d2 = ImageDraw.Draw(dam)
     celda = 12
@@ -120,35 +225,40 @@ def _hoja_diferenciacion_x4(base, path):
                 d2.rectangle([x, y, x + celda - 1, y + celda - 1], fill=(218, 218, 218))
     dam.paste(esc, (0, 0), esc)
     im.paste(dam, (IZQ, ARR))
-    # título y subtítulo
-    dr.text((16, 14), "PRUEBA ANTI-RECOLOR — 5 PERSONAJES × 3 POSES",
-            font=ui_font(19, bold=True), fill=(20, 26, 32))
-    dr.text((16, 44), "escala entera 4× (nearest-neighbor) · damero = transparencia · "
-                      "cada personaje debe reconocerse por silueta, ropa y accesorios",
-            font=ui_font(12), fill=(90, 96, 102))
-    # etiquetas de poses (encima de cada columna; celda de 20 px del original).
-    # Dos líneas por columna (modo / dirección): las columnas están a 80 px y
-    # una sola línea de ~90 px se solaparía (hallazgo de la revisión VLM 1).
+
+    # ---- 5) título, subtítulo y etiquetas de poses (sobre el damero)
+    rótulo((MARGEN, y_tit), titulo, f_tit, (20, 26, 32))
+    for i, linea in enumerate(lineas_sub):
+        rótulo((MARGEN, y_sub + i * h_sub), linea, f_sub, (90, 96, 102))
     for c, (etiqueta, _) in enumerate(POSES_5):
         modo, direccion = etiqueta.split(" · ")
         cx = IZQ + (4 + c * 20) * ESC + (16 * ESC) // 2
-        dr.text((cx, ARR - 32), modo, font=ui_font(12, bold=True),
-                fill=(46, 62, 74), anchor="ma")
-        dr.text((cx, ARR - 17), direccion, font=ui_font(11),
-                fill=(46, 62, 74), anchor="ma")
-    # nombres de los personajes (a la izquierda de cada fila de 38 px)
-    for r, (nombre, rasgos) in enumerate(NOMBRES_5):
+        rótulo((cx, ARR - h_pose + 2), modo, f_modo, (46, 62, 74), anchor="ma")
+        rótulo((cx, ARR - alto_linea(f_dir) - 4), direccion, f_dir, (46, 62, 74), anchor="ma")
+
+    # ---- 6) nombres y descripciones (varias líneas) a la izquierda
+    for r, (nombre, _) in enumerate(NOMBRES_5):
         cy = ARR + (4 + r * 38) * ESC + (32 * ESC) // 2
-        dr.text((16, cy - 9), f"{r + 1} · {nombre}", font=ui_font(15, bold=True),
-                fill=(20, 26, 32), anchor="lm")
-        dr.text((16, cy + 11), rasgos, font=ui_font(11), fill=(96, 104, 112),
-                anchor="lm")
-    # pie
-    dr.text((16, H - 22), "original sin escalar: comp-test-diferenciacion.png (72×190) · "
-                          "REVIEW_REQUIRED: pendiente del veredicto humano del titular",
-            font=ui_font(11), fill=(110, 116, 122))
+        rótulo((MARGEN, cy - alto_linea(f_nom) // 2), f"{r + 1} · {nombre}",
+               f_nom, (20, 26, 32), anchor="lm")
+        yy = cy + alto_linea(f_nom) // 2 + 6
+        for linea in descripciones[r]:
+            rótulo((MARGEN, yy), linea, f_desc, (96, 104, 112), anchor="lm")
+            yy += alto_linea(f_desc)
+
+    # ---- 7) pie
+    y_pie = H - PIE + 10
+    for i, linea in enumerate(lineas_pie):
+        rótulo((MARGEN, y_pie + i * h_pie), linea, f_pie, (110, 116, 122))
+
+    # ---- 8) verificación de límites (exigida por el titular)
+    damero = (IZQ, ARR, IZQ + esc.width, ARR + esc.height)
+    violaciones = _verificar_limites(textos, W, H, damero)
+    if violaciones:
+        raise AssertionError("maquetación de la hoja 4×: " + "; ".join(violaciones))
+
     im.save(path, "PNG")
-    return path
+    return {"canvas": (W, H), "damero": damero, "textos": textos}
 
 
 # ------------------------------------------------------------------- catálogo
@@ -213,8 +323,10 @@ def main():
     archivos.append(("assets/samples/personajes/comp-test-diferenciacion.png",
                      "prueba anti-recolor: 5 personajes (jugador, vendedor, estudiante, médico, chofer), 3 poses cada uno; original sin escalar (72×190)"))
     archivos.append(("assets/samples/personajes/comp-test-diferenciacion-x4.png",
-                     "presentación legible de la prueba anti-recolor: escala entera 4× nearest, "
-                     "nombres de los 5 personajes y sus 3 poses, sobre damero (transparencia)"))
+                     "presentación legible de la prueba anti-recolor: escala entera 4× "
+                     "nearest, nombres de los 5 personajes y sus 3 poses, sobre damero; "
+                     "composición de revisión (no sprite de producción): el damero "
+                     "representa la transparencia de los sprites"))
 
     nuevos, total, version, cambio = registrar(archivos)
     print(f"NPCs: {len(NUEVOS)} nuevos, {nuevos} recursos registrados")

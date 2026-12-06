@@ -183,9 +183,11 @@ def lada(body="f", body_sh="x", roof=None):
 
 
 def export(canvas, name, master_svg=None, svg_rows=None):
-    # BUG corregido (auditoría 2026-12-06): hay que pasar PALV; sin ella,
-    # save/upscale usan PAL y los colores propios del vehículo ('r', 'h', 'G2')
-    # quedaban transparentes en la base y MAGENTA en los escalados.
+    # BUG corregido (auditoría del 2026-12-05, America/Havana; fecha corregida
+    # desde «2026-12-06», fechada mal con el reloj del agente — nota conservada
+    # para trazabilidad): hay que pasar PALV; sin ella, save/upscale usan PAL
+    # y los colores propios del vehículo ('r', 'h', 'G2') quedaban transparentes
+    # en la base y MAGENTA en los escalados.
     save(canvas, f"{OUT}/{name}.png", pal=PALV)
     for n in (2, 4, 6):
         upscale(canvas, n, pal=PALV).save(f"{OUT}/{name}-x{n}.png")
