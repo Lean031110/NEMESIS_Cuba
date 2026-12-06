@@ -67,7 +67,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 - Crea diagramas de contexto, componentes, datos, secuencias monetarias y despliegue.
 - Define MVP, no-objetivos, dependencias, presupuesto de recursos y criterios medibles.
 - Realiza una revisión adversarial: busca contradicciones en tus propias propuestas y ofrece alternativas.
-- Entrega decisiones pendientes al propietario. No escribas juego ejecutable.
+- Entrega al propietario las decisiones que realmente sigan pendientes. Esta fase describe la auditoría inicial: no la reabras si sus entregables ya están aprobados o supersedidos. Su documentación no sustituye la implementación de las fases posteriores autorizadas.
 
 ### Fase 1 — Plataforma base
 Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
@@ -232,7 +232,7 @@ No completes cifras ausentes por intuición. Consulta docs/status/44_PARAMETER_R
 
 Esta sección supersede las instrucciones históricas que ordenaban detenerse en investigación/documentación o esperar autorización para iniciar la base. El propietario ahora solicita iniciar la implementación del juego, auditar el prototipo, reutilizar solo código que pase revisión, construir módulos con pruebas de aceptación completas y subir los cambios al repositorio correcto.
 
-**Límite de licencia/repo:** no implementar servidor, cuentas, multijugador ni backend de producción dentro del repositorio público NEMESIS_MCA. El repositorio privado independiente indicado en docs/implementation/48 ya existe como `Lean031110/NEMESIS_Cuba`. Si el agente no está trabajando en ese repositorio o no tiene acceso autorizado, no implemente producción en `NEMESIS_MCA`; solicite acceso al propietario. La visibilidad privada no sustituye una decisión de licencia para futuras distribuciones.
+**Límite de repositorio y exposición:** no implementar servidor, cuentas, multijugador ni backend de producción dentro de `NEMESIS_MCA`. El repositorio de desarrollo y producción de NÉMESIS CUBA es `Lean031110/NEMESIS_Cuba`. GitHub lo mostraba como público en la verificación del 2026-12-06; confirma su visibilidad real en cada sesión y trata todo commit, log, artefacto y bundle como potencialmente público. Nunca subas secretos, datos reales ni credenciales. La visibilidad del repositorio no sustituye la revisión de licencia para futuras distribuciones.
 
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
