@@ -49,7 +49,11 @@ afterAll(async () => {
   await pg.close();
 });
 
-function worker(worldId: string, owner = 'worker-a', handlerMap: HandlerMap = handlers): DurableWorker {
+function worker(
+  worldId: string,
+  owner = 'worker-a',
+  handlerMap: HandlerMap = handlers,
+): DurableWorker {
   return new DurableWorker({ store, worldId, owner, handlers: handlerMap, leaseMs: 1 });
 }
 
@@ -323,7 +327,7 @@ describe('outbox e inbox durables', () => {
     await schedule('outbox', 'msg', 1);
     expect(await w.runOnce(TICK_MS)).toBe('executed');
 
-    let published: string[] = [];
+    const published: string[] = [];
     let failsOnce = true;
     const publish = async (message: { id: string }): Promise<void> => {
       if (failsOnce) {

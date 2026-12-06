@@ -19,6 +19,10 @@ export function spawnCrashWorker(
       PGHOST: env.server.host,
       PGPORT: String(env.server.port),
       PGDATABASE: env.database,
+      // El servicio de CI exige SCRAM; el cluster local usa trust y no
+      // define password. Sin esto, los hijos fallaban solo en el servidor
+      // con autenticacion por password.
+      ...(env.server.password === undefined ? {} : { PGPASSWORD: env.server.password }),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -36,7 +40,10 @@ export function waitForTag(child, tag, timeoutMs = 20000) {
       child.stderr.off('data', onErr);
       fn(arg);
     };
-    const timer = setTimeout(() => finish(reject, new Error(`timeout esperando ${tag}; buffer=${JSON.stringify(buffer)}`)), timeoutMs);
+    const timer = setTimeout(
+      () => finish(reject, new Error(`timeout esperando ${tag}; buffer=${JSON.stringify(buffer)}`)),
+      timeoutMs,
+    );
     const onData = (chunk) => {
       buffer += chunk.toString();
       if (buffer.includes(tag)) finish(resolve);
@@ -46,7 +53,12 @@ export function waitForTag(child, tag, timeoutMs = 20000) {
     child.stderr.on('data', onErr);
     child.on('exit', (code, sig) => {
       if (!buffer.includes(tag)) {
-        finish(reject, new Error(`el hijo terminó antes de ${tag} (code=${code} sig=${sig}); buffer=${JSON.stringify(buffer)}`));
+        finish(
+          reject,
+          new Error(
+            `el hijo terminó antes de ${tag} (code=${code} sig=${sig}); buffer=${JSON.stringify(buffer)}`,
+          ),
+        );
       }
     });
   });

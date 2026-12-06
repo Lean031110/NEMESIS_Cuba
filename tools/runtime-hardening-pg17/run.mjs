@@ -1,6 +1,14 @@
-import { startPostgres, createDatabase, makeClient, asSqlClient, readMigrationSql } from './lib/pg.mjs';
+import {
+  startPostgres,
+  createDatabase,
+  makeClient,
+  asSqlClient,
+  listMigrations,
+  readMigrationSql,
+} from './lib/pg.mjs';
 import { createSuite } from './lib/harness.mjs';
 import { writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 const MODULES = [
   'a-installation',
@@ -15,6 +23,7 @@ const MODULES = [
 ];
 
 async function main() {
+  const migrations = listMigrations();
   const server = await startPostgres({ database: 'nemesis' });
   // Base vacía aparte: el módulo I prueba la migración 0002 desde cero y como
   // actualización de 0001, sin reutilizar el esquema ya aplicado al runner.
@@ -23,22 +32,37 @@ async function main() {
 
   const env = { server, database: 'nemesis', migrationDatabase };
   console.log(`PostgreSQL: ${server.version}`);
-  console.log(`Servidor: ${server.host}:${server.port} (datadir temporal)\n`);
+  console.log(`Origen del servidor: ${server.source}`);
+  console.log(
+    `fsync: ${server.source === 'external' ? 'configurado por el servicio externo' : (server.fsync ?? 'off')}`,
+  );
+  console.log(`Servidor: ${server.host}:${server.port} (bases desechables)\n`);
 
   const report = {
     version: server.version,
+    serverSource: server.source,
+    fsync: server.source === 'external' ? 'external' : (server.fsync ?? 'off'),
+    node: process.version,
+    docker: null,
     generatedAt: new Date().toISOString(),
-    migrations: ['0001_runtime_core.sql', '0002_outbox_durable_lease.sql'],
+    migrations,
     modules: [],
   };
 
   try {
-    // Esquema base antes de las pruebas (la migración es idempotente).
+    try {
+      report.docker = execFileSync('docker', ['--version'], { encoding: 'utf8' }).trim();
+    } catch {
+      report.docker = null;
+    }
+
+    // Esquema base antes de las pruebas (cada migración es idempotente).
     const client = makeClient(server, env.database);
     await client.connect();
     try {
-      await asSqlClient(client).exec(readMigrationSql('0001_runtime_core.sql'));
-      await asSqlClient(client).exec(readMigrationSql('0002_outbox_durable_lease.sql'));
+      for (const name of migrations) {
+        await asSqlClient(client).exec(readMigrationSql(name));
+      }
     } finally {
       await client.end();
     }
@@ -62,10 +86,13 @@ async function main() {
     console.log(`RESULTADO: ${passed} passed, ${failed} failed, ${passed + failed} total`);
     console.log(`════════════════════════════════════════════`);
 
-    writeFileSync('./evidence-local.json', JSON.stringify(report, null, 2));
+    const evidenceFile = process.env.NEMESIS_EVIDENCE_FILE ?? './evidence-local.json';
+    writeFileSync(evidenceFile, JSON.stringify(report, null, 2));
+    console.log(`Evidencia: ${evidenceFile}`);
     process.exitCode = failed > 0 ? 1 : 0;
   } finally {
-    // El cluster se detiene y se borra aunque un módulo lance fuera del suite.
+    // El cluster (o las bases del servidor externo) se limpia aunque un módulo
+    // lance fuera del suite.
     await server.stop();
   }
 }

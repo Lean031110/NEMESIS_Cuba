@@ -1,0 +1,85 @@
+name: PostgreSQL 17/18 — laboratorio del runtime
+
+# Bases desechables del servicio `postgres` del runner. No se usa Neon ni
+# ningún entorno de producción. Datos sintéticos.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pg-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    name: Laboratorio PG${{ matrix.pg }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['17', '18']
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_local_only
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NEMESIS_TEST_PG_URL: postgres://postgres:ci_local_only@127.0.0.1:5432/postgres
+      NEMESIS_PG_MAJOR: ${{ matrix.pg }}
+      NEMESIS_EVIDENCE_FILE: evidence-pg${{ matrix.pg }}.json
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22 (.nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalación reproducible
+        run: npm ci
+
+      - name: Build de paquetes
+        run: npm run build
+
+      - name: Dependencias del laboratorio
+        run: npm ci --prefix tools/runtime-hardening-pg17
+
+      - name: Laboratorio completo contra PostgreSQL ${{ matrix.pg }}
+        working-directory: tools/runtime-hardening-pg17
+        run: |
+          set +e
+          node run.mjs 2>&1 | tee lab.log
+          status="${PIPESTATUS[0]}"
+          if [ "$status" -ne 0 ]; then
+            resumen=$(grep -E "✖|Error|error:|failed|FALLO" lab.log | tail -8 | tr "\n" "|" | cut -c1-2500)
+            echo "::error title=Laboratorio PG${{ matrix.pg }}::${resumen:-sin lineas de error reconocibles}"
+            echo "--- ultimas 60 lineas ---"
+            tail -60 lab.log
+          fi
+          exit "$status"
+
+      - name: Publicar evidencia
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pg${{ matrix.pg }}-evidence
+          path: |
+            tools/runtime-hardening-pg17/evidence-pg${{ matrix.pg }}.json
+            tools/runtime-hardening-pg17/lab.log
+          if-no-files-found: warn

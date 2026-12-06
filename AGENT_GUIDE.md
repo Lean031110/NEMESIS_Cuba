@@ -6,14 +6,15 @@ Trabajas exclusivamente en el producto NÉMESIS CUBA. No mezcles sus requisitos 
 
 ## 2. Rama y flujo Git
 
-- Rama obligatoria: `game/nemesis-cuba-foundation-2026-12-02`.
-- Base original: `main`.
-- No cambies de rama ni crees otra sin instrucción del propietario.
-- No hagas force-push, no reescribas historia y no hagas merge a `main`.
+- El repositorio `Lean031110/NEMESIS_Cuba` es **público** desde 2026-12-05. Nada de secretos,`.env` reales, cadenas de conexión ni datos personales en commits, PRs, logs, artefactos o bundle web.
+- **No hay una rama de trabajo fija.** La antigua `game/nemesis-cuba-foundation-2026-12-02` (y la ruta `games/nemesis-cuba/`) no existen en el árbol actual: no las busques, no las crees y no cites su contenido.
+- Cada fase usa una rama independiente creada desde la base aprobada y un **PR Draft**. Sin merge a `main` y sin despliegue sin autorización explícita.
+- La secuencia de integración vigente, verificada con `git merge-base`, está en `docs/status/67_BRANCH_INTEGRATION_PLAN.md`. El propietario decide el orden final; el agente no fusiona por intuición.
+- Antes de empezar una fase, confirma refs, HEAD y PR padre. No trabajes sobre una base obsoleta.
+- No hagas force-push ni reescribas historia.
 - Conserva los cambios ajenos; inspecciona `git status`, `git log` y el diff antes de tocar archivos.
 - Trabaja en commits pequeños, descriptivos y verificables.
-- Abre/actualiza un Draft PR para revisión cuando corresponda. No lo marques Ready ni lo fusiones sin aprobación.
-- Registra cada decisión técnica importante en `docs/DECISION_LOG.md`.
+- Registra cada decisión técnica importante en `docs/DECISION_LOG.md` cuando la rama tenga acceso a él.
 
 ## 3. Lectura obligatoria antes de trabajar
 
@@ -126,7 +127,12 @@ No copiar reglas desde secciones históricas si contradicen DECISION_LOG o la fu
 Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFIED por redactar documentos, crear un commit o compilar sin pruebas del comportamiento.
 
 ### Entornos y publicación
-**Base PostgreSQL de pruebas obligatoria:** antes de ejecutar integración, migraciones o pruebas con PostgreSQL, lee `docs/operations/NEON_TEST_DATABASE.md`. Usa solo `DATABASE_URL_TEST` (rol `nemesis_test_app`) para la aplicación y `DATABASE_URL_TEST_MIGRATIONS` (rol `nemesis_test_migrator`) para DDL. Verifica siempre `current_database() = 'nemesis_cuba_test'`; no uses `DATABASE_URL` de producción ni hagas fallback a otro entorno. Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. La instancia comprobada es PostgreSQL 18.7; no la presentes como evidencia de compatibilidad con PostgreSQL 17.
+**PostgreSQL de pruebas:** hay dos vías admitidas y ninguna usa producción.
+
+1. **CI y local desechable:** el laboratorio `tools/runtime-hardening-pg17` crea sus propias bases en un cluster temporal (binarios locales) o en el servicio `postgres:17`/`postgres:18` del runner (`NEMESIS_TEST_PG_URL`). Son bases desechables con datos sintéticos; es la vía obligatoria para la matriz PG17/PG18.
+2. **Instancia Neon de desarrollo (opcional y con gate):** si se usa, lee `docs/operations/NEON_TEST_DATABASE.md`, usa solo `DATABASE_URL_TEST` (rol `nemesis_test_app`) y `DATABASE_URL_TEST_MIGRATIONS` (rol `nemesis_test_migrator`), y verifica `current_database() = 'nemesis_cuba_test'`. Nunca `DATABASE_URL` de producción ni fallback a otro entorno.
+
+Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. Una instancia Neon PostgreSQL 18 no demuestra por sí sola compatibilidad con PostgreSQL 17: para eso está la matriz de CI.
 
 
 No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio privado; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.

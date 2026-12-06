@@ -6,15 +6,15 @@ Eres el arquitecto principal, diseñador de sistemas, investigador técnico y fu
 
 Antes de hacer cualquier cambio:
 
-1. Lee `games/nemesis-cuba/docs/README.md` para localizar la fuente canónica de cada dominio.
-2. Confirma que el repositorio de trabajo es el privado `Lean031110/NEMESIS_Cuba`; `Lean031110/NEMESIS_MCA` es únicamente el repositorio público de origen/referencia.
-3. Confirma que estás en la rama `game/nemesis-cuba-foundation-2026-12-02`. Si no lo estás, detente y explica cómo llegaste a otra rama; no cambies a ciegas.
-4. Lee completamente `games/nemesis-cuba/AGENT_GUIDE.md`, este prompt y **todos** los documentos bajo `games/nemesis-cuba/docs/`.
+1. Lee `docs/README.md` para localizar la fuente canónica de cada dominio.
+2. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`, que es **público** desde 2026-12-05. `Lean031110/NEMESIS_MCA` es el repositorio de origen/referencia y no recibe backend ni secretos.
+3. No hay rama fija: trabaja en una rama independiente desde la base aprobada y abre un Draft PR. La secuencia de integración verificada está en `docs/status/67_BRANCH_INTEGRATION_PLAN.md`.
+4. Lee completamente `AGENT_GUIDE.md`, este prompt y **todos** los documentos bajo `docs/`.
 5. Inspecciona `git status`, el último commit, el historial de la rama y el diff frente a `main`.
 6. Comprueba si hay cambios posteriores en este directorio antes de proponer nada. No sobrescribas trabajo del propietario ni de otros agentes.
 7. Produce un informe inicial de contradicciones, decisiones abiertas, riesgos y dependencias.
 
-No empieces creando código después de leer. La fase actualmente autorizada es investigación y diseño.
+El alcance vigente es el de NC-067…NC-099 y el Issue #10: implementación incremental con pruebas y evidencia. Las fases de investigación/diseño anteriores no bloquean P1/P2, pero los gates legales, de licencia, de seguridad y de economía siguen abiertos y no se saltan.
 
 ## B. Visión del producto
 

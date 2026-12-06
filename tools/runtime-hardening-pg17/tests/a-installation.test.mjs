@@ -3,13 +3,24 @@ import { assert, makeClient, asSqlClient, readMigrationSql } from '../lib/harnes
 export async function run(suite, env) {
   const migration = readMigrationSql();
 
-  await suite.test('el servidor es PostgreSQL 17 real', async () => {
+  await suite.test('el servidor es PostgreSQL 17/18 real (nunca PGlite)', async () => {
     const client = makeClient(env.server, env.database);
     await client.connect();
     const row = await client.query('SELECT version(), current_setting($1) AS fsync', ['fsync']);
     await client.end();
-    assert.match(row.rows[0].version, /PostgreSQL 17\./);
-    assert.ok(!/pglite/i.test(row.rows[0].version), 'no debe ser PGlite');
+    const version = String(row.rows[0].version);
+    assert.match(version, /PostgreSQL 1[78]\./);
+    assert.ok(!/pglite/i.test(version), 'no debe ser PGlite');
+    // La matriz de CI fija la versión esperada para que un servicio equivocado
+    // no pase desapercibido.
+    const expectedMajor = process.env.NEMESIS_PG_MAJOR;
+    if (expectedMajor) {
+      assert.match(
+        version,
+        new RegExp(`PostgreSQL ${expectedMajor}\\.`),
+        `se esperaba PostgreSQL ${expectedMajor}`,
+      );
+    }
   });
 
   await suite.test('aplica la migración 0001 en una base limpia', async () => {
@@ -22,7 +33,13 @@ export async function run(suite, env) {
     );
     await client.end();
     const names = tables.rows.map((r) => r.table_name);
-    for (const t of ['runtime_world', 'runtime_events', 'runtime_jobs', 'runtime_outbox', 'runtime_inbox']) {
+    for (const t of [
+      'runtime_world',
+      'runtime_events',
+      'runtime_jobs',
+      'runtime_outbox',
+      'runtime_inbox',
+    ]) {
       assert.ok(names.includes(t), `falta la tabla ${t}`);
     }
   });
