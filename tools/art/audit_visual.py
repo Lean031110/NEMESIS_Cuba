@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 """
 audit_visual.py — Auditoría visual automática v2 (reconstrucción 2026-12-04,
-reescrita el 2026-12-05 tras la revisión del titular).
+reescrita el 2026-12-05 tras la revisión del titular; completada el mismo
+día tras la TERCERA revisión del titular: hashing de todos los formatos,
+'na' honesto y verificación del hash del catálogo).
 
 La versión anterior imprimía «0 incidencias» sin implementar varias
 comprobaciones que QA_VISUAL_AUDIT.md afirmaba realizar. Esta versión las
@@ -16,8 +18,12 @@ implementa TODAS de verdad:
       imagen, todos los frames dentro del lienzo, tamaño uniforme de frame,
       y cruce con `frame_dimensions`/`frame_count` del catálogo.
   4.  Tamaño máximo de archivo: 400 KB (política documentada).
-  5.  Duplicados por contenido (SHA-256), con excepciones de alias
-      declaradas y justificadas en tools/art/audit_exceptions.json.
+  5.  Duplicados por contenido: SHA-256 calculado sobre los bytes de TODOS
+      los archivos registrados — PNG, GIF, ICO, SVG **y JSON** (corrección
+      del titular: la rama .json comprobaba legibilidad pero no calculaba
+      hash ni entraba en el registro global, así que la detección no cubría
+      todos los formatos anunciados). Excepciones de alias declaradas y
+      justificadas en tools/art/audit_exceptions.json.
   6.  IDs únicos, rutas únicas y existencia de todos los archivos.
   7.  `total_recursos` == número real de registros.
   8.  Detección de píxeles magenta (255,0,255) — color de fallback del
@@ -26,6 +32,15 @@ implementa TODAS de verdad:
       categoría del catálogo en POLITICA_ALFA (una categoría sin política
       es una incidencia: ninguna familia nueva queda excluida por error).
  10.  Animaciones que mezclan acciones y rutas de autotiles.
+ 11.  Integridad del catálogo: `contenido_sha256` declarado == hash
+      canónico de los registros actuales (misma canonicalización que
+      tools/art/catalog_io.py). Si alguien edita un registro a mano sin
+      actualizar el hash, la auditoría lo detecta.
+
+Semántica honesta de las comprobaciones por archivo: una comprobación que
+no se ejecutó se marca «na» (p. ej. duplicados de un archivo ausente);
+«ok» solo cuando se ejecutó y pasó (corrección del titular: antes
+«duplicados» se inicializaba a «ok» aunque el formato nunca se hasheara).
 
 Salida: docs/art/QA_VISUAL_AUDIT_DATA.json — evidencia por archivo
 (dimensiones, alfa, tamaño, hash, comprobaciones y resultado), rutas
@@ -48,6 +63,9 @@ try:
     from PIL import Image, ImageChops
 except ImportError:
     sys.exit("PIL/Pillow requerido: pip install pillow")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from catalog_io import _hash_recursos  # noqa: E402  canonicalización única
 
 DEFAULT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ROOT = DEFAULT_ROOT
@@ -131,6 +149,13 @@ OVERRIDES_RUTA = [
     ("comp-test-diferenciacion-x4", None, "hoja",
      "presentación de revisión etiquetada sobre damero (el sprite de producción "
      "es comp-test-diferenciacion.png, sí sujeto a requiere_alfa)"),
+    ("hoja-detalle-interior", None, "hoja",
+     "hoja de detalle del interior: composición de revisión etiquetada "
+     "(los muebles de producción viven en la escena interior-vivienda-176x144)"),
+    ("hoja-revision-vehiculos", None, "hoja",
+     "paquete de revisión de vehículos existentes: composición etiquetada "
+     "(los sprites de producción son almendron-3q.png y lada-3q.png, sí "
+     "sujetos a requiere_alfa)"),
     ("maskable", None, "exento_diseno",
      "icono PWA maskable: ocupa todo el lienzo por diseño (zona segura)"),
     ("/previews/", None, "hoja", "material de contacto / hoja de revisión"),
@@ -203,8 +228,7 @@ def audit(root=None, escribir=True):
 
     issues = defaultdict(list)
     archivos = {}          # evidencia por archivo
-    hashes = defaultdict(list)   # sha256 -> [rutas relativas]
-    disk_binarios = []     # binarios bajo assets/ y brand/ (para duplicados)
+    hashes = defaultdict(list)   # sha256 -> [rutas relativas] (TODOS los formatos)
 
     cat = None
     cat_path = CATALOGO_RELPATH
@@ -224,7 +248,7 @@ def audit(root=None, escribir=True):
               "estado": rec.get("estado", "")}
         comp = {"existencia": "na", "legible": "na", "dimensiones": "na",
                 "real_dimensions": "na", "tamano": "na", "alfa": "na",
-                "magenta": "na", "duplicados": "ok"}
+                "magenta": "na", "duplicados": "na"}
         ev["comprobaciones"] = comp
         archivos[ruta] = ev
 
@@ -241,8 +265,6 @@ def audit(root=None, escribir=True):
 
         ext = os.path.splitext(ruta)[1].lower()
         im = None
-        if ext in RASTER_EXT or ext == ".svg":
-            disk_binarios.append(ruta)
 
         # 4) tamaño máximo
         if ev["bytes"] > TAMANO_MAX_KB * 1024:
@@ -251,6 +273,13 @@ def audit(root=None, escribir=True):
             comp["tamano"] = "fail"
         else:
             comp["tamano"] = "ok"
+
+        # 5) hash de contenido de TODOS los formatos registrados (PNG/GIF/
+        # ICO/SVG/JSON): el hash se calcula sobre los bytes del archivo
+        # existente, antes de ramificar por formato. La detección de
+        # duplicados cubre así todo lo que la auditoría anuncia.
+        ev["sha256"] = sha256_archivo(fp)
+        hashes[ev["sha256"]].append(ruta)
 
         # raster: abrir de verdad
         if ext in RASTER_EXT:
@@ -330,10 +359,6 @@ def audit(root=None, escribir=True):
                 else:
                     comp["magenta"] = "ok"
 
-            # 5) hash de contenido
-            ev["sha256"] = sha256_archivo(fp)
-            hashes[ev["sha256"]].append(ruta)
-
         elif ext == ".svg":
             try:
                 raiz = ET.parse(fp).getroot()
@@ -354,8 +379,6 @@ def audit(root=None, escribir=True):
                         comp["dimensiones"] = "na"   # unidad de rejilla, no comparable
                     else:
                         comp["dimensiones"] = "na"
-                ev["sha256"] = sha256_archivo(fp)
-                hashes[ev["sha256"]].append(ruta)
             except Exception as e:
                 issues["svg_ilegible"].append({"id": rid, "path": ruta, "error": str(e)})
                 comp["legible"] = "fail"
@@ -424,6 +447,16 @@ def audit(root=None, escribir=True):
                     archivos[r]["comprobaciones"]["duplicados"] = "fail"
                     archivos[r]["resultado"] = "FAIL"
 
+    # archivos con hash calculado y sin incidencia: la comprobación SÍ se
+    # ejecutó para ellos («ok»). «na» queda SOLO para archivos sin hash
+    # (ausentes): nunca se marca «ok» una comprobación que no se ejecutó.
+    rutas_duplicadas = {r for inc in issues.get("contenido_duplicado", [])
+                        for r in inc["rutas"]}
+    for ruta_ev, ev in archivos.items():
+        if "sha256" in ev:
+            ev["comprobaciones"]["duplicados"] = (
+                "fail" if ruta_ev in rutas_duplicadas else "ok")
+
     # ---------------- 6/7) catálogo: ids, rutas, total ----------------------
     ids = [r.get("id") for r in recs]
     for i in sorted({x for x in ids if ids.count(x) > 1}):
@@ -437,6 +470,19 @@ def audit(root=None, escribir=True):
         if declarado != len(recs):
             issues["catalogo_total_incorrecto"].append(
                 {"declarado": declarado, "real": len(recs)})
+        # 11) integridad del hash de contenido del catálogo: el declarado
+        # debe coincidir con el hash canónico de los registros ACTUALES
+        # (misma canonicalización que catalog_io). Detecta ediciones
+        # manuales de registros sin actualizar el hash.
+        decl_sha = cat.get("contenido_sha256")
+        real_sha = _hash_recursos(recs)
+        catalogo_integro = decl_sha == real_sha
+        if not catalogo_integro:
+            issues["catalogo_contenido_sha256_incorrecto"].append(
+                {"declarado": decl_sha, "recalculado": real_sha,
+                 "detalle": "los registros actuales no coinciden con el hash "
+                            "declarado (edición manual sin catalog_io.guardar o "
+                            "catálogo sin hash de contenido)"})
 
     # archivo en disco sin registrar
     cat_set = set(rutas_cat)
@@ -562,6 +608,11 @@ def audit(root=None, escribir=True):
             "overlay_max_opaco_pct": OVERLAY_MAX_OPACO_PCT,
             "overlay_min_semi_pct": OVERLAY_MIN_SEMI_PCT,
             "magenta": "píxeles (R>250, G<6, B>250) con alfa>0 (fallback de paleta rota)",
+            "duplicados": "SHA-256 sobre los bytes de TODOS los archivos registrados "
+                          "(PNG/GIF/ICO/SVG/JSON); excepciones de alias declaradas; "
+                          "'na' solo cuando la comprobación no se ejecutó",
+            "integridad_catalogo": "contenido_sha256 del catálogo == hash canónico de "
+                                  "los registros actuales (canonicalización de catalog_io)",
             "rutas": "todas relativas a la raíz del repositorio",
         },
         "resumen": {
@@ -571,6 +622,7 @@ def audit(root=None, escribir=True):
             "familias": len(familias),
             "estados": dict(sorted(estados.items())),
             "incidencias_total": sum(len(v) for v in incidencias.values()),
+            "contenido_sha256_verificado": catalogo_integro if cat else None,
             "resultado": "PASS" if not incidencias else "FAIL",
         },
         "excepciones_declaradas": excepciones,

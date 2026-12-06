@@ -3,7 +3,7 @@
 """
 test_audit_visual.py — Pruebas automatizadas de la herramienta de auditoría
 `tools/art/audit_visual.py` (v2, respuesta a la revisión del titular del
-2026-12-05).
+2026-12-05; ampliada ese mismo día tras la tercera revisión).
 
 Construyen árboles de prueba aislados (tempdir, fuera del repo) y demuestran
 que la auditoría DETECTA, como mínimo, los 8 defectos exigidos:
@@ -16,6 +16,16 @@ que la auditoría DETECTA, como mínimo, los 8 defectos exigidos:
   6. hash duplicado                 -> contenido_duplicado
   7. atlas inconsistente            -> atlas_meta_size_incorrecto / atlas_frame_fuera
   8. píxel magenta                  -> paleta_rota_magenta
+
+Ampliación exigida por la tercera revisión del titular (2026-12-05):
+
+  9.  dos JSON idénticos en rutas distintas -> contenido_duplicado (el
+     hash se calcula para TODOS los formatos; antes la rama .json no
+     calculaba hash y su comprobación de duplicados se afirmaba «ok»)
+ 10.  registro editado a mano sin actualizar contenido_sha256
+     -> catalogo_contenido_sha256_incorrecto (integridad del catálogo)
+ 11.  un archivo ausente deja «duplicados» en «na»: una comprobación no
+     ejecutada jamás se marca «ok»
 
 Además: un árbol de control SANO pasa (0 incidencias), el alias declarado
 de favicon.svg se acepta como excepción (y su desincronización se detecta),
@@ -32,6 +42,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import audit_visual  # noqa: E402
+import catalog_io  # noqa: E402
 
 from PIL import Image, ImageDraw  # noqa: E402
 
@@ -69,9 +80,18 @@ def arbol_base():
              "estado": "IMPLEMENTATION_READY", "dimensions": "32x16"},
         ],
     }
+    escribir_cat_correcto(tmp, cat)
+    return tmp, cat
+
+
+def escribir_cat_correcto(tmp, cat):
+    """Escribe el catálogo como lo haría catalog_io.guardar: hash canónico
+    correcto y total real. Modela catálogos «bien escritos» para que la
+    comprobación de integridad no salte en los defectos que no la prueban."""
+    cat["total_recursos"] = len(cat["recursos"])
+    cat["contenido_sha256"] = catalog_io._hash_recursos(cat["recursos"])
     with open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w") as fh:
         json.dump(cat, fh)
-    return tmp, cat
 
 
 def ejecutar(tmp):
@@ -108,7 +128,7 @@ def d_archivo_inexistente(tmp):
 def d_dimension_incorrecta(tmp):
     cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
     cat["recursos"][0]["dimensions"] = "16x16"      # real: 32x16
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
 
 
 def d_archivo_grande(tmp):
@@ -120,13 +140,13 @@ def d_archivo_grande(tmp):
 def d_id_duplicado(tmp):
     cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
     cat["recursos"][1]["id"] = "T-001"
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
 
 
 def d_ruta_duplicada(tmp):
     cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
     cat["recursos"][1]["path"] = cat["recursos"][0]["path"]
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
 
 
 def d_hash_duplicado(tmp):
@@ -138,7 +158,7 @@ def d_hash_duplicado(tmp):
                             "category": "sprites/npc", "formato": "PNG",
                             "estado": "IMPLEMENTATION_READY", "dimensions": "32x16"})
     cat["total_recursos"] = 3
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
 
 
 def d_atlas_inconsistente(tmp):
@@ -179,7 +199,7 @@ def d_alias_declarado(tmp):
                             "estado": "IMPLEMENTATION_READY",
                             "dimensions": "32x16 (viewBox)"})
     cat["total_recursos"] = 4
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
     with open(os.path.join(tmp, "tools/art/audit_exceptions.json"), "w") as fh:
         json.dump({"aliases_de_contenido": [
             {"path": "assets/brand/favicon.svg",
@@ -193,7 +213,7 @@ def d_frames_incorrectos(tmp):
     cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
     cat["recursos"][0]["frame_dimensions"] = "16x16"   # atlas: frame 32x16
     cat["recursos"][0]["frame_count"] = 4                 # atlas: 1 frame; rejilla daría 2
-    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
+    escribir_cat_correcto(tmp, cat)
 
 
 def d_alias_desincronizado(tmp):
@@ -201,6 +221,27 @@ def d_alias_desincronizado(tmp):
     fav = os.path.join(tmp, "assets/brand/favicon.svg")
     with open(fav, "wb") as fh:
         fh.write(b"contenido distinto")   # ya NO es copia exacta del maestro
+
+
+def d_json_duplicado(tmp):
+    """Dos JSON idénticos en rutas diferentes: la detección de duplicados
+    cubre TODOS los formatos (antes la rama .json no calculaba hash)."""
+    shutil.copy(os.path.join(tmp, "assets/sprites/x/atlas.json"),
+                os.path.join(tmp, "assets/sprites/x/atlas-copia.json"))
+    cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
+    cat["recursos"].append({"id": "T-004", "name": "atlas-copia.json",
+                            "path": "assets/sprites/x/atlas-copia.json",
+                            "category": "sprites/npc", "formato": "JSON",
+                            "estado": "IMPLEMENTATION_READY"})
+    escribir_cat_correcto(tmp, cat)
+
+
+def d_hash_catalogo_falsificado(tmp):
+    """Registro editado A MANO sin actualizar contenido_sha256: la nueva
+    comprobación de integridad del catálogo debe detectarlo."""
+    cat = json.load(open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json")))
+    cat["recursos"][0]["notas"] = "editado a mano sin catalog_io.guardar"
+    json.dump(cat, open(os.path.join(tmp, "assets/catalog/ASSET_CATALOG.json"), "w"))
 
 
 # ----------------------------------------------------------------------- pruebas
@@ -219,6 +260,13 @@ def main():
         ev = data["archivos"]["assets/sprites/x/sprite-sheet.png"]
         chequeo("evidencia con hash sha256", len(ev.get("sha256", "")) == 64)
         chequeo("evidencia con resultado PASS", ev.get("resultado") == "PASS")
+        evj = data["archivos"]["assets/sprites/x/atlas.json"]
+        chequeo("JSON registrado con sha256 en la evidencia",
+                len(evj.get("sha256", "")) == 64)
+        chequeo("JSON con comprobación de duplicados ejecutada ('ok')",
+                evj["comprobaciones"]["duplicados"] == "ok")
+        chequeo("integridad del catálogo verificada en el resumen",
+                data["resumen"].get("contenido_sha256_verificado") is True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -236,6 +284,23 @@ def main():
          [d_frames_incorrectos],
          ["catalogo_frame_dimensions_incorrecta", "catalogo_frame_count_incorrecto",
           "dimension_fisica_vs_frames"])
+
+    print("— ampliación de la tercera revisión del titular —")
+    caso("json duplicado (dos JSON idénticos en rutas distintas)",
+         [d_json_duplicado], ["contenido_duplicado"])
+    caso("hash del catálogo falsificado (edición manual sin guardar)",
+         [d_hash_catalogo_falsificado], ["catalogo_contenido_sha256_incorrecto"])
+
+    print("— 'na' honesto: lo no ejecutado no se marca 'ok' —")
+    tmp, _ = arbol_base()
+    try:
+        d_archivo_inexistente(tmp)
+        rep = ejecutar(tmp)
+        ev = rep["archivos"]["assets/sprites/x/sprite-sheet.png"]
+        chequeo("archivo ausente: 'duplicados' queda 'na' (no 'ok')",
+                ev["comprobaciones"]["duplicados"] == "na")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
 
     print("— alias declarado (excepción justificada) —")
     tmp, _ = arbol_base()
@@ -260,8 +325,10 @@ def main():
         for f in FALLOS:
             print("  -", f)
         sys.exit(1)
-    print("RESULTADO: PASS — la auditoría detecta los 8 defectos exigidos y "
-          "el árbol de control sano pasa sin incidencias.")
+    print("RESULTADO: PASS — la auditoría detecta los 8 defectos exigidos, la "
+          "ampliación de la tercera revisión (JSON duplicado, hash del catálogo "
+          "falsificado, 'na' honesto) y el árbol de control sano pasa sin "
+          "incidencias.")
 
 
 if __name__ == "__main__":
