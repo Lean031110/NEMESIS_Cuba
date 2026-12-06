@@ -18,14 +18,7 @@ export type { JsonPrimitive, JsonValue } from './hash.js';
 export { RngError, RngStream } from './rng.js';
 export type { RngSnapshot, RngState } from './rng.js';
 
-export {
-  EventError,
-  EventLog,
-  GENESIS_HASH,
-  Inbox,
-  Outbox,
-  eventIdFor,
-} from './events.js';
+export { EventError, EventLog, GENESIS_HASH, Inbox, Outbox, eventIdFor } from './events.js';
 export type { AppendResult, EventDraft, EventRecord, OutboxMessage } from './events.js';
 
 export {
@@ -74,3 +67,32 @@ export type {
   OutboxLeaseDrainReport,
   RunOutcome,
 } from './worker.js';
+
+export {
+  MIGRATION_LOCK_KEY,
+  MIGRATIONS_TABLE,
+  MigrationError,
+  checksumOf,
+  loadMigrations,
+  parseMigrations,
+  planMigrations,
+  runMigrations,
+} from './migrations.js';
+export type {
+  AppliedMigration,
+  MigrationClient,
+  MigrationFile,
+  MigrationReport,
+  RunMigrationsOptions,
+} from './migrations.js';
+
+export {
+  PgConfigError,
+  createPgPool,
+  probeDatabase,
+  redactConnectionString,
+  sqlClientFrom,
+  waitForDatabase,
+  withPgClient,
+} from './pg.js';
+export type { DatabaseProbe, PgConfig } from './pg.js';

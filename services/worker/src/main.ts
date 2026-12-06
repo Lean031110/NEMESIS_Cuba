@@ -1,0 +1,93 @@
+import { DurableWorker, PostgresRuntimeStore, createPgPool, sqlClientFrom } from '@nemesis/runtime';
+import { parseWorkerEnv } from './env.js';
+import { createHandlers, createJsonlPublisher } from './handlers.js';
+import { runWorkerLoop } from './loop.js';
+
+const { env, issues } = parseWorkerEnv(process.env);
+if (!env) {
+  for (const issue of issues) {
+    console.error(`Variable de entorno inválida — ${issue.field}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+const log = {
+  info: (fields: Record<string, unknown>) => console.log(JSON.stringify(fields)),
+  warn: (fields: Record<string, unknown>) => console.warn(JSON.stringify(fields)),
+  error: (fields: Record<string, unknown>) => console.error(JSON.stringify(fields)),
+};
+
+const pool = createPgPool({
+  connectionString: env.databaseUrl,
+  maxConnections: 2,
+  applicationName: 'nemesis-worker',
+});
+
+// El worker necesita una conexión dedicada: sus operaciones abren transacción
+// y el handler se ejecuta dentro de ella.
+const client = await pool.connect();
+const store = new PostgresRuntimeStore(sqlClientFrom(client));
+const worker = new DurableWorker({
+  store,
+  worldId: env.worldId,
+  owner: env.owner,
+  handlers: createHandlers(),
+  leaseMs: env.leaseMs,
+});
+
+const controller = new AbortController();
+let finishing = false;
+
+async function stop(signal: string): Promise<void> {
+  if (finishing) {
+    return;
+  }
+  finishing = true;
+  log.info({ event: 'worker.shutdown', signal });
+  controller.abort();
+}
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    void stop(signal);
+  });
+}
+
+const forceExit = setTimeout(() => {
+  log.error({ event: 'worker.shutdown_timeout' });
+  process.exit(1);
+}, env.shutdownTimeoutMs + 5_000);
+forceExit.unref();
+
+try {
+  await worker.ensureWorld(env.seed, Date.UTC(2026, 0, 1), env.tickMs);
+  const state = await worker.persistedState();
+  log.info({
+    event: 'worker.started',
+    worldId: env.worldId,
+    owner: env.owner,
+    tick: state?.clock.tick ?? 0,
+  });
+
+  const report = await runWorkerLoop({
+    worker,
+    publish: createJsonlPublisher({ write: (line) => process.stdout.write(line) }),
+    signal: controller.signal,
+    pollMs: env.pollMs,
+    heartbeatEveryMs: env.heartbeatEveryMs,
+    maxMessages: env.maxMessages,
+    log,
+  });
+
+  log.info({ event: 'worker.stopped', ...report });
+  clearTimeout(forceExit);
+  client.release();
+  await pool.end();
+  process.exit(0);
+} catch (error) {
+  log.error({ event: 'worker.fatal', error: String(error) });
+  clearTimeout(forceExit);
+  client.release();
+  await pool.end().catch(() => undefined);
+  process.exit(1);
+}

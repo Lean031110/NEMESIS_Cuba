@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { parseApiEnv } from './env.js';
+import { createPgPool, redactConnectionString, waitForDatabase } from '@nemesis/runtime';
 
 const { env, issues } = parseApiEnv(process.env);
 
@@ -10,14 +11,78 @@ if (!env) {
   process.exit(1);
 }
 
-const app = buildApp();
+const pool = createPgPool({
+  connectionString: env.databaseUrl,
+  maxConnections: env.dbPoolMax,
+  connectionTimeoutMs: 5_000,
+  statementTimeoutMs: 10_000,
+  applicationName: 'nemesis-api',
+});
 
-void app
-  .listen({ port: env.port, host: '0.0.0.0' })
-  .then((address) => {
-    console.log(`API de NÉMESIS CUBA escuchando en ${address} (${env.nodeEnv})`);
-  })
-  .catch((error: unknown) => {
-    console.error('No se pudo iniciar la API', error);
+const app = buildApp({ pool, nodeEnv: env.nodeEnv });
+
+let shuttingDown = false;
+
+async function shutdown(signal: string): Promise<void> {
+  if (shuttingDown) {
+    return;
+  }
+  shuttingDown = true;
+  app.log.info({ event: 'shutdown.start', signal });
+
+  const forceExit = setTimeout(() => {
+    app.log.error({ event: 'shutdown.timeout', signal });
     process.exit(1);
+  }, env!.shutdownTimeoutMs);
+  forceExit.unref();
+
+  try {
+    // 1) Deja de aceptar conexiones y espera a las peticiones en vuelo.
+    await app.close();
+    // 2) Cierra el pool: ninguna conexión queda viva tras el apagado.
+    await pool.end();
+    app.log.info({ event: 'shutdown.done', signal });
+    clearTimeout(forceExit);
+    process.exit(0);
+  } catch (error) {
+    app.log.error({ event: 'shutdown.error', signal, error: String(error) });
+    process.exit(1);
+  }
+}
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    void shutdown(signal);
   });
+}
+
+process.on('unhandledRejection', (reason) => {
+  app.log.error({ event: 'unhandled_rejection', error: String(reason) });
+});
+
+try {
+  // El proceso arranca aunque la base tarde: `/health` responde y `/ready`
+  // informa del estado real. Así un orquestador puede distinguir «vivo» de
+  // «listo para tráfico».
+  const probe = await waitForDatabase(pool, { attempts: 1, delayMs: 0 }).catch(() => null);
+  if (probe === null) {
+    app.log.warn({
+      event: 'database.not_ready',
+      target: redactConnectionString(env.databaseUrl),
+    });
+  } else {
+    app.log.info({
+      event: 'database.connected',
+      target: redactConnectionString(env.databaseUrl),
+      database: probe.database,
+      server: probe.serverVersion,
+    });
+  }
+
+  const address = await app.listen({ port: env.port, host: '0.0.0.0' });
+  app.log.info({ event: 'api.listening', address, nodeEnv: env.nodeEnv });
+} catch (error) {
+  app.log.error({ event: 'api.start_failed', error: String(error) });
+  await pool.end().catch(() => undefined);
+  process.exit(1);
+}

@@ -1,0 +1,270 @@
+/**
+ * Migraciones versionadas y verificadas (P1).
+ *
+ * Contrato:
+ * - **Ejecución explícita**: las migraciones no se aplican al arrancar cada
+ *   réplica de la API. Se lanzan con `npm run migrate` (o el servicio
+ *   `migrate` de docker-compose), una sola vez por despliegue.
+ * - **Historial con checksum**: cada migración aplicada queda en
+ *   `schema_migrations` con el SHA-256 exacto del SQL ejecutado. Si el archivo
+ *   cambia después, la siguiente ejecución falla: nunca se aplica en silencio
+ *   un esquema distinto al registrado.
+ * - **Advisory lock**: dos ejecuciones simultáneas no se pisan; la segunda
+ *   espera y encuentra el trabajo hecho.
+ * - **Detección de duplicados y de huecos**: dos archivos con la misma versión,
+ *   una migración aplicada que ya no existe en disco, o una versión nueva
+ *   menor que la última aplicada son errores, no advertencias.
+ *
+ * Las migraciones son SQL expand-only: no se reescribe una ya publicada.
+ */
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+/** Clave del advisory lock. Estable en el tiempo: cambiarla permitiría dos runners. */
+export const MIGRATION_LOCK_KEY = 0x6e656d65; // "neme" en ASCII: clave estable del advisory lock
+export const MIGRATIONS_TABLE = 'schema_migrations';
+
+export interface MigrationFile {
+  /** Versión de cuatro dígitos, p. ej. `0003`. */
+  readonly version: string;
+  /** Nombre completo del archivo, p. ej. `0003_player_state.sql`. */
+  readonly name: string;
+  readonly sql: string;
+  readonly checksum: string;
+}
+
+export interface AppliedMigration {
+  readonly version: string;
+  readonly name: string;
+  readonly checksum: string;
+}
+
+export interface MigrationClient {
+  query(text: string, params?: readonly unknown[]): Promise<{ rows: readonly unknown[] }>;
+  exec?(text: string): Promise<void>;
+}
+
+export interface MigrationReport {
+  readonly applied: readonly string[];
+  readonly alreadyApplied: readonly string[];
+  readonly pending: readonly string[];
+  readonly dryRun: boolean;
+}
+
+export class MigrationError extends Error {
+  override readonly name: string = 'MigrationError';
+}
+
+const FILE_PATTERN = /^(\d{4})_[a-z0-9_]+\.sql$/;
+
+export function checksumOf(sql: string): string {
+  return createHash('sha256').update(sql, 'utf8').digest('hex');
+}
+
+/**
+ * Valida y ordena las migraciones en memoria. Separa el parseo del acceso a
+ * disco para poder probar duplicados y huecos sin un sistema de archivos.
+ */
+export function parseMigrations(files: readonly { name: string; sql: string }[]): MigrationFile[] {
+  const migrations: MigrationFile[] = [];
+  const seen = new Map<string, string>();
+
+  for (const file of files) {
+    const match = FILE_PATTERN.exec(file.name);
+    if (!match) {
+      throw new MigrationError(
+        `nombre de migración inválido: ${file.name} (se esperaba NNNN_nombre.sql)`,
+      );
+    }
+    const version = match[1] ?? '';
+    const previous = seen.get(version);
+    if (previous !== undefined) {
+      throw new MigrationError(
+        `versión de migración duplicada ${version}: ${previous} y ${file.name}`,
+      );
+    }
+    if (file.sql.trim().length === 0) {
+      throw new MigrationError(`la migración ${file.name} está vacía`);
+    }
+    seen.set(version, file.name);
+    migrations.push({
+      version,
+      name: file.name,
+      sql: file.sql,
+      checksum: checksumOf(file.sql),
+    });
+  }
+
+  migrations.sort((a, b) => (a.version < b.version ? -1 : a.version > b.version ? 1 : 0));
+  return migrations;
+}
+
+/** Lee `db/migrations` y devuelve las migraciones validadas en orden. */
+export function loadMigrations(directory: string): MigrationFile[] {
+  let entries: string[];
+  try {
+    entries = readdirSync(directory);
+  } catch (error) {
+    throw new MigrationError(
+      `no se pudo leer el directorio de migraciones ${directory}: ${String(error)}`,
+    );
+  }
+  const sqlFiles = entries.filter((name) => name.endsWith('.sql'));
+  const files = sqlFiles.map((name) => ({
+    name,
+    sql: readFileSync(path.join(directory, name), 'utf8'),
+  }));
+  return parseMigrations(files);
+}
+
+interface AppliedRow {
+  version: unknown;
+  name: unknown;
+  checksum: unknown;
+}
+
+async function readApplied(client: MigrationClient): Promise<AppliedMigration[]> {
+  const result = await client.query(
+    `SELECT version, name, checksum FROM ${MIGRATIONS_TABLE} ORDER BY version`,
+  );
+  return (result.rows as AppliedRow[]).map((row) => ({
+    version: String(row.version),
+    name: String(row.name),
+    checksum: String(row.checksum),
+  }));
+}
+
+async function ensureHistoryTable(client: MigrationClient): Promise<void> {
+  await client.query(
+    `CREATE TABLE IF NOT EXISTS ${MIGRATIONS_TABLE} (
+       version      text        PRIMARY KEY,
+       name         text        NOT NULL CHECK (length(name) > 0),
+       checksum     char(64)    NOT NULL,
+       applied_at   timestamptz NOT NULL DEFAULT now(),
+       duration_ms  integer     NOT NULL CHECK (duration_ms >= 0)
+     )`,
+  );
+}
+
+/**
+ * Comprueba el historial contra los archivos. Devuelve las pendientes y lanza
+ * si el estado es incoherente.
+ */
+export function planMigrations(
+  files: readonly MigrationFile[],
+  applied: readonly AppliedMigration[],
+): { pending: MigrationFile[]; alreadyApplied: string[] } {
+  const byVersion = new Map(files.map((file) => [file.version, file]));
+  const appliedVersions = applied.map((row) => row.version);
+
+  for (const row of applied) {
+    const file = byVersion.get(row.version);
+    if (file === undefined) {
+      throw new MigrationError(
+        `la migración ${row.version} (${row.name}) está aplicada pero no existe en el repositorio`,
+      );
+    }
+    if (file.checksum !== row.checksum) {
+      throw new MigrationError(
+        `checksum distinto para la migración ${row.name}: aplicada ${row.checksum.slice(0, 12)}…, ` +
+          `en disco ${file.checksum.slice(0, 12)}…`,
+      );
+    }
+  }
+
+  const lastApplied = appliedVersions.at(-1);
+  const pending = files.filter((file) => !appliedVersions.includes(file.version));
+
+  if (lastApplied !== undefined) {
+    for (const file of pending) {
+      if (file.version < lastApplied) {
+        throw new MigrationError(
+          `la migración ${file.name} es anterior a la última aplicada (${lastApplied})`,
+        );
+      }
+    }
+  }
+
+  return { pending, alreadyApplied: appliedVersions };
+}
+
+export interface RunMigrationsOptions {
+  /** Solo informa; no toma lock ni escribe. */
+  readonly dryRun?: boolean;
+  /** Clave del advisory lock (inyectable en pruebas). */
+  readonly lockKey?: number;
+}
+
+/**
+ * Aplica las migraciones pendientes con un advisory lock de sesión.
+ *
+ * El cliente debe ser una **conexión dedicada**: el lock es de sesión y se
+ * libera en el mismo cliente que lo tomó.
+ */
+export async function runMigrations(
+  client: MigrationClient,
+  files: readonly MigrationFile[],
+  options: RunMigrationsOptions = {},
+): Promise<MigrationReport> {
+  const dryRun = options.dryRun === true;
+  const lockKey = options.lockKey ?? MIGRATION_LOCK_KEY;
+
+  if (dryRun) {
+    // Un dry-run **no escribe**: ni siquiera crea la tabla de historial. Solo
+    // informa de lo que haría, que es lo que se espera de una simulación.
+    const exists = await client.query(
+      `SELECT to_regclass($1) IS NOT NULL AS exists`,
+      [`public.${MIGRATIONS_TABLE}`],
+    );
+    const applied = (exists.rows[0] as { exists?: boolean } | undefined)?.exists === true
+      ? await readApplied(client)
+      : [];
+    const plan = planMigrations(files, applied);
+    return {
+      applied: [],
+      alreadyApplied: plan.alreadyApplied,
+      pending: plan.pending.map((file) => file.name),
+      dryRun: true,
+    };
+  }
+
+  await client.query('SELECT pg_advisory_lock($1)', [lockKey]);
+  try {
+    await ensureHistoryTable(client);
+    const applied = await readApplied(client);
+    const plan = planMigrations(files, applied);
+    const appliedNow: string[] = [];
+
+    for (const file of plan.pending) {
+      const startedAt = Date.now();
+      await client.query('BEGIN');
+      try {
+        if (client.exec) {
+          await client.exec(file.sql);
+        } else {
+          await client.query(file.sql);
+        }
+        await client.query(
+          `INSERT INTO ${MIGRATIONS_TABLE} (version, name, checksum, duration_ms)
+           VALUES ($1, $2, $3, $4)`,
+          [file.version, file.name, file.checksum, Math.max(0, Date.now() - startedAt)],
+        );
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(() => undefined);
+        throw new MigrationError(`falló la migración ${file.name}: ${String(error)}`);
+      }
+      appliedNow.push(file.name);
+    }
+
+    return {
+      applied: appliedNow,
+      alreadyApplied: plan.alreadyApplied,
+      pending: [],
+      dryRun: false,
+    };
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [lockKey]).catch(() => undefined);
+  }
+}

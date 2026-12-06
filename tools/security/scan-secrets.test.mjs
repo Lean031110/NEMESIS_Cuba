@@ -63,6 +63,30 @@ describe('tools/security/scan-secrets', () => {
     assert.match(result.output, /Sin secretos detectados/);
   });
 
+  it('acepta credenciales de fixture solo dentro de archivos *.test.* de src/ y tools/', () => {
+    const root = workspace();
+    const password = 'sup3r-s3cret-value';
+    write(root, 'services/api/src/app.test.ts', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
+    write(root, 'tools/lab/x.test.mjs', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
+
+    const result = scan(root);
+
+    assert.equal(result.code, 0, result.output);
+    assert.match(result.output, /Sin secretos detectados/);
+  });
+
+  it('la exención de fixture no cubre archivos que no son pruebas', () => {
+    const root = workspace();
+    const password = 'sup3r-s3cret-value';
+    // Mismo directorio, mismo sufijo de nombre, sin ser `.test.`: debe marcar.
+    write(root, 'services/api/src/app-test.ts', `const url = '${databaseUri('nemesis', password, 'db.local')}';\n`);
+
+    const result = scan(root);
+
+    assert.equal(result.code, 1);
+    assert.match(result.output, /app-test\.ts:1/);
+  });
+
   it('detecta una URI de PostgreSQL con contraseña y no imprime la contraseña', () => {
     const root = workspace();
     const password = 'sup3r-s3cret-value';
