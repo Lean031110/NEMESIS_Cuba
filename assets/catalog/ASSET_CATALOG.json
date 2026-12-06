@@ -1,5 +1,5 @@
 {
- "version": "2026-12-05.3",
+ "version": "2026-12-05.7",
  "rama": "art/visual-foundation-pack-2026-12-04",
  "regla_estados": [
   "PROPOSAL",
@@ -9,7 +9,7 @@
   "REVIEW_REQUIRED",
   "APPROVED"
  ],
- "total_recursos": 842,
+ "total_recursos": 844,
  "procedencia_general": "recursos originales generados por el pipeline artístico del proyecto",
  "licencia_general": "propietario del proyecto (ver NOTICE.md y THIRD_PARTY_NOTICES.md)",
  "recursos": [
@@ -2393,6 +2393,17 @@
    "notas": "muestra maestra de la reconstrucción; pendiente de revisión humana del propietario"
   },
   {
+   "id": "SAMPLE-ESCE-158",
+   "name": "hoja-detalle-interior.png",
+   "path": "assets/samples/escenas/hoja-detalle-interior.png",
+   "category": "samples/escenas",
+   "formato": "PNG",
+   "estado": "REVIEW_REQUIRED",
+   "procedencia": "original (pipeline tools/art)",
+   "licencia": "propietario (proyecto)",
+   "notas": "hoja de detalle del interior: 6 muebles (sofá, TV antigua, mecedora, refrigerador, cocina de gas, olla de presión) a escala entera 4× y tamaño real 1×, con posición en escena y presencia verificada automáticamente; material de revisión, no sprite de producción"
+  },
+  {
    "id": "SAMPLE-HOJA-100",
    "name": "hoja-maestra-muestras.png",
    "path": "assets/samples/hojas-contacto/hoja-maestra-muestras.png",
@@ -3721,7 +3732,7 @@
    "estado": "REVIEW_REQUIRED",
    "procedencia": "original (pipeline tools/art)",
    "licencia": "propietario (proyecto)",
-   "notas": "presentación legible de la prueba anti-recolor: escala entera 4× nearest, nombres de los 5 personajes y sus 3 poses, sobre damero (transparencia)"
+   "notas": "presentación legible de la prueba anti-recolor: escala entera 4× nearest, nombres de los 5 personajes y sus 3 poses, sobre damero; composición de revisión (no sprite de producción): el damero representa la transparencia de los sprites"
   },
   {
    "id": "SAMPLE-UI-101",
@@ -4052,6 +4063,17 @@
    "procedencia": "original (pipeline tools/art)",
    "licencia": "propietario (proyecto)",
    "notas": "muestra maestra de la reconstrucción; pendiente de revisión humana del propietario"
+  },
+  {
+   "id": "SAMPLE-VEHI-193",
+   "name": "hoja-revision-vehiculos.png",
+   "path": "assets/samples/vehiculos/hoja-revision-vehiculos.png",
+   "category": "samples/vehiculos",
+   "formato": "PNG",
+   "estado": "REVIEW_REQUIRED",
+   "procedencia": "original (pipeline tools/art)",
+   "licencia": "propietario (proyecto)",
+   "notas": "paquete de revisión de vehículos existentes: almendrón y lada con variantes de color disponibles, dimensiones, sombra, vista única top-down 3/4 y metadatos de colisión/pivote de sus meta.json; material de revisión (no sprite de producción), familias nuevas suspendidas"
   },
   {
    "id": "FIN-005",
@@ -12267,7 +12289,7 @@
    "estado": "REVIEW_REQUIRED",
    "procedencia": "original",
    "licencia": "propietario (proyecto)",
-   "notas": "hoja maestra: muestra curada de las 5 familias como punto de entrada único para la revisión humana del titular",
+   "notas": "HOJA HISTORICA OBSOLETA (retirada del punto de entrada de la revision, tercera revision del titular 2026-12-05): muestra curada de la primera pasada con cifras desfasadas (629 recursos, lotes 1-7, marco QA antiguo). Se conserva como registro historico; el punto de entrada vigente es assets/samples/hojas-contacto/hoja-maestra-muestras.png",
    "categories": [
     "ui/preview"
    ]
@@ -12363,5 +12385,5 @@
   "REVIEW_REQUIRED": "esperando revisión y veredicto del titular",
   "APPROVED": "aprobado explícitamente por el titular (regla: 0 recursos aprobados hasta su decisión)"
  },
- "contenido_sha256": "66d1a0e4f262b4d62afdf4b93f7af6efaed33a43e70134ad081538391f3b5a1c"
+ "contenido_sha256": "7e9369fcc9da7bc2e47c65675a4fc6ea8faab09198354019e6d30a2a12afe26e"
 }

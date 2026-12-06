@@ -1,7 +1,19 @@
 # Guía de revisión humana — PR #2 (lote visual) NÉMESIS CUBA
 
 **Para:** el titular (revisión visual que la auditoría automática no puede hacer).
-**Punto de partida único:** [`assets/previews/hoja-maestra-revision.png`](../../assets/previews/hoja-maestra-revision.png) — muestra curada de las cinco familias. Después, revisar en este orden:
+**Punto de partida:** [`assets/samples/hojas-contacto/hoja-maestra-muestras.png`](../../assets/samples/hojas-contacto/hoja-maestra-muestras.png) — hoja maestra VIGENTE: 14 paneles que agrupan las **10 muestras maestras** del ciclo A-J (identidad = 3 conceptos, personajes = jugador + 4 NPC, vehículos = almendrón y Lada en un panel compartido, más arquitectura, escena, interfaz y clima). Después, revisar en este orden:
+
+> **Hoja histórica retirada del punto de entrada (corrección de la tercera
+> revisión, 2026-12-05):** la antigua
+> [`assets/previews/hoja-maestra-revision.png`](../../assets/previews/hoja-maestra-revision.png)
+> («629 recursos · lotes 1-7 · 0 incidencias QA») es material HISTÓRICO
+> OBSOLETO de la primera pasada: sus cifras y su marco QA no representan el
+> estado actual (844 recursos, auditoría v2 ampliada). Se conserva solo como registro
+> del punto de partida; NO es material vigente de revisión.
+>
+> Los conceptos A/B/C que aparecen en la hoja maestra vigente son material
+> histórico de comparación: el emblema VIGENTE es el ELEGIDO por usted y se
+> revisa en su hoja propia (§1 de esta guía).
 
 ## 1. Identidad — EMBLEMA ELEGIDO POR EL TITULAR (prioridad 1)
 
@@ -27,6 +39,13 @@ compartido» incluso a 16-32 px.
 
 > El favicon vectorial del sitio (`brand/logos/favicon.svg`) es una copia exacta del
 > maestro (alias intencional declarado en `tools/art/audit_exceptions.json`).
+
+> **Propuestas opcionales del camino (tercera revisión, pendientes de SU decisión):**
+> `assets/previews/variantes-camino/hoja-variantes-camino.png` compara el maestro vigente
+> con dos variantes separadas que hacen más evidente el camino compartido — V1 camino
+> central en perspectiva hacia el sol (con línea discontinua) y V2 camino serpenteante
+> que baja al barrio. Son PROPUESTAS: no sustituyen al maestro, no generan exportaciones
+> y su decisión es exclusivamente suya. El maestro permanece intacto (SHA-256 verificado).
 
 ## 2. Iconos (66 glifos)
 
@@ -62,6 +81,8 @@ Criterios: zancada de 4 fases (contacto/paso) sin zapatos flotantes; transparenc
 | `comp-test-fachadas-calle.png` | calle completa: tejado + 2 plantas + guagua + farola + jugador |
 | `comp-test-manzana.png` | manzana con esquinas, balcones y colores nuevos |
 | `comp-test-cafeteria.png` | interior: mosaico + mostrador + vitrina + mesas + balanza + jugador con emote |
+| `hoja-detalle-interior.png` | **hoja de detalle del interior de vivienda** (nueva, tercera revisión): los 6 muebles clave — sofá, TV antigua, mecedora, refrigerador, cocina de gas, olla de presión — etiquetados con escalado entero 4× y presencia verificada en la escena `interior-vivienda-176x144.png` |
+| `hoja-revision-vehiculos.png` | **paquete de revisión de vehículos existentes** (nueva, tercera revisión): almendrón y Lada con variantes, dimensiones, sombras y metadatos de colisión — material de revisión, no producción nueva |
 
 ## 5. Clima y ciclo horario
 

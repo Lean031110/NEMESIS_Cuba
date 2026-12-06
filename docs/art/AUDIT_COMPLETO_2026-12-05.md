@@ -105,7 +105,7 @@ legible 4× (`comp-test-diferenciacion-x4.png`, pasada correctiva).
 |---|---|---|---|
 | H1 | 2 archivos del emblema añadidos por el titular sin registrar en catálogo (`favicon.svg`, `nemesis-cuba-emblem-selected.svg`) → `archivo_sin_registrar` en la auditoría automática | **alta** | **Corregido (2026-12-05)**: registrados como BRD-EMBLEM-MASTER-001/002 |
 | H2 | Cifras desfasadas entre documentación y catálogo: `ASSET_CATALOG.md` decía 629, `QA_VISUAL_AUDIT.md` 600, el JSON real tenía 793 (antes del emblema) | media | **Corregido (2026-12-05)**: catálogo .md regenerado desde el JSON con `tools/art/gen_catalog_md.py`; QA y estado reconciliados (cifras actuales: ver §9) |
-| H3 | Revisión humana global pendiente: el titular no ha dado veredicto por familia (bloquea escalar producción y la sustitución de la vieja biblioteca) | **alta** | Abierto — es decisión del titular; material listo: `hoja-maestra-muestras.png`, `hoja-maestra-revision.png`, `hoja-emblema-seleccionado.png`, `comp-test-diferenciacion-x4.png` |
+| H3 | Revisión humana global pendiente: el titular no ha dado veredicto por familia (bloquea escalar producción y la sustitución de la vieja biblioteca) | **alta** | Abierto — es decisión del titular; material vigente: `hoja-maestra-muestras.png`, `hoja-emblema-seleccionado.png`, `comp-test-diferenciacion-x4.png` (la antigua `hoja-maestra-revision.png` quedó marcada como histórica obsoleta en la tercera revisión) |
 | H4 | La vieja biblioteca (615 archivos de lotes 1-8) sigue en el árbol junto a las muestras reconstruidas; conviven como «base de comparación» por orden del titular (§23) | media | Abierto — sustituir por familia solo tras revisión humana |
 | H5 | `docs/README.md` línea de estado citaba HEADs de las PR que quedan obsoletos | baja | **Corregido (2026-12-05)**: sustituidos por enlace de la PR, rama y fecha de consulta (sin SHA de HEAD); criterio aplicado también en esta pasada |
 | H6 | Revisión VLM del raster 512: el «camino» del emblema es el elemento menos legible del maestro SVG elegido (se lee como skyline abstracto) | info | Solo el titular puede decidir retoques del maestro; registrado como retroalimentación visible en la guía de revisión |
@@ -120,10 +120,13 @@ legible 4× (`comp-test-diferenciacion-x4.png`, pasada correctiva).
 ## 6. Lo que falta (pendientes priorizados)
 
 1. **Revisión humana del titular (gate global).** Veredicto por familia en PR #2:
-   identidades/emblema, iconos, personajes, mundo, clima, mockups. Material:
-   `assets/previews/hoja-maestra-revision.png` (5 familias) + `assets/samples/hojas-contacto/hoja-maestra-muestras.png`
-   + `assets/previews/hoja-emblema-seleccionado.png` (emblema) + `assets/samples/personajes/comp-test-diferenciacion-x4.png`
-   (personajes) + `docs/art/REVIEW_GUIDE.md` (checklist de 15 puntos).
+   identidades/emblema, iconos, personajes, mundo, clima, mockups. Material
+   vigente: `assets/samples/hojas-contacto/hoja-maestra-muestras.png` (14
+   paneles = las 10 muestras del ciclo A-J) + `assets/previews/hoja-emblema-seleccionado.png`
+   (emblema) + `assets/samples/personajes/comp-test-diferenciacion-x4.png`
+   (personajes) + `docs/art/REVIEW_GUIDE.md` (checklist de 15 puntos). La
+   antigua `assets/previews/hoja-maestra-revision.png` es histórica y
+   obsoleta: retirada del punto de entrada en la tercera revisión.
 2. **Reconstrucción por familias siguiendo el estándar de las muestras** (informe de
    reconstrucción §7.2): ~~NPCs restantes (médico, chofer~~ — hechos el 2026-12-05;
    quedan + vecinos/comerciantes), redibujo de
@@ -222,3 +225,45 @@ PR #2, y encontró discrepancias que esta pasada corrige en la misma rama
 - **Sin cambios** en main, infraestructura, pagos, economía, backend ni producción; sin
   nuevas familias (guagua, motorinas, motos, bicicletas y manzana siguen suspendidas
   hasta el veredicto del titular por familia).
+
+## 10. Tercera revisión del titular (2026-12-05, America/Havana)
+
+El titular revisó la pasada correctiva (HEAD 33a0eca) en la PR #2 y pidió una ronda
+más de correcciones verificables sobre la misma rama `art/visual-foundation-pack-2026-12-04`.
+Hallazgo previo de contexto: **la visibilidad del repositorio se observó PUBLIC** (antes
+documentado como privado); el titular no confirmó si el cambio es intencional, por lo que
+los commits de esta pasada quedan preparados LOCALMENTE y SIN push hasta su confirmación.
+
+### 10.1 Hallazgos de la tercera revisión y su corrección
+
+| # | Hallazgo (detectado por el titular) | Severidad | Corrección en esta pasada |
+|---|---|---|---|
+| H24 | Los JSON registrados no llevaban SHA-256 en la evidencia: la rama `.json` comprobaba legibilidad pero no calculaba hash ni entraba en el registro global, así que la detección de duplicados no cubría todos los formatos anunciados; `duplicados: ok` se afirmaba sin ejecutar la comprobación | **alta** | SHA-256 calculado sobre los bytes de TODOS los archivos registrados (PNG/GIF/ICO/SVG/JSON), guardado en la evidencia de cada archivo e incluido en la detección de duplicados; `duplicados` se marca `ok` solo cuando se ejecutó y `na` cuando no (archivo ausente). Prueba nueva: dos JSON idénticos en rutas distintas → `contenido_duplicado` |
+| H25 | `catalog_io.guardar()` descartaba cambios de metadatos (`total_recursos` incorrecto en disco, `esquema_version`, `significado_estados`) cuando el hash de recursos coincidía: el retorno anticipado «hash igual → no escribir» | **alta** | La decisión de escribir compara la serialización COMPLETA del catálogo: los cambios de solo metadatos se escriben SIN incrementar la revisión del inventario; `total_recursos` se corrige siempre en disco. 5 pruebas exigidas en `tools/art/test_catalog_io.py` (todas PASS) |
+| H26 | `hoy_habana()` se degradaba en silencio a UTC (`datetime.utcnow()`) si faltaba zoneinfo: una fecha de La Habana falsa | media | Fallo explícito con mensaje claro (RuntimeError con causa y remedio); nunca UTC en silencio. Prueba dedicada incluida |
+| H27 | Terminología: la versión del catálogo «2026-12-05.3» podía leerse como si fuera un hash del contenido | baja | Documentado con precisión: la versión es una REVISIÓN FECHADA que se incrementa cuando cambia el inventario; `contenido_sha256` es el DETECTOR del cambio; no son la misma cosa (docstring + prueba de terminología) |
+| H28 | Comprobación nueva exigida: comparar `contenido_sha256` del catálogo con el hash canónico de sus registros actuales (edición manual sin actualizar el hash) | — | Implementada (comprobación 11 de la auditoría, misma canonicalización que `catalog_io`). Prueba: registro editado a mano sin guardar → `catalogo_contenido_sha256_incorrecto` |
+| H29 | Maquetación rota de `comp-test-diferenciacion-x4.png` (482×890): título y subtítulo cortados por el borde derecho, descripciones de vendedor/estudiante/chofer excediendo la columna fija de 170 px, pie incompleto | **alta** | Maquetación dinámica: columna de texto medida con `textlength`/`textbbox`, descripciones partidas en 2-3 líneas, lienzo dimensionado por el texto (540×990) y verificación automática de límites (nada fuera del lienzo, nada invadido el damero, sin solapes) + `tools/art/test_gen_muestra_npcs.py` (todas PASS). VLM PASS. Documentado: composición de revisión, no sprite de producción |
+| H30 | `hoja-maestra-revision.png` («629 recursos · lotes 1-7 · 0 incidencias») seguía siendo el punto de partida único de `REVIEW_GUIDE.md`, con cifras obsoletas | **alta** | Retirada del punto de entrada: el inicio es ahora `hoja-maestra-muestras.png`; la hoja antigua queda marcada HISTÓRICA OBSOLETA en la guía, en las notas del catálogo (PRV-MASTER-001) y aquí; aclarada la relación 14 paneles = las 10 muestras del ciclo A-J (identidad 3 conceptos, vehículos almendrón+lada en un panel, NPCs jugador+4) |
+| H31 | Elementos del interior poco identificables a tamaño de escena (mecedora, parte de la cocina), sin material de detalle | media | Nueva `hoja-detalle-interior.png`: los 6 muebles pedidos (sofá, TV antigua, mecedora, refrigerador, cocina de gas, olla de presión) a escala entera 4× (8× en piezas diminutas) y a tamaño real 1×, con posición exacta en la escena y presencia verificada automáticamente contra la escena (6/6 al 100 %). Correcciones mínimas documentadas de las piezas que la revisión asistida no distinguía: mecedora (esqueleto unido), cocina de gas (4 quemadores + horno, sin lectura de «cara»), refrigerador (cuerpo crema + tirador vertical) y olla (válvula/tapa distinguibles). VLM PASS tras rondas iterativas. Dimensiones de la escena y del resto de recursos sin cambios |
+| H32 | El camino del emblema sigue siendo el elemento menos legible a tamaños pequeños (H6); solo el titular puede decidir retoques | info | Máximo 2 variantes OPCIONALES separadas en `assets/previews/variantes-camino/` (V1 camino central en perspectiva con línea discontinua; V2 camino serpenteante) + hoja comparativa con el maestro a 240/48/32/16 px. El maestro NO se toca: el generador verifica su SHA-256 y aborta si cambió; no se regeneran exportaciones oficiales; decisión exclusiva del titular |
+| H33 | Se pidió avanzar con un paquete de REVISIÓN de los vehículos existentes, sin producción nueva | — | `hoja-revision-vehiculos.png`: almendrón y lada con variantes realmente disponibles, dimensiones, única vista (top-down 3/4), sombra al 70 % y metadatos (pivote, caja de colisión) leídos de los meta.json reales. Sin vehículos nuevos; familias suspendidas siguen suspendidas |
+| H34 | Visibilidad del repositorio observada PUBLIC en GitHub (antes privado), cambio sin confirmar | info | Sin push de nuevos commits hasta confirmación del titular; commits preparados localmente en la misma rama; informe al titular con estado real de repositorio y PR consultados |
+
+| H35 | Desincronización heredada código↔salidas detectada al ejecutar la sucesión completa de generadores: 8 archivos de `assets/samples/arquitectura/` (piezas de balcón, edificio cincuentas y comp-test de fachadas) comprometidos en HEAD no correspondían a la salida del generador comprometido en el mismo commit 1d9666a (la losa del balcón seguía con los colores antiguos p/e en vez de la piedra m/M del código vigente) | media | Regenerados por la sucesión completa: ahora árbol y código están sincronizados, verificado por el manifiesto de idempotencia a nivel de árbol completo (dos sucesiones completas producen un árbol byte-idéntico) |
+
+### 10.2 Estado final verificable tras esta pasada
+
+- **Catálogo:** 844 registros = 844 rutas únicas = `total_recursos` declarado; 44 familias;
+  versión 2026-12-05.x derivada del contenido; esquema v2; `contenido_sha256` verificado
+  por la auditoría (comprobación 11).
+- **Estados:** 560 IMPLEMENTATION_READY (preparado TÉCNICAMENTE, no aprobado) ·
+  280 REVIEW_REQUIRED · 4 CONCEPT · **0 APPROVED** — la aprobación solo la otorga el titular.
+- **Auditoría v2 (ampliada):** PASS, 0 incidencias; 11 comprobaciones reales; evidencia por
+  archivo (SHA-256 incluido para todos los formatos) con rutas relativas.
+- **Pruebas:** `test_audit_visual.py`, `test_catalog_io.py` y `test_gen_muestra_npcs.py` —
+  todas PASS.
+- **Revisión visual asistida (VLM):** hoja 4× de personajes, hoja de detalle del interior
+  y hoja de revisión de vehículos PASS. Ninguna equivale a revisión humana: 0 APPROVED.
+- **PR #2:** sigue Draft y sin fusionar; commits de esta pasada preparados LOCALMENTE
+  (sin push hasta que el titular confirme la visibilidad pública del repositorio).

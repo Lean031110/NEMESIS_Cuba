@@ -1,8 +1,8 @@
 # Catálogo de recursos visuales — NÉMESIS CUBA
 
-**Versión del inventario:** 2026-12-05.3 · **Esquema:** v2 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 842 · **Familias:** 44
+**Versión del inventario:** 2026-12-05.7 · **Esquema:** v2 · **Rama:** `art/visual-foundation-pack-2026-12-04` · **Recursos:** 844 · **Familias:** 44
 
-Estados (recuento actual): **CONCEPT** 4 · **IMPLEMENTATION_READY** 560 · **REVIEW_REQUIRED** 278 (0 APPROVED: la aprobación solo la otorga el titular).
+Estados (recuento actual): **CONCEPT** 4 · **IMPLEMENTATION_READY** 560 · **REVIEW_REQUIRED** 280 (0 APPROVED: la aprobación solo la otorga el titular).
 
 «IMPLEMENTATION_READY» significa: preparado TÉCNICAMENTE (generado, registrado y verificado por la auditoría automática); NO implica aprobación visual del titular
 
@@ -259,7 +259,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 | SAMPLE-CLIM-163 | prueba-overlay-dia-360x640.png | `assets/samples/clima/prueba-overlay-dia-360x640.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-CLIM-164 | prueba-overlay-noche-360x640.png | `assets/samples/clima/prueba-overlay-noche-360x640.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 
-## samples/escenas (10)
+## samples/escenas (11)
 
 | ID | Nombre | Ruta | Dimensiones | Frames | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|---|
@@ -273,6 +273,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 | SAMPLE-ESCE-155 | calle-cubana-noche-200x196.png | `assets/samples/escenas/calle-cubana-noche-200x196.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-ESCE-156 | interior-vivienda-176x144-x3.png | `assets/samples/escenas/interior-vivienda-176x144-x3.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-ESCE-157 | interior-vivienda-176x144.png | `assets/samples/escenas/interior-vivienda-176x144.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-ESCE-158 | hoja-detalle-interior.png | `assets/samples/escenas/hoja-detalle-interior.png` |  |  | PNG | REVIEW_REQUIRED | hoja de detalle del interior: 6 muebles (sofá, TV antigua, mecedora, refrigerador, cocina de gas, olla de presión) a escala entera 4× y tamaño real 1×, con posición en escena y presencia verificada automáticamente; material de revisión, no sprite de producción |
 
 ## samples/hojas-contacto (1)
 
@@ -408,7 +409,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 | SAMPLE-PERS-056 | npc-chofer-muestra-walk-down-lento.gif | `assets/samples/personajes/npc-chofer-muestra-walk-down-lento.gif` |  |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
 | SAMPLE-PERS-057 | npc-chofer-muestra-walk-left.gif | `assets/samples/personajes/npc-chofer-muestra-walk-left.gif` |  |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad normal) |
 | SAMPLE-PERS-058 | npc-chofer-muestra-walk-left-lento.gif | `assets/samples/personajes/npc-chofer-muestra-walk-left-lento.gif` |  |  | GIF | REVIEW_REQUIRED | GIF de revisión (velocidad lenta) |
-| SAMPLE-PERS-059 | comp-test-diferenciacion-x4.png | `assets/samples/personajes/comp-test-diferenciacion-x4.png` |  |  | PNG | REVIEW_REQUIRED | presentación legible de la prueba anti-recolor: escala entera 4× nearest, nombres de los 5 personajes y sus 3 poses, sobre damero (transparencia) |
+| SAMPLE-PERS-059 | comp-test-diferenciacion-x4.png | `assets/samples/personajes/comp-test-diferenciacion-x4.png` |  |  | PNG | REVIEW_REQUIRED | presentación legible de la prueba anti-recolor: escala entera 4× nearest, nombres de los 5 personajes y sus 3 poses, sobre damero; composición de revisión (no sprite de producción): el damero representa la transparencia de los sprites |
 
 ## samples/ui (2)
 
@@ -417,7 +418,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 | SAMPLE-UI-101 | mockup-app-trabajo-360x800.png | `assets/samples/ui/mockup-app-trabajo-360x800.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-UI-102 | mockup-phone-home-360x800.png | `assets/samples/ui/mockup-phone-home-360x800.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 
-## samples/vehiculos (28)
+## samples/vehiculos (29)
 
 | ID | Nombre | Ruta | Dimensiones | Frames | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|---|
@@ -449,6 +450,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 | SAMPLE-VEHI-190 | lada-3q-x6.png | `assets/samples/vehiculos/lada-3q-x6.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-VEHI-191 | lada-3q.png | `assets/samples/vehiculos/lada-3q.png` |  |  | PNG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
 | SAMPLE-VEHI-192 | lada-3q.svg | `assets/samples/vehiculos/lada-3q.svg` |  |  | SVG | REVIEW_REQUIRED | muestra maestra de la reconstrucción; pendiente de revisión humana del propietario |
+| SAMPLE-VEHI-193 | hoja-revision-vehiculos.png | `assets/samples/vehiculos/hoja-revision-vehiculos.png` |  |  | PNG | REVIEW_REQUIRED | paquete de revisión de vehículos existentes: almendrón y lada con variantes de color disponibles, dimensiones, sombra, vista única top-down 3/4 y metadatos de colisión/pivote de sus meta.json; material de revisión (no sprite de producción), familias nuevas suspendidas |
 
 ## sprites/emotes (4)
 
@@ -1070,7 +1072,7 @@ este documento se regenera con `tools/art/gen_catalog_md.py`). La evidencia medi
 
 | ID | Nombre | Ruta | Dimensiones | Frames | Formato | Estado | Notas |
 |---|---|---|---|---|---|---|---|
-| PRV-MASTER-001 | hoja-maestra-revision.png | `assets/previews/hoja-maestra-revision.png` | 1680x1260 |  | PNG | REVIEW_REQUIRED | hoja maestra: muestra curada de las 5 familias como punto de entrada único para la revisión humana del titular |
+| PRV-MASTER-001 | hoja-maestra-revision.png | `assets/previews/hoja-maestra-revision.png` | 1680x1260 |  | PNG | REVIEW_REQUIRED | HOJA HISTORICA OBSOLETA (retirada del punto de entrada de la revision, tercera revision del titular 2026-12-05): muestra curada de la primera pasada con cifras desfasadas (629 recursos, lotes 1-7, marco QA antiguo). Se conserva como registro historico; el punto de entrada vigente es assets/samples/hojas-contacto/hoja-maestra-muestras.png |
 | UI-APP-122 | sheet-icons-apps.png | `assets/previews/sheet-icons-apps.png` | 640x352 |  | PNG | REVIEW_REQUIRED | hoja de contacto de iconos de apps |
 | UI-KIT-098 | sheet-ui-components.png | `assets/previews/sheet-ui-components.png` | 480x352 |  | PNG | REVIEW_REQUIRED | hoja de contacto del kit |
 | UI-MISC-054 | sheet-icons-hud.png | `assets/previews/sheet-icons-hud.png` | 512x160 |  | PNG | REVIEW_REQUIRED | hoja de contacto |
