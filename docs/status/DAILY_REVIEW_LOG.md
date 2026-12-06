@@ -249,3 +249,64 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
   sincronización código↔salidas ahora verificada con idempotencia de árbol completo.
 - Commits preparados localmente (SIN push, pendiente de la confirmación de visibilidad).
   Bloqueo global sin cambios: revisión humana del titular antes de escalar producción.
+
+## 2026-12-06 (madrugada UTC = 2026-12-05 noche America/Havana) — Sesión de consolidación del titular: verificación independiente, V3 del camino y auditoría de seguridad (agente de arte)
+
+- Pedido del titular: consolidar y verificar la tercera correctiva desde su estado exacto
+  (4 commits locales sobre 33a0eca), auditar de forma INDEPENDIENTE en entorno limpio,
+  corregir el informe, preparar la variante V3 del camino, comparaciones antes/después de
+  H35, auditoría de seguridad por la visibilidad pública y paquete de entrega local. Sin
+  push: la visibilidad sigue sin confirmar; nada se publica.
+- **Conservación verificada:** los 4 commits (219b4d63 · c70f0d33 · 0a55851 · ce3c4d9)
+  tienen la genealogía correcta (padre → hijo), la rama está +4/+0 sobre origin, el árbol
+  limpio, sin cambios de backend/economía/pagos/infraestructura ni de main. Se creó el
+  git bundle de los 4 commits (base 33a0eca → punta ce3c4d9) con SHA-256 y prueba de
+  recuperación real (fetch del bundle == ce3c4d9).
+- **Auditoría independiente (entorno limpio /tmp, clon nuevo):** 18 ejecuciones exit=0 —
+  3 suites de pruebas (todas PASS con detección demostrada de defectos), auditoría v2.1
+  (PASS, 0 incidencias, 844/44) y los 14 generadores; dos ejecuciones completas
+  consecutivas producen un árbol byte-idéntico (hash 8674a33e…). Integridad canónica del
+  catálogo verificada con código INDEPENDIENTE del repo: hash recalculado ==
+  contenido_sha256 (7e9369f…), 844=844, ids/rutas únicos, 0 archivos físicos ausentes.
+  El maestro SVG conserva su SHA (b2b29deb…). Manifiesto SHA-256 del árbol (1027
+  archivos) generado. Hallazgo documentado: regenerar hoy la documentación QA actualiza
+  su línea «Regenerado:» (comportamiento esperado por fecha, no defecto de idempotencia).
+- **Reconciliación del informe:** el PDF de la tercera correctiva decía «once hallazgos
+  (H24–H33)» — corregido a DIEZ (H24–H33), con H34 y H35 elevando el total a DOCE. La
+  clasificación de archivos recalculada con Git (33a0eca..ce3c4d9): 38 = 9 nuevos + 29
+  modificados → 4 scripts nuevos + 7 modificados · 3 PNG nuevos + 11 modificados ·
+  2 SVG nuevos + 1 modificado · 2 JSON de datos · 8 .md. Los documentos del repo ya eran
+  correctos (AUDIT_COMPLETO §10 tiene los 12 hallazgos; ninguna cifra errónea en docs).
+  La distinción 842 publicados / 844 locales queda explícita (las 2 hojas de revisión).
+- **V3 del camino (petición de esta sesión):** `variante-3-camino-doble-borde.svg` +
+  `gen_variante_camino_v3.py` — cinta hacia el sol con DOS BORDES PARALELOS marfil
+  por dentro (iteración VLM: los bordes petróleo se fundían con los edificios), boca
+  ancha en el borde inferior (entrada al barrio), corte de horizonte plano (anti-cono),
+  3 marcas centrales (anti-escalera). VLM: se lee como camino, perspectiva al sol
+  correcta; bordes verificados píxel a píxel. Hoja comparativa NUEVA
+  `hoja-comparativa-camino-v3.png` (maestro+V1+V2+V3 a 256/48/32/16, damero/marfil/
+  petróleo, maquetación textbbox): primera versión tenía el subtítulo cortado y las
+  etiquetas en escalera (VLM) — corregido y re-verificado. El maestro NO se toca (SHA
+  verificado por el generador); no se regeneran exportaciones. Commit d8e1a42.
+- **Revisión visual de materiales existentes:** hoja 4× de personajes PASS; detalle del
+  interior PASS (cocina de gas algo ambigua — documentado, sin cambio estético arbitrario);
+  hoja maestra: 14 paneles confirmados por conteo objetivo de píxeles (el VLM leyó 12 —
+  percepción errónea documentada); fachadas PASS. **Defecto real encontrado y corregido**
+  en `hoja-revision-vehiculos.png`: la tira 1× invadía 8 px el texto de sombra (solape
+  demostrable geométricamente + VLM) — tira elevada 16 px, re-verificada con recorte
+  ampliado (SEPARADA), evidencia QA regenerada y sincronizada (hash nuevo, PASS).
+  Commit 4794c7a. Comparaciones antes/después de las 8 piezas de H35 medidas píxel a
+  píxel (1,40–14,45 % de cambio) en el paquete de entrega.
+- **Auditoría de seguridad (visibilidad pública):** escaneo del árbol con detect-secrets
+  1.5.0 (3 hallazgos benignos: credenciales sintéticas documentadas de docker-compose
+  local + 2 hashes SHA-256 por diseño) y del historial Git COMPLETO con escáner propio
+  de patrones equivalentes a gitleaks sobre los 1704 blobs únicos de todos los commits:
+  0 exposiciones reales. Prueba negativa del escáner: 11/11 detectores sintéticos
+  hallados. `.env.example` es plantilla sintética; el paquete de entrega tampoco
+  contiene secretos (24 archivos de texto escaneados). Sin valores secretos en ningún
+  informe. El estado PUBLIC del repositorio sigue SIN confirmar: nada se publica.
+- Entregable local completo (bundle de 4 commits + bundle total, lista de commits/
+  archivos, manifiesto SHA-256, logs con códigos de salida, informe de auditoría
+  independiente, PDF corregido, comparaciones H35, hoja V3 y hojas de contacto) — ver
+  informe final de la sesión. Bloqueos sin cambios: sin push, sin cambios de
+  visibilidad, PR #2 Draft, 0 APPROVED, familias nuevas suspendidas.

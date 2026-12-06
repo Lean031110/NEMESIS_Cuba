@@ -46,6 +46,17 @@ compartido» incluso a 16-32 px.
 > central en perspectiva hacia el sol (con línea discontinua) y V2 camino serpenteante
 > que baja al barrio. Son PROPUESTAS: no sustituyen al maestro, no generan exportaciones
 > y su decisión es exclusivamente suya. El maestro permanece intacto (SHA-256 verificado).
+>
+> **Tercera variante (sesión de consolidación, pendiente de SU decisión):**
+> `assets/previews/variantes-camino/hoja-comparativa-camino-v3.png` reúne el maestro,
+> V1, V2 y la nueva V3 en una sola hoja comparativa (256 px sobre damero/marfil/petróleo
+> y escalas reales 48/32/16): V3 «camino de doble borde» — cinta naranja hacia el sol
+> con dos líneas de borde paralelas marfil por dentro de la superficie (legibles ante
+> cualquier fondo), boca ancha en el borde inferior (entrada al barrio) y corte de
+> horizonte plano junto al sol (sin cono). `variante-3-camino-doble-borde.svg` +
+> `tools/art/gen_variante_camino_v3.py` (idempotente, verifica el SHA del maestro).
+> La hoja antigua a 240 px se conserva como referencia histórica; la nueva a 256 px es
+> la comparación vigente. SIGUE siendo una propuesta: nada sustituye al maestro.
 
 ## 2. Iconos (66 glifos)
 
