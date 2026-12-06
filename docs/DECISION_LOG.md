@@ -128,3 +128,6 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 ### Enmienda UI-001 — 2026-12-06
 
 El sistema temporal de notificaciones limita las duraciones positivas a 24 horas, usa 5 segundos como fallback para valores no finitos, negativos o cero, y exige cleanup de timers/recursos al cerrar o desmontar. El `NotificationProvider` solo dispone el store que crea internamente; un store recibido por `store` permanece bajo propiedad del llamador. Esta enmienda no convierte la bandeja en persistente ni habilita eventos de servidor.
+
+
+| UI-002 | 2026-12-06 | El sistema temporal de notificaciones usa prioridades deterministas `CRITICAL > HIGH > NORMAL > LOW`, capacidad predeterminada 3/50 (visibles/pendientes), FIFO estable, deduplicación global, promoción al cierre y overflow visible y revisable; los límites son reales y los avisos fuera de capacidad no se descartan silenciosamente | Implementada y validada localmente en `feature/ui-002-notification-queue-management`; PR Draft #14 abierta contra `feature/web-visual-notifications`; GitHub reporta cero checks remotos | No persiste en servidor, no abre modal ni roba foco, no ejecuta acciones de dominio y no sustituye la bandeja persistente de 24 horas de NC-022; la prueba React DOM queda pendiente por ausencia de `jsdom` |
