@@ -28,18 +28,25 @@ export interface NotificationStoreOptions {
 
 export type NotificationListener = () => void;
 
-const DEFAULT_DURATION_MS = 5_000;
+export const DEFAULT_DURATION_MS = 5_000;
+export const MAX_DURATION_MS = 24 * 60 * 60 * 1_000;
+
+interface TimerHandle {
+  timer: ReturnType<typeof setTimeout>;
+  generation: number;
+}
 
 export class NotificationStore {
   private readonly listeners = new Set<NotificationListener>();
-  private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly timers = new Map<string, TimerHandle>();
   private readonly defaultDurationMs: number;
   private readonly now: () => number;
   private readonly createId: () => string;
   private notifications: Notification[] = [];
+  private nextTimerGeneration = 0;
 
   public constructor(options: NotificationStoreOptions = {}) {
-    this.defaultDurationMs = options.defaultDurationMs ?? DEFAULT_DURATION_MS;
+    this.defaultDurationMs = normalizeDuration(options.defaultDurationMs, DEFAULT_DURATION_MS);
     this.now = options.now ?? Date.now;
     this.createId = options.createId ?? (() => crypto.randomUUID());
   }
@@ -52,12 +59,12 @@ export class NotificationStore {
   };
 
   public notify(input: NotificationInput): string {
-    const durationMs = input.durationMs ?? this.defaultDurationMs;
+    const durationMs = normalizeDuration(input.durationMs, this.defaultDurationMs);
     const existing = input.dedupeKey
       ? this.notifications.find((notification) => notification.dedupeKey === input.dedupeKey)
       : undefined;
     const notification: Notification = {
-      id: existing?.id ?? this.createId(),
+      id: existing?.id ?? this.createUniqueId(),
       category: input.category,
       title: input.title,
       message: input.message,
@@ -74,47 +81,74 @@ export class NotificationStore {
     return notification.id;
   }
 
-  public dismiss(id: string): void {
-    const timer = this.timers.get(id);
-    if (timer) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+  public dismiss = (id: string): void => {
+    this.cancelTimer(id);
     const next = this.notifications.filter((notification) => notification.id !== id);
     if (next.length !== this.notifications.length) {
       this.notifications = next;
       this.emit();
     }
-  }
+  };
 
-  public clear(): void {
-    for (const timer of this.timers.values()) clearTimeout(timer);
-    this.timers.clear();
+  public clear = (): void => {
+    this.cancelAllTimers();
     if (this.notifications.length > 0) {
       this.notifications = [];
       this.emit();
     }
-  }
+  };
 
-  public dispose(): void {
-    for (const timer of this.timers.values()) clearTimeout(timer);
-    this.timers.clear();
+  public dispose = (): void => {
+    this.cancelAllTimers();
+    this.notifications = [];
     this.listeners.clear();
+  };
+
+  private createUniqueId(): string {
+    const usedIds = new Set(this.notifications.map((notification) => notification.id));
+    const baseId = String(this.createId()).trim() || 'notification';
+    let candidate = baseId;
+    let suffix = 1;
+    while (usedIds.has(candidate)) candidate = `${baseId}-${suffix++}`;
+    return candidate;
   }
 
   private scheduleExpiry(notification: Notification): void {
-    const previousTimer = this.timers.get(notification.id);
-    if (previousTimer) clearTimeout(previousTimer);
+    this.cancelTimer(notification.id);
+    const generation = ++this.nextTimerGeneration;
     const timer = setTimeout(() => {
+      const current = this.timers.get(notification.id);
+      if (!current || current.generation !== generation) return;
       this.timers.delete(notification.id);
       this.dismiss(notification.id);
     }, notification.durationMs);
-    this.timers.set(notification.id, timer);
+    this.timers.set(notification.id, { timer, generation });
+  }
+
+  private cancelTimer(id: string): void {
+    const handle = this.timers.get(id);
+    if (!handle) return;
+    clearTimeout(handle.timer);
+    this.timers.delete(id);
+  }
+
+  private cancelAllTimers(): void {
+    for (const { timer } of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
   }
 
   private emit(): void {
     for (const listener of this.listeners) listener();
   }
+}
+
+export function normalizeDuration(value: number | undefined, fallback: number): number {
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return fallback;
+  return Math.min(Math.ceil(value), MAX_DURATION_MS);
+}
+
+export function createDismissHandler(store: NotificationStore): (id: string) => void {
+  return (id: string) => store.dismiss(id);
 }
 
 export interface NotifyApi {

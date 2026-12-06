@@ -1,12 +1,13 @@
-# MANUS — Registro diario de microtareas
 
-## 2026-12-05 — Sistema visual de notificaciones
 
-- **Branch / base / PR:** `feature/web-visual-notifications`, basada en `origin/feature/phase-a-foundation` (PR #1 Draft, porque `main` aún no contiene el frontend React/Vite); PR #11 abierta en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/11.
-- **HEAD inicial inspeccionado:** `3d48639` (`docs(audit): record daily production repository review`). `main` remoto inspeccionado: `62fd86a`; no se modificó.
-- **Estado previo:** no existía `docs/operations/MANUS_DAILY_LOG.md`; no había sistema de notificaciones en la rama base del frontend. Las notificaciones persistentes de 24 horas siguen siendo diseño, no código.
-- **Cambios:** se añadió `apps/web/src/notifications/notificationStore.ts` con categorías `SUCCESS/INFO/WARNING/ERROR`, expiración, cierre, apilado y `dedupeKey` opcional; `NotificationCenter.tsx` y CSS accesible/responsive; integración en `apps/web/src/main.tsx`; pruebas unitarias; contrato en `docs/implementation/NOTIFICATIONS_UI.md`; decisión `UI-001`.
-- **Restricciones respetadas:** sin economía, monedas, autenticación, API, base de datos, migraciones, despliegue ni merge; sin sobrescribir cambios ajenos.
-- **Pruebas ejecutadas:** `npm test` PASS (10 archivos, 39 pruebas); `npm run typecheck` PASS en todos los workspaces; `npm run build` PASS en todos los workspaces; `npm run --workspace @nemesis/web test` PASS (2 archivos, 7 pruebas); `npm run --workspace @nemesis/web typecheck` PASS; `npm run --workspace @nemesis/web build` PASS; `npm run format:check` PASS; `npm run lint` PASS; `git diff --check` PASS.
-- **Bloqueos / límites:** la rama depende de que PR #1 aporte el shell frontend; la persistencia servidor, eventos, acciones contextuales y E2E móvil quedan pendientes de los contratos/runtime correspondientes.
-- **Siguiente recomendación única:** integrar primero la PR Draft #1 o establecer formalmente la rama base del frontend antes de conectar esta bandeja a eventos reales del servidor.
+## 2026-12-06 — Reparación y endurecimiento de UI-001
+
+- **Estado:** continuación exacta de la PR #11 en `feature/web-visual-notifications`, basada en `feature/phase-a-foundation`; PR #11 permanece abierta y Draft.
+- **Defecto encontrado:** `NotificationProvider` pasaba `store.dismiss` como callback desnudo; al invocarlo desde la tarjeta podía perder `this` y fallar el cierre manual.
+- **Correcciones:** callback encapsulado mediante `createDismissHandler`; `dismiss`/`clear`/`dispose` conservan contexto; cleanup del proveedor solo para el store interno; almacenes externos no se destruyen.
+- **Endurecimiento:** timers con generación para ignorar callbacks obsoletos; deduplicación reemplaza y reinicia correctamente; IDs únicos ante colisiones; duraciones inválidas usan fallback seguro y las superiores a 24 horas se limitan a ese máximo documentado; listeners y timers se limpian en las rutas correspondientes.
+- **Pruebas añadidas:** 12 casos nuevos en `notificationStore.test.ts`, incluyendo el callback extraído usado por la tarjeta, fake timers, callbacks antiguos, duraciones inválidas, colisiones, suscripciones y `clear`/`dispose`. No se añadió biblioteca DOM porque el entorno actual no incluye `jsdom` ni testing de componentes React.
+- **Validación específica:** `npm run --workspace @nemesis/web test` PASS — 2 archivos, 14 pruebas.
+- **Validación completa ejecutada:** `npm test` PASS — 10 archivos, 46 pruebas; `npm run typecheck` PASS; `npm run build` PASS; `npm run format:check` PASS; `npm run lint` PASS; `git diff --check` PASS. La suite específica web también pasó con 2 archivos y 14 pruebas.
+- **Limitaciones:** GitHub Actions no tiene ejecuciones ni checks para esta PR; los resultados serán evidencia local, no CI remota. Persistencia servidor, eventos y E2E móvil siguen fuera del alcance.
+- **Siguiente recomendación única:** añadir una prueba de montaje/desmontaje del `NotificationProvider` cuando el frontend incorpore un entorno DOM de testing, sin conectar todavía eventos reales del servidor.

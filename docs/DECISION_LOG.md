@@ -123,3 +123,8 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 | ID | Fecha | Decisión | Estado | Límite |
 |---|---|---|---|---|
 | UI-001 | 2026-12-05 | El cliente web usa un `NotificationStore` en memoria y un `NotificationProvider` React para avisos temporales; la API expone `notify.success/info/warning/error`, con apilado, cierre manual, expiración y deduplicación opcional | Implementada en `feature/web-visual-notifications`; pendiente de PR Draft | No persiste avisos, no ejecuta operaciones de dominio y no sustituye la bandeja de servidor de 24 horas definida en NC-022 |
+
+
+### Enmienda UI-001 — 2026-12-06
+
+El sistema temporal de notificaciones limita las duraciones positivas a 24 horas, usa 5 segundos como fallback para valores no finitos, negativos o cero, y exige cleanup de timers/recursos al cerrar o desmontar. El `NotificationProvider` solo dispone el store que crea internamente; un store recibido por `store` permanece bajo propiedad del llamador. Esta enmienda no convierte la bandeja en persistente ni habilita eventos de servidor.

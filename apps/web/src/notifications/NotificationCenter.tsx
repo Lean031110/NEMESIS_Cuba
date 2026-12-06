@@ -1,7 +1,15 @@
-import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import './notificationCenter.css';
 import {
   createNotifyApi,
+  createDismissHandler,
   NotificationStore,
   type Notification,
   type NotifyApi,
@@ -35,6 +43,12 @@ export function NotificationProvider({
   const store = useMemo(() => suppliedStore ?? new NotificationStore(), [suppliedStore]);
   const notify = useMemo(() => createNotifyApi(store), [store]);
   const notifications = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+  const dismiss = useMemo(() => createDismissHandler(store), [store]);
+
+  useEffect(() => {
+    if (suppliedStore) return;
+    return () => store.dispose();
+  }, [store, suppliedStore]);
 
   return (
     <NotificationContext.Provider value={notify}>
@@ -45,11 +59,7 @@ export function NotificationProvider({
         aria-live="polite"
       >
         {notifications.map((notification) => (
-          <NotificationCard
-            key={notification.id}
-            notification={notification}
-            onDismiss={store.dismiss}
-          />
+          <NotificationCard key={notification.id} notification={notification} onDismiss={dismiss} />
         ))}
       </aside>
     </NotificationContext.Provider>

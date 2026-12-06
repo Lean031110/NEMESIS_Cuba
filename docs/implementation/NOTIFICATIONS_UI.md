@@ -8,6 +8,10 @@ Esta microtarea entrega una bandeja temporal reutilizable para el cliente web. S
 
 La bandeja es solo de presentación en memoria. No confirma operaciones de economía, no escribe en el servidor y no sustituye la bandeja persistente de 24 horas definida en el diseño. Esa persistencia requiere el contrato de servidor y queda fuera de esta microtarea.
 
+El ciclo de vida es seguro ante actualizaciones y desmontaje: reemplazar una notificación deduplicada cancela su temporizador anterior y un callback antiguo no puede retirar la versión vigente. Los identificadores se hacen únicos incluso si el generador configurado colisiona. `clear()` y `dispose()` cancelan todos los temporizadores; el proveedor libera únicamente el almacén que creó internamente y no destruye uno recibido por la propiedad `store`.
+
+Las duraciones no finitas, negativas o cero usan el fallback seguro (5 segundos por defecto). Las duraciones positivas se redondean hacia arriba y las superiores a 24 horas se limitan a 24 horas, el máximo coherente con la vigencia ordinaria definida para notificaciones. Esto evita timers inválidos o indefinidamente activos sin introducir una duración mínima arbitraria.
+
 ## Ubicación
 
 - `apps/web/src/notifications/notificationStore.ts`: modelo, ciclo de vida, expiración y API `notify`.
@@ -44,6 +48,8 @@ El proveedor ya está montado en `apps/web/src/main.tsx`, por lo que los módulo
 
 Cada entrada usa texto visible, etiqueta de categoría, `role="status"` y un botón de cierre con nombre accesible. Los colores se acompañan de símbolo y texto; el foco de teclado es visible; la pila se adapta a pantallas estrechas; y la animación se desactiva cuando el sistema solicita reducir movimiento.
 
-## Pendiente
+## Pruebas y pendiente
+
+La suite de `apps/web` cubre creación y categorías, callback de cierre extraído como el utilizado por la tarjeta, cierre aislado, expiración con fake timers, deduplicación, callbacks obsoletos, limpieza en `dismiss`/`clear`/`dispose`, duraciones inválidas, colisiones de IDs y suscripciones. No se añadió una biblioteca DOM: la rama no tiene `jsdom` ni una herramienta de renderizado React, por lo que el montaje/desmontaje del proveedor queda pendiente de una prueba de componente cuando exista ese entorno.
 
 La integración con eventos del servidor, historial persistente, acciones contextuales y pruebas E2E en móvil requieren que estén disponibles los contratos y el runtime correspondiente. No se implementan aquí para evitar inventar APIs o duplicar la futura bandeja persistente.
