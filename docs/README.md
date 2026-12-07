@@ -61,6 +61,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
 | 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
 
 ### Mundo, vida y servicios
 

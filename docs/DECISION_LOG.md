@@ -92,6 +92,8 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-080 | 2026-12-03 | Mantener la PR #1 de Fase A en Draft hasta validar con Node 22/npm 10, generar lockfile real, activar CI verde, probar Compose y verificar protección de `main` | Decisión del titular aprobada | No fusionar por `mergeable=true`; no alterar main; gates y evidencia en doc 54 |
 | NC-081 | 2026-12-03 | Cloudflare Workers Builds + Static Assets + Worker Previews será la vía de preview del monorepo privado; solo `apps/web` se previsualiza y `apps/admin` queda local/protegido hasta autenticación | Aprobada para preparación; no conectada | Repo raíz, workspace `@nemesis/web`, salida `apps/web/dist`; producción bajo rama release protegida, no deploy de main; GitHub Pages Free no encaja con repo privado; docs 40 y 54 |
 
+| WK-001 | 2026-12-07 | El World Kernel se construye como `@nemesis/kernel` sobre `@nemesis/runtime` y el hardening de outbox existente; no crea un segundo reloj, scheduler, worker ni outbox. La integración inicial expone registry, buses, process manager, coordinador temporal y health manager. | Implementación inicial en `feature/world-kernel-foundation`; 5 pruebas Kernel y suite heredada 60/60 PASS localmente; PR Draft nueva pendiente | Persistencia Kernel, envelope transaccional completo, laboratorio causal TEST_ONLY, PostgreSQL/CI y benchmark siguen pendientes; los adaptadores de dominio reales no se habilitan |
+
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.
