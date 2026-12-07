@@ -128,3 +128,56 @@ Implementa el primer vertical slice de REQ-SYS-001/REQ-SYS-002 (fundamento de co
 - **Verificación visual en navegador**: **no realizada**; plan y criterios de evidencia en
   `docs/status/74_BROWSER_VISUAL_STATUS.md`. El cliente Phaser está compilado y sus pruebas de
   controlador pasan, pero no se declara «validado visualmente».
+
+---
+
+## P2.1 — Correcciones del contrato, idempotencia y cola (2026-12-07)
+
+Esta sección sustituye lo que el documento decía antes sobre códigos e idempotencia.
+
+### Contrato HTTP definitivo
+
+| Situación | Código |
+|---|---|
+| Movimiento correcto | 200 |
+| Falta `If-Match` | 428 `precondition_required` |
+| `If-Match` inválido o ETag débil (`W/"1"`, `1`, `"1"junk`) | 400 `invalid_request` |
+| Versión obsoleta | **412** `version_conflict` (RFC 9110 §15.5.13) |
+| Secuencia desordenada | 409 `sequence_conflict` |
+| Clave de idempotencia conflictiva | 409 `idempotency_conflict` |
+| Movimiento físicamente inválido | 422 `invalid_move` |
+| Sin identidad | 401 |
+| Mundo no autorizado | 403 |
+
+Solo se aceptan ETags **fuertes** con el formato exacto `"<versión>"`. La respuesta 412 incluye
+`current` y `ETag` para que el cliente reconcilie.
+
+### Idempotencia
+
+La huella cubre `{format, direction, sequence, expectedVersion}`; `format` es
+`movement-intent-v2`. Consecuencias probadas contra PostgreSQL real:
+
+1. Misma clave + mismo cuerpo + mismo `If-Match` → respuesta original con
+   `Idempotency-Replayed: true`, sin mover ni insertar evento.
+2. Misma clave + otra dirección → 409.
+3. Misma clave + otra secuencia → 409.
+4. Misma clave + otro `If-Match` → 409.
+5. Clave nueva + versión obsoleta → 412.
+6. La repetición tardía conserva el significado original aunque la posición ya haya avanzado.
+
+### Cola del cliente
+
+`AuthoritativeMovementClient` guarda solo dirección y clave; la secuencia y la versión esperada se
+derivan al procesar cada comando desde el último estado confirmado. La clave se genera al crear la
+intención y se conserva en los reintentos. Un timeout posterior a la confirmación del servidor se
+resuelve con la respuesta guardada. Un conflicto reconcilia y reintenta la misma intención (número
+acotado); al agotarse se informa `conflict_unresolved`, nunca se descarta en silencio. Las pruebas
+cubren cinco pulsaciones rápidas con la primera pendiente, latencia, timeout tras confirmación,
+conflicto durante la cola, dos sesiones simultáneas y recuperación tras resincronizar
+(`apps/web/src/game/movementClient.test.ts`, 14 pruebas).
+
+### Colisiones
+
+`pathIsClear` deriva el número de muestras del lado menor de los obstáculos (mitad como máximo), no
+de un valor fijo. Antes, reducir las dimensiones de una zona permitía atravesar una pared fina;
+ahora se detecta y se rechaza. `TEST_ZONE` sigue marcada `testOnly: true`.

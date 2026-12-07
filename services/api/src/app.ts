@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
+import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 
@@ -51,6 +52,8 @@ export interface BuildAppOptions {
   readonly expectedMigrations: readonly MigrationIdentity[];
   /** Si se omite, la API no expone rutas de movimiento. */
   readonly movement?: MovementOptions;
+  /** Identidad propia (registro, sesión, verificación y recuperación). */
+  readonly auth?: AuthRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -90,6 +93,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       options.logger === false ? false : { level: options.nodeEnv === 'test' ? 'silent' : 'info' },
     bodyLimit: 64 * 1024,
   });
+
+  if (options.auth !== undefined) {
+    registerAuthGuard(app, options.auth);
+  }
 
   app.get<{ Reply: HealthResponse }>('/health', async () => ({
     status: 'ok',
@@ -171,6 +178,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       migrations: { applied: applied.length, expected: expected.length },
     });
   });
+
+  if (options.auth !== undefined) {
+    registerAuthRoutes(app, options.auth);
+  }
 
   if (options.movement !== undefined) {
     registerMovementRoutes(app, options.movement);

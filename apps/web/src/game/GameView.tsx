@@ -10,6 +10,8 @@ import { TestZoneScene } from './TestZoneScene';
 
 export interface GameViewProps {
   readonly api: MovementApi;
+  /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
+  readonly onUnauthorized?: () => void;
 }
 
 const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
@@ -19,9 +21,11 @@ const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
   { direction: 'east', label: '▶' },
 ];
 
-export function GameView({ api }: GameViewProps): JSX.Element {
+export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
+  const unauthorizedRef = useRef(onUnauthorized);
+  unauthorizedRef.current = onUnauthorized;
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [status, setStatus] = useState('sincronizando…');
 
@@ -44,11 +48,11 @@ export function GameView({ api }: GameViewProps): JSX.Element {
         );
       },
       onRejected: (reason) => {
-        setStatus(
-          reason === 'unauthenticated'
-            ? 'sin identidad: la API rechaza el movimiento (falta proveedor de autenticación)'
-            : `movimiento rechazado: ${reason}`,
-        );
+        if (reason === 'unauthenticated') {
+          unauthorizedRef.current?.();
+          return;
+        }
+        setStatus(`movimiento rechazado: ${reason}`);
       },
       onTransportError: (message) => setStatus(`sin conexión con la API: ${message}`),
     });
@@ -56,7 +60,9 @@ export function GameView({ api }: GameViewProps): JSX.Element {
     void client.sync().then((synced) => {
       if (synced === null) {
         setStatus((current) =>
-          current.startsWith('conectado') ? current : 'sin posición confirmada por el servidor',
+          current.startsWith('conectado') || current.startsWith('sin conexión')
+            ? current
+            : 'sin posición confirmada por el servidor',
         );
       }
     });
@@ -90,7 +96,7 @@ export function GameView({ api }: GameViewProps): JSX.Element {
       <div className="game-hud">
         <span className="badge">HUD React</span>
         <span data-testid="movement-status">{status}</span>
-        <span className="hud-metrics">
+        <span className="hud-metrics" data-testid="hud-metrics">
           {state === null
             ? 'v— · seq—'
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
@@ -103,6 +109,7 @@ export function GameView({ api }: GameViewProps): JSX.Element {
             key={direction}
             type="button"
             aria-label={`mover al ${direction}`}
+            data-testid={`touch-${direction}`}
             onClick={() => {
               void clientRef.current?.intend(direction);
             }}

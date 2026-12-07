@@ -122,3 +122,15 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 20. Autorizar Cloudflare GitHub App solo para `Lean031110/NEMESIS_Cuba`, crear Worker Preview y comprobar URL/push; mantener admin privado (NC-081).
 
 NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice al corpus migrado y la auditoría vigente 54. NC-074–NC-079 registran la entrega de Fase A dentro del repositorio privado —incluyendo la limitación del permiso workflows—, sin fusionar ni desplegar. NC-080 mantiene la PR Draft hasta cerrar evidencias técnicas; NC-081 selecciona el flujo de previews Cloudflare sin despliegue productivo automático. La auditoría de titular está en doc 54. Las decisiones no convierten placeholders en sistemas implementados ni sustituyen gates legales, económicos y técnicos.
+
+## Decisiones P2.1 — Identidad propia y experiencia jugable (2026-12-07)
+
+| ID | Decisión | Estado | Consecuencia |
+|---|---|---|---|
+| NC-082 | NÉMESIS CUBA usa **identidad propia** (usuario, correo y contraseña), sin dependencia obligatoria de proveedores externos y sin jugadores anónimos | Aprobada por el propietario | Implementada en la rama `feature/p2-account-auth-browser-e2e` |
+| NC-083 | Contraseñas con **Argon2id** (`m=19 MiB`, `t=2`, `p=1`) mediante `@node-rs/argon2` | Aprobada como requisito de seguridad | Coste medido y documentado; nunca SHA-256 directo |
+| NC-084 | Sesiones administradas por el servidor con token opaco, cookie `__Host-` HttpOnly/Secure/SameSite=Lax y CSRF por sesión | Aprobada como requisito de seguridad | Rotación al autenticarse; revocación en logout y al cambiar contraseña |
+| NC-085 | El correo se envía por una interfaz desacoplada; `capture` es exclusivo de pruebas y `disabled` es el valor por defecto en producción | Aprobada | Sin transportista válido no se permite registro público; no se elige proveedor por el propietario |
+| NC-086 | Un personaje activo por cuenta; el `player_id` es el `character_id` de la sesión y nunca se acepta del cliente | Aprobada | Cuenta y personaje separados; ampliación a varios personajes queda para una migración aditiva futura |
+| NC-087 | La versión obsoleta de movimiento responde **412** y solo se aceptan ETags fuertes | Aprobada | Coherente con RFC 9110; actualiza el contrato 71 |
+| NC-088 | La validación visual se ejecuta con Chromium headless en CI, sin sustituirla por mocks | Aprobada | Arnés `tools/e2e/run.mjs`; capturas y red como evidencia |

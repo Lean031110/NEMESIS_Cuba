@@ -1,0 +1,551 @@
+/**
+ * Prueba de navegador real (P2.1): React + Phaser + Fastify + PostgreSQL.
+ *
+ * No hay mocks: se registra una cuenta por la interfaz, se captura el correo
+ * del transportista de pruebas, se verifica, se inicia sesión, se abre el
+ * mundo, se mueve el personaje con teclado y con controles táctiles, se
+ * recarga la página y se comprueba que la posición confirmada coincide con la
+ * persistida, y se cierra la sesión.
+ *
+ * Requisitos: `npm run build` y un PostgreSQL accesible (`NEMESIS_TEST_PG_URL`)
+ * o `PGBIN` con un PostgreSQL embebido. Chromium se instala si falta.
+ *
+ *   node tools/e2e/run.mjs
+ */
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+/* global document */
+import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PNG } from 'pngjs';
+import { chromium } from 'playwright';
+import {
+  createPgPool,
+  loadMigrations,
+  runMigrations,
+  sqlClientFrom,
+} from '../../packages/runtime/dist/index.js';
+import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
+const ARTIFACTS = path.join(REPO_ROOT, 'artifacts', 'e2e', RUN_ID);
+// Puertos libres por ejecución: nunca se reutiliza una API de una corrida
+// anterior que pudiera seguir escuchando con otra base de datos.
+let WEB_PORT = 0;
+let API_PORT = 0;
+let WEB_ORIGIN = '';
+
+async function freePort() {
+  const net = await import('node:net');
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address !== null ? address.port : 0;
+      server.close(() => resolve(port));
+    });
+  });
+}
+const ALL_VIEWPORTS = [
+  { name: '360x640', width: 360, height: 640 },
+  { name: '768x1024', width: 768, height: 1024 },
+  { name: '1280x720', width: 1280, height: 720 },
+];
+const selected = (process.env['E2E_VIEWPORTS'] ?? '')
+  .split(',')
+  .map((value) => value.trim())
+  .filter((value) => value !== '');
+const VIEWPORTS =
+  selected.length === 0 ? ALL_VIEWPORTS : ALL_VIEWPORTS.filter((v) => selected.includes(v.name));
+const PASSWORD = 'clave-de-prueba-2026';
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.map': 'application/json',
+};
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function waitForHttp(url, attempts = 60, delayMs = 250) {
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      const response = await fetch(url);
+      if (response.ok) {
+        return response;
+      }
+    } catch {
+      // todavía no escucha
+    }
+    await sleep(delayMs);
+  }
+  throw new Error(`no respondió ${url}`);
+}
+
+function connectionString(server, database) {
+  const auth =
+    server.password === undefined
+      ? encodeURIComponent(server.user)
+      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
+  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
+}
+
+async function freshDatabase(adminUrl, name) {
+  const pool = createPgPool({ connectionString: adminUrl, maxConnections: 1 });
+  try {
+    await pool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+    await pool.query(`CREATE DATABASE ${name}`);
+  } finally {
+    await pool.end();
+  }
+  const url = new URL(adminUrl);
+  url.pathname = `/${name}`;
+  return url.toString();
+}
+
+function serveStaticWithApi(distDir, apiPort, webPort) {
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    const isApi =
+      url.pathname.startsWith('/auth/') ||
+      url.pathname.startsWith('/worlds/') ||
+      url.pathname === '/health' ||
+      url.pathname === '/ready';
+    if (isApi) {
+      const upstream = http.request(
+        {
+          host: '127.0.0.1',
+          port: apiPort,
+          path: request.url,
+          method: request.method,
+          headers: { ...request.headers, host: `localhost:${apiPort}` },
+        },
+        (reply) => {
+          const headers = { ...reply.headers };
+          const setCookie = reply.headers['set-cookie'];
+          if (setCookie !== undefined) {
+            headers['set-cookie'] = setCookie;
+          }
+          response.writeHead(reply.statusCode ?? 502, headers);
+          reply.pipe(response);
+        },
+      );
+      upstream.on('error', () => {
+        response.writeHead(502).end('bad_gateway');
+      });
+      request.pipe(upstream);
+      return;
+    }
+    const requested = path.normalize(path.join(distDir, url.pathname));
+    const file =
+      requested.startsWith(distDir) && existsSync(requested) && !requested.endsWith('/')
+        ? requested
+        : path.join(distDir, 'index.html');
+    const extension = path.extname(file);
+    response.writeHead(200, {
+      'content-type': MIME[extension] ?? 'application/octet-stream',
+      'cache-control': 'no-store',
+    });
+    createReadStream(file).pipe(response);
+  });
+  return new Promise((resolve) => {
+    server.listen(webPort, '127.0.0.1', () => resolve(server));
+  });
+}
+
+async function mailboxToken(base, field) {
+  const response = await fetch(`${base}/auth/test/mailbox`);
+  const body = await response.json();
+  const messages = body.messages ?? [];
+  assert.ok(messages.length > 0, 'el transportista de captura debe tener mensajes');
+  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(messages.at(-1).text);
+  assert.ok(match, `el correo debe contener ${field}`);
+  return match[1];
+}
+
+function pixels(buffer) {
+  const png = PNG.sync.read(buffer);
+  const seen = new Set();
+  let orange = 0;
+  for (let index = 0; index < png.data.length; index += 4) {
+    const r = png.data[index];
+    const g = png.data[index + 1];
+    const b = png.data[index + 2];
+    seen.add(`${r},${g},${b}`);
+    if (r > 200 && g > 80 && g < 190 && b < 90) {
+      orange += 1;
+    }
+  }
+  return { colors: seen.size, orange, width: png.width, height: png.height };
+}
+
+function hudPosition(text) {
+  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text ?? '');
+  return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
+}
+
+async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const found = network
+      .slice(fromIndex)
+      .find((entry) => entry.url.includes('/movement') && entry.method === 'POST');
+    if (found !== undefined) {
+      return found;
+    }
+    await sleep(100);
+  }
+  throw new Error(
+    `no llegó ninguna petición de movimiento (${JSON.stringify(network.slice(fromIndex))})`,
+  );
+}
+
+async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
+  const dir = path.join(ARTIFACTS, viewport.name);
+  mkdirSync(dir, { recursive: true });
+  const network = [];
+  const consoleErrors = [];
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    baseURL: WEB_ORIGIN,
+  });
+  const page = await context.newPage();
+  page.on('response', (response) => {
+    const url = response.url();
+    if (url.includes('/auth/') || url.includes('/worlds/')) {
+      network.push({ method: response.request().method(), url, status: response.status() });
+    }
+  });
+  page.on('requestfailed', (request) => {
+    if (request.url().includes('/auth/') || request.url().includes('/worlds/')) {
+      network.push({
+        method: request.method(),
+        url: request.url(),
+        failed: request.failure()?.errorText ?? 'failed',
+      });
+    }
+  });
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      consoleErrors.push(message.text());
+    }
+  });
+  page.on('pageerror', (error) => consoleErrors.push(String(error)));
+
+  const suffix = `${viewport.width}`;
+  const username = `e2e_${suffix}_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
+  const email = `${username}@example.test`;
+
+  const step = async (name, fn) => {
+    process.stdout.write(`  · ${viewport.name} — ${name}\n`);
+    await fn();
+    await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+  };
+
+  try {
+    await step('registro', async () => {
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+      await page.getByTestId('username').fill(username);
+      await page.getByTestId('email').fill(email);
+      await page.getByTestId('new-password').fill(PASSWORD);
+      await page.getByTestId('register-submit').click();
+      await page.getByTestId('auth-notice').waitFor({ timeout: 20_000 });
+    });
+
+    const token = await mailboxToken(mailboxBase, 'verify');
+
+    await step('verificacion', async () => {
+      await page.goto(`/?verify=${encodeURIComponent(token)}`);
+      await page.getByTestId('verify-button').click();
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+    });
+
+    await step('login', async () => {
+      await page.getByTestId('identifier').fill(email);
+      await page.getByTestId('password').fill(PASSWORD);
+      await page.getByTestId('login-submit').click();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      const session = await page.evaluate(async () => ({
+        status: (await fetch('/auth/session')).status,
+        cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
+      }));
+      assert.equal(
+        session.status,
+        200,
+        `la cookie de sesión debe servir tras el login (${JSON.stringify(session)})`,
+      );
+      await sleep(1200);
+      const diagnostic = await page.evaluate(async () => {
+        let probe;
+        try {
+          const response = await fetch('/worlds/test-zone-01/players/me/position');
+          probe = { status: response.status, body: await response.text() };
+        } catch (error) {
+          probe = { error: String(error) };
+        }
+        return {
+          status: document.querySelector('[data-testid="movement-status"]')?.textContent ?? null,
+          canvases: document.querySelectorAll('canvas').length,
+          probe,
+        };
+      });
+      console.log(`    diagnóstico: ${JSON.stringify(diagnostic)}`);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+    });
+
+    await step('escena-phaser', async () => {
+      const canvas = page.locator('.game-canvas canvas');
+      await canvas.waitFor({ state: 'visible', timeout: 20_000 });
+      await sleep(600);
+      const shot = await canvas.screenshot();
+      const stats = pixels(shot);
+      assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
+      assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
+    });
+
+    const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    await step('teclado-movimiento', async () => {
+      const from = network.length;
+      await page.keyboard.down('d');
+      const response = await waitForMovement(network, from);
+      await page.keyboard.up('d');
+      assert.equal(response.status, 200, 'el movimiento debe confirmarse con 200');
+      await page.waitForFunction(
+        (x) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\((-?\d+),/.exec(text);
+          return match !== null && Number(match[1]) > x;
+        },
+        beforeKeyboard?.x ?? 0,
+        { timeout: 20_000 },
+      );
+    });
+
+    const beforeTouch = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    await step('tactil-movimiento', async () => {
+      await sleep(350);
+      // El HUD debe haber terminado de drenar la cola del teclado.
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      const from = network.length;
+      await page.getByTestId('touch-south').click();
+      const response = await waitForMovement(network, from);
+      assert.equal(response.status, 200);
+      await page.waitForFunction(
+        (y) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\(-?\d+,\s*(-?\d+)\)/.exec(text);
+          return match !== null && Number(match[1]) > y;
+        },
+        beforeTouch?.y ?? 0,
+        { timeout: 20_000 },
+      );
+    });
+
+    const beforeReload = hudPosition(await page.getByTestId('hud-metrics').textContent());
+
+    await step('recarga-y-persistencia', async () => {
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      const authoritative = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        const response = await fetch(`/worlds/${world}/players/me/position`);
+        return { status: response.status, body: await response.json() };
+      });
+      assert.equal(authoritative.status, 200);
+      const hud = hudPosition(await page.getByTestId('hud-metrics').textContent());
+      assert.deepEqual(hud, { x: authoritative.body.x, y: authoritative.body.y });
+      assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
+    });
+
+    await step('logout', async () => {
+      await page.getByTestId('logout-button').click();
+      await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+      const after = await page.evaluate(async () => (await fetch('/auth/session')).status);
+      assert.equal(after, 401, 'la sesión revocada ya no es válida');
+    });
+
+    writeFileSync(
+      path.join(dir, 'network.json'),
+      JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
+    );
+    // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
+    // esperados; cualquier otro error de consola es un fallo real.
+    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
+    assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
+    await context.close();
+    return network;
+  } catch (error) {
+    writeFileSync(
+      path.join(dir, 'failure.json'),
+      JSON.stringify(
+        { viewport, username, network, consoleErrors, error: String(error.message) },
+        null,
+        2,
+      ),
+    );
+    throw error;
+  }
+}
+
+async function launchBrowser() {
+  const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  try {
+    return await chromium.launch({ args });
+  } catch {
+    console.log('Chromium no disponible; instalando navegador de Playwright…');
+    const install = spawnSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], {
+      cwd: REPO_ROOT,
+      stdio: 'inherit',
+      env: process.env,
+    });
+    if (install.status !== 0) {
+      throw new Error('no se pudo instalar Chromium para Playwright');
+    }
+    return chromium.launch({ args });
+  }
+}
+
+async function main() {
+  console.log(`E2E ${RUN_ID}`);
+  mkdirSync(ARTIFACTS, { recursive: true });
+  WEB_PORT = Number(process.env['E2E_WEB_PORT'] ?? (await freePort()));
+  API_PORT = Number(process.env['E2E_API_PORT'] ?? (await freePort()));
+  WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
+
+  const dist = path.join(REPO_ROOT, 'apps', 'web', 'dist', 'index.html');
+  if (!existsSync(dist)) {
+    throw new Error('falta apps/web/dist: ejecuta `npm run build` antes del E2E');
+  }
+
+  const migrationsDir = path.join(REPO_ROOT, 'db', 'migrations');
+  const files = loadMigrations(migrationsDir);
+
+  let server = null;
+  let adminUrl = process.env['NEMESIS_TEST_PG_URL'] ?? '';
+  if (adminUrl === '') {
+    server = await startPostgres({ database: `e2e_admin_${RUN_ID}` });
+    adminUrl = connectionString(server, 'postgres');
+  }
+  console.log(`PostgreSQL: ${server?.version ?? adminUrl.replace(/:[^:@/]+@/, ':***@')}`);
+
+  const databaseName = `e2e_${RUN_ID}`;
+  const databaseUrl = await freshDatabase(adminUrl, databaseName);
+  const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 2 });
+  const client = await pool.connect();
+  try {
+    await runMigrations(sqlClientFrom(client), files);
+  } finally {
+    client.release();
+  }
+  await pool.end();
+
+  const apiLog = path.join(ARTIFACTS, 'api.log');
+  const api = spawn('node', ['services/api/dist/server.js'], {
+    cwd: REPO_ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      PORT: String(API_PORT),
+      DATABASE_URL: databaseUrl,
+      APP_ORIGIN: WEB_ORIGIN,
+      MAIL_TRANSPORT: 'capture',
+      MIGRATIONS_DIR: migrationsDir,
+      SESSION_TTL_MS: String(60 * 60 * 1_000),
+    },
+  });
+  let apiOutput = '';
+  api.stdout.on('data', (chunk) => {
+    apiOutput += String(chunk);
+  });
+  api.stderr.on('data', (chunk) => {
+    apiOutput += String(chunk);
+  });
+
+  let web = null;
+  let browser = null;
+  try {
+    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`);
+    // El servidor estático debe arrancar después de la API para poder proxear.
+    web = await serveStaticWithApi(path.join(REPO_ROOT, 'apps', 'web', 'dist'), API_PORT, WEB_PORT);
+    await waitForHttp(`${WEB_ORIGIN}/`);
+    writeFileSync(apiLog, apiOutput);
+
+    browser = await launchBrowser();
+    for (const viewport of VIEWPORTS) {
+      console.log(`\n▶ ${viewport.name}`);
+      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+    }
+
+    writeFileSync(
+      path.join(ARTIFACTS, 'summary.json'),
+      JSON.stringify({ runId: RUN_ID, viewports: VIEWPORTS.map((v) => v.name) }, null, 2),
+    );
+    console.log(`\nArtefactos: ${ARTIFACTS}`);
+    console.log('RESULTADO: E2E OK');
+    process.exitCode = 0;
+  } catch (error) {
+    writeFileSync(apiLog, apiOutput);
+    console.error(`\nRESULTADO: E2E FALLÓ — ${error.message}`);
+    console.error(`Artefactos y log de API: ${ARTIFACTS}`);
+    process.exitCode = 1;
+  } finally {
+    if (browser !== null) {
+      await browser.close().catch(() => undefined);
+    }
+    if (web !== null) {
+      await new Promise((resolve) => web.close(resolve));
+    }
+    if (api.exitCode === null) {
+      const exited = new Promise((resolve) => api.once('exit', resolve));
+      api.kill('SIGTERM');
+      await Promise.race([exited, sleep(5_000)]);
+      if (api.exitCode === null) {
+        api.kill('SIGKILL');
+      }
+    }
+    if (server !== null) {
+      await server.stop().catch(() => undefined);
+    }
+  }
+}
+
+main().catch((error) => {
+  console.error('FATAL', error);
+  process.exitCode = 2;
+});

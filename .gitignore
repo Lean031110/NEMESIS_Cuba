@@ -15,3 +15,6 @@ coverage/
 
 # Evidencia generada por el laboratorio (se publica como artefacto de CI)
 tools/runtime-hardening-pg17/evidence-*.json
+
+# Evidencia de las pruebas de navegador (se sube como artefacto de CI)
+artifacts/

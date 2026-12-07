@@ -12,13 +12,16 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
-    "fastify": "^5.0.0",
-    "pg": "^8.13.0",
     "@nemesis/domain": "*",
-    "@nemesis/runtime": "*"
+    "@nemesis/runtime": "*",
+    "@node-rs/argon2": "^2.2.2",
+    "fastify": "^5.0.0",
+    "nodemailer": "^7.0.13",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.11.0",
     "typescript": "^5.5.0",
     "vitest": "^3.0.0"

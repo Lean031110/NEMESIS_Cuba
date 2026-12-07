@@ -249,3 +249,12 @@ Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md.
   GitHub Actions, validado visualmente, bloqueado por dependencia externa y no implementado.
 - Bloqueos vigentes: autenticación de jugador (proveedor de identidad inexistente) y prueba visual
   en navegador. No se simulan ni se sustituyen por mocks.
+
+## P2.1 — Identidad y experiencia jugable (2026-12-07)
+
+La fase autorizada incluye identidad propia (usuario/correo/contraseña, Argon2id, sesiones de
+servidor, verificación de correo y recuperación), la integración React + Phaser + Fastify +
+PostgreSQL, y la validación E2E con Chromium headless. Se mantienen: PR #12/#15/#17 y la nueva PR en
+Draft; `main` intacto; sin despliegues ni DNS; sin bases de producción. El correo real de producción
+sigue bloqueado hasta que el propietario elija proveedor y credenciales. La zona TEST_ONLY no es el
+mapa de Cuba.
