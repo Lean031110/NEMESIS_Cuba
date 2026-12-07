@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { Rng, deriveSeed } from '../../src/core/rng.ts';
 import { gini, hhiNormalized, median, quantile } from '../../src/core/stats.ts';
 import { claimBodega, createBodega } from '../../src/markets/market.ts';
-import { claimRemittance, createRemittances, effectiveRemittance, openCycle } from '../../src/monetary/remittances.ts';
+import {
+  claimRemittance,
+  createRemittances,
+  effectiveRemittance,
+  openCycle,
+} from '../../src/monetary/remittances.ts';
 import {
   assertCuprPurchaseAllowed,
   auditPremiumItem,

@@ -12,7 +12,6 @@ function bp(value: number): string {
   return `${(value / 100).toFixed(2)} %`;
 }
 
-
 export function scenarioReport(result: SimulationResult, definition: ScenarioDefinition): string {
   const s = result.summary;
   const lines: string[] = [];

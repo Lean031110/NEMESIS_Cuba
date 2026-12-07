@@ -5,7 +5,15 @@ import { allocate } from '../../src/core/money.ts';
 import { Ledger, type Account } from '../../src/core/ledger.ts';
 
 function wallet(id: string, allowNegative = false): Account {
-  return { id, currency: 'CUP', kind: 'wallet', holder: 'household', label: id, allowNegative, tags: [] };
+  return {
+    id,
+    currency: 'CUP',
+    kind: 'wallet',
+    holder: 'household',
+    label: id,
+    allowNegative,
+    tags: [],
+  };
 }
 
 test('propiedad: allocate conserva el total en 500 casos aleatorios', () => {
@@ -16,7 +24,10 @@ test('propiedad: allocate conserva el total en 500 casos aleatorios', () => {
     const weights: number[] = Array.from({ length: size }, () => rng.nextInt(0, 1_000));
     if (weights.every((weight) => weight === 0)) (weights as number[])[0] = 1;
     const parts = allocate(amount, weights);
-    assert.equal(parts.reduce((acc, part) => acc + part, 0), amount);
+    assert.equal(
+      parts.reduce((acc, part) => acc + part, 0),
+      amount,
+    );
     assert.ok(parts.every((part) => part >= 0));
   }
 });
@@ -49,7 +60,10 @@ test('propiedad: cualquier secuencia de transferencias válidas conserva la suma
       atMinute: minute,
       currency: 'CUP',
       reason: 'property',
-      lines: [{ account: from, amount: -amount }, { account: to, amount }],
+      lines: [
+        { account: from, amount: -amount },
+        { account: to, amount },
+      ],
     });
     assert.equal(ledger.totalFor('CUP'), 0);
     for (const account of accounts) assert.ok(ledger.balance(account.id) >= 0);
@@ -58,12 +72,31 @@ test('propiedad: cualquier secuencia de transferencias válidas conserva la suma
 
 test('propiedad: un intento inválido no altera ningún saldo', () => {
   const ledger = new Ledger([wallet('a'), wallet('b'), wallet('issue', true)]);
-  ledger.post({ id: 'seed', atMinute: 0, currency: 'CUP', reason: 'seed', lines: [{ account: 'a', amount: 100 }, { account: 'issue', amount: -100 }] });
+  ledger.post({
+    id: 'seed',
+    atMinute: 0,
+    currency: 'CUP',
+    reason: 'seed',
+    lines: [
+      { account: 'a', amount: 100 },
+      { account: 'issue', amount: -100 },
+    ],
+  });
   const before = [ledger.balance('a'), ledger.balance('b'), ledger.balance('issue')];
   for (const lines of [
-    [{ account: 'a', amount: -200 }, { account: 'b', amount: 200 }],
-    [{ account: 'a', amount: 10 }, { account: 'b', amount: -9 }],
-    [{ account: 'a', amount: 10 }, { account: 'b', amount: -10 }, { account: 'issue', amount: 1 }],
+    [
+      { account: 'a', amount: -200 },
+      { account: 'b', amount: 200 },
+    ],
+    [
+      { account: 'a', amount: 10 },
+      { account: 'b', amount: -9 },
+    ],
+    [
+      { account: 'a', amount: 10 },
+      { account: 'b', amount: -10 },
+      { account: 'issue', amount: 1 },
+    ],
   ]) {
     assert.equal(ledger.tryPost({ atMinute: 1, currency: 'CUP', reason: 'bad', lines }), null);
   }

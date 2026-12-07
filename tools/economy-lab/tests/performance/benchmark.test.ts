@@ -14,5 +14,8 @@ test('1.000 y 10.000 agentes se simulan con contabilidad cuadrada y coste medido
   // El coste por agente-día no debe explotar al multiplicar la población por diez.
   const [small, large] = points;
   assert.ok(small && large);
-  assert.ok(large.usPerAgentDay < small.usPerAgentDay * 8, `escalado anómalo: ${small.usPerAgentDay} → ${large.usPerAgentDay}`);
+  assert.ok(
+    large.usPerAgentDay < small.usPerAgentDay * 8,
+    `escalado anómalo: ${small.usPerAgentDay} → ${large.usPerAgentDay}`,
+  );
 });

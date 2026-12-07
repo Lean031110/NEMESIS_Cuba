@@ -32,7 +32,11 @@ test('fuzz: configuraciones extremas no rompen la conservación ni el motor', ()
         energyGenerationBp: rng.nextInt(3_000, 10_000),
       },
     }).run();
-    assert.equal(result.summary.reconciles, true, `${scenario.id}: ${result.invariantFailures.slice(0, 3).join(' | ')}`);
+    assert.equal(
+      result.summary.reconciles,
+      true,
+      `${scenario.id}: ${result.invariantFailures.slice(0, 3).join(' | ')}`,
+    );
     assert.equal(result.invariantFailures.length, 0);
     const last = result.series[result.series.length - 1];
     assert.ok((last?.m1 ?? 0) >= 0);

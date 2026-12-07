@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { allocate, applyRate, formatCup, formatCupr, formatNem, mulBp, parseCup, simpleInterest } from '../../src/core/money.ts';
+import {
+  allocate,
+  applyRate,
+  formatCup,
+  formatCupr,
+  formatNem,
+  mulBp,
+  parseCup,
+  simpleInterest,
+} from '../../src/core/money.ts';
 
 test('el dinero se formatea con separador de miles y dos decimales', () => {
   assert.equal(formatCup(123_456), '1.234,56 CUP');
@@ -21,7 +30,10 @@ test('parseCup acepta coma decimal y puntos de miles y rechaza tres decimales', 
 test('allocate conserva el total exacto y reparte el resto de forma determinista', () => {
   assert.deepEqual(allocate(10, [1, 1, 1]), [4, 3, 3]);
   const parts = allocate(1_000, [3, 5, 2]);
-  assert.equal(parts.reduce((a, b) => a + b, 0), 1_000);
+  assert.equal(
+    parts.reduce((a, b) => a + b, 0),
+    1_000,
+  );
   assert.deepEqual(allocate(0, [1, 2]), [0, 0]);
   assert.throws(() => allocate(10, [0, 0]));
 });

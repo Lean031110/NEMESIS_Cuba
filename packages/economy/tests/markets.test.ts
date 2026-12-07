@@ -28,17 +28,30 @@ describe('mercado estatal', () => {
   });
 
   it('rechaza comprar más que el stock, el máximo por comprador o producto inactivo', () => {
-    expect(() => planStatePurchase(product, 101, ECONOMY_RULE_SET_V0.stateMarket)).toThrowError(EconomyError);
-    expect(() => planStatePurchase(product, 5, ECONOMY_RULE_SET_V0.stateMarket)).toThrowError(EconomyError);
+    expect(() => planStatePurchase(product, 101, ECONOMY_RULE_SET_V0.stateMarket)).toThrowError(
+      EconomyError,
+    );
+    expect(() => planStatePurchase(product, 5, ECONOMY_RULE_SET_V0.stateMarket)).toThrowError(
+      EconomyError,
+    );
     expect(() =>
       planStatePurchase({ ...product, active: false }, 1, ECONOMY_RULE_SET_V0.stateMarket),
     ).toThrowError(EconomyError);
   });
 
   it('la reposición nunca supera el stock de referencia', () => {
-    expect(planRestock({ stockUnits: 40, restockUnits: 60 }, 100)).toEqual({ restockUnits: 60, costMinor: 60 });
-    expect(planRestock({ stockUnits: 90, restockUnits: 60 }, 100)).toEqual({ restockUnits: 10, costMinor: 10 });
-    expect(planRestock({ stockUnits: 100, restockUnits: 60 }, 100)).toEqual({ restockUnits: 0, costMinor: 0 });
+    expect(planRestock({ stockUnits: 40, restockUnits: 60 }, 100)).toEqual({
+      restockUnits: 60,
+      costMinor: 60,
+    });
+    expect(planRestock({ stockUnits: 90, restockUnits: 60 }, 100)).toEqual({
+      restockUnits: 10,
+      costMinor: 10,
+    });
+    expect(planRestock({ stockUnits: 100, restockUnits: 60 }, 100)).toEqual({
+      restockUnits: 0,
+      costMinor: 0,
+    });
   });
 });
 
@@ -46,7 +59,10 @@ describe('Revolico', () => {
   const rules = ECONOMY_RULE_SET_V0.revolico;
 
   it('acepta un precio dentro de la banda de referencia', () => {
-    const plan = planListing({ productId: 'arroz', units: 10, unitPriceMinor: 6_000, sellerId: 's1' }, rules);
+    const plan = planListing(
+      { productId: 'arroz', units: 10, unitPriceMinor: 6_000, sellerId: 's1' },
+      rules,
+    );
     expect(plan.grossMinor).toBe(60_000);
     expect(plan.referencePriceMinor).toBe(5_500);
   });
@@ -56,7 +72,10 @@ describe('Revolico', () => {
       planListing({ productId: 'arroz', units: 1, unitPriceMinor: 10, sellerId: 's1' }, rules),
     ).toThrowError(EconomyError);
     expect(() =>
-      planListing({ productId: 'arroz', units: 1, unitPriceMinor: 10_000_000, sellerId: 's1' }, rules),
+      planListing(
+        { productId: 'arroz', units: 1, unitPriceMinor: 10_000_000, sellerId: 's1' },
+        rules,
+      ),
     ).toThrowError(EconomyError);
     expect(() => referencePriceFor('no-existe', rules)).toThrowError(EconomyError);
   });
@@ -78,11 +97,15 @@ describe('impuestos y transferencias', () => {
   });
 
   it('rechaza precio cero, sobre el máximo o auto-compra', () => {
-    expect(() => planHousingTransfer(0, 'a', 'b', ECONOMY_RULE_SET_V0.housing)).toThrowError(EconomyError);
+    expect(() => planHousingTransfer(0, 'a', 'b', ECONOMY_RULE_SET_V0.housing)).toThrowError(
+      EconomyError,
+    );
     expect(() =>
       planHousingTransfer(3_000_000_000, 'a', 'b', ECONOMY_RULE_SET_V0.housing),
     ).toThrowError(EconomyError);
-    expect(() => planHousingTransfer(500, 'a', 'a', ECONOMY_RULE_SET_V0.housing)).toThrowError(EconomyError);
+    expect(() => planHousingTransfer(500, 'a', 'a', ECONOMY_RULE_SET_V0.housing)).toThrowError(
+      EconomyError,
+    );
   });
 
   it('las transferencias P2P tienen rango permitido (SOCIAL-001)', () => {

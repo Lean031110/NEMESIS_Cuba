@@ -15,7 +15,7 @@ import {
 function makeRng(seed: number): () => number {
   let state = seed >>> 0;
   return () => {
-    state = (state * 16_645_25) + 1_013_904_223 >>> 0;
+    state = (state * 16_645_25 + 1_013_904_223) >>> 0;
     return state / 0x1_0000_0000;
   };
 }
@@ -58,8 +58,8 @@ describe('propiedades económicas (fuzz determinista)', () => {
         continue;
       }
       const result = validateJournal(draft, map);
-      const newBalances = accounts.map((acc) =>
-        result.resultingBalances.get(acc.id) ?? acc.balanceMinor,
+      const newBalances = accounts.map(
+        (acc) => result.resultingBalances.get(acc.id) ?? acc.balanceMinor,
       );
       const before = moneySupply(accounts.map((a) => a.balanceMinor));
       const after = moneySupply(newBalances);
@@ -105,7 +105,12 @@ describe('propiedades económicas (fuzz determinista)', () => {
   });
 
   it('diarios aleatorios no balanceados siempre se rechazan', () => {
-    const acc = { id: 'a', currency: 'CUP' as const, balanceMinor: 10_000_000, allowNegative: false };
+    const acc = {
+      id: 'a',
+      currency: 'CUP' as const,
+      balanceMinor: 10_000_000,
+      allowNegative: false,
+    };
     const map = new Map([[acc.id, acc]]);
     for (let i = 0; i < 300; i += 1) {
       const delta = 1 + Math.floor(rng() * 1_000);

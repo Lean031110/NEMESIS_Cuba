@@ -7,7 +7,6 @@
  * las secuencias de los demás. No se usa Math.random en ninguna parte del motor.
  */
 
-
 function rotl(value: number, shift: number): number {
   return ((value << shift) | (value >>> (32 - shift))) >>> 0;
 }

@@ -111,7 +111,6 @@ function poolIndex(regionIndex: number, tier: 0 | 1, sector?: number): number {
   return (regionIndex * 2 + tier) * 5 + (sector ?? 0);
 }
 
-
 export interface SimulationResult {
   readonly config: LabConfig;
   readonly series: readonly DailySnapshot[];
@@ -738,9 +737,8 @@ export class Simulation {
     }
   }
 
-
   #procureInputs(shocks: DynamicShock): void {
-        for (const firm of this.firmWorld.firms) {
+    for (const firm of this.firmWorld.firms) {
       if (!firm.active || firm.workers <= 0) continue;
       const recipe = RECIPES[firm.sector];
       if (recipe.materialsPer100Units === 0) continue;
@@ -2558,7 +2556,6 @@ function weightedUnitCost(firm: Firm, quantity: number, cost: number): number {
 function TreasuryNumber(value: number): number {
   return Number.isFinite(value) ? value : 999_999;
 }
-
 
 function countEmployment(agents: AgentPool, status: number): number {
   let total = 0;

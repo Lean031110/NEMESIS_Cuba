@@ -18,7 +18,12 @@ import assert from 'node:assert/strict';
 import { Ledger, LedgerError, type Account } from '../../src/core/ledger.ts';
 import { allocate, applyRate, midpoint, mulBp, simpleInterest } from '../../src/core/money.ts';
 import { settleCuprSpend, settlePremiumConversion } from '../../src/monetary/exchange.ts';
-import { claimRemittance, claimWindows, createRemittances, remittanceKey } from '../../src/monetary/remittances.ts';
+import {
+  claimRemittance,
+  claimWindows,
+  createRemittances,
+  remittanceKey,
+} from '../../src/monetary/remittances.ts';
 import {
   accrueLoanInterest,
   createBank,
@@ -48,17 +53,43 @@ function makeLedger(): Ledger {
 
 test('libro: un rechazo no deja saldos, secuencia ni historial alterados', () => {
   const ledger = makeLedger();
-  ledger.post({ id: 'seed', atMinute: 0, currency: 'CUP', reason: 'seed', lines: [{ account: 'a', amount: 100 }, { account: 'issue', amount: -100 }] });
+  ledger.post({
+    id: 'seed',
+    atMinute: 0,
+    currency: 'CUP',
+    reason: 'seed',
+    lines: [
+      { account: 'a', amount: 100 },
+      { account: 'issue', amount: -100 },
+    ],
+  });
   const before = [ledger.balance('a'), ledger.balance('b'), ledger.balance('issue')];
   const entriesBefore = ledger.entries().length;
   assert.throws(
-    () => ledger.post({ atMinute: 1, currency: 'CUP', reason: 'bad', lines: [{ account: 'a', amount: -200 }, { account: 'b', amount: 200 }] }),
+    () =>
+      ledger.post({
+        atMinute: 1,
+        currency: 'CUP',
+        reason: 'bad',
+        lines: [
+          { account: 'a', amount: -200 },
+          { account: 'b', amount: 200 },
+        ],
+      }),
     /saldo insuficiente/,
   );
   assert.deepEqual([ledger.balance('a'), ledger.balance('b'), ledger.balance('issue')], before);
   assert.equal(ledger.entries().length, entriesBefore);
   // La secuencia no avanzó: la siguiente transacción implícita usa tx-2.
-  const next = ledger.post({ atMinute: 2, currency: 'CUP', reason: 'ok', lines: [{ account: 'b', amount: 1 }, { account: 'issue', amount: -1 }] });
+  const next = ledger.post({
+    atMinute: 2,
+    currency: 'CUP',
+    reason: 'ok',
+    lines: [
+      { account: 'b', amount: 1 },
+      { account: 'issue', amount: -1 },
+    ],
+  });
   assert.equal(next.transactionId, 'tx-2');
 });
 
@@ -69,7 +100,10 @@ test('libro: la identidad incluye minuto y metadatos, no solo motivo y asientos'
     atMinute: 0,
     currency: 'CUP' as const,
     reason: 'pay',
-    lines: [{ account: 'a', amount: 10 }, { account: 'issue', amount: -10 }],
+    lines: [
+      { account: 'a', amount: 10 },
+      { account: 'issue', amount: -10 },
+    ],
     meta: { batch: 'x' },
   };
   ledger.post(base);
@@ -88,7 +122,10 @@ test('libro: asientos y metadatos son inmutables para los consumidores', () => {
     atMinute: 0,
     currency: 'CUP',
     reason: 'pay',
-    lines: [{ account: 'a', amount: 10 }, { account: 'issue', amount: -10 }],
+    lines: [
+      { account: 'a', amount: 10 },
+      { account: 'issue', amount: -10 },
+    ],
     meta: { batch: 'x' },
   });
   assert.equal(Object.isFrozen(entry), true);
@@ -105,7 +142,16 @@ test('libro: asientos y metadatos son inmutables para los consumidores', () => {
 
 test('libro: el reverso es idempotente y conserva el original', () => {
   const ledger = makeLedger();
-  ledger.post({ id: 'p', atMinute: 0, currency: 'CUP', reason: 'pay', lines: [{ account: 'a', amount: 50 }, { account: 'issue', amount: -50 }] });
+  ledger.post({
+    id: 'p',
+    atMinute: 0,
+    currency: 'CUP',
+    reason: 'pay',
+    lines: [
+      { account: 'a', amount: 50 },
+      { account: 'issue', amount: -50 },
+    ],
+  });
   const first = ledger.reverse('p', 'error', 1);
   const second = ledger.reverse('p', 'error', 5);
   assert.equal(first.transactionId, second.transactionId);
@@ -133,9 +179,45 @@ test('libro: suma fusionada y asiento individual fuera de rango se rechazan sin 
   );
   assert.equal(ledger.balance('a'), 0);
   assert.equal(ledger.entries().length, 0);
-  assert.throws(() => ledger.post({ atMinute: 0, currency: 'CUP', reason: 'x', lines: [{ account: 'nope', amount: 1 }, { account: 'issue', amount: -1 }] }), /cuenta desconocida/);
-  assert.throws(() => ledger.post({ atMinute: -1, currency: 'CUP', reason: 'x', lines: [{ account: 'a', amount: 1 }, { account: 'issue', amount: -1 }] }), /no negativo/);
-  assert.throws(() => ledger.post({ atMinute: 0, currency: 'CUP', reason: '   ', lines: [{ account: 'a', amount: 1 }, { account: 'issue', amount: -1 }] }), /motivo/);
+  assert.throws(
+    () =>
+      ledger.post({
+        atMinute: 0,
+        currency: 'CUP',
+        reason: 'x',
+        lines: [
+          { account: 'nope', amount: 1 },
+          { account: 'issue', amount: -1 },
+        ],
+      }),
+    /cuenta desconocida/,
+  );
+  assert.throws(
+    () =>
+      ledger.post({
+        atMinute: -1,
+        currency: 'CUP',
+        reason: 'x',
+        lines: [
+          { account: 'a', amount: 1 },
+          { account: 'issue', amount: -1 },
+        ],
+      }),
+    /no negativo/,
+  );
+  assert.throws(
+    () =>
+      ledger.post({
+        atMinute: 0,
+        currency: 'CUP',
+        reason: '   ',
+        lines: [
+          { account: 'a', amount: 1 },
+          { account: 'issue', amount: -1 },
+        ],
+      }),
+    /motivo/,
+  );
 });
 
 test('dinero: los productos intermedios usan BigInt sin perder precisión', () => {
@@ -153,9 +235,13 @@ test('dinero: los productos intermedios usan BigInt sin perder precisión', () =
 test('dinero: allocate reparte exacto con 1, 2, 3, 7 y 101 pesos', () => {
   for (const size of [1, 2, 3, 7, 101]) {
     for (const amount of [0, 1, 7, 1_000_003, 999_999_937]) {
-      const weights = Array.from({ length: size }, (_, index) => (index * 37 % 11) + 1);
+      const weights = Array.from({ length: size }, (_, index) => ((index * 37) % 11) + 1);
       const parts = allocate(amount, weights);
-      assert.equal(parts.reduce((acc, value) => acc + value, 0), amount, `size=${size} amount=${amount}`);
+      assert.equal(
+        parts.reduce((acc, value) => acc + value, 0),
+        amount,
+        `size=${size} amount=${amount}`,
+      );
       assert.ok(parts.every((value) => value >= 0));
     }
   }
@@ -171,8 +257,16 @@ test('premium: NEM destruido y CUP-R emitido coinciden exactamente con lo repart
       perCycleCapCupr: 0,
       shareBp: 1_000,
     });
-    assert.equal(settlement.nemDebits.reduce((acc, value) => acc + value, 0), settlement.nemSpent, `n=${size}`);
-    assert.equal(settlement.cuprCredits.reduce((acc, value) => acc + value, 0), settlement.netCupr, `n=${size}`);
+    assert.equal(
+      settlement.nemDebits.reduce((acc, value) => acc + value, 0),
+      settlement.nemSpent,
+      `n=${size}`,
+    );
+    assert.equal(
+      settlement.cuprCredits.reduce((acc, value) => acc + value, 0),
+      settlement.netCupr,
+      `n=${size}`,
+    );
     assert.ok(settlement.nemDebits.every((value, index) => value <= (nems[index] ?? 0)));
     assert.equal(settlement.netCupr, settlement.grossCupr - settlement.feeCupr);
     assert.ok(settlement.nemSpent > 0);
@@ -190,9 +284,18 @@ test('premium: el tope por ciclo se aplica de verdad y el gasto cosmético no cr
   assert.equal(capped.capped, true);
   assert.ok(capped.netCupr <= 1_500, `neto=${capped.netCupr}`);
   const spend = settleCuprSpend(capped.cuprCredits, 1_000);
-  assert.equal(spend.debits.reduce((acc, value) => acc + value, 0), spend.spent);
+  assert.equal(
+    spend.debits.reduce((acc, value) => acc + value, 0),
+    spend.spent,
+  );
   assert.ok(spend.spent <= capped.netCupr);
-  const oneAgent = settlePremiumConversion({ nems: [3], rateCup: 10_000, spreadBp: 0, perCycleCapCupr: 50_000, shareBp: 10_000 });
+  const oneAgent = settlePremiumConversion({
+    nems: [3],
+    rateCup: 10_000,
+    spreadBp: 0,
+    perCycleCapCupr: 50_000,
+    shareBp: 10_000,
+  });
   assert.equal(oneAgent.netCupr, 30_000);
   assert.deepEqual([...oneAgent.nemDebits], [3]);
 });
@@ -226,7 +329,9 @@ test('eventos: el fallo de empresa ocurre en el día programado, no antes', () =
     scenarioId: 'failure-day',
     shocks: { startDay: 6, employerFailure: true },
   }).run();
-  const bankruptDays = result.series.filter((snapshot) => snapshot.firmBankrupt > 0).map((snapshot) => snapshot.day);
+  const bankruptDays = result.series
+    .filter((snapshot) => snapshot.firmBankrupt > 0)
+    .map((snapshot) => snapshot.day);
   assert.equal(bankruptDays[0], 6);
 });
 
@@ -234,7 +339,12 @@ test('remesas: ventanas semiabiertas y varias por día, sin reinicio', () => {
   const windows = claimWindows(0, 1440, 180, 30);
   assert.equal(windows.length, 8);
   assert.deepEqual(windows[0], { cycle: 0, startMinute: 0, endMinute: 30, claimMinute: 29 });
-  assert.deepEqual(windows[7], { cycle: 7, startMinute: 1_260, endMinute: 1_290, claimMinute: 1_289 });
+  assert.deepEqual(windows[7], {
+    cycle: 7,
+    startMinute: 1_260,
+    endMinute: 1_290,
+    claimMinute: 1_289,
+  });
   const state = createRemittances(10_000);
   state.issuedAtMinute = 180;
   state.expiresAtMinute = 210;
@@ -277,7 +387,13 @@ test('remesas: ventanas semiabiertas y varias por día, sin reinicio', () => {
 
 test('banco: mora, pago parcial, impago y castigo con cartera en riesgo medible', () => {
   const bank = createBank();
-  const loan = createLoan({ firmId: 'f', principal: 12_000, rateBpYear: 3_650, termDays: 120, atMinute: 0 });
+  const loan = createLoan({
+    firmId: 'f',
+    principal: 12_000,
+    rateBpYear: 3_650,
+    termDays: 120,
+    atMinute: 0,
+  });
   bank.loans.set('f', loan);
   // Sin caja durante tres días: aparecen atrasos y mora.
   for (let day = 0; day < 3; day += 1) {
@@ -350,15 +466,20 @@ test('premium integrado: NEM y CUP-R de agentes concilian con el libro y respeta
   let cuprPool = 0;
   let cuprIssued = 0;
   for (const account of simulation.ledger.accounts()) {
-    if (account.currency === 'NEM' && account.kind === 'wallet') nemPool += simulation.ledger.balance(account.id);
-    if (account.currency === 'CUPR' && account.kind === 'wallet') cuprPool += simulation.ledger.balance(account.id);
+    if (account.currency === 'NEM' && account.kind === 'wallet')
+      nemPool += simulation.ledger.balance(account.id);
+    if (account.currency === 'CUPR' && account.kind === 'wallet')
+      cuprPool += simulation.ledger.balance(account.id);
     if (account.id === 'sys:cupr:issued') cuprIssued += -simulation.ledger.balance(account.id);
   }
   assert.equal(simulation.agents.sumNem(), nemPool);
   assert.equal(simulation.agents.sumCupr(), cuprPool);
   assert.ok(result.summary.premiumCuprConverted > 0);
   // Cada ciclo de 30 días convierte como máximo el tope global.
-  assert.ok(result.summary.premiumCuprConverted <= 50_000 * 4, `convertido=${result.summary.premiumCuprConverted}`);
+  assert.ok(
+    result.summary.premiumCuprConverted <= 50_000 * 4,
+    `convertido=${result.summary.premiumCuprConverted}`,
+  );
   assert.ok(cuprIssued >= result.summary.premiumCuprConverted);
 });
 
@@ -373,14 +494,23 @@ test('alimentos: la necesidad no cubierta se mide después de comprar, en unidad
   const last = result.series[result.series.length - 1];
   assert.ok(last !== undefined);
   assert.ok(last.foodMissedUnits > 0, 'la escasez debe producir necesidad no cubierta');
-  assert.ok(last.unmetFoodUnits <= last.foodMissedUnits, 'las unidades sin existencias no pueden superar la necesidad total');
+  assert.ok(
+    last.unmetFoodUnits <= last.foodMissedUnits,
+    'las unidades sin existencias no pueden superar la necesidad total',
+  );
   assert.equal(result.summary.reconciles, true);
 });
 
 test('fuerza laboral: la inactividad no se cuenta como desempleo', () => {
-  const simulation = createSimulation({ days: 1, household: { households: 500 }, seed: 4, scenarioId: 'labour-audit' });
+  const simulation = createSimulation({
+    days: 1,
+    household: { households: 500 },
+    seed: 4,
+    scenarioId: 'labour-audit',
+  });
   let eligible = 0;
-  for (let i = 0; i < simulation.agents.count; i += 1) if (simulation.agents.isWorkingAge(i)) eligible += 1;
+  for (let i = 0; i < simulation.agents.count; i += 1)
+    if (simulation.agents.isWorkingAge(i)) eligible += 1;
   const laborForce = simulation.agents.laborForceCount();
   const inactive = simulation.agents.inactiveCount();
   assert.ok(laborForce < eligible, 'la participación debe excluir a parte de los adultos');
@@ -388,19 +518,35 @@ test('fuerza laboral: la inactividad no se cuenta como desempleo', () => {
   const result = simulation.run();
   const snapshot = result.series[0];
   assert.equal(snapshot?.laborForce, laborForce);
-  assert.ok(snapshot !== undefined && snapshot.unemploymentBp >= 0 && snapshot.unemploymentBp <= 10_000);
+  assert.ok(
+    snapshot !== undefined && snapshot.unemploymentBp >= 0 && snapshot.unemploymentBp <= 10_000,
+  );
 });
 
 test('configuración: rechaza ticks no diarios, rangos y BANK-001 activado', () => {
   assert.throws(() => assertConfig(mergeConfig(BASE_CONFIG, { tickMinutes: 720 })), /tickMinutes/);
   assert.throws(() => assertConfig(mergeConfig(BASE_CONFIG, { days: 0 })), /days/);
-  assert.throws(() => assertConfig(mergeConfig(BASE_CONFIG, { household: { premiumHouseholdsBp: 12_000 } })), /premiumHouseholdsBp/);
   assert.throws(
-    () => assertConfig(mergeConfig(BASE_CONFIG, { bank: { savingsInterestEnabled: true, savingsInterestBpYear: 500 } })),
+    () => assertConfig(mergeConfig(BASE_CONFIG, { household: { premiumHouseholdsBp: 12_000 } })),
+    /premiumHouseholdsBp/,
+  );
+  assert.throws(
+    () =>
+      assertConfig(
+        mergeConfig(BASE_CONFIG, {
+          bank: { savingsInterestEnabled: true, savingsInterestBpYear: 500 },
+        }),
+      ),
     /BANK-001/,
   );
-  assert.throws(() => assertConfig(mergeConfig(BASE_CONFIG, { market: { salesTaxBp: -1 } })), /salesTaxBp/);
-  assert.throws(() => assertConfig(mergeConfig(BASE_CONFIG, { startIso: 'no-es-fecha' })), /startIso/);
+  assert.throws(
+    () => assertConfig(mergeConfig(BASE_CONFIG, { market: { salesTaxBp: -1 } })),
+    /salesTaxBp/,
+  );
+  assert.throws(
+    () => assertConfig(mergeConfig(BASE_CONFIG, { startIso: 'no-es-fecha' })),
+    /startIso/,
+  );
 });
 
 test('suite: acortar el horizonte desactiva los choques que quedan fuera, sin rechazar la ejecución', () => {
@@ -426,7 +572,13 @@ test('fuerza laboral: el desempleo nunca es negativo en horizontes largos', () =
 });
 
 test('préstamos: los atrasos crecen de forma lineal, no exponencial', () => {
-  const loan = createLoan({ firmId: 'f-1', principal: 100_000, rateBpYear: 3_650, termDays: 100, atMinute: 0 });
+  const loan = createLoan({
+    firmId: 'f-1',
+    principal: 100_000,
+    rateBpYear: 3_650,
+    termDays: 100,
+    atMinute: 0,
+  });
   for (let day = 0; day < 20; day += 1) {
     accrueLoanInterest(loan);
     settleLoan(loan, 0);

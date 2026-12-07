@@ -12,7 +12,11 @@ export {
   createEconomyOutboxPublisher,
   scheduleEconomyCycleJobs,
 } from './economy.js';
-export type { CadecaRateCyclePayload, RestockCyclePayload, TreasuryCyclePayload } from './economy.js';
+export type {
+  CadecaRateCyclePayload,
+  RestockCyclePayload,
+  TreasuryCyclePayload,
+} from './economy.js';
 export type { WorkerLoopLogger, WorkerLoopOptions, WorkerLoopReport } from './loop.js';
 
 /** Descripción de una línea para logs de arranque. */

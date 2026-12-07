@@ -36,7 +36,15 @@ test('determinismo: misma configuración y semilla producen la misma serie', () 
   const run = (): string => {
     const simulation = createSimulation(SMALL);
     const result = simulation.run();
-    return JSON.stringify(result.series.map((snapshot) => [snapshot.day, snapshot.cpi, snapshot.m1, snapshot.treasuryCash, snapshot.gini]));
+    return JSON.stringify(
+      result.series.map((snapshot) => [
+        snapshot.day,
+        snapshot.cpi,
+        snapshot.m1,
+        snapshot.treasuryCash,
+        snapshot.gini,
+      ]),
+    );
   };
   assert.equal(run(), run());
 });
@@ -44,14 +52,23 @@ test('determinismo: misma configuración y semilla producen la misma serie', () 
 test('semillas distintas producen historias distintas pero contabilidad válida', () => {
   const a = createSimulation({ ...SMALL, seed: 1 }).run();
   const b = createSimulation({ ...SMALL, seed: 2 }).run();
-  assert.notEqual(JSON.stringify(a.series.map((s) => s.m1)), JSON.stringify(b.series.map((s) => s.m1)));
+  assert.notEqual(
+    JSON.stringify(a.series.map((s) => s.m1)),
+    JSON.stringify(b.series.map((s) => s.m1)),
+  );
   assert.equal(a.summary.reconciles, true);
   assert.equal(b.summary.reconciles, true);
 });
 
 test('los circuitos NEM/CUP-R no alteran el CUP de los hogares', () => {
-  const without = createSimulation({ ...SMALL, household: { households: 300, premiumHouseholdsBp: 0 } }).run();
-  const withPremium = createSimulation({ ...SMALL, household: { households: 300, premiumHouseholdsBp: 1_000 } }).run();
+  const without = createSimulation({
+    ...SMALL,
+    household: { households: 300, premiumHouseholdsBp: 0 },
+  }).run();
+  const withPremium = createSimulation({
+    ...SMALL,
+    household: { households: 300, premiumHouseholdsBp: 1_000 },
+  }).run();
   assert.equal(without.summary.m1End, withPremium.summary.m1End);
   assert.equal(without.summary.treasuryEnd, withPremium.summary.treasuryEnd);
   assert.deepEqual(
@@ -66,7 +83,11 @@ test('los circuitos NEM/CUP-R no alteran el CUP de los hogares', () => {
 });
 
 test('la bodega entrega una sola vez por hogar y semana', () => {
-  const simulation = createSimulation({ days: 21, household: { households: 100 }, scenarioId: 'bodega' });
+  const simulation = createSimulation({
+    days: 21,
+    household: { households: 100 },
+    scenarioId: 'bodega',
+  });
   const result = simulation.run();
   const last = result.series[result.series.length - 1];
   assert.ok((last?.bodegaDelivered ?? 0) > 0);

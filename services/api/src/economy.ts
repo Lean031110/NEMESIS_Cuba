@@ -390,12 +390,10 @@ export function registerEconomyRoutes(app: FastifyInstance, options: EconomyRout
         !Number.isSafeInteger(units) ||
         !Number.isSafeInteger(unitPriceMinor)
       ) {
-        return reply
-          .code(400)
-          .send({
-            error: 'invalid_request',
-            reason: 'se esperaba {productId, units, unitPriceMinor}',
-          });
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {productId, units, unitPriceMinor}',
+        });
       }
       return guard(request, reply, async () =>
         options.service.createRevolicoListing({
@@ -498,12 +496,10 @@ export function registerEconomyRoutes(app: FastifyInstance, options: EconomyRout
         typeof body?.['sellerCharacterId'] === 'string' ? body['sellerCharacterId'] : null;
       const priceMinor = typeof body?.['priceMinor'] === 'number' ? body['priceMinor'] : Number.NaN;
       if (propertyRef === null || sellerId === null || !Number.isSafeInteger(priceMinor)) {
-        return reply
-          .code(400)
-          .send({
-            error: 'invalid_request',
-            reason: 'se esperaba {propertyRef, sellerCharacterId, priceMinor}',
-          });
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {propertyRef, sellerCharacterId, priceMinor}',
+        });
       }
       return guard(request, reply, async () =>
         options.service.housingTransfer({

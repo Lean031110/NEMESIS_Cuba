@@ -32,7 +32,10 @@ test('regresión: una configuración fija produce exactamente la misma serie', (
     scenarioId: 'golden',
   }).run();
   const payload = result.series
-    .map((snapshot) => `${snapshot.day}:${snapshot.cpi}:${snapshot.m1}:${snapshot.treasuryCash}:${snapshot.foodPrice}:${snapshot.unemploymentBp}`)
+    .map(
+      (snapshot) =>
+        `${snapshot.day}:${snapshot.cpi}:${snapshot.m1}:${snapshot.treasuryCash}:${snapshot.foodPrice}:${snapshot.unemploymentBp}`,
+    )
     .join('|');
   const hash = hashSeed(payload).toString(16);
   const last = result.series[result.series.length - 1];

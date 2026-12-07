@@ -27,13 +27,16 @@ describe('libro mayor de doble partida', () => {
   it('acepta un diario cuadrado y calcula los saldos resultantes', () => {
     const from = account({ id: 'from', balanceMinor: 1_000 });
     const to = account({ id: 'to', balanceMinor: 50 });
-    const result = validateJournal(draft([
-      { accountId: 'from', amountMinor: -200 },
-      { accountId: 'to', amountMinor: 200 },
-    ]), new Map([
-      ['from', from],
-      ['to', to],
-    ]));
+    const result = validateJournal(
+      draft([
+        { accountId: 'from', amountMinor: -200 },
+        { accountId: 'to', amountMinor: 200 },
+      ]),
+      new Map([
+        ['from', from],
+        ['to', to],
+      ]),
+    );
 
     expect(result.currency).toBe('CUP');
     expect(result.lines).toHaveLength(2);
@@ -44,31 +47,46 @@ describe('libro mayor de doble partida', () => {
 
   it('rechaza un diario desbalanceado sin efectos parciales', () => {
     expect(() =>
-      validateJournal(draft([
-        { accountId: 'from', amountMinor: -200 },
-        { accountId: 'to', amountMinor: 199 },
-      ]), new Map([['from', account({ id: 'from' })], ['to', account({ id: 'to' })]])),
+      validateJournal(
+        draft([
+          { accountId: 'from', amountMinor: -200 },
+          { accountId: 'to', amountMinor: 199 },
+        ]),
+        new Map([
+          ['from', account({ id: 'from' })],
+          ['to', account({ id: 'to' })],
+        ]),
+      ),
     ).toThrowError(EconomyError);
   });
 
   it('rechaza fondos insuficientes aunque el diario cuadre', () => {
     expect(() =>
-      validateJournal(draft([
-        { accountId: 'from', amountMinor: -5_000 },
-        { accountId: 'to', amountMinor: 5_000 },
-      ]), new Map([['from', account({ id: 'from', balanceMinor: 100 })], ['to', account({ id: 'to' })]])),
+      validateJournal(
+        draft([
+          { accountId: 'from', amountMinor: -5_000 },
+          { accountId: 'to', amountMinor: 5_000 },
+        ]),
+        new Map([
+          ['from', account({ id: 'from', balanceMinor: 100 })],
+          ['to', account({ id: 'to' })],
+        ]),
+      ),
     ).toThrowError(/insufficient|fondos|quedaría/i);
   });
 
   it('rechaza mezclar divisas en un diario', () => {
     expect(() =>
-      validateJournal(draft([
-        { accountId: 'cup', amountMinor: -100 },
-        { accountId: 'nem', amountMinor: 100 },
-      ]), new Map([
-        ['cup', account({ id: 'cup', currency: 'CUP' })],
-        ['nem', account({ id: 'nem', currency: 'NEM' })],
-      ])),
+      validateJournal(
+        draft([
+          { accountId: 'cup', amountMinor: -100 },
+          { accountId: 'nem', amountMinor: 100 },
+        ]),
+        new Map([
+          ['cup', account({ id: 'cup', currency: 'CUP' })],
+          ['nem', account({ id: 'nem', currency: 'NEM' })],
+        ]),
+      ),
     ).toThrowError(EconomyError);
   });
 
@@ -85,10 +103,19 @@ describe('libro mayor de doble partida', () => {
   it('permite negativo solo en cuentas de emisión', () => {
     const issuer = account({ id: 'issuer', allowNegative: true, balanceMinor: -1_000 });
     const player = account({ id: 'player' });
-    const result = validateJournal(draft([
-      { accountId: 'issuer', amountMinor: -500 },
-      { accountId: 'player', amountMinor: 500 },
-    ], 'economy.grant'), new Map([['issuer', issuer], ['player', player]]));
+    const result = validateJournal(
+      draft(
+        [
+          { accountId: 'issuer', amountMinor: -500 },
+          { accountId: 'player', amountMinor: 500 },
+        ],
+        'economy.grant',
+      ),
+      new Map([
+        ['issuer', issuer],
+        ['player', player],
+      ]),
+    );
     expect(result.resultingBalances.get('issuer')).toBe(-1_500);
   });
 
