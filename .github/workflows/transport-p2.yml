@@ -1,0 +1,57 @@
+name: transport-p2
+
+on:
+  push:
+    paths:
+      - '.github/workflows/transport-p2.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Publicar P2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: transport/sync-p2
+          fetch-depth: 1
+
+      - name: Descargar el parche
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/p2.patch" \
+            "https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p1p2/transport/p2.patch"
+          sha256sum "$RUNNER_TEMP/p2.patch"
+          echo "estado del arbol" > /tmp/report.txt
+
+      - name: Aplicar y publicar P2
+        run: |
+          set -o pipefail
+          {
+            set -x
+            git config user.name nemesis-transport
+            git config user.email nemesis-transport@users.noreply.github.com
+            git checkout -B feature/p2-authoritative-player-movement
+            git apply -v "$RUNNER_TEMP/p2.patch"
+            git add -A
+            git commit -m "feat(p2): authoritative player movement with a Phaser 4 test zone"
+            git push -v origin HEAD:refs/heads/feature/p2-authoritative-player-movement
+          } 2>&1 | tee /tmp/report.txt
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> /tmp/report.txt
+          exit "$status"
+
+      - name: Publicar el informe
+        if: always()
+        run: |
+          set -uo pipefail
+          git checkout -q -f -B transport/report
+          git reset -q --hard
+          git clean -qfd
+          cp /tmp/report.txt report-transport.txt
+          git add -f report-transport.txt
+          git -c user.name=nemesis-transport -c user.email=nemesis-transport@users.noreply.github.com \
+            commit -q -m "chore(transport): informe de la sincronizacion P2"
+          git push -v origin HEAD:refs/heads/transport/report
