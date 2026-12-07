@@ -1,6 +1,8 @@
 # CI_SETUP — Activación del workflow de GitHub Actions (Fase A)
 
-**Situación:** la integración GitHub del agente no dispone del permiso «workflows», por lo que no puede crear archivos bajo `.github/workflows/` (403 «Resource not accessible by integration», verificado en dos intentos el 2026-12-03; registro NC-079). El workflow se entrega aquí como plantilla exacta y el titular lo activa en un paso manual.
+**Situación histórica:** la integración GitHub del agente no disponía del permiso «workflows» el 2026-12-03 (403 «Resource not accessible by integration», registro NC-079), por lo que la plantilla de Fase A de este documento quedó sin activar.
+
+**Estado actual de UI-002:** el workflow `.github/workflows/ui-002-ci.yml` está publicado en `feature/ui-002-notification-queue-management` y se ejecuta en la PR Draft #14. Usa el lockfile raíz, Node 22 desde `.nvmrc` y nueve jobs independientes. Esta activación no modifica la PR #11 ni `main`.
 
 ## Activación (después de comprometer package-lock.json)
 
@@ -80,3 +82,14 @@ jobs:
 
 - REQ-A-010/NC-078 sigue BLOCKED hasta que `package-lock.json` exista y `npm ci` pase. No sustituirlo por `npm install` en CI.
 - Nada de secretos: el workflow no define variables sensibles; los entornos vienen de GitHub Actions sin datos reales.
+
+
+## Workflow UI-002 — arquitectura activa
+
+El archivo `.github/workflows/ui-002-ci.yml` se dispara en `push` a `feature/**`, en `pull_request` hacia `main` o cualquier rama `feature/**`, y mediante `workflow_dispatch`. Tiene permisos mínimos (`contents: read`), cancelación de ejecuciones obsoletas por workflow y ref, timeout por job y no usa `pull_request_target`. Cada job hace checkout completo, configura Node con `.nvmrc`, habilita la caché npm asociada a `package-lock.json` y ejecuta `npm ci`.
+
+Los nueve checks independientes son: `UI-002 — Unit Tests (all workspaces)` con `npm test`; `UI-002 — Web Tests (UI-001 and UI-002)` con `npm run --workspace @nemesis/web test`; `UI-002 — TypeScript General` con `npm run typecheck`; `UI-002 — TypeScript Web` con `npm run --workspace @nemesis/web typecheck`; `UI-002 — Build General` con `npm run build`; `UI-002 — Build Web` con `npm run --workspace @nemesis/web build`; `UI-002 — ESLint` con `npm run lint`; `UI-002 — Prettier` con `npm run format:check`; y `UI-002 — Git Diff Integrity`, que compara el SHA del evento con la base de la PR o el commit anterior mediante `git diff --check`, en lugar de validar únicamente un directorio de trabajo limpio.
+
+La raíz usa npm workspaces y `package-lock.json` versión 3. La instalación limpia `npm ci` fue ejecutada correctamente con Node `v22.23.4` y npm `10.9.9`. Para cerrar la limitación DOM de UI-002 se incorporaron `jsdom` `31.0.1` y `@testing-library/react` `16.3.3` únicamente en `@nemesis/web`. `NotificationCenter.test.tsx` se ejecuta con el entorno jsdom de Vitest y cubre montaje, `useNotify()`, renderizado, pendientes, cierre, StrictMode, desmontaje, cleanup y ownership de stores internos/externos. El lockfile incluye además la entrada opcional oficial `@rollup/rollup-linux-x64-gnu` para que `npm ci` funcione en los runners x64 de GitHub, conservando la variante ARM64 del sandbox.
+
+La validación local del commit de código incluye 63 pruebas en todo el monorepo y 37 en web, además de typecheck general/web, build general/web, ESLint, Prettier y diff check. La ejecución remota verde del SHA `6e9bdf116961b9e60aeff5184774a2421bfa0698` es [47665525350](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/47665525350), disparada por `push`; la ejecución equivalente de PR es [47665529083](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/47665529083). Ambas terminaron correctamente y la PR #14 muestra 18 checks exitosos, nueve por cada evento. El primer intento sobre `50e2717` falló en tres jobs por el binario x64 ausente; se corrigió en `6e9bdf1` y se verificó de nuevo.
