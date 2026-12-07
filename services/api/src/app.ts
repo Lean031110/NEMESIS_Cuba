@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
+import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+import { registerMovementRoutes, type MovementService } from './movement.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -31,6 +33,13 @@ export interface NotReadyResponse {
   reason: NotReadyReason;
 }
 
+export interface MovementOptions {
+  readonly service: MovementService;
+  readonly principals: PlayerPrincipalResolver;
+  /** Reloj del servidor inyectable; nunca el del cliente. */
+  readonly now?: () => number;
+}
+
 export interface BuildAppOptions {
   readonly pool: Pool;
   readonly nodeEnv: string;
@@ -40,6 +49,8 @@ export interface BuildAppOptions {
    * lista manual duplicada.
    */
   readonly expectedMigrations: readonly MigrationIdentity[];
+  /** Si se omite, la API no expone rutas de movimiento. */
+  readonly movement?: MovementOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -161,6 +172,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     });
   });
 
+  if (options.movement !== undefined) {
+    registerMovementRoutes(app, options.movement);
+  }
+
   app.setNotFoundHandler(async (_request, reply) => {
     return reply.code(404).send({ error: 'not_found' });
   });
@@ -179,3 +194,5 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   return app;
 }
+
+export type { PlayerPrincipal, PlayerPrincipalResolver };

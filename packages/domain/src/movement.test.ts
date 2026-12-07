@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import { TEST_ZONE, moveWithinZone, pathIsClear } from './movement.js';
+
+const spawn = TEST_ZONE.spawn;
+
+describe('movement — zona de prueba', () => {
+  it('declara explícitamente que no es un mapa de producción', () => {
+    expect(TEST_ZONE.testOnly).toBe(true);
+    expect(TEST_ZONE.obstacles.length).toBeGreaterThan(0);
+  });
+
+  it('no se mueve sin tiempo transcurrido', () => {
+    const result = moveWithinZone(TEST_ZONE, spawn, 'east', 0);
+
+    expect(result).toEqual({
+      ok: true,
+      position: spawn,
+      distance: 0,
+      elapsedMs: 0,
+    });
+  });
+
+  it('calcula la distancia con la velocidad configurada', () => {
+    const result = moveWithinZone(TEST_ZONE, spawn, 'east', 500);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.distance).toBe(1_500);
+      expect(result.position).toEqual({ x: spawn.x + 1_500, y: spawn.y });
+    }
+  });
+
+  it('no concede más de una ventana de tiempo por intención', () => {
+    const long = moveWithinZone(TEST_ZONE, spawn, 'east', 60_000);
+    const capped = moveWithinZone(TEST_ZONE, spawn, 'east', TEST_ZONE.maxStepMs);
+
+    expect(long).toEqual(capped);
+  });
+
+  it('un tiempo negativo no retrocede al jugador', () => {
+    const result = moveWithinZone(TEST_ZONE, spawn, 'west', -500);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.position).toEqual(spawn);
+    }
+  });
+
+  it('rechaza salir de los límites del mapa', () => {
+    const result = moveWithinZone(TEST_ZONE, { x: 100, y: 2_000 }, 'west', 1_000);
+
+    expect(result).toEqual({ ok: false, reason: 'out_of_bounds' });
+  });
+
+  it('rechaza entrar en un obstáculo', () => {
+    const result = moveWithinZone(TEST_ZONE, { x: 7_500, y: 4_500 }, 'east', 1_000);
+
+    expect(result).toEqual({ ok: false, reason: 'blocked' });
+  });
+
+  it('rechaza atravesar una pared aunque el destino esté libre', () => {
+    const from = { x: 7_000, y: 4_500 };
+    const to = { x: 13_000, y: 4_500 };
+
+    expect(pathIsClear(TEST_ZONE, from, to)).toBe(false);
+    expect(pathIsClear(TEST_ZONE, { x: 2_000, y: 2_000 }, { x: 3_000, y: 2_000 })).toBe(true);
+  });
+
+  it('varios movimientos acumulan la posición persistida', () => {
+    let position = spawn;
+    for (let step = 0; step < 3; step += 1) {
+      const result = moveWithinZone(TEST_ZONE, position, 'south', 500);
+      expect(result.ok).toBe(true);
+      if (result.ok) {
+        position = result.position;
+      }
+    }
+
+    expect(position).toEqual({ x: spawn.x, y: spawn.y + 4_500 });
+  });
+});

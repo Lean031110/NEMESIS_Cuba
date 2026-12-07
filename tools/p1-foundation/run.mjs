@@ -705,67 +705,88 @@ async function main() {
     });
 
     await group('arranque real de la API', async (suite) => {
-      await suite.test('server.ts arranca y /ready verifica las migraciones reales', async () => {
-        const { name, url } = await freshDatabase(server, 'server');
-        created.push(name);
-        const setup = poolFor(url);
-        const client = await setup.connect();
-        await runMigrations(sqlClientFrom(client), files);
-        client.release();
-        await setup.end();
+      await suite.test(
+        'server.ts arranca, /ready verifica y movimiento sin auth da 401',
+        async () => {
+          const { name, url } = await freshDatabase(server, 'server');
+          created.push(name);
+          const setup = poolFor(url);
+          const client = await setup.connect();
+          await runMigrations(sqlClientFrom(client), files);
+          client.release();
+          await setup.end();
 
-        const probe = net.createServer();
-        await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
-        const port = probe.address().port;
-        await new Promise((resolve) => probe.close(resolve));
+          const probe = net.createServer();
+          await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+          const port = probe.address().port;
+          await new Promise((resolve) => probe.close(resolve));
 
-        const child = spawn(process.execPath, ['services/api/dist/server.js'], {
-          cwd: REPO_ROOT,
-          env: {
-            ...process.env,
-            NODE_ENV: 'test',
-            PORT: String(port),
-            DATABASE_URL: url,
-            MIGRATIONS_DIR,
-          },
-          stdio: ['ignore', 'pipe', 'pipe'],
-        });
-        let logs = '';
-        child.stdout.on('data', (chunk) => {
-          logs += String(chunk);
-        });
-        child.stderr.on('data', (chunk) => {
-          logs += String(chunk);
-        });
-
-        try {
-          let ready = null;
-          for (let attempt = 0; attempt < 50; attempt += 1) {
-            try {
-              const response = await fetch(`http://127.0.0.1:${port}/ready`);
-              if (response.status === 200) {
-                ready = await response.json();
-                break;
-              }
-            } catch {
-              // El proceso todavía no escucha.
-            }
-            await new Promise((resolve) => setTimeout(resolve, 200));
-          }
-          assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
-          assert.equal(ready.status, 'ready');
-        } finally {
-          child.kill('SIGTERM');
-          const code = await new Promise((resolve) => {
-            const timer = setTimeout(() => resolve('timeout'), 10_000);
-            child.on('exit', (value) => {
-              clearTimeout(timer);
-              resolve(value);
-            });
+          const child = spawn(process.execPath, ['services/api/dist/server.js'], {
+            cwd: REPO_ROOT,
+            env: {
+              ...process.env,
+              NODE_ENV: 'test',
+              PORT: String(port),
+              DATABASE_URL: url,
+              MIGRATIONS_DIR,
+            },
+            stdio: ['ignore', 'pipe', 'pipe'],
           });
-          assert.equal(code, 0, 'apagado ordenado con SIGTERM');
-        }
-      });
+          let logs = '';
+          child.stdout.on('data', (chunk) => {
+            logs += String(chunk);
+          });
+          child.stderr.on('data', (chunk) => {
+            logs += String(chunk);
+          });
+
+          try {
+            let ready = null;
+            for (let attempt = 0; attempt < 50; attempt += 1) {
+              try {
+                const response = await fetch(`http://127.0.0.1:${port}/ready`);
+                if (response.status === 200) {
+                  ready = await response.json();
+                  break;
+                }
+              } catch {
+                // El proceso todavía no escucha.
+              }
+              await new Promise((resolve) => setTimeout(resolve, 200));
+            }
+            assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
+            assert.equal(ready.status, 'ready');
+
+            const movement = await fetch(
+              `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
+              {
+                method: 'POST',
+                headers: {
+                  'content-type': 'application/json',
+                  'if-match': '"1"',
+                  'idempotency-key': 'server-probe-0001',
+                },
+                body: JSON.stringify({ direction: 'east', sequence: 1 }),
+              },
+            );
+            assert.equal(
+              movement.status,
+              401,
+              'sin proveedor de identidad real todo movimiento falla',
+            );
+          } finally {
+            child.kill('SIGTERM');
+            const code = await new Promise((resolve) => {
+              const timer = setTimeout(() => resolve('timeout'), 10_000);
+              child.on('exit', (value) => {
+                clearTimeout(timer);
+                resolve(value);
+              });
+            });
+            assert.equal(code, 0, 'apagado ordenado con SIGTERM');
+          }
+        },
+      );
     });
   } finally {
     for (const name of created) {

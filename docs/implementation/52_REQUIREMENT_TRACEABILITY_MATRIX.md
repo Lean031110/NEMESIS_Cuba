@@ -124,6 +124,17 @@ Orden obligatorio del doc 48 §11 (pasos 7–19). Cada sistema abre su ficha 45 
 | REQ-SYS-010 | Dashboard de soporte y operación completa | 22 | doc 33 | RBAC/MFA (Fase B) |
 | REQ-SYS-011 | Radio y monetización real (NEM, donaciones, publicidad) | 23/21 | docs 38, 41 | PAYMENT-001/AUDIO-001 DISABLED |
 
+## 9.1 P1.1 y P2 (2026-12-06)
+
+| ID | Requisito | Módulo | Prueba / evidencia | Estado |
+|---|---|---|---|---|
+| REQ-SYS-001 | Shell React/Phaser 4 con HUD y zona de prueba | apps/web | build + 8 pruebas del controlador; sin revisión visual | IMPLEMENTED (cliente verificado solo por build) |
+| REQ-SYS-002 | Colisiones y posición server-side con aislamiento por mundo | API + PostgreSQL | `tools/p2-movement/run.mjs` 15/15 en PG17 y PG18 | VERIFIED (laboratorio) |
+| REQ-SYS-007 | Movimiento como intención; el cliente nunca fija posición/velocidad/tiempo | API | pruebas de identidad, manipulación, límites, idempotencia y concurrencia | VERIFIED (laboratorio) |
+| REQ-A-010 | Migraciones transaccionales y verificables | runtime | 18/18 PG17 y PG18; fallo a mitad y checksum | VERIFIED (laboratorio) |
+
+La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement` responde 401.
+
 ## 10. Gobernanza de esta matriz
 
 1. Toda PR declara los REQ IDs cubiertos y el estado resultante.
