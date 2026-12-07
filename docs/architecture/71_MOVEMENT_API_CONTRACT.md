@@ -44,9 +44,13 @@ Cabeceras: `ETag: "1"`, `Cache-Control: no-store`.
 | Cabecera | Regla |
 |---|---|
 | `Authorization` | principal válido |
-| `If-Match` | `"<versión>"` o `W/"<versión>"`; ausente → 428 `precondition_required` |
+| `If-Match` | **ETag fuerte** con el formato exacto `"<versión>"`. Ausente → 428 `precondition_required`; ilegible o débil (`W/"1"`, `1`, `"1"junk`) → 400 `invalid_request` |
 | `Idempotency-Key` | 8–128 caracteres `[A-Za-z0-9._:-]`; ausente/inválida → 400 |
 | `Content-Type` | `application/json` |
+
+`W/"12"` **no** es una coincidencia válida de versión: un ETag débil no garantiza que el
+recurso sea idéntico byte a byte, que es lo que exige una precondición de movimiento.
+RFC 9110 §13.1.1 y §8.8.2.2.
 
 **Body** (solo estas dos claves; cualquier otra → 400)
 
@@ -78,26 +82,48 @@ Cabeceras: `ETag: "2"`, `Cache-Control: no-store`, `Idempotency-Replayed: false|
 
 | Código | `error` | Significado |
 |---|---|---|
-| 400 | `invalid_request` | cabecera o body inválido |
+| 400 | `invalid_request` | cabecera `If-Match`/`Idempotency-Key` o body inválido |
 | 401 | `unauthenticated` | sin principal |
 | 403 | `forbidden` | mundo no autorizado |
-| 409 | `version_conflict` | `If-Match` no coincide; incluye `current` |
 | 409 | `sequence_conflict` | secuencia repetida o fuera de orden; incluye `current` |
 | 409 | `idempotency_conflict` | misma clave con intención distinta |
+| 412 | `version_conflict` | `If-Match` no coincide con la versión vigente; incluye `current` y `ETag` |
 | 422 | `invalid_move` | `out_of_bounds` o `blocked` |
 | 428 | `precondition_required` | falta `If-Match` |
 
-Un rechazo 422 **no** modifica estado, versión ni eventos.
+La versión obsoleta es **412 Precondition Failed** (RFC 9110 §15.5.13), no 409: la
+precondición `If-Match` no se cumple. 409 queda para conflictos de secuencia e idempotencia.
+
+Un rechazo 422 o 412 **no** modifica estado, versión ni eventos.
 
 ## 4. Idempotencia y concurrencia
 
-- El hash de idempotencia cubre `{direction, sequence}`. Una repetición idéntica devuelve la respuesta guardada y `Idempotency-Replayed: true`; no vuelve a mover ni a insertar evento.
-- La misma clave con otro cuerpo devuelve 409.
+- La huella de idempotencia cubre `{format, direction, sequence, expectedVersion}`. La versión
+esperada forma parte de la solicitud: la misma clave con otro `If-Match` es 409, no una
+repetición silenciosa. `format` (`movement-intent-v2`) permite evolucionar el contrato sin
+reinterpretar claves guardadas con una huella anterior.
+- Una repetición **idéntica** (misma clave, mismo cuerpo y mismo `If-Match`) devuelve la respuesta
+guardada y `Idempotency-Replayed: true`; no vuelve a mover ni a insertar evento. Sigue siendo
+segura aunque la posición ya se haya actualizado y la versión guardada sea antigua: el cliente
+reintenta con el `If-Match` original.
+- La misma clave con dirección, secuencia o `If-Match` diferentes devuelve 409.
+- El aislamiento es por `(world_id, player_id)`; dos jugadores o dos mundos nunca comparten clave.
 - La fila del jugador se bloquea con `FOR UPDATE`; dos peticiones con la misma versión se serializan y solo una gana.
 - El estado, el evento y la clave de idempotencia se escriben en la misma transacción.
 - La versión del estado y la secuencia vienen del servidor; el cliente no puede elegirlas.
 
-## 5. Flujo
+## 5. Cliente (React/Phaser)
+
+- La cola guarda `{direction, idempotencyKey}`. La **secuencia** y la **versión esperada** se
+derivan al procesar el comando desde el último estado confirmado, nunca al encolarlo.
+- La clave se genera al crear la intención y se conserva en los reintentos; un timeout después de
+que el servidor confirmó se resuelve con la respuesta guardada.
+- La secuencia 412 del servidor se reconoce como conflicto de versión y reconcilia con el estado
+`current` devuelto; la intención se reintenta con la versión nueva (número acotado).
+- Un fallo de transporte se reintenta con el mismo comando; si se agota, se sincroniza y solo se
+da por aplicado si el servidor ya avanzó la secuencia.
+
+## 6. Flujo
 
 1. Fastify resuelve el principal.
 2. Valida cabeceras y body.

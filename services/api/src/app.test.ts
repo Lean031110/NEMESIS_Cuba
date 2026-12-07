@@ -304,6 +304,7 @@ describe('services/api — identidad y contrato de movimiento', () => {
     });
     expect(noVersion.statusCode).toBe(428);
     expect(noVersion.json().error).toBe('precondition_required');
+    expect(noVersion.headers['access-control-allow-origin']).toBeUndefined();
 
     const noKey = await app.inject({
       ...MOVE,
@@ -344,16 +345,44 @@ describe('services/api — identidad y contrato de movimiento', () => {
     expect(response.json()).toMatchObject({ playerId: 'player-1', x: 2_000, version: 1 });
   });
 
-  it('traduce conflictos de versión y de secuencia a 409', async () => {
+  it('una versión obsoleta es 412 Precondition Failed (RFC 9110)', async () => {
     const versionConflict = movementApp({
       async move() {
         return { kind: 'version_conflict', state: STATE };
       },
     });
     const versionResponse = await versionConflict.inject(MOVE);
-    expect(versionResponse.statusCode).toBe(409);
+    expect(versionResponse.statusCode).toBe(412);
     expect(versionResponse.json().error).toBe('version_conflict');
+    expect(versionResponse.json().current.version).toBe(1);
+    expect(versionResponse.headers.etag).toBe('"1"');
+  });
 
+  it('solo acepta ETags fuertes y distingue If-Match ausente de inválido', async () => {
+    const app = movementApp();
+
+    const weak = await app.inject({
+      ...MOVE,
+      headers: { ...MOVE.headers, 'if-match': 'W/"1"' },
+    });
+    expect(weak.statusCode).toBe(400);
+    expect(weak.json().error).toBe('invalid_request');
+
+    const unquoted = await app.inject({
+      ...MOVE,
+      headers: { ...MOVE.headers, 'if-match': '1' },
+    });
+    expect(unquoted.statusCode).toBe(400);
+
+    const absent = await app.inject({
+      ...MOVE,
+      headers: { authorization: 'Bearer test-token', 'idempotency-key': 'command-0001' },
+    });
+    expect(absent.statusCode).toBe(428);
+    expect(absent.json().error).toBe('precondition_required');
+  });
+
+  it('traduce un conflicto de secuencia a 409', async () => {
     const sequenceConflict = movementApp({
       async move() {
         return { kind: 'sequence_conflict', state: STATE };

@@ -106,17 +106,49 @@ function blocked(zone: MovementZone, point: PlayerPosition): boolean {
   );
 }
 
+/** Lado menor de los obstáculos; define el paso de muestreo mínimo seguro. */
+function thinnestObstacleSide(zone: MovementZone): number | null {
+  let smallest: number | null = null;
+  for (const rect of zone.obstacles) {
+    const side = Math.min(Math.abs(rect.width), Math.abs(rect.height));
+    if (side > 0 && (smallest === null || side < smallest)) {
+      smallest = side;
+    }
+  }
+  return smallest;
+}
+
+const MAX_PATH_SAMPLES = 4_096;
+
 /**
  * Comprueba la ruta completa, no solo el destino: un salto que atraviesa una
  * pared debe rechazarse aunque el punto final esté libre.
+ *
+ * El número de muestras se deriva de la longitud del segmento y del **lado
+ * menor** de los obstáculos, de modo que el muestreo nunca sea más grueso que
+ * la mitad del obstáculo más fino. Con un número fijo de muestras, reducir las
+ * dimensiones de una zona permitía atravesar una pared sin detectarla.
  */
 export function pathIsClear(
   zone: MovementZone,
   from: PlayerPosition,
   to: PlayerPosition,
-  steps = 32,
+  steps?: number,
 ): boolean {
-  const samples = Math.max(1, Math.min(steps, 512));
+  const length = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));
+  const thinnest = thinnestObstacleSide(zone);
+  const adaptiveStep =
+    thinnest === null
+      ? Math.max(1, Math.floor(length / 32))
+      : Math.max(1, Math.floor(thinnest / 2));
+  const needed = length === 0 ? 1 : Math.ceil(length / adaptiveStep);
+  if (steps === undefined && needed > MAX_PATH_SAMPLES) {
+    // Un segmento que exigiría más muestras de las permitidas se rechaza por
+    // precaución: es preferible negar el paso a atravesar un obstáculo.
+    return false;
+  }
+  const requested = steps ?? needed;
+  const samples = Math.max(1, Math.min(requested, MAX_PATH_SAMPLES));
   for (let index = 1; index <= samples; index += 1) {
     const t = index / samples;
     const point = {

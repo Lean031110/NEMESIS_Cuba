@@ -56,18 +56,36 @@ export const WORLD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const MAX_IDEMPOTENCY_KEY_LENGTH = 128;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 
-export function parseIfMatch(
-  value: string | string[] | undefined,
-): { readonly version: number } | null {
-  if (typeof value !== 'string') {
-    return null;
+/**
+ * Resultado de interpretar `If-Match`.
+ *
+ * Se distingue **ausente** (428 `precondition_required`) de **inválido** (400):
+ * RFC 9110 exige 428 cuando falta la precondición y 400 cuando la cabecera no
+ * se puede interpretar. Solo se aceptan ETags **fuertes** con el formato exacto
+ * `"<versión>"`; `W/"12"` no es una coincidencia válida de versión.
+ */
+export type IfMatchParse =
+  | { readonly kind: 'version'; readonly version: number }
+  | { readonly kind: 'missing' }
+  | { readonly kind: 'invalid' };
+
+export function parseIfMatch(value: string | string[] | undefined): IfMatchParse {
+  if (value === undefined) {
+    return { kind: 'missing' };
   }
-  const match = /^(?:W\/)?"?(\d{1,15})"?$/.exec(value.trim());
+  if (typeof value !== 'string') {
+    return { kind: 'invalid' };
+  }
+  // ETag fuerte únicamente: comillas dobles, dígitos y nada más.
+  const match = /^"(\d{1,15})"$/.exec(value.trim());
   if (match === null) {
-    return null;
+    return { kind: 'invalid' };
   }
   const version = Number(match[1]);
-  return Number.isSafeInteger(version) && version >= 0 ? { version } : null;
+  if (!Number.isSafeInteger(version) || version < 0) {
+    return { kind: 'invalid' };
+  }
+  return { kind: 'version', version };
 }
 
 export function parseIdempotencyKey(value: string | string[] | undefined): string | null {
@@ -183,19 +201,26 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
 
+      // RFC 9110: falta la precondición → 428; cabecera ilegible → 400.
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({
+          error: 'precondition_required',
+          reason: 'If-Match con la versión confirmada es obligatorio',
+        });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'If-Match debe ser un ETag fuerte con el formato "<versión>"',
+        });
+      }
+
       const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
       if (idempotencyKey === null) {
         return reply.code(400).send({
           error: 'invalid_request',
           reason: `Idempotency-Key obligatoria (8-${MAX_IDEMPOTENCY_KEY_LENGTH} caracteres seguros)`,
-        });
-      }
-
-      const ifMatch = parseIfMatch(request.headers['if-match']);
-      if (ifMatch === null) {
-        return reply.code(428).send({
-          error: 'precondition_required',
-          reason: 'If-Match con la versión confirmada es obligatorio',
         });
       }
 
@@ -222,9 +247,11 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
         case 'moved':
           return sendState(reply, outcome.state, outcome.replayed);
         case 'version_conflict':
+          // RFC 9110 §15.5.13: precondición no satisfecha → 412.
           return reply
-            .code(409)
+            .code(412)
             .header('ETag', etag(outcome.state.version))
+            .header('Cache-Control', 'no-store')
             .send({ error: 'version_conflict', current: outcome.state });
         case 'sequence_conflict':
           return reply

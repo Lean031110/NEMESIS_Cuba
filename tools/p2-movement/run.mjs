@@ -325,20 +325,46 @@ async function main() {
         });
       });
 
-      await suite.test('versión obsoleta y secuencia desordenada son conflictos', async () => {
+      await suite.test('versión obsoleta es 412 y secuencia desordenada es 409', async () => {
         await withApp(async ({ app, advance }) => {
           advance(1_000);
           const stale = await app.inject(
             moveRequest({ version: 99, key: idempotencyKey('stale') }),
           );
-          assert.equal(stale.statusCode, 409);
+          assert.equal(stale.statusCode, 412);
           assert.equal(stale.json().error, 'version_conflict');
+          assert.equal(stale.json().current.version, 1);
+          assert.equal(stale.headers.etag, '"1"');
 
           const disorder = await app.inject(
             moveRequest({ sequence: 7, key: idempotencyKey('disorder') }),
           );
           assert.equal(disorder.statusCode, 409);
           assert.equal(disorder.json().error, 'sequence_conflict');
+        });
+      });
+
+      await suite.test('If-Match: ausente 428, inválido 400 y ETag débil rechazado', async () => {
+        await withApp(async ({ app, advance }) => {
+          advance(1_000);
+          const missing = await app.inject({
+            ...moveRequest({ key: idempotencyKey('no-match') }),
+            headers: { authorization: 'Bearer p2-token', 'idempotency-key': idempotencyKey('nm') },
+          });
+          assert.equal(missing.statusCode, 428);
+          assert.equal(missing.json().error, 'precondition_required');
+
+          for (const weak of ['W/"1"', '1', '"1"junk', '']) {
+            const response = await app.inject({
+              ...moveRequest({ key: idempotencyKey('weak') }),
+              headers: {
+                authorization: 'Bearer p2-token',
+                'if-match': weak,
+                'idempotency-key': idempotencyKey('weak'),
+              },
+            });
+            assert.equal(response.statusCode, 400, `If-Match ${JSON.stringify(weak)}`);
+          }
         });
       });
     });
@@ -353,7 +379,8 @@ async function main() {
           const observed = first.json();
 
           advance(5_000);
-          const replay = await app.inject(moveRequest({ key, version: observed.version }));
+          // El reintento de la misma operación conserva también su If-Match.
+          const replay = await app.inject(moveRequest({ key }));
           assert.equal(replay.statusCode, 200);
           assert.equal(replay.headers['idempotency-replayed'], 'true');
           assert.equal(replay.json().x, observed.x);
@@ -379,6 +406,57 @@ async function main() {
         });
       });
 
+      await suite.test(
+        'la misma clave con otra secuencia o con otro If-Match es conflicto',
+        async () => {
+          await withApp(async ({ app, advance }) => {
+            advance(500);
+            const key = idempotencyKey('fingerprint');
+            const first = await app.inject(moveRequest({ key, direction: 'east', sequence: 1 }));
+            assert.equal(first.statusCode, 200);
+
+            const otherSequence = await app.inject(
+              moveRequest({ key, direction: 'east', sequence: 2 }),
+            );
+            assert.equal(otherSequence.statusCode, 409);
+            assert.equal(otherSequence.json().error, 'idempotency_conflict');
+
+            // Mismo cuerpo pero otra versión esperada: tampoco es la misma petición.
+            const otherVersion = await app.inject(
+              moveRequest({ key, direction: 'east', sequence: 1, version: 2 }),
+            );
+            assert.equal(otherVersion.statusCode, 409);
+            assert.equal(otherVersion.json().error, 'idempotency_conflict');
+          });
+        },
+      );
+
+      await suite.test('una repetición tardía conserva el significado original', async () => {
+        await withApp(async ({ app, advance }) => {
+          advance(500);
+          const key = idempotencyKey('late-replay');
+          const first = await app.inject(moveRequest({ key }));
+          assert.equal(first.statusCode, 200);
+          const observed = first.json();
+
+          // El mundo avanza con otra intención; la respuesta original no cambia.
+          advance(500);
+          const next = await app.inject(
+            moveRequest({ key: idempotencyKey('later'), sequence: 2, version: observed.version }),
+          );
+          assert.equal(next.statusCode, 200);
+
+          advance(10_000);
+          // La respuesta guardada se devuelve aunque la versión ya no sea la vigente,
+          // porque el reintento repite la petición original (mismo If-Match).
+          const replay = await app.inject(moveRequest({ key }));
+          assert.equal(replay.statusCode, 200);
+          assert.equal(replay.headers['idempotency-replayed'], 'true');
+          assert.equal(replay.json().x, observed.x);
+          assert.equal(replay.json().version, observed.version);
+        });
+      });
+
       await suite.test('dos sesiones con la misma versión: solo una gana', async () => {
         await withApp(async ({ app, advance }) => {
           advance(500);
@@ -387,7 +465,7 @@ async function main() {
             app.inject(moveRequest({ key: idempotencyKey('race-b') })),
           ]);
           const codes = [a.statusCode, b.statusCode].sort();
-          assert.deepEqual(codes, [200, 409]);
+          assert.deepEqual(codes, [200, 412]);
           const winner = a.statusCode === 200 ? a : b;
           const loser = a.statusCode === 200 ? b : a;
           assert.equal(loser.json().error, 'version_conflict');

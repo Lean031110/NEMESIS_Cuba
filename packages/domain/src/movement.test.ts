@@ -66,6 +66,23 @@ describe('movement — zona de prueba', () => {
     expect(pathIsClear(TEST_ZONE, { x: 2_000, y: 2_000 }, { x: 3_000, y: 2_000 })).toBe(true);
   });
 
+  it('el muestreo se adapta a obstáculos finos al reducir la zona', () => {
+    // Una zona de 3 000 miliunidades con un obstáculo de 10 de grosor: el
+    // muestreo fijo de 32 pasos lo saltaría y atravesaría la pared.
+    const thinZone = {
+      ...TEST_ZONE,
+      width: 6_000,
+      height: 6_000,
+      obstacles: [{ x: 2_900, y: 1_000, width: 10, height: 1_000 }],
+    };
+    const from = { x: 2_000, y: 1_500 };
+    const to = { x: 4_000, y: 1_500 };
+
+    expect(pathIsClear(thinZone, from, to, 32)).toBe(true);
+    expect(pathIsClear(thinZone, from, to)).toBe(false);
+    expect(pathIsClear(thinZone, { x: 1_000, y: 1_500 }, { x: 2_500, y: 1_500 })).toBe(true);
+  });
+
   it('varios movimientos acumulan la posición persistida', () => {
     let position = spawn;
     for (let step = 0; step < 3; step += 1) {

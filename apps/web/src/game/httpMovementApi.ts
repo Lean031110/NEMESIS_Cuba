@@ -37,7 +37,7 @@ async function parseState(response: Response): Promise<AuthoritativeState | Move
   if (response.status === 403) {
     return { kind: 'forbidden' };
   }
-  if (response.status === 409) {
+  if (response.status === 409 || response.status === 412) {
     const record = body as { error?: string; current?: AuthoritativeState };
     if (record.error === 'idempotency_conflict') {
       return { kind: 'idempotency_conflict' };

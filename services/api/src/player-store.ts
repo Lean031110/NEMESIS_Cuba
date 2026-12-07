@@ -48,8 +48,32 @@ function viewOf(row: PlayerRow): PlayerStateView {
   };
 }
 
-function hashIntent(direction: MovementDirection, sequence: number): string {
-  return createHash('sha256').update(JSON.stringify({ direction, sequence }), 'utf8').digest('hex');
+/**
+ * Huella de la intención idempotente.
+ *
+ * La versión esperada forma parte de la solicitud: reutilizar la misma clave
+ * con otro `If-Match` no es la misma petición y debe ser 409, no una repetición
+ * silenciosa. `format` permite evolucionar el contrato sin reinterpretar claves
+ * ya guardadas con una huella anterior.
+ */
+const INTENT_FORMAT = 'movement-intent-v2';
+
+function hashIntent(
+  direction: MovementDirection,
+  sequence: number,
+  expectedVersion: number,
+): string {
+  return createHash('sha256')
+    .update(
+      JSON.stringify({
+        format: INTENT_FORMAT,
+        direction,
+        sequence,
+        expectedVersion,
+      }),
+      'utf8',
+    )
+    .digest('hex');
 }
 
 function asView(value: unknown): PlayerStateView {
@@ -111,7 +135,7 @@ export class PlayerStateStore implements MovementService {
       );
       const current = viewOf(row);
 
-      const hash = hashIntent(request.direction, request.sequence);
+      const hash = hashIntent(request.direction, request.sequence, request.expectedVersion);
       const previous = await client.query<{ request_hash: string; result: unknown }>(
         `SELECT request_hash, result FROM player_movement_command
           WHERE world_id = $1 AND player_id = $2 AND idempotency_key = $3
