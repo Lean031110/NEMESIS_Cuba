@@ -273,3 +273,8 @@ Este es el árbol raíz del repositorio público de producción `Lean031110/NEME
 ## 11. Entorno de base de datos de pruebas (2026-12-05)
 
 La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
+
+## Entrega P1.1 + P2 (2026-12-07)
+
+Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
+`docs/status/72_DELIVERY_REPORT_P1_P2.md`.

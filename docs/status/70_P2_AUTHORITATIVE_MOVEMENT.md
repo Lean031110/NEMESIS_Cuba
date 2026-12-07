@@ -112,3 +112,19 @@ No es una promesa de capacidad: `SERVER-001` sigue PENDING_BENCHMARK y el labora
 ## 10. Trazabilidad
 
 Implementa el primer vertical slice de REQ-SYS-001/REQ-SYS-002 (fundamento de colisiones server-side) y el requisito del doc 16 §1: el cliente envía intención, el servidor valida posición, velocidad, obstáculos, zona y tiempo.
+
+## Publicación y validación remota (2026-12-07)
+
+- **Publicado**: `6df31b004e4e81db731792fa6d6d9f8adb641305` en
+  `feature/p2-authoritative-player-movement`, con el árbol validado
+  `5ded56676ea290e51d3737ff943c9eb91e16fec1` (idéntico al commit local `a1249d9`).
+- **PR**: [#17](https://github.com/Lean031110/NEMESIS_Cuba/pull/17), **Draft**, base
+  `feat/p1-api-migrations-worker` (no `main`).
+- **GitHub Actions sobre `6df31b0`**: `CI`, `P1 — servicios con PostgreSQL real` (PG17 y PG18),
+  `P2 — movimiento autoritativo con PostgreSQL real` (PG17 y PG18) y `PostgreSQL 17/18 — laboratorio
+  del runtime`: **success**.
+- **Autenticación de jugador**: sigue **bloqueada** en producción (401). El mecanismo mínimo seguro
+  está diseñado en `docs/architecture/73_PLAYER_SESSION_IDENTITY.md`; no se implementó ningún bypass.
+- **Verificación visual en navegador**: **no realizada**; plan y criterios de evidencia en
+  `docs/status/74_BROWSER_VISUAL_STATUS.md`. El cliente Phaser está compilado y sus pruebas de
+  controlador pasan, pero no se declara «validado visualmente».
