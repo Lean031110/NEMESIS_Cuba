@@ -1,4 +1,4 @@
-name: transport-p2
+name: transport-docs
 on:
   push:
     paths: ['.github/workflows/transport-p2.yml']
@@ -15,17 +15,24 @@ jobs:
       - name: Sync
         run: |
           set -o pipefail
-          curl -fsSL -o /tmp/p2.patch https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p1p2/transport/p2.patch
+          base=https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p1p2/transport
+          curl -fsSL -o /tmp/d1.patch $base/d1.patch
+          curl -fsSL -o /tmp/d2.patch $base/d2.patch
           {
             set -x
             git config user.name nemesis-transport
             git config user.email nemesis-transport@users.noreply.github.com
+            git fetch -q origin feat/p1-api-migrations-worker
+            git checkout -q -f -B feat/p1-api-migrations-worker FETCH_HEAD
+            git apply -v /tmp/d1.patch
+            git add -A
+            git commit -m 'docs(p1): publish the delivery report and the remote validation state'
+            git push -v origin HEAD:refs/heads/feat/p1-api-migrations-worker
             git fetch -q origin feature/p2-authoritative-player-movement
             git checkout -q -f -B feature/p2-authoritative-player-movement FETCH_HEAD
-            git rm -q -f .github/transport-marker.txt
-            git apply -v --exclude='.github/workflows/p2-movement.yml' /tmp/p2.patch
+            git apply -v /tmp/d2.patch
             git add -A
-            git commit -m 'feat(p2): authoritative player movement with a Phaser 4 test zone'
+            git commit -m 'docs(p2): record the published commit, CI results and the open blocks'
             git push -v origin HEAD:refs/heads/feature/p2-authoritative-player-movement
           } 2>&1 | tee /tmp/r.txt
           s=${PIPESTATUS[0]}
