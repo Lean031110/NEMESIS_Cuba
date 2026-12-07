@@ -19,3 +19,11 @@ Se añadió `packages/kernel/src/causalLab.ts`, un adaptador determinista que re
 La validación del paquete Kernel quedó en 8/8 pruebas PASS y typecheck PASS. La evidencia está en `docs/implementation/64_WORLD_KERNEL_CAUSAL_LAB.md`. La persistencia PostgreSQL específica, el enlace transaccional con outbox y los reintentos durables permanecen NOT TESTED.
 
 **Siguiente recomendación única:** implementar persistencia/reanudación del registry y workflows sobre PostgreSQL y el outbox/inbox existentes, empezando por pruebas de reinicio.
+
+## 2026-12-07 — Corrección de entregas del Event Bus
+
+Se corrigió el defecto por el que un evento ya presente en el historial no podía reintentarse después de fallar un consumidor. El Kernel conserva ahora el hecho y registra estados independientes por consumidor (`PENDING`, `CLAIMED`, `PROCESSED`, `FAILED`, `DEAD_LETTER`); una entrega fallida puede recuperarse sin bloquear a los demás consumidores. La interfaz de almacenamiento queda preparada para PostgreSQL, pero esta microtarea sigue usando memoria.
+
+La validación del paquete Kernel quedó en 9/9 pruebas PASS y typecheck PASS. Estados: IMPLEMENTED/VERIFIED localmente; persistencia durable de entregas, deduplicación PostgreSQL, dead-letter persistente y transacción con outbox permanecen NOT TESTED.
+
+**Siguiente recomendación única:** añadir la migración PostgreSQL aditiva y el adaptador durable de entregas por mundo/evento/consumidor, verificándolo primero contra la base de pruebas autorizada.

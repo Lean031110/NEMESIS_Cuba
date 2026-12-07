@@ -25,6 +25,8 @@ No representa estados de producción, tarifas, inventario real, política públi
 - La prueba de cola acotada confirma saturación, caída, recuperación y drenaje.
 - La prueba heredada del orquestador confirma reanudación tras operación parcial.
 
+El Event Bus también separa ahora el historial inmutable del recibo de entrega por consumidor. Un consumidor fallido queda en `FAILED`, puede reintentarse al republicar el mismo evento y no impide que otros consumidores reciban y queden en `PROCESSED`. El almacenamiento de entregas usa una interfaz sustituible; esta entrega todavía utiliza el adaptador en memoria.
+
 ## No probado en este incremento
 
 - Persistencia PostgreSQL específica del registro de módulos y workflows.
@@ -38,8 +40,8 @@ El Event Bus actual mantiene historial y deduplicación en memoria; no debe inte
 
 ## Criterio de aceptación
 
-- **IMPLEMENTED:** adaptador causal TEST_ONLY y pruebas de fallos locales.
-- **VERIFIED:** ocho pruebas del paquete Kernel y typecheck del paquete.
+- **IMPLEMENTED:** adaptador causal TEST_ONLY, estados de entrega por consumidor y reintentos locales.
+- **VERIFIED:** nueve pruebas del paquete Kernel y typecheck del paquete.
 - **NOT TESTED:** durabilidad PostgreSQL específica, integración transaccional completa y rendimiento.
 - **BLOCKED:** ninguno para este incremento; la persistencia durable queda como siguiente microtarea.
 
