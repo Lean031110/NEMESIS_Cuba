@@ -86,3 +86,20 @@ P2.1 identidad → economía. Sobre ella se integraron `main` (documentación ca
 cuando el merge sea limpio y las pruebas vuelvan a pasar, el kernel de mundo y la
 infraestructura Neon/Cloudflare. Nada se fusiona a `main` sin autorización del propietario
 (AGENT_GUIDE §2). Este estado debe regenerarse tras cada integración.
+
+### Evidencia de la rama de integración (2026-12-07)
+
+Sobre `integration/verified-backend-foundation` (base `feature/economy-core` + `main` +
+kernel + infra) se ejecutaron y aprobaron:
+
+- `npm run build`, `npm run lint` y `npm run format:check`: PASS.
+- `npm test`: **211/211**.
+- `npm run test:economy-core`: **46/46** contra PostgreSQL 17.12 real.
+- `npm run test:pg-p1`: **19/19**; `test:pg-p2`: **18/18**; `test:auth`: **16/16**.
+- `npm audit --omit=dev`: **0 vulnerabilidades**.
+
+Total: **310 pruebas**. No se ejecutó E2E de Chromium en esta sesión ni despliegue
+Cloudflare/Neon. La siesta de 30 s está probada como regla pura, pero su persistencia y API
+siguen pendientes. NPC AI, misiones, social y producción no están implementados. El detalle
+y los bloqueos están en `docs/audit/REPOSITORY_STATUS.md`; el inventario de ramas, en
+`docs/audit/BRANCH_INVENTORY.md`.

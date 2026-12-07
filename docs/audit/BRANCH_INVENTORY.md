@@ -1,0 +1,94 @@
+# Inventario de ramas y Pull Requests — 2026-12-07
+
+**Repositorio:** `Lean031110/NEMESIS_Cuba`
+**Base de integración:** `feature/economy-core` @ `4899ba4a51aea9acb11fb802774fb9ecf719dc43` (PR #21)
+**Rama de integración:** `integration/verified-backend-foundation`
+**Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
+`git diff --stat main...rama`, `git ls-tree`, `gh pr list --state all` y
+`gh pr view`. No se usó el nombre de la rama como prueba: se comprobó ancestría y contenido.
+
+## 0. Hecho fundamental
+
+`main` **no contiene código**: solo documentación, marca y guías. El árbol de `main`
+no tiene `package.json`, `db/`, `packages/`, `services/` ni `apps/`. Todo el backend
+verificado vive en ramas con PR Draft. Por eso la integración se construyó desde
+`feature/economy-core`, que ya contiene la cadena Fase A → runtime → P1 → P2 → P2.1 →
+economía.
+
+## 1. Leyenda de clasificación
+
+| Código | Significado |
+|---|---|
+| A | Lista para integrar (CI verde y mergeable) |
+| B | Necesita correcciones o revisión |
+| C | Necesita completar pruebas |
+| D | Depende de otra rama |
+| E | Tiene conflictos |
+| F | Trabajo duplicado o superado por otra rama |
+| G | Experimento que debe quedar fuera de producción |
+| H | No contiene trabajo útil adicional |
+| I | Ya integrada; puede cerrarse tras autorización |
+
+## 2. Ramas contenidas en la base verificada
+
+Estas ramas son **ancestras** de `feature/economy-core` (`git merge-base --is-ancestor`
+= sí). Su trabajo ya está dentro de la base; no se volvieron a fusionar.
+
+| Rama | HEAD | PR | Evidencia | Clasificación | Acción |
+|---|---|---|---|---|---|
+| `feature/phase-a-foundation` | `3d48639` | #1 | 39 commits, 87 archivos; ancestra de runtime | I | Cerrar #1 cuando el propietario autorice |
+| `feature/foundation-phase1-runtime` | `ef69810` | #6 | 32 commits, 23 archivos; ancestra de P1 | I | Cerrar #6 tras autorización |
+| `feature/p2-authoritative-player-movement` | `b6fe7dc` | #17 | Movimiento autoritativo + Phaser 4; ancestra de P2.1 | I | Cerrar #17 tras autorización |
+| `feature/p2-account-auth-browser-e2e` | `9482d18` | #18 | Identidad propia, sesiones y E2E; ancestra de economía | I | Cerrar #18 tras autorización |
+| `hardening/outbox-durable-lease-pg17` | `4703907` | #9 | Lease durable y fencing; ancestra | I | Cerrar #9 tras autorización |
+| `hardening/outbox-lease-expiry-heartbeat` | `e88aa26` | #12 | Heartbeat/expiración; ancestra | I | Cerrar #12 tras autorización |
+| `hardening/runtime-pg17-evidence` | — | — | Evidencia PG17; ancestra | I | Cerrar sin PR si no aporta más |
+| `docs/agent-guide-full-implementation-mode` | `f7ef2aa` | #16 | Fusionada en `main`; `main` se integró en esta rama | I | Ya integrada |
+| `main` | `e7fb013` | — | Documentación canónica; merge resuelto y registrado | I | Base destino |
+
+## 3. Ramas integradas por esta rama
+
+| Rama | HEAD | PR | Qué aporta | Verificación | Clasificación |
+|---|---|---|---|---|---|
+| `feature/economy-core` | `4899ba4` | #21 | Núcleo económico, ledger, CADECA, mercados, impuestos, vivienda, worker, API, web, CI | CI del PR en verde; 46/46 laboratorio PG17 reproducido en esta rama | A (base) |
+| `feature/world-kernel-foundation` | `5f18112` | #19 | `@nemesis/kernel`: registry, buses, orquestador, health, laboratorio causal TEST_ONLY | Merge + corrección de 8 errores de lint; build y 211 pruebas de workspace | I (integrada) |
+| `infra/neon-cloudflare-foundation` | `8a52ab2` | #7 | Documentación Neon/Cloudflare y placeholders de entorno | Merge documental; no hay despliegue ni configuración Wrangler | I (solo documentación) |
+
+## 4. Ramas pendientes o divergentes
+
+| Rama | Relación con la base | Evidencia | Clasificación | Acción recomendada |
+|---|---|---|---|---|
+| `feature/economy-simulation-lab` | 2 commits únicos, 97 archivos | El laboratorio ya está presente en `economy-core` (`tools/economy-lab`: 95 archivos frente a 92); los commits son anteriores y divergentes | F | Cerrar como superada por #21; conservar resultados |
+| `feat/p1-api-migrations-worker` | 1 commit único | El commit `ce11808` es solo documentación (7 archivos, 280 líneas); el código P1 ya está en la base | F | Cherry-pick documental si el propietario lo quiere; luego cerrar |
+| `feature/economy-core-assembled` | 2 commits, 7 archivos | Versión temprana del núcleo económico, anterior a #21 | F | Cerrar como superada |
+| `feature/economy-lab-merge` | 3 commits | Rama auxiliar de merge del laboratorio | H | Cerrar sin integrar |
+| `transport/report` | 3 commits, 1 archivo | Solo `report-transport.txt` | H | Cerrar sin integrar |
+| `transport/sync-p2` | 5 commits | Workflow temporal de transporte | H | Cerrar sin integrar |
+| `transport/sync-p21` | 8 commits | Documentación de estado y transporte | H | Cerrar sin integrar |
+| `probe/app-permissions` | 1 commit | Workflow de sondeo de permisos | H | Cerrar sin integrar |
+| `docs/daily-review-2026-12-06` | 5 commits | Revisión diaria; `main` tiene documentación posterior | H | Cerrar sin integrar |
+| `docs/daily-review-2026-12-07` | 6 commits | Revisión diaria; `main` tiene documentación posterior | H | Cerrar sin integrar |
+| `docs/national-economy-world-foundation` | 69 commits, 128 archivos | Documentación económica nacional + laboratorio; conflictos documentales | B/D/E | Revisión del propietario; no es código de backend |
+| `docs/provincial-institutions-and-release-roadmap` | 30 commits, 21 archivos | Documentación provincial; conflictos documentales | B/E | Revisión del propietario |
+| `governance/nc-reconciliation` | 5 commits, 20 archivos | Reconciliación de IDs NC; necesaria por la colisión NC-074/075 | B | Integrar tras decisión del propietario |
+| `art/visual-foundation-pack-2026-12-04` | 52 commits, 897 archivos, ~89k líneas | Paquete visual y assets; revisión estética humana pendiente | G | Mantener fuera del backend; fase visual posterior |
+| `feature/ui-002-notification-queue-management` | 11 commits, 14 archivos | UI de notificaciones; depende de la web | B/D | Revisar en fase frontend |
+| `feature/web-visual-notifications` | 5 commits, 9 archivos | Notificaciones visuales; depende de la web | B/D | Revisar en fase frontend |
+
+## 5. Orden de integración restante
+
+1. Autorización del propietario para fusionar la cadena verificada (AGENT_GUIDE §2).
+2. `governance/nc-reconciliation`: resolver la colisión NC-074/075 antes de congelar decisiones.
+3. `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap`: integrar solo documentación aprobada, regenerando índices y estados.
+4. Fase frontend: `feature/web-visual-notifications` y `feature/ui-002-notification-queue-management`.
+5. Fase visual: `art/visual-foundation-pack-2026-12-04`, tras revisión estética y de licencias.
+6. Cerrar ramas I y H con evidencia de que su trabajo está contenido o no aporta código.
+
+## 6. Reglas de cierre aplicadas
+
+- No se borró ninguna rama.
+- No se hizo `force-push`.
+- No se fusionó a `main`.
+- No se declaró integrada una rama sin comprobar ancestría o contenido.
+- Los conflictos documentales se resolvieron conservando ambos lados y registrando la colisión.
+- La única rama con correcciones de código fue `feature/world-kernel-foundation`; se corrigieron 8 errores de lint y se volvió a ejecutar la suite.

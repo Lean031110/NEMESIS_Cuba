@@ -1,0 +1,10 @@
+# Auditoría e integración
+
+- `BRANCH_INVENTORY.md` — inventario de las 28 ramas y 19 PRs, con ancestría,
+  clasificación A–I, riesgos y orden de integración.
+- `REPOSITORY_STATUS.md` — estado real por dominio, matriz de capacidades,
+  bloqueos y siguiente orden de trabajo.
+- `INTEGRATION_EVIDENCE_2026-12-07.md` — comandos, resultados y límites de la
+  evidencia ejecutada sobre `integration/verified-backend-foundation`.
+
+Regla: `main` no se modifica sin autorización del propietario (AGENT_GUIDE §2).
