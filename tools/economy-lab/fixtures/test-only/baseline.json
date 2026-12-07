@@ -1,0 +1,110 @@
+{
+  "$comment": "Configuración experimental TEST_ONLY. No es un parámetro aprobado ni un dato de producción. Cada valor enlaza con el registro docs/status/44.",
+  "profile": "baseline",
+  "status": "TEST_ONLY",
+  "authorization": "NC-067",
+  "generatedAt": "2026-12-03",
+  "household": {
+    "households": 5000,
+    "dependentsPerHousehold": 2,
+    "laborForceShareBp": 6000,
+    "initialCashCup": 300000,
+    "savingsRateBp": 500,
+    "foodUnitsPerPersonDay": 3,
+    "goodsUnitsPerPersonDay": 1,
+    "servicesPerPersonDay": 1,
+    "commutesPerWorkerDay": 2,
+    "premiumHouseholdsBp": 200,
+    "premiumNemPerHousehold": 100,
+    "provenance": "ECON-003, REM-003, SOCIAL-001; valores de arranque para comparar escenarios, no observaciones de Cuba"
+  },
+  "firm": {
+    "firmsPerRegionSector": 3,
+    "initialCapitalCup": 5000000,
+    "initialInventoryUnits": 60,
+    "targetMarginBp": 1200,
+    "maxWorkers": 40,
+    "privateWageCupDay": 10000,
+    "productivityUnitsPerWorkerDay": 45,
+    "maintenanceBpDay": 5,
+    "priceAdjustmentBp": 2500,
+    "maxDailyPriceChangeBp": 300,
+    "targetCoverageDays": 7,
+    "insolvencyThresholdCup": 0,
+    "provenance": "ECON-003 (salarios, precios y costes); guardia de precio añadida por el laboratorio, pendiente de validación"
+  },
+  "market": {
+    "foodPriceCup": 280,
+    "goodsPriceCup": 1700,
+    "materialsPriceCup": 400,
+    "servicesPriceCup": 800,
+    "transportFareCup": 450,
+    "rentCupDay": 500,
+    "utilityBillCupDay": 300,
+    "bodegaBasketPriceCup": 5000,
+    "bodegaBasketFoodUnits": 42,
+    "salesTaxBp": 0,
+    "payrollTaxBp": 0,
+    "profitTaxBp": 0,
+    "freightCupPerUnit100km": 10,
+    "transportLossBp": 100,
+    "scarcityElasticityBp": 2000,
+    "provenance": "ECON-003, ECON-005; impuestos en cero para aislar el baseline"
+  },
+  "bank": {
+    "reserveRequirementBp": 1000,
+    "savingsInterestBpYear": 0,
+    "savingsInterestEnabled": false,
+    "loansEnabled": false,
+    "loanRateBpYear": 1800,
+    "maxDebtToIncomeBp": 3000,
+    "loanTermDays": 180,
+    "maxLoanCup": 50000,
+    "liquidityBreakerBp": 1500,
+    "provenance": "BANK-001 DISABLED; BANK-002 PENDING_SIMULATION"
+  },
+  "treasury": {
+    "initialCashCup": 500000000,
+    "publicWageCupDay": 9500,
+    "publicSectorShareBp": 1500,
+    "procurementBudgetCupDay": 2000000,
+    "procurementPriceBpOfMarket": 9500,
+    "procurementMaxShareBp": 3000,
+    "transferBudgetCupDay": 1000000,
+    "provenance": "ECON-003, ECON-005; sin impuestos en el baseline"
+  },
+  "remittance": {
+    "amountCup": 300,
+    "cycleMinutes": 180,
+    "windowMinutes": 60,
+    "externalBudgetCup": 2000000000,
+    "claimProbabilityBp": 6000,
+    "provenance": "REM-003 PENDING_SIMULATION; presupuesto finito para probar agotamiento"
+  },
+  "exchange": {
+    "nemToCuprRateCup": 10000,
+    "spreadBp": 500,
+    "perCycleCapCupr": 5000,
+    "enabled": true,
+    "provenance": "ECON-001 PENDING_SIMULATION; solo NEM→CUP-R, nunca CUP-R→CUP"
+  },
+  "energy": {
+    "generationUnitsPerHousehold": 18,
+    "householdDemandUnits": 10,
+    "firmDemandUnitsPerWorker": 2,
+    "outageSeverityBp": 4000,
+    "solarCoverageBp": 500,
+    "provenance": "ECON-005 PENDING_SIMULATION; capacidad proporcional a hogares"
+  },
+  "centralBank": {
+    "maxIssueCupDay": 1000000,
+    "inflationBreakerBpYear": 5000,
+    "reserveFloorBp": 1000,
+    "provenance": "ECON-003, SERVER-001; límites de laboratorio, no política monetaria aprobada"
+  },
+  "notes": [
+    "Ningún valor de este archivo está aprobado para producción.",
+    "Cambiar un valor exige actualizar el registro 44 y regenerar la línea base dorada.",
+    "El estado del registro 44 no cambia por ejecutar el laboratorio (NC-068)."
+  ]
+}

@@ -16,6 +16,14 @@ export function createSuite(name) {
         results.push({ title, status: 'fail', ms: Date.now() - started, error: error.message });
         console.log(`  ✗ ${title} (${Date.now() - started} ms)`);
         console.log(`      → ${error.message}`);
+        if (error && 'actual' in error && 'expected' in error) {
+          try {
+            console.log(`      actual:   ${JSON.stringify(error.actual)}`);
+            console.log(`      expected: ${JSON.stringify(error.expected)}`);
+          } catch {
+            /* valores no serializables */
+          }
+        }
       }
     },
   };

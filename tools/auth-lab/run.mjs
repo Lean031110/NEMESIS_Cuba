@@ -735,7 +735,12 @@ async function main() {
           assert.equal(before.rows[0].exists, false);
 
           const upgrade = await runMigrations(sqlClientFrom(client), files);
-          assert.deepEqual(upgrade.applied, ['0004_account_identity.sql']);
+          // 0005 (economía) llega con esta rama; la prueba confirma que el
+          // salto incremental sigue siendo contiguo y verificable.
+          assert.deepEqual(upgrade.applied, [
+            '0004_account_identity.sql',
+            '0005_economy_core.sql',
+          ]);
           const after = await client.query(
             `SELECT to_regclass('public.account') IS NOT NULL AS exists,
                     to_regclass('public.player_session') IS NOT NULL AS session_exists`,
