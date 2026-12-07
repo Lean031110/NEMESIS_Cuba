@@ -61,7 +61,7 @@ documenta como completo sin estarlo.
 | Auditoría terminada | Sí (doc 77) |
 | Decisiones económicas importantes definidas | Sí (docs 78-79; conflicto CADECA registrado) |
 | Modelo CUP/NEM especificado | Sí (doc 78 §2) |
-| Contabilidad consistente y verificable | Sí (28/28 + 42/42 + vista de conciliación) |
+| Contabilidad consistente y verificable | Sí (28/28 + 46/46 + vista de conciliación) |
 | Fuentes y salidas de dinero identificadas | Sí (doc 78 §7) |
 | Mercados con reglas claras | Sí (doc 79 §2-3) |
 | Empresas y producción con reglas coherentes | Macro: laboratorio; juego: tramo pendiente (limitación 1) |

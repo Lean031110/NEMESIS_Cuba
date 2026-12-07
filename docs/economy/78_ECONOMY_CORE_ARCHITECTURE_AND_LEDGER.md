@@ -1,6 +1,6 @@
 # 78 — Arquitectura del núcleo económico, modelo monetario y contabilidad
 
-**Estado:** IMPLEMENTED + VERIFIED (laboratorio `tools/economy-core`, 42/42).
+**Estado:** IMPLEMENTED + VERIFIED (laboratorio `tools/economy-core`, 46/46).
 **Implementa:** docs 25 (tres saldos), 30 §3 (impuesto de transmisión), 56 §10
 (instituciones), plan B del PHASE2_IDENTITY_AND_LEDGER_PLAN.
 **Código:** `db/migrations/0005_economy_core.sql`, `packages/economy`,

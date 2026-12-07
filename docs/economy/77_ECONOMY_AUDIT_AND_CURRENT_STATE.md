@@ -71,16 +71,17 @@ ejecutar y clasificó:
 - **Worker**: tres ciclos durables (reposición, revisión de tasa, cierre de
   período) decididos en el motor determinista y aplicados en el ledger por un
   consumidor de outbox idempotente.
-- **Laboratorio `tools/economy-core`**: 42 pruebas de integración contra
-  PostgreSQL 17 real, incluidos exploits deliberados.
+- **Laboratorio `tools/economy-core`**: 46 pruebas de integración contra
+  PostgreSQL 17 real, incluidos exploits deliberados y el ciclo completo de la
+  migración 0005 (upgrade sobre base P2, reejecución, checksum y rollback).
 
 ## 6. Evidencia exacta de esta auditoría
 
 | Verificación | Resultado |
 |---|---|
 | Pruebas del laboratorio 1.1.0 re-ejecutadas antes de tocar nada | 66/66 PASS (79,8 s) |
-| `npm test` (workspaces) tras la implementación | 186/186 PASS |
-| `tools/economy-core` (PostgreSQL 17 real) | 42/42 PASS |
+| `npm test` (workspaces) tras la implementación | 194/194 PASS |
+| `tools/economy-core` (PostgreSQL 17 real) | 46/46 PASS |
 | Laboratorios de regresión P1/P2/auth | 19/19, 18/18, 16/16 PASS |
 | `npm run lint` / `format:check` / `scan-secrets` | 0 errores / OK / 0 secretos |
 | Suite de misión (14 escenarios × 2 semillas × 365 días) | 28 ejecuciones, 14/14 conciliadas |
