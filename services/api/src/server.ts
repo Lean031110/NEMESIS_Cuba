@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { buildApp } from './app.js';
 import { parseApiEnv } from './env.js';
+import { createDenyAllPrincipalResolver } from './identity.js';
+import { PlayerStateStore } from './player-store.js';
 import {
   createPgPool,
   loadMigrations,
@@ -36,6 +38,12 @@ const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
   expectedMigrations,
+  movement: {
+    service: new PlayerStateStore({ pool }),
+    // Sin proveedor de autenticación real, todas las peticiones de movimiento
+    // reciben 401. No hay interruptor de desarrollo que lo desactive.
+    principals: createDenyAllPrincipalResolver(),
+  },
 });
 
 let shuttingDown = false;

@@ -1,0 +1,134 @@
+# 71 — Contrato de API de movimiento autoritativo (P2)
+
+**Estado:** IMPLEMENTED en `feat/p2-authoritative-player-movement`.
+**Autoridad:** servidor. El cliente envía intención, nunca resultado.
+
+## 1. Identidad
+
+- Todas las rutas exigen un principal autenticado (`Authorization: Bearer …`).
+- `playerId` se obtiene del principal. **Nunca** de la URL, query o body.
+- `PlayerPrincipal.worldIds`, si existe, limita los mundos permitidos; si el mundo no está incluido → 403.
+- Sin `PlayerPrincipalResolver` real, el servidor usa `DenyAllPrincipalResolver` y responde 401. No hay modo de desarrollo ni bandera de entorno que lo desactive.
+
+## 2. `GET /worlds/:worldId/players/me/position`
+
+Crea la aparición si el jugador aún no tiene fila (punto de aparición de la zona TEST_ONLY).
+
+**200**
+
+```json
+{
+  "worldId": "test-zone-01",
+  "playerId": "player-a",
+  "x": 2000,
+  "y": 2000,
+  "facing": "south",
+  "version": 1,
+  "sequence": 0,
+  "updatedAtMs": 1000000
+}
+```
+
+Cabeceras: `ETag: "1"`, `Cache-Control: no-store`.
+
+| Código | Cuándo |
+|---|---|
+| 401 | sin principal |
+| 403 | mundo fuera de la autorización |
+| 404 | `worldId` no cumple `^[a-z0-9][a-z0-9-]{0,63}$` |
+
+## 3. `POST /worlds/:worldId/players/me/movement`
+
+**Cabeceras obligatorias**
+
+| Cabecera | Regla |
+|---|---|
+| `Authorization` | principal válido |
+| `If-Match` | **ETag fuerte** con el formato exacto `"<versión>"`. Ausente → 428 `precondition_required`; ilegible o débil (`W/"1"`, `1`, `"1"junk`) → 400 `invalid_request` |
+| `Idempotency-Key` | 8–128 caracteres `[A-Za-z0-9._:-]`; ausente/inválida → 400 |
+| `Content-Type` | `application/json` |
+
+`W/"12"` **no** es una coincidencia válida de versión: un ETag débil no garantiza que el
+recurso sea idéntico byte a byte, que es lo que exige una precondición de movimiento.
+RFC 9110 §13.1.1 y §8.8.2.2.
+
+**Body** (solo estas dos claves; cualquier otra → 400)
+
+```json
+{ "direction": "east", "sequence": 1 }
+```
+
+- `direction`: `north | south | east | west`.
+- `sequence`: entero seguro ≥ 1; debe ser exactamente `last_sequence + 1`.
+
+**200** — movimiento confirmado
+
+```json
+{
+  "worldId": "test-zone-01",
+  "playerId": "player-a",
+  "x": 3500,
+  "y": 2000,
+  "facing": "east",
+  "version": 2,
+  "sequence": 1,
+  "updatedAtMs": 1000500
+}
+```
+
+Cabeceras: `ETag: "2"`, `Cache-Control: no-store`, `Idempotency-Replayed: false|true`.
+
+**Errores**
+
+| Código | `error` | Significado |
+|---|---|---|
+| 400 | `invalid_request` | cabecera `If-Match`/`Idempotency-Key` o body inválido |
+| 401 | `unauthenticated` | sin principal |
+| 403 | `forbidden` | mundo no autorizado |
+| 409 | `sequence_conflict` | secuencia repetida o fuera de orden; incluye `current` |
+| 409 | `idempotency_conflict` | misma clave con intención distinta |
+| 412 | `version_conflict` | `If-Match` no coincide con la versión vigente; incluye `current` y `ETag` |
+| 422 | `invalid_move` | `out_of_bounds` o `blocked` |
+| 428 | `precondition_required` | falta `If-Match` |
+
+La versión obsoleta es **412 Precondition Failed** (RFC 9110 §15.5.13), no 409: la
+precondición `If-Match` no se cumple. 409 queda para conflictos de secuencia e idempotencia.
+
+Un rechazo 422 o 412 **no** modifica estado, versión ni eventos.
+
+## 4. Idempotencia y concurrencia
+
+- La huella de idempotencia cubre `{format, direction, sequence, expectedVersion}`. La versión
+esperada forma parte de la solicitud: la misma clave con otro `If-Match` es 409, no una
+repetición silenciosa. `format` (`movement-intent-v2`) permite evolucionar el contrato sin
+reinterpretar claves guardadas con una huella anterior.
+- Una repetición **idéntica** (misma clave, mismo cuerpo y mismo `If-Match`) devuelve la respuesta
+guardada y `Idempotency-Replayed: true`; no vuelve a mover ni a insertar evento. Sigue siendo
+segura aunque la posición ya se haya actualizado y la versión guardada sea antigua: el cliente
+reintenta con el `If-Match` original.
+- La misma clave con dirección, secuencia o `If-Match` diferentes devuelve 409.
+- El aislamiento es por `(world_id, player_id)`; dos jugadores o dos mundos nunca comparten clave.
+- La fila del jugador se bloquea con `FOR UPDATE`; dos peticiones con la misma versión se serializan y solo una gana.
+- El estado, el evento y la clave de idempotencia se escriben en la misma transacción.
+- La versión del estado y la secuencia vienen del servidor; el cliente no puede elegirlas.
+
+## 5. Cliente (React/Phaser)
+
+- La cola guarda `{direction, idempotencyKey}`. La **secuencia** y la **versión esperada** se
+derivan al procesar el comando desde el último estado confirmado, nunca al encolarlo.
+- La clave se genera al crear la intención y se conserva en los reintentos; un timeout después de
+que el servidor confirmó se resuelve con la respuesta guardada.
+- La secuencia 412 del servidor se reconoce como conflicto de versión y reconcilia con el estado
+`current` devuelto; la intención se reintenta con la versión nueva (número acotado).
+- Un fallo de transporte se reintenta con el mismo comando; si se agota, se sincroniza y solo se
+da por aplicado si el servidor ya avanzó la secuencia.
+
+## 6. Flujo
+
+1. Fastify resuelve el principal.
+2. Valida cabeceras y body.
+3. `PlayerStateStore` abre transacción y bloquea la fila (creándola en el spawn si falta).
+4. Comprueba idempotencia, versión y secuencia.
+5. `moveWithinZone` calcula el desplazamiento con el tiempo del servidor.
+6. Actualiza estado, inserta el evento versionado e inserta la respuesta idempotente.
+7. Confirma y responde con `ETag`.

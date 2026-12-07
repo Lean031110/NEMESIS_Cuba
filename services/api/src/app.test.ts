@@ -2,6 +2,8 @@ import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 import type { MigrationIdentity } from '@nemesis/runtime';
 import { API_SERVICE_ID, buildApp } from './app.js';
+import { createStaticTokenPrincipalResolver } from './identity.js';
+import type { MovementService, PlayerStateView } from './movement.js';
 
 interface PoolBehaviour {
   connect?: () => Promise<void>;
@@ -51,6 +53,33 @@ function applied(...migrations: readonly MigrationIdentity[]) {
     checksum: migration.checksum,
   }));
 }
+
+const STATE: PlayerStateView = {
+  worldId: 'test-zone-01',
+  playerId: 'player-1',
+  x: 2_000,
+  y: 2_000,
+  facing: 'south',
+  version: 1,
+  sequence: 0,
+  updatedAtMs: 1_000,
+};
+
+function fakeService(overrides: Partial<MovementService> = {}): MovementService {
+  return {
+    async getState() {
+      return STATE;
+    },
+    async move() {
+      return { kind: 'moved', state: STATE, replayed: false };
+    },
+    ...overrides,
+  };
+}
+
+const PRINCIPALS = createStaticTokenPrincipalResolver({
+  'test-token': { playerId: 'player-1', worldIds: ['test-zone-01'] },
+});
 
 describe('services/api — liveness y readiness', () => {
   it('/health responde 200 sin tocar la base de datos', async () => {
@@ -221,5 +250,178 @@ describe('services/api — liveness y readiness', () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ error: 'not_found' });
+  });
+});
+
+describe('services/api — identidad y contrato de movimiento', () => {
+  function movementApp(overrides: Partial<MovementService> = {}) {
+    return buildApp({
+      pool: fakePool({}),
+      nodeEnv: 'test',
+      logger: false,
+      expectedMigrations: [MIGRATION_ONE],
+      movement: { service: fakeService(overrides), principals: PRINCIPALS, now: () => 2_000 },
+    });
+  }
+
+  const MOVE = {
+    method: 'POST' as const,
+    url: '/worlds/test-zone-01/players/me/movement',
+    headers: {
+      authorization: 'Bearer test-token',
+      'if-match': '"1"',
+      'idempotency-key': 'command-0001',
+    },
+    payload: { direction: 'east', sequence: 1 },
+  };
+
+  it('sin principal autenticado devuelve 401 y no mueve a nadie', async () => {
+    const app = movementApp();
+    const response = await app.inject({
+      ...MOVE,
+      headers: { ...MOVE.headers, authorization: 'Bearer desconocido' },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json()).toEqual({ error: 'unauthenticated' });
+  });
+
+  it('rechaza un mundo fuera de la autorización del principal', async () => {
+    const app = movementApp();
+    const response = await app.inject({
+      ...MOVE,
+      url: '/worlds/otro-mundo/players/me/movement',
+    });
+
+    expect(response.statusCode).toBe(403);
+  });
+
+  it('exige If-Match e Idempotency-Key', async () => {
+    const app = movementApp();
+    const noVersion = await app.inject({
+      ...MOVE,
+      headers: { authorization: 'Bearer test-token', 'idempotency-key': 'command-0001' },
+    });
+    expect(noVersion.statusCode).toBe(428);
+    expect(noVersion.json().error).toBe('precondition_required');
+    expect(noVersion.headers['access-control-allow-origin']).toBeUndefined();
+
+    const noKey = await app.inject({
+      ...MOVE,
+      headers: { authorization: 'Bearer test-token', 'if-match': '"1"' },
+    });
+    expect(noKey.statusCode).toBe(400);
+    expect(noKey.json().error).toBe('invalid_request');
+  });
+
+  it('rechaza cuerpos con campos extra o tipos incorrectos', async () => {
+    const app = movementApp();
+    const withPlayerId = await app.inject({
+      ...MOVE,
+      payload: { direction: 'east', sequence: 1, playerId: 'otro' },
+    });
+    expect(withPlayerId.statusCode).toBe(400);
+
+    const badDirection = await app.inject({
+      ...MOVE,
+      payload: { direction: 'diagonal', sequence: 1 },
+    });
+    expect(badDirection.statusCode).toBe(400);
+
+    const badSequence = await app.inject({
+      ...MOVE,
+      payload: { direction: 'east', sequence: 0 },
+    });
+    expect(badSequence.statusCode).toBe(400);
+  });
+
+  it('devuelve la posición confirmada con ETag y sin caché', async () => {
+    const app = movementApp();
+    const response = await app.inject(MOVE);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['etag']).toBe('"1"');
+    expect(response.headers['cache-control']).toBe('no-store');
+    expect(response.json()).toMatchObject({ playerId: 'player-1', x: 2_000, version: 1 });
+  });
+
+  it('una versión obsoleta es 412 Precondition Failed (RFC 9110)', async () => {
+    const versionConflict = movementApp({
+      async move() {
+        return { kind: 'version_conflict', state: STATE };
+      },
+    });
+    const versionResponse = await versionConflict.inject(MOVE);
+    expect(versionResponse.statusCode).toBe(412);
+    expect(versionResponse.json().error).toBe('version_conflict');
+    expect(versionResponse.json().current.version).toBe(1);
+    expect(versionResponse.headers.etag).toBe('"1"');
+  });
+
+  it('solo acepta ETags fuertes y distingue If-Match ausente de inválido', async () => {
+    const app = movementApp();
+
+    const weak = await app.inject({
+      ...MOVE,
+      headers: { ...MOVE.headers, 'if-match': 'W/"1"' },
+    });
+    expect(weak.statusCode).toBe(400);
+    expect(weak.json().error).toBe('invalid_request');
+
+    const unquoted = await app.inject({
+      ...MOVE,
+      headers: { ...MOVE.headers, 'if-match': '1' },
+    });
+    expect(unquoted.statusCode).toBe(400);
+
+    const absent = await app.inject({
+      ...MOVE,
+      headers: { authorization: 'Bearer test-token', 'idempotency-key': 'command-0001' },
+    });
+    expect(absent.statusCode).toBe(428);
+    expect(absent.json().error).toBe('precondition_required');
+  });
+
+  it('traduce un conflicto de secuencia a 409', async () => {
+    const sequenceConflict = movementApp({
+      async move() {
+        return { kind: 'sequence_conflict', state: STATE };
+      },
+    });
+    const sequenceResponse = await sequenceConflict.inject(MOVE);
+    expect(sequenceResponse.statusCode).toBe(409);
+    expect(sequenceResponse.json().error).toBe('sequence_conflict');
+  });
+
+  it('traduce una intención inválida a 422 y una clave reutilizada a 409', async () => {
+    const invalid = movementApp({
+      async move() {
+        return { kind: 'invalid', reason: 'blocked' };
+      },
+    });
+    const invalidResponse = await invalid.inject(MOVE);
+    expect(invalidResponse.statusCode).toBe(422);
+    expect(invalidResponse.json()).toEqual({ error: 'invalid_move', reason: 'blocked' });
+
+    const reused = movementApp({
+      async move() {
+        return { kind: 'idempotency_conflict' };
+      },
+    });
+    const reusedResponse = await reused.inject(MOVE);
+    expect(reusedResponse.statusCode).toBe(409);
+    expect(reusedResponse.json().error).toBe('idempotency_conflict');
+  });
+
+  it('GET position deriva el jugador del principal', async () => {
+    const app = movementApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/test-zone-01/players/me/position',
+      headers: { authorization: 'Bearer test-token' },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ playerId: 'player-1', version: 1 });
   });
 });

@@ -1,0 +1,52 @@
+name: P2 — movimiento autoritativo con PostgreSQL real
+
+on:
+  push:
+    branches:
+      - main
+      - feat/p1-api-migrations-worker
+      - feature/p2-authoritative-player-movement
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  movement:
+    name: Laboratorio P2 · PostgreSQL ${{ matrix.pg }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: ['17', '18']
+    services:
+      postgres:
+        image: postgres:${{ matrix.pg }}-alpine
+        env:
+          POSTGRES_USER: postgres
+          # Credencial desechable del servicio de CI, no de ningún entorno real.
+          POSTGRES_PASSWORD: ci_local_only
+          POSTGRES_DB: postgres
+        ports:
+          - '5432:5432'
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Movimiento autoritativo contra PostgreSQL ${{ matrix.pg }}
+        env:
+          NEMESIS_TEST_PG_URL: postgres://postgres:ci_local_only@127.0.0.1:5432/postgres
+        run: node tools/p2-movement/run.mjs
