@@ -11,7 +11,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
+| Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
 | Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
@@ -114,7 +114,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-081 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas y gates abiertos (incluye nota de colisión NC-074/075) |
+| `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |
+| `PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino, audiencia global, red social, custodia de IP y modelo de apoyo comunitario |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |

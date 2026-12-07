@@ -77,3 +77,12 @@ Los sistemas de vida, vivienda, energía, apagones, bodega, remesas, bancos, aho
 - `docs/implementation/51_PROTOTYPE_REUSE_AUDIT_AND_MATRIX.md` y `52_REQUIREMENT_TRACEABILITY_MATRIX.md` — auditoría/trazabilidad.
 - `docs/implementation/53_PHASE_A_FOUNDATION.md` y `54_PHASE_A_OWNER_AUDIT_2026-12-03.md` — entrega y revisión del titular.
 - `docs/operations/40_GITHUB_PREVIEW_DEPLOYMENT_AND_STAGING.md` — previews/CI/CD.
+
+## Integración verificada de ramas (2026-12-07)
+
+Se creó la rama `integration/verified-backend-foundation` a partir de `feature/economy-core`
+(PR #21), que ya contiene la cadena verificada Fase A → runtime → P1 → P2 movimiento →
+P2.1 identidad → economía. Sobre ella se integraron `main` (documentación canónica) y,
+cuando el merge sea limpio y las pruebas vuelvan a pasar, el kernel de mundo y la
+infraestructura Neon/Cloudflare. Nada se fusiona a `main` sin autorización del propietario
+(AGENT_GUIDE §2). Este estado debe regenerarse tras cada integración.

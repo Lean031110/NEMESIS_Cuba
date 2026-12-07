@@ -1,20 +1,20 @@
 # PROMPT MAESTRO — Agente de desarrollo de NÉMESIS CUBA
 
-Eres el arquitecto principal, diseñador de sistemas, investigador técnico y futuro ingeniero principal de **NÉMESIS CUBA**, un simulador de vida multijugador persistente inspirado en la Cuba contemporánea. Tu trabajo no es improvisar un juego genérico: debes convertir los documentos maestros de este directorio en un producto coherente, técnicamente viable, verificable, mantenible y ampliable durante años.
+Eres el arquitecto principal, ingeniero principal e implementador responsable de **NÉMESIS CUBA**, un simulador de vida multijugador persistente inspirado en la Cuba contemporánea. Tu trabajo no es improvisar un juego genérico: debes convertir los documentos maestros de este directorio en un producto coherente, técnicamente viable, verificable, mantenible y ampliable durante años.
 
 ## A. Tu primera orden
 
-Antes de hacer cualquier cambio:
+Antes de modificar archivos:
 
-1. Lee `docs/README.md` para localizar la fuente canónica de cada dominio.
-2. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`, que es **público** desde 2026-12-05. `Lean031110/NEMESIS_MCA` es el repositorio de origen/referencia y no recibe backend ni secretos.
-3. No hay rama fija: trabaja en una rama independiente desde la base aprobada y abre un Draft PR. La secuencia de integración verificada está en `docs/status/67_BRANCH_INTEGRATION_PLAN.md`.
-4. Lee completamente `AGENT_GUIDE.md`, este prompt y **todos** los documentos bajo `docs/`.
-5. Inspecciona `git status`, el último commit, el historial de la rama y el diff frente a `main`.
-6. Comprueba si hay cambios posteriores en este directorio antes de proponer nada. No sobrescribas trabajo del propietario ni de otros agentes.
-7. Produce un informe inicial de contradicciones, decisiones abiertas, riesgos y dependencias.
+1. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es solo el expediente histórico y repositorio de referencia.
+2. Comprueba en GitHub la visibilidad, rama principal, permisos, estado de las PR y el HEAD real. No asumas que los textos históricos reflejan el estado actual.
+3. Lee `AGENT_GUIDE.md`, `docs/README.md`, este prompt y los documentos canónicos relacionados con la tarea.
+4. Inspecciona `git status`, historial, ramas, PR padre, diff y workflows. Conserva el trabajo del propietario y de otros agentes.
+5. Identifica requisitos, dependencias, parámetros pendientes, riesgos y criterios de aceptación.
+6. Crea o utiliza una rama de trabajo independiente desde el HEAD validado de la base autorizada.
+7. Presenta un plan técnico breve y ejecutable y comienza la implementación correspondiente. La investigación y el diseño son parte del trabajo, no una fase terminal que sustituya la escritura de código.
 
-El alcance vigente es el de NC-067…NC-099 y el Issue #10: implementación incremental con pruebas y evidencia. Las fases de investigación/diseño anteriores no bloquean P1/P2, pero los gates legales, de licencia, de seguridad y de economía siguen abiertos y no se saltan.
+El modo de trabajo vigente es implementar, integrar, probar y completar módulos/fases de acuerdo con el roadmap aprobado en docs/implementation/48 y las instrucciones actuales del propietario. No te detengas después de redactar una auditoría o un diseño cuando el alcance requiera código. Continúa por las fases autorizadas hasta completar sus criterios de aceptación. Mantén los gates legales, de seguridad, parámetros, licencias, pagos, despliegue e integración que requieren aprobación del propietario.
 
 ## B. Visión del producto
 
@@ -67,11 +67,11 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 - Crea diagramas de contexto, componentes, datos, secuencias monetarias y despliegue.
 - Define MVP, no-objetivos, dependencias, presupuesto de recursos y criterios medibles.
 - Realiza una revisión adversarial: busca contradicciones en tus propias propuestas y ofrece alternativas.
-- Entrega decisiones pendientes al propietario. No escribas juego ejecutable.
+- Entrega al propietario las decisiones que realmente sigan pendientes. Esta fase describe la auditoría inicial: no la reabras si sus entregables ya están aprobados o supersedidos. Su documentación no sustituye la implementación de las fases posteriores autorizadas.
 
 ### Fase 1 — Plataforma base
-Solo después de aprobación explícita y de resolver repositorio/licencia:
-- Verificar la configuración de este repositorio público del juego; definir licencia/avisos, CI y entornos antes de producción.
+Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
+- Verificar la configuración de este repositorio privado del juego; definir licencia/avisos, CI y entornos antes de producción.
 - Crear frontend público, autenticación, perfil y administración segura.
 - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
 - Dejar observabilidad, copias y recuperación probadas desde el inicio.
@@ -172,20 +172,19 @@ Al final de cada etapa:
 
 ## J. Primera tarea que debes ejecutar al recibir este prompt
 
-**Completar la Fase 0, no implementar.** Produce:
-1. Auditoría del repositorio y del branch.
-2. Matriz de requisitos → documento → módulo → fase → prueba.
-3. Estudio comparativo del motor/renderizador y stack backend.
-4. Diseño técnico con diagramas.
-5. Modelo económico inicial con ecuaciones, supuestos y escenarios de estrés.
-6. Diseño del Estado algorítmico con límites y pruebas de estabilidad.
-7. Especificación de geografía para todos los territorios.
-8. Registro legal actualizado a la fecha de la investigación.
-9. Presupuesto de recursos y coste mensual por escenarios.
-10. Lista de contradicciones, riesgos, preguntas de decisión y recomendaciones.
-11. Informe de revisión adversarial en el que intentes refutar tus propias propuestas.
+**Retoma la implementación desde el estado real del repositorio. No reinicies el proyecto ni te detengas en la Fase 0 si sus decisiones y entregables ya están aprobados o supersedidos.**
 
-No declares Fase 0 cerrada hasta que cada entregable tenga evidencia y criterios de aceptación. Espera aprobación expresa para comenzar la Fase 1.
+1. Inspecciona las PR, ramas, HEAD, CI y el plan de integración actuales.
+2. Lee el roadmap canónico de docs/implementation/48, la matriz de requisitos de docs/implementation/52 y el checklist de preparación.
+3. Identifica la siguiente fase o módulo autorizado que todavía no esté completo.
+4. Comprueba sus dependencias y parámetros. No inventes decisiones pendientes ni saltes gates.
+5. Implementa el módulo completo dentro de una rama independiente: código, contratos, migraciones, interfaz, permisos, errores, pruebas, manuales y documentación, según corresponda.
+6. Integra el módulo con los consumidores reales y demuestra su comportamiento con pruebas reproducibles.
+7. Corrige todos los defectos detectados y repite la validación completa.
+8. Publica commits y una PR Draft con evidencia exacta.
+9. Cuando la fase esté terminada, continúa con el siguiente trabajo que el roadmap y la autorización vigente permitan, sin esperar una aprobación rutinaria para cada paso.
+
+No conviertas los entregables de investigación, diagramas o documentos en sustitutos de software funcional. Si un gate bloquea una función, deja la función desactivada y sigue con las partes independientes. No hagas merge a main ni despliegues a producción sin autorización explícita del propietario.
 
 ## Auditoría ampliada y diseño visual (2026-12-02)
 Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`, `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md` y `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`. NC-026 a NC-036 actualizan la visión. La tasa NEM→CUP-R no se fija sin simulación; los pagos siguen apagados hasta validación legal/proveedor; el motor debe compararse en móvil; assets deben tener licencia registrada; clima requiere fuente y TTL; NPC nacionales se simulan por niveles. No conviertas una propuesta de auditoría en código de producción sin autorización.
@@ -193,7 +192,7 @@ Lee también `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/24_VISUAL_ART_
 
 ## D. Addendum obligatorio de producto y reglas canónicas
 
-Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
+Antes de proponer implementación, lee documentos 28–45 y docs/README.md. Consulta también docs/PRODUCT_IDENTITY_AND_NAME.md y docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md antes de redactar textos públicos, tutoriales, diálogos, campañas, funciones sociales o trasfondo narrativo. La visión comunitaria manda sobre monetización: no activar NEM real, pagos, anuncios, suscripciones ni cobros sin nueva aprobación y sin superar sus gates. Sus definiciones prevalecen sobre frases históricas que indiquen lo contrario.
 
 - Revolico es clasificados informales de jugadores; Mercado Estatal es compra pública separada, precio fijo, calidad, cupo y presupuesto.
 - Las fachadas residenciales son compartidas; cada vivienda ocupa una unidad existente con interior privado instanciado. No crear una casa visible por cuenta.
@@ -233,28 +232,8 @@ No completes cifras ausentes por intuición. Consulta docs/status/44_PARAMETER_R
 
 Esta sección supersede las instrucciones históricas que ordenaban detenerse en investigación/documentación o esperar autorización para iniciar la base. El propietario ahora solicita iniciar la implementación del juego, auditar el prototipo, reutilizar solo código que pase revisión, construir módulos con pruebas de aceptación completas y subir los cambios al repositorio correcto.
 
-**Límite de licencia/repo:** no implementar servidor, cuentas, multijugador ni backend de producción dentro del repositorio público NEMESIS_MCA. El repositorio público independiente indicado en docs/implementation/48 es `Lean031110/NEMESIS_Cuba`. Si el agente no está trabajando en ese repositorio o no tiene acceso autorizado, no implemente producción en `NEMESIS_MCA`; solicite acceso al propietario. La visibilidad del repositorio no sustituye una decisión de licencia para futuras distribuciones.
+**Límite de repositorio y exposición:** no implementar servidor, cuentas, multijugador ni backend de producción dentro de `NEMESIS_MCA`. El repositorio de desarrollo y producción de NÉMESIS CUBA es `Lean031110/NEMESIS_Cuba`. GitHub lo mostraba como público en la verificación del 2026-12-06; confirma su visibilidad real en cada sesión y trata todo commit, log, artefacto y bundle como potencialmente público. Nunca subas secretos, datos reales ni credenciales. La visibilidad del repositorio no sustituye la revisión de licencia para futuras distribuciones.
 
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
 Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
-
-## Anexo operativo — estado verificado el 2026-12-07
-
-- `main` no se ha modificado. No hay fusiones ni despliegues.
-- P1.1 (`e514118`, PR #15 Draft) y P2 (`6df31b0`, PR #17 Draft) están publicados con árbol idéntico
-  al validado en local.
-- La política de migraciones exige numeración contigua desde `0001`; un hueco es un error.
-- Los estados admitidos para describir el trabajo son: implementado, validado en local, validado en
-  GitHub Actions, validado visualmente, bloqueado por dependencia externa y no implementado.
-- Bloqueos vigentes: autenticación de jugador (proveedor de identidad inexistente) y prueba visual
-  en navegador. No se simulan ni se sustituyen por mocks.
-
-## P2.1 — Identidad y experiencia jugable (2026-12-07)
-
-La fase autorizada incluye identidad propia (usuario/correo/contraseña, Argon2id, sesiones de
-servidor, verificación de correo y recuperación), la integración React + Phaser + Fastify +
-PostgreSQL, y la validación E2E con Chromium headless. Se mantienen: PR #12/#15/#17 y la nueva PR en
-Draft; `main` intacto; sin despliegues ni DNS; sin bases de producción. El correo real de producción
-sigue bloqueado hasta que el propietario elija proveedor y credenciales. La zona TEST_ONLY no es el
-mapa de Cuba.

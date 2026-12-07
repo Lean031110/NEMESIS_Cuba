@@ -2,7 +2,7 @@
 
 ## 1. Objetivo
 
-Crear una red social interna (nombre de trabajo: **Némesis Social**) para que los personajes compartan actividades, creen reputación, promocionen negocios y empleos y formen comunidades. La red será textual, ligera y compatible con teléfonos modestos y conexiones lentas.
+Crear una red social interna (nombre de trabajo: **Némesis Social**) para que los personajes compartan actividades, creen reputación, promocionen negocios y empleos y formen comunidades. Su audiencia incluye jugadores que viven en Cuba, la diáspora y personas de cualquier país; el idioma y la localización se amplían por etapas. La red será textual, ligera y compatible con teléfonos modestos y conexiones lentas.
 
 En esta especificación los reels no son vídeos: son publicaciones breves por pantallas/tarjetas de texto, con estilo tipográfico, plantillas, stickers y música no necesaria. No habrá subida de vídeos ni imágenes de jugadores en esta fase.
 

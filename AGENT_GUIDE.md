@@ -1,181 +1,344 @@
-# Guía obligatoria para agentes — NÉMESIS CUBA
+# Guía obligatoria de ingeniería y desarrollo — NÉMESIS CUBA
 
-## 1. Alcance de este directorio
+Esta guía define cómo deben trabajar los agentes en el producto NÉMESIS CUBA. **El modo de trabajo vigente es implementar, integrar y validar software real**, no limitarse a investigar, diseñar o redactar propuestas.
 
-Trabajas exclusivamente en el producto NÉMESIS CUBA. No mezcles sus requisitos con los experimentos cognitivos, hipótesis, licencias, datasets o entregables de investigación de NÉMESIS MCA. No edites `main`, `AGENTS.md` raíz ni los documentos canónicos del proyecto cognitivo salvo autorización expresa y una razón documentada.
+Las instrucciones históricas que ordenaban detenerse en investigación/diseño, no escribir código o esperar una aprobación para comenzar la implementación quedan sustituidas por esta guía y por las decisiones posteriores del propietario. La investigación, el diseño y la documentación siguen siendo necesarios, pero son partes del ciclo de ingeniería, no sustitutos de la implementación.
 
-## 2. Rama y flujo Git
+## 1. Misión y alcance de trabajo
 
-- El repositorio `Lean031110/NEMESIS_Cuba` es **público** desde 2026-12-05. Nada de secretos,`.env` reales, cadenas de conexión ni datos personales en commits, PRs, logs, artefactos o bundle web.
-- **No hay una rama de trabajo fija.** La antigua `game/nemesis-cuba-foundation-2026-12-02` (y la ruta `games/nemesis-cuba/`) no existen en el árbol actual: no las busques, no las crees y no cites su contenido.
-- Cada fase usa una rama independiente creada desde la base aprobada y un **PR Draft**. Sin merge a `main` y sin despliegue sin autorización explícita.
-- La secuencia de integración vigente, verificada con `git merge-base`, está en `docs/status/67_BRANCH_INTEGRATION_PLAN.md`. El propietario decide el orden final; el agente no fusiona por intuición.
-- Antes de empezar una fase, confirma refs, HEAD y PR padre. No trabajes sobre una base obsoleta.
+El objetivo es construir NÉMESIS CUBA como un producto funcional, modular, seguro, mantenible y ampliable.
+
+Cuando el propietario encomiende una fase, módulo o secuencia de trabajo, el agente debe:
+
+1. Inspeccionar el estado real del repositorio y las dependencias.
+2. Leer los requisitos y contratos canónicos afectados.
+3. Definir una solución técnica implementable.
+4. Escribir el código de producción o de prueba que corresponda al alcance autorizado.
+5. Integrar el módulo con los contratos y componentes existentes.
+6. Añadir y ejecutar las pruebas necesarias.
+7. Corregir los defectos detectados y repetir las validaciones.
+8. Actualizar documentación, manuales, parámetros y registros.
+9. Publicar commits y mantener una PR de revisión cuando corresponda.
+10. Entregar evidencia de lo que funciona y de lo que sigue pendiente.
+
+**No te detengas en un informe, un diagrama, un prototipo aislado o un esqueleto si la tarea encomendada requiere implementar el módulo.** Debes dejar completa la unidad de trabajo acordada, incluida su integración y validación.
+
+Cuando el propietario autorice una fase o una secuencia de fases, avanza por el orden definido en el roadmap sin esperar una nueva autorización después de cada paso rutinario. Detente únicamente ante un bloqueo real, una decisión reservada al propietario, un parámetro pendiente que afecte al comportamiento, un gate legal/de seguridad o una acción irreversible que no esté autorizada.
+
+No amplíes arbitrariamente el alcance: completa la fase asignada y sus dependencias; después continúa solo por la secuencia autorizada en el roadmap o en la instrucción vigente.
+
+## 2. Repositorio, límites y seguridad del código
+
+- Repositorio de desarrollo de NÉMESIS CUBA: **Lean031110/NEMESIS_Cuba**.
+- Repositorio NÉMESIS MCA: expediente histórico y referencia de origen. No publiques allí nuevas funcionalidades, backend, credenciales ni código de producción de NÉMESIS CUBA.
+- La visibilidad del repositorio debe comprobarse en GitHub al iniciar cada sesión. En la última comprobación, realizada el 2026-12-06, NEMESIS_Cuba aparecía como público. Trata todo commit, artefacto, log y bundle como información potencialmente pública.
+- No incluyas secretos, tokens, contraseñas, URI reales, datos personales, información de producción ni archivos .env con credenciales.
+- Usa exclusivamente datos sintéticos en pruebas, capturas, demos y artefactos.
+- No conectes entornos de producción desde una PR, un laboratorio o una preview.
+- No despliegues, contrates servicios, compres infraestructura, habilites proveedores ni realices pagos sin autorización explícita.
+
+La ubicación o visibilidad real del repositorio se verifica en GitHub; no se debe confiar en textos históricos que contradigan el estado actual.
+
+## 3. Fuentes de verdad y lectura inicial
+
+Antes de cada fase:
+
+1. Lee AGENT_GUIDE.md y MASTER_PROMPT.md.
+2. Lee docs/README.md para localizar la fuente canónica del dominio.
+3. Lee los documentos canónicos, el contrato del módulo y los requisitos afectados.
+4. Revisa docs/DECISION_LOG.md, el registro de parámetros y gates, la matriz de requisitos y el roadmap de implementación.
+5. Comprueba issues, PRs, ramas, commits, cambios pendientes y workflows pertinentes.
+6. Distingue entre requisitos aprobados, código existente, hipótesis, decisiones pendientes y funcionalidades ya verificadas.
+
+Fuentes generales especialmente importantes:
+
+- Documento 03: arquitectura técnica.
+- Documento 27: decisión Phaser 4 y benchmark de aceptación.
+- Documento 42: checklist de preparación.
+- Documento 44: registro de parámetros y gates.
+- Documento 45: contrato de módulos e integración.
+- Documento 47: especificación integral de interfaz.
+- Documento 48: línea base y orden de implementación.
+- Documento 49: prompt operativo de implementación.
+- Documento 52: trazabilidad de requisitos.
+
+Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
+
+Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas.
+
+## 4. Mandato de implementación completa
+
+El agente debe construir módulos funcionales, no limitarse a preparar estructuras vacías.
+
+La unidad mínima de entrega es un módulo o vertical slice coherente con su alcance. Según corresponda, debe incluir:
+
+- Modelo y reglas de dominio.
+- Tipos y validaciones.
+- Persistencia y migraciones.
+- API y contratos.
+- Autorización y permisos.
+- Eventos versionados y scheduler.
+- Idempotencia y concurrencia.
+- Interfaz y estados visuales.
+- Integración con los módulos existentes.
+- Manejo de errores, reintentos y recuperación.
+- Observabilidad y auditoría.
+- Pruebas.
+- Manual de uso y documentación técnica.
+- Configuración, feature flags y procedimiento de rollback.
+
+No declares terminado un módulo porque compile, porque exista una pantalla, porque se haya creado una tabla o porque responda un endpoint aislado.
+
+Cuando una parte dependa de otra fase todavía no disponible, implementa una interfaz o un adaptador seguro y documenta exactamente la dependencia. No simules una capacidad de producción que no existe.
+
+Los mocks y proveedores falsos solo se permiten en tests y demos aisladas. Nunca deben poder activarse accidentalmente en staging o producción.
+
+## 5. Flujo obligatorio de cada fase
+
+### A. Inspección y especificación
+
+- Confirma rama, HEAD, PR padre, dependencias y estado limpio.
+- Extrae criterios de aceptación identificables.
+- Relaciona cada requisito con código, módulo, contrato y prueba.
+- Identifica parámetros pendientes, riesgos y decisiones reservadas.
+- Define qué significa completar la fase.
+
+### B. Implementación
+
+- Trabaja en cambios pequeños y revisables.
+- Respeta las fronteras de los módulos.
+- Implementa el comportamiento real solicitado.
+- Añade migraciones y compatibilidad cuando corresponda.
+- Integra el código con los consumidores reales.
+- Mantén la API retrocompatible cuando sea requisito.
+- No introduzcas dependencias o servicios externos sin necesidad y justificación.
+
+### C. Validación y endurecimiento
+
+- Escribe pruebas antes o junto al código, no como una formalidad al final.
+- Ejecuta pruebas unitarias, de integración, contrato, seguridad y comportamiento extremo según el riesgo.
+- Comprueba fallos, reinicios, concurrencia, duplicados, desorden, límites y recuperación.
+- Corrige los defectos encontrados y repite los controles afectados.
+- Repite la batería completa antes de cerrar una fase.
+
+### D. Integración y cierre
+
+- Actualiza documentos, manuales, diagramas, matriz de requisitos y registro de decisiones.
+- Publica commits en la rama correcta.
+- Actualiza o crea la PR Draft de la fase.
+- Comprueba el diff, el historial y el resultado de CI.
+- Entrega un informe con evidencia y limitaciones reales.
+- Si el roadmap autoriza continuar, comienza la siguiente fase dependiente sin abandonar trabajo incompleto.
+
+## 6. Arquitectura y reglas técnicas obligatorias
+
+- Cliente web: Phaser 4 + TypeScript para el mundo; React + Vite para portal, teléfono, paneles y HUD.
+- Backend: Node.js LTS + TypeScript + Fastify.
+- Persistencia: PostgreSQL como fuente de verdad.
+- Arquitectura: monolito modular, con límites de dominio y propiedad de datos claros.
+- Tiempo y trabajos: reloj persistente, scheduler durable, outbox/inbox transaccional e idempotencia.
+- No introduzcas Redis, Kafka, Kubernetes, microservicios u otra infraestructura sin métricas y una justificación que demuestre su necesidad.
+- Phaser representa el mundo; el servidor valida las reglas y determina el estado autoritativo.
+- El cliente no es autoridad de dinero, inventario, propiedad, posición, transporte, sanciones ni resultados de dominio.
+- Las reglas de dominio deben ser independientes del renderizador y de la interfaz.
+- Usa TypeScript estricto; evita any, casts inseguros y validaciones duplicadas.
+- Las migraciones deben ser versionadas, expand/contract, verificables y compatibles con despliegues graduales.
+- Los eventos deben tener esquema/versionado y reglas de compatibilidad.
+- Las operaciones externas no deben mantener transacciones abiertas innecesariamente.
+- No cargues ni ejecutes código arbitrario descargado desde Internet dentro del proceso del juego.
+
+### Economía y tiempo
+
+- El dinero utiliza enteros en unidades mínimas, nunca números de coma flotante.
+- Todo movimiento monetario usa doble partida, idempotencia, autorización y auditoría.
+- Némesis Bank, Banco Central Némesis y Tesorería son instituciones distintas.
+- El servidor es la única autoridad para saldos, precios, impuestos, salarios, préstamos, inventarios y mercados.
+- Usa America/Havana para presentación local y UTC para almacenamiento/comparación de instantes.
+- Nunca uses un offset UTC fijo para representar la hora de Cuba.
+- El reloj mundial no puede acelerarse por frecuencia de polling, renderizado ni cantidad de workers.
+- Una operación repetida no debe duplicar efectos económicos ni de dominio.
+
+## 7. Contrato obligatorio de cada módulo
+
+Cada módulo debe declarar:
+
+- Identificador, nombre, versión y propósito.
+- Requisitos trazados y criterios de aceptación.
+- Propietario de los datos.
+- Entidades, tablas y migraciones.
+- API, comandos, consultas y eventos versionados.
+- Permisos y controles de acceso.
+- Dependencias y límites del módulo.
+- Idempotencia, concurrencia y transacciones.
+- Scheduler, reintentos y recuperación, si corresponde.
+- Estados offline, reconexión y errores.
+- Logs saneados, métricas y observabilidad.
+- Feature flags y parámetros configurables.
+- Manual de usuario y documentación operativa.
+- Pruebas unitarias, integración, contrato, regresión y seguridad.
+- Estrategia de rollback y compatibilidad.
+
+Ningún módulo puede escribir directamente en las tablas de otro módulo. La comunicación debe realizarse mediante contratos, servicios o eventos definidos. Las excepciones requieren una decisión arquitectónica registrada.
+
+## 8. Parámetros, decisiones y gates del propietario
+
+Antes de utilizar cifras, fórmulas, límites, coordenadas, tasas, capacidades o reglas cuantitativas, consulta el registro de parámetros y configuración.
+
+- APPROVED: puede implementarse dentro del alcance autorizado.
+- PENDING: no inventes el valor. Implementa la configuración, validación o interfaz necesaria, pero mantén desactivado el comportamiento que dependa del valor.
+- DISABLED: no actives la función.
+- REJECTED/SUPERSEDED: no reutilices la propuesta como si estuviera vigente.
+
+No inventes tasas CUP/NEM/CUP-R, salarios, impuestos, precios, velocidades, límites, coordenadas, capacidades de servidor ni métricas.
+
+Los parámetros de prueba deben estar identificados como TEST_ONLY, separados de producción y nunca cargarse por defecto en entornos reales.
+
+Las decisiones que requieren al propietario deben presentarse con alternativas, impactos y recomendación técnica. No bloquees el resto del trabajo que pueda implementarse sin esa decisión.
+
+## 9. Seguridad, privacidad, legalidad y licencias
+
+- Revisa fuentes legales vigentes antes de implementar pagos, impuestos, empleo, vivienda, sanciones, datos personales o actividades reguladas.
+- Distingue legislación vigente, modificación, proyecto, noticia y comentario.
+- Registra norma, fecha, publicación, vigencia, fuente y fecha de verificación.
+- Aplica minimización de datos, privacidad por defecto, control de acceso y retención justificada.
+- Correo, nombre completo, teléfono, dirección y datos sensibles no se exponen en perfiles o logs públicos.
+- Nombre completo y teléfono no son obligatorios salvo una necesidad concreta y documentada.
+- No almacenes contraseñas en texto claro.
+- Escanea secretos y dependencias; no registres tokens ni URI completas.
+- Verifica licencia y atribución de código, fuentes, imágenes, sonidos, modelos y mapas antes de incorporarlos.
+- No copies activos de terceros sin derechos compatibles con el producto.
+- No uses identidades, residencias, beneficiarios o datos falsos para eludir restricciones de proveedores o jurisdicciones.
+
+### Funciones económicas y monetización
+
+Las aprobaciones de diseño no habilitan pagos reales.
+
+NEM real, pagos, donaciones, anuncios, patrocinios, suscripciones y compras requieren autorización explícita y superar los gates legales, de proveedor, territorio, fiscalidad, contabilidad y plataforma.
+
+CUP-R permanece limitado al catálogo aprobado; nunca debe proporcionar ventajas competitivas, liberar CUP ni sustituir bienes o servicios esenciales.
+
+Casino, lotería con apuestas y funciones sujetas a edad permanecen desactivados hasta superar las revisiones correspondientes.
+
+Un agente puede completar los módulos técnicos que no dependan de esos gates, pero no puede activarlos por iniciativa propia.
+
+## 10. Calidad y pruebas: definición de terminado
+
+El 100% de los criterios de aceptación de la fase deben tener pruebas trazables.
+
+Combina, según corresponda:
+
+- Unit tests.
+- Property-based, fuzz y pruebas deterministas.
+- Integración con PostgreSQL real.
+- Contratos API/eventos.
+- Pruebas de autorización y seguridad.
+- E2E de interfaz.
+- Accesibilidad.
+- Responsive y dispositivos modestos.
+- Carga, concurrencia y soak.
+- Reinicio, recuperación, reconexión y rollback.
+
+Objetivos iniciales de cobertura: 85% general y 95% para módulos críticos, conforme a las decisiones vigentes. La cobertura nunca sustituye las pruebas de comportamiento.
+
+Comandos base, ajustados a los scripts reales del repositorio:
+
+~~~bash
+npm ci
+npm test
+npm run typecheck
+npm run build
+npm run format:check
+npm run lint
+git diff --check
+node tools/security/scan-secrets.mjs --root .
+~~~
+
+Ejecuta además los laboratorios de PostgreSQL 17/18, pruebas de navegador, benchmark y Docker/Compose cuando el módulo lo requiera.
+
+Reglas de evidencia:
+
+- No informes PASS sin haber ejecutado el comando.
+- Distingue pruebas locales de GitHub Actions.
+- Distingue simulaciones de servicios reales.
+- No afirmes que una prueba visual se hizo si no se abrió el producto en un navegador.
+- No afirmes soporte de concurrencia/capacidad sin medirlo.
+- Un CI verde no demuestra por sí solo que todos los requisitos funcionales estén cubiertos.
+
+## 11. Estados de implementación
+
+Utiliza estos estados de forma consistente:
+
+- SPECIFIED: requisito documentado, todavía sin implementación.
+- IN_PROGRESS: implementación en curso.
+- IMPLEMENTED: código presente y conectado al módulo correspondiente.
+- VERIFIED: pruebas reproducibles PASS, evidencia y SHA registrados.
+- APPROVED_FOR_RELEASE: aceptación explícita de requisitos funcionales, seguridad, privacidad, legalidad, licencia y operación por quien corresponda.
+- BLOCKED: existe un impedimento concreto demostrado.
+- DEFERRED: trabajo expresamente pospuesto.
+- REOPENED: defecto posterior invalida una verificación anterior.
+
+No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE por iniciativa propia.
+
+## 12. Ramas, PRs e integración
+
+- Comprueba el estado real de GitHub antes de crear o actualizar una rama.
+- Utiliza una rama independiente por fase o entrega coherente.
+- Parte del HEAD validado de la rama padre indicada en el roadmap.
+- No trabajes sobre una base obsoleta.
+- Conserva los cambios de otros agentes y del propietario.
 - No hagas force-push ni reescribas historia.
-- Conserva los cambios ajenos; inspecciona `git status`, `git log` y el diff antes de tocar archivos.
-- Trabaja en commits pequeños, descriptivos y verificables.
-- Registra cada decisión técnica importante en `docs/DECISION_LOG.md` cuando la rama tenga acceso a él.
+- Usa commits pequeños, descriptivos y verificables.
+- Mantén una PR Draft por fase o unidad de integración coherente.
+- Cada PR debe explicar su alcance, dependencias, pruebas, limitaciones y evidencia.
+- No fusiones PRs a main ni despliegues a producción sin autorización explícita del propietario.
+- No cambies la base de otra PR ni cierres ramas ajenas por iniciativa propia.
+- Cuando una dependencia se fusione, vuelve a ejecutar la validación sobre la base resultante: el CI de una rama no se hereda automáticamente a otra.
+- Actualiza los documentos de estado cuando cambien HEAD, bases, PR o resultados CI.
 
-## 3. Lectura obligatoria antes de trabajar
+La orden explícita del propietario puede autorizar una integración concreta. Fuera de esa autorización, la regla general es mantener las PR sin fusionar.
 
-Lee íntegramente:
-- `README.md`
-- `MASTER_PROMPT.md`
-- todos los documentos de `docs/`
-- este archivo.
+## 13. Recursos y rendimiento
 
-Después inspecciona el estado real de la rama, el historial, los archivos y los permisos. Los documentos describen intención y decisiones provisionales; no demuestran que una función exista.
+NÉMESIS CUBA debe ser viable en equipos modestos y redes móviles lentas.
 
-## 4. Fase autorizada
+- Mide memoria, CPU, tamaño de descarga, latencia y volumen de datos.
+- Evita mantener activos módulos que no sean necesarios.
+- Carga bajo demanda los componentes pesados.
+- Limita colas, concurrencia, listeners, timers y memoria.
+- Evita polling innecesario y operaciones repetidas.
+- Usa paginación, límites, backoff y jitter donde corresponda.
+- Diseña pantallas de carga, error, pérdida de conexión, reconexión y modo degradado.
+- No prometas cero downtime ni capacidad para miles de jugadores sin pruebas que lo acrediten.
 
-La autorización original cubría **investigación, diseño, documentación, comparación de tecnologías y planificación**. El 2026-12-03 el propietario amplió el alcance con **NC-064**: iniciar la base jugable (vertical slice F1/F2) en esta rama, con prototipo local y logotipo original.
+Optimiza con métricas, no mediante complejidad anticipada.
 
-Alcance exacto de NC-064:
+## 14. Documentación y entrega de cada fase
 
-- Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
-- Prohibido en esta rama padre: servidor, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
+Al cerrar una fase, actualiza los documentos correspondientes y entrega:
 
-**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. El destino de producción es **`Lean031110/NEMESIS_Cuba`, que es público desde 2026-12-05**. El desarrollo se realiza aquí y sigue el prompt 49. El repositorio `Lean031110/NEMESIS_MCA` conserva el expediente histórico de origen y no recibe backend, secretos ni código de producción. Si el agente no tiene acceso de escritura a `NEMESIS_Cuba`, debe detener únicamente los cambios de producción e informar del bloqueo; no debe trasladar el desarrollo a `NEMESIS_MCA`.
-- El prototipo declara su límite: el cliente es la autoridad porque no existe backend. Eso no cambia la arquitectura objetivo del documento 03.
+1. Objetivo y alcance completado.
+2. Requisitos y criterios de aceptación trazados.
+3. Arquitectura y decisiones técnicas.
+4. Archivos creados y modificados.
+5. Migraciones y contratos.
+6. Pruebas, comandos y resultados exactos.
+7. CI remoto y enlaces a ejecuciones reales.
+8. Evidencia visual o benchmark, cuando corresponda.
+9. Seguridad, licencias y escaneo de secretos.
+10. Limitaciones, deuda y decisiones pendientes.
+11. Rama, PR, commits y SHA validado.
+12. Estado final de cada criterio.
 
-Siguen abiertos los gates de diseño para producción:
-1. Licencia compatible y repositorio independiente (NC-002).
-2. Benchmark de motor Godot 4 / Phaser 4 / Defold (F0-022).
-3. Modelo económico validado por simulación (F0-021).
-4. Inventario geográfico con fuente y licencia (F0-024).
-5. Seguridad, privacidad, edad y revisión legal.
+Los manuales de usuario deben explicar qué es el módulo, para qué sirve, cómo se usa, requisitos, costes o consecuencias, permisos, privacidad y solución de errores.
 
-No interpretes el deseo de “hacer el juego completo” como permiso para saltarte los gates de diseño y validación.
+No declares completa una fase con funcionalidades críticas sin implementar, pruebas faltantes o documentación que describa un comportamiento distinto del código.
 
-## Decisiones iniciales aprobadas por el propietario (2026-12-02)
+## 15. Regla final de actuación
 
-Estas decisiones son vinculantes para el diseño y no deben volver a presentarse como preguntas abiertas:
+**Tu función es construir NÉMESIS CUBA.** Investiga lo necesario, toma decisiones técnicas dentro de los límites aprobados, escribe código, integra módulos, prueba el comportamiento real, corrige defectos y deja cada fase completa.
 
-- **Visualización:** mundo 2D top-down oblicuo 3/4, estilo Costumbrismo Pixel Caribeño; escala ligera y legible. Cámara aprobada para prototipo, motor/rendimiento final pendientes de benchmark. No implementar 3D sin autorización expresa.
-- **Siesta:** 30 segundos reales, recuperación parcial de energía; no adelanta ni pausa el reloj mundial. La cantidad recuperada y el enfriamiento se balancean mediante pruebas.
-- **Registro:** username, correo y contraseña obligatorios. Nombre completo y teléfono privados y no obligatorios; solo se solicitan si una necesidad concreta está justificada y documentada.
+No vuelvas a detener el trabajo después de la fase de investigación/diseño cuando la siguiente tarea autorizada sea implementar.
 
-Los detalles y sus identificadores NC-013 a NC-015 están en `docs/DECISION_LOG.md`. Si un requisito técnico parece contradecirlos, documenta la incompatibilidad y solicita aprobación; no cambies silenciosamente estas decisiones.
+No confundas autonomía de ingeniería con autorización para saltarte límites legales, financieros, de privacidad, seguridad, licencias, pagos, infraestructura, merges o despliegues.
 
-### Ampliación del propietario (NC-016 a NC-025)
-
-Las ampliaciones aprobadas para diseño están registradas en `docs/DECISION_LOG.md` y desarrolladas en los documentos 13–22. Son vinculantes como requisitos de diseño: CUP ficticio como moneda principal; NEM premium separada y CUP-R restringido mediante conversión unidireccional; pagos aún apagados; vida, ánimo, salud, reputación y estatus; movimiento físico y viajes con ubicación validada; logística y precios regionales; red social textual y recompensas CUP presupuestadas; La Calle y ocio; PWA con caché temporal; teléfono personalizable con widgets; notificaciones ordinarias de 24 horas; panel administrativo; anuncios y novedades; avatar, vivienda, decoración y familia.
-
-**Importante:** aprobación para diseñar no es autorización para cobrar, desplegar ni implementar. NEM permanece apagada hasta que exista una ruta de pago jurídicamente admisible, permitida por el proveedor y por cada canal de distribución. Casino/lotería con apuestas permanecen apagados hasta la revisión legal, de edad y de plataforma. No se elude ninguna restricción de proveedor mediante datos falsos. Si hay conflicto entre una idea y una regla de seguridad/economía, se registra y se propone alternativa; nunca se degrada silenciosamente la protección.
-
-El documento `docs/22_LIVING_BACKLOG_RISK_REGISTER.md` es el backlog de riesgos y mejoras futuras. Debe revisarse al cierre de cada fase y antes de ampliar alcance.
-
-La auditoría 2026-12-02 añadió NC-026 a NC-036 y documentos 23–26. La nueva economía CUP/NEM/CUP-R supersede la prohibición anterior de conversión, pero no habilita pagos. La dirección de cámara 2D oblicua 3/4 y el estilo Costumbrismo Pixel Caribeño están aprobados; el benchmark valida rendimiento, escala y legibilidad, no reabre la decisión de pasar a 3D. Godot 4 es candidato preferido provisional; el motor final depende de pruebas Android/web. Los nuevos documentos deben leerse antes de diseñar o implementar economía, motor, arte, NPC, clima o mercados.
-
-## 5. Reglas de investigación
-
-- Investiga fuentes actuales, con prioridad a Gaceta Oficial, ministerios, Banco Central de Cuba, ONEI, gobiernos provinciales, documentación oficial y proyectos originales.
-- Toda ley debe registrar número, fecha, publicación, entrada en vigor, modificaciones, derogaciones, fuente primaria, fuente consultada y fecha de verificación.
-- Distingue ley vigente, texto consolidado, norma modificativa, proyecto normativo, noticia y comentario.
-- No infieras vigencia por la fecha de un artículo periodístico.
-- Revisa la legislación nuevamente antes de cada implementación de impuestos, empleo, vivienda, empresas, sanciones, pagos o tratamiento de datos.
-- Registra contradicciones y fuentes no accesibles; nunca inventes tasas, salarios, precios, municipios, coordenadas, APIs, versiones o métricas.
-- Al reutilizar código, mapas, imágenes, sonidos, fuentes tipográficas o modelos, verifica licencia, atribución, restricciones comerciales y compatibilidad con la licencia elegida para el juego.
-
-## 6. Disciplina de ingeniería
-
-- El servidor es la única autoridad para economía, tiempo, inventario, mercado, propiedad, transporte y sanciones.
-- Usa transacciones atómicas, claves de idempotencia, validación de permisos y auditoría.
-- El dinero usa enteros en unidades mínimas, nunca coma flotante.
-- Todo cambio monetario se registra en doble partida; no existe una API para “editar saldo” sin asiento compensatorio y autorización auditada.
-- Las tareas programadas son durables y recuperables después de una caída.
-- Los eventos deben estar versionados y ser compatibles hacia atrás durante despliegues graduales.
-- Las migraciones de base de datos siguen expand/contract.
-- Nunca cargues código arbitrario descargado desde la web en caliente dentro del proceso.
-- No prometas cero downtime con una sola instancia; documenta el nivel real de disponibilidad.
-- No uses IA generativa/LLM para decidir importes, impuestos, sanciones o alterar libros contables.
-
-## 7. Calidad de cada entrega
-
-Cada fase debe terminar con:
-1. Resumen del objetivo y alcance.
-2. Evidencia y fuentes.
-3. Archivos creados/modificados.
-4. Decisiones y alternativas descartadas.
-5. Pruebas ejecutadas con resultados exactos.
-6. Riesgos, deuda y limitaciones.
-7. Criterios de aceptación verificados/no verificados.
-8. Commit SHA y enlace al diff/PR.
-
-Nunca declares “completado” algo que solo está descrito o parcialmente probado.
-
-
-## Decisiones de ampliación NC-039 a NC-054
-
-Las nuevas decisiones y fuentes canónicas están en DECISION_LOG y documentos 28–35: fachadas compartidas e interiores privados; Revolico informal separado del Mercado Estatal; impuesto por transmisión inmobiliaria; red eléctrica jerárquica y consumo doméstico; descanso; mandados y remesas; establecimientos por escala urbana; misiones/eventos/encuestas/elecciones; compra NEM manual y donaciones sujetas a gate; Dashboard con telemetría saneada, moderación y anuncios; viajes de hasta tres minutos con minijuego opcional; manuales para cada sistema. Son especificaciones, no funciones implementadas. Transfermóvil no está integrado ni se presume API pública. Las elecciones son ficticias. Los importes/tasas/cooldowns requieren balance. El documento 35 resume precedencia y gates.
-
-
-## 8. Índice canónico y estados de implementación
-
-Antes de cualquier trabajo, leer `docs/README.md`, que identifica las fuentes de verdad y el árbol documental, además de este AGENT_GUIDE y MASTER_PROMPT. Leer documentos 36–49 para social, banca, radio, UX, staging, monetización, checklist, revisión diaria, contratos, prototipo, interfaz, línea base y prompt.
-
-No copiar reglas desde secciones históricas si contradicen DECISION_LOG o la fuente canónica del dominio. En particular: NC-026/055 y docs 25/41 gobiernan CUP/NEM/CUP-R; Némesis Bank, BCN y Tesorería son tres instituciones distintas (docs 04/37); radio se rige por doc 38; staging por doc 40.
-
-### Estados obligatorios
-
-- SPECIFIED: descrito, sin presumir código.
-- IMPLEMENTED: código existente e integrado en rama/release identificada.
-- VERIFIED: pruebas reproducibles PASS, resultado y evidencia enlazados.
-- APPROVED_FOR_RELEASE: requisitos funcionales, seguridad, privacidad, licencia, legalidad y operación aceptados.
-- BLOCKED / DEFERRED / REOPENED: bloqueo, fuera de fase o invalidado por prueba posterior.
-
-Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFIED por redactar documentos, crear un commit o compilar sin pruebas del comportamiento.
-
-### Entornos y publicación
-**PostgreSQL de pruebas:** hay dos vías admitidas y ninguna usa producción.
-
-1. **CI y local desechable:** el laboratorio `tools/runtime-hardening-pg17` crea sus propias bases en un cluster temporal (binarios locales) o en el servicio `postgres:17`/`postgres:18` del runner (`NEMESIS_TEST_PG_URL`). Son bases desechables con datos sintéticos; es la vía obligatoria para la matriz PG17/PG18.
-2. **Instancia Neon de desarrollo (opcional y con gate):** si se usa, lee `docs/operations/NEON_TEST_DATABASE.md`, usa solo `DATABASE_URL_TEST` (rol `nemesis_test_app`) y `DATABASE_URL_TEST_MIGRATIONS` (rol `nemesis_test_migrator`), y verifica `current_database() = 'nemesis_cuba_test'`. Nunca `DATABASE_URL` de producción ni fallback a otro entorno.
-
-Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. Una instancia Neon PostgreSQL 18 no demuestra por sí sola compatibilidad con PostgreSQL 17: para eso está la matriz de CI.
-
-
-No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio público; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
-
-### Revisión diaria
-
-Seguir docs/operations/43. La revisión puede investigar y proponer; no cambia decisiones aprobadas, main, merges, proveedores, pagos, infraestructura ni software de producción.
-
-
-## 9. Parámetros y contratos obligatorios
-
-Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFIG_GATES.md. Si el parámetro está PENDING/DISABLED, no inventar un valor ni activar la función. Todo módulo sigue docs/architecture/45_MODULE_CONTRACT_TEMPLATE_AND_INTEGRATION_RULES.md: ficha, dueño de datos, API, eventos, permisos, transacciones, idempotencia, modo offline, errores, métricas, migración, tests y rollback. La documentación deja el estado SPECIFIED hasta que haya código y pruebas.
-
-
-## 10. Alcance de implementación vigente
-
-NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro de `Lean031110/NEMESIS_Cuba`**. En el repositorio padre `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio público `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
-
-## Estado de publicación (2026-12-07)
-
-P1.1 y P2 están **implementados y publicados en ramas con PR Draft**, validados en local contra
-PostgreSQL 17.7 y 18.0 y con GitHub Actions en verde sobre los commits publicados:
-
-- P1.1: `feat/p1-api-migrations-worker` @ `e514118` → PR #15 (Draft, base
-  `hardening/outbox-lease-expiry-heartbeat`).
-- P2: `feature/p2-authoritative-player-movement` @ `6df31b0` → PR #17 (Draft, base la rama P1).
-
-Nada está fusionado ni desplegado. Dos cosas **no** están conseguidas y no deben presentarse como
-tales: la autenticación de jugador en producción (401 sin proveedor de identidad; diseño en
-`docs/architecture/73_PLAYER_SESSION_IDENTITY.md`) y la verificación visual del juego en navegador
-(`docs/status/74_BROWSER_VISUAL_STATUS.md`). Informe completo: `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
-
-## P2.1 — Identidad propia y jugabilidad real (2026-12-07)
-
-- La identidad es propia: cuenta (usuario, correo, contraseña) y personaje separados. El `player_id`
-  es el `character_id` de la sesión; nunca se acepta del cliente.
-- Contraseñas Argon2id (OWASP); sesiones con cookie `__Host-` HttpOnly y CSRF por sesión.
-- Correo por interfaz desacoplada: `capture` solo en pruebas/desarrollo, `disabled` en producción
-  hasta configurar `MAIL_TRANSPORT=smtp` + `SMTP_URL`. Sin transportista válido no hay registro
-  público.
-- Migración aditiva `0004_account_identity.sql`; no se toca 0001–0003.
-- Comandos: `npm run test:auth` (PostgreSQL real), `npm run bench:auth`, `npm run test:e2e`
-  (Chromium real; en CI instala dependencias con `playwright install --with-deps chromium`).
-- El contrato de movimiento usa ETag fuerte y 412 para versión obsoleta. No se reintroduce 409 para
-  ese caso.
-- La zona sigue siendo TEST_ONLY. No se inventan parámetros geográficos, velocidades ni economía.
+Si puedes resolver un problema dentro del alcance, resuélvelo. Si existe un bloqueo que depende del propietario, documenta la evidencia, presenta la decisión concreta que falta y continúa con el trabajo independiente que sí esté autorizado.

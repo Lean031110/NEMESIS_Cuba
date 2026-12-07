@@ -29,6 +29,16 @@ La marca resume la fantasía del juego sin copiar referencias:
 
 No se usan fuentes, iconos ni sprites de terceros. El logotipo es original y se genera desde `generate-logo.mjs`.
 
+### 2.1. Significado verbal de la marca
+
+La identidad verbal oficial es **«NÉMESIS: el mundo que recuerda»**. La marca se inspira en la asociación mitológica con el equilibrio, la medida y las consecuencias, reinterpretada como una promesa de mundo persistente donde cada vida puede dejar huella. No comunica venganza ni castigo.
+
+Dentro de la ficción, NÉMESIS expande como **Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación**. Es un acrónimo inventado para el universo del videojuego, no una etimología griega.
+
+**Lema principal:** «El mundo no se detiene por ti. Pero nunca será el mismo después de ti».
+
+Los textos de marca, campañas y piezas de comunicación deben seguir la fuente canónica [PRODUCT_IDENTITY_AND_NAME.md](../docs/PRODUCT_IDENTITY_AND_NAME.md). Esta definición no exige rediseñar el logotipo actual ni altera sus proporciones, paleta o archivos existentes.
+
 ## 3. Paleta
 
 | Token | Hex | Uso |

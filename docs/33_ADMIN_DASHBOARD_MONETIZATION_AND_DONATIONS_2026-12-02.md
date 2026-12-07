@@ -19,7 +19,7 @@ La cuenta propietaria dispone de un Dashboard web separado del cliente de juego.
 9. **Elecciones:** convocatorias, reglas, candidaturas, integridad, escrutinio y auditoría.
 10. **Publicidad:** espacios, campañas, patrocinadores, fechas, impresiones válidas y facturación externa si existe ruta legal.
 11. **Pagos NEM:** solicitudes pendientes, verificación manual, aprobación/rechazo y recibos.
-12. **Donaciones:** referencias pendientes, confirmaciones, objetivo del servidor, total por periodo y uso declarado.
+12. **Aportaciones comunitarias:** referencias pendientes, confirmaciones, objetivo e hitos del proyecto, total por periodo y uso declarado; esta sección permanece deshabilitada hasta superar el gate legal/financiero.
 13. **Operación:** CPU, RAM, almacenamiento, base de datos, cola, scheduler, backups, restauraciones, alertas y costes.
 14. **Configuración:** feature flags, parámetros de equilibrio, catálogos, versiones de reglas y rollback.
 
@@ -65,46 +65,56 @@ El propietario puede crear noticia, aviso de mantenimiento, parche, anuncio publ
 
 Los anuncios de pantalla completa deben poder cerrarse, tener frecuencia máxima, etiqueta de publicidad y excluir pagos, formularios, conversaciones y acciones críticas. Preferir banners discretos y espacios del mundo.
 
-## 5. Solicitud manual de compra NEM mediante Transfermóvil
+## 5. Compras NEM y pagos reales — deshabilitados por la visión vigente
 
-### Estado real
+La compra de NEM con dinero real queda **DEFERRED/DISABLED**. Los flujos manuales de Transfermóvil descritos en versiones históricas de este documento no son una autorización para cobrar ni deben implementarse como ruta activa. No existe una integración aprobada ni una ruta de pago validada para el proyecto.
 
-Esta especificación no afirma que exista integración automática ni API pública. La vía de pago, elegibilidad del operador, cuentas receptoras, condiciones bancarias, territorios y términos de Transfermóvil requieren verificación antes de cobrar. No se deben ocultar ubicación, identidad o beneficiario real para saltarse controles.
+La visión aprobada prioriza aportaciones voluntarias destinadas al proyecto, no la venta de moneda virtual. No habilitar compras NEM, cosméticos pagados, suscripciones, publicidad comercial ni otra monetización sin una nueva decisión expresa del propietario, análisis P2W, revisión legal y de proveedor, y actualización coordinada de los documentos 25, 33 y 41.
 
-### Flujo manual que se implementará primero, si la operación es admisible
+No pedir PIN, claves bancarias, contraseñas, códigos de autenticación ni capturas como sustituto de una verificación financiera válida. No ocultar ubicación, identidad, beneficiario ni utilizar cuentas prestadas o intermediarios nominales para eludir controles.
 
-1. El jugador abre Tienda NEM y selecciona un paquete con precio, cantidad, límites y condiciones visibles.
-2. La app crea una solicitud pendiente con ID, paquete, importe esperado, cuenta de juego, hora y referencia única. No acredita NEM.
-3. El jugador recibe instrucciones de pago aprobadas para su situación y realiza la transferencia por el canal indicado fuera del juego.
-4. El Dashboard genera una notificación de solicitud pendiente para el responsable de pagos.
-5. El administrador verifica el movimiento en el canal bancario autorizado y comprueba importe, moneda, referencia, beneficiario, fecha, estado y que no haya sido usado antes. Una captura enviada por el jugador no es prueba suficiente por sí sola.
-6. El administrador aprueba o rechaza con motivo. La aprobación usa una clave idempotente y doble revisión por encima del umbral que se establezca.
-7. Solo al aprobar, el backend acredita NEM una única vez en su ledger independiente y genera un recibo.
-8. El jugador recibe notificación de compra confirmada o rechazada.
+## 6. Aportaciones voluntarias para sostener el proyecto
 
-Estados: borrador → pendiente de pago → por verificar → aprobada/rechazada/caducada → acreditada o anulada mediante asiento compensatorio. Las solicitudes caducadas no se acreditan. Una transferencia no identificada va a una cola de conciliación, nunca a una acreditación manual sin evidencia.
+### Estado actual
 
-No solicitar ni almacenar PIN, claves de Transfermóvil, contraseña bancaria, datos completos de tarjeta ni códigos de autenticación. El usuario no debe enviar credenciales. Si se usa QR o cobro a comercio, primero confirmar que el operador tiene contrato y requisitos aplicables. El pago entre cuentas y el pago online a comercio son vías distintas.
+**No hay campaña activa ni mecanismo autorizado para recibir aportaciones.** La página puede explicar la visión y el estado de preparación, pero no debe mostrar un botón funcional de pago, una cuenta receptora ni instrucciones de transferencia hasta que se supere el gate legal/financiero definido en PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md.
 
-## 6. Donaciones
+### Principios obligatorios
 
-La página de donaciones es independiente de la tienda NEM. La aportación es voluntaria, no compra moneda ni altera salud, energía, salario, velocidad, probabilidad, vivienda, negocio, visibilidad social o acceso competitivo. La página muestra objetivo mensual, costes generales del proyecto, destino previsto, progreso agregado y notas de transparencia.
+- La aportación es voluntaria y no es requisito para jugar.
+- El dinero se destina a gastos comprobables del proyecto: infraestructura, pruebas, desarrollo contratado cuando proceda, seguridad, moderación, accesibilidad, traducción, arte/licencias, asesoría y operación.
+- No se usa para salarios, dividendos, reparto de beneficios ni enriquecimiento personal del creador.
+- No compra CUP, NEM, CUP-R, objetos, poder, prioridad, exposición, seguidores, protección ni ventaja competitiva.
+- No se presenta como donación benéfica, ayuda humanitaria a Cuba ni como aportación deducible de impuestos salvo que una entidad y un tratamiento legal hayan sido verificados.
+- Los fondos reales se contabilizan fuera de la economía ficticia y del ledger del videojuego.
 
-La donación no se utiliza como condición para jugar. No se prometen beneficios económicos ni reembolsos fuera de una política publicada. Si se habilita verificación manual, la solicitud de donación tiene un ID y registro separado de NEM; el administrador confirma el ingreso real y el sistema emite agradecimiento, no CUP ni NEM. La contabilidad real de donaciones debe mantenerse fuera del ledger ficticio del juego y cumplir requisitos aplicables.
+### Gate previo a cualquier recaudación
 
-## 7. Formas de financiar el mantenimiento sin pay-to-win
+Antes de aceptar fondos deben estar verificados y documentados el operador y beneficiario, jurisdicciones, elegibilidad del proveedor y banco, aprobación escrita para la actividad concreta, términos, obligaciones fiscales, tratamiento de comisiones/cambio, políticas de reembolso, contabilidad separada, presupuesto y un hito medible. Está prohibido usar identidades, países, residencias, cuentas o entidades ficticias; no utilizar cuentas prestadas para sortear requisitos.
 
-- Venta de cosméticos no transferibles: avatar, ropa visual, temas, animaciones, marcos, interiores estéticos y stickers.
-- Donaciones voluntarias y transparentes.
-- Patrocinios o espacios publicitarios externos con contratos y cobro real solo cuando el operador y proveedor puedan hacerlo legalmente.
-- Acuerdos de marca dentro del mundo, claramente etiquetados como patrocinados.
-- Campañas CUP de negocios de jugadores para carteles y promociones; son sumideros de la economía virtual, no se contabilizan como financiación real del hosting.
-- Paquetes de apoyo cosmético no exclusivos y sin ventaja competitiva.
-- Venta de productos digitales complementarios fuera del juego, si los canales y pagos son admisibles.
+### Registro y control
 
-Los anuncios de negocios pagados en CUP son un sumidero de la economía ficticia, no ingresos reales para financiar servidores. La publicidad externa y la tienda NEM sí podrían ser ingresos reales, pero permanecen bloqueadas hasta resolver la ruta legal, proveedor, territorio, impuestos, protección al consumidor y distribución.
+Cada aportación confirmada debe tener referencia única, importe bruto, moneda, fecha, proveedor, comisiones, neto, estado, recibo y destino presupuestario. Las aportaciones pendientes o disputadas no se contabilizan como fondos disponibles. No se mezclan con solicitudes NEM ni saldos CUP/NEM/CUP-R.
 
-Prohibido: energía, velocidad de trabajo, salarios, inventario productivo, probabilidades, seguidores, alcance, votos, poder político, propiedad rentable o protección frente a apagones a cambio de dinero real/NEM.
+### Transparencia pública
+
+Durante una campaña activa, el portal publica objetivo, plazo, total bruto, comisiones, neto disponible, gastos por categoría, saldo reservado, avance del hito y explicación de desviaciones. Los comprobantes se redactan para proteger información personal y bancaria. Los nombres de aportantes solo se muestran con consentimiento expreso; no hay ranking de donantes.
+
+El informe no debe afirmar que un pago llegó hasta que el proveedor y la conciliación lo confirmen. El sistema debe permitir suspender aportaciones y publicar incidencias o retrasos.
+
+## 7. Política de sostenibilidad sin monetización comercial
+
+La estrategia externa vigente es el apoyo voluntario y transparente al proyecto, sujeto a validación legal y de proveedor. No se consideran fuentes activas ni se implementan por defecto:
+
+- ventas de NEM o CUP-R;
+- cosméticos, pases, paquetes o contenidos con pago;
+- suscripciones de apoyo;
+- publicidad o patrocinio comercial;
+- venta de productos digitales complementarios.
+
+Cualquier reintroducción de estas opciones requiere aprobación expresa del propietario y revisión de la visión, del modelo P2W, de la legalidad y de los documentos canónicos. La publicidad CUP contratada entre jugadores sigue siendo una mecánica interna de la economía ficticia y no financia el hosting.
+
+No se permite presión emocional, urgencia falsa, contadores engañosos, beneficios exclusivos para quienes aporten ni penalizar a quienes no puedan hacerlo. El apoyo se agradece, pero no compra influencia sobre moderación, economía, rankings o decisiones de seguridad.
 
 ## 8. Criterios de aceptación
 
@@ -113,5 +123,9 @@ Prohibido: energía, velocidad de trabajo, salarios, inventario productivo, prob
 - Cada aprobación tiene operador, evidencia, fecha y recibo.
 - Un bug no produce una sanción automática.
 - Logs no contienen secretos ni datos personales innecesarios.
-- El Dashboard distingue balances ficticios y donaciones/pagos reales.
-- Una donación nunca cambia variables competitivas del personaje.
+- El Dashboard distingue balances ficticios y aportaciones reales del proyecto.
+- El panel no habilita cobros si el gate legal/financiero está incompleto.
+- Cada aportación confirmada tiene referencia única, conciliación y destino presupuestario.
+- Los informes públicos separan bruto, comisiones, neto, gastos y fondos reservados.
+- No existe remuneración personal del creador, premio ni ventaja de juego asociada a aportar.
+- El cierre o la suspensión de una campaña conserva un historial y una explicación pública.

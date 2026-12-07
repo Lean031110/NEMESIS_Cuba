@@ -158,3 +158,17 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 - **NC-095: reposición estatal acotada y pagada al sector exterior.** La
   Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
   el nivel de referencia del catálogo: no hay grifo infinito.
+
+## Nota de integración (rama `integration/verified-backend-foundation`, 2026-12-07)
+
+`main` incorporó dos decisiones de producto con los identificadores NC-074 y NC-075
+(identidad oficial y visión comunitaria). Las ramas técnicas usaban esos mismos
+identificadores para decisiones de Fase A y P1/P2. La colisión se conserva aquí de forma
+explícita, sin renumerar unilateralmente ninguna decisión aprobada:
+
+- Producto (desde `main`): identidad oficial y visión comunitaria. Contenido canónico en
+  `docs/PRODUCT_IDENTITY_AND_NAME.md` y `docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md`.
+- Técnicas (desde las ramas de implementación): NC-074 a NC-086 documentadas arriba.
+
+La reconciliación definitiva de identificadores corresponde al propietario; ver la rama
+`governance/nc-reconciliation` y el doc 67. Este merge no elimina ninguna de las dos.

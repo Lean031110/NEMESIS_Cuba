@@ -31,6 +31,7 @@ No obligar al jugador experimentado a ver tutoriales repetidos. La guía registr
 
 Una sección central reúne:
 
+- identidad del mundo: por qué se llama Némesis, qué significa «el mundo que recuerda» y cuál es el acrónimo ficticio del proyecto;
 - manual del personaje y necesidades;
 - empleo, formación y contratos;
 - vivienda, alquiler y decoración;

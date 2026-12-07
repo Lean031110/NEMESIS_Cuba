@@ -196,6 +196,30 @@
     https://www.unrealengine.com/  
     Uso: motor general de alta fidelidad; se evaluó como desajustado para el alcance 2D pixel-art mobile-first y el objetivo de autonomía/licencia.
 
+## Mitología e identidad del nombre — 2026-12-04
+
+74. **Theoi Greek Mythology — Nemesis: Greek Goddess of Retribution & Indignation.**  
+    https://www.theoi.com/Daimon/Nemesis.html  
+    Uso: referencia secundaria para la inspiración mitológica: indignación ante actos injustos, retribución y moderación de la fortuna inmerecida; presenta a Némesis como una figura asociada a mantener el equilibrio. No se utiliza para afirmar que la palabra signifique literalmente «el mundo que recuerda» ni para justificar mecánicas punitivas. El acrónimo y la interpretación de marca son creaciones originales del juego. Consulta: 2026-12-04.
+
+## Financiación internacional, pagos y elegibilidad de proveedores — 2026-12-04
+
+75. **OFAC — FAQ 756: pagos online en transacciones autorizadas con Cuba.** Actualizada el 29-09-2026.  
+    https://ofac.treasury.gov/faqs/756  
+    Uso: indica que las plataformas de pago online pueden facilitar transacciones que ya estén autorizadas, sujetas a excepciones y condiciones. No constituye autorización general para recaudar fondos ni sustituye la revisión de la operación y de las partes involucradas.
+
+76. **OFAC — FAQ 785: servicios basados en Internet.**  
+    https://ofac.treasury.gov/faqs/all-faqs  
+    Uso: enumera e-gaming, redes sociales, mensajería y ciertos servicios de hosting/cloud entre servicios autorizados en la mayoría de circunstancias bajo condiciones concretas. La autorización de servicios de Internet no equivale a permiso para recibir donaciones o usar un proveedor de pagos. Verificar la normativa y FAQ vigentes antes de operar.
+
+77. **GoFundMe — Countries supported on GoFundMe.** Actualizada el 26-06-2026.  
+    https://support.gofundme.com/hc/en-gb/articles/360001972748-Countries-supported-on-GoFundMe  
+    Uso: la lista consultada comprende 20 países y no incluye Cuba; el organizador y quien retira fondos deben cumplir los requisitos del país admitido. No usar un organizador ficticio ni datos falsos para eludir la elegibilidad. Revalidar la lista y las condiciones antes de cualquier uso.
+
+78. **Stripe — Prohibited & Restricted Businesses.** Actualizada el 22-09-2026.  
+    https://stripe.com/legal/restricted-businesses  
+    Uso: la política consultada incluye prohibiciones para operaciones directas o indirectas vinculadas con personas ubicadas en, residentes en o ciudadanas de Cuba, así como productos o servicios originados en Cuba. No recomendar Stripe ni intentar sortear sus restricciones; revalidar la política antes de cualquier decisión.
+
 ## Protocolo de actualización
 
 Antes de cada fase con impacto legal o técnico, buscar publicaciones posteriores a la fecha de corte, registrar fecha de consulta y reemplazar referencias obsoletas. Si la fuente primaria no puede consultarse, dejar el requisito pendiente; nunca presentar una interpretación no verificada como ley vigente.
