@@ -17,17 +17,19 @@
     "format:check": "node tools/ci/format-check.mjs",
     "format:check:all": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run typecheck --if-present --workspaces",
+    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run typecheck --if-present --workspaces",
     "test": "npm run test --if-present --workspaces",
     "test:tools": "node --test tools/security/scan-secrets.test.mjs",
-    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build --if-present --workspaces",
+    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run build --if-present --workspaces",
     "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
     "test:pg-p1": "node tools/p1-foundation/run.mjs",
     "test:pg-p2": "node tools/p2-movement/run.mjs",
     "bench:p2": "node tools/p2-movement/bench.mjs",
     "test:auth": "node tools/auth-lab/run.mjs",
     "bench:auth": "node tools/auth-lab/bench.mjs",
-    "test:e2e": "node tools/e2e/run.mjs"
+    "test:e2e": "node tools/e2e/run.mjs",
+    "test:economy-core": "node tools/economy-core/run.mjs",
+    "test:economy-lab": "npm ci --prefix tools/economy-lab --silent && npm --prefix tools/economy-lab run check"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

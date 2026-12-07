@@ -6,6 +6,7 @@
  * deterministas: el azar sale del stream de RNG persistido del mundo.
  */
 import type { HandlerMap, JsonValue, OutboxMessage } from '@nemesis/runtime';
+import { createEconomyCycleHandlers } from './economy.js';
 
 export interface AuditPayload {
   readonly jobId: string;
@@ -19,6 +20,13 @@ export interface AuditPayload {
  * trabajo → evento → outbox → transporte con deduplicación por clave.
  */
 export function createHandlers(): HandlerMap {
+  return {
+    ...createEconomyCycleHandlers(),
+    ...createCoreHandlers(),
+  };
+}
+
+function createCoreHandlers(): HandlerMap {
   return {
     'audit.echo': (job, ctx) => {
       const nonce = ctx.rng('audit').nextUint32();

@@ -134,3 +134,27 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 | NC-086 | Un personaje activo por cuenta; el `player_id` es el `character_id` de la sesión y nunca se acepta del cliente | Aprobada | Cuenta y personaje separados; ampliación a varios personajes queda para una migración aditiva futura |
 | NC-087 | La versión obsoleta de movimiento responde **412** y solo se aceptan ETags fuertes | Aprobada | Coherente con RFC 9110; actualiza el contrato 71 |
 | NC-088 | La validación visual se ejecuta con Chromium headless en CI, sin sustituirla por mocks | Aprobada | Arnés `tools/e2e/run.mjs`; capturas y red como evidencia |
+
+## 2026-12-07 — Núcleo económico (misión de economía integral, rama feature/economy-core)
+
+- **NC-090 (Conflicto respetado): CADECA es NEM→CUP-R unidireccional.** La misión
+  describía cambio CUP↔NEM; los docs 25/41/44 aprobados impiden la ruta hacia
+  CUP (pay-to-win indirecto). Se implementa la decisión vigente del
+  propietario; sin ruta inversa en API, tipos ni pruebas. Cualquier cambio
+  exige decisión explícita del propietario porque altera la monetización.
+- **NC-091: doble partida con importes con signo y saldos como proyección**,
+  igual que el laboratorio verificado; trigger diferido de cuadre por divisa y
+  vista de conciliación. La suma de saldos por divisa es siempre 0.
+- **NC-092: serialización por actor con advisory locks ordenados** antes del
+  chequeo de idempotencia: elimina la carrera misma-clave (doble gasto) sin
+  interbloqueos cruzados. Evidencia: 8 peticiones paralelas → 1 diario.
+- **NC-093: ciclos económicos divididos en decisión determinista (runtime) y
+  aplicación contable (consumidor de outbox idempotente).** El motor nunca
+  ejecuta SQL del ledger; el ledger es la única autoridad de saldos.
+- **NC-094: regla `economy-v0` TEST_ONLY persistida y versionada** con los
+  valores de arranque (tasa 120,00 CUP-R/NEM, spread 300 bp, impuesto
+  inmobiliario 400 bp, impuesto estatal 500 bp, comisión Revolico 300 bp, beca
+  50,00 CUP). Ningún valor se promueve sin el proceso del doc 44.
+- **NC-095: reposición estatal acotada y pagada al sector exterior.** La
+  Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
+  el nivel de referencia del catálogo: no hay grifo infinito.

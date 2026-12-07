@@ -6,8 +6,10 @@ import {
   sqlClientFrom,
 } from '@nemesis/runtime';
 import { parseWorkerEnv } from './env.js';
-import { createHandlers, createJsonlPublisher } from './handlers.js';
+import { createHandlers } from './handlers.js';
+import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
+import { EconomyStore } from '@nemesis/economy-store';
 
 const { env, issues } = parseWorkerEnv(process.env);
 if (!env) {
@@ -75,9 +77,20 @@ try {
     tick: state?.clock.tick ?? 0,
   });
 
+  // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
+  const economyStore = new EconomyStore({ pool });
+  const state0 = await worker.persistedState();
+  if (state0 !== null) {
+    await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
+  }
+
   const report = await runWorkerLoop({
     worker,
-    publish: createJsonlPublisher({ write: (line) => process.stdout.write(line) }),
+    publish: createEconomyOutboxPublisher({
+      store: economyStore,
+      worldId: env.worldId,
+      write: (line) => process.stdout.write(line),
+    }),
     signal: controller.signal,
     pollMs: env.pollMs,
     heartbeatEveryMs: env.heartbeatEveryMs,
