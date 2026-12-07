@@ -1,0 +1,22 @@
+{
+  "name": "@nemesis/economy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reglas puras de la economía de NÉMESIS CUBA: doble partida, CADECA NEM→CUP-R, mercado estatal, Revolico e impuestos. Sin E/S: decidir es del servidor.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}
