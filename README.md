@@ -6,7 +6,11 @@
 **Expediente documental importado desde:** `Lean031110/NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`, commit `d0486920221bd44cf864a234fe33b253f5509dbd`  
 **Estado:** documentación F0 migrada y ampliada; el prototipo local del repositorio padre se conserva como referencia (doc 46). La fundación de producción Fase A está en PR #1 Draft en `feature/phase-a-foundation`; todavía no está fusionada ni verificada por CI. Hay shells web/admin y una API mínima `/health`, pero no servidor de juego, multijugador, pagos ni despliegue.
 
-![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
+![Emblema oficial de NÉMESIS CUBA](brand/logos/nemesis-cuba-emblem-selected.svg)
+
+> **NÉMESIS: el mundo que recuerda.** Un barrio, muchas vidas y un mundo que evoluciona con cada historia.
+
+El emblema actual representa el hogar, el barrio compartido, el sol caribeño y el camino que conecta las vidas de los jugadores. El SVG maestro está en [`brand/logos/nemesis-cuba-emblem-selected.svg`](brand/logos/nemesis-cuba-emblem-selected.svg).
 
 ## Qué es
 

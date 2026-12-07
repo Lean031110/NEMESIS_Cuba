@@ -1,0 +1,18 @@
+{
+  "phaser": {
+    "overlay_ciclo": "aplicar como imagen encima de la escena con BlendMode NORMAL (el PNG ya lleva alfa); alternar por hora del mundo",
+    "lluvia": "tileSprite animado (lluvia-<intensidad>-sheet) a 8-10 fps con tilePosition desplazándose; capa clima del doc 24 §2",
+    "salpicadura": "sprite efímero sobre charcos; 4 frames a 10 fps y destruir",
+    "relampago": "mostrar 1-2 frames aleatorios con lluvia fuerte",
+    "glow_ventana": "componer bajo la capa de oclusión, encima de fachadas con ventana-luz",
+    "rendimiento": "sin shaders ni blur; solo capas con alfa (doc 24 §11 sencillez e inmersión)",
+    "niebla": "tileSprite translúcido con niebla-<densidad>-tile-64; desplazar tilePosition.x lentamente",
+    "viento": "partículas de hoja-viento (4 frames a 6-8 fps) con deriva diagonal; pocas instancias"
+  },
+  "ciclo_sugerido": {
+    "06:00-08:00": "amanecer",
+    "08:00-17:00": "día (sin overlay o 'dia')",
+    "17:00-19:30": "atardecer",
+    "19:30-06:00": "noche"
+  }
+}

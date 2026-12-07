@@ -31,4 +31,14 @@ reevalúa aquí antes de actualizar.
 | PostgreSQL 17 | Licencia PostgreSQL (estilo BSD/MIT) | persistencia (Fase B) |
 | Alpine Linux (imagen base) | MIT y otras | contenedores |
 
-No hay aún assets, tipografías ni música de terceros en el juego.
+## Recursos artísticos del proyecto (rama de arte, 2026-12-04)
+
+| Recurso | Origen | Licencia | Notas |
+|---|---|---|---|
+| Logotipo, isotipo, variantes y maestros SVG | generado por código propio del proyecto (`nmart`) | propietario del proyecto (ver LICENSE/NOTICE) | sin fuentes externas |
+| Iconos, componentes UI, teléfono, sprites, tiles y material de marca | generado por código propio del proyecto | propietario del proyecto | sin assets de terceros |
+
+No se incorporan tipografías distribuidas, sprites, imágenes ni música de
+terceros: todos los recursos visuales del lote son originales. Si en el
+futuro se añade un recurso externo, se registra aquí con autor, URL,
+versión, licencia, fecha, atribución, restricciones y hash (doc 24 §6).

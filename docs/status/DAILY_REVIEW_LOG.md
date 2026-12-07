@@ -95,3 +95,218 @@ Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; c
 - Fuentes consultadas: Node Release WG (calendario vivo), nodejs.org/releases (Node 22/26/27), Phaser 4 releases (4.2.1 visible), Cloudflare Builds limits (actualizado 2026-10-28), build branches (2026-11-08), Worker Previews (2026-11-30), GitHub integration (2026-11-10), Static Assets billing (2026-11-12), W3C WCAG 2.2 (2023-10-05) y OWASP Authorization Cheat Sheet. URLs añadidas a SOURCES.md con fecha de consulta.
 - Sin cambios de código, parámetros económicos, cuentas, secretos, infraestructura, permisos, main, merges ni despliegues. Cambios documentales solamente en la rama autorizada feature/phase-a-foundation.
 - Siguiente acción: titular/agente con entorno Node 22/npm 10 debe generar package-lock.json real y ejecutar npm ci + format/lint/typecheck/tests/build; el titular debe activar CI mediante workflow manual/permiso autorizado. En paralelo, responsable visual debe reconciliar cifras y preparar contacto sheet para revisión humana de PR #2.
+
+## 2026-12-05 — Auditoría completa del lote visual + emblema + NPCs §7.2 (agente de arte)
+
+> Corrección de fechado (pasada del 2026-12-05): esta entrada se fechó originalmente
+> «2026-12-06» usando el reloj UTC+8 del agente; en America/Havana (zona del titular)
+> ese trabajo ocurrió el **2026-12-05**. Reescrita también su cronología: los «27 recursos
+> nuevos» eran **27 registros añadidos** (25 exportaciones nuevas + los 2 SVG maestros
+> ya existentes, solo pendientes de registrar), y «0 incidencias» provenía de una
+> herramienta que no implementaba todas las comprobaciones que afirmaba (corregido en
+> la entrada siguiente).
+
+- Pedido del titular: auditar todo lo hecho de la PR #2 y continuar con lo que falta. Auditoría completa en `docs/art/AUDIT_COMPLETO_2026-12-05.md` (hallazgos H1-H12, inventario por lotes, pendientes priorizados).
+- Rama `art/visual-foundation-pack-2026-12-04` sincronizada con el remoto: 2 commits del titular incorporados (5428658 favicon SVG, f26ffe6 BRAND.md §9). El titular ELEGIÓ emblema: casa que enmarca fachadas y vida comunitaria, sol naciente y camino compartido (petróleo #06384b, marfil #f7ecd7, naranja #f07832). Pendiente §7.1 del informe de reconstrucción: RESUELTO.
+- Hallazgo H1 corregido: los 2 SVG del emblema añadidos por el titular estaban sin registrar en catálogo (`archivo_sin_registrar`); registrados como BRD-EMBLEM-MASTER-001/002.
+- Hallazgo H2 corregido: cifras desfasadas en docs (629/630/600) frente al catálogo JSON; `ASSET_CATALOG.md` regenerado desde el JSON con `tools/art/gen_catalog_md.py`.
+- Pasada de rasterización del emblema (BRAND.md §9): `tools/art/gen_emblema_exports.py` → **27 registros añadidos** (25 exportaciones nuevas: PNG 16-1024, monocromas marfil/petróleo, PWA 192/512 + maskable, favicon dedicado + ICO multires, hoja de contacto; y los 2 SVG maestros ya existentes registrados). Revisión VLM: favicon 2 rondas, hoja de contacto rehecha tras detectar solapes.
+- NPCs del plan §7.2: médico (bata blanca + gafas + canas) y chofer (guayabera + gorra con insignia + bigote) con `tools/art/gen_muestra_npcs.py`; motor por capas extendido en `nmart_humanoid.py`. 20 recursos; prueba anti-recolor de 5 personajes PASS tras corregir la 1ª ronda VLM.
+- Cronología del catálogo en esa pasada: 793 registros (tras la sincronización) + 27 = 820 + 20 (NPCs) = **840**. Estados: 559 IMPLEMENTATION_READY, 277 REVIEW_REQUIRED, 4 CONCEPT, 0 APPROVED.
+- Defectos latentes corregidos con la comprobación de magenta: 24 exportaciones de vehículos con colores fuera de paleta (`export()` sin `PALV`) y la escena del interior con composición invertida — ambas regeneradas; VLM PASS. Hoja maestra de muestras ampliada a 14 paneles con escala entera.
+- Documentación actualizada: QA_VISUAL_AUDIT, ASSET_PRODUCTION_STATUS (Lote 9), BRAND.md §9-10, RECONSTRUCTION_REPORT §7.1-7.2, índice docs/art/README.
+- Bloqueo global sin cambios: revisión humana del titular (hoja maestra + hoja del emblema) antes de escalar producción o sustituir la vieja biblioteca; PR #2 sigue Draft sin fusionar (correcto).
+- Sin cambios de código de backend/CI/infraestructura, main intacto, sin recursos de terceros.
+
+## 2026-12-05 (tarde) — Pasada correctiva tras la segunda revisión del titular (agente de arte)
+
+- Pedido del titular: pasada correctiva y verificable sobre la misma rama
+  `art/visual-foundation-pack-2026-12-04` (PR #2, Draft, base `feature/phase-a-foundation`),
+  sin tocar main, sin fusionar, sin marcar lista para revisión y sin cambiar el SVG
+  maestro elegido. Verificado al comenzar: PR #2 Draft con 40 commits, HEAD consultado en
+  GitHub `57eb634` (fecha de consulta 2026-12-05, America/Havana; hora del entorno
+  comprobada antes de fechar: Havana 16:00 CST).
+- Hora/zona horaria del entorno verificada antes de refechar documentos: UTC 21:00,
+  America/Havana 2026-12-05 16:00 (CST). La pasada anterior fechó «2026-12-06» con el
+  reloj UTC+8 del agente; en la zona del titular era 2026-12-05. Documentos refechados.
+- **Auditoría automática reescrita (H13):** `tools/art/audit_visual.py` v2 con las 10
+  comprobaciones reales que el QA afirmaba (existencia y legibilidad; dimensiones
+  declaradas vs reales; integridad de atlas con `meta.size`, límites de frames y cruce con
+  `frame_dimensions`/`frame_count`; 400 KB; duplicados SHA-256; IDs/rutas únicos;
+  `total_recursos`; magenta; alfa por FUNCIÓN de familia con incidencia para categorías
+  sin política). Evidencia por archivo en `QA_VISUAL_AUDIT_DATA.json`: rutas RELATIVAS,
+  sin marcas de tiempo (reproducible), sin la ruta absoluta de la máquina del agente.
+- **Pruebas nuevas:** `tools/art/test_audit_visual.py` — todas PASS. Demuestran la
+  detección de: archivo inexistente, dimensión incorrecta, archivo > 400 KB, ID duplicado,
+  ruta duplicada, hash duplicado, atlas inconsistente, píxel magenta, frames de catálogo
+  inconsistentes (regresión de lluvia) y alias desincronizado; control sano = 0 incidencias.
+- **Dimensiones de lluvia (H15):** investigado el generador: las hojas físicas son
+  1440×640 (4 frames de 360×640) y 64×16 (4 frames de 16×16); los valores 192×64/32×8
+  provenían de la biblioteca vieja. Esquema v2 con `dimensions` (físico),
+  `frame_dimensions`, `frame_count`, `logical_dimensions`; migración reproducible
+  `tools/art/migrar_catalogo_v2.py`; también relámpago 720×640 (2 frames).
+- **Versionado (H14):** `tools/art/catalog_io.py` como punto único de escritura; la
+  versión del inventario se deriva del hash del contenido (independiente del orden de
+  ejecución de los generadores); `esquema_version` separado. Idempotencia demostrada:
+  2ª ejecución de cada generador no cambia registros ni versión.
+- **Alias del favicon (H17):** `brand/logos/favicon.svg` == `nemesis-cuba-emblem-selected.svg`
+  declarado como alias intencional justificado (`tools/art/audit_exceptions.json`,
+  `alias_de` en el registro); la auditoría lo acepta como excepción verificada y vigila
+  la sincronización.
+- **Registro faltante (H16):** `assets/clima/lluvia/relampago-atlas.json` detectado sin
+  registrar y registrado como CLM-REL-ATLAS. **Campos heredados falsos (H18):** 1192
+  campos `checks`/`real_dimensions` eliminados del catálogo (la evidencia medida vive en
+  el QA data).
+- **Material de revisión:** `comp-test-diferenciacion-x4.png` (escala entera 4×
+  nearest-neighbor, nombres de los 5 personajes y 3 poses, sobre damero; original
+  conservado) y hoja del emblema regenerada con damero de transparencia en escala y
+  variantes (mitad sólida = contraste / mitad damero = transparencia). Revisión visual
+  asistida: hoja del emblema PASS (4 rondas iterativas), diferenciación PASS (2 rondas).
+- **Documentación reconciliada (H19/H20):** docs/README.md (enlace de PR, rama y fecha;
+  sin SHAs de HEAD), AUDIT_COMPLETO refechado a 2026-12-05 con cronología verificada
+  (793 → +27 = 820 → +20 = 840 → pasada correctiva = 842) y renombrado a
+  `_2026-12-05.md`, QA_VISUAL_AUDIT regenerado desde la evidencia real
+  (`tools/art/gen_qa_audit_md.py`), ASSET_PRODUCTION_STATUS con cifras verificadas
+  (560/278/4/0), BRAND.md §9-10 unificados (exportado, pendiente de revisión visual;
+  exportado ≠ integrado), REVIEW_GUIDE priorizando el emblema elegido (casa, fachadas,
+  sol naciente, camino compartido; observación del camino/skyline visible; variante
+  opcional nunca sustitución), DAILY_REVIEW_LOG refechado.
+- **Estado final verificable:** catálogo 842 registros = 842 rutas únicas = declarado;
+  44 familias; estados 560 IMPLEMENTATION_READY (listo TÉCNICAMENTE, no aprobado) /
+  278 REVIEW_REQUIRED / 4 CONCEPT / 0 APPROVED. Auditoría v2: PASS, 0 incidencias.
+  Pruebas: PASS. Exportado ≠ integrado documentado (apps/web/index.html sin favicon
+  ni manifiesto; sin cambios en el runtime por orden del titular).
+- Generadores ejecutados dos veces desde estado limpio para demostrar idempotencia
+  (emblema, NPCs, escenas); catálogo Markdown y QA regenerados; hojas verificadas.
+- Bloqueos que requieren decisión del titular: veredicto por familia sobre las hojas de
+  contacto; ratificar el alias del favicon; decidir sobre el «camino» del emblema
+  (se lee como skyline); autorizar la integración PWA tras aprobar el emblema; decidir
+  qué familias continúan (guagua, motorinas, motos, bicicletas, manzana suspendidas).
+- Sin cambios de backend/infraestructura/pagos/economía/producción; main intacto;
+  PR #2 sigue Draft; sin nuevas familias.
+
+## 2026-12-05 (noche) — Tercera revisión del titular: auditoría completa y material de revisión (agente de arte)
+
+- Pedido del titular: terminar un paquete artístico técnicamente fiable y fácil de revisar,
+  corrigiendo los hallazgos de su tercera revisión de la PR #2 (HEAD observado 33a0eca) sobre
+  la MISMA rama `art/visual-foundation-pack-2026-12-04`. Verificado al comenzar: hora del
+  entorno UTC 23:55 = America/Havana 2026-12-05 18:55 (CST); fecha de la pasada: 2026-12-05.
+- **Visibilidad del repositorio (hallazgo de contexto):** GitHub devuelve el repositorio como
+  PUBLIC (antes documentado como privado), rama por defecto main, PR #2 abierta Draft sin
+  fusionar. El titular no confirmó si el cambio a público es intencional: NO se ha hecho push
+  de ningún commit nuevo; todo queda preparado localmente en la misma rama hasta su
+  confirmación. Tampoco se cambió la visibilidad, ni main, ni el estado Draft.
+- **Auditoría completada (H24/H28):** SHA-256 calculado sobre los bytes de TODOS los archivos
+  registrados (PNG/GIF/ICO/SVG/JSON) — antes la rama .json no calculaba hash y quedaba fuera
+  de la detección de duplicados, con «duplicados: ok» afirmado sin ejecutar la comprobación.
+  Ahora «ok» solo cuando se ejecutó y pasó; «na» cuando no se ejecutó (archivo ausente).
+  Nueva comprobación 11: `contenido_sha256` del catálogo == hash canónico de los registros
+  actuales (detecta ediciones manuales sin `catalog_io.guardar`). Pruebas nuevas: dos JSON
+  idénticos en rutas distintas → `contenido_duplicado`; registro editado a mano sin hash →
+  `catalogo_contenido_sha256_incorrecto`; archivo ausente deja «na». Todas PASS.
+- **`catalog_io` corregido (H25/H26/H27):** `guardar()` ya no descarta cambios de metadatos
+  (total, esquema_version, significado_estados): escribe comparando la serialización completa,
+  sin incrementar la revisión del inventario si solo cambian metadatos; `total_recursos` se
+  corrige siempre en disco; `hoy_habana()` falla explícitamente sin zoneinfo (nunca UTC
+  silencioso); terminología documentada: la versión es una REVISIÓN FECHADA, el hash es el
+  DETECTOR. Cinco pruebas exigidas + extras en `tools/art/test_catalog_io.py`: todas PASS.
+- **Hoja 4× de personajes remaquetada (H29):** columna de texto medida dinámicamente,
+  descripciones en varias líneas, lienzo dimensionado por el texto (540×990) y verificación
+  automática de límites con `textbbox` (nada cortado, nada invade el damero, sin solapes) +
+  `tools/art/test_gen_muestra_npcs.py` (todas PASS) + VLM PASS. Documentado: composición de
+  revisión, no sprite de producción; original 72×190 conservado.
+- **Hoja maestra histórica retirada (H30):** punto de entrada de la revisión =
+  `hoja-maestra-muestras.png` (14 paneles = las 10 muestras del ciclo A-J); la antigua
+  `hoja-maestra-revision.png` («629 recursos · lotes 1-7») marcada HISTÓRICA OBSOLETA en
+  guía, catálogo y auditoría.
+- **Detalle del interior (H31):** `hoja-detalle-interior.png` con los 6 muebles pedidos
+  (sofá, TV antigua, mecedora, refrigerador, cocina de gas, olla de presión) a escala entera
+  4×/8× y 1×, posición exacta y presencia verificada automáticamente contra la escena (6/6
+  al 100 %). Correcciones mínimas documentadas de mecedora, cocina (4 quemadores + horno),
+  refrigerador (crema + tirador) y olla (válvula/tapa). VLM PASS tras rondas iterativas.
+- **Variantes del camino del emblema (H32):** 2 propuestas OPCIONALES separadas en
+  `assets/previews/variantes-camino/` (V1 camino central en perspectiva con línea discontinua;
+  V2 camino serpenteante) + hoja comparativa con el maestro a 240/48/32/16 px. El maestro NO
+  se toca: el generador verifica su SHA-256 y aborta si cambió; no se regeneran las
+  exportaciones oficiales. Decisión: exclusiva del titular.
+- **Revisión de vehículos (H33):** `hoja-revision-vehiculos.png` — almendrón y lada con
+  variantes disponibles, dimensiones, única vista top-down 3/4, sombra al 70 % y metadatos
+  (pivote/caja de colisión) leídos de los meta.json reales. Sin vehículos nuevos; familias
+  suspendidas siguen suspendidas; VLM PASS.
+- **Fechas corregidas con trazabilidad (§7):** comentarios «2026-12-06» de
+  `gen_muestra_escenas.py` y `gen_muestra_vehiculos.py` corregidos a 2026-12-05 con nota de
+  por qué se corrigieron (reloj del agente vs America/Havana); el registro histórico de la
+  corrección de fechas anteriores se conserva.
+- **Estado final verificable:** catálogo 844 registros = 844 rutas únicas = declarado · 44
+  familias · estados 560 IMPLEMENTATION_READY / 280 REVIEW_REQUIRED / 4 CONCEPT / 0 APPROVED ·
+  auditoría v2 ampliada PASS con 0 incidencias y `contenido_sha256` verificado · pruebas de
+  auditoría, catálogo y maquetación todas PASS · QA y catálogo .md regenerados desde la
+  evidencia real.
+- **Desincronización heredada (H35):** al ejecutar la sucesión completa de generadores se
+  detectó que 8 archivos de arquitectura comprometidos en HEAD (piezas de balcón,
+  edificio cincuentas, comp-test de fachadas) no correspondían a la salida del propio
+  generador comprometido (la losa del balcón conservaba colores antiguos). Regenerados;
+  sincronización código↔salidas ahora verificada con idempotencia de árbol completo.
+- Commits preparados localmente (SIN push, pendiente de la confirmación de visibilidad).
+  Bloqueo global sin cambios: revisión humana del titular antes de escalar producción.
+
+## 2026-12-06 (madrugada UTC = 2026-12-05 noche America/Havana) — Sesión de consolidación del titular: verificación independiente, V3 del camino y auditoría de seguridad (agente de arte)
+
+- Pedido del titular: consolidar y verificar la tercera correctiva desde su estado exacto
+  (4 commits locales sobre 33a0eca), auditar de forma INDEPENDIENTE en entorno limpio,
+  corregir el informe, preparar la variante V3 del camino, comparaciones antes/después de
+  H35, auditoría de seguridad por la visibilidad pública y paquete de entrega local. Sin
+  push: la visibilidad sigue sin confirmar; nada se publica.
+- **Conservación verificada:** los 4 commits (219b4d63 · c70f0d33 · 0a55851 · ce3c4d9)
+  tienen la genealogía correcta (padre → hijo), la rama está +4/+0 sobre origin, el árbol
+  limpio, sin cambios de backend/economía/pagos/infraestructura ni de main. Se creó el
+  git bundle de los 4 commits (base 33a0eca → punta ce3c4d9) con SHA-256 y prueba de
+  recuperación real (fetch del bundle == ce3c4d9).
+- **Auditoría independiente (entorno limpio /tmp, clon nuevo):** 18 ejecuciones exit=0 —
+  3 suites de pruebas (todas PASS con detección demostrada de defectos), auditoría v2.1
+  (PASS, 0 incidencias, 844/44) y los 14 generadores; dos ejecuciones completas
+  consecutivas producen un árbol byte-idéntico (hash 8674a33e…). Integridad canónica del
+  catálogo verificada con código INDEPENDIENTE del repo: hash recalculado ==
+  contenido_sha256 (7e9369f…), 844=844, ids/rutas únicos, 0 archivos físicos ausentes.
+  El maestro SVG conserva su SHA (b2b29deb…). Manifiesto SHA-256 del árbol (1027
+  archivos) generado. Hallazgo documentado: regenerar hoy la documentación QA actualiza
+  su línea «Regenerado:» (comportamiento esperado por fecha, no defecto de idempotencia).
+- **Reconciliación del informe:** el PDF de la tercera correctiva decía «once hallazgos
+  (H24–H33)» — corregido a DIEZ (H24–H33), con H34 y H35 elevando el total a DOCE. La
+  clasificación de archivos recalculada con Git (33a0eca..ce3c4d9): 38 = 9 nuevos + 29
+  modificados → 4 scripts nuevos + 7 modificados · 3 PNG nuevos + 11 modificados ·
+  2 SVG nuevos + 1 modificado · 2 JSON de datos · 8 .md. Los documentos del repo ya eran
+  correctos (AUDIT_COMPLETO §10 tiene los 12 hallazgos; ninguna cifra errónea en docs).
+  La distinción 842 publicados / 844 locales queda explícita (las 2 hojas de revisión).
+- **V3 del camino (petición de esta sesión):** `variante-3-camino-doble-borde.svg` +
+  `gen_variante_camino_v3.py` — cinta hacia el sol con DOS BORDES PARALELOS marfil
+  por dentro (iteración VLM: los bordes petróleo se fundían con los edificios), boca
+  ancha en el borde inferior (entrada al barrio), corte de horizonte plano (anti-cono),
+  3 marcas centrales (anti-escalera). VLM: se lee como camino, perspectiva al sol
+  correcta; bordes verificados píxel a píxel. Hoja comparativa NUEVA
+  `hoja-comparativa-camino-v3.png` (maestro+V1+V2+V3 a 256/48/32/16, damero/marfil/
+  petróleo, maquetación textbbox): primera versión tenía el subtítulo cortado y las
+  etiquetas en escalera (VLM) — corregido y re-verificado. El maestro NO se toca (SHA
+  verificado por el generador); no se regeneran exportaciones. Commit d8e1a42.
+- **Revisión visual de materiales existentes:** hoja 4× de personajes PASS; detalle del
+  interior PASS (cocina de gas algo ambigua — documentado, sin cambio estético arbitrario);
+  hoja maestra: 14 paneles confirmados por conteo objetivo de píxeles (el VLM leyó 12 —
+  percepción errónea documentada); fachadas PASS. **Defecto real encontrado y corregido**
+  en `hoja-revision-vehiculos.png`: la tira 1× invadía 8 px el texto de sombra (solape
+  demostrable geométricamente + VLM) — tira elevada 16 px, re-verificada con recorte
+  ampliado (SEPARADA), evidencia QA regenerada y sincronizada (hash nuevo, PASS).
+  Commit 4794c7a. Comparaciones antes/después de las 8 piezas de H35 medidas píxel a
+  píxel (1,40–14,45 % de cambio) en el paquete de entrega.
+- **Auditoría de seguridad (visibilidad pública):** escaneo del árbol con detect-secrets
+  1.5.0 (3 hallazgos benignos: credenciales sintéticas documentadas de docker-compose
+  local + 2 hashes SHA-256 por diseño) y del historial Git COMPLETO con escáner propio
+  de patrones equivalentes a gitleaks sobre los 1704 blobs únicos de todos los commits:
+  0 exposiciones reales. Prueba negativa del escáner: 11/11 detectores sintéticos
+  hallados. `.env.example` es plantilla sintética; el paquete de entrega tampoco
+  contiene secretos (24 archivos de texto escaneados). Sin valores secretos en ningún
+  informe. El estado PUBLIC del repositorio sigue SIN confirmar: nada se publica.
+- Entregable local completo (bundle de 4 commits + bundle total, lista de commits/
+  archivos, manifiesto SHA-256, logs con códigos de salida, informe de auditoría
+  independiente, PDF corregido, comparaciones H35, hoja V3 y hojas de contacto) — ver
+  informe final de la sesión. Bloqueos sin cambios: sin push, sin cambios de
+  visibilidad, PR #2 Draft, 0 APPROVED, familias nuevas suspendidas.

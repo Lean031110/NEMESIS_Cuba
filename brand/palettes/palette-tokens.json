@@ -1,0 +1,47 @@
+{
+  "brand": {
+    "deep": "#0d2f38",
+    "teal": "#12606b",
+    "sea": "#1f7f8a",
+    "gold": "#e3b04b",
+    "sun": "#f2c14e",
+    "cream": "#f6ead2",
+    "coral": "#d1603f",
+    "ink": "#08181d"
+  },
+  "ui_semantica": {
+    "bg-deep": "#0d2f38",
+    "surface": "#12606b",
+    "surface-elevated": "#1f7f8a",
+    "text-primary": "#f6ead2",
+    "text-secondary": "#9db3ad",
+    "accent-action": "#d1603f",
+    "accent-money": "#e3b04b",
+    "accent-info": "#1f7f8a",
+    "success": "#6fae5c",
+    "warning": "#f2c14e",
+    "error": "#d1603f",
+    "separator": "#1f4a52"
+  },
+  "juego": {
+    "verde-palma": "#4e9c55",
+    "verde-botella": "#2f7d55",
+    "verde-lima": "#a8c66a",
+    "ocre": "#d9a066",
+    "anil": "#3f5d8c",
+    "terracota": "#b95c3f",
+    "rosa-colonial": "#e8a0a8",
+    "petroleo": "#17414b",
+    "violeta-sombra": "#3f3f52",
+    "noche-indigo": "#1b2a4a",
+    "noche-profunda": "#111a2c",
+    "agua-clara": "#48a7ad",
+    "espuma": "#cfe3d8"
+  },
+  "notas": {
+    "fuente_marca": "brand/BRAND.md (logotipo original)",
+    "ui_semantica": "documento 47 §2.2",
+    "juego": "documento 24 §3 (paleta caribeña)",
+    "regla": "cualquier ampliación debe respetar contraste y no introducir neones"
+  }
+}
