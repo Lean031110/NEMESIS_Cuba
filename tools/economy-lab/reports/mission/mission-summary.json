@@ -1,10 +1,7 @@
 {
   "engineVersion": "1.2.0",
   "scenarioCatalogVersion": "2",
-  "seeds": [
-    20261203,
-    7
-  ],
+  "seeds": [20261203, 7],
   "days": 365,
   "scenarios": [
     {
