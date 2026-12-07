@@ -3,8 +3,8 @@
 + git fetch -q origin feature/p2-authoritative-player-movement
 + git checkout -q -f -B feature/p2-authoritative-player-movement FETCH_HEAD
 + git rm -q -f .github/transport-marker.txt
-+ git apply -v /home/runner/work/_temp/p2.patch
-Checking patch .github/workflows/p2-movement.yml...
++ git apply -v --exclude=.github/workflows/p2-movement.yml /tmp/p2.patch
+Skipped patch '.github/workflows/p2-movement.yml'.
 Checking patch apps/web/package.json...
 Checking patch apps/web/src/App.tsx...
 Checking patch apps/web/src/game/GameView.tsx...
@@ -35,7 +35,6 @@ Checking patch services/api/src/server.ts...
 Checking patch tools/p1-foundation/run.mjs...
 Checking patch tools/p2-movement/bench.mjs...
 Checking patch tools/p2-movement/run.mjs...
-Applied patch .github/workflows/p2-movement.yml cleanly.
 Applied patch apps/web/package.json cleanly.
 Applied patch apps/web/src/App.tsx cleanly.
 Applied patch apps/web/src/game/GameView.tsx cleanly.
@@ -68,10 +67,9 @@ Applied patch tools/p2-movement/bench.mjs cleanly.
 Applied patch tools/p2-movement/run.mjs cleanly.
 + git add -A
 + git commit -m 'feat(p2): authoritative player movement with a Phaser 4 test zone'
-[feature/p2-authoritative-player-movement 7bd515c] feat(p2): authoritative player movement with a Phaser 4 test zone
- 32 files changed, 3244 insertions(+), 73 deletions(-)
+[feature/p2-authoritative-player-movement 60cf2df] feat(p2): authoritative player movement with a Phaser 4 test zone
+ 31 files changed, 3192 insertions(+), 73 deletions(-)
  delete mode 100644 .github/transport-marker.txt
- create mode 100644 .github/workflows/p2-movement.yml
  create mode 100644 apps/web/src/game/GameView.tsx
  create mode 100644 apps/web/src/game/TestZoneScene.ts
  create mode 100644 apps/web/src/game/httpMovementApi.ts
@@ -91,7 +89,8 @@ Applied patch tools/p2-movement/run.mjs cleanly.
  create mode 100644 tools/p2-movement/run.mjs
 + git push -v origin HEAD:refs/heads/feature/p2-authoritative-player-movement
 Pushing to https://github.com/Lean031110/NEMESIS_Cuba
-POST git-receive-pack (42243 bytes)
+POST git-receive-pack (41419 bytes)
 To https://github.com/Lean031110/NEMESIS_Cuba
- ! [remote rejected] HEAD -> feature/p2-authoritative-player-movement (refusing to allow a GitHub App to create or update workflow `.github/workflows/p2-movement.yml` without `workflows` permission)
-error: failed to push some refs to 'https://github.com/Lean031110/NEMESIS_Cuba'
+   9a3ffd8..60cf2df  HEAD -> feature/p2-authoritative-player-movement
+updating local tracking ref 'refs/remotes/origin/feature/p2-authoritative-player-movement'
+status=0
