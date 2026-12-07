@@ -57,7 +57,7 @@ La integración con eventos del servidor, historial persistente, acciones contex
 
 ## UI-002 — gestión de cola y prioridades
 
-**Estado:** implementada en `feature/ui-002-notification-queue-management`; validada localmente y publicada en la [PR Draft #14](https://github.com/Lean031110/NEMESIS_Cuba/pull/14), con base `feature/web-visual-notifications`. UI-001 permanece intacta como rama base y no se fusiona aquí. GitHub reporta actualmente cero checks remotos para la PR.
+**Estado:** implementada en `feature/ui-002-notification-queue-management`; validada localmente y en GitHub Actions en la [PR Draft #14](https://github.com/Lean031110/NEMESIS_Cuba/pull/14), con base `feature/web-visual-notifications`. UI-001 permanece intacta como rama base y no se fusiona aquí.
 
 El store mantiene una colección única en memoria y la divide en visibles y pendientes. La capacidad predeterminada es de **3 visibles + 50 pendientes**; ambas capacidades se pueden configurar con enteros seguros no negativos. Un valor inválido recupera el fallback predeterminado. La capacidad total efectiva es la suma de ambas y no se aceptan avisos silenciosamente más allá de ella.
 
@@ -78,4 +78,4 @@ La interfaz muestra la prioridad como texto, mantiene símbolos y texto de categ
 
 ### Evidencia de pruebas UI-002
 
-`apps/web/src/notifications/notificationStore.test.ts` contiene 31 pruebas de store (además de las pruebas de versión): defaults y categorías, prioridades y FIFO, capacidad separada, promoción y cierre de pendientes, overflow aceptado/rechazado, deduplicación visible/pendiente, expiración pendiente, ráfagas de 10 y 100, límites inválidos y cero, overflow revisable, IDs únicos, snapshots estables, timers huérfanos, cleanup y `clear()` idempotente. Se usan fake timers de Vitest. El workspace no incluye `jsdom` ni un entorno DOM, por lo que el montaje React/StrictMode queda documentado como pendiente y no se afirma como prueba ejecutada.
+`apps/web/src/notifications/notificationStore.test.ts` contiene 31 pruebas de store (además de las pruebas de versión) y `apps/web/src/notifications/NotificationCenter.test.tsx` contiene 6 pruebas DOM reales: montaje, `useNotify()`, renderizado, pendientes, cierre, StrictMode, desmontaje, cleanup y ownership de stores internos/externos. Se usan fake timers de Vitest y `jsdom` con React Testing Library. La suite web ejecuta 37 pruebas y está incluida en GitHub Actions.
