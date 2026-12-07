@@ -1,0 +1,57 @@
+name: transport-sync
+
+# Transporte temporal: aplica los parches validados en local sobre esta rama.
+# Se elimina en el mismo commit que aplica P1.1, de modo que el arbol final es
+# identico al arbol validado. No toca main ni fusiona nada.
+on:
+  push:
+    paths:
+      - '.github/workflows/transport-sync.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: transport-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Aplicar P1.1 y P2
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/p1-api-migrations-worker
+          fetch-depth: 1
+
+      - name: Descargar los parches verificados
+        run: |
+          set -euo pipefail
+          base="https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p1p2/transport"
+          curl -fsSL -o "$RUNNER_TEMP/p1.patch" "$base/p1.patch"
+          curl -fsSL -o "$RUNNER_TEMP/p2.patch" "$base/p2.patch"
+          sha256sum "$RUNNER_TEMP/p1.patch" "$RUNNER_TEMP/p2.patch"
+
+      - name: Aplicar y publicar P1.1
+        run: |
+          set -euo pipefail
+          git config user.name "nemesis-transport"
+          git config user.email "nemesis-transport@users.noreply.github.com"
+          git apply --check "$RUNNER_TEMP/p1.patch"
+          git apply "$RUNNER_TEMP/p1.patch"
+          rm -f .github/workflows/transport-sync.yml
+          git add -A
+          git commit -m "fix(p1): make migrations atomic, clock 1:1 and readiness exact"
+          git push origin HEAD:feat/p1-api-migrations-worker
+
+      - name: Aplicar y publicar P2
+        run: |
+          set -euo pipefail
+          git checkout -b feature/p2-authoritative-player-movement
+          git apply --check "$RUNNER_TEMP/p2.patch"
+          git apply "$RUNNER_TEMP/p2.patch"
+          git add -A
+          git commit -m "feat(p2): authoritative player movement with a Phaser 4 test zone"
+          git push origin HEAD:feature/p2-authoritative-player-movement
