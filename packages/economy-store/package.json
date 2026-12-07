@@ -1,0 +1,27 @@
+{
+  "name": "@nemesis/economy-store",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Implementación autoritativa del servicio económico sobre PostgreSQL: libro mayor, CADECA, mercados, Tesorería. Compartido por la API y el worker; ninguna ruta HTTP aquí.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "echo 'las pruebas de integración viven en tools/economy-core (laboratorio PostgreSQL)'"
+  },
+  "dependencies": {
+    "@nemesis/domain": "*",
+    "@nemesis/economy": "*",
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5.5.0"
+  }
+}

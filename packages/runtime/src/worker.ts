@@ -218,6 +218,15 @@ export class DurableWorker {
    * reintentos, reinicios o dos workers no crean dos veces el mismo tick ni
    * resucitan un trabajo ya completado.
    */
+  /**
+   * Programa un trabajo durable cualquiera (contrato público del scheduler).
+   * Los módulos de dominio (economía, eventos, ...) usan este método para
+   * registrar ciclos sin tocar las tablas del runtime.
+   */
+  async scheduleJob(job: ScheduledJob): Promise<boolean> {
+    return this.#store.insertJobIfAbsent(this.#worldId, job);
+  }
+
   async scheduleWorldTick(tick: number): Promise<boolean> {
     if (!Number.isSafeInteger(tick) || tick < 0) {
       throw new PersistenceError(`tick inválido: ${String(tick)}`);

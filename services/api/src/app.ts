@@ -3,6 +3,11 @@ import type { Pool } from 'pg';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
 import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+import {
+  registerEconomyRoutes,
+  type EconomyAdminResolver,
+  type EconomyService,
+} from './economy.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
@@ -54,8 +59,17 @@ export interface BuildAppOptions {
   readonly movement?: MovementOptions;
   /** Identidad propia (registro, sesión, verificación y recuperación). */
   readonly auth?: AuthRouteOptions;
+  /** Economía (ledger, CADECA, mercados). Si se omite, no hay rutas económicas. */
+  readonly economy?: EconomyOptions;
   readonly version?: string;
   readonly logger?: boolean;
+}
+
+export interface EconomyOptions {
+  readonly service: EconomyService;
+  readonly principals: PlayerPrincipalResolver;
+  readonly admins?: EconomyAdminResolver;
+  readonly now?: () => number;
 }
 
 const startedAt = Date.now();
@@ -185,6 +199,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.movement !== undefined) {
     registerMovementRoutes(app, options.movement);
+  }
+
+  if (options.economy !== undefined) {
+    registerEconomyRoutes(app, options.economy);
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

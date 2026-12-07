@@ -17,6 +17,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
-    "@nemesis/runtime": "*"
+    "@nemesis/runtime": "*",
+    "@nemesis/economy-store": "*"
   }
 }

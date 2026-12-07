@@ -6,6 +6,13 @@ export type { WorkerEnv, WorkerEnvIssue, WorkerEnvResult } from './env.js';
 export { PublishAbortedError, createHandlers, createJsonlPublisher } from './handlers.js';
 export type { AuditPayload, JsonlPublisherOptions } from './handlers.js';
 export { runWorkerLoop } from './loop.js';
+export {
+  ECONOMY_CYCLE_TICKS,
+  createEconomyCycleHandlers,
+  createEconomyOutboxPublisher,
+  scheduleEconomyCycleJobs,
+} from './economy.js';
+export type { CadecaRateCyclePayload, RestockCyclePayload, TreasuryCyclePayload } from './economy.js';
 export type { WorkerLoopLogger, WorkerLoopOptions, WorkerLoopReport } from './loop.js';
 
 /** Descripción de una línea para logs de arranque. */

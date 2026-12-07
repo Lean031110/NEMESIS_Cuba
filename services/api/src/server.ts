@@ -10,6 +10,7 @@ import {
   type EmailTransport,
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
+import { EconomyStore } from '@nemesis/economy-store';
 import {
   createPgPool,
   loadMigrations,
@@ -82,6 +83,14 @@ const app = buildApp({
     service: new PlayerStateStore({ pool }),
     // El personaje de la sesión autenticada es la única fuente del playerId.
     principals: new SessionPrincipalResolver(identity, () => new Date()),
+  },
+  economy: {
+    // El ledger es la única autoridad de saldos; el personaje de la sesión
+    // autenticada es la única fuente de identidad económica.
+    service: new EconomyStore({ pool }),
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    // Sin proveedor administrativo seguro, los endpoints de administración
+    // responden 403 (deny-by-default, doc 45 §6).
   },
 });
 
