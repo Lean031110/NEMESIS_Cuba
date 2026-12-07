@@ -1,0 +1,1 @@
+Marcador temporal de transporte. Se elimina en el commit que aplica P2.
