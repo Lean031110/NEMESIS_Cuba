@@ -2,6 +2,18 @@
 
 Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; cambios; fuentes; checklist; decisiones reabiertas; bloqueos; siguiente paso.
 
+## 2026-12-07 09:09 America/Havana — Revisión de ejecución programada
+
+- Rama de inspección: `main` en `e7fb013` (`docs: switch agents to complete implementation workflow`); working tree limpio antes de crear la rama descriptiva `docs/daily-review-2026-12-07`.
+- Repositorio verificado en GitHub: `Lean031110/NEMESIS_Cuba`, rama predeterminada `main`, visibilidad **pública** (contradice la referencia histórica a repositorio privado; no se subieron secretos ni datos sensibles).
+- PRs Draft revisadas: #1 (`feature/phase-a-foundation` sobre `main`), #6 (runtime sobre `feature/phase-a-foundation`), #15 (API/migraciones/worker) y #17–#19 (movimiento, identidad y world kernel). Ninguna se fusionó; no se repitió trabajo de esas ramas.
+- Estado de la última acción: el cambio de guía/prompt a modo de implementación ya está presente en `main`; no requiere repetición. La fundación ejecutable continúa fuera de `main` en PR Draft #1 y sus dependencias, por lo que esta ejecución no duplicó sus archivos.
+- Microtarea completada: actualizar este registro con el estado real, la discrepancia de visibilidad y el bloqueo de integración. No se modificó código de producción.
+- Checklist: F1-001 **BLOCKED/INCONSISTENT** (GitHub muestra repositorio público, mientras los documentos exigen independiente/privado); F1-002 **NOT VERIFIED on main** (no hay workflow ejecutable en `main`); F1-004–F1-010 **NOT VERIFIED on main**. Las implementaciones en PRs Draft no se contaron como integradas.
+- Pruebas/controles ejecutados: `git fetch origin main`; `git status --short --branch`; `git log`; `git branch -a`; `gh repo view`; `gh pr list`; `gh pr view 1`; lectura de `AGENT_GUIDE.md`, `MASTER_PROMPT.md`, docs 42, 43, 48, 49 y 52. No se ejecutaron suites de Node porque el cambio de esta microtarea es exclusivamente documental y `main` no contiene el monorepo ejecutable.
+- Bloqueos: visibilidad del repositorio incompatible con la documentación vigente; base de integración de la fundación y CI siguen en PR Draft. No se cambió la visibilidad ni se hizo merge sin autorización.
+- Siguiente microtarea única recomendada: resolver la discrepancia de visibilidad del repositorio en GitHub y actualizar la evidencia de F1-001; después, revalidar la base de la PR #1 antes de tocar código nuevo.
+
 ## 2026-12-02 — Auditoría ampliada
 
 - Estado: documentación F0; sin código jugable.
