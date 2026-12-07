@@ -1317,6 +1317,125 @@ async function main() {
 
   // ────────────────────────────────────────────────────────────────────────
 
+  await group(
+    'migración 0005: upgrade sobre base P2, reejecución, checksum y rollback',
+    async (suite) => {
+      const p2Files = files.filter((file) => file.version < '0005');
+      assert.equal(p2Files.length, 4, 'se esperaban exactamente las migraciones P1/P2 (0001-0004)');
+      const v5 = files.find((file) => file.version === '0005');
+      assert.ok(v5, 'falta la migración del núcleo económico');
+
+      async function makeDb(suffix) {
+        const name = `econ_${suffix}_${RUN_ID}`;
+        const adminPool = createPgPool({
+          connectionString: connectionString(server, 'postgres'),
+          maxConnections: 1,
+          applicationName: 'econ-admin',
+        });
+        try {
+          await adminPool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
+          await adminPool.query(`CREATE DATABASE ${name}`);
+        } finally {
+          await adminPool.end();
+        }
+        created.push(suffix);
+        const pool = createPgPool({
+          connectionString: connectionString(server, name),
+          maxConnections: 2,
+          applicationName: 'econ-test',
+        });
+        return pool;
+      }
+
+      const pool = await makeDb('upgrade');
+      const client = await pool.connect();
+      try {
+        await suite.test('una base P2 (0001-0004) no contiene economía', async () => {
+          const p2 = await runMigrations(sqlClientFrom(client), p2Files);
+          assert.deepEqual(
+            p2.applied,
+            p2Files.map((file) => file.name),
+          );
+          const economy = await client.query(
+            `SELECT to_regclass('public.economy_journal') AS journal,
+                  to_regclass('public.economy_institutions') AS institutions`,
+          );
+          assert.equal(economy.rows[0].journal, null);
+          assert.equal(economy.rows[0].institutions, null);
+        });
+
+        await suite.test('el upgrade aplica exactamente 0005 sobre la base P2', async () => {
+          const up = await runMigrations(sqlClientFrom(client), files);
+          assert.deepEqual(up.applied, [v5.name]);
+          assert.equal(up.alreadyApplied.length, 4);
+          const journal = await client.query(
+            `SELECT to_regclass('public.economy_journal') AS journal`,
+          );
+          assert.notEqual(journal.rows[0].journal, null);
+        });
+
+        await suite.test(
+          'la reejecución es un no-op y el checksum es el del SQL exacto',
+          async () => {
+            const again = await runMigrations(sqlClientFrom(client), files);
+            assert.deepEqual(again.applied, []);
+            assert.equal(again.alreadyApplied.length, 5);
+            const history = await client.query(
+              `SELECT checksum FROM schema_migrations WHERE version = '0005'`,
+            );
+            assert.equal(history.rows.length, 1);
+            assert.equal(history.rows[0].checksum, v5.checksum);
+          },
+        );
+      } finally {
+        client.release();
+      }
+      await pool.end();
+
+      await suite.test(
+        'un fallo dentro de 0005 hace rollback completo sin dejar rastro',
+        async () => {
+          const badPool = await makeDb('rollback');
+          const badClient = await badPool.connect();
+          try {
+            await runMigrations(sqlClientFrom(badClient), p2Files);
+            const badV5 = {
+              ...v5,
+              sql: `${v5.sql}\nCREATE TABLE economy_rollback_probe (id integer PRIMARY KEY);\nSELECT 1/0;`,
+            };
+            await assert.rejects(
+              runMigrations(sqlClientFrom(badClient), [...p2Files, badV5]),
+              (error) => {
+                assert.ok(error instanceof Error);
+                assert.match(error.message, /falló la migración 0005/);
+                return true;
+              },
+            );
+            const probe = await badClient.query(
+              `SELECT to_regclass('public.economy_journal') AS journal,
+                  to_regclass('public.economy_rollback_probe') AS probe`,
+            );
+            assert.equal(
+              probe.rows[0].journal,
+              null,
+              'el DDL de 0005 no debe sobrevivir al rollback',
+            );
+            assert.equal(probe.rows[0].probe, null, 'la sonda del rollback no debe sobrevivir');
+            const history = await badClient.query(
+              `SELECT count(*)::int AS n FROM schema_migrations WHERE version = '0005'`,
+            );
+            assert.equal(history.rows[0].n, 0, 'el historial no debe registrar 0005 fallida');
+          } finally {
+            badClient.release();
+          }
+          await badPool.end();
+        },
+      );
+    },
+  );
+
+  // ────────────────────────────────────────────────────────────────────────
+
   await group('exploits deliberados', async (suite) => {
     const pool = await freshDb('exploits');
     created.push('exploits');
