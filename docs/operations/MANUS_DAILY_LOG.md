@@ -11,3 +11,11 @@ El paquete nuevo `@nemesis/kernel` implementa el primer incremento: Module Regis
 Typecheck, pruebas y build de todos los workspaces pasaron. Resultado: 97 pruebas PASS en el monorepo, incluidas 5 del Kernel y 60 del runtime; todas las aplicaciones, servicios y paquetes compilaron.
 
 **Siguiente recomendación única:** implementar el laboratorio causal `TEST_ONLY` energía→fábrica→inventario→mercado→hogar→indicadores→gobierno, con persistencia/reanudación y pruebas de fallos, antes de iniciar microsistemas de producción.
+
+## 2026-12-07 — Laboratorio causal TEST_ONLY
+
+Se añadió `packages/kernel/src/causalLab.ts`, un adaptador determinista que reutiliza el Event Bus versionado y encadena los siete dominios sin crear otro reloj, scheduler, broker, outbox o inbox. También se añadió una cola acotada únicamente para demostrar saturación, caída y recuperación de un consumidor.
+
+La validación del paquete Kernel quedó en 8/8 pruebas PASS y typecheck PASS. La evidencia está en `docs/implementation/64_WORLD_KERNEL_CAUSAL_LAB.md`. La persistencia PostgreSQL específica, el enlace transaccional con outbox y los reintentos durables permanecen NOT TESTED.
+
+**Siguiente recomendación única:** implementar persistencia/reanudación del registry y workflows sobre PostgreSQL y el outbox/inbox existentes, empezando por pruebas de reinicio.
