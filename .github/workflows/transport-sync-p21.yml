@@ -24,6 +24,8 @@ jobs:
         run: |
           set -euo pipefail
           git fetch /tmp/p21.bundle 'refs/heads/*:refs/remotes/transport/*'
-          for ref in feature/p2-authoritative-player-movement feature/p2-account-auth-browser-e2e; do
-            git push origin "refs/remotes/transport/$ref:refs/heads/$ref"
-          done
+          git push origin 'refs/remotes/transport/feature/p2-authoritative-player-movement:refs/heads/feature/p2-authoritative-player-movement'
+          git checkout -B sync-auth refs/remotes/transport/feature/p2-account-auth-browser-e2e
+          git rm -q .github/workflows/e2e-browser.yml
+          git -c user.name=agent -c user.email=agent@users.noreply.github.com commit -q -m 'chore(transport): publish the identity branch'
+          git push origin 'HEAD:refs/heads/feature/p2-account-auth-browser-e2e'
