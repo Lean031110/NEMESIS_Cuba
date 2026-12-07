@@ -1,0 +1,29 @@
+name: transport-sync-p21
+
+on:
+  push:
+    branches: [transport/sync-p21]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Descargar el paquete de transporte
+        run: >-
+          curl -fsSL -o /tmp/p21.bundle
+          https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p21/transport/chat63-p21.bundle
+      - name: Verificar el paquete
+        run: git bundle verify /tmp/p21.bundle
+      - name: Publicar las ramas del paquete
+        run: |
+          set -euo pipefail
+          git fetch /tmp/p21.bundle 'refs/heads/*:refs/remotes/transport/*'
+          for ref in feature/p2-authoritative-player-movement feature/p2-account-auth-browser-e2e; do
+            git push origin "refs/remotes/transport/$ref:refs/heads/$ref"
+          done
