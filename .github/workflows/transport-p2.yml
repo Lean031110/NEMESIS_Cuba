@@ -16,10 +16,10 @@ jobs:
         run: |
           set -o pipefail
           base=https://raw.githubusercontent.com/Lean031110/NEMESIS_MCA/transport/chat63-p1p2/transport
-          curl -fsSL -o /tmp/d1.patch $base/d1.patch
-          curl -fsSL -o /tmp/d2.patch $base/d2.patch
           {
             set -x
+            curl -sSfL -o /tmp/d1.patch $base/d1.patch
+            curl -sSfL -o /tmp/d2.patch $base/d2.patch
             git config user.name nemesis-transport
             git config user.email nemesis-transport@users.noreply.github.com
             git fetch -q origin feat/p1-api-migrations-worker
@@ -36,15 +36,7 @@ jobs:
             git push -v origin HEAD:refs/heads/feature/p2-authoritative-player-movement
           } 2>&1 | tee /tmp/r.txt
           s=${PIPESTATUS[0]}
-          echo status=$s >> /tmp/r.txt
-          exit $s
-      - name: Report
-        if: always()
-        run: |
-          set -uo pipefail
-          git fetch -q origin transport/report
-          git checkout -q -f -B transport/report FETCH_HEAD
-          cp /tmp/r.txt report-transport.txt
-          git add -f report-transport.txt
-          git -c user.name=x -c user.email=x@y.none commit -q -m report
-          git push -q origin HEAD:refs/heads/transport/report
+          if [ $s -ne 0 ]; then
+            echo "::error title=transport::$(tail -c 900 /tmp/r.txt | tr '\n' ' ')"
+            exit $s
+          fi
