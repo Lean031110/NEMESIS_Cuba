@@ -152,9 +152,9 @@ Detalle de los tests: `docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md`.
 
 | Elemento | Implementado | Local | GitHub Actions | Navegador real | Bloqueado |
 |---|---|---|---|---|---|
-| P2 corregido | Sí | Sí (18/18 PG17) | Pendiente de ejecutar sobre el HEAD publicado | n/a | No |
-| Identidad propia | Sí | Sí (16/16 PG17 + 35 unitarias) | Pendiente de ejecutar sobre el HEAD publicado | Sí (registro/login/recarga/logout) | No |
-| E2E Playwright | Sí | Sí (3 viewports) | Pendiente de workflow en el repositorio | Sí | Depende del permiso `workflows` del token de publicación |
+| P2 corregido | Sí | Sí (18/18 PG17 y PG18) | **Sí**: 18/18 en PG17 y PG18 | n/a | No |
+| Identidad propia | Sí | Sí (16/16 PG17 + 35 unitarias) | **Sí**: 35/35 unitarias y 11 checks verdes | Sí (registro/login/recarga/logout) | No |
+| E2E Playwright | Sí | Sí (3 viewports) | **Sí**: `Chromium headless · 3 viewports` verde y artefacto publicado | Sí | No |
 | Correo de producción | Interfaz y adaptador SMTP | Capturador de pruebas | n/a | n/a | **Sí**: falta proveedor y credenciales que solo puede aportar el propietario |
 | Despliegue y DNS | No | No | No | No | Fuera de autorización |
 
@@ -164,3 +164,33 @@ Detalle de los tests: `docs/status/70_P2_AUTHORITATIVE_MOVEMENT.md`.
   inventan credenciales ni se marca el correo como verificado automáticamente.
 - La zona sigue siendo TEST_ONLY; no se han inventado velocidades, geometría ni datos económicos.
 - La PR #17 y la nueva PR siguen en Draft; nada se ha fusionado ni desplegado.
+
+---
+
+## 11. Validación sobre los HEAD publicados (2026-12-07)
+
+Referencias verificables:
+
+- P2: `feature/p2-authoritative-player-movement` en `b6fe7dc1de3e0bd86b92eb9bdcc5477e0cd1d61b`
+  (antes: `59c6436`). Árbol local `fc37e022…` idéntico al publicado.
+- Identidad: `feature/p2-account-auth-browser-e2e` en
+  `86d39dcb5814163aaca7dc3126780ffd23f77218`, PR **#18** (Draft, base P2). Árbol
+  `a095e7b3529f327dda262a650f3c52f0f8a2c80e`, idéntico al árbol local.
+- Los commits se transportaron con un paquete de Git publicado en
+  `Lean031110/NEMESIS_MCA` (rama `transport/chat63-p21`) y un workflow de sincronización
+  temporal (`transport/sync-p21`); no se reescribió ninguna rama existente.
+
+Checks de GitHub Actions sobre `86d39dc`:
+
+| Check | Resultado |
+|---|---|
+| Node 22 — formato, lint, tipos, pruebas y build | success |
+| Escaneo de secretos (árbol actual) | success |
+| Laboratorio P1 · PostgreSQL 17 / 18 | success / success |
+| Laboratorio PG17 / PG18 (runtime) | success / success |
+| Laboratorio P2 · PostgreSQL 17 / 18 | success / success |
+| Imagen de contenedor y Compose | success |
+| Chromium headless · 3 viewports (push y pull_request) | success / success |
+
+Artefacto `e2e-browser-47795104173` (1,5 MB): capturas de los ocho hitos en los tres viewports y
+`network.json` por viewport.
