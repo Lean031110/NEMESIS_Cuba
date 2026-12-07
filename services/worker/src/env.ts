@@ -10,6 +10,10 @@ export interface WorkerEnv {
   maxMessages: number;
   shutdownTimeoutMs: number;
   heartbeatEveryMs: number;
+  /** Ticks máximos de recuperación por iteración (bloques acotados). */
+  maxCatchUpTicks: number;
+  /** Trabajos ejecutados como máximo por iteración. */
+  maxJobsPerIteration: number;
 }
 
 export interface WorkerEnvIssue {
@@ -93,6 +97,8 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     maxMessages: integer(source, 'WORKER_MAX_MESSAGES', 20, 1, 1_000, issues),
     shutdownTimeoutMs: integer(source, 'SHUTDOWN_TIMEOUT_MS', 10_000, 100, 120_000, issues),
     heartbeatEveryMs: integer(source, 'WORKER_HEARTBEAT_MS', 30_000, 1_000, 3_600_000, issues),
+    maxCatchUpTicks: integer(source, 'WORKER_MAX_CATCHUP_TICKS', 1_440, 1, 1_000_000, issues),
+    maxJobsPerIteration: integer(source, 'WORKER_MAX_JOBS_PER_ITERATION', 20, 1, 1_000, issues),
   };
 
   return { env: issues.length === 0 ? env : null, issues };

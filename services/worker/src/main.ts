@@ -1,4 +1,10 @@
-import { DurableWorker, PostgresRuntimeStore, createPgPool, sqlClientFrom } from '@nemesis/runtime';
+import {
+  DurableWorker,
+  PostgresRuntimeStore,
+  WORLD_EPOCH_MS,
+  createPgPool,
+  sqlClientFrom,
+} from '@nemesis/runtime';
 import { parseWorkerEnv } from './env.js';
 import { createHandlers, createJsonlPublisher } from './handlers.js';
 import { runWorkerLoop } from './loop.js';
@@ -60,7 +66,7 @@ const forceExit = setTimeout(() => {
 forceExit.unref();
 
 try {
-  await worker.ensureWorld(env.seed, Date.UTC(2026, 0, 1), env.tickMs);
+  await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -76,6 +82,8 @@ try {
     pollMs: env.pollMs,
     heartbeatEveryMs: env.heartbeatEveryMs,
     maxMessages: env.maxMessages,
+    maxCatchUpTicks: env.maxCatchUpTicks,
+    maxJobsPerIteration: env.maxJobsPerIteration,
     log,
   });
 

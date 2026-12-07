@@ -11,7 +11,9 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
+import net from 'node:net';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
@@ -22,6 +24,8 @@ import {
   createJob,
   createPgPool,
   loadMigrations,
+  migrationIdentities,
+  parseMigrations,
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
@@ -95,7 +99,12 @@ async function main() {
 
   let passed = 0;
   let failed = 0;
+  // Filtro opcional para depurar un grupo sin repetir todo el laboratorio.
+  const only = (process.env['P1_LAB_ONLY'] ?? '').trim().toLowerCase();
   async function group(name, fn) {
+    if (only !== '' && !name.toLowerCase().includes(only)) {
+      return;
+    }
     const suite = createSuite(name);
     console.log(`\n▶ ${name}`);
     try {
@@ -206,7 +215,7 @@ async function main() {
           pool,
           nodeEnv: 'test',
           logger: false,
-          expectedMigrations: files.map((f) => f.version),
+          expectedMigrations: migrationIdentities(files),
         });
         try {
           const response = await app.inject({ method: 'GET', url: '/ready' });
@@ -229,18 +238,18 @@ async function main() {
           await runMigrations(sqlClientFrom(client), files);
           client.release();
 
-          const versions = files.map((file) => file.version);
+          const identities = migrationIdentities(files);
           const ready = buildApp({
             pool,
             nodeEnv: 'test',
             logger: false,
-            expectedMigrations: versions,
+            expectedMigrations: identities,
           });
           const ok = await ready.inject({ method: 'GET', url: '/ready' });
           assert.equal(ok.statusCode, 200);
           assert.deepEqual(ok.json().migrations, {
-            applied: versions.length,
-            expected: versions.length,
+            applied: identities.length,
+            expected: identities.length,
           });
           await ready.close();
 
@@ -248,7 +257,10 @@ async function main() {
             pool,
             nodeEnv: 'test',
             logger: false,
-            expectedMigrations: [...versions, '9999_futura'],
+            expectedMigrations: [
+              ...identities,
+              { version: '9999', name: '9999_futura.sql', checksum: 'f'.repeat(64) },
+            ],
           });
           const notReady = await pending.inject({ method: 'GET', url: '/ready' });
           assert.equal(notReady.statusCode, 503);
@@ -347,6 +359,411 @@ async function main() {
           assert.deepEqual(after, before);
         } finally {
           await pool.end();
+        }
+      });
+    });
+    await group('migraciones — atomicidad y autoridad transaccional', async (suite) => {
+      await suite.test(
+        'un archivo con BEGIN/COMMIT se rechaza antes de tocar la base',
+        async () => {
+          assert.throws(
+            () =>
+              parseMigrations([
+                { name: '0004_bad.sql', sql: 'BEGIN; CREATE TABLE bad (id int); COMMIT;' },
+              ]),
+            /control de transacciones/,
+          );
+          for (const file of files) {
+            assert.doesNotMatch(file.sql, /(^|;)\s*(BEGIN|COMMIT)\s*;/i, file.name);
+          }
+        },
+      );
+
+      await suite.test(
+        'una secuencia con hueco (0001 → 0003) se rechaza antes de tocar la base',
+        async () => {
+          assert.throws(
+            () =>
+              parseMigrations([
+                { name: '0001_a.sql', sql: 'CREATE TABLE a (id int);' },
+                { name: '0003_c.sql', sql: 'CREATE TABLE c (id int);' },
+              ]),
+            /secuencia de migraciones incompleta/,
+          );
+          // Las migraciones reales del repositorio son contiguas desde 0001.
+          assert.deepEqual(
+            files.map((file) => file.version),
+            files.map((_, index) => String(index + 1).padStart(4, '0')),
+          );
+        },
+      );
+
+      await suite.test(
+        'un fallo a mitad revierte el DDL y el historial, conserva lo anterior y reintenta',
+        async () => {
+          const { name, url } = await freshDatabase(server, 'atomic');
+          created.push(name);
+          const pool = poolFor(url);
+          try {
+            const client = await pool.connect();
+            try {
+              const base = sqlClientFrom(client);
+              await runMigrations(base, files);
+              const nextVersion = String(files.length + 1).padStart(4, '0');
+              const probeName = `${nextVersion}_atomic_probe.sql`;
+              const all = parseMigrations([
+                ...files,
+                { name: probeName, sql: 'CREATE TABLE atomic_probe (id integer);' },
+              ]);
+              const failing = {
+                query: (text, params) => base.query(text, params),
+                exec: async (text) => {
+                  await client.query(text);
+                  throw new Error('fallo simulado entre el SQL y el historial');
+                },
+              };
+
+              await assert.rejects(
+                () => runMigrations(failing, all),
+                (error) => error instanceof MigrationError,
+              );
+
+              const probe = await client.query(
+                `SELECT to_regclass('public.atomic_probe') IS NOT NULL AS exists`,
+              );
+              assert.equal(
+                probe.rows[0].exists,
+                false,
+                'el DDL de la migración fallida se revierte',
+              );
+              const history = await client.query(
+                'SELECT version FROM schema_migrations ORDER BY version',
+              );
+              assert.deepEqual(
+                history.rows.map((row) => row.version),
+                files.map((file) => file.version),
+                'no queda fila para la migración fallida',
+              );
+              const world = await client.query(
+                `SELECT to_regclass('public.runtime_world') IS NOT NULL AS exists`,
+              );
+              assert.equal(
+                world.rows[0].exists,
+                true,
+                'las migraciones anteriores siguen intactas',
+              );
+
+              const retry = await runMigrations(base, all);
+              assert.deepEqual(retry.applied, [probeName]);
+              const after = await client.query(
+                `SELECT to_regclass('public.atomic_probe') IS NOT NULL AS exists`,
+              );
+              assert.equal(after.rows[0].exists, true, 'el reintento aplica la migración');
+            } finally {
+              client.release();
+            }
+          } finally {
+            await pool.end();
+          }
+        },
+      );
+
+      await suite.test('un fallo al registrar el historial revierte el SQL aplicado', async () => {
+        const { name, url } = await freshDatabase(server, 'history_fail');
+        created.push(name);
+        const pool = poolFor(url);
+        try {
+          const client = await pool.connect();
+          try {
+            const base = sqlClientFrom(client);
+            await runMigrations(base, files);
+            const nextVersion = String(files.length + 1).padStart(4, '0');
+            const probeName = `${nextVersion}_history_probe.sql`;
+            const all = parseMigrations([
+              ...files,
+              { name: probeName, sql: 'CREATE TABLE history_probe (id integer);' },
+            ]);
+            const failing = {
+              query: async (text, params) => {
+                if (text.includes('INSERT INTO schema_migrations') && params?.[0] === nextVersion) {
+                  throw new Error('fallo simulado al registrar el historial');
+                }
+                return base.query(text, params);
+              },
+              exec: (text) => base.exec(text),
+            };
+
+            await assert.rejects(() => runMigrations(failing, all));
+            const probe = await client.query(
+              `SELECT to_regclass('public.history_probe') IS NOT NULL AS exists`,
+            );
+            assert.equal(probe.rows[0].exists, false, 'sin historial no queda DDL confirmado');
+            const count = await client.query('SELECT count(*)::int AS n FROM schema_migrations');
+            assert.equal(count.rows[0].n, files.length);
+          } finally {
+            client.release();
+          }
+        } finally {
+          await pool.end();
+        }
+      });
+    });
+
+    await group('reloj — escala 1:1 y concurrencia', async (suite) => {
+      const clockDatabase = await freshDatabase(server, 'clock');
+      created.push(clockDatabase.name);
+      const pool = poolFor(clockDatabase.url, { maxConnections: 4 });
+      try {
+        const setup = await pool.connect();
+        await runMigrations(sqlClientFrom(setup), files);
+        setup.release();
+
+        await suite.test('un segundo real no produce un tick de 60 s', async () => {
+          const client = await pool.connect();
+          try {
+            const worker = new DurableWorker({
+              store: new PostgresRuntimeStore(sqlClientFrom(client)),
+              worldId: 'p11-clock',
+              owner: 'clock-a',
+              handlers: createHandlers(),
+            });
+            await worker.ensureWorld('semilla-reloj', 0, 60_000);
+
+            for (const [nowMs, expected] of [
+              [1_000, 0],
+              [30_000, 0],
+              [59_999, 0],
+              [60_000, 1],
+              [120_000, 2],
+              [120_999, 2],
+            ]) {
+              const report = await worker.advanceWorldToNow(nowMs);
+              assert.equal(report.tick, expected, `tick tras ${nowMs} ms`);
+            }
+
+            const state = await worker.persistedState();
+            assert.equal(state?.clock.tick, 2, 'el reloj persistido coincide');
+          } finally {
+            client.release();
+          }
+        });
+
+        await suite.test('un reinicio recupera el tiempo real sin duplicarlo', async () => {
+          const first = await pool.connect();
+          const before = await new DurableWorker({
+            store: new PostgresRuntimeStore(sqlClientFrom(first)),
+            worldId: 'p11-clock',
+            owner: 'clock-b',
+            handlers: createHandlers(),
+          }).advanceWorldToNow(180_000);
+          assert.equal(before.tick, 3);
+          first.release();
+
+          const second = await pool.connect();
+          try {
+            const worker = new DurableWorker({
+              store: new PostgresRuntimeStore(sqlClientFrom(second)),
+              worldId: 'p11-clock',
+              owner: 'clock-c',
+              handlers: createHandlers(),
+            });
+            const after = await worker.advanceWorldToNow(180_500);
+            assert.equal(after.tick, 3, 'no avanza dos veces el mismo intervalo');
+            assert.equal(after.advanced, 0);
+          } finally {
+            second.release();
+          }
+        });
+
+        await suite.test('dos workers simultáneos no duplican el reloj', async () => {
+          const a = await pool.connect();
+          const b = await pool.connect();
+          try {
+            const workerA = new DurableWorker({
+              store: new PostgresRuntimeStore(sqlClientFrom(a)),
+              worldId: 'p11-clock',
+              owner: 'worker-a',
+              handlers: createHandlers(),
+            });
+            const workerB = new DurableWorker({
+              store: new PostgresRuntimeStore(sqlClientFrom(b)),
+              worldId: 'p11-clock',
+              owner: 'worker-b',
+              handlers: createHandlers(),
+            });
+            const [ra, rb] = await Promise.all([
+              workerA.advanceWorldToNow(600_000),
+              workerB.advanceWorldToNow(600_000),
+            ]);
+            assert.equal(
+              ra.advanced + rb.advanced,
+              7,
+              'se aplican exactamente los ticks que faltan',
+            );
+            const persisted = await workerA.persistedState();
+            assert.equal(persisted?.clock.tick, 10);
+          } finally {
+            a.release();
+            b.release();
+          }
+        });
+
+        await suite.test(
+          'el retraso no genera deriva y el avance se acota por bloque',
+          async () => {
+            const client = await pool.connect();
+            try {
+              const worker = new DurableWorker({
+                store: new PostgresRuntimeStore(sqlClientFrom(client)),
+                worldId: 'p11-clock',
+                owner: 'clock-late',
+                handlers: createHandlers(),
+              });
+              const first = await worker.advanceWorldToNow(1_800_000, { maxCatchUpTicks: 5 });
+              assert.equal(first.advanced, 5);
+              assert.equal(first.catchUpPending, true);
+
+              let pending = true;
+              let guard = 0;
+              while (pending && guard < 20) {
+                const report = await worker.advanceWorldToNow(1_800_000, { maxCatchUpTicks: 5 });
+                pending = report.catchUpPending;
+                guard += 1;
+              }
+              const state = await worker.persistedState();
+              assert.equal(state?.clock.tick, 30, 'recupera el tiempo real total, sin deriva');
+              assert.equal(pending, false);
+            } finally {
+              client.release();
+            }
+          },
+        );
+
+        await suite.test('un fallo de PostgreSQL no confirma avance', async () => {
+          const client = await pool.connect();
+          try {
+            const base = sqlClientFrom(client);
+            const before = await base.query('SELECT tick FROM runtime_world WHERE id = $1', [
+              'p11-clock',
+            ]);
+            const failing = {
+              query: async (text, params) => {
+                if (text.includes('UPDATE runtime_world')) {
+                  throw new Error('fallo de persistencia simulado');
+                }
+                return base.query(text, params);
+              },
+              exec: (text) => base.exec(text),
+            };
+            const worker = new DurableWorker({
+              store: new PostgresRuntimeStore(failing),
+              worldId: 'p11-clock',
+              owner: 'clock-fail',
+              handlers: createHandlers(),
+            });
+            await assert.rejects(
+              () => worker.advanceWorldToNow(2_400_000),
+              /fallo de persistencia/,
+            );
+            const after = await base.query('SELECT tick FROM runtime_world WHERE id = $1', [
+              'p11-clock',
+            ]);
+            assert.equal(String(after.rows[0].tick), String(before.rows[0].tick));
+          } finally {
+            client.release();
+          }
+        });
+
+        await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
+          const client = await pool.connect();
+          try {
+            const store = new PostgresRuntimeStore(sqlClientFrom(client));
+            const worker = new DurableWorker({
+              store,
+              worldId: 'p11-clock',
+              owner: 'clock-tick',
+              handlers: createHandlers(),
+            });
+            const sync = await worker.advanceWorldToNow(1_860_000);
+            assert.ok(sync.advanced > 0);
+            assert.equal(await worker.scheduleWorldTick(sync.tick), true);
+            assert.equal(await worker.scheduleWorldTick(sync.tick), false, 'no duplica el trabajo');
+            assert.equal(await worker.runOnce(1_860_000), 'executed');
+            assert.equal(await worker.runOnce(1_860_000), 'idle');
+
+            const events = (await store.loadEvents('p11-clock')).filter(
+              (event) => event.type === 'world.ticked',
+            );
+            assert.equal(events.length, 1);
+          } finally {
+            client.release();
+          }
+        });
+      } finally {
+        await pool.end();
+      }
+    });
+
+    await group('arranque real de la API', async (suite) => {
+      await suite.test('server.ts arranca y /ready verifica las migraciones reales', async () => {
+        const { name, url } = await freshDatabase(server, 'server');
+        created.push(name);
+        const setup = poolFor(url);
+        const client = await setup.connect();
+        await runMigrations(sqlClientFrom(client), files);
+        client.release();
+        await setup.end();
+
+        const probe = net.createServer();
+        await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+        const port = probe.address().port;
+        await new Promise((resolve) => probe.close(resolve));
+
+        const child = spawn(process.execPath, ['services/api/dist/server.js'], {
+          cwd: REPO_ROOT,
+          env: {
+            ...process.env,
+            NODE_ENV: 'test',
+            PORT: String(port),
+            DATABASE_URL: url,
+            MIGRATIONS_DIR,
+          },
+          stdio: ['ignore', 'pipe', 'pipe'],
+        });
+        let logs = '';
+        child.stdout.on('data', (chunk) => {
+          logs += String(chunk);
+        });
+        child.stderr.on('data', (chunk) => {
+          logs += String(chunk);
+        });
+
+        try {
+          let ready = null;
+          for (let attempt = 0; attempt < 50; attempt += 1) {
+            try {
+              const response = await fetch(`http://127.0.0.1:${port}/ready`);
+              if (response.status === 200) {
+                ready = await response.json();
+                break;
+              }
+            } catch {
+              // El proceso todavía no escucha.
+            }
+            await new Promise((resolve) => setTimeout(resolve, 200));
+          }
+          assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
+          assert.equal(ready.status, 'ready');
+        } finally {
+          child.kill('SIGTERM');
+          const code = await new Promise((resolve) => {
+            const timer = setTimeout(() => resolve('timeout'), 10_000);
+            child.on('exit', (value) => {
+              clearTimeout(timer);
+              resolve(value);
+            });
+          });
+          assert.equal(code, 0, 'apagado ordenado con SIGTERM');
         }
       });
     });

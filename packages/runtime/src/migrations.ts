@@ -14,6 +14,10 @@
  * - **Detección de duplicados y de huecos**: dos archivos con la misma versión,
  *   una migración aplicada que ya no existe en disco, o una versión nueva
  *   menor que la última aplicada son errores, no advertencias.
+ * - **Secuencia contigua**: la numeración debe empezar en `0001` y no dejar
+ *   huecos (`0001`, `0002`, `0003`…). Un salto como `0001` → `0003` casi siempre
+ *   significa un archivo perdido; se rechaza en lugar de aplicar un historial
+ *   que nadie puede reconstruir.
  *
  * Las migraciones son SQL expand-only: no se reescribe una ya publicada.
  */
@@ -32,6 +36,57 @@ export interface MigrationFile {
   readonly name: string;
   readonly sql: string;
   readonly checksum: string;
+}
+
+/** Identidad mínima que un servicio necesita para verificar el esquema. */
+export interface MigrationIdentity {
+  readonly version: string;
+  readonly name: string;
+  readonly checksum: string;
+}
+
+/**
+ * Control de transacciones prohibido dentro de un archivo de migración.
+ *
+ * La única autoridad transaccional es `runMigrations()`. Si un archivo
+ * ejecutara su propio `BEGIN`/`COMMIT`, el `COMMIT` cerraría la transacción
+ * externa **antes** de registrar el checksum en `schema_migrations`: el
+ * historial podría quedar vacío con el DDL ya aplicado, o al revés. Por eso
+ * el parseo rechaza estos comandos en vez de confiar en la disciplina del
+ * autor de la migración.
+ */
+const TRANSACTION_CONTROL =
+  /(?:^|;)\s*(BEGIN|START\s+TRANSACTION|COMMIT|ROLLBACK|END|SAVEPOINT\s+[A-Za-z0-9_]+|RELEASE\s+SAVEPOINT\s+[A-Za-z0-9_]+)\s*(?:;|$)/i;
+
+/**
+ * Elimina comentarios y literales (incluidos bloques `$tag$…$tag$`) para que
+ * la detección no confunda texto documental ni código PL/pgSQL con comandos
+ * transaccionales de nivel superior.
+ */
+function stripCommentsAndLiterals(sql: string): string {
+  return sql
+    .replace(/\$([A-Za-z_][A-Za-z0-9_]*)?\$[\s\S]*?\$\1\$/g, ' ')
+    .replace(/\/\*[\s\S]*?\*\//g, ' ')
+    .replace(/--[^\n]*/g, ' ')
+    .replace(/'(?:[^']|'')*'/g, " '' ");
+}
+
+export function assertNoTransactionControl(name: string, sql: string): void {
+  if (TRANSACTION_CONTROL.test(stripCommentsAndLiterals(sql))) {
+    throw new MigrationError(
+      `la migración ${name} contiene control de transacciones (BEGIN/COMMIT/ROLLBACK/END); ` +
+        'solo runMigrations() puede abrir y cerrar la transacción',
+    );
+  }
+}
+
+/** Proyección pública del historial esperado, compartida con `/ready`. */
+export function migrationIdentities(files: readonly MigrationFile[]): MigrationIdentity[] {
+  return files.map((file) => ({
+    version: file.version,
+    name: file.name,
+    checksum: file.checksum,
+  }));
 }
 
 export interface AppliedMigration {
@@ -87,6 +142,7 @@ export function parseMigrations(files: readonly { name: string; sql: string }[])
     if (file.sql.trim().length === 0) {
       throw new MigrationError(`la migración ${file.name} está vacía`);
     }
+    assertNoTransactionControl(file.name, file.sql);
     seen.set(version, file.name);
     migrations.push({
       version,
@@ -97,6 +153,20 @@ export function parseMigrations(files: readonly { name: string; sql: string }[])
   }
 
   migrations.sort((a, b) => (a.version < b.version ? -1 : a.version > b.version ? 1 : 0));
+
+  // Política de versiones: contigua desde 0001. Un hueco no se tolera porque
+  // el historial aplicado quedaría ambiguo (¿falta un archivo o se saltó una
+  // versión a propósito?) y `schema_migrations` no puede demostrarlo después.
+  for (const [index, migration] of migrations.entries()) {
+    const expected = String(index + 1).padStart(4, '0');
+    if (migration.version !== expected) {
+      throw new MigrationError(
+        `secuencia de migraciones incompleta: se esperaba ${expected} y aparece ` +
+          `${migration.version} (${migration.name})`,
+      );
+    }
+  }
+
   return migrations;
 }
 
@@ -163,6 +233,11 @@ export function planMigrations(
     if (file === undefined) {
       throw new MigrationError(
         `la migración ${row.version} (${row.name}) está aplicada pero no existe en el repositorio`,
+      );
+    }
+    if (file.name !== row.name) {
+      throw new MigrationError(
+        `nombre distinto para la migración ${row.version}: aplicada ${row.name}, en disco ${file.name}`,
       );
     }
     if (file.checksum !== row.checksum) {

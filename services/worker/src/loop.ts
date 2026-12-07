@@ -1,10 +1,20 @@
 /**
  * Bucle del worker persistente.
  *
- * Por cada iteración: avanza el reloj del mundo (persistido), ejecuta como
- * mucho un trabajo reclamado y drena el outbox con lease. El bucle no decide
- * la simulación: el estado vive en PostgreSQL y el reloj es el del runtime, de
- * modo que un reinicio continúa donde quedó.
+ * Por cada iteración:
+ *
+ * 1. **Sincroniza el reloj** con el tiempo real transcurrido desde el epoch
+ *    persistido (`advanceWorldToNow`). La frecuencia de sondeo no avanza el
+ *    mundo: `WORKER_POLL_MS` puede ser 1 s y `TICK_MS` 60 s sin acelerar nada.
+ * 2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
+ * 3. Ejecuta los trabajos vencidos, con un presupuesto por iteración.
+ * 4. Drena el outbox con lease.
+ *
+ * Si el proceso estuvo caído, el reloj recupera el tiempo real en bloques
+ * acotados (`maxCatchUpTicks`). Mientras quede avance pendiente no se duerme:
+ * el objetivo se recalcula en la siguiente iteración, así que el retraso no
+ * genera deriva acumulativa. El estado vive en PostgreSQL; un reinicio
+ * continúa exactamente desde el tick persistido.
  *
  * El apagado es cooperativo: `AbortSignal` corta entre iteraciones, nunca a
  * mitad de una transacción.
@@ -24,6 +34,10 @@ export interface WorkerLoopOptions {
   readonly pollMs: number;
   readonly heartbeatEveryMs?: number;
   readonly maxMessages?: number;
+  /** Ticks máximos de recuperación por iteración (bloques acotados). */
+  readonly maxCatchUpTicks?: number;
+  /** Trabajos ejecutados como máximo en una iteración. */
+  readonly maxJobsPerIteration?: number;
   readonly log?: WorkerLoopLogger;
   /** Reloj de pared inyectable. */
   readonly now?: () => number;
@@ -33,6 +47,7 @@ export interface WorkerLoopOptions {
 
 export interface WorkerLoopReport {
   readonly iterations: number;
+  readonly clockAdvanced: number;
   readonly executed: number;
   readonly failed: number;
   readonly dead: number;
@@ -57,14 +72,30 @@ function delay(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
-  if (!Number.isSafeInteger(options.pollMs) || options.pollMs < 1) {
-    throw new Error(`pollMs inválido: ${options.pollMs}`);
+function requirePositiveInt(value: number, label: string, min: number): number {
+  if (!Number.isSafeInteger(value) || value < min) {
+    throw new Error(`${label} inválido: ${value} (se esperaba un entero >= ${min})`);
   }
+  return value;
+}
+
+export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
+  requirePositiveInt(options.pollMs, 'pollMs', 1);
+  const maxCatchUpTicks = requirePositiveInt(
+    options.maxCatchUpTicks ?? 1_440,
+    'maxCatchUpTicks',
+    1,
+  );
+  const maxJobsPerIteration = requirePositiveInt(
+    options.maxJobsPerIteration ?? 20,
+    'maxJobsPerIteration',
+    1,
+  );
   const now = options.now ?? (() => Date.now());
   const log = options.log;
   const report = {
     iterations: 0,
+    clockAdvanced: 0,
     executed: 0,
     failed: 0,
     dead: 0,
@@ -81,17 +112,27 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       break;
     }
     report.iterations += 1;
+    let catchUpPending = false;
 
     try {
-      await options.worker.advanceTime(1);
+      const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
+      report.clockAdvanced += sync.advanced;
+      catchUpPending = sync.catchUpPending;
+      if (sync.advanced > 0) {
+        await options.worker.scheduleWorldTick(sync.tick);
+      }
 
-      const outcome: RunOutcome = await options.worker.runOnce(now());
-      if (outcome === 'executed') {
-        report.executed += 1;
-      } else if (outcome === 'failed') {
-        report.failed += 1;
-      } else if (outcome === 'dead') {
-        report.dead += 1;
+      for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
+        const outcome: RunOutcome = await options.worker.runOnce(now());
+        if (outcome === 'executed') {
+          report.executed += 1;
+        } else if (outcome === 'failed') {
+          report.failed += 1;
+        } else if (outcome === 'dead') {
+          report.dead += 1;
+        } else {
+          break;
+        }
       }
 
       const drained = await options.worker.drainOutboxLeased({
@@ -103,7 +144,8 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       report.leasesLost += drained.leasesLost;
     } catch (error) {
       // Un fallo de base de datos o de una transacción no mata al worker: se
-      // registra, se espera y se reintenta en la siguiente iteración.
+      // registra, se espera y se reintenta. El reloj no se confirma si la
+      // transacción falló, así que no hay avance fantasma.
       report.errors += 1;
       log?.error({ event: 'worker.iteration_failed', error: String(error) });
       await delay(Math.min(options.pollMs * 2, 10_000), options.signal);
@@ -115,7 +157,11 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       log?.info({ event: 'worker.heartbeat', iterations: report.iterations, atMs: now() });
     }
 
-    await delay(options.pollMs, options.signal);
+    // Sin retraso mientras se recupera tiempo: el siguiente bloque se calcula
+    // con el reloj real. Con el mundo al día, se respeta el sondeo.
+    if (!catchUpPending) {
+      await delay(options.pollMs, options.signal);
+    }
   }
 
   log?.info({ event: 'worker.loop_stopped', ...report });

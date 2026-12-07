@@ -15,8 +15,9 @@
 -- El token de fencing es único por reclamación: `lease_owner` por sí solo no
 -- basta, porque un proceso antiguo que reutilice el mismo owner no debe poder
 -- confirmar ni liberar una reclamación nueva.
-
-BEGIN;
+--
+-- Sin BEGIN/COMMIT: la transacción y el registro del checksum los controla
+-- `runMigrations()`.
 
 ALTER TABLE runtime_outbox
   ADD COLUMN IF NOT EXISTS lease_owner         text,
@@ -52,5 +53,3 @@ CREATE INDEX IF NOT EXISTS runtime_outbox_claim_idx
 CREATE INDEX IF NOT EXISTS runtime_outbox_dead_idx
   ON runtime_outbox (world_id, dead_lettered_at_ms)
   WHERE dead_lettered_at_ms IS NOT NULL;
-
-COMMIT;

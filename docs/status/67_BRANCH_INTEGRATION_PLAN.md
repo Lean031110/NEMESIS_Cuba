@@ -188,3 +188,28 @@ Orden técnico, no una autorización. Cada paso es un PR del propietario.
 - No se fusionó ni desplegó nada.
 - Los SHA de `main` y de las ramas cambiarán; este documento debe regenerarse tras cada
   fusión autorizada.
+
+---
+
+## 9. Actualización P1/P1.1/P2 (2026-12-06, verificación actual)
+
+La tabla 1.1 es la **fotografía** de la primera auditoría de P0. El grafo vigente
+es este:
+
+| PR | Rama | HEAD verificado | Base declarada | Estado |
+|---|---|---|---|---|
+| #12 | `hardening/outbox-lease-expiry-heartbeat` | `362d3c9` | `hardening/outbox-durable-lease-pg17` | Draft, CI y matriz PG17/18 verdes; sin fusionar |
+| #15 | `feat/p1-api-migrations-worker` | `1dce582` + correcciones P1.1 | rama de #12 | Draft, sin fusionar |
+| — | `feature/p2-authoritative-player-movement` | desde el HEAD corregido de P1 | rama P1 corregida | Draft propia, sin fusionar |
+
+- `362d3c9` **sí es ancestro** de `1dce582` (`git merge-base --is-ancestor`); P1 no está
+  construida sobre una base ajena.
+- El árbol local de P0 (`f9ff471`) es idéntico al remoto `362d3c9`; el commit remoto se
+  creó por el transporte y no añade contenido distinto.
+- La rama local conservaba un commit no publicado que rompía la imagen al quitar
+  `COPY apps ./apps`; P1.1 lo corrige.
+- Las correcciones P1.1 (doc 69) y P2 (doc 70) se publican como commits nuevos sobre
+  sus ramas; no se reescribe historia ni se fuerza ningún push.
+- Pendiente de limpieza: ramas temporales `transport/nemesis-p0` y
+  `transport/nemesis-p1` en `Lean031110/NEMESIS_MCA` (el flujo de transporte no
+expone una operación de borrado; ver el informe final).

@@ -1,6 +1,13 @@
+import path from 'node:path';
 import { buildApp } from './app.js';
 import { parseApiEnv } from './env.js';
-import { createPgPool, redactConnectionString, waitForDatabase } from '@nemesis/runtime';
+import {
+  createPgPool,
+  loadMigrations,
+  migrationIdentities,
+  redactConnectionString,
+  waitForDatabase,
+} from '@nemesis/runtime';
 
 const { env, issues } = parseApiEnv(process.env);
 
@@ -11,6 +18,12 @@ if (!env) {
   process.exit(1);
 }
 
+// La lista esperada sale de los **mismos archivos** que ejecuta el migrador:
+// no hay una segunda lista manual que pueda quedar desincronizada.
+const migrationsDir =
+  process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
+const expectedMigrations = migrationIdentities(loadMigrations(migrationsDir));
+
 const pool = createPgPool({
   connectionString: env.databaseUrl,
   maxConnections: env.dbPoolMax,
@@ -19,7 +32,11 @@ const pool = createPgPool({
   applicationName: 'nemesis-api',
 });
 
-const app = buildApp({ pool, nodeEnv: env.nodeEnv });
+const app = buildApp({
+  pool,
+  nodeEnv: env.nodeEnv,
+  expectedMigrations,
+});
 
 let shuttingDown = false;
 
@@ -80,7 +97,12 @@ try {
   }
 
   const address = await app.listen({ port: env.port, host: '0.0.0.0' });
-  app.log.info({ event: 'api.listening', address, nodeEnv: env.nodeEnv });
+  app.log.info({
+    event: 'api.listening',
+    address,
+    nodeEnv: env.nodeEnv,
+    expectedMigrations: expectedMigrations.length,
+  });
 } catch (error) {
   app.log.error({ event: 'api.start_failed', error: String(error) });
   await pool.end().catch(() => undefined);

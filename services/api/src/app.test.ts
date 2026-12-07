@@ -1,12 +1,24 @@
 import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
+import type { MigrationIdentity } from '@nemesis/runtime';
 import { API_SERVICE_ID, buildApp } from './app.js';
 
 interface PoolBehaviour {
   connect?: () => Promise<void>;
   historyTable?: boolean;
-  applied?: readonly string[];
+  applied?: readonly { version: string; name?: string; checksum?: string }[];
 }
+
+const MIGRATION_ONE: MigrationIdentity = {
+  version: '0001',
+  name: '0001_a.sql',
+  checksum: 'a'.repeat(64),
+};
+const MIGRATION_TWO: MigrationIdentity = {
+  version: '0002',
+  name: '0002_b.sql',
+  checksum: 'b'.repeat(64),
+};
 
 /** Pool falso: los tests no necesitan PostgreSQL para probar el contrato HTTP. */
 function fakePool(behaviour: PoolBehaviour): Pool {
@@ -19,11 +31,25 @@ function fakePool(behaviour: PoolBehaviour): Pool {
         return { rows: [{ exists: behaviour.historyTable ?? true }] };
       }
       if (text.includes('schema_migrations')) {
-        return { rows: (behaviour.applied ?? []).map((version) => ({ version })) };
+        return {
+          rows: (behaviour.applied ?? []).map((row) => ({
+            version: row.version,
+            name: row.name ?? `0001_a.sql`,
+            checksum: row.checksum ?? 'a'.repeat(64),
+          })),
+        };
       }
       return { rows: [{ ok: 1 }] };
     },
   } as unknown as Pool;
+}
+
+function applied(...migrations: readonly MigrationIdentity[]) {
+  return migrations.map((migration) => ({
+    version: migration.version,
+    name: migration.name,
+    checksum: migration.checksum,
+  }));
 }
 
 describe('services/api — liveness y readiness', () => {
@@ -36,6 +62,7 @@ describe('services/api — liveness y readiness', () => {
       }),
       nodeEnv: 'test',
       logger: false,
+      expectedMigrations: [MIGRATION_ONE],
     });
 
     const response = await app.inject({ method: 'GET', url: '/health' });
@@ -54,6 +81,7 @@ describe('services/api — liveness y readiness', () => {
       }),
       nodeEnv: 'test',
       logger: false,
+      expectedMigrations: [MIGRATION_ONE],
     });
 
     const response = await app.inject({ method: 'GET', url: '/ready' });
@@ -67,6 +95,7 @@ describe('services/api — liveness y readiness', () => {
       pool: fakePool({ historyTable: false }),
       nodeEnv: 'test',
       logger: false,
+      expectedMigrations: [MIGRATION_ONE],
     });
 
     const response = await app.inject({ method: 'GET', url: '/ready' });
@@ -77,8 +106,12 @@ describe('services/api — liveness y readiness', () => {
 
   it('/ready devuelve 503 migrations_pending si falta una versión esperada', async () => {
     const app = buildApp({
-      pool: fakePool({ applied: ['0001', '0002'] }),
-      expectedMigrations: ['0001', '0002', '0003'],
+      pool: fakePool({ applied: applied(MIGRATION_ONE, MIGRATION_TWO) }),
+      expectedMigrations: [
+        MIGRATION_ONE,
+        MIGRATION_TWO,
+        { version: '0003', name: '0003_c.sql', checksum: 'c'.repeat(64) },
+      ],
       nodeEnv: 'test',
       logger: false,
     });
@@ -89,10 +122,48 @@ describe('services/api — liveness y readiness', () => {
     expect(response.json().reason).toBe('migrations_pending');
   });
 
-  it('/ready devuelve 200 cuando la base responde y el esquema está al día', async () => {
+  it('/ready distingue una migración desconocida aplicada', async () => {
     const app = buildApp({
-      pool: fakePool({ applied: ['0001', '0002'] }),
-      expectedMigrations: ['0001', '0002'],
+      pool: fakePool({
+        applied: [...applied(MIGRATION_ONE), { version: '9999' }],
+      }),
+      expectedMigrations: [MIGRATION_ONE],
+      nodeEnv: 'test',
+      logger: false,
+    });
+
+    const response = await app.inject({ method: 'GET', url: '/ready' });
+
+    expect(response.statusCode).toBe(503);
+    expect(response.json().reason).toBe('migrations_unknown');
+  });
+
+  it('/ready distingue checksum y nombre incoherentes', async () => {
+    const badChecksum = buildApp({
+      pool: fakePool({ applied: [{ ...MIGRATION_ONE, checksum: 'f'.repeat(64) }] }),
+      expectedMigrations: [MIGRATION_ONE],
+      nodeEnv: 'test',
+      logger: false,
+    });
+    const checksumResponse = await badChecksum.inject({ method: 'GET', url: '/ready' });
+    expect(checksumResponse.statusCode).toBe(503);
+    expect(checksumResponse.json().reason).toBe('migrations_incoherent');
+
+    const badName = buildApp({
+      pool: fakePool({ applied: [{ ...MIGRATION_ONE, name: '0001_otro.sql' }] }),
+      expectedMigrations: [MIGRATION_ONE],
+      nodeEnv: 'test',
+      logger: false,
+    });
+    const nameResponse = await badName.inject({ method: 'GET', url: '/ready' });
+    expect(nameResponse.statusCode).toBe(503);
+    expect(nameResponse.json().reason).toBe('migrations_incoherent');
+  });
+
+  it('/ready devuelve 200 cuando la base responde y el esquema coincide exactamente', async () => {
+    const app = buildApp({
+      pool: fakePool({ applied: applied(MIGRATION_ONE, MIGRATION_TWO) }),
+      expectedMigrations: [MIGRATION_ONE, MIGRATION_TWO],
       nodeEnv: 'test',
       logger: false,
     });
@@ -107,8 +178,24 @@ describe('services/api — liveness y readiness', () => {
     });
   });
 
+  it('producción no arranca con una lista de migraciones vacía', () => {
+    expect(() =>
+      buildApp({
+        pool: fakePool({}),
+        nodeEnv: 'production',
+        logger: false,
+        expectedMigrations: [],
+      }),
+    ).toThrow(/producción exige/i);
+  });
+
   it('no filtra detalles internos en un error 500', async () => {
-    const app = buildApp({ pool: fakePool({}), nodeEnv: 'test', logger: false });
+    const app = buildApp({
+      pool: fakePool({}),
+      nodeEnv: 'test',
+      logger: false,
+      expectedMigrations: [MIGRATION_ONE],
+    });
     app.get('/boom', async () => {
       throw new Error('SELECT * FROM secretos: fallo con contraseña sup3r');
     });
@@ -123,7 +210,12 @@ describe('services/api — liveness y readiness', () => {
   });
 
   it('devuelve 404 en rutas desconocidas (deny-by-default de ruta)', async () => {
-    const app = buildApp({ pool: fakePool({}), nodeEnv: 'test', logger: false });
+    const app = buildApp({
+      pool: fakePool({}),
+      nodeEnv: 'test',
+      logger: false,
+      expectedMigrations: [MIGRATION_ONE],
+    });
 
     const response = await app.inject({ method: 'GET', url: '/no-existe' });
 

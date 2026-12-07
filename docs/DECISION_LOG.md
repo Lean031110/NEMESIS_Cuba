@@ -92,6 +92,12 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-080 | 2026-12-03 | Mantener la PR #1 de Fase A en Draft hasta validar con Node 22/npm 10, generar lockfile real, activar CI verde, probar Compose y verificar protección de `main` | Decisión del titular aprobada | No fusionar por `mergeable=true`; no alterar main; gates y evidencia en doc 54 |
 | NC-081 | 2026-12-03 | Cloudflare Workers Builds + Static Assets + Worker Previews será la vía de preview del monorepo privado; solo `apps/web` se previsualiza y `apps/admin` queda local/protegido hasta autenticación | Aprobada para preparación; no conectada | Repo raíz, workspace `@nemesis/web`, salida `apps/web/dist`; producción bajo rama release protegida, no deploy de main; GitHub Pages Free no encaja con repo privado; docs 40 y 54 |
 
+| NC-082 | 2026-12-06 | `runMigrations()` es la única autoridad transaccional: las migraciones no contienen `BEGIN/COMMIT` y el parseo las rechaza | Aprobada técnica P1.1 | Prueba de fallo a mitad y de fallo del historial con PostgreSQL real; `0001/0002` no estaban aplicadas en ningún entorno persistente |
+| NC-083 | 2026-12-06 | El reloj del mundo avanza 1:1 con el tiempo real desde el epoch persistido; el sondeo no avanza ticks | Aprobada técnica P1.1 (doc 07) | Avance atómico y serializado por fila; recuperación en bloques acotados sin deriva; `world.tick` durable e idempotente |
+| NC-084 | 2026-12-06 | `/ready` exige versión, nombre y checksum de las mismas migraciones que ejecuta el migrador; producción no arranca con lista vacía | Aprobada técnica P1.1 | Motivos enumerados; prueba con `server.ts` real y PostgreSQL real |
+| NC-085 | 2026-12-06 | P2 usa una sola autoridad de movimiento: transacción directa en la API (sin cola ni segundo estado en React) | Aprobada técnica P2 | Intención + `If-Match` + `Idempotency-Key` + secuencia; evento versionado en la misma transacción |
+| NC-086 | 2026-12-06 | Sin proveedor de identidad real, la ruta de movimiento permanece con `DenyAllPrincipalResolver` (401); prohibido un modo de desarrollo que la abra | Aprobada por seguridad | `StaticTokenPrincipalResolver` solo existe en pruebas; no hay variable de entorno que lo active |
+
 ## Decisiones aún pendientes del propietario o de evidencia
 
 1. Simular fórmula de tasa y límites CUP-R, con el catálogo restrictivo de NC-055 y pruebas de sustitución económica.

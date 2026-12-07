@@ -5,11 +5,13 @@
 -- clave de idempotencia o el mismo id de trabajo en dos mundos son operaciones
 -- distintas y no pueden colisionar ni actualizarse entre sí.
 --
--- Esta migración aún NO se ha aplicado en ningún entorno: se corrige en sitio
--- antes de la primera aplicación. A partir de ahí, expand-only.
+-- Esta migración aún NO se ha aplicado en ningún entorno persistente: se
+-- corrige en sitio antes de la primera aplicación. A partir de ahí, expand-only.
 -- Creación idempotente (IF NOT EXISTS) para poder reaplicarse en local.
-
-BEGIN;
+--
+-- Sin BEGIN/COMMIT: la transacción (y el registro del checksum) la controla
+-- `runMigrations()`. Un COMMIT aquí cerraría la transacción externa antes de
+-- dejar constancia en `schema_migrations`.
 
 CREATE TABLE IF NOT EXISTS runtime_world (
   id            text        PRIMARY KEY,
@@ -100,5 +102,3 @@ CREATE TABLE IF NOT EXISTS runtime_inbox (
   consumed_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (world_id, message_id)
 );
-
-COMMIT;

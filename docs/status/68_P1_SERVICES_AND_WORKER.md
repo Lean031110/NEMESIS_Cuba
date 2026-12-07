@@ -1,8 +1,8 @@
 # 68 — P1: servicios reales (API Fastify, migraciones y worker durable)
 
-Estado: implementado y verificado contra PostgreSQL **17.7 real** en el
-laboratorio local; pendiente de la corrida de CI y de la revisión del PR.
-Este documento no declara nada desplegado.
+Estado: implementado y verificado contra PostgreSQL **17.7 y 18.0 reales**.
+La corrección P1.1 (atomicidad del migrador, reloj 1:1 y readiness exacta) está
+en [69](69_P1_1_CORRECTIONS.md). Este documento no declara nada desplegado.
 
 ## 1. Alcance de la fase
 
@@ -59,10 +59,15 @@ Los archivos `db/migrations/0001_runtime_core.sql` y
 
 Cada iteración del bucle:
 
-1. `advanceTime(1)`: avanza y **persiste** el reloj del mundo.
-2. `runOnce(now)`: reclama como mucho un trabajo y lo ejecuta dentro de su
-   transacción (handler + eventos + outbox son atómicos).
-3. `drainOutboxLeased`: reclama mensajes con lease, publica fuera de la
+1. `advanceWorldToNow(now)`: calcula el tick que corresponde al **tiempo real
+   transcurrido** desde el epoch persistido y lo avanza de forma atómica y
+   serializada por fila. El sondeo no avanza el mundo; el retraso se recupera
+   en bloques acotados sin deriva. (P1 usaba `advanceTime(1)` por iteración:
+   defecto corregido en 69.)
+2. Programa el trabajo durable `world.tick` del tick alcanzado (idempotente).
+3. `runOnce(now)`: reclama trabajos y los ejecuta dentro de su transacción
+   (handler + eventos + outbox son atómicos), con presupuesto por iteración.
+4. `drainOutboxLeased`: reclama mensajes con lease, publica fuera de la
    transacción y confirma con el token. Si el lease se pierde durante el envío,
    el transporte se cancela con `AbortSignal` en vez de completar un efecto que
    ya no se puede confirmar.
@@ -92,20 +97,12 @@ es una credencial desechable de desarrollo, documentada en `.env.example`.
 `fsync=off`, bases desechables creadas y borradas por el laboratorio):
 
 ```
-▶ migraciones
-  ✓ aplica el esquema desde cero y es idempotente
-  ✓ dry-run no escribe nada
-  ✓ detecta un checksum alterado sin filtrar credenciales
-  ✓ dos migradores concurrentes no duplican el historial
-▶ api
-  ✓ /ready responde 503 migrations_missing en base sin esquema
-  ✓ /ready distingue pendientes de listo
-▶ worker
-  ✓ ejecuta un trabajo, persiste el evento y publica el outbox
-  ✓ un proceso nuevo continúa el estado persistido
-
-RESULTADO: 8 passed, 0 failed, 8 total
+RESULTADO: 18 passed, 0 failed, 18 total
 ```
+
+El laboratorio incluye ahora atomicidad del migrador, reloj 1:1 con
+concurrencia, `world.tick` durable y el arranque real de `server.ts`. Detalle
+de cada prueba y evidencia PG 17.7/18.0 en [69](69_P1_1_CORRECTIONS.md).
 
 Además: `npm run build`, `npm run typecheck`, `npm run lint`, `npm test`
 (pruebas unitarias de API y worker incluidas), `format:check` y `scan-secrets`.
@@ -121,6 +118,6 @@ tarde dejando `pool.end()` esperando (deadlock de la propia prueba).
 - En este entorno no hay Docker: el `Dockerfile` y `docker-compose.yml` los
   valida el job `image` del workflow `p1-foundation.yml` (construcción real y
   ejecución del migrador), no una corrida local.
-- La API todavía no expone rutas de dominio ni movimiento de jugadores: eso es
-  P2 (Phaser 4 + autoridad del servidor sobre la posición).
+- El movimiento de jugadores es P2: ver [70](70_P2_AUTHORITATIVE_MOVEMENT.md).
+  Sin proveedor de identidad real, la ruta responde 401.
 - Nada de esta fase se ha desplegado ni fusionado.

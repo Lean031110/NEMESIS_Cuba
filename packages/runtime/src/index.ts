@@ -52,11 +52,13 @@ export {
   applySchema,
 } from './postgres.js';
 export type {
+  ClockAdvanceReport,
   OutboxFailureOutcome,
   OutboxLease,
   OutboxLeaseState,
   SqlClient,
   SqlResult,
+  WorldClockRow,
   WorldRow,
 } from './postgres.js';
 
@@ -72,8 +74,10 @@ export {
   MIGRATION_LOCK_KEY,
   MIGRATIONS_TABLE,
   MigrationError,
+  assertNoTransactionControl,
   checksumOf,
   loadMigrations,
+  migrationIdentities,
   parseMigrations,
   planMigrations,
   runMigrations,
@@ -82,6 +86,7 @@ export type {
   AppliedMigration,
   MigrationClient,
   MigrationFile,
+  MigrationIdentity,
   MigrationReport,
   RunMigrationsOptions,
 } from './migrations.js';

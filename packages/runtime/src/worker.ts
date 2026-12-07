@@ -15,6 +15,7 @@
  * handler y no se puede compartir con otra ejecución concurrente.
  */
 import { randomUUID } from 'node:crypto';
+import { WORLD_EPOCH_MS } from './clock.js';
 import {
   RuntimeEngine,
   type HandlerMap,
@@ -23,7 +24,7 @@ import {
 } from './engine.js';
 import type { OutboxMessage } from './events.js';
 import { OptimisticConcurrencyError, PersistenceError, PostgresRuntimeStore } from './postgres.js';
-import type { ScheduledJob } from './scheduler.js';
+import { createJob, type ScheduledJob } from './scheduler.js';
 
 export type RunOutcome = 'idle' | 'executed' | 'failed' | 'dead';
 
@@ -89,6 +90,24 @@ export interface OutboxLeaseDrainReport {
   readonly leasesLost: number;
 }
 
+export interface ClockSyncOptions {
+  /**
+   * Ticks máximos aplicados en **una** llamada. Si el mundo quedó atrás, el
+   * llamador repite sin dormir: el límite evita transacciones enormes, no
+   * introduce deriva (el objetivo se recalcula con el reloj real).
+   */
+  readonly maxCatchUpTicks?: number;
+}
+
+export interface ClockSyncReport {
+  readonly previousTick: number;
+  readonly tick: number;
+  readonly advanced: number;
+  readonly targetTick: number;
+  /** `true` si todavía queda avance pendiente para alcanzar el reloj real. */
+  readonly catchUpPending: boolean;
+}
+
 export interface DurableWorkerOptions {
   readonly store: PostgresRuntimeStore;
   readonly worldId: string;
@@ -123,7 +142,7 @@ export class DurableWorker {
   }
 
   /** Crea el mundo si no existe (semilla explícita, nunca azar). */
-  async ensureWorld(seed: string, epochMs = 0, tickMs = 60_000): Promise<void> {
+  async ensureWorld(seed: string, epochMs = WORLD_EPOCH_MS, tickMs = 60_000): Promise<void> {
     const existing = await this.#store.loadWorld(this.#worldId);
     if (existing !== null) {
       return;
@@ -154,8 +173,73 @@ export class DurableWorker {
   }
 
   /**
-   * Avanza el reloj del mundo y lo persiste con versión optimista. Es una
-   * operación propia, no un efecto secundario de ejecutar trabajos.
+   * Sincroniza el reloj del mundo con el **tiempo real transcurrido** desde el
+   * epoch persistido. No avanza un tick por iteración del bucle: un segundo
+   * real nunca produce más de un segundo simulado.
+   *
+   * El objetivo se calcula con `nowMs` inyectable (nunca con el reloj del
+   * navegador ni con un contador interno). El avance se persiste de forma
+   * atómica y serializado por fila, así que dos workers del mismo mundo no
+   * duplican el reloj y un reinicio continúa desde el tick guardado.
+   */
+  async advanceWorldToNow(nowMs: number, options: ClockSyncOptions = {}): Promise<ClockSyncReport> {
+    if (!Number.isSafeInteger(nowMs) || nowMs < 0) {
+      throw new PersistenceError(`reloj inválido: ${String(nowMs)} (se esperaba un entero >= 0)`);
+    }
+    const maxCatchUpTicks = options.maxCatchUpTicks ?? 1_440;
+    if (!Number.isSafeInteger(maxCatchUpTicks) || maxCatchUpTicks < 1) {
+      throw new PersistenceError(`maxCatchUpTicks inválido: ${String(maxCatchUpTicks)}`);
+    }
+
+    const clock = await this.#store.loadClock(this.#worldId);
+    if (clock === null) {
+      throw new PersistenceError(`el mundo ${this.#worldId} no existe`);
+    }
+    if (nowMs < clock.epochMs) {
+      return {
+        previousTick: clock.tick,
+        tick: clock.tick,
+        advanced: 0,
+        targetTick: clock.tick,
+        catchUpPending: false,
+      };
+    }
+
+    const elapsedMs = nowMs - clock.epochMs;
+    const targetTick = Math.floor(elapsedMs / clock.tickMs);
+    const report = await this.#store.advanceWorldClock(this.#worldId, targetTick, maxCatchUpTicks);
+    return { ...report, catchUpPending: report.tick < report.targetTick };
+  }
+
+  /**
+   * Programa el trabajo durable `world.tick` de un tick concreto.
+   *
+   * El id y la clave son deterministas, y la inserción es «solo si falta»:
+   * reintentos, reinicios o dos workers no crean dos veces el mismo tick ni
+   * resucitan un trabajo ya completado.
+   */
+  async scheduleWorldTick(tick: number): Promise<boolean> {
+    if (!Number.isSafeInteger(tick) || tick < 0) {
+      throw new PersistenceError(`tick inválido: ${String(tick)}`);
+    }
+    return this.#store.insertJobIfAbsent(
+      this.#worldId,
+      createJob({
+        id: `world-tick-${tick}`,
+        subsystem: 'world',
+        handler: 'world.tick',
+        runAtTick: tick,
+        payload: { tick },
+        dedupeKey: `world.tick:${tick}`,
+        maxAttempts: 1,
+      }),
+    );
+  }
+
+  /**
+   * Avanza el reloj manualmente `ticks` (operación explícita, no del bucle).
+   * Se conserva para herramientas y pruebas; el worker de producción usa
+   * `advanceWorldToNow`.
    */
   async advanceTime(ticks = 1): Promise<number> {
     const { engine, version } = await this.loadEngine();

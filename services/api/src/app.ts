@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Pool } from 'pg';
-import { MIGRATIONS_TABLE } from '@nemesis/runtime';
+import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -18,41 +18,67 @@ export interface ReadyResponse {
   migrations: { applied: number; expected: number };
 }
 
+export type NotReadyReason =
+  | 'database_unavailable'
+  | 'migrations_missing'
+  | 'migrations_pending'
+  | 'migrations_unknown'
+  | 'migrations_incoherent'
+  | 'migrations_not_configured';
+
 export interface NotReadyResponse {
   status: 'not_ready';
-  reason: 'database_unavailable' | 'migrations_missing' | 'migrations_pending';
+  reason: NotReadyReason;
 }
 
 export interface BuildAppOptions {
   readonly pool: Pool;
   readonly nodeEnv: string;
-  /** Versiones que el despliegue espera encontrar aplicadas. */
-  readonly expectedMigrations?: readonly string[];
+  /**
+   * Migraciones que este despliegue exige, con nombre y checksum. Se obtienen
+   * de **la misma** fuente que usa el migrador (`loadMigrations`), no de una
+   * lista manual duplicada.
+   */
+  readonly expectedMigrations: readonly MigrationIdentity[];
   readonly version?: string;
   readonly logger?: boolean;
 }
 
 const startedAt = Date.now();
 
+interface AppliedMigrationRow {
+  version: string;
+  name: string;
+  checksum: string;
+}
+
 /**
  * Construye la instancia HTTP.
  *
  * - `/health` es **liveness**: solo dice que el proceso responde. No toca la
  *   base, para que un reinicio de PostgreSQL no reinicie la API en cascada.
- * - `/ready` es **readiness**: comprueba la conexión y que las migraciones
- *   esperadas estén aplicadas. Devuelve 503 con un motivo enumerado, nunca el
- *   error interno ni la cadena de conexión.
+ * - `/ready` es **readiness**: comprueba la conexión y que el historial
+ *   coincida exactamente con las migraciones esperadas (versión, nombre y
+ *   checksum). Devuelve 503 con un motivo enumerado, nunca el error interno ni
+ *   la cadena de conexión.
+ * - Una configuración de producción sin migraciones esperadas es un error de
+ *   arranque: no puede quedarse «lista» por una lista vacía accidental.
  * - El manejador de errores responde `internal_error` con el id de petición y
  *   registra el detalle solo en el log del servidor.
  */
 export function buildApp(options: BuildAppOptions): FastifyInstance {
+  const expected = options.expectedMigrations;
+  if (options.nodeEnv === 'production' && expected.length === 0) {
+    throw new Error(
+      'configuración inválida: producción exige al menos una migración esperada verificable',
+    );
+  }
+
   const app = Fastify({
     logger:
       options.logger === false ? false : { level: options.nodeEnv === 'test' ? 'silent' : 'info' },
     bodyLimit: 64 * 1024,
   });
-
-  const expected = options.expectedMigrations ?? [];
 
   app.get<{ Reply: HealthResponse }>('/health', async () => ({
     status: 'ok',
@@ -62,13 +88,17 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   }));
 
   app.get('/ready', async (request, reply) => {
+    if (options.nodeEnv === 'production' && expected.length === 0) {
+      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
+    }
+
     try {
       await options.pool.query('SELECT 1');
     } catch {
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
 
-    let applied: string[];
+    let applied: AppliedMigrationRow[];
     try {
       const table = await options.pool.query<{ exists: boolean }>(
         `SELECT to_regclass($1) IS NOT NULL AS exists`,
@@ -77,19 +107,51 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       if (table.rows[0]?.exists !== true) {
         return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
       }
-      const rows = await options.pool.query<{ version: string }>(
-        `SELECT version FROM ${MIGRATIONS_TABLE} ORDER BY version`,
+      const rows = await options.pool.query<AppliedMigrationRow>(
+        `SELECT version, name, checksum FROM ${MIGRATIONS_TABLE} ORDER BY version`,
       );
-      applied = rows.rows.map((row) => row.version);
+      applied = rows.rows.map((row) => ({
+        version: String(row.version),
+        name: String(row.name),
+        checksum: String(row.checksum),
+      }));
     } catch (error) {
       request.log.error({ event: 'ready.query_failed', error: String(error) });
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
 
-    const pending = expected.filter((version) => !applied.includes(version));
+    const expectedByVersion = new Map(expected.map((migration) => [migration.version, migration]));
+    const unknown = applied.filter((row) => !expectedByVersion.has(row.version));
+    if (unknown.length > 0) {
+      request.log.warn({
+        event: 'ready.migrations_unknown',
+        versions: unknown.map((row) => row.version),
+      });
+      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_unknown' });
+    }
+
+    const appliedByVersion = new Map(applied.map((row) => [row.version, row]));
+    const pending = expected.filter((migration) => !appliedByVersion.has(migration.version));
     if (pending.length > 0) {
-      request.log.warn({ event: 'ready.migrations_pending', pending });
+      request.log.warn({
+        event: 'ready.migrations_pending',
+        versions: pending.map((migration) => migration.version),
+      });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_pending' });
+    }
+
+    const incoherent = expected.filter((migration) => {
+      const row = appliedByVersion.get(migration.version);
+      return (
+        row === undefined || row.name !== migration.name || row.checksum !== migration.checksum
+      );
+    });
+    if (incoherent.length > 0) {
+      request.log.error({
+        event: 'ready.migrations_incoherent',
+        versions: incoherent.map((migration) => migration.version),
+      });
+      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
     return reply.send({

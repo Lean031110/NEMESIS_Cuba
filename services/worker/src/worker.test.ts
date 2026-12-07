@@ -18,16 +18,24 @@ describe('services/worker — configuración', () => {
       pollMs: 1_000,
       leaseMs: 30_000,
       maxMessages: 20,
+      maxCatchUpTicks: 1_440,
+      maxJobsPerIteration: 20,
     });
   });
 
   it('rechaza valores fuera de rango', () => {
-    const result = parseWorkerEnv({ ...VALID, WORKER_POLL_MS: '0', WORKER_LEASE_MS: 'x' });
+    const result = parseWorkerEnv({
+      ...VALID,
+      WORKER_POLL_MS: '0',
+      WORKER_LEASE_MS: 'x',
+      WORKER_MAX_CATCHUP_TICKS: '0',
+    });
 
     expect(result.env).toBeNull();
     expect(result.issues.map((issue) => issue.field)).toEqual([
       'WORKER_POLL_MS',
       'WORKER_LEASE_MS',
+      'WORKER_MAX_CATCHUP_TICKS',
     ]);
   });
 
@@ -70,16 +78,27 @@ describe('services/worker — transporte', () => {
 });
 
 describe('services/worker — bucle', () => {
-  it('cuenta ejecuciones, publicaciones y se detiene al abortar', async () => {
+  it('sincroniza el reloj una vez por iteración y drena el outbox', async () => {
     const controller = new AbortController();
-    let runs = 0;
+    let clock = 0;
+    let scheduled = 0;
     const fake = {
-      async advanceTime() {
-        return 1;
+      async advanceWorldToNow() {
+        clock += 1;
+        return {
+          previousTick: clock - 1,
+          tick: clock,
+          advanced: 1,
+          targetTick: clock,
+          catchUpPending: false,
+        };
+      },
+      async scheduleWorldTick() {
+        scheduled += 1;
+        return true;
       },
       async runOnce() {
-        runs += 1;
-        return runs === 2 ? 'dead' : 'executed';
+        return 'idle';
       },
       async drainOutboxLeased() {
         return { published: 3, failed: 1, dead: 0, leasesLost: 1 };
@@ -96,23 +115,34 @@ describe('services/worker — bucle', () => {
 
     expect(report).toMatchObject({
       iterations: 4,
-      executed: 3,
-      dead: 1,
+      clockAdvanced: 4,
+      executed: 0,
       published: 12,
       publishFailed: 4,
       leasesLost: 4,
       errors: 0,
     });
+    expect(scheduled).toBe(4);
   });
 
-  it('un error de base de datos no aborta el bucle', async () => {
+  it('un error de base de datos no aborta el bucle ni confirma tiempo', async () => {
     let calls = 0;
     const fake = {
-      async advanceTime() {
+      async advanceWorldToNow() {
         calls += 1;
         if (calls === 1) {
           throw new Error('conexión perdida');
         }
+        return {
+          previousTick: 0,
+          tick: 0,
+          advanced: 0,
+          targetTick: 0,
+          catchUpPending: false,
+        };
+      },
+      async scheduleWorldTick() {
+        return true;
       },
       async runOnce() {
         return 'idle';
@@ -132,6 +162,7 @@ describe('services/worker — bucle', () => {
 
     expect(report.errors).toBe(1);
     expect(report.iterations).toBe(2);
+    expect(report.clockAdvanced).toBe(0);
   });
 });
 
