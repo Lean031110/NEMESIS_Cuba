@@ -15,7 +15,7 @@
  * `query` (y `exec` para el esquema), incluido PGlite en pruebas.
  */
 import type { EventRecord, OutboxMessage } from './events.js';
-import { canonicalJson, type JsonValue } from './hash.js';
+import { canonicalJson, hashJson, type JsonValue } from './hash.js';
 import type { PersistedRuntimeState } from './engine.js';
 import type { JobStatus, ScheduledJob } from './scheduler.js';
 
@@ -64,6 +64,22 @@ export interface WorldRow {
   readonly version: number;
   readonly state: PersistedRuntimeState;
   readonly stateHash: string;
+}
+
+export interface WorldClockRow {
+  readonly version: number;
+  readonly tick: number;
+  readonly epochMs: number;
+  readonly tickMs: number;
+}
+
+export interface ClockAdvanceReport {
+  readonly previousTick: number;
+  readonly tick: number;
+  /** Ticks aplicados en esta llamada (acotado por `maxAdvanceTicks`). */
+  readonly advanced: number;
+  /** Tick que corresponde al tiempo real según el llamador. */
+  readonly targetTick: number;
 }
 
 export async function applySchema(client: SqlClient, schemaSql: string): Promise<void> {
@@ -240,6 +256,89 @@ export class PostgresRuntimeStore {
     return asNumber(row.version, 'version');
   }
 
+  /** Reloj persistido, sin cargar el estado completo (para decidir el avance). */
+  async loadClock(worldId: string): Promise<WorldClockRow | null> {
+    const result = await this.#client.query(
+      'SELECT version, tick, epoch_ms, tick_ms FROM runtime_world WHERE id = $1',
+      [worldId],
+    );
+    const row = result.rows[0] as Record<string, unknown> | undefined;
+    if (row === undefined) {
+      return null;
+    }
+    return {
+      version: asNumber(row['version'], 'version'),
+      tick: asNumber(row['tick'], 'tick'),
+      epochMs: asNumber(row['epoch_ms'], 'epoch_ms'),
+      tickMs: asNumber(row['tick_ms'], 'tick_ms'),
+    };
+  }
+
+  /**
+   * Avanza el reloj del mundo hasta `targetTick` como mucho `maxAdvanceTicks`,
+   * de forma atómica y serializada por fila.
+   *
+   * - `targetTick` se calcula fuera a partir del tiempo real transcurrido; el
+   *   store **no** lee el reloj del sistema, para que el cálculo sea inyectable.
+   * - `SELECT … FOR UPDATE` serializa dos workers del mismo mundo: el segundo
+   *   ve el tick ya avanzado y no vuelve a aplicarlo.
+   * - El estado JSONB y el hash se actualizan en la misma sentencia que el tick
+   *   y la versión: nunca queda un reloj avanzado sin checkpoint coherente.
+   * - `advanced` puede ser menor que `targetTick - anterior` (límite de
+   *   recuperación por llamada); el llamador repite sin dormir hasta alcanzar
+   *   el objetivo, de modo que el retraso no genera deriva.
+   */
+  async advanceWorldClock(
+    worldId: string,
+    targetTick: number,
+    maxAdvanceTicks: number,
+  ): Promise<ClockAdvanceReport> {
+    requireSafeInt(targetTick, 'targetTick', 0);
+    requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
+
+    return this.transaction(async () => {
+      const result = await this.#client.query(
+        'SELECT version, state, state_hash FROM runtime_world WHERE id = $1 FOR UPDATE',
+        [worldId],
+      );
+      const row = result.rows[0] as WorldDbRow | undefined;
+      if (row === undefined) {
+        throw new PersistenceError(`el mundo ${worldId} no existe`);
+      }
+      const state = row.state as PersistedRuntimeState;
+      const previousTick = asNumber(state.clock.tick, 'tick');
+      if (targetTick <= previousTick) {
+        return {
+          previousTick,
+          tick: previousTick,
+          advanced: 0,
+          targetTick,
+        };
+      }
+
+      const advanced = Math.min(targetTick - previousTick, maxAdvanceTicks);
+      const tick = previousTick + advanced;
+      const nextState: PersistedRuntimeState = {
+        ...state,
+        clock: { ...state.clock, tick },
+      };
+      const stateHash = hashJson(nextState as unknown as JsonValue);
+
+      await this.#client.query(
+        `UPDATE runtime_world
+            SET version = version + 1,
+                tick = $2,
+                state = $3::jsonb,
+                state_hash = $4,
+                updated_at = now()
+          WHERE id = $1`,
+        [worldId, tick, JSON.stringify(nextState), stateHash],
+      );
+
+      return { previousTick, tick, advanced, targetTick };
+    });
+  }
+
   /** Inserta eventos con la secuencia del mundo; las claves ya vistas se ignoran. */
   async appendEvents(worldId: string, records: readonly EventRecord[]): Promise<number> {
     let inserted = 0;
@@ -389,6 +488,39 @@ export class PostgresRuntimeStore {
         );
       }
     }
+  }
+
+  /**
+   * Inserta un trabajo solo si su id no existe todavía. A diferencia de
+   * `upsertJob`, nunca resucita un trabajo `done`/`dead`: es la operación
+   * correcta para programar trabajo idempotente (p. ej. `world.tick`).
+   */
+  async insertJobIfAbsent(worldId: string, job: ScheduledJob): Promise<boolean> {
+    const result = await this.#client.query(
+      `INSERT INTO runtime_jobs
+         (world_id, id, subsystem, handler, run_at_tick, priority, payload, dedupe_key,
+          status, attempts, max_attempts, lease_owner, lease_until_ms, last_error)
+       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11, $12, $13, $14)
+       ON CONFLICT DO NOTHING
+       RETURNING id`,
+      [
+        worldId,
+        job.id,
+        job.subsystem,
+        job.handler,
+        job.runAtTick,
+        job.priority,
+        JSON.stringify(job.payload),
+        job.dedupeKey,
+        job.status,
+        job.attempts,
+        job.maxAttempts,
+        job.leaseOwner ?? null,
+        job.leaseUntilMs ?? null,
+        job.lastError ?? null,
+      ],
+    );
+    return result.rows.length > 0;
   }
 
   /**

@@ -1,13 +1,13 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión:** 2026-12-03 19:50 (America/Havana).
-**Estado del producto:** El repositorio privado Lean031110/NEMESIS_Cuba tiene PR #1 (feature/phase-a-foundation → main) abierta como Draft y PR #2 de arte (art/visual-foundation-pack-2026-12-04 → feature/phase-a-foundation) abierta como Draft. Ninguna está fusionada. PR #1 HEAD ece9791b82327b32c3918d83f8c4cbc86a9cc54d; PR #2 HEAD 523f25fcd44deb4418d8fb876436beee8318a660; main permanece en 272cd91ccf95e8cad92ebba2a82280d9d3abf01a en este snapshot. No hay workflow CI, preview Cloudflare, juego multijugador ni pagos verificados. Ver DAILY_REVIEW_LOG.md y consultar GitHub antes de usar este snapshot.
+**Estado del producto (fotografía 2026-12-06; no es una verificación en vivo):** `Lean031110/NEMESIS_Cuba` es **público**. PR #12 (P0) HEAD `362d3c9` y PR #15 (P1) HEAD `1dce582`, ambas Draft y sin fusionar; `main` no se ha tocado. Los workflows `CI`, `PostgreSQL 17/18` y `P1` existen y han corrido con éxito sobre `362d3c9`/`1dce582`. P1.1 (atomicidad, reloj 1:1 y readiness exacta) y P2 (movimiento autoritativo + Phaser 4) se publican en sus ramas; ver docs 69 y 70. Sigue sin haber preview Cloudflare, multijugador desplegado, identidad real ni pagos verificados. Consultar GitHub y el PR antes de usar este snapshot.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
 ## 1. Por dónde empezar
 
-Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
+Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
 
 | Si eres… | Lee en este orden |
 |---|---|
@@ -61,6 +61,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
 | 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
+| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / parcialmente VERIFIED (status/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
 
 ### Mundo, vida y servicios
 
@@ -215,7 +218,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 
 ## 8. Novedades de la entrega de Fase A (2026-12-03, rama feature/phase-a-foundation)
 
-- Verificación del repositorio privado y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
+- Verificación del repositorio y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
 - Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
 - Nuevo `docs/implementation/51` — auditoría de reutilización del prototipo con matriz KEEP/REFACTOR/REWRITE/DISCARD y evidencia directa.
 - Nuevo `docs/implementation/52` — matriz de trazabilidad de requisitos con IDs estables (REQ-A-001…REQ-SYS-011).
@@ -240,7 +243,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 ## 10. Árbol canónico de implementación (actualizado)
 
 ~~~text
-NEMESIS_Cuba/                 # raíz del repositorio privado de producción
+NEMESIS_Cuba/                 # raíz del repositorio público de producción
 ├── README.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
@@ -264,9 +267,14 @@ NEMESIS_Cuba/                 # raíz del repositorio privado de producción
     └── research/                 # fuentes e investigación
 ~~~
 
-Este es el árbol raíz del repositorio privado de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
+Este es el árbol raíz del repositorio público de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
 
 
 ## 11. Entorno de base de datos de pruebas (2026-12-05)
 
 La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
+
+## Entrega P1.1 + P2 (2026-12-07)
+
+Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
+`docs/status/72_DELIVERY_REPORT_P1_P2.md`.

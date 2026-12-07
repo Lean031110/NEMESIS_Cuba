@@ -1,16 +1,14 @@
 export const WORKER_SERVICE_ID = 'nemesis-cuba-worker';
 export const WORKER_VERSION = '0.1.0';
 
-/**
- * Fase A: el worker solo declara su identidad. El scheduler durable con
- * lock/claim, reintentos, dead-letter y recuperación tras reinicio se
- * implementa en la Fase D (doc 48 §2.3); no se simula antes.
- */
-export function buildWorkerStartupMessage(): string {
-  return (
-    `[${WORKER_SERVICE_ID}] v${WORKER_VERSION} — proceso de simulación en espera de la ` +
-    'Fase D (scheduler durable sobre PostgreSQL).'
-  );
-}
+export { parseWorkerEnv } from './env.js';
+export type { WorkerEnv, WorkerEnvIssue, WorkerEnvResult } from './env.js';
+export { PublishAbortedError, createHandlers, createJsonlPublisher } from './handlers.js';
+export type { AuditPayload, JsonlPublisherOptions } from './handlers.js';
+export { runWorkerLoop } from './loop.js';
+export type { WorkerLoopLogger, WorkerLoopOptions, WorkerLoopReport } from './loop.js';
 
-console.log(buildWorkerStartupMessage());
+/** Descripción de una línea para logs de arranque. */
+export function describeWorker(): string {
+  return `${WORKER_SERVICE_ID} v${WORKER_VERSION}: reloj del mundo, scheduler durable y outbox con lease`;
+}

@@ -17,10 +17,12 @@
     "format:check": "node tools/ci/format-check.mjs",
     "format:check:all": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "npm run typecheck --if-present --workspaces",
+    "typecheck": "npm run build -w @nemesis/runtime && npm run typecheck --if-present --workspaces",
     "test": "npm run test --if-present --workspaces",
     "test:tools": "node --test tools/security/scan-secrets.test.mjs",
-    "build": "npm run build --if-present --workspaces"
+    "build": "npm run build -w @nemesis/runtime && npm run build --if-present --workspaces",
+    "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
+    "test:pg-p1": "node tools/p1-foundation/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

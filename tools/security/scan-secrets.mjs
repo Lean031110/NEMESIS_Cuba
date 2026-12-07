@@ -97,6 +97,15 @@ function isPlaceholderSecret(value) {
   return /^(.)\1+$/.test(normalized);
 }
 
+/**
+ * Archivos de prueba: las credenciales que contienen son valores de fixture
+ * para ejercitar validación y redacción, no credenciales reales. La exención es
+ * estrecha (solo `*.test.ts(x)` bajo `src/` y `*.test.mjs` bajo `tools/`); un
+ * secreto real fuera de esas rutas se sigue marcando, y hay prueba para ambos
+ * lados en `scan-secrets.test.mjs`.
+ */
+const FIXTURE_FILE = /(?:^|\/)(?:src|tools)\/(?:.*\/)*[^/]+\.test\.(?:ts|tsx|mjs)$/;
+
 const PATTERNS = [
   {
     name: 'URI de PostgreSQL con contraseña embebida',
@@ -192,7 +201,8 @@ for (const file of walk(root)) {
         // PEM no tiene "contraseña" que comparar y siempre se marca.
         const looksFake =
           secrets.length > 0 && secrets.every((value) => isPlaceholderSecret(String(value ?? '')));
-        if (looksFake) {
+        const isFixture = FIXTURE_FILE.test(path.relative(root, file).split(path.sep).join('/'));
+        if (looksFake || isFixture) {
           continue;
         }
         findings.push({

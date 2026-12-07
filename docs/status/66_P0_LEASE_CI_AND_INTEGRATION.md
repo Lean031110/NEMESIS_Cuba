@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-05
 **Rama:** `hardening/outbox-lease-expiry-heartbeat` (desde `hardening/outbox-durable-lease-pg17`, HEAD `47039078`)
 **Alcance:** respuesta al Issue #10 (P0) y a la revisión del PR #9.
-**Estado:** implementado y probado localmente contra PostgreSQL 17 y 18. **No fusionado, no desplegado.** Los workflows se publicaron correctamente (la GitHub App sí escribe `.github/workflows/`, ver §5) y su resultado real se registra en §3.1 tras cada ejecución.
+**Estado:** implementado y probado localmente contra PostgreSQL 17 y 18. **No fusionado, no desplegado.** Los workflows se publicaron correctamente (la GitHub App sí escribe `.github/workflows/`, ver §5). El HEAD final de la rama es `362d3c9`; CI y la matriz PG17/18 terminaron en success sobre ese commit. P1 (#15) desciende de este HEAD; las correcciones P1.1 están en el doc 69.
 
 ---
 

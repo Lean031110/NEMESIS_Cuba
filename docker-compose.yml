@@ -1,5 +1,11 @@
-# NÉMESIS CUBA — entorno local reproducible (Fase A)
-# Datos sintéticos; sin secretos reales. Reset completo: `docker compose down -v`.
+# NÉMESIS CUBA — entorno local reproducible (P1).
+#
+# Datos sintéticos; sin secretos reales (la contraseña es local y desechable).
+# Reset completo: `docker compose down -v`.
+#
+# Orden real de arranque: postgres (healthy) → migrate (termina bien) → api y
+# worker. La API informa de su estado en /health y /ready; el worker avanza el
+# reloj del mundo y drena el outbox con lease.
 
 services:
   postgres:
@@ -18,14 +24,66 @@ services:
       timeout: 3s
       retries: 10
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nemesis-cuba-app:local
+    command: ['node', 'packages/runtime/dist/migrate-cli.js']
+    environment:
+      DATABASE_URL: postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba
+      MIGRATIONS_DIR: /app/db/migrations
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
   api:
     build:
-      context: ./services/api
+      context: .
+      dockerfile: Dockerfile
+    image: nemesis-cuba-app:local
+    command: ['node', 'services/api/dist/server.js']
     environment:
       NODE_ENV: development
       PORT: '3000'
+      DATABASE_URL: postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba
+      DB_POOL_MAX: '10'
+      SHUTDOWN_TIMEOUT_MS: '10000'
     ports:
       - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://127.0.0.1:3000/ready > /dev/null || exit 1']
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    stop_grace_period: 15s
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nemesis-cuba-app:local
+    command: ['node', 'services/worker/dist/main.js']
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba
+      WORLD_ID: nemesis-cuba
+      WORLD_SEED: nemesis-cuba-local
+      WORKER_POLL_MS: '1000'
+      WORKER_LEASE_MS: '30000'
+      SHUTDOWN_TIMEOUT_MS: '10000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 15s
 
 volumes:
   pgdata:

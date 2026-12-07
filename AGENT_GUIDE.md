@@ -35,7 +35,7 @@ Alcance exacto de NC-064:
 - Permitido: código del prototipo en `games/nemesis-cuba/app/`, activos originales en `brand/`, documentación de implementación y pruebas locales.
 - Prohibido en esta rama padre: servidor, cuentas reales, multijugador, pagos, NEM/CUP-R, casino, publicidad, despliegue, compra de infraestructura, datos personales, merge a `main` y force-push.
 
-**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. Esa autorización no convierte este repositorio público en el repositorio de producción. El desarrollo de producción debe realizarse en el repositorio privado independiente indicado en docs/implementation/48 y seguir el prompt 49. El destino de producción es este repositorio privado `Lean031110/NEMESIS_Cuba`. El repositorio público `Lean031110/NEMESIS_MCA` conserva el expediente histórico de origen y no debe recibir backend, secretos ni código de producción. Si el agente no tiene acceso de escritura a este repositorio privado, debe detener únicamente los cambios de producción e informar del bloqueo.
+**Actualización de alcance del propietario (NC-067 a NC-073):** el propietario pide iniciar la implementación del juego completo. El destino de producción es **`Lean031110/NEMESIS_Cuba`, que es público desde 2026-12-05**. El desarrollo se realiza aquí y sigue el prompt 49. El repositorio `Lean031110/NEMESIS_MCA` conserva el expediente histórico de origen y no recibe backend, secretos ni código de producción. Si el agente no tiene acceso de escritura a `NEMESIS_Cuba`, debe detener únicamente los cambios de producción e informar del bloqueo; no debe trasladar el desarrollo a `NEMESIS_MCA`.
 - El prototipo declara su límite: el cliente es la autoridad porque no existe backend. Eso no cambia la arquitectura objetivo del documento 03.
 
 Siguen abiertos los gates de diseño para producción:
@@ -135,7 +135,7 @@ Usar `docs/status/42_IMPLEMENTATION_READINESS_CHECKLIST.md`. Nunca marcar VERIFI
 Las URI/contraseñas nunca se guardan en Git, logs, prompts ni documentación. Una instancia Neon PostgreSQL 18 no demuestra por sí sola compatibilidad con PostgreSQL 17: para eso está la matriz de CI.
 
 
-No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio privado; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
+No conectar producción desde PR/preview. Cloudflare Workers Builds + Workers Static Assets + Worker Previews es la decisión para previews del frontend en este repositorio público; cada push a branch/PR autorizado puede generar y actualizar una preview aislada solo después de que el propietario autorice la integración. Usar Wrangler >=4.135.0. El backend, PostgreSQL, scheduler y WebSocket van aparte. Previews usan datos sintéticos y secretos separados. No configurar proveedores, crear cuentas, desplegar ni publicar sin autorización explícita.
 
 ### Revisión diaria
 
@@ -149,4 +149,18 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
 
 ## 10. Alcance de implementación vigente
 
-NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro del repositorio privado independiente**. En el repositorio padre público `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio privado `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro de `Lean031110/NEMESIS_Cuba`**. En el repositorio padre `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio público `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+
+## Estado de publicación (2026-12-07)
+
+P1.1 y P2 están **implementados y publicados en ramas con PR Draft**, validados en local contra
+PostgreSQL 17.7 y 18.0 y con GitHub Actions en verde sobre los commits publicados:
+
+- P1.1: `feat/p1-api-migrations-worker` @ `e514118` → PR #15 (Draft, base
+  `hardening/outbox-lease-expiry-heartbeat`).
+- P2: `feature/p2-authoritative-player-movement` @ `6df31b0` → PR #17 (Draft, base la rama P1).
+
+Nada está fusionado ni desplegado. Dos cosas **no** están conseguidas y no deben presentarse como
+tales: la autenticación de jugador en producción (401 sin proveedor de identidad; diseño en
+`docs/architecture/73_PLAYER_SESSION_IDENTITY.md`) y la verificación visual del juego en navegador
+(`docs/status/74_BROWSER_VISUAL_STATUS.md`). Informe completo: `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
