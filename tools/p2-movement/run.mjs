@@ -558,7 +558,11 @@ async function main() {
           assert.equal(before.rows[0].exists, false);
 
           const upgrade = await runMigrations(sqlClientFrom(client), files);
-          assert.deepEqual(upgrade.applied, ['0003_player_state.sql']);
+          assert.deepEqual(
+            upgrade.applied,
+            files.slice(2).map((file) => file.name),
+            'aplican todas las migraciones pendientes en orden',
+          );
           const after = await client.query(
             `SELECT to_regclass('public.world_player_state') IS NOT NULL AS exists`,
           );
