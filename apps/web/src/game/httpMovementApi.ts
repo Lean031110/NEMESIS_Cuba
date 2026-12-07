@@ -5,6 +5,7 @@
  * clave de idempotencia. La base de la API se configura con `VITE_API_URL`
  * (por defecto, mismo origen).
  */
+import { readCsrfToken } from '../auth/authApi';
 import type {
   AuthoritativeState,
   MoveApiResult,
@@ -16,8 +17,6 @@ export interface HttpMovementApiOptions {
   readonly baseUrl?: string;
   readonly worldId: string;
   readonly fetchImpl?: typeof fetch;
-  /** Cabecera Authorization ya emitida por el proveedor de identidad real. */
-  readonly authorization?: () => string | null;
 }
 
 async function parseState(response: Response): Promise<AuthoritativeState | MoveApiResult> {
@@ -63,13 +62,13 @@ export class HttpMovementApi implements MovementApi {
   readonly #baseUrl: string;
   readonly #worldId: string;
   readonly #fetch: typeof fetch;
-  readonly #authorization?: () => string | null;
 
   constructor(options: HttpMovementApiOptions) {
     this.#baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
     this.#worldId = options.worldId;
-    this.#fetch = options.fetchImpl ?? fetch;
-    this.#authorization = options.authorization;
+    // `fetch` debe invocarse como función global: guardarlo y llamarlo como
+    // método lanza «Illegal invocation» en el navegador.
+    this.#fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
   }
 
   #url(path: string): string {
@@ -78,9 +77,10 @@ export class HttpMovementApi implements MovementApi {
 
   #headers(): Record<string, string> {
     const headers: Record<string, string> = { accept: 'application/json' };
-    const bearer = this.#authorization?.() ?? null;
-    if (bearer !== null && bearer.trim() !== '') {
-      headers.authorization = bearer.startsWith('Bearer ') ? bearer : `Bearer ${bearer}`;
+    // La sesión es una cookie HttpOnly; el CSRF va en cabecera.
+    const csrf = readCsrfToken();
+    if (csrf !== null) {
+      headers['x-csrf-token'] = csrf;
     }
     return headers;
   }

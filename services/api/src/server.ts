@@ -1,7 +1,14 @@
 import path from 'node:path';
 import { buildApp } from './app.js';
-import { parseApiEnv } from './env.js';
-import { createDenyAllPrincipalResolver } from './identity.js';
+import { parseApiEnv, type ApiEnv } from './env.js';
+import {
+  CaptureEmailTransport,
+  DisabledEmailTransport,
+  IdentityStore,
+  SessionPrincipalResolver,
+  SmtpEmailTransport,
+  type EmailTransport,
+} from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import {
   createPgPool,
@@ -20,6 +27,24 @@ if (!env) {
   process.exit(1);
 }
 
+function createMailTransport(config: ApiEnv): EmailTransport {
+  switch (config.mailTransport) {
+    case 'capture':
+      return new CaptureEmailTransport();
+    case 'smtp':
+      if (config.smtpUrl === null) {
+        // parseApiEnv ya lo habría rechazado; se evita un fallback silencioso.
+        throw new Error('SMTP_URL es obligatoria con MAIL_TRANSPORT=smtp');
+      }
+      return new SmtpEmailTransport(
+        config.smtpUrl,
+        `no-reply@${new URL(config.appOrigin).hostname}`,
+      );
+    case 'disabled':
+      return new DisabledEmailTransport();
+  }
+}
+
 // La lista esperada sale de los **mismos archivos** que ejecuta el migrador:
 // no hay una segunda lista manual que pueda quedar desincronizada.
 const migrationsDir =
@@ -34,15 +59,29 @@ const pool = createPgPool({
   applicationName: 'nemesis-api',
 });
 
+const identity = new IdentityStore(pool);
+const auth = {
+  store: identity,
+  config: {
+    nodeEnv: env.nodeEnv,
+    appOrigin: env.appOrigin,
+    mail: createMailTransport(env),
+    now: () => new Date(),
+    sessionTtlMs: env.sessionTtlMs,
+    emailTokenTtlMs: env.emailTokenTtlMs,
+    resetTokenTtlMs: env.resetTokenTtlMs,
+  },
+};
+
 const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
   expectedMigrations,
+  auth,
   movement: {
     service: new PlayerStateStore({ pool }),
-    // Sin proveedor de autenticación real, todas las peticiones de movimiento
-    // reciben 401. No hay interruptor de desarrollo que lo desactive.
-    principals: createDenyAllPrincipalResolver(),
+    // El personaje de la sesión autenticada es la única fuente del playerId.
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
   },
 });
 
@@ -110,6 +149,7 @@ try {
     address,
     nodeEnv: env.nodeEnv,
     expectedMigrations: expectedMigrations.length,
+    mailTransport: env.mailTransport,
   });
 } catch (error) {
   app.log.error({ event: 'api.start_failed', error: String(error) });

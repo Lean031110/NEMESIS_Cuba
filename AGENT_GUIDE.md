@@ -164,3 +164,18 @@ Nada está fusionado ni desplegado. Dos cosas **no** están conseguidas y no deb
 tales: la autenticación de jugador en producción (401 sin proveedor de identidad; diseño en
 `docs/architecture/73_PLAYER_SESSION_IDENTITY.md`) y la verificación visual del juego en navegador
 (`docs/status/74_BROWSER_VISUAL_STATUS.md`). Informe completo: `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+
+## P2.1 — Identidad propia y jugabilidad real (2026-12-07)
+
+- La identidad es propia: cuenta (usuario, correo, contraseña) y personaje separados. El `player_id`
+  es el `character_id` de la sesión; nunca se acepta del cliente.
+- Contraseñas Argon2id (OWASP); sesiones con cookie `__Host-` HttpOnly y CSRF por sesión.
+- Correo por interfaz desacoplada: `capture` solo en pruebas/desarrollo, `disabled` en producción
+  hasta configurar `MAIL_TRANSPORT=smtp` + `SMTP_URL`. Sin transportista válido no hay registro
+  público.
+- Migración aditiva `0004_account_identity.sql`; no se toca 0001–0003.
+- Comandos: `npm run test:auth` (PostgreSQL real), `npm run bench:auth`, `npm run test:e2e`
+  (Chromium real; en CI instala dependencias con `playwright install --with-deps chromium`).
+- El contrato de movimiento usa ETag fuerte y 412 para versión obsoleta. No se reintroduce 409 para
+  ese caso.
+- La zona sigue siendo TEST_ONLY. No se inventan parámetros geográficos, velocidades ni economía.

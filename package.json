@@ -24,12 +24,17 @@
     "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
     "test:pg-p1": "node tools/p1-foundation/run.mjs",
     "test:pg-p2": "node tools/p2-movement/run.mjs",
-    "bench:p2": "node tools/p2-movement/bench.mjs"
+    "bench:p2": "node tools/p2-movement/bench.mjs",
+    "test:auth": "node tools/auth-lab/run.mjs",
+    "bench:auth": "node tools/auth-lab/bench.mjs",
+    "test:e2e": "node tools/e2e/run.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "eslint": "^9.0.0",
     "globals": "^14.0.0",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.5.0",
     "typescript-eslint": "^8.0.0"
