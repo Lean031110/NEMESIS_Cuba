@@ -26,10 +26,10 @@ Estados: LOCKED, PROVISIONAL, PENDING_SIMULATION, PENDING_LEGAL, PENDING_OWNER, 
 | REM-003 | importe de remesa | PENDING_SIMULATION | fuente presupuestaria y prueba de inflación | crédito CUP deshabilitado |
 | REM-004 | elegibilidad/limites de cuenta | PENDING_OWNER/SIMULATION | multi-cuenta, suspensión y protección | pagos bloqueados |
 | RATION-001 | bodega cada 7 días | LOCKED en frecuencia | catálogo, cantidad, precio y tamaño del hogar | entrega hasta catálogo |
-| ECON-001 | tasa NEM→CUP-R | PENDING_SIMULATION | cesta, media móvil, bandas, spread y reservas | CADECA desactivada |
+| ECON-001 | tasa NEM→CUP-R | PENDING_SIMULATION | cesta real, media móvil y reservas | mecanismo v0 TEST_ONLY en juego (banda+spread+topes, `economy-v0`); CADECA técnica activa solo en pruebas |
 | ECON-002 | catálogo CUP-R no productivo | LOCKED como salvaguarda | aprobar cada nueva categoría | solo cosmética/ocio opcional |
-| ECON-003 | salarios/precios/impuestos/rentas/costes empresariales | PENDING_SIMULATION | simulador multianual y regional | no afirmar economía balanceada |
-| ECON-004 | impuesto de transmisión inmobiliaria | PENDING_OWNER/SIMULATION | base, porcentaje, sujeto y exenciones | ventas no habilitadas |
+| ECON-003 | salarios/precios/impuestos/rentas/costes empresariales | PENDING_SIMULATION | calibración multisemilla y decisión del propietario | parámetros configurables y versionados en `economy-v0` (TEST_ONLY); suite de misión 14×12m×2 semillas como evidencia (doc 81) |
+| ECON-004 | impuesto de transmisión inmobiliaria | PENDING_OWNER/SIMULATION | porcentaje y exenciones finales | mecanismo implementado y probado (base=precio, comprador, una sola vez, 400 bp TEST_ONLY); titularidad física del módulo vivienda pendiente |
 | ECON-005 | tarifas ficticias de energía/agua | PENDING_SIMULATION | consumo, tramos, ingresos y equidad | facturas no habilitadas |
 | BANK-001 | interés de ahorro | DISABLED | activos/ingresos, reserva y liquidez | ahorro inicial sin interés |
 | BANK-002 | tasa/plazo/cuota/comisión de préstamos | PENDING_SIMULATION | solvencia, mora, provisiones y affordability | préstamos desactivados |

@@ -2,4 +2,20 @@
 
 Fuentes canónicas: `../04_ECONOMY_AND_STATE_AI.md`, `../15_CURRENCY_CUP_NEM_GAMBLING.md` (histórico parcial), `../25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`, `../31_ECONOMY_MARKETS_SUPPLY_CHAINS_AND_REMITTANCES_2026-12-02.md`, `37_NEMESIS_BANK_SAVINGS_AND_PLAYER_LOANS.md` y `41_MONETIZATION_AND_REVENUE_WITHOUT_PAY_TO_WIN.md`.
 
-CUP libre es la moneda económica. NEM y CUP-R son circuitos premium separados. CUP-R no sustituye gastos necesarios en CUP ni libera CUP para competir. Némesis Bank es banco comercial; BCN autoridad monetaria; Tesorería entidad fiscal. Ningún saldo aparece sin asiento y contrapartida.
+CUP libre es la moneda económica. NEM y CUP-R son circuitos premium separados. CUP-R no sustituye gastos necesarios en CUP ni libera CUP para competer. Némesis Bank es banco comercial; BCN autoridad monetaria; Tesorería entidad fiscal. Ningún saldo aparece sin asiento y contrapartida.
+
+## Implementación del núcleo económico (rama `feature/economy-core`)
+
+- `77_ECONOMY_AUDIT_AND_CURRENT_STATE.md` — auditoría con evidencia ejecutada.
+- `78_ECONOMY_CORE_ARCHITECTURE_AND_LEDGER.md` — arquitectura, modelo de tres saldos, plan de cuentas, idempotencia.
+- `79_CADECA_MARKETS_AND_TREASURY.md` — CADECA NEM→CUP-R, mercado estatal, Revolico, impuestos y ciclos del Estado.
+- `80_ECONOMY_MODULE_CONTRACT_AND_INTEGRATION.md` — ficha de módulo (doc 45) con API, eventos y flujos.
+- `81_ECONOMY_SIMULATION_RESULTS.md` — suite de misión: 14 escenarios × 12 meses × 2 semillas.
+- `82_ECONOMY_ADMIN_AND_OBSERVABILITY_GUIDE.md` — guía de administración y diagnóstico.
+- `83_ECONOMY_SECURITY_AND_TEST_REPORT.md` — resultados exactos de pruebas y seguridad.
+- `84_ECONOMY_LIMITATIONS_AND_PENDING_DECISIONS.md` — limitaciones y decisiones pendientes.
+
+Las especificaciones macroeconómicas del laboratorio y sus campañas siguen en
+la rama `feature/economy-simulation-lab` (docs 54/55/56 de esa rama; ver
+colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
+`tools/economy-lab` (v1.2.0) dentro de esta rama.

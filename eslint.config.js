@@ -7,7 +7,19 @@ import tseslint from 'typescript-eslint';
  * Reglas type-aware y específicas de React/Phaser llegarán con sus fases.
  */
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/coverage/**', '**/node_modules/**', '**/build/**'] },
+  {
+    // El laboratorio económico llega desde su rama validada (PR #4) con su
+    // propio estilo y batería de 66 pruebas; su integración al lint es deuda
+    // documentada (doc 84 §4). Se excluye hasta que se apliquen las
+    // correcciones ya preparadas.
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/node_modules/**',
+      '**/build/**',
+      'tools/economy-lab/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
