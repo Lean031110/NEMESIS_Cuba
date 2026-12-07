@@ -134,7 +134,8 @@ export class AgentPool {
 
   laborForceCount(): number {
     let total = 0;
-    for (let i = 0; i < this.count; i += 1) if (this.active[i] === 1 && this.isLaborForce(i)) total += 1;
+    for (let i = 0; i < this.count; i += 1)
+      if (this.active[i] === 1 && this.isLaborForce(i)) total += 1;
     return total;
   }
 

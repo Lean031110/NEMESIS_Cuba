@@ -52,7 +52,12 @@ export function runSuite(options: SuiteOptions = {}): ScenarioRun[] {
     const definition = getScenario(id);
     for (const seed of seeds) {
       options.onProgress?.(`${id} · semilla ${seed} · ${options.days ?? definition.days} días`);
-      runs.push(runScenarioWithSeed(definition, seed, { days: options.days, baseOverrides: options.baseOverrides }));
+      runs.push(
+        runScenarioWithSeed(definition, seed, {
+          days: options.days,
+          baseOverrides: options.baseOverrides,
+        }),
+      );
     }
   }
   return runs;
@@ -77,7 +82,10 @@ function mergeFindings(runs: readonly ScenarioRun[]): Finding[] {
       }
     }
   }
-  return [...map.values()].sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || a.code.localeCompare(b.code));
+  return [...map.values()].sort(
+    (a, b) =>
+      SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || a.code.localeCompare(b.code),
+  );
 }
 
 /** Media de las métricas numéricas; los peores casos se conservan para riesgo. */
@@ -95,9 +103,13 @@ export function aggregateRuns(runs: readonly ScenarioRun[]): AggregatedScenario[
     const summaries = group.map((run) => run.result.summary);
     const avg = (pick: (summary: ScenarioSummary) => number): number =>
       Math.round(summaries.reduce((acc, summary) => acc + pick(summary), 0) / summaries.length);
-    const max = (pick: (summary: ScenarioSummary) => number): number => Math.max(...summaries.map(pick));
-    const min = (pick: (summary: ScenarioSummary) => number): number => Math.min(...summaries.map(pick));
-    const ginis = summaries.map((summary) => summary.avgGini).filter((value): value is number => value !== null);
+    const max = (pick: (summary: ScenarioSummary) => number): number =>
+      Math.max(...summaries.map(pick));
+    const min = (pick: (summary: ScenarioSummary) => number): number =>
+      Math.min(...summaries.map(pick));
+    const ginis = summaries
+      .map((summary) => summary.avgGini)
+      .filter((value): value is number => value !== null);
     const summary: ScenarioSummary = {
       scenarioId: id,
       seed: first.seed,
@@ -114,7 +126,8 @@ export function aggregateRuns(runs: readonly ScenarioRun[]): AggregatedScenario[
       issuedNet: avg((summary) => summary.issuedNet),
       sourcesCup: avg((summary) => summary.sourcesCup),
       sinksCup: avg((summary) => summary.sinksCup),
-      avgGini: ginis.length === 0 ? null : ginis.reduce((acc, value) => acc + value, 0) / ginis.length,
+      avgGini:
+        ginis.length === 0 ? null : ginis.reduce((acc, value) => acc + value, 0) / ginis.length,
       giniEnd: avg((summary) => summary.giniEnd ?? 0),
       avgUnemploymentBp: avg((summary) => summary.avgUnemploymentBp),
       maxUnemploymentBp: max((summary) => summary.maxUnemploymentBp),

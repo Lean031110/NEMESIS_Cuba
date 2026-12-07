@@ -41,7 +41,10 @@ export function configHash(result: SimulationResult): string {
   return hashSeed(configFingerprint(result.config)).toString(16).padStart(8, '0');
 }
 
-export function toJson(result: SimulationResult, options: JsonExportOptions = { includeSeries: true, includeConfig: true }): string {
+export function toJson(
+  result: SimulationResult,
+  options: JsonExportOptions = { includeSeries: true, includeConfig: true },
+): string {
   const payload = {
     schema: SCHEMA_VERSION,
     engineVersion: ENGINE_VERSION,

@@ -30,10 +30,18 @@ export class EventQueue<T> {
   }
 
   schedule(atMinute: number, type: string, payload: T, priority = 100): SimEvent<T> {
-    if (!Number.isInteger(atMinute) || atMinute < 0) throw new RangeError('minuto de evento inválido');
+    if (!Number.isInteger(atMinute) || atMinute < 0)
+      throw new RangeError('minuto de evento inválido');
     if (!Number.isInteger(priority)) throw new RangeError('prioridad inválida');
     this.#seq += 1;
-    const event: SimEvent<T> = { id: `ev-${this.#seq}`, atMinute, priority, seq: this.#seq, type, payload };
+    const event: SimEvent<T> = {
+      id: `ev-${this.#seq}`,
+      atMinute,
+      priority,
+      seq: this.#seq,
+      type,
+      payload,
+    };
     this.#heap.push({ event });
     this.#siftUp(this.#heap.length - 1);
     return event;
@@ -94,10 +102,12 @@ export class EventQueue<T> {
       let smallest = parent;
       const smallestNode = this.#heap[smallest];
       const leftNode = this.#heap[left];
-      if (leftNode && smallestNode && this.#less(leftNode.event, smallestNode.event)) smallest = left;
+      if (leftNode && smallestNode && this.#less(leftNode.event, smallestNode.event))
+        smallest = left;
       const rightNode = this.#heap[right];
       const currentSmallest = this.#heap[smallest];
-      if (rightNode && currentSmallest && this.#less(rightNode.event, currentSmallest.event)) smallest = right;
+      if (rightNode && currentSmallest && this.#less(rightNode.event, currentSmallest.event))
+        smallest = right;
       if (smallest === parent) return;
       const a = this.#heap[parent];
       const b = this.#heap[smallest];

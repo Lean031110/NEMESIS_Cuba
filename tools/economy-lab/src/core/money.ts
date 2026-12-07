@@ -91,7 +91,11 @@ export function applyRate(amount: number, basisPoints: number): number {
  * Interés simple sobre saldo, en puntos básicos por periodo.
  * `basisPointsPerPeriod * periods` se calcula en BigInt para no desbordar.
  */
-export function simpleInterest(principal: number, basisPointsPerPeriod: number, periods: number): number {
+export function simpleInterest(
+  principal: number,
+  basisPointsPerPeriod: number,
+  periods: number,
+): number {
   assertInteger(principal, 'principal');
   assertInteger(basisPointsPerPeriod, 'tasa');
   assertInteger(periods, 'periodos');
@@ -119,7 +123,8 @@ export function allocate(amount: number, weights: readonly number[]): number[] {
     }
   }
   const totalWeight = weights.reduce((acc, w) => acc + w, 0);
-  if (!Number.isSafeInteger(totalWeight)) throw new RangeError('desbordamiento en la suma de pesos');
+  if (!Number.isSafeInteger(totalWeight))
+    throw new RangeError('desbordamiento en la suma de pesos');
   if (totalWeight === 0) throw new RangeError('allocate exige peso total positivo');
 
   const bigAmount = BigInt(amount);
@@ -175,7 +180,11 @@ export function formatMoney(currency: Currency, amount: number): string {
 
 /** Convierte "1234,56" o "1.234,56" a centavos. Rechaza más de dos decimales. */
 export function parseCup(text: string): number {
-  const normalized = text.trim().replace(/\s|CUP/gi, '').replace(/\./g, '').replace(',', '.');
+  const normalized = text
+    .trim()
+    .replace(/\s|CUP/gi, '')
+    .replace(/\./g, '')
+    .replace(',', '.');
   if (!/^-?\d+(\.\d{1,2})?$/.test(normalized)) {
     throw new Error(`importe CUP inválido: ${text}`);
   }

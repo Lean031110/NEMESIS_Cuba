@@ -62,20 +62,70 @@ export interface AccountChart {
 export function buildChart(config: LabConfig, firmIds: readonly string[]): AccountChart {
   void config;
   const accounts: Account[] = [
-    account(SYSTEM_ACCOUNTS.cupIssued, 'CUP', 'issuance', 'system', 'Emisión neta de CUP', true, ['issuance']),
-    account(SYSTEM_ACCOUNTS.nemIssued, 'NEM', 'issuance', 'system', 'Emisión de NEM (sintética)', true, ['issuance']),
-    account(SYSTEM_ACCOUNTS.cuprIssued, 'CUPR', 'issuance', 'system', 'Emisión de CUP-R', true, ['issuance']),
-    account(SYSTEM_ACCOUNTS.cuprSink, 'CUPR', 'external', 'external', 'Sumidero CUP-R (cosméticos)', true, ['sink']),
-    account(SYSTEM_ACCOUNTS.remittanceBudget, 'CUP', 'external', 'external', 'Presupuesto externo de remesas', false, ['budget']),
-    account(SYSTEM_ACCOUNTS.cosmeticProceeds, 'CUP', 'external', 'external', 'Ingresos cosméticos internos', true, ['sink']),
+    account(SYSTEM_ACCOUNTS.cupIssued, 'CUP', 'issuance', 'system', 'Emisión neta de CUP', true, [
+      'issuance',
+    ]),
+    account(
+      SYSTEM_ACCOUNTS.nemIssued,
+      'NEM',
+      'issuance',
+      'system',
+      'Emisión de NEM (sintética)',
+      true,
+      ['issuance'],
+    ),
+    account(SYSTEM_ACCOUNTS.cuprIssued, 'CUPR', 'issuance', 'system', 'Emisión de CUP-R', true, [
+      'issuance',
+    ]),
+    account(
+      SYSTEM_ACCOUNTS.cuprSink,
+      'CUPR',
+      'external',
+      'external',
+      'Sumidero CUP-R (cosméticos)',
+      true,
+      ['sink'],
+    ),
+    account(
+      SYSTEM_ACCOUNTS.remittanceBudget,
+      'CUP',
+      'external',
+      'external',
+      'Presupuesto externo de remesas',
+      false,
+      ['budget'],
+    ),
+    account(
+      SYSTEM_ACCOUNTS.cosmeticProceeds,
+      'CUP',
+      'external',
+      'external',
+      'Ingresos cosméticos internos',
+      true,
+      ['sink'],
+    ),
     account(SYSTEM_ACCOUNTS.treasury, 'CUP', 'wallet', 'treasury', 'Tesorería del Estado'),
     account(SYSTEM_ACCOUNTS.treasuryBodega, 'CUP', 'wallet', 'treasury', 'Fondo de bodega'),
     account(SYSTEM_ACCOUNTS.bankReserves, 'CUP', 'institution', 'bank', 'Reservas de Némesis Bank'),
-    account(SYSTEM_ACCOUNTS.bankDepositLiability, 'CUP', 'payable', 'bank', 'Depósitos de hogares (pasivo)', true),
+    account(
+      SYSTEM_ACCOUNTS.bankDepositLiability,
+      'CUP',
+      'payable',
+      'bank',
+      'Depósitos de hogares (pasivo)',
+      true,
+    ),
     account(SYSTEM_ACCOUNTS.bankLoanFund, 'CUP', 'institution', 'bank', 'Fondo de préstamos'),
     account(SYSTEM_ACCOUNTS.bankIncome, 'CUP', 'institution', 'bank', 'Ingresos del banco', true),
     account(SYSTEM_ACCOUNTS.bankLoans, 'CUP', 'receivable', 'bank', 'Cartera de préstamos', true),
-    account(SYSTEM_ACCOUNTS.bcnSettlement, 'CUP', 'institution', 'central-bank', 'Liquidación del BCN', true),
+    account(
+      SYSTEM_ACCOUNTS.bcnSettlement,
+      'CUP',
+      'institution',
+      'central-bank',
+      'Liquidación del BCN',
+      true,
+    ),
   ];
 
   for (const region of REGIONS) {
@@ -83,13 +133,22 @@ export function buildChart(config: LabConfig, firmIds: readonly string[]): Accou
       for (const currency of ['cup', 'savings', 'cupr', 'nem'] as const) {
         const id = poolAccountId(region.id, tier, currency);
         const currencyCode: Currency =
-          currency === 'cup' || currency === 'savings' ? 'CUP' : currency === 'nem' ? 'NEM' : 'CUPR';
+          currency === 'cup' || currency === 'savings'
+            ? 'CUP'
+            : currency === 'nem'
+              ? 'NEM'
+              : 'CUPR';
         const kind: Account['kind'] = currency === 'savings' ? 'savings' : 'wallet';
         accounts.push(
-          account(id, currencyCode, kind, 'household', `Hogares ${tier} ${region.name} ${currency}`, false, [
+          account(
+            id,
+            currencyCode,
+            kind,
             'household',
-            tier,
-          ]),
+            `Hogares ${tier} ${region.name} ${currency}`,
+            false,
+            ['household', tier],
+          ),
         );
       }
     }
@@ -178,9 +237,24 @@ export function endowWorld(chart: AccountChart, input: EndowmentInput): void {
     });
   };
 
-  postEndowment('endow-treasury', SYSTEM_ACCOUNTS.treasury, input.treasuryCash, 'endowment:treasury');
-  postEndowment('endow-bank-reserves', SYSTEM_ACCOUNTS.bankReserves, input.bankReserves, 'endowment:bank_reserves');
-  postEndowment('endow-bank-loanfund', SYSTEM_ACCOUNTS.bankLoanFund, input.bankLoanFund, 'endowment:bank_loan_fund');
+  postEndowment(
+    'endow-treasury',
+    SYSTEM_ACCOUNTS.treasury,
+    input.treasuryCash,
+    'endowment:treasury',
+  );
+  postEndowment(
+    'endow-bank-reserves',
+    SYSTEM_ACCOUNTS.bankReserves,
+    input.bankReserves,
+    'endowment:bank_reserves',
+  );
+  postEndowment(
+    'endow-bank-loanfund',
+    SYSTEM_ACCOUNTS.bankLoanFund,
+    input.bankLoanFund,
+    'endowment:bank_loan_fund',
+  );
   postEndowment(
     'endow-remittance-budget',
     SYSTEM_ACCOUNTS.remittanceBudget,

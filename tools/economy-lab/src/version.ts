@@ -6,6 +6,6 @@
  * económico, aunque la interfaz pública no cambie.
  */
 
-export const ENGINE_VERSION = '1.1.0';
+export const ENGINE_VERSION = '1.2.0';
 export const SCHEMA_VERSION = 'nemesis-cuba/economy-lab/result@2';
-export const SCENARIO_CATALOG_VERSION = '1';
+export const SCENARIO_CATALOG_VERSION = '2';

@@ -68,7 +68,9 @@ export function benchmarkReport(points: readonly BenchmarkPoint[]): string {
     );
   }
   lines.push('');
-  lines.push('La memoria se mide como delta de heap antes/después y es una aproximación; no incluye memoria nativa del runtime.');
+  lines.push(
+    'La memoria se mide como delta de heap antes/después y es una aproximación; no incluye memoria nativa del runtime.',
+  );
   lines.push('');
   return `${lines.join('\n')}\n`;
 }

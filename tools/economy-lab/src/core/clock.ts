@@ -26,7 +26,8 @@ export class SimClock {
     const parsed = Date.parse(startIso);
     if (Number.isNaN(parsed)) throw new Error(`fecha inicial inválida: ${startIso}`);
     this.startIso = new Date(parsed).toISOString();
-    if (!Number.isInteger(startMinute) || startMinute < 0) throw new RangeError('minuto inicial inválido');
+    if (!Number.isInteger(startMinute) || startMinute < 0)
+      throw new RangeError('minuto inicial inválido');
     this.#minute = startMinute;
   }
 
@@ -67,7 +68,8 @@ export class SimClock {
       hour12: false,
     });
     const parts = formatter.formatToParts(this.now());
-    const pick = (type: string): number => Number(parts.find((part) => part.type === type)?.value ?? '0');
+    const pick = (type: string): number =>
+      Number(parts.find((part) => part.type === type)?.value ?? '0');
     const hour = pick('hour');
     return {
       year: pick('year'),

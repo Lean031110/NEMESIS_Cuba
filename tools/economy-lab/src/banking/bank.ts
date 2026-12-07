@@ -94,9 +94,11 @@ export function evaluateLoan(input: {
   readonly fundAvailable: number;
   readonly config: BankConfig;
 }): LoanDecision {
-  if (!input.config.loansEnabled) return { approved: false, principal: 0, reason: 'loans_disabled' };
+  if (!input.config.loansEnabled)
+    return { approved: false, principal: 0, reason: 'loans_disabled' };
   for (const value of [input.dailyCashFlow, input.existingDebt, input.fundAvailable]) {
-    if (!Number.isSafeInteger(value)) return { approved: false, principal: 0, reason: 'invalid_input' };
+    if (!Number.isSafeInteger(value))
+      return { approved: false, principal: 0, reason: 'invalid_input' };
   }
   if (input.dailyCashFlow <= 0) return { approved: false, principal: 0, reason: 'no_capacity' };
   if (input.fundAvailable <= 0) return { approved: false, principal: 0, reason: 'no_funds' };
@@ -114,8 +116,10 @@ export function createLoan(input: {
   readonly termDays: number;
   readonly atMinute: number;
 }): Loan {
-  if (!Number.isSafeInteger(input.principal) || input.principal <= 0) throw new RangeError('principal inválido');
-  if (!Number.isSafeInteger(input.termDays) || input.termDays <= 0) throw new RangeError('plazo inválido');
+  if (!Number.isSafeInteger(input.principal) || input.principal <= 0)
+    throw new RangeError('principal inválido');
+  if (!Number.isSafeInteger(input.termDays) || input.termDays <= 0)
+    throw new RangeError('plazo inválido');
   return {
     firmId: input.firmId,
     principal: input.principal,

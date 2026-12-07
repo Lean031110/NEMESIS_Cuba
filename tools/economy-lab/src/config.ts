@@ -382,11 +382,28 @@ export function assertConfig(config: LabConfig): void {
     { path: 'tickMinutes', value: config.tickMinutes, min: 1440, max: 1440 },
     { path: 'seed', value: config.seed, min: 0, max: 0xffff_ffff },
     { path: 'household.households', value: config.household.households, min: 1 },
-    { path: 'household.dependentsPerHousehold', value: config.household.dependentsPerHousehold, min: 0, max: 20 },
+    {
+      path: 'household.dependentsPerHousehold',
+      value: config.household.dependentsPerHousehold,
+      min: 0,
+      max: 20,
+    },
     { path: 'household.initialCashCup', value: config.household.initialCashCup, min: 0 },
-    { path: 'household.foodUnitsPerPersonDay', value: config.household.foodUnitsPerPersonDay, min: 0 },
-    { path: 'household.commutesPerWorkerDay', value: config.household.commutesPerWorkerDay, min: 0 },
-    { path: 'household.premiumNemPerHousehold', value: config.household.premiumNemPerHousehold, min: 0 },
+    {
+      path: 'household.foodUnitsPerPersonDay',
+      value: config.household.foodUnitsPerPersonDay,
+      min: 0,
+    },
+    {
+      path: 'household.commutesPerWorkerDay',
+      value: config.household.commutesPerWorkerDay,
+      min: 0,
+    },
+    {
+      path: 'household.premiumNemPerHousehold',
+      value: config.household.premiumNemPerHousehold,
+      min: 0,
+    },
     { path: 'firm.firmsPerRegionSector', value: config.firm.firmsPerRegionSector, min: 1 },
     { path: 'firm.initialCapitalCup', value: config.firm.initialCapitalCup, min: 0 },
     { path: 'firm.initialInventoryUnits', value: config.firm.initialInventoryUnits, min: 0 },
@@ -410,7 +427,11 @@ export function assertConfig(config: LabConfig): void {
     { path: 'bank.writeOffGraceDays', value: config.bank.writeOffGraceDays, min: 1 },
     { path: 'treasury.initialCashCup', value: config.treasury.initialCashCup, min: 0 },
     { path: 'treasury.publicWageCupDay', value: config.treasury.publicWageCupDay, min: 0 },
-    { path: 'treasury.procurementBudgetCupDay', value: config.treasury.procurementBudgetCupDay, min: 0 },
+    {
+      path: 'treasury.procurementBudgetCupDay',
+      value: config.treasury.procurementBudgetCupDay,
+      min: 0,
+    },
     { path: 'treasury.transferBudgetCupDay', value: config.treasury.transferBudgetCupDay, min: 0 },
     { path: 'remittance.amountCup', value: config.remittance.amountCup, min: 0 },
     { path: 'remittance.cycleMinutes', value: config.remittance.cycleMinutes, min: 1 },
@@ -418,9 +439,17 @@ export function assertConfig(config: LabConfig): void {
     { path: 'remittance.externalBudgetCup', value: config.remittance.externalBudgetCup, min: 0 },
     { path: 'exchange.nemToCuprRateCup', value: config.exchange.nemToCuprRateCup, min: 1 },
     { path: 'exchange.perCycleCapCupr', value: config.exchange.perCycleCapCupr, min: 0 },
-    { path: 'energy.generationUnitsPerHousehold', value: config.energy.generationUnitsPerHousehold, min: 1 },
+    {
+      path: 'energy.generationUnitsPerHousehold',
+      value: config.energy.generationUnitsPerHousehold,
+      min: 1,
+    },
     { path: 'energy.householdDemandUnits', value: config.energy.householdDemandUnits, min: 0 },
-    { path: 'energy.firmDemandUnitsPerWorker', value: config.energy.firmDemandUnitsPerWorker, min: 0 },
+    {
+      path: 'energy.firmDemandUnitsPerWorker',
+      value: config.energy.firmDemandUnitsPerWorker,
+      min: 0,
+    },
     { path: 'centralBank.maxIssueCupDay', value: config.centralBank.maxIssueCupDay, min: 0 },
     { path: 'shocks.startDay', value: config.shocks.startDay, min: -1 },
     { path: 'shocks.durationDays', value: config.shocks.durationDays, min: 0 },
@@ -431,8 +460,10 @@ export function assertConfig(config: LabConfig): void {
       problems.push(`${entry.path} debe ser un entero seguro`);
       continue;
     }
-    if (entry.min !== undefined && entry.value < entry.min) problems.push(`${entry.path} < ${entry.min}`);
-    if (entry.max !== undefined && entry.value > entry.max) problems.push(`${entry.path} > ${entry.max}`);
+    if (entry.min !== undefined && entry.value < entry.min)
+      problems.push(`${entry.path} < ${entry.min}`);
+    if (entry.max !== undefined && entry.value > entry.max)
+      problems.push(`${entry.path} > ${entry.max}`);
   }
 
   const values: Record<string, number> = {
@@ -496,11 +527,16 @@ export function assertConfig(config: LabConfig): void {
     problems.push('lista de parámetros bp incompleta');
   }
 
-  if (Number.isNaN(Date.parse(config.startIso))) problems.push(`startIso inválido: ${config.startIso}`);
+  if (Number.isNaN(Date.parse(config.startIso)))
+    problems.push(`startIso inválido: ${config.startIso}`);
   if (config.remittance.windowMinutes > config.remittance.cycleMinutes) {
     problems.push('la ventana de remesa no puede superar el ciclo');
   }
-  if (config.shocks.startDay >= 0 && config.shocks.durationDays > 0 && config.shocks.startDay >= config.days) {
+  if (
+    config.shocks.startDay >= 0 &&
+    config.shocks.durationDays > 0 &&
+    config.shocks.startDay >= config.days
+  ) {
     problems.push('el choque empieza después del horizonte');
   }
   if (config.bank.savingsInterestEnabled || config.bank.savingsInterestBpYear !== 0) {
@@ -512,5 +548,6 @@ export function assertConfig(config: LabConfig): void {
   if (config.exchange.enabled && config.exchange.nemToCuprRateCup <= 0) {
     problems.push('cambio NEM→CUP-R activo con tasa no positiva');
   }
-  if (problems.length > 0) throw new Error(`configuración inválida:\n- ${[...new Set(problems)].join('\n- ')}`);
+  if (problems.length > 0)
+    throw new Error(`configuración inválida:\n- ${[...new Set(problems)].join('\n- ')}`);
 }

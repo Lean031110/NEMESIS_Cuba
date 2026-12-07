@@ -12,21 +12,24 @@ function bp(value: number): string {
   return `${(value / 100).toFixed(2)} %`;
 }
 
-function signedCup(value: number): string {
-  return formatCup(value);
-}
 
 export function scenarioReport(result: SimulationResult, definition: ScenarioDefinition): string {
   const s = result.summary;
   const lines: string[] = [];
   lines.push(`# Escenario: ${definition.name}`);
   lines.push('');
-  lines.push(`**ID:** \`${definition.id}\` · **Semilla:** ${s.seed} · **Horizonte:** ${s.days} días · **Hogares:** ${s.households}`);
-  lines.push(`**Motor:** ${ENGINE_VERSION} · **Catálogo:** ${SCENARIO_CATALOG_VERSION} · **configHash:** \`${configHash(result)}\` · **resultHash:** \`${resultHash(result)}\``);
+  lines.push(
+    `**ID:** \`${definition.id}\` · **Semilla:** ${s.seed} · **Horizonte:** ${s.days} días · **Hogares:** ${s.households}`,
+  );
+  lines.push(
+    `**Motor:** ${ENGINE_VERSION} · **Catálogo:** ${SCENARIO_CATALOG_VERSION} · **configHash:** \`${configHash(result)}\` · **resultHash:** \`${resultHash(result)}\``,
+  );
   lines.push('');
   lines.push(definition.description);
   lines.push('');
-  lines.push('> Todos los valores monetarios son ficticios y los parámetros son TEST_ONLY. Este informe no afirma que la economía real de Cuba funcione así ni que el juego esté balanceado.');
+  lines.push(
+    '> Todos los valores monetarios son ficticios y los parámetros son TEST_ONLY. Este informe no afirma que la economía real de Cuba funcione así ni que el juego esté balanceado.',
+  );
   lines.push('');
   lines.push('## 1. Resultado general');
   lines.push('');
@@ -41,21 +44,39 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
   lines.push(`| Crecimiento anualizado de M1 | ${bp(s.m1GrowthBpYear)} |`);
   lines.push(`| CUP emitido neto | ${formatCup(s.issuedNet)} |`);
   lines.push(`| Fuentes / sumideros | +${formatCup(s.sourcesCup)} / −${formatCup(s.sinksCup)} |`);
-  lines.push(`| Desempleo medio / máximo | ${bp(s.avgUnemploymentBp)} / ${bp(s.maxUnemploymentBp)} |`);
+  lines.push(
+    `| Desempleo medio / máximo | ${bp(s.avgUnemploymentBp)} / ${bp(s.maxUnemploymentBp)} |`,
+  );
   lines.push(`| Ingreso mediano medio | ${formatCup(s.avgMedianIncome)} |`);
-  lines.push(`| Gini medio / final | ${s.avgGini === null ? 'n/d' : s.avgGini.toFixed(3)} / ${s.giniEnd === null ? 'n/d' : s.giniEnd.toFixed(3)} |`);
+  lines.push(
+    `| Gini medio / final | ${s.avgGini === null ? 'n/d' : s.avgGini.toFixed(3)} / ${s.giniEnd === null ? 'n/d' : s.giniEnd.toFixed(3)} |`,
+  );
   lines.push(`| Unidades de comida no cubiertas | ${s.foodMissedUnits} |`);
   lines.push(`| Cobertura mínima de alimentos | ${s.minCoverageDays.toFixed(2)} días |`);
   lines.push(`| Cobertura eléctrica mínima | ${bp(s.minEnergyCoverageBp)} |`);
-  lines.push(`| Empresas activas | ${s.firmsEnd} de ${s.firmsStart} (${s.bankruptcies} quiebras) |`);
-  lines.push(`| Tesorería inicial → final | ${formatCup(s.treasuryStart)} → ${formatCup(s.treasuryEnd)} |`);
+  lines.push(
+    `| Empresas activas | ${s.firmsEnd} de ${s.firmsStart} (${s.bankruptcies} quiebras) |`,
+  );
+  lines.push(
+    `| Tesorería inicial → final | ${formatCup(s.treasuryStart)} → ${formatCup(s.treasuryEnd)} |`,
+  );
   lines.push(`| Cobertura de nómina pública | ${s.treasuryCoverageDays} días |`);
-  lines.push(`| Recaudación / nómina pública / compras | ${formatCup(s.taxRevenueTotal)} / ${formatCup(s.publicWagesTotal)} / ${formatCup(s.procurementTotal)} |`);
-  lines.push(`| Remesas pagadas / presupuesto restante | ${formatCup(s.remittanceTotal)} / ${formatCup(s.remittanceBudgetLeft)} |`);
-  lines.push(`| Depósitos / liquidez / mora del banco | ${formatCup(s.bankDepositsEnd)} / ${bp(s.bankLiquidityBp)} / ${bp(s.bankNplBp)} |`);
+  lines.push(
+    `| Recaudación / nómina pública / compras | ${formatCup(s.taxRevenueTotal)} / ${formatCup(s.publicWagesTotal)} / ${formatCup(s.procurementTotal)} |`,
+  );
+  lines.push(
+    `| Remesas pagadas / presupuesto restante | ${formatCup(s.remittanceTotal)} / ${formatCup(s.remittanceBudgetLeft)} |`,
+  );
+  lines.push(
+    `| Depósitos / liquidez / mora del banco | ${formatCup(s.bankDepositsEnd)} / ${bp(s.bankLiquidityBp)} / ${bp(s.bankNplBp)} |`,
+  );
   lines.push(`| Préstamos castigados (impago) | ${formatCup(s.bankWriteOffs)} |`);
-  lines.push(`| CUP-R convertido / gastado | ${formatCupr(s.premiumCuprConverted)} / ${formatCupr(s.premiumCuprSpent)} |`);
-  lines.push(`| Ventaja CUP de hogares premium | ${s.premiumCupAdvantageBp === null ? 'n/d' : bp(s.premiumCupAdvantageBp)} |`);
+  lines.push(
+    `| CUP-R convertido / gastado | ${formatCupr(s.premiumCuprConverted)} / ${formatCupr(s.premiumCuprSpent)} |`,
+  );
+  lines.push(
+    `| Ventaja CUP de hogares premium | ${s.premiumCupAdvantageBp === null ? 'n/d' : bp(s.premiumCupAdvantageBp)} |`,
+  );
   lines.push('');
   lines.push('## 2. Hallazgos');
   lines.push('');
@@ -65,7 +86,9 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
     lines.push('| Severidad | Código | Mensaje | Evidencia |');
     lines.push('|---|---|---|---|');
     for (const finding of s.findings) {
-      lines.push(`| ${finding.severity} | ${finding.code} | ${finding.message} | ${finding.evidence.replace(/\|/g, '\\|')} |`);
+      lines.push(
+        `| ${finding.severity} | ${finding.code} | ${finding.message} | ${finding.evidence.replace(/\|/g, '\\|')} |`,
+      );
     }
   }
   lines.push('');
@@ -86,11 +109,21 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
   lines.push('');
   lines.push('## 5. Límites del resultado');
   lines.push('');
-  lines.push('- El escenario usa agentes sintéticos con reglas fijas; no modela comportamiento humano real.');
-  lines.push('- La contabilidad es agregada por región y nivel, aunque los saldos individuales se concilian en cada tick.');
-  lines.push('- Los préstamos se fondean con reservas existentes: no hay creación de dinero por crédito.');
-  lines.push('- Los impuestos, salarios, precios y tarifas son valores TEST_ONLY; ningún resultado es una decisión de producción.');
-  lines.push('- Los precios se forman por coste + escasez suavizada; no hay mercado de subastas ni expectativas racionales.');
+  lines.push(
+    '- El escenario usa agentes sintéticos con reglas fijas; no modela comportamiento humano real.',
+  );
+  lines.push(
+    '- La contabilidad es agregada por región y nivel, aunque los saldos individuales se concilian en cada tick.',
+  );
+  lines.push(
+    '- Los préstamos se fondean con reservas existentes: no hay creación de dinero por crédito.',
+  );
+  lines.push(
+    '- Los impuestos, salarios, precios y tarifas son valores TEST_ONLY; ningún resultado es una decisión de producción.',
+  );
+  lines.push(
+    '- Los precios se forman por coste + escasez suavizada; no hay mercado de subastas ni expectativas racionales.',
+  );
   lines.push('');
   lines.push('## 6. Reproducción');
   lines.push('');
@@ -102,13 +135,20 @@ export function scenarioReport(result: SimulationResult, definition: ScenarioDef
   return `${lines.join('\n')}\n`;
 }
 
-export function comparisonReport(rows: readonly { summary: ScenarioSummary; name: string }[], seeds: readonly number[]): string {
+export function comparisonReport(
+  rows: readonly { summary: ScenarioSummary; name: string }[],
+  seeds: readonly number[],
+): string {
   const lines: string[] = [];
   lines.push('# Comparación de escenarios');
   lines.push('');
-  lines.push(`Motor ${ENGINE_VERSION} · catálogo ${SCENARIO_CATALOG_VERSION}. Semillas: ${seeds.join(', ')}. Cada fila es la media de las semillas ejecutadas.`);
+  lines.push(
+    `Motor ${ENGINE_VERSION} · catálogo ${SCENARIO_CATALOG_VERSION}. Semillas: ${seeds.join(', ')}. Cada fila es la media de las semillas ejecutadas.`,
+  );
   lines.push('');
-  lines.push('| Escenario | Inflación anual | Arranque | M1 final | Desempleo medio | Tesorería final | Quiebras | Gini medio | Conciliación | Hallazgos críticos |');
+  lines.push(
+    '| Escenario | Inflación anual | Arranque | M1 final | Desempleo medio | Tesorería final | Quiebras | Gini medio | Conciliación | Hallazgos críticos |',
+  );
   lines.push('|---|---|---|---|---|---|---|---|---|');
   for (const row of rows) {
     const s = row.summary;

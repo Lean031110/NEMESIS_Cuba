@@ -24,7 +24,8 @@ export interface RemittanceState {
 }
 
 export function createRemittances(budgetCup: number): RemittanceState {
-  if (!Number.isSafeInteger(budgetCup) || budgetCup < 0) throw new RangeError('presupuesto de remesas inválido');
+  if (!Number.isSafeInteger(budgetCup) || budgetCup < 0)
+    throw new RangeError('presupuesto de remesas inválido');
   return {
     cycleIndex: 0,
     issuedAtMinute: 0,
@@ -118,7 +119,8 @@ export function claimRemittance(input: ClaimInput): ClaimDecision {
   if (!Number.isSafeInteger(input.amount) || input.amount <= 0) {
     return { granted: false, amount: 0, reason: 'budget_exhausted' };
   }
-  if (input.budgetAvailable < input.amount) return { granted: false, amount: 0, reason: 'budget_exhausted' };
+  if (input.budgetAvailable < input.amount)
+    return { granted: false, amount: 0, reason: 'budget_exhausted' };
   void input.windowMinutes;
   return { granted: true, amount: input.amount };
 }
@@ -129,9 +131,15 @@ export function closeWindow(state: RemittanceState, eligibleUnclaimed: number): 
   state.claimedThisCycle = 0;
 }
 
-export function openCycle(state: RemittanceState, cycleIndex: number, issuedAtMinute: number, windowMinutes: number): void {
+export function openCycle(
+  state: RemittanceState,
+  cycleIndex: number,
+  issuedAtMinute: number,
+  windowMinutes: number,
+): void {
   if (!Number.isInteger(cycleIndex) || cycleIndex < 0) throw new RangeError('ciclo inválido');
-  if (!Number.isInteger(windowMinutes) || windowMinutes <= 0) throw new RangeError('ventana inválida');
+  if (!Number.isInteger(windowMinutes) || windowMinutes <= 0)
+    throw new RangeError('ventana inválida');
   state.cycleIndex = cycleIndex;
   state.issuedAtMinute = issuedAtMinute;
   state.expiresAtMinute = issuedAtMinute + windowMinutes;
@@ -139,9 +147,15 @@ export function openCycle(state: RemittanceState, cycleIndex: number, issuedAtMi
 }
 
 /** Remesa efectiva con multiplicador de escenario, acotada al presupuesto. */
-export function effectiveRemittance(amount: number, multiplierBp: number, budgetRemaining: number): number {
-  if (!Number.isSafeInteger(amount) || amount < 0) throw new RangeError('importe de remesa inválido');
-  if (!Number.isInteger(multiplierBp) || multiplierBp < 0) throw new RangeError('multiplicador inválido');
+export function effectiveRemittance(
+  amount: number,
+  multiplierBp: number,
+  budgetRemaining: number,
+): number {
+  if (!Number.isSafeInteger(amount) || amount < 0)
+    throw new RangeError('importe de remesa inválido');
+  if (!Number.isInteger(multiplierBp) || multiplierBp < 0)
+    throw new RangeError('multiplicador inválido');
   const scaled = Math.floor((amount * multiplierBp) / 10_000);
   return Math.min(scaled, Math.max(0, budgetRemaining));
 }

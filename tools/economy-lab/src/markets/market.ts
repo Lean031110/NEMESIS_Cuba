@@ -37,7 +37,13 @@ export function createMarkets(): RegionalMarket[] {
   }));
 }
 
-export function observeMarket(market: RegionalMarket, sector: SectorId, stock: number, price: number, demand: number): void {
+export function observeMarket(
+  market: RegionalMarket,
+  sector: SectorId,
+  stock: number,
+  price: number,
+  demand: number,
+): void {
   market.stock.set(sector, stock);
   market.price.set(sector, price);
   market.demand.set(sector, demand);
@@ -74,9 +80,13 @@ export function importQuotes(
     if (!market) continue;
     if ((market.stock.get(sector) ?? 0) <= 0) continue;
     const distance = distanceKm(origin, neighbor);
-    const freight = Math.ceil((config.market.freightCupPerUnit100km * distance) / 100 / Math.max(0.05, capacityFactor));
+    const freight = Math.ceil(
+      (config.market.freightCupPerUnit100km * distance) / 100 / Math.max(0.05, capacityFactor),
+    );
     const unitPrice = market.price.get(sector) ?? 0;
-    const totalPerUnit = Math.round(unitPrice / (1 - config.market.transportLossBp / 10_000) + freight);
+    const totalPerUnit = Math.round(
+      unitPrice / (1 - config.market.transportLossBp / 10_000) + freight,
+    );
     quotes.push({
       regionIndex: targetIndex,
       unitPrice,
@@ -99,7 +109,9 @@ export function priceDispersion(values: readonly number[]): number {
 }
 
 /** Cesta de consumo del índice de precios (pesos TEST_ONLY, suma 10000 bp). */
-export const CPI_BASKET: Readonly<Record<'food' | 'goods' | 'services' | 'transport' | 'housing', number>> = {
+export const CPI_BASKET: Readonly<
+  Record<'food' | 'goods' | 'services' | 'transport' | 'housing', number>
+> = {
   food: 6_000,
   goods: 1_500,
   services: 1_000,
@@ -147,7 +159,10 @@ export interface BodegaClaim {
 }
 
 /** Intenta entregar; la clave (hogar, semana) es idempotente aunque haya multicuenta. */
-export function claimBodega(bodega: BodegaState, claim: BodegaClaim): { granted: boolean; reason?: string } {
+export function claimBodega(
+  bodega: BodegaState,
+  claim: BodegaClaim,
+): { granted: boolean; reason?: string } {
   const previous = bodega.collectedByHousehold.get(claim.householdId);
   if (previous === claim.week) {
     bodega.rejectedDuplicates += 1;
@@ -166,5 +181,6 @@ export function claimBodega(bodega: BodegaState, claim: BodegaClaim): { granted:
 export function firmsForSector(world: FirmWorld, regionIndex: number, sector: SectorId): number {
   const region = REGIONS[regionIndex];
   if (!region) return 0;
-  return (world.byRegionSector.get(`${region.id}:${sector}`) ?? []).filter((firm) => firm.active).length;
+  return (world.byRegionSector.get(`${region.id}:${sector}`) ?? []).filter((firm) => firm.active)
+    .length;
 }

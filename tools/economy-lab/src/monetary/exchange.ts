@@ -54,20 +54,31 @@ export interface ExchangeQuote {
 
 /** Cotización visible: bruto = NEM × tasa; neto = bruto − spread publicado. */
 export function quoteExchange(nemAmount: number, rateCup: number, spreadBp: number): ExchangeQuote {
-  if (!Number.isSafeInteger(nemAmount) || nemAmount <= 0) throw new CuprPolicyError('cantidad NEM inválida');
+  if (!Number.isSafeInteger(nemAmount) || nemAmount <= 0)
+    throw new CuprPolicyError('cantidad NEM inválida');
   if (!Number.isSafeInteger(rateCup) || rateCup <= 0) throw new CuprPolicyError('tasa inválida');
   if (spreadBp < 0 || spreadBp > 10_000) throw new CuprPolicyError('spread inválido');
   const gross = nemAmount * rateCup;
   if (!Number.isSafeInteger(gross)) throw new CuprPolicyError('desbordamiento en conversión');
   const fee = applyRate(gross, spreadBp);
-  return { nemSpent: nemAmount, grossCupr: gross, feeCupr: fee, netCupr: gross - fee, rateCup, spreadBp };
+  return {
+    nemSpent: nemAmount,
+    grossCupr: gross,
+    feeCupr: fee,
+    netCupr: gross - fee,
+    rateCup,
+    spreadBp,
+  };
 }
 
 /**
  * Verifica que una compra CUP-R no sustituya un gasto CUP. Se rechaza cualquier
  * categoría que libere CUP o financiación productiva, aunque el ítem sea cosmético.
  */
-export function assertCuprPurchaseAllowed(category: CuprCategory, substitutesCupExpense: boolean): void {
+export function assertCuprPurchaseAllowed(
+  category: CuprCategory,
+  substitutesCupExpense: boolean,
+): void {
   if (!isAllowedCuprCategory(category)) {
     throw new CuprPolicyError(`categoría CUP-R no autorizada: ${category}`);
   }
@@ -157,7 +168,8 @@ export function settlePremiumConversion(input: PremiumSettlementInput): PremiumS
   }
   const nemDebits = allocate(nemSpent, input.nems);
   for (let i = 0; i < nemDebits.length; i += 1) {
-    if ((nemDebits[i] ?? 0) > (input.nems[i] ?? 0)) throw new CuprPolicyError('descuento NEM superior al saldo');
+    if ((nemDebits[i] ?? 0) > (input.nems[i] ?? 0))
+      throw new CuprPolicyError('descuento NEM superior al saldo');
   }
   const quote = quoteExchange(nemSpent, input.rateCup, input.spreadBp);
   let netCupr = quote.netCupr;
@@ -181,15 +193,22 @@ export function settlePremiumConversion(input: PremiumSettlementInput): PremiumS
  * Reparte un gasto cosmético entre saldos CUP-R sin crear ni destruir unidades.
  * Devuelve lo efectivamente gastado y el descuento por agente (suma exacta).
  */
-export function settleCuprSpend(balances: readonly number[], requested: number): {
+export function settleCuprSpend(
+  balances: readonly number[],
+  requested: number,
+): {
   spent: number;
   debits: readonly number[];
 } {
-  if (!Number.isSafeInteger(requested) || requested < 0) throw new CuprPolicyError('gasto CUP-R inválido');
+  if (!Number.isSafeInteger(requested) || requested < 0)
+    throw new CuprPolicyError('gasto CUP-R inválido');
   const total = balances.reduce((acc, value) => acc + value, 0);
   const spent = Math.min(requested, Math.max(0, total));
   if (spent === 0) return { spent: 0, debits: balances.map(() => 0) };
-  const debits = allocate(spent, balances.map((value) => Math.max(0, value)));
+  const debits = allocate(
+    spent,
+    balances.map((value) => Math.max(0, value)),
+  );
   return { spent, debits };
 }
 
@@ -224,7 +243,8 @@ export interface FairnessVerdict {
 
 export function auditPremiumItem(effects: PremiumItemEffects): FairnessVerdict {
   const violations: string[] = [];
-  if (!isAllowedCuprCategory(effects.category)) violations.push(`categoría no permitida: ${effects.category}`);
+  if (!isAllowedCuprCategory(effects.category))
+    violations.push(`categoría no permitida: ${effects.category}`);
   if (effects.grantsCup) violations.push('concede CUP');
   if (effects.grantsNem) violations.push('concede NEM');
   if (effects.grantsIncome) violations.push('genera renta');

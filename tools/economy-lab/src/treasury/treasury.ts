@@ -70,8 +70,12 @@ export interface TaxRates {
 }
 
 /** Calcula la recaudación por tipo y su base imponible declarada. */
-export function computeTaxes(bases: TaxBases, rates: TaxRates): { sales: number; payroll: number; profit: number; total: number } {
-  const reported = (base: number): number => Math.max(0, Math.round((base * (10_000 - bases.evasionBp)) / 10_000));
+export function computeTaxes(
+  bases: TaxBases,
+  rates: TaxRates,
+): { sales: number; payroll: number; profit: number; total: number } {
+  const reported = (base: number): number =>
+    Math.max(0, Math.round((base * (10_000 - bases.evasionBp)) / 10_000));
   const sales = Math.floor((reported(bases.sales) * rates.salesTaxBp) / 10_000);
   const payroll = Math.floor((reported(bases.payroll) * rates.payrollTaxBp) / 10_000);
   const profit = Math.floor((Math.max(0, reported(bases.profit)) * rates.profitTaxBp) / 10_000);

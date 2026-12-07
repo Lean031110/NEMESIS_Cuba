@@ -43,7 +43,8 @@ const records: ParameterRecord[] = [
     status: 'PENDING_SIMULATION',
     testOnlyValue: 10_000,
     testOnlyRange: [5_000, 25_000],
-    provenance: 'Valor sintético para estudiar sensibilidad; no es tipo de cambio real ni aprobado.',
+    provenance:
+      'Valor sintético para estudiar sensibilidad; no es tipo de cambio real ni aprobado.',
     sourceDocument: 'docs/25 §3, docs/status/44',
     affects: ['exchange', 'premium'],
     approvedForProduction: false,
@@ -55,7 +56,8 @@ const records: ParameterRecord[] = [
     status: 'LOCKED',
     testOnlyValue: null,
     testOnlyRange: null,
-    provenance: 'Salvaguarda: solo cosméticos, decoración, coleccionables no comerciables y ocio opcional.',
+    provenance:
+      'Salvaguarda: solo cosméticos, decoración, coleccionables no comerciables y ocio opcional.',
     sourceDocument: 'docs/25 §2 y §12, NC-055',
     affects: ['premium'],
     approvedForProduction: true,
@@ -67,7 +69,8 @@ const records: ParameterRecord[] = [
     status: 'PENDING_SIMULATION',
     testOnlyValue: null,
     testOnlyRange: null,
-    provenance: 'Perfil TEST_ONLY completo en fixtures/test-only/baseline.json; pendiente de balance.',
+    provenance:
+      'Perfil TEST_ONLY completo en fixtures/test-only/baseline.json; pendiente de balance.',
     sourceDocument: 'docs/status/44, F0-021',
     affects: ['households', 'firms', 'markets', 'treasury'],
     approvedForProduction: false,
@@ -91,7 +94,8 @@ const records: ParameterRecord[] = [
     status: 'PENDING_SIMULATION',
     testOnlyValue: 2_000,
     testOnlyRange: [0, 12_000],
-    provenance: 'Factura plana de prueba; sustituible por tarifa por tramos cuando exista contador.',
+    provenance:
+      'Factura plana de prueba; sustituible por tarifa por tramos cuando exista contador.',
     sourceDocument: 'docs/30 §8, docs/status/44',
     affects: ['households', 'energy', 'treasury'],
     approvedForProduction: false,

@@ -31,7 +31,8 @@ export function mean(values: readonly number[]): number {
  */
 export function gini(values: readonly number[]): number | null {
   if (values.length === 0) return null;
-  for (const value of values) if (value < 0) throw new RangeError('Gini exige valores no negativos');
+  for (const value of values)
+    if (value < 0) throw new RangeError('Gini exige valores no negativos');
   const sorted = sortedCopy(values);
   const total = sorted.reduce((acc, value) => acc + value, 0);
   if (total === 0) return null;

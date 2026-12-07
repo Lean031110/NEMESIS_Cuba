@@ -33,7 +33,8 @@ export type AccountKind =
   | 'payable'
   | 'external';
 
-export type HolderType = 'household' | 'firm' | 'treasury' | 'bank' | 'central-bank' | 'system' | 'external';
+export type HolderType =
+  'household' | 'firm' | 'treasury' | 'bank' | 'central-bank' | 'system' | 'external';
 
 export interface Account {
   readonly id: string;
@@ -58,7 +59,11 @@ export interface Entry {
   readonly atMinute: number;
   readonly currency: Currency;
   readonly reason: string;
-  readonly lines: readonly { readonly account: string; readonly amount: number; readonly balanceAfter: number }[];
+  readonly lines: readonly {
+    readonly account: string;
+    readonly amount: number;
+    readonly balanceAfter: number;
+  }[];
   readonly meta: EntryMeta;
 }
 
@@ -101,9 +106,13 @@ export class Ledger {
 
   openAccount(account: Account): void {
     if (this.#accounts.has(account.id)) throw new LedgerError(`cuenta duplicada: ${account.id}`);
-    if (typeof account.id !== 'string' || account.id.length === 0) throw new LedgerError('cuenta sin id');
+    if (typeof account.id !== 'string' || account.id.length === 0)
+      throw new LedgerError('cuenta sin id');
     if (!isCurrency(account.currency)) throw new LedgerError(`moneda inválida en ${account.id}`);
-    this.#accounts.set(account.id, Object.freeze({ ...account, tags: Object.freeze([...account.tags]) }));
+    this.#accounts.set(
+      account.id,
+      Object.freeze({ ...account, tags: Object.freeze([...account.tags]) }),
+    );
     this.#balances.set(account.id, 0);
   }
 
@@ -159,9 +168,11 @@ export class Ledger {
    * incluida la conservación global por moneda, han pasado.
    */
   post(input: TransactionInput): Entry {
-    if (!isCurrency(input.currency)) throw new LedgerError(`moneda inválida: ${String(input.currency)}`);
+    if (!isCurrency(input.currency))
+      throw new LedgerError(`moneda inválida: ${String(input.currency)}`);
     assertInteger(input.atMinute, 'atMinute');
-    if (input.atMinute < 0) throw new LedgerError(`atMinute debe ser entero no negativo: ${input.atMinute}`);
+    if (input.atMinute < 0)
+      throw new LedgerError(`atMinute debe ser entero no negativo: ${input.atMinute}`);
     if (typeof input.reason !== 'string' || input.reason.trim().length === 0) {
       throw new LedgerError('la transacción exige un motivo no vacío');
     }
@@ -185,10 +196,13 @@ export class Ledger {
         existing.lines.length === input.lines.length &&
         existing.lines.every((line, index) => {
           const other = input.lines[index];
-          return other !== undefined && other.account === line.account && other.amount === line.amount;
+          return (
+            other !== undefined && other.account === line.account && other.amount === line.amount
+          );
         }) &&
         sameMeta(existing.meta, meta);
-      if (!same) throw new LedgerError(`clave de idempotencia reutilizada con otro contenido: ${id}`);
+      if (!same)
+        throw new LedgerError(`clave de idempotencia reutilizada con otro contenido: ${id}`);
       return existing;
     }
 
@@ -210,7 +224,8 @@ export class Ledger {
       merged.set(line.account, (merged.get(line.account) ?? 0n) + BigInt(line.amount));
       total += BigInt(line.amount);
     }
-    if (total !== 0n) throw new LedgerError(`transacción descuadrada en ${input.currency}: ${total}`);
+    if (total !== 0n)
+      throw new LedgerError(`transacción descuadrada en ${input.currency}: ${total}`);
 
     // 2) Calcular saldos provisionales sin tocar el estado.
     const provisional: { account: string; amount: number; balanceAfter: number }[] = [];
@@ -233,7 +248,10 @@ export class Ledger {
     for (const [accountId, balance] of this.#balances) {
       const account = this.account(accountId);
       const next = provisionalBalances.get(accountId) ?? balance;
-      if (account.currency === input.currency || account.currency === (input.currency as Currency)) {
+      if (
+        account.currency === input.currency ||
+        account.currency === (input.currency as Currency)
+      ) {
         // Solo la moneda de la transacción puede cambiar; sumamos todas para el chequeo.
       }
       projected += BigInt(next);
@@ -338,7 +356,10 @@ export class Ledger {
     for (const entry of this.#entries) {
       for (const line of entry.lines) {
         if (line.account !== accountId) continue;
-        result.set(entry.reason, toSafeInteger(BigInt(result.get(entry.reason) ?? 0) + BigInt(line.amount), 'flujo'));
+        result.set(
+          entry.reason,
+          toSafeInteger(BigInt(result.get(entry.reason) ?? 0) + BigInt(line.amount), 'flujo'),
+        );
       }
     }
     return result;

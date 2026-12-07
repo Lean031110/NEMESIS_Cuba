@@ -20,7 +20,8 @@ export type ScenarioCategory =
   | 'monetary'
   | 'premium'
   | 'combined'
-  | 'horizon';
+  | 'horizon'
+  | 'mission';
 
 export interface ScenarioDefinition {
   readonly id: string;
@@ -32,26 +33,32 @@ export interface ScenarioDefinition {
   readonly expectations: readonly string[];
 }
 
-const shocks = (partial: NonNullable<ConfigOverride['shocks']>): ConfigOverride => ({ shocks: partial });
-
 export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
     id: 'baseline',
     name: 'Base sin instrumentos fiscales',
-    description: 'Economía de referencia con impuestos a cero para exponer el déficit estructural de la nómina pública.',
+    description:
+      'Economía de referencia con impuestos a cero para exponer el déficit estructural de la nómina pública.',
     category: 'baseline',
     days: 365,
     overrides: {},
-    expectations: ['Medir si la Tesorería sobrevive un año sin impuestos.', 'Servir de comparación para todos los choques.'],
+    expectations: [
+      'Medir si la Tesorería sobrevive un año sin impuestos.',
+      'Servir de comparación para todos los choques.',
+    ],
   },
   {
     id: 'pop-small',
     name: 'Población pequeña',
-    description: '1.000 hogares; comprueba si el modelo funciona con mercados regionales diminutos.',
+    description:
+      '1.000 hogares; comprueba si el modelo funciona con mercados regionales diminutos.',
     category: 'population',
     days: 365,
     overrides: { household: { households: 1_000 } },
-    expectations: ['Detectar regiones sin masa crítica de trabajadores.', 'Medir cobertura de alimentos.'],
+    expectations: [
+      'Detectar regiones sin masa crítica de trabajadores.',
+      'Medir cobertura de alimentos.',
+    ],
   },
   {
     id: 'pop-medium',
@@ -69,7 +76,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     category: 'population',
     days: 180,
     overrides: { household: { households: 20_000 } },
-    expectations: ['Medir tiempo por agente y por día.', 'Comprobar que la conciliación aguanta población alta.'],
+    expectations: [
+      'Medir tiempo por agente y por día.',
+      'Comprobar que la conciliación aguanta población alta.',
+    ],
   },
   {
     id: 'growth',
@@ -78,7 +88,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     category: 'population',
     days: 365,
     overrides: { household: { households: 3_000 }, shocks: { populationGrowthBpPerMonth: 500 } },
-    expectations: ['Ver si la emisión por altas presiona precios.', 'Comprobar empleo y vivienda de los nuevos hogares.'],
+    expectations: [
+      'Ver si la emisión por altas presiona precios.',
+      'Comprobar empleo y vivienda de los nuevos hogares.',
+    ],
   },
   {
     id: 'abandonment',
@@ -86,8 +99,14 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'El 30 % de los hogares deja de trabajar y consumir desde el día 60.',
     category: 'population',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 60, durationDays: 305, abandonmentBp: 3_000 } },
-    expectations: ['Medir la caída de demanda y el desempleo inducido.', 'Comprobar que no se destruye dinero de los ausentes.'],
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 60, durationDays: 305, abandonmentBp: 3_000 },
+    },
+    expectations: [
+      'Medir la caída de demanda y el desempleo inducido.',
+      'Comprobar que no se destruye dinero de los ausentes.',
+    ],
   },
   {
     id: 'unemployment',
@@ -95,8 +114,14 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'Despido inmediato del 20 % de los empleados privados en el día 30.',
     category: 'labour',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 30, durationDays: 335, layoffBp: 2_000 } },
-    expectations: ['Ver la dependencia de la nómina y el papel de las remesas.', 'Medir morosidad y consumo esencial.'],
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 30, durationDays: 335, layoffBp: 2_000 },
+    },
+    expectations: [
+      'Ver la dependencia de la nómina y el papel de las remesas.',
+      'Medir morosidad y consumo esencial.',
+    ],
   },
   {
     id: 'employer-failure',
@@ -104,7 +129,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'El mayor empleador privado quiebra en el día 90.',
     category: 'labour',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 90, employerFailure: true } },
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 90, employerFailure: true },
+    },
     expectations: ['Comprobar la redistribución de trabajadores y la pérdida de producción.'],
   },
   {
@@ -126,7 +154,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'Los insumos se encarecen un 150 % durante 90 días.',
     category: 'supply',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 60, durationDays: 90, inputCostBp: 25_000 } },
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 60, durationDays: 90, inputCostBp: 25_000 },
+    },
     expectations: ['Ver transmisión a precios de bienes y márgenes.'],
   },
   {
@@ -135,7 +166,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'Capacidad logística al 20 % durante 120 días.',
     category: 'supply',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 60, durationDays: 120, transportCapacityBp: 2_000 } },
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 60, durationDays: 120, transportCapacityBp: 2_000 },
+    },
     expectations: ['Comprobar escasez regional y coste de importar.'],
   },
   {
@@ -144,7 +178,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'Generación al 55 % durante seis meses.',
     category: 'energy',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 30, durationDays: 180, energyGenerationBp: 5_500 } },
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 30, durationDays: 180, energyGenerationBp: 5_500 },
+    },
     expectations: ['Medir caída de producción sin destruir inventario.'],
   },
   {
@@ -155,14 +192,21 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     days: 365,
     overrides: {
       household: { households: 3_000 },
-      shocks: { startDay: 45, durationDays: 120, energyGenerationBp: 6_000, transportCapacityBp: 3_000, demandBp: 12_000 },
+      shocks: {
+        startDay: 45,
+        durationDays: 120,
+        energyGenerationBp: 6_000,
+        transportCapacityBp: 3_000,
+        demandBp: 12_000,
+      },
     },
     expectations: ['Detectar comidas perdidas y regiones sin cobertura.'],
   },
   {
     id: 'hoarding',
     name: 'Acaparamiento',
-    description: 'Los vendedores retienen inventario y suben precios; choque de insumos simultáneo.',
+    description:
+      'Los vendedores retienen inventario y suben precios; choque de insumos simultáneo.',
     category: 'market',
     days: 365,
     overrides: {
@@ -312,7 +356,12 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     days: 365,
     overrides: {
       household: { households: 3_000 },
-      market: { rentCupDay: 1_500, utilityBillCupDay: 1_000, salesTaxBp: 1_200, payrollTaxBp: 1_200 },
+      market: {
+        rentCupDay: 1_500,
+        utilityBillCupDay: 1_000,
+        salesTaxBp: 1_200,
+        payrollTaxBp: 1_200,
+      },
     },
     expectations: ['Comprobar si los hogares pierden acceso a alimentos.'],
   },
@@ -363,7 +412,10 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
     description: 'Se intenta convertir CUP-R en CUP y comprar con él bienes esenciales.',
     category: 'premium',
     days: 365,
-    overrides: { household: { households: 3_000 }, shocks: { startDay: 1, durationDays: 364, cupRLeakAttempt: true } },
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 1, durationDays: 364, cupRLeakAttempt: true },
+    },
     expectations: ['El libro y la política deben rechazar la operación.'],
   },
   {
@@ -387,7 +439,8 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
   {
     id: 'combined-crisis',
     name: 'Crisis combinada',
-    description: 'Desempleo, apagones, transporte, insumos y pérdida de Tesorería en el mismo trimestre.',
+    description:
+      'Desempleo, apagones, transporte, insumos y pérdida de Tesorería en el mismo trimestre.',
     category: 'combined',
     days: 365,
     overrides: {
@@ -431,6 +484,81 @@ export const SCENARIOS: readonly ScenarioDefinition[] = [
       },
     },
     expectations: ['Comprobar si precios, empleo y Tesorería vuelven a la senda.'],
+  },
+  {
+    id: 'transport-cost-shock',
+    name: 'Aumento de los costes de transporte',
+    description:
+      'El flete sube 5x durante todo el horizonte: el transporte encarece las importaciones regionales y la logística deja de ser gratis.',
+    category: 'mission',
+    days: 365,
+    overrides: {
+      household: { households: 3_000 },
+      market: { freightCupPerUnit100km: 1_500 },
+    },
+    expectations: [
+      'Medir el efecto del coste logístico en precios regionales, márgenes y quiebras.',
+    ],
+  },
+  {
+    id: 'housing-speculation',
+    name: 'Compra especulativa de activos (aprox. vivienda)',
+    description:
+      'Aproximación macro de la especulación inmobiliaria: la demanda de bienes duraderos sube 60 % y los vendedores retienen inventario esperando revalorización. El mercado de vivienda completo vive en el núcleo del juego (escrow + impuesto); aquí se ejercita la presión de demanda especulativa.',
+    category: 'mission',
+    days: 365,
+    overrides: {
+      household: { households: 3_000 },
+      shocks: { startDay: 45, durationDays: 180, demandBp: 16_000, hoardingBp: 6_000 },
+    },
+    expectations: ['Ver si el ancla de coste y la banda de precio frenan la burbuja de activos.'],
+  },
+  {
+    id: 'revolico-manipulation',
+    name: 'Manipulación de Revolico',
+    description:
+      'Colusión de vendedores con sobreprecio y evasión fiscal simultánea durante 180 días. La banda anti-manipulación se cumple en el núcleo del juego (laboratorio economy-core); aquí se mide el efecto macro del abuso de mercado.',
+    category: 'mission',
+    days: 365,
+    overrides: {
+      household: { households: 3_000 },
+      shocks: {
+        startDay: 60,
+        durationDays: 180,
+        collusionMarkupBp: 8_000,
+        taxEvasionBp: 3_000,
+        hoardingBp: 3_000,
+      },
+    },
+    expectations: ['Cuantificar inflación por manipulación y pérdida de recauda.'],
+  },
+  {
+    id: 'low-player-activity',
+    name: 'Economía con muy poca actividad de jugadores',
+    description:
+      'Los hogares recogen el 5 % de las remesas y la demanda efectiva cae 40 %: el mundo sigue girando con actividad mínima.',
+    category: 'mission',
+    days: 365,
+    overrides: {
+      household: { households: 3_000 },
+      remittance: { claimProbabilityBp: 500 },
+      shocks: { startDay: 30, durationDays: 335, demandBp: 6_000 },
+    },
+    expectations: ['Comprobar que la economía no colapsa con jugadores casi ausentes.'],
+  },
+  {
+    id: 'high-player-activity',
+    name: 'Economía con alta actividad de jugadores',
+    description:
+      'Se recogen todas las remesas y la demanda sube 40 % sostenido: presión máxima del lado de los jugadores.',
+    category: 'mission',
+    days: 365,
+    overrides: {
+      household: { households: 3_000 },
+      remittance: { claimProbabilityBp: 10_000 },
+      shocks: { startDay: 30, durationDays: 335, demandBp: 14_000 },
+    },
+    expectations: ['Medir presión de demanda, escasez y respuesta de la producción.'],
   },
   {
     id: 'fiscal-balanced',
@@ -488,6 +616,36 @@ export function getScenario(id: string): ScenarioDefinition {
 }
 
 export const DEFAULT_SEEDS: readonly number[] = [20261203, 7, 99];
+
+/**
+ * Suite de misión (v1.2.0): los 14 escenarios exigidos por la misión de
+ * economía integral, ≥ 12 meses, ejecutados con varias semillas.
+ * Mapa misión → escenario: normal=baseline; crecimiento=growth; caída de
+ * actividad=abandonment; escasez=food-shortage; dinero en circulación=
+ * excessive-issuance; ingresos estatales=treasury-liquidity; quiebra=
+ * employer-failure; transporte=transport-cost-shock; vivienda=
+ * housing-speculation; Revolico=revolico-manipulation; arbitraje=cupr-leak;
+ * poca actividad=low-player-activity; alta actividad=high-player-activity;
+ * choque y recuperación=recovery.
+ */
+export const MISSION_SCENARIO_IDS: readonly string[] = [
+  'baseline',
+  'growth',
+  'abandonment',
+  'food-shortage',
+  'excessive-issuance',
+  'treasury-liquidity',
+  'employer-failure',
+  'transport-cost-shock',
+  'housing-speculation',
+  'revolico-manipulation',
+  'cupr-leak',
+  'low-player-activity',
+  'high-player-activity',
+  'recovery',
+];
+
+export const MISSION_SEEDS: readonly number[] = [20261203, 7];
 
 export function scenariosByCategory(category: ScenarioCategory): ScenarioDefinition[] {
   return SCENARIOS.filter((scenario) => scenario.category === category);

@@ -10,7 +10,6 @@ import { cpi, createMarkets, importQuotes, observeMarket, priceDispersion } from
 import { createEnergyState, dispatchEnergy, gridMaintenanceCost } from '../../src/energy/grid.ts';
 import { REGIONS } from '../../src/domain/geography.ts';
 import { allocateHouseholds, distanceKm, neighbors, totalPopulationWeight } from '../../src/domain/geography.ts';
-import { SIMULATION_SMOKE } from '../helpers.ts';
 
 test('utilidades monetarias y de distribución', () => {
   assert.equal(add(2, 3), 5);

@@ -1,6 +1,6 @@
 {
   "name": "@nemesis-cuba/economy-lab",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Laboratorio determinista de simulación económica, balance macroeconómico y pruebas de resistencia de NÉMESIS CUBA",

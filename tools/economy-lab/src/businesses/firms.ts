@@ -24,11 +24,41 @@ export interface SectorRecipe {
 }
 
 export const RECIPES: Readonly<Record<SectorId, SectorRecipe>> = {
-  food: { id: 'food', productivity: 45, materialsPer100Units: 0, energyPerWorker: 2, output: 'food' },
-  materials: { id: 'materials', productivity: 30, materialsPer100Units: 0, energyPerWorker: 3, output: 'materials' },
-  goods: { id: 'goods', productivity: 10, materialsPer100Units: 100, energyPerWorker: 4, output: 'goods' },
-  services: { id: 'services', productivity: 15, materialsPer100Units: 5, energyPerWorker: 2, output: 'services' },
-  transport: { id: 'transport', productivity: 30, materialsPer100Units: 10, energyPerWorker: 5, output: 'transport' },
+  food: {
+    id: 'food',
+    productivity: 45,
+    materialsPer100Units: 0,
+    energyPerWorker: 2,
+    output: 'food',
+  },
+  materials: {
+    id: 'materials',
+    productivity: 30,
+    materialsPer100Units: 0,
+    energyPerWorker: 3,
+    output: 'materials',
+  },
+  goods: {
+    id: 'goods',
+    productivity: 10,
+    materialsPer100Units: 100,
+    energyPerWorker: 4,
+    output: 'goods',
+  },
+  services: {
+    id: 'services',
+    productivity: 15,
+    materialsPer100Units: 5,
+    energyPerWorker: 2,
+    output: 'services',
+  },
+  transport: {
+    id: 'transport',
+    productivity: 30,
+    materialsPer100Units: 10,
+    energyPerWorker: 5,
+    output: 'transport',
+  },
 };
 
 export interface Firm {
@@ -88,7 +118,8 @@ export function createFirms(config: LabConfig): FirmWorld {
           workers: 0,
           capital: config.firm.initialCapitalCup,
           inventory: config.firm.initialInventoryUnits,
-          inputStock: sector === 'goods' || sector === 'transport' || sector === 'services' ? 500 : 0,
+          inputStock:
+            sector === 'goods' || sector === 'transport' || sector === 'services' ? 500 : 0,
           inputUnitCost: config.market.materialsPriceCup,
           inputCostToday: 0,
           price: initialPrice(config, sector),
@@ -108,7 +139,10 @@ export function createFirms(config: LabConfig): FirmWorld {
           loanArrears: 0,
           outagesToday: 0,
           distressDays: 0,
-          demandEwma: Math.max(1, config.firm.initialInventoryUnits / Math.max(1, config.firm.targetCoverageDays)),
+          demandEwma: Math.max(
+            1,
+            config.firm.initialInventoryUnits / Math.max(1, config.firm.targetCoverageDays),
+          ),
         };
         firms.push(firm);
         list.push(firm);
@@ -142,7 +176,9 @@ export function firmsInRegion(world: FirmWorld, regionIndex: number, sector: Sec
 }
 
 export function activeFirms(world: FirmWorld, sector?: SectorId): Firm[] {
-  return world.firms.filter((firm) => firm.active && (sector === undefined || firm.sector === sector));
+  return world.firms.filter(
+    (firm) => firm.active && (sector === undefined || firm.sector === sector),
+  );
 }
 
 export interface ProductionInput {
@@ -171,7 +207,14 @@ export function produce(input: ProductionInput): ProductionResult {
   const { firm, config } = input;
   const recipe = RECIPES[firm.sector];
   if (!firm.active || firm.workers <= 0) {
-    return { output: 0, materialsUsed: 0, materialsShortfall: 0, energyShortfall: 0, workerShortfall: 0, unitCost: firm.unitCost };
+    return {
+      output: 0,
+      materialsUsed: 0,
+      materialsShortfall: 0,
+      energyShortfall: 0,
+      workerShortfall: 0,
+      unitCost: firm.unitCost,
+    };
   }
   const desired = firm.workers * recipe.productivity;
   const energyNeeded = firm.workers * recipe.energyPerWorker;
@@ -180,7 +223,8 @@ export function produce(input: ProductionInput): ProductionResult {
   firm.outagesToday = energyFactor < 1 ? 1 : 0;
 
   const materialsPerUnit = recipe.materialsPer100Units / 100;
-  const maxByInputs = materialsPerUnit === 0 ? Number.POSITIVE_INFINITY : firm.inputStock / materialsPerUnit;
+  const maxByInputs =
+    materialsPerUnit === 0 ? Number.POSITIVE_INFINITY : firm.inputStock / materialsPerUnit;
   const output = Math.max(0, Math.floor(Math.min(desired * energyFactor, maxByInputs)));
   const materialsNeeded = Math.ceil(output * materialsPerUnit);
   const materialsUsed = Math.min(firm.inputStock, materialsNeeded);
@@ -193,10 +237,14 @@ export function produce(input: ProductionInput): ProductionResult {
   const materialsCostPerUnit = output > 0 ? (materialsUsed * firm.inputUnitCost) / output : 0;
   firm.inputCostToday += Math.round(materialsUsed * firm.inputUnitCost);
   void materialsCostPerUnit;
-  const maintenancePerUnit = output > 0 ? (firm.capital * config.firm.maintenanceBpDay) / 10_000 / output : 0;
+  const maintenancePerUnit =
+    output > 0 ? (firm.capital * config.firm.maintenanceBpDay) / 10_000 / output : 0;
   const inputPrice = (config.market.materialsPriceCup * input.inputCostShockBp) / 10_000;
   const materialsCost = materialsUsed * (materialsPerUnit === 0 ? 0 : inputPrice);
-  const totalCost = firm.workers * config.firm.privateWageCupDay + materialsCost + (firm.capital * config.firm.maintenanceBpDay) / 10_000;
+  const totalCost =
+    firm.workers * config.firm.privateWageCupDay +
+    materialsCost +
+    (firm.capital * config.firm.maintenanceBpDay) / 10_000;
   firm.unitCost = output > 0 ? Math.round(totalCost / output) : firm.unitCost;
   void wagesPerUnit;
   void maintenancePerUnit;
@@ -230,10 +278,19 @@ export interface PriceUpdateInput {
 export function updateFirmPrice(input: PriceUpdateInput): number {
   const { firm, config } = input;
   const targetCoverage = config.firm.targetCoverageDays;
-  const coverage = input.demandUnits <= 0 ? targetCoverage : firm.inventory / Math.max(1, input.demandUnits);
+  const coverage =
+    input.demandUnits <= 0 ? targetCoverage : firm.inventory / Math.max(1, input.demandUnits);
   const elasticity = config.market.scarcityElasticityBp / 10_000;
-  const scarcity = Math.min(4, Math.max(0.6, (targetCoverage / Math.max(0.25, coverage)) ** (elasticity / 2)));
-  const anchor = Math.max(1, Math.round(firm.unitCost * (1 + config.firm.targetMarginBp / 10_000 + input.collusionMarkupBp / 10_000)));
+  const scarcity = Math.min(
+    4,
+    Math.max(0.6, (targetCoverage / Math.max(0.25, coverage)) ** (elasticity / 2)),
+  );
+  const anchor = Math.max(
+    1,
+    Math.round(
+      firm.unitCost * (1 + config.firm.targetMarginBp / 10_000 + input.collusionMarkupBp / 10_000),
+    ),
+  );
   const target = Math.min(anchor * 6, Math.max(1, Math.round(anchor * scarcity)));
   const smoothing = config.firm.priceAdjustmentBp / 10_000;
   const next = Math.max(1, Math.round(firm.price + (target - firm.price) * smoothing));
@@ -259,18 +316,26 @@ export function payWages(firm: Firm, cashAvailable: number, wagePerWorker: numbe
   const payableWorkers = Math.floor(cashAvailable / wagePerWorker);
   const paid = payableWorkers * wagePerWorker;
   const shortfall = required - paid;
-  const laidOff = Math.min(firm.workers, Math.max(1, Math.ceil((firm.workers - payableWorkers) / 2)));
+  const laidOff = Math.min(
+    firm.workers,
+    Math.max(1, Math.ceil((firm.workers - payableWorkers) / 2)),
+  );
   firm.arrears += shortfall;
   firm.workers = Math.max(0, firm.workers - laidOff);
   return { paid, shortfall, laidOff };
 }
 
 /** Reparte los ingresos de una venta regional entre empresas según su inventario. */
-export function splitRevenue(amount: number, firms: readonly Firm[]): { firm: Firm; amount: number }[] {
+export function splitRevenue(
+  amount: number,
+  firms: readonly Firm[],
+): { firm: Firm; amount: number }[] {
   const weights = firms.map((firm) => Math.max(0, Math.floor(firm.inventory)));
   if (weights.length === 0 || weights.every((weight) => weight === 0)) return [];
   const parts = allocate(amount, weights);
-  return firms.map((firm, index) => ({ firm, amount: parts[index] ?? 0 })).filter((entry) => entry.amount > 0);
+  return firms
+    .map((firm, index) => ({ firm, amount: parts[index] ?? 0 }))
+    .filter((entry) => entry.amount > 0);
 }
 
 export function sectorUnitCost(world: FirmWorld, regionIndex: number, sector: SectorId): number {

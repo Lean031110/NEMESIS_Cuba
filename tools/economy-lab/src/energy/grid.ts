@@ -18,7 +18,7 @@ export interface RegionEnergyState {
   outageMinutes: number;
 }
 
-export function createEnergyState(config: EnergyConfig): RegionEnergyState[] {
+export function createEnergyState(_config: EnergyConfig): RegionEnergyState[] {
   return REGIONS.map((_, regionIndex) => ({
     regionIndex,
     generationCapacity: 0,
@@ -73,6 +73,9 @@ export function dispatchEnergy(input: DispatchInput): DispatchResult {
 }
 
 /** Coste diario de mantenimiento de la red que paga la Tesorería (TEST_ONLY). */
-export function gridMaintenanceCost(regions: readonly RegionEnergyState[], cupPerRegionDay: number): number {
+export function gridMaintenanceCost(
+  regions: readonly RegionEnergyState[],
+  cupPerRegionDay: number,
+): number {
   return regions.filter((region) => region.generationCapacity > 0).length * cupPerRegionDay;
 }

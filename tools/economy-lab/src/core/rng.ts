@@ -7,7 +7,6 @@
  * las secuencias de los demás. No se usa Math.random en ninguna parte del motor.
  */
 
-const MASK32 = 0xffffffff;
 
 function rotl(value: number, shift: number): number {
   return ((value << shift) | (value >>> (32 - shift))) >>> 0;
@@ -123,7 +122,12 @@ export class Rng {
   }
 
   /** Estado serializable para checkpoints reproducibles. */
-  snapshot(): { seed: number; stream: string; draws: number; state: [number, number, number, number] } {
+  snapshot(): {
+    seed: number;
+    stream: string;
+    draws: number;
+    state: [number, number, number, number];
+  } {
     return {
       seed: this.seed,
       stream: this.stream,

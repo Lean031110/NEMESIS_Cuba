@@ -11,14 +11,26 @@
  * No usa LLM ni Math.random. Toda decisión económica es una regla versionada.
  */
 
-import { BASE_CONFIG, assertConfig, mergeConfig, type ConfigOverride, type LabConfig } from '../config.ts';
+import {
+  BASE_CONFIG,
+  assertConfig,
+  mergeConfig,
+  type ConfigOverride,
+  type LabConfig,
+} from '../config.ts';
 import { SimClock } from '../core/clock.ts';
 import { EventQueue } from '../core/eventQueue.ts';
 import { Ledger, LedgerError, type Entry } from '../core/ledger.ts';
 import { allocate, applyRate } from '../core/money.ts';
 import { Rng, deriveSeed } from '../core/rng.ts';
 import { gini, mean, median, quantile } from '../core/stats.ts';
-import { REGIONS, allocateHouseholds, distanceKm, neighbors, type SectorId } from '../domain/geography.ts';
+import {
+  REGIONS,
+  allocateHouseholds,
+  distanceKm,
+  neighbors,
+  type SectorId,
+} from '../domain/geography.ts';
 import type { AccountChart } from '../domain/accounts.ts';
 import {
   SYSTEM_ACCOUNTS,
@@ -29,13 +41,26 @@ import {
   poolAccountId,
 } from '../domain/accounts.ts';
 import { EMPLOYMENT, AgentPool } from '../households/agents.ts';
-import { RECIPES, activeFirms, createFirms, firmsInRegion, type Firm, type FirmWorld } from '../businesses/firms.ts';
-import { CPI_BASKET, claimBodega, createBodega, createMarkets, cpi, observeMarket, priceDispersion, type BodegaState, type RegionalMarket } from '../markets/market.ts';
+import {
+  RECIPES,
+  activeFirms,
+  createFirms,
+  firmsInRegion,
+  type Firm,
+  type FirmWorld,
+} from '../businesses/firms.ts';
+import {
+  createBodega,
+  createMarkets,
+  cpi,
+  observeMarket,
+  priceDispersion,
+  type BodegaState,
+  type RegionalMarket,
+} from '../markets/market.ts';
 import { createEnergyState, dispatchEnergy, type RegionEnergyState } from '../energy/grid.ts';
 import {
   accrueLoanInterest,
-  activeLoanCount,
-  classifyLoan,
   createBank,
   createLoan,
   evaluateLoan,
@@ -47,7 +72,7 @@ import {
   type BankState,
   type Loan,
 } from '../banking/bank.ts';
-import { computeTaxes, createTreasury, spendWithinCash, type TreasuryState } from '../treasury/treasury.ts';
+import { createTreasury, type TreasuryState } from '../treasury/treasury.ts';
 import {
   claimWindows,
   createRemittances,
@@ -86,10 +111,6 @@ function poolIndex(regionIndex: number, tier: 0 | 1, sector?: number): number {
   return (regionIndex * 2 + tier) * 5 + (sector ?? 0);
 }
 
-function pct(numerator: number, denominator: number): number {
-  if (denominator === 0) return 0;
-  return Math.round((numerator * 10_000) / denominator);
-}
 
 export interface SimulationResult {
   readonly config: LabConfig;
@@ -122,9 +143,6 @@ export class Simulation {
   readonly bcnAlerts: string[] = [];
 
   #rngHouseholds: Rng;
-  #rngFirms: Rng;
-  #rngPremium: Rng;
-  #rngEvents: Rng;
   #rngRemittances: Rng;
   /** Cobertura eléctrica empresarial por región, calculada en el despacho. */
   #firmCoverage: number[] = [];
@@ -153,12 +171,12 @@ export class Simulation {
     this.config = config;
     this.clock = new SimClock(config.startIso);
     this.firmWorld = createFirms(config);
-    this.#chart = buildChart(config, this.firmWorld.firms.map((firm) => firm.id));
+    this.#chart = buildChart(
+      config,
+      this.firmWorld.firms.map((firm) => firm.id),
+    );
     this.ledger = this.#chart.ledger;
     this.#rngHouseholds = new Rng(config.seed, 'households');
-    this.#rngFirms = new Rng(config.seed, 'firms');
-    this.#rngPremium = new Rng(config.seed, 'premium');
-    this.#rngEvents = new Rng(config.seed, 'events');
     // Flujo propio: cambiar edades, habilidades o empresas no altera las remesas.
     this.#rngRemittances = new Rng(config.seed, 'remittances');
     this.#firmCoverage = new Array<number>(REGION_COUNT).fill(1);
@@ -201,7 +219,8 @@ export class Simulation {
     }
     const regionEndowments = countRegionEndowments(regionIndexes, premiumFlags);
     const firmCapital = new Map<string, number>();
-    for (const firm of this.firmWorld.firms) firmCapital.set(firm.id, this.config.firm.initialCapitalCup);
+    for (const firm of this.firmWorld.firms)
+      firmCapital.set(firm.id, this.config.firm.initialCapitalCup);
     endowWorld(this.#chart, {
       regions: regionEndowments,
       cashPerHousehold: this.config.household.initialCashCup,
@@ -224,10 +243,16 @@ export class Simulation {
       const people = regionHouseholds * (1 + households.dependentsPerHousehold);
       const targetWorkers: Record<SectorId, number> = {
         food: Math.ceil((people * households.foodUnitsPerPersonDay) / RECIPES.food.productivity),
-        materials: Math.ceil((people * households.goodsUnitsPerPersonDay * 1.15) / RECIPES.materials.productivity),
+        materials: Math.ceil(
+          (people * households.goodsUnitsPerPersonDay * 1.15) / RECIPES.materials.productivity,
+        ),
         goods: Math.ceil((people * households.goodsUnitsPerPersonDay) / RECIPES.goods.productivity),
-        services: Math.ceil((people * households.servicesPerPersonDay) / RECIPES.services.productivity),
-        transport: Math.ceil((people * households.commutesPerWorkerDay * 0.55) / RECIPES.transport.productivity),
+        services: Math.ceil(
+          (people * households.servicesPerPersonDay) / RECIPES.services.productivity,
+        ),
+        transport: Math.ceil(
+          (people * households.commutesPerWorkerDay * 0.55) / RECIPES.transport.productivity,
+        ),
       };
       // El empleo público se reparte proporcionalmente en cada región, no por orden de índice.
       const regionalLaborForce: number[] = [];
@@ -235,7 +260,9 @@ export class Simulation {
         if (this.agents.regionIndex[i] !== regionIndex) continue;
         if (this.agents.active[i] === 1 && this.agents.isLaborForce(i)) regionalLaborForce.push(i);
       }
-      const publicHere = Math.floor((regionalLaborForce.length * this.config.treasury.publicSectorShareBp) / 10_000);
+      const publicHere = Math.floor(
+        (regionalLaborForce.length * this.config.treasury.publicSectorShareBp) / 10_000,
+      );
       for (let index = 0; index < publicHere; index += 1) {
         const agent = regionalLaborForce[index];
         if (agent === undefined) continue;
@@ -243,7 +270,9 @@ export class Simulation {
         this.agents.wage[agent] = this.config.treasury.publicWageCupDay;
         this.agents.employer[agent] = -1;
       }
-      const pool = regionalLaborForce.filter((agent) => this.agents.employment[agent] === EMPLOYMENT.unemployed);
+      const pool = regionalLaborForce.filter(
+        (agent) => this.agents.employment[agent] === EMPLOYMENT.unemployed,
+      );
       const totalTarget = Object.values(targetWorkers).reduce((acc, value) => acc + value, 0);
       if (totalTarget === 0 || pool.length === 0) continue;
       let cursor = 0;
@@ -252,7 +281,9 @@ export class Simulation {
         const target = targetWorkers[sector];
         const share = Math.floor((pool.length * target) / totalTarget);
         assigned[sector] = share;
-        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter((firm) => firm.active);
+        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter(
+          (firm) => firm.active,
+        );
         if (firms.length === 0) continue;
         for (let i = 0; i < share; i += 1) {
           const agent = pool[cursor];
@@ -274,7 +305,9 @@ export class Simulation {
       }
       // Garantía de abastecimiento: si hay hogares pero la asignación no dejó
       // ningún trabajador en alimentos, se reasigna uno del excedente local.
-      const foodFirms = firmsInRegion(this.firmWorld, regionIndex, 'food').filter((firm) => firm.active);
+      const foodFirms = firmsInRegion(this.firmWorld, regionIndex, 'food').filter(
+        (firm) => firm.active,
+      );
       if (regionHouseholds > 0 && foodFirms.every((firm) => firm.workers === 0)) {
         const firm = foodFirms[0];
         const spare =
@@ -313,7 +346,9 @@ export class Simulation {
         transport: Math.ceil(homes * households.commutesPerWorkerDay),
       };
       for (const sector of Object.keys(estimate) as SectorId[]) {
-        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter((firm) => firm.active);
+        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter(
+          (firm) => firm.active,
+        );
         if (firms.length === 0) continue;
         const perFirm = Math.max(1, Math.ceil((estimate[sector] * 1.05) / firms.length));
         for (const firm of firms) firm.demandEwma = perFirm;
@@ -332,17 +367,32 @@ export class Simulation {
   #scheduleShocks(): void {
     const shocks = this.config.shocks;
     if (shocks.startDay >= 0) {
-      this.events.schedule(shocks.startDay * 1440, 'shock_start', { kind: 'shock_start', payload: {} }, 10);
+      this.events.schedule(
+        shocks.startDay * 1440,
+        'shock_start',
+        { kind: 'shock_start', payload: {} },
+        10,
+      );
       if (shocks.durationDays > 0) {
-        this.events.schedule((shocks.startDay + shocks.durationDays) * 1440, 'shock_end', { kind: 'shock_end', payload: {} }, 10);
+        this.events.schedule(
+          (shocks.startDay + shocks.durationDays) * 1440,
+          'shock_end',
+          { kind: 'shock_end', payload: {} },
+          10,
+        );
       }
     }
     if (shocks.employerFailure) {
       const failureDay = shocks.startDay >= 0 ? shocks.startDay : Math.min(1, this.config.days - 1);
-      this.events.schedule(Math.max(0, failureDay) * 1440, 'employer_failure', {
-        kind: 'employer_failure',
-        payload: { cause: 'scenario' },
-      }, 20);
+      this.events.schedule(
+        Math.max(0, failureDay) * 1440,
+        'employer_failure',
+        {
+          kind: 'employer_failure',
+          payload: { cause: 'scenario' },
+        },
+        20,
+      );
     }
     for (let month = 1; month <= Math.floor(this.config.days / 30); month += 1) {
       this.events.schedule(month * 30 * 1440, 'policy', { kind: 'policy', payload: { month } }, 50);
@@ -372,7 +422,8 @@ export class Simulation {
   }
 
   #syncFirmCashCache(): void {
-    for (const firm of this.firmWorld.firms) this.#firmCashCache.set(firm.id, this.ledger.balance(firmAccountId(firm.id)));
+    for (const firm of this.firmWorld.firms)
+      this.#firmCashCache.set(firm.id, this.ledger.balance(firmAccountId(firm.id)));
   }
 
   #invalidateFirm(firm: Firm): void {
@@ -382,7 +433,15 @@ export class Simulation {
   #dynamicShock(): DynamicShock {
     const shocks = this.config.shocks;
     if (!this.#shockActive) {
-      return { transportBp: 10_000, energyBp: 10_000, inputBp: 10_000, demandBp: 10_000, hoardingBp: 0, collusionBp: 0, evasionBp: shocks.taxEvasionBp };
+      return {
+        transportBp: 10_000,
+        energyBp: 10_000,
+        inputBp: 10_000,
+        demandBp: 10_000,
+        hoardingBp: 0,
+        collusionBp: 0,
+        evasionBp: shocks.taxEvasionBp,
+      };
     }
     return {
       transportBp: shocks.transportCapacityBp,
@@ -437,7 +496,9 @@ export class Simulation {
   }
 
   #regionStock(regionIndex: number, sector: SectorId): { units: number; firms: Firm[] } {
-    const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter((firm) => firm.active && firm.inventory > 0);
+    const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter(
+      (firm) => firm.active && firm.inventory > 0,
+    );
     const units = firms.reduce((acc, firm) => acc + Math.max(0, firm.inventory), 0);
     return { units, firms };
   }
@@ -447,11 +508,17 @@ export class Simulation {
       const market = this.markets[regionIndex];
       if (!market) continue;
       for (const sector of ['food', 'materials', 'goods', 'services', 'transport'] as SectorId[]) {
-        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter((firm) => firm.active);
+        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter(
+          (firm) => firm.active,
+        );
         const stock = firms.reduce((acc, firm) => acc + Math.max(0, firm.inventory), 0);
-        const price = firms.length === 0
-          ? this.#regionPrice(regionIndex, sector)
-          : Math.round(firms.reduce((acc, firm) => acc + firm.price * Math.max(1, firm.inventory), 0) / firms.reduce((acc, firm) => acc + Math.max(1, firm.inventory), 0));
+        const price =
+          firms.length === 0
+            ? this.#regionPrice(regionIndex, sector)
+            : Math.round(
+                firms.reduce((acc, firm) => acc + firm.price * Math.max(1, firm.inventory), 0) /
+                  firms.reduce((acc, firm) => acc + Math.max(1, firm.inventory), 0),
+              );
         const demand = market.demand.get(sector) ?? 0;
         observeMarket(market, sector, stock, price, demand);
       }
@@ -650,7 +717,8 @@ export class Simulation {
       if (!region) continue;
       let households = 0;
       for (let i = 0; i < this.agents.count; i += 1) {
-        if (this.agents.active[i] === 1 && this.agents.regionIndex[i] === regionIndex) households += 1;
+        if (this.agents.active[i] === 1 && this.agents.regionIndex[i] === regionIndex)
+          households += 1;
       }
       const workers = this.firmWorld.firms
         .filter((firm) => firm.active && firm.regionIndex === regionIndex)
@@ -670,17 +738,9 @@ export class Simulation {
     }
   }
 
-  #regionsMaterials(): Map<number, number> {
-    const totals = new Map<number, number>();
-    for (let regionIndex = 0; regionIndex < REGION_COUNT; regionIndex += 1) {
-      totals.set(regionIndex, this.#regionStock(regionIndex, 'materials').units);
-    }
-    return totals;
-  }
 
   #procureInputs(shocks: DynamicShock): void {
-    const materialsStock = this.#regionsMaterials();
-    for (const firm of this.firmWorld.firms) {
+        for (const firm of this.firmWorld.firms) {
       if (!firm.active || firm.workers <= 0) continue;
       const recipe = RECIPES[firm.sector];
       if (recipe.materialsPer100Units === 0) continue;
@@ -727,7 +787,9 @@ export class Simulation {
         for (const neighbor of neighbors(REGIONS[firm.regionIndex] ?? REGIONS[0]!, 600)) {
           if (need <= 0) break;
           const targetIndex = REGIONS.findIndex((region) => region.id === neighbor.id);
-          const seller = firmsInRegion(this.firmWorld, targetIndex, 'materials').find((entry) => entry.active && entry.inventory > 0);
+          const seller = firmsInRegion(this.firmWorld, targetIndex, 'materials').find(
+            (entry) => entry.active && entry.inventory > 0,
+          );
           if (!seller) continue;
           const distance = distanceKm(REGIONS[firm.regionIndex] ?? REGIONS[0]!, neighbor);
           const freight = Math.ceil((this.config.market.freightCupPerUnit100km * distance) / 100);
@@ -740,8 +802,12 @@ export class Simulation {
           const goodsCost = quantity * baseUnit;
           const freightCost = quantity * freight;
           const totalCost = goodsCost + freightCost;
-          const transportFirm = firmsInRegion(this.firmWorld, firm.regionIndex, 'transport').find((entry) => entry.active);
-          const transportAccount = transportFirm ? firmAccountId(transportFirm.id) : SYSTEM_ACCOUNTS.treasury;
+          const transportFirm = firmsInRegion(this.firmWorld, firm.regionIndex, 'transport').find(
+            (entry) => entry.active,
+          );
+          const transportAccount = transportFirm
+            ? firmAccountId(transportFirm.id)
+            : SYSTEM_ACCOUNTS.treasury;
           const posted = this.#post({
             atMinute: this.clock.minute,
             currency: 'CUP',
@@ -781,7 +847,8 @@ export class Simulation {
     for (const firm of this.firmWorld.firms) {
       if (!firm.active) continue;
       const recipe = RECIPES[firm.sector];
-      const coverage = this.#firmCoverage[firm.regionIndex] ?? this.energy[firm.regionIndex]?.coverage ?? 1;
+      const coverage =
+        this.#firmCoverage[firm.regionIndex] ?? this.energy[firm.regionIndex]?.coverage ?? 1;
       // No se produce indefinidamente para almacén: se repone hasta la cobertura objetivo.
       const targetStock = Math.max(1, firm.demandEwma) * this.config.firm.targetCoverageDays;
       const replenishment = Math.max(0, Math.ceil(targetStock - firm.inventory));
@@ -791,13 +858,19 @@ export class Simulation {
       if (output === 0) {
         firm.productionToday = 0;
         // La plantilla sigue cobrando aunque no produzca: el coste unitario sube y el precio se ajusta.
-        const idleCost = firm.workers * this.config.firm.privateWageCupDay + Math.floor((firm.capital * this.config.firm.maintenanceBpDay) / 10_000);
+        const idleCost =
+          firm.workers * this.config.firm.privateWageCupDay +
+          Math.floor((firm.capital * this.config.firm.maintenanceBpDay) / 10_000);
         firm.costToday += idleCost;
-        if (firm.inventory > 0) firm.unitCost = Math.max(1, Math.round(idleCost / Math.max(1, firm.demandEwma)));
+        if (firm.inventory > 0)
+          firm.unitCost = Math.max(1, Math.round(idleCost / Math.max(1, firm.demandEwma)));
         continue;
       }
       const materialsPerUnit = recipe.materialsPer100Units / 100;
-      const maxByInputs = materialsPerUnit === 0 ? Number.POSITIVE_INFINITY : Math.floor(firm.inputStock / materialsPerUnit);
+      const maxByInputs =
+        materialsPerUnit === 0
+          ? Number.POSITIVE_INFINITY
+          : Math.floor(firm.inputStock / materialsPerUnit);
       const actual = Math.min(output, maxByInputs);
       const used = Math.ceil(actual * materialsPerUnit);
       firm.inputStock = Math.max(0, firm.inputStock - used);
@@ -878,7 +951,9 @@ export class Simulation {
     for (const [employer, distributed] of distributedByFirm) {
       const firm = this.firmWorld.firms[employer];
       if (!firm || distributed <= 0) continue;
-      const lines: { account: string; amount: number }[] = [{ account: firmAccountId(firm.id), amount: -distributed }];
+      const lines: { account: string; amount: number }[] = [
+        { account: firmAccountId(firm.id), amount: -distributed },
+      ];
       for (const [key, amount] of creditsByFirm.get(employer) ?? new Map<string, number>()) {
         const [regionId, tier] = key.split(':') as [string, 'free' | 'premium'];
         if (amount <= 0) continue;
@@ -889,7 +964,13 @@ export class Simulation {
         this.invariantFailures.push(`nómina de ${firm.id} descuadrada: ${total}`);
         continue;
       }
-      const posted = this.#post({ atMinute, currency: 'CUP', reason: 'payroll:private', lines, meta: { firm: firm.id } });
+      const posted = this.#post({
+        atMinute,
+        currency: 'CUP',
+        reason: 'payroll:private',
+        lines,
+        meta: { firm: firm.id },
+      });
       if (!posted) continue;
       const perWorker = perWorkerByFirm.get(employer) ?? 0;
       for (const agent of agentsByFirm.get(employer) ?? []) {
@@ -921,7 +1002,8 @@ export class Simulation {
 
   #payPublicWages(atMinute: number): void {
     let publicWorkers = 0;
-    for (let i = 0; i < this.agents.count; i += 1) if (this.agents.employment[i] === EMPLOYMENT.public) publicWorkers += 1;
+    for (let i = 0; i < this.agents.count; i += 1)
+      if (this.agents.employment[i] === EMPLOYMENT.public) publicWorkers += 1;
     if (publicWorkers === 0) return;
     const wage = this.config.treasury.publicWageCupDay;
     const required = publicWorkers * wage;
@@ -942,12 +1024,20 @@ export class Simulation {
       const key = `${region.id}:${tier}`;
       credits.set(key, (credits.get(key) ?? 0) + perWorker);
     }
-    const lines: { account: string; amount: number }[] = [{ account: SYSTEM_ACCOUNTS.treasury, amount: -distributed }];
+    const lines: { account: string; amount: number }[] = [
+      { account: SYSTEM_ACCOUNTS.treasury, amount: -distributed },
+    ];
     for (const [key, amount] of credits) {
       const [regionId, tier] = key.split(':') as [string, 'free' | 'premium'];
       lines.push({ account: poolAccountId(regionId, tier, 'cup'), amount });
     }
-    const posted = this.#post({ atMinute, currency: 'CUP', reason: 'payroll:public', lines, meta: { workers: publicWorkers } });
+    const posted = this.#post({
+      atMinute,
+      currency: 'CUP',
+      reason: 'payroll:public',
+      lines,
+      meta: { workers: publicWorkers },
+    });
     if (!posted) return;
     for (let i = 0; i < this.agents.count; i += 1) {
       if (this.agents.employment[i] !== EMPLOYMENT.public) continue;
@@ -960,10 +1050,11 @@ export class Simulation {
     this.#publicWagesTotal += distributed;
   }
 
-
   #issueInitialLoans(): void {
     if (!this.config.bank.loansEnabled) return;
-    const firms = this.firmWorld.firms.filter((firm) => firm.active).sort((a, b) => a.id.localeCompare(b.id));
+    const firms = this.firmWorld.firms
+      .filter((firm) => firm.active)
+      .sort((a, b) => a.id.localeCompare(b.id));
     if (firms.length === 0) return;
     for (const firm of firms) {
       const fundAvailable = this.ledger.balance(SYSTEM_ACCOUNTS.bankLoanFund);
@@ -1016,7 +1107,10 @@ export class Simulation {
     let active = 0;
     for (let i = 0; i < this.agents.count; i += 1) if (this.agents.active[i] === 1) active += 1;
     if (active === 0) return;
-    const budget = Math.min(this.config.shocks.rewardSpikeCupDay, this.ledger.balance(SYSTEM_ACCOUNTS.treasury));
+    const budget = Math.min(
+      this.config.shocks.rewardSpikeCupDay,
+      this.ledger.balance(SYSTEM_ACCOUNTS.treasury),
+    );
     const share = Math.floor(budget / active);
     if (share <= 0) return;
     const credits = new Map<string, number>();
@@ -1028,12 +1122,20 @@ export class Simulation {
       const key = `${region.id}:${tier}`;
       credits.set(key, (credits.get(key) ?? 0) + share);
     }
-    const lines: { account: string; amount: number }[] = [{ account: SYSTEM_ACCOUNTS.treasury, amount: -(share * active) }];
+    const lines: { account: string; amount: number }[] = [
+      { account: SYSTEM_ACCOUNTS.treasury, amount: -(share * active) },
+    ];
     for (const [key, amount] of credits) {
       const [regionId, tier] = key.split(':') as [string, 'free' | 'premium'];
       lines.push({ account: poolAccountId(regionId, tier, 'cup'), amount });
     }
-    const posted = this.#post({ atMinute, currency: 'CUP', reason: 'treasury:transfer', lines, meta: { perHousehold: share } });
+    const posted = this.#post({
+      atMinute,
+      currency: 'CUP',
+      reason: 'treasury:transfer',
+      lines,
+      meta: { perHousehold: share },
+    });
     if (!posted) return;
     for (let i = 0; i < this.agents.count; i += 1) {
       if (this.agents.active[i] !== 1) continue;
@@ -1045,7 +1147,6 @@ export class Simulation {
     this.treasury.transfersPaid += share * active;
   }
 
-
   #procureBodegaStock(atMinute: number): void {
     const budget = Math.min(
       this.config.treasury.procurementBudgetCupDay,
@@ -1055,7 +1156,10 @@ export class Simulation {
     const foodFirms = activeFirms(this.firmWorld, 'food').filter((firm) => firm.inventory > 0);
     if (foodFirms.length === 0) return;
     const prices = foodFirms.map((firm) =>
-      Math.max(1, Math.round((firm.price * this.config.treasury.procurementPriceBpOfMarket) / 10_000)),
+      Math.max(
+        1,
+        Math.round((firm.price * this.config.treasury.procurementPriceBpOfMarket) / 10_000),
+      ),
     );
     const maxPrice = Math.max(...prices);
     const inventory = foodFirms.reduce((acc, firm) => acc + Math.max(0, firm.inventory), 0);
@@ -1104,7 +1208,6 @@ export class Simulation {
     this.#procurementTotal += totalCost;
   }
 
-
   #householdDay(atMinute: number, demandBp: number): void {
     const market = this.config.market;
     const cfg = this.config.household;
@@ -1119,7 +1222,10 @@ export class Simulation {
     const availableUnits = new Float64Array(REGION_COUNT * 5);
     for (let regionIndex = 0; regionIndex < REGION_COUNT; regionIndex += 1) {
       for (const sector of sectors) {
-        availableUnits[regionIndex * 5 + SECTOR_INDEX[sector]] = this.#regionStock(regionIndex, sector).units;
+        availableUnits[regionIndex * 5 + SECTOR_INDEX[sector]] = this.#regionStock(
+          regionIndex,
+          sector,
+        ).units;
       }
     }
     const prices = new Map<string, number>();
@@ -1129,8 +1235,14 @@ export class Simulation {
       }
     }
     const foodNeedBase = (1 + cfg.dependentsPerHousehold) * cfg.foodUnitsPerPersonDay;
-    const goodsNeed = Math.max(0, Math.round((1 + cfg.dependentsPerHousehold) * cfg.goodsUnitsPerPersonDay));
-    const servicesNeed = Math.max(0, Math.round((1 + cfg.dependentsPerHousehold) * cfg.servicesPerPersonDay));
+    const goodsNeed = Math.max(
+      0,
+      Math.round((1 + cfg.dependentsPerHousehold) * cfg.goodsUnitsPerPersonDay),
+    );
+    const servicesNeed = Math.max(
+      0,
+      Math.round((1 + cfg.dependentsPerHousehold) * cfg.servicesPerPersonDay),
+    );
     // Métricas distintas y explícitas: unidades de necesidad no cubiertas y
     // unidades no compradas por falta de existencias en el mercado.
     let foodMissedUnits = 0;
@@ -1203,7 +1315,9 @@ export class Simulation {
         }
       }
 
-      const savingsTarget = Math.floor(((this.agents.incomeToday[i] ?? 0) * cfg.savingsRateBp) / 10_000);
+      const savingsTarget = Math.floor(
+        ((this.agents.incomeToday[i] ?? 0) * cfg.savingsRateBp) / 10_000,
+      );
       for (const [sector, needUnits] of [
         ['goods', goodsNeed],
         ['services', servicesNeed],
@@ -1230,7 +1344,8 @@ export class Simulation {
       if (moveToSavings > 0) {
         cash -= moveToSavings;
         this.agents.savings[i] = (this.agents.savings[i] ?? 0) + moveToSavings;
-        savingsMove[regionIndex * 2 + tier] = (savingsMove[regionIndex * 2 + tier] ?? 0) + moveToSavings;
+        savingsMove[regionIndex * 2 + tier] =
+          (savingsMove[regionIndex * 2 + tier] ?? 0) + moveToSavings;
       }
       this.agents.cash[i] = cash;
     }
@@ -1246,7 +1361,10 @@ export class Simulation {
             currency: 'CUP',
             reason: 'housing:rent',
             lines: [
-              { account: poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'), amount: -rent },
+              {
+                account: poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'),
+                amount: -rent,
+              },
               { account: SYSTEM_ACCOUNTS.treasury, amount: rent },
             ],
           });
@@ -1262,7 +1380,10 @@ export class Simulation {
             currency: 'CUP',
             reason: 'utility:bill',
             lines: [
-              { account: poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'), amount: -utility },
+              {
+                account: poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'),
+                amount: -utility,
+              },
               { account: SYSTEM_ACCOUNTS.treasury, amount: utility },
             ],
           });
@@ -1284,14 +1405,21 @@ export class Simulation {
           if (gross <= 0 || units <= 0) continue;
           const { firms } = this.#regionStock(regionIndex, sector);
           if (firms.length === 0) continue;
-          const tax = market.salesTaxBp > 0 ? Math.floor((gross * market.salesTaxBp) / (10_000 + market.salesTaxBp)) : 0;
+          const tax =
+            market.salesTaxBp > 0
+              ? Math.floor((gross * market.salesTaxBp) / (10_000 + market.salesTaxBp))
+              : 0;
           const net = gross - tax;
           const weights = firms.map((firm) => Math.max(0, Math.floor(firm.inventory)));
           const unitShares = allocate(units, weights);
           const revenueShares = allocate(net, weights);
           const lines: { account: string; amount: number }[] = [
             {
-              account: poolAccountId(REGIONS[regionIndex]?.id ?? REGIONS[0]!.id, tier === 1 ? 'premium' : 'free', 'cup'),
+              account: poolAccountId(
+                REGIONS[regionIndex]?.id ?? REGIONS[0]!.id,
+                tier === 1 ? 'premium' : 'free',
+                'cup',
+              ),
               amount: -gross,
             },
           ];
@@ -1351,7 +1479,9 @@ export class Simulation {
             ],
           });
           if (!posted) {
-            this.invariantFailures.push(`depósito de ahorro no publicado en ${regionId}/${tierName}`);
+            this.invariantFailures.push(
+              `depósito de ahorro no publicado en ${regionId}/${tierName}`,
+            );
           }
         }
       }
@@ -1369,7 +1499,9 @@ export class Simulation {
         const sold = soldUnits[idx] ?? 0;
         const unmet = Math.max(0, requested - sold);
         marketState.demand.set(sector, requested);
-        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter((firm) => firm.active);
+        const firms = firmsInRegion(this.firmWorld, regionIndex, sector).filter(
+          (firm) => firm.active,
+        );
         if (firms.length === 0) continue;
         const weights = firms.map((firm) => Math.max(1, firm.salesToday));
         const shares = unmet > 0 ? allocate(unmet, weights) : firms.map(() => 0);
@@ -1389,7 +1521,11 @@ export class Simulation {
       for (const tier of [0, 1] as const) {
         const agentCash = this.agents.sumCash(regionIndex, tier);
         const ledgerCash = this.ledger.balance(
-          poolAccountId(REGIONS[regionIndex]?.id ?? REGIONS[0]!.id, tier === 1 ? 'premium' : 'free', 'cup'),
+          poolAccountId(
+            REGIONS[regionIndex]?.id ?? REGIONS[0]!.id,
+            tier === 1 ? 'premium' : 'free',
+            'cup',
+          ),
         );
         if (agentCash !== ledgerCash) {
           this.invariantFailures.push(
@@ -1398,7 +1534,11 @@ export class Simulation {
         }
         const agentSavings = this.agents.sumSavings(regionIndex, tier);
         const ledgerSavings = this.ledger.balance(
-          poolAccountId(REGIONS[regionIndex]?.id ?? REGIONS[0]!.id, tier === 1 ? 'premium' : 'free', 'savings'),
+          poolAccountId(
+            REGIONS[regionIndex]?.id ?? REGIONS[0]!.id,
+            tier === 1 ? 'premium' : 'free',
+            'savings',
+          ),
         );
         if (agentSavings !== ledgerSavings) {
           this.invariantFailures.push(
@@ -1411,7 +1551,8 @@ export class Simulation {
 
   #chargeFirmOverheads(atMinute: number): void {
     const overhead = this.config.market.utilityBillCupDay;
-    const maintenance = (firm: Firm): number => Math.floor((firm.capital * this.config.firm.maintenanceBpDay) / 10_000);
+    const maintenance = (firm: Firm): number =>
+      Math.floor((firm.capital * this.config.firm.maintenanceBpDay) / 10_000);
     for (const firm of this.firmWorld.firms) {
       if (!firm.active) continue;
       const requested = overhead + maintenance(firm);
@@ -1468,7 +1609,6 @@ export class Simulation {
     }
   }
 
-
   #serviceBank(atMinute: number): void {
     this.bank.deposits = this.agents.sumSavings();
     this.bank.reserves = this.ledger.balance(SYSTEM_ACCOUNTS.bankReserves);
@@ -1505,7 +1645,8 @@ export class Simulation {
         this.bank.income += settlement.interestPaid;
       }
       Object.assign(loan, draft);
-      if (loan.status === 'defaulted' && loan.defaultedAtMinute === null) loan.defaultedAtMinute = atMinute;
+      if (loan.status === 'defaulted' && loan.defaultedAtMinute === null)
+        loan.defaultedAtMinute = atMinute;
       this.#syncLoanMirror(firm, loan);
       const writeOffDue =
         loan.status === 'defaulted' &&
@@ -1537,7 +1678,6 @@ export class Simulation {
     this.#assertLoanBookReconciles();
   }
 
-
   #processRemittances(startMinute: number, endMinute: number, _shocks: DynamicShock): void {
     const cfg = this.config.remittance;
     const windows = claimWindows(startMinute, endMinute, cfg.cycleMinutes, cfg.windowMinutes);
@@ -1547,7 +1687,11 @@ export class Simulation {
       this.remittances.budgetExhausted = true;
       return;
     }
-    const amount = effectiveRemittance(cfg.amountCup, this.config.shocks.remittanceMultiplierBp, budget);
+    const amount = effectiveRemittance(
+      cfg.amountCup,
+      this.config.shocks.remittanceMultiplierBp,
+      budget,
+    );
     if (amount <= 0) return;
 
     // Fase 1: decidir y reservar presupuesto, sin tocar saldos.
@@ -1629,7 +1773,6 @@ export class Simulation {
     this.#reconcileHouseholdCash();
   }
 
-
   #deliverBodega(startMinute: number, endMinute: number): void {
     if (this.clock.dayIndex % 7 !== 0) return;
     const week = Math.floor(this.clock.dayIndex / 7);
@@ -1638,7 +1781,12 @@ export class Simulation {
     const units = this.config.market.bodegaBasketFoodUnits;
     if (price <= 0 || units <= 0) return;
     // Fase 1: resolver elegibilidad y stock disponible sin mutar nada.
-    const claims: { agent: number; household: number; regionId: string; tier: 'free' | 'premium' }[] = [];
+    const claims: {
+      agent: number;
+      household: number;
+      regionId: string;
+      tier: 'free' | 'premium';
+    }[] = [];
     let stock = this.bodega.stockFoodUnits;
     for (let i = 0; i < this.agents.count; i += 1) {
       if (this.agents.active[i] !== 1) continue;
@@ -1709,7 +1857,6 @@ export class Simulation {
     this.#reconcileHouseholdCash();
   }
 
-
   #processPremium(atMinute: number): void {
     if (!this.config.exchange.enabled) return;
     const day = this.clock.dayIndex;
@@ -1768,8 +1915,12 @@ export class Simulation {
       }
       for (let index = 0; index < agents.length; index += 1) {
         const agent = agents[index]!;
-        this.agents.nem[agent] = Math.max(0, (this.agents.nem[agent] ?? 0) - (settlement.nemDebits[index] ?? 0));
-        this.agents.cupr[agent] = (this.agents.cupr[agent] ?? 0) + (settlement.cuprCredits[index] ?? 0);
+        this.agents.nem[agent] = Math.max(
+          0,
+          (this.agents.nem[agent] ?? 0) - (settlement.nemDebits[index] ?? 0),
+        );
+        this.agents.cupr[agent] =
+          (this.agents.cupr[agent] ?? 0) + (settlement.cuprCredits[index] ?? 0);
       }
       this.#cuprConverted += settlement.netCupr;
       this.#cuprCapRemaining = Math.max(0, this.#cuprCapRemaining - settlement.netCupr);
@@ -1791,7 +1942,10 @@ export class Simulation {
           this.#cuprSpent += cosmetic.spent;
           for (let index = 0; index < agents.length; index += 1) {
             const agent = agents[index]!;
-            this.agents.cupr[agent] = Math.max(0, (this.agents.cupr[agent] ?? 0) - (cosmetic.debits[index] ?? 0));
+            this.agents.cupr[agent] = Math.max(
+              0,
+              (this.agents.cupr[agent] ?? 0) - (cosmetic.debits[index] ?? 0),
+            );
           }
         }
       }
@@ -1859,7 +2013,11 @@ export class Simulation {
     for (const firm of this.firmWorld.firms) {
       if (!firm.active) continue;
       const cash = this.#firmCash(firm);
-      if (firm.distressDays >= 7 && cash <= 0 && firm.arrears > this.config.firm.privateWageCupDay * Math.max(1, firm.workers)) {
+      if (
+        firm.distressDays >= 7 &&
+        cash <= 0 &&
+        firm.arrears > this.config.firm.privateWageCupDay * Math.max(1, firm.workers)
+      ) {
         this.#bankruptFirm(firm, atMinute);
       }
     }
@@ -1876,9 +2034,17 @@ export class Simulation {
       const coverage = firm.inventory / demand;
       const targetCoverage = this.config.firm.targetCoverageDays;
       const elasticity = this.config.market.scarcityElasticityBp / 10_000;
-      const scarcity = Math.min(4, Math.max(0.6, (targetCoverage / Math.max(0.25, coverage)) ** (elasticity / 2)));
+      const scarcity = Math.min(
+        4,
+        Math.max(0.6, (targetCoverage / Math.max(0.25, coverage)) ** (elasticity / 2)),
+      );
       const costAnchor = Math.max(1, firm.unitCost);
-      const anchor = Math.max(1, Math.round(costAnchor * (1 + this.config.firm.targetMarginBp / 10_000 + shocks.collusionBp / 10_000)));
+      const anchor = Math.max(
+        1,
+        Math.round(
+          costAnchor * (1 + this.config.firm.targetMarginBp / 10_000 + shocks.collusionBp / 10_000),
+        ),
+      );
       let target = Math.min(anchor * 6, Math.max(1, Math.round(anchor * scarcity)));
       if (this.config.shocks.hoardingBp > 0 && this.#shockActive) {
         target = Math.round((target * (10_000 + this.config.shocks.hoardingBp)) / 10_000);
@@ -1886,18 +2052,31 @@ export class Simulation {
       const smoothing = this.config.firm.priceAdjustmentBp / 10_000;
       const stepped = Math.round(firm.price + (target - firm.price) * smoothing);
       // Guardia anti-espiral: ningún precio cambia más de X bp en un día.
-      const maxStep = Math.max(1, Math.floor((firm.price * this.config.firm.maxDailyPriceChangeBp) / 10_000));
-      firm.price = Math.max(1, Math.min(firm.price + maxStep, Math.max(firm.price - maxStep, stepped)));
+      const maxStep = Math.max(
+        1,
+        Math.floor((firm.price * this.config.firm.maxDailyPriceChangeBp) / 10_000),
+      );
+      firm.price = Math.max(
+        1,
+        Math.min(firm.price + maxStep, Math.max(firm.price - maxStep, stepped)),
+      );
     }
   }
 
   #applyBcnPolicy(atMinute: number): void {
     const cpiValue = this.#cpi();
     const prices = this.#prices();
-    const annualized = this.series.length === 0
-      ? 0
-      : Math.round(((cpiValue / (this.series[this.series.length - 1]?.cpi ?? cpiValue)) ** 365 - 1) * 10_000);
-    if (annualized > this.config.centralBank.inflationBreakerBpYear / 30 && Math.abs(annualized) > 500) {
+    const annualized =
+      this.series.length === 0
+        ? 0
+        : Math.round(
+            ((cpiValue / (this.series[this.series.length - 1]?.cpi ?? cpiValue)) ** 365 - 1) *
+              10_000,
+          );
+    if (
+      annualized > this.config.centralBank.inflationBreakerBpYear / 30 &&
+      Math.abs(annualized) > 500
+    ) {
       const alert = `inflación diaria anualizada ${annualized} bp supera el circuit breaker`;
       if (!this.bcnAlerts.includes(alert)) this.bcnAlerts.push(alert);
     }
@@ -1930,10 +2109,15 @@ export class Simulation {
     const prices = this.#prices();
     const cpiValue = cpi(prices, this.#baseCpiPrices);
     const previous = this.series[this.series.length - 1];
-    const inflationBpYear = previous ? Math.round(((cpiValue / previous.cpi) ** 365 - 1) * 10_000) : 0;
+    const inflationBpYear = previous
+      ? Math.round(((cpiValue / previous.cpi) ** 365 - 1) * 10_000)
+      : 0;
     const householdCash = this.agents.sumCash();
     const householdSavings = this.agents.sumSavings();
-    const firmCash = this.firmWorld.firms.reduce((acc, firm) => acc + Math.max(0, this.#firmCash(firm)), 0);
+    const firmCash = this.firmWorld.firms.reduce(
+      (acc, firm) => acc + Math.max(0, this.#firmCash(firm)),
+      0,
+    );
     const m1 = householdCash + firmCash;
     const m2 = m1 + householdSavings;
     const employedPrivate = countEmployment(this.agents, EMPLOYMENT.private);
@@ -1941,15 +2125,20 @@ export class Simulation {
     const laborForce = this.agents.laborForceCount();
     // Solo cuentan los ocupados que siguen en la fuerza laboral (ver employedCount).
     const employed = this.agents.employedCount();
-    const unemploymentBp = laborForce === 0 ? 0 : Math.round(((laborForce - employed) * 10_000) / laborForce);
+    const unemploymentBp =
+      laborForce === 0 ? 0 : Math.round(((laborForce - employed) * 10_000) / laborForce);
     const incomes = this.agents.incomeValues();
     const consumption = this.agents.consumptionValues();
     const cashValues = this.agents.cashValues();
-    const premiumCash = this.agents.cashValues(false).filter((_, index) => this.agents.premium[index] === 1);
+    const premiumCash = this.agents
+      .cashValues(false)
+      .filter((_, index) => this.agents.premium[index] === 1);
     const freeCash = cashValuesForTier(this.agents, 0);
-    const foodPrices = this.markets.map((market) => market.price.get('food') ?? 0).filter((value) => value > 0);
+    const foodPrices = this.markets
+      .map((market) => market.price.get('food') ?? 0)
+      .filter((value) => value > 0);
     const coverageDays = this.markets
-      .map((market, regionIndex) => {
+      .map((market) => {
         const demand = market.demand.get('food') ?? 0;
         if (demand <= 0) return null;
         const stock = market.stock.get('food') ?? 0;
@@ -1958,11 +2147,20 @@ export class Simulation {
       })
       .filter((value): value is number => value !== null);
     const sourceSink = this.#sourceSink();
-    const firmProfits = this.firmWorld.firms.filter((firm) => firm.active).reduce((acc, firm) => acc + (firm.revenueToday - firm.costToday), 0);
+    const firmProfits = this.firmWorld.firms
+      .filter((firm) => firm.active)
+      .reduce((acc, firm) => acc + (firm.revenueToday - firm.costToday), 0);
     const revenues = activeFirms(this.firmWorld).map((firm) => Math.max(0, firm.revenueToday));
     const totalRevenue = revenues.reduce((acc, value) => acc + value, 0);
     const shares = totalRevenue > 0 ? revenues.map((value) => value / totalRevenue) : [];
-    const hhi = shares.length === 0 ? null : Math.max(0, (shares.reduce((acc, share) => acc + share * share, 0) - 1 / shares.length) / (1 - 1 / shares.length));
+    const hhi =
+      shares.length === 0
+        ? null
+        : Math.max(
+            0,
+            (shares.reduce((acc, share) => acc + share * share, 0) - 1 / shares.length) /
+              (1 - 1 / shares.length),
+          );
     const reconciles = this.#checkReconciliation();
     this.series.push({
       day,
@@ -2015,7 +2213,9 @@ export class Simulation {
       firmHhi: hhi,
       priceCv: priceDispersion(foodPrices),
       minCoverageDays: coverageDays.length === 0 ? 7 : Math.min(...coverageDays),
-      minEnergyCoverageBp: Math.round(Math.min(...this.energy.map((region) => region.coverage)) * 10_000),
+      minEnergyCoverageBp: Math.round(
+        Math.min(...this.energy.map((region) => region.coverage)) * 10_000,
+      ),
       nemHeld: this.agents.nem.reduce((acc, value) => acc + value, 0),
       cuprConverted: this.#cuprConverted,
       cuprSpent: this.#cuprSpent,
@@ -2023,14 +2223,18 @@ export class Simulation {
       freeMedianCash: Math.round(median(freeCash)),
       sourcesCup: sourceSink.sources,
       sinksCup: sourceSink.sinks,
-      velocityBp: m1 <= 0 ? 0 : Math.round(((consumption.reduce((acc, value) => acc + value, 0) * 365 * 10_000) / m1)),
+      velocityBp:
+        m1 <= 0
+          ? 0
+          : Math.round((consumption.reduce((acc, value) => acc + value, 0) * 365 * 10_000) / m1),
       exchangeRejections: this.#exchangeRejections,
       cupRLeakBlocked: this.#cupRLeakBlocked,
       duplicateClaimsBlocked: this.#duplicateClaimsBlocked,
       reconciles,
     });
     if (!reconciles) this.invariantFailures.push(`conciliación de hogares falló en el día ${day}`);
-    if (!this.ledger.isBalanced()) this.invariantFailures.push(`libro descuadrado en el día ${day}`);
+    if (!this.ledger.isBalanced())
+      this.invariantFailures.push(`libro descuadrado en el día ${day}`);
   }
 
   #sourceSink(): { sources: number; sinks: number } {
@@ -2068,10 +2272,26 @@ export class Simulation {
     for (let regionIndex = 0; regionIndex < REGION_COUNT; regionIndex += 1) {
       for (const tier of [0, 1] as const) {
         const regionId = REGIONS[regionIndex]?.id ?? REGIONS[0]!.id;
-        if (this.agents.sumCash(regionIndex, tier) !== this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'))) return false;
-        if (this.agents.sumSavings(regionIndex, tier) !== this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'savings'))) return false;
-        if (this.agents.sumNem(regionIndex, tier) !== this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'nem'))) return false;
-        if (this.agents.sumCupr(regionIndex, tier) !== this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cupr'))) return false;
+        if (
+          this.agents.sumCash(regionIndex, tier) !==
+          this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cup'))
+        )
+          return false;
+        if (
+          this.agents.sumSavings(regionIndex, tier) !==
+          this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'savings'))
+        )
+          return false;
+        if (
+          this.agents.sumNem(regionIndex, tier) !==
+          this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'nem'))
+        )
+          return false;
+        if (
+          this.agents.sumCupr(regionIndex, tier) !==
+          this.ledger.balance(poolAccountId(regionId, tier === 1 ? 'premium' : 'free', 'cupr'))
+        )
+          return false;
       }
     }
     return true;
@@ -2088,23 +2308,40 @@ export class Simulation {
     const warmupDay = this.config.days >= 90 ? 30 : Math.max(1, Math.floor(this.config.days * 0.1));
     const warmup = this.series.find((snapshot) => snapshot.day >= warmupDay) ?? first;
     const observedDays = Math.max(1, last.day - warmup.day);
-    const annualInflationBp = Math.round(((last.cpi / warmup.cpi) ** (365 / observedDays) - 1) * 10_000);
+    const annualInflationBp = Math.round(
+      ((last.cpi / warmup.cpi) ** (365 / observedDays) - 1) * 10_000,
+    );
     const warmupInflationBp = Math.round((warmup.cpi / first.cpi - 1) * 10_000);
     const years = Math.max(1 / 365, this.config.days / 365);
-    const m1GrowthBpYear = first.m1 <= 0 ? 0 : Math.round(((last.m1 / first.m1) ** (1 / years) - 1) * 10_000);
-    const monthly = this.series.filter((snapshot) => snapshot.day % 30 === 29).map((snapshot) => snapshot.inflationBpYear);
-    const giniValues = this.series.map((snapshot) => snapshot.gini).filter((value): value is number => value !== null);
-    const avg = (values: readonly number[]): number => (values.length === 0 ? 0 : values.reduce((acc, value) => acc + value, 0) / values.length);
+    const m1GrowthBpYear =
+      first.m1 <= 0 ? 0 : Math.round(((last.m1 / first.m1) ** (1 / years) - 1) * 10_000);
+    const monthly = this.series
+      .filter((snapshot) => snapshot.day % 30 === 29)
+      .map((snapshot) => snapshot.inflationBpYear);
+    const giniValues = this.series
+      .map((snapshot) => snapshot.gini)
+      .filter((value): value is number => value !== null);
+    const avg = (values: readonly number[]): number =>
+      values.length === 0 ? 0 : values.reduce((acc, value) => acc + value, 0) / values.length;
     const publicWorkers = Math.max(1, countEmployment(this.agents, EMPLOYMENT.public));
     const dailyPublicWage = this.config.treasury.publicWageCupDay * publicWorkers;
     const treasuryCoverage = Math.floor(this.treasury.cash / Math.max(1, dailyPublicWage));
     const premiumMedian = last.premiumMedianCash;
     const freeMedian = last.freeMedianCash;
-    const premiumCount = this.agents.premium.reduce((acc: number, value) => acc + (value === 1 ? 1 : 0), 0);
-    const premiumCupAdvantageBp = freeMedian <= 0 || premiumCount < 200
-      ? null
-      : Math.round(((premiumMedian - freeMedian) * 10_000) / freeMedian);
-    const findings = this.#findings(last, annualInflationBp, treasuryCoverage, premiumCupAdvantageBp);
+    const premiumCount = this.agents.premium.reduce(
+      (acc: number, value) => acc + (value === 1 ? 1 : 0),
+      0,
+    );
+    const premiumCupAdvantageBp =
+      freeMedian <= 0 || premiumCount < 200
+        ? null
+        : Math.round(((premiumMedian - freeMedian) * 10_000) / freeMedian);
+    const findings = this.#findings(
+      last,
+      annualInflationBp,
+      treasuryCoverage,
+      premiumCupAdvantageBp,
+    );
     return {
       scenarioId: this.config.scenarioId,
       seed: this.config.seed,
@@ -2114,7 +2351,8 @@ export class Simulation {
       endCpi: last.cpi,
       annualInflationBp,
       warmupInflationBp,
-      maxMonthlyInflationBp: monthly.length === 0 ? annualInflationBp : Math.max(...monthly.map(Math.abs)),
+      maxMonthlyInflationBp:
+        monthly.length === 0 ? annualInflationBp : Math.max(...monthly.map(Math.abs)),
       m1Start: first.m1,
       m1End: last.m1,
       m1GrowthBpYear,
@@ -2164,59 +2402,144 @@ export class Simulation {
     premiumCupAdvantageBp: number | null,
   ): Finding[] {
     const findings: Finding[] = [];
-    const push = (code: string, severity: Finding['severity'], message: string, evidence: string): void => {
+    const push = (
+      code: string,
+      severity: Finding['severity'],
+      message: string,
+      evidence: string,
+    ): void => {
       findings.push({ code, severity, message, evidence });
     };
     if (this.invariantFailures.length > 0) {
-      push('INVARIANT_FAILURE', 'critical', 'Se rompió una invariante contable o de conciliación.', this.invariantFailures.slice(0, 5).join(' | '));
+      push(
+        'INVARIANT_FAILURE',
+        'critical',
+        'Se rompió una invariante contable o de conciliación.',
+        this.invariantFailures.slice(0, 5).join(' | '),
+      );
     }
     if (annualInflationBp > this.config.centralBank.inflationBreakerBpYear) {
-      push('INFLATION_BREAKER', 'critical', 'La inflación anualizada supera el límite del BCN.', `${annualInflationBp} bp/año`);
+      push(
+        'INFLATION_BREAKER',
+        'critical',
+        'La inflación anualizada supera el límite del BCN.',
+        `${annualInflationBp} bp/año`,
+      );
     }
     if (treasuryCoverage < 120) {
-      push('TREASURY_SHORTFALL', 'critical', 'La Tesorería no cubre cuatro meses de nómina pública.', `${treasuryCoverage} días de cobertura`);
+      push(
+        'TREASURY_SHORTFALL',
+        'critical',
+        'La Tesorería no cubre cuatro meses de nómina pública.',
+        `${treasuryCoverage} días de cobertura`,
+      );
     }
     if (last.unemploymentBp > 2_500) {
-      push('HIGH_UNEMPLOYMENT', 'warning', 'El desempleo supera el 25 % de la fuerza laboral.', `${last.unemploymentBp} bp`);
+      push(
+        'HIGH_UNEMPLOYMENT',
+        'warning',
+        'El desempleo supera el 25 % de la fuerza laboral.',
+        `${last.unemploymentBp} bp`,
+      );
     }
     if (last.minCoverageDays < 1) {
-      push('FOOD_SCARCITY', 'critical', 'La cobertura de alimentos cae por debajo de un día en alguna región.', `${last.minCoverageDays.toFixed(2)} días`);
+      push(
+        'FOOD_SCARCITY',
+        'critical',
+        'La cobertura de alimentos cae por debajo de un día en alguna región.',
+        `${last.minCoverageDays.toFixed(2)} días`,
+      );
     }
     if (this.bodega.rejectedDuplicates > 0) {
-      push('BODEGA_DUPLICATE', 'warning', 'Se bloquearon entregas duplicadas de bodega.', `${this.bodega.rejectedDuplicates} intentos`);
+      push(
+        'BODEGA_DUPLICATE',
+        'warning',
+        'Se bloquearon entregas duplicadas de bodega.',
+        `${this.bodega.rejectedDuplicates} intentos`,
+      );
     }
     if (this.#duplicateClaimsBlocked > 0) {
-      push('REMITTANCE_DUPLICATE', 'info', 'Se bloquearon cobros duplicados de remesa.', `${this.#duplicateClaimsBlocked} intentos`);
+      push(
+        'REMITTANCE_DUPLICATE',
+        'info',
+        'Se bloquearon cobros duplicados de remesa.',
+        `${this.#duplicateClaimsBlocked} intentos`,
+      );
     }
     if (this.remittances.budgetExhausted) {
-      push('REMITTANCE_BUDGET_EXHAUSTED', 'warning', 'El presupuesto externo de remesas se agotó.', `${this.remittances.totalPaid} centavos pagados`);
+      push(
+        'REMITTANCE_BUDGET_EXHAUSTED',
+        'warning',
+        'El presupuesto externo de remesas se agotó.',
+        `${this.remittances.totalPaid} centavos pagados`,
+      );
     }
     if (last.gini !== null && last.gini > 0.6) {
-      push('WEALTH_CONCENTRATION', 'warning', 'La concentración de riqueza supera Gini 0,6.', `${last.gini.toFixed(3)}`);
+      push(
+        'WEALTH_CONCENTRATION',
+        'warning',
+        'La concentración de riqueza supera Gini 0,6.',
+        `${last.gini.toFixed(3)}`,
+      );
     }
     if (last.bankLiquidityBp < this.config.bank.liquidityBreakerBp) {
-      push('BANK_LIQUIDITY', 'critical', 'La liquidez del banco cae por debajo del umbral.', `${last.bankLiquidityBp} bp`);
+      push(
+        'BANK_LIQUIDITY',
+        'critical',
+        'La liquidez del banco cae por debajo del umbral.',
+        `${last.bankLiquidityBp} bp`,
+      );
     }
     if (last.bankNplBp > 1_000) {
       push('BANK_NPL', 'warning', 'La cartera en riesgo supera el 10 %.', `${last.bankNplBp} bp`);
     }
     if (this.bank.writeOffs > 0) {
-      push('BANK_WRITE_OFF', 'warning', 'Se castigaron préstamos impagados.', `${this.bank.writeOffs} centavos`);
+      push(
+        'BANK_WRITE_OFF',
+        'warning',
+        'Se castigaron préstamos impagados.',
+        `${this.bank.writeOffs} centavos`,
+      );
     }
     if (this.#cupRLeakBlocked > 0) {
-      push('CUPR_LEAK_BLOCKED', 'info', 'Se bloquearon intentos de convertir CUP-R en CUP.', `${this.#cupRLeakBlocked} intentos`);
+      push(
+        'CUPR_LEAK_BLOCKED',
+        'info',
+        'Se bloquearon intentos de convertir CUP-R en CUP.',
+        `${this.#cupRLeakBlocked} intentos`,
+      );
     }
     if (premiumCupAdvantageBp !== null && Math.abs(premiumCupAdvantageBp) > 500) {
-      push('PREMIUM_CUP_ADVANTAGE', 'critical', 'La mediana de CUP de hogares premium difiere de la gratuita.', `${premiumCupAdvantageBp} bp`);
+      push(
+        'PREMIUM_CUP_ADVANTAGE',
+        'critical',
+        'La mediana de CUP de hogares premium difiere de la gratuita.',
+        `${premiumCupAdvantageBp} bp`,
+      );
     }
     if (this.#bankruptcyCount > 0) {
-      push('FIRM_BANKRUPTCY', this.#bankruptcyCount > this.firmWorld.firms.length / 4 ? 'critical' : 'warning', 'Se produjeron quiebras de empresas.', `${this.#bankruptcyCount} empresas`);
+      push(
+        'FIRM_BANKRUPTCY',
+        this.#bankruptcyCount > this.firmWorld.firms.length / 4 ? 'critical' : 'warning',
+        'Se produjeron quiebras de empresas.',
+        `${this.#bankruptcyCount} empresas`,
+      );
     }
     if (this.treasury.arrearsPublicWages > 0) {
-      push('WAGE_ARREARS', 'warning', 'Hay salarios públicos impagos acumulados.', `${this.treasury.arrearsPublicWages} centavos`);
+      push(
+        'WAGE_ARREARS',
+        'warning',
+        'Hay salarios públicos impagos acumulados.',
+        `${this.treasury.arrearsPublicWages} centavos`,
+      );
     }
     if (findings.length === 0) {
-      push('NO_CRITICAL_FINDINGS', 'info', 'No se detectaron fallos críticos en este horizonte y semilla.', 'Revisar sensibilidad antes de concluir estabilidad.');
+      push(
+        'NO_CRITICAL_FINDINGS',
+        'info',
+        'No se detectaron fallos críticos en este horizonte y semilla.',
+        'Revisar sensibilidad antes de concluir estabilidad.',
+      );
     }
     return findings;
   }
@@ -2236,15 +2559,11 @@ function TreasuryNumber(value: number): number {
   return Number.isFinite(value) ? value : 999_999;
 }
 
-function marketDemandSet(market: RegionalMarket | undefined, sector: SectorId, demand: number): void {
-  if (!market) return;
-  const previous = market.demand.get(sector) ?? 0;
-  market.demand.set(sector, Math.round((previous * 2 + demand) / 3));
-}
 
 function countEmployment(agents: AgentPool, status: number): number {
   let total = 0;
-  for (let i = 0; i < agents.count; i += 1) if (agents.employment[i] === status && agents.active[i] === 1) total += 1;
+  for (let i = 0; i < agents.count; i += 1)
+    if (agents.employment[i] === status && agents.active[i] === 1) total += 1;
   return total;
 }
 
@@ -2265,7 +2584,11 @@ export function createSimulation(overrides: ConfigOverride = {}): Simulation {
   return new Simulation(mergeConfig(BASE_CONFIG, overrides));
 }
 
-export function quantileSummary(values: readonly number[]): { p10: number; p50: number; p90: number } {
+export function quantileSummary(values: readonly number[]): {
+  p10: number;
+  p50: number;
+  p90: number;
+} {
   return { p10: quantile(values, 0.1), p50: quantile(values, 0.5), p90: quantile(values, 0.9) };
 }
 

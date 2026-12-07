@@ -6,6 +6,7 @@
  *   list
  *   run --scenario baseline --seed 42 --days 365 --households 5000 --out DIR
  *   suite --scenarios all|id1,id2 --seeds 1,2,3 --days 365 --out DIR
+ *   mission --seeds 20261203,7 --days 365 --out DIR   (14 escenarios de la misión)
  *   sensitivity --param market.salesTaxBp --values 0,800,1200 --scenario fiscal-balanced
  *   benchmark --agents 1000,10000 --days 30
  */
@@ -14,7 +15,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { BASE_CONFIG } from '../config.ts';
 import { runScenarioWithSeed, runSuite, aggregateRuns } from '../scenarios/suite.ts';
-import { SCENARIOS, getScenario } from '../scenarios/catalog.ts';
+import { SCENARIOS, getScenario, MISSION_SEEDS } from '../scenarios/catalog.ts';
+import { aggregateMission, missionReport, runMissionSuite } from '../scenarios/mission.ts';
 import { assertConfigPath, runSensitivity } from '../scenarios/sensitivity.ts';
 import { formatCup } from '../core/money.ts';
 import { runBenchmark, benchmarkReport } from '../scenarios/benchmark.ts';
@@ -28,7 +30,8 @@ function arg(name: string, fallback?: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
   if (index >= 0) {
     const value = process.argv[index + 1];
-    if (value === undefined || value.startsWith('--')) throw new Error(`falta valor para --${name}`);
+    if (value === undefined || value.startsWith('--'))
+      throw new Error(`falta valor para --${name}`);
     return value;
   }
   return fallback;
@@ -38,14 +41,18 @@ function numberArg(name: string, fallback: number): number {
   const raw = arg(name);
   if (raw === undefined) return fallback;
   const value = Number(raw);
-  if (!Number.isFinite(value) || !Number.isInteger(value)) throw new Error(`--${name} debe ser entero`);
+  if (!Number.isFinite(value) || !Number.isInteger(value))
+    throw new Error(`--${name} debe ser entero`);
   return value;
 }
 
 function listArg(name: string, fallback: string[]): string[] {
   const raw = arg(name);
   if (!raw) return fallback;
-  return raw.split(',').map((value) => value.trim()).filter(Boolean);
+  return raw
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
 }
 
 function outDir(): string {
@@ -77,7 +84,9 @@ Todos los valores económicos son TEST_ONLY. El laboratorio no es el backend del
 function commandList(): void {
   process.stdout.write('Escenarios disponibles:\n');
   for (const scenario of SCENARIOS) {
-    process.stdout.write(`  ${scenario.id.padEnd(22)} ${scenario.days.toString().padStart(5)} d  ${scenario.category.padEnd(10)} ${scenario.name}\n`);
+    process.stdout.write(
+      `  ${scenario.id.padEnd(22)} ${scenario.days.toString().padStart(5)} d  ${scenario.category.padEnd(10)} ${scenario.name}\n`,
+    );
   }
 }
 
@@ -99,14 +108,20 @@ function commandRun(): void {
   const days = numberArg('days', definition.days);
   const households = arg('households');
   const overrides = households
-    ? { ...definition.overrides, household: { ...definition.overrides.household, households: Number(households) } }
+    ? {
+        ...definition.overrides,
+        household: { ...definition.overrides.household, households: Number(households) },
+      }
     : definition.overrides;
   const run = runScenarioWithSeed(definition, seed, { days, baseOverrides: overrides });
   const dir = outDir();
   const base = `${id}-seed${seed}`;
   write(join(dir, `${base}.md`), scenarioReport(run.result, definition));
   write(join(dir, `${base}.csv`), seriesToCsv(run.result.series));
-  write(join(dir, `${base}.json`), toJson(run.result, { includeSeries: false, includeConfig: true }));
+  write(
+    join(dir, `${base}.json`),
+    toJson(run.result, { includeSeries: false, includeConfig: true }),
+  );
   process.stdout.write(
     `\n${definition.name}: ${run.result.summary.reconciles ? 'contabilidad cuadrada' : 'FALLO CONTABLE'}; ` +
       `inflación anual ${(run.result.summary.annualInflationBp / 100).toFixed(2)} %; ` +
@@ -116,7 +131,9 @@ function commandRun(): void {
 
 function commandSuite(): void {
   const requested = listArg('scenarios', ['all']);
-  const scenarioIds = requested.includes('all') ? SCENARIOS.map((scenario) => scenario.id) : requested;
+  const scenarioIds = requested.includes('all')
+    ? SCENARIOS.map((scenario) => scenario.id)
+    : requested;
   const seeds = listArg('seeds', ['20261203', '7', '99']).map((value) => {
     const parsed = Number(value);
     if (!Number.isInteger(parsed)) throw new Error(`semilla inválida: ${value}`);
@@ -142,13 +159,50 @@ function commandSuite(): void {
   write(
     join(dir, 'suite-summary.json'),
     `${JSON.stringify(
-      { engineVersion: ENGINE_VERSION, scenarioCatalogVersion: SCENARIO_CATALOG_VERSION, seeds, days: days ?? null, scenarios: aggregated },
+      {
+        engineVersion: ENGINE_VERSION,
+        scenarioCatalogVersion: SCENARIO_CATALOG_VERSION,
+        seeds,
+        days: days ?? null,
+        scenarios: aggregated,
+      },
       null,
       2,
     )}\n`,
   );
   const failures = runs.filter((run) => !run.result.summary.reconciles);
-  process.stdout.write(`\n${runs.length} ejecuciones; ${failures.length} con fallo de conciliación.\n`);
+  process.stdout.write(
+    `\n${runs.length} ejecuciones; ${failures.length} con fallo de conciliación.\n`,
+  );
+}
+
+function commandMission(): void {
+  const seedsRaw = arg('seeds');
+  const seeds =
+    seedsRaw === undefined
+      ? [...MISSION_SEEDS]
+      : seedsRaw.split(',').map((value) => {
+          const parsed = Number(value);
+          if (!Number.isInteger(parsed)) throw new Error(`semilla inválida: ${value}`);
+          return parsed;
+        });
+  const days = numberArg('days', 365);
+  const runs = runMissionSuite({
+    seeds,
+    days,
+    onProgress: (message) => process.stdout.write(`· ${message}\n`),
+  });
+  const entries = aggregateMission(runs);
+  const dir = outDir();
+  write(join(dir, 'mission-report.md'), missionReport(entries, seeds));
+  write(
+    join(dir, 'mission-summary.json'),
+    `${JSON.stringify({ engineVersion: ENGINE_VERSION, scenarioCatalogVersion: SCENARIO_CATALOG_VERSION, seeds, days, scenarios: entries }, null, 2)}\n`,
+  );
+  const failures = runs.filter((run) => !run.result.summary.reconciles);
+  process.stdout.write(
+    `\n${runs.length} ejecuciones; ${failures.length} con fallo de conciliación.\n`,
+  );
 }
 
 function commandSensitivity(): void {
@@ -184,7 +238,10 @@ function commandSensitivity(): void {
   lines.push('');
   const dir = outDir();
   write(join(dir, `sensitivity-${parameter.replace(/\./g, '-')}.md`), `${lines.join('\n')}\n`);
-  write(join(dir, `sensitivity-${parameter.replace(/\./g, '-')}.json`), `${JSON.stringify(result, null, 2)}\n`);
+  write(
+    join(dir, `sensitivity-${parameter.replace(/\./g, '-')}.json`),
+    `${JSON.stringify(result, null, 2)}\n`,
+  );
 }
 
 function commandBenchmark(): void {
@@ -212,6 +269,7 @@ function main(): void {
   if (command === 'parameters') return commandParameters();
   if (command === 'run') return commandRun();
   if (command === 'suite') return commandSuite();
+  if (command === 'mission') return commandMission();
   if (command === 'sensitivity') return commandSensitivity();
   if (command === 'benchmark') return commandBenchmark();
   if (command === 'method') return commandMethod();

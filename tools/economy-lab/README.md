@@ -1,5 +1,7 @@
 # Laboratorio de simulación económica — NÉMESIS CUBA
 
+> **v1.2.0** — portado a la cadena viva del monorepo (rama `feature/economy-core`) y alineado con su lint/formato/typecheck. Añade la **suite de misión** (14 escenarios de la economía integral, ≥ 12 meses, varias semillas): `node src/cli/main.ts mission --seeds 20261203,7 --days 365 --out reports/mission`. Informes: `reports/mission/`.
+
 Herramienta **local, experimental y determinista** para encontrar problemas económicos antes de que los sufran los jugadores. No es el backend del juego, no se despliega y **ningún valor que contiene está aprobado para producción**.
 
 - Documento de diseño y alcance: [`docs/economy/54_ECONOMIC_SIMULATION_LAB.md`](../../docs/economy/54_ECONOMIC_SIMULATION_LAB.md)
