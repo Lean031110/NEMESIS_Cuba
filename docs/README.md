@@ -70,6 +70,9 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
 | 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
 
+| 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
+| 64 | Laboratorio causal del World Kernel | Cadena TEST_ONLY energía→fábrica→inventario→mercado→hogar→indicadores→gobierno | IMPLEMENTACIÓN / EVIDENCIA |
+
 ### Mundo, vida y servicios
 
 | ID | Documento | Dominio | Estado |
