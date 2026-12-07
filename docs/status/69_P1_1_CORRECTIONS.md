@@ -96,3 +96,15 @@ control transaccional, checksum y nombre), API 26/26, worker 8/8.
 - **VERIFIED:** laboratorios locales PG 17.7 y 18.0, build, tipos, lint y pruebas unitarias.
 - **PENDING:** resultado de GitHub Actions sobre el HEAD publicado; se refleja en el PR #15.
 - No fusionado, no desplegado.
+
+## 6. Publicación y validación remota (2026-12-07)
+
+- **Publicado**: `e514118515f89838ffffeadf4145f7970b630458` en `feat/p1-api-migrations-worker`
+  (PR #15, Draft, abierta). Su árbol es `4eab1ab5de97034e20c054a581817f2f31e6ae34`, exactamente el
+  del commit local validado `dd7b04e`.
+- **GitHub Actions sobre `e514118`**: `CI` (formato, lint, tipos, pruebas, build y escaneo de
+  secretos), `P1 — servicios con PostgreSQL real` (PG17, PG18, imagen y Compose) y
+  `PostgreSQL 17/18 — laboratorio del runtime`: **success**.
+- **Política de versiones**: se añadió el rechazo de secuencias incompletas (`0001` → `0003`) y su
+  prueba; el laboratorio P1 pasa a 19 pruebas.
+- Detalle completo y estados separados en `docs/status/72_DELIVERY_REPORT_P1_P2.md`.

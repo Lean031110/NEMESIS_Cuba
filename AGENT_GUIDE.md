@@ -150,3 +150,17 @@ Antes de implementar cifras, revisar docs/status/44_PARAMETER_REGISTRY_AND_CONFI
 ## 10. Alcance de implementación vigente
 
 NC-067–NC-073 y docs/implementation/48–49 superseden cualquier frase anterior que diga que el proyecto solo puede investigar/diseñar. El agente queda autorizado a preparar e implementar fases de producción **solo dentro de `Lean031110/NEMESIS_Cuba`**. En el repositorio padre `NEMESIS_MCA` no se añade backend ni secretos; el desarrollo de producción corresponde a este repositorio público `NEMESIS_Cuba`. La fuente única de orden de trabajo es 48; el prompt ejecutable es 49. El motor seleccionado es Phaser 4 + TypeScript y el backend objetivo Node.js LTS + Fastify + PostgreSQL. El documento 47 gobierna toda la interfaz.
+
+## Estado de publicación (2026-12-07)
+
+P1.1 y P2 están **implementados y publicados en ramas con PR Draft**, validados en local contra
+PostgreSQL 17.7 y 18.0 y con GitHub Actions en verde sobre los commits publicados:
+
+- P1.1: `feat/p1-api-migrations-worker` @ `e514118` → PR #15 (Draft, base
+  `hardening/outbox-lease-expiry-heartbeat`).
+- P2: `feature/p2-authoritative-player-movement` @ `6df31b0` → PR #17 (Draft, base la rama P1).
+
+Nada está fusionado ni desplegado. Dos cosas **no** están conseguidas y no deben presentarse como
+tales: la autenticación de jugador en producción (401 sin proveedor de identidad; diseño en
+`docs/architecture/73_PLAYER_SESSION_IDENTITY.md`) y la verificación visual del juego en navegador
+(`docs/status/74_BROWSER_VISUAL_STATUS.md`). Informe completo: `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
