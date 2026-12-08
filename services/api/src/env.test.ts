@@ -147,4 +147,25 @@ describe('services/api — validación de entorno', () => {
       production.issues.some((issue) => issue.field === 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY'),
     ).toBe(true);
   });
+
+  it('acepta un token de administración suficientemente largo', () => {
+    const token = 'a'.repeat(32);
+    const result = parseApiEnv({ DATABASE_URL: VALID_URL, ADMIN_TOKEN: token });
+    expect(result.issues).toEqual([]);
+    expect(result.env?.adminToken).toBe(token);
+  });
+
+  it('rechaza un token de administración corto', () => {
+    const result = parseApiEnv({ DATABASE_URL: VALID_URL, ADMIN_TOKEN: 'corto' });
+    expect(result.env).toBeNull();
+    expect(result.issues).toContainEqual({
+      field: 'ADMIN_TOKEN',
+      message: 'se esperaban 32-256 caracteres [A-Za-z0-9._:-]',
+    });
+  });
+
+  it('sin ADMIN_TOKEN no hay administradores', () => {
+    const result = parseApiEnv({ DATABASE_URL: VALID_URL });
+    expect(result.env?.adminToken).toBeNull();
+  });
 });

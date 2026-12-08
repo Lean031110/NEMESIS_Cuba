@@ -9,6 +9,7 @@ import {
   type EconomyService,
 } from './economy.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
+import { registerGameRoutes, type GameRouteOptions } from './game.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -61,6 +62,8 @@ export interface BuildAppOptions {
   readonly auth?: AuthRouteOptions;
   /** Economía (ledger, CADECA, mercados). Si se omite, no hay rutas económicas. */
   readonly economy?: EconomyOptions;
+  /** Vida, reloj, inventario y administración lúdica. */
+  readonly game?: GameRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -203,6 +206,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.economy !== undefined) {
     registerEconomyRoutes(app, options.economy);
+  }
+
+  if (options.game !== undefined) {
+    registerGameRoutes(app, options.game);
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

@@ -19,6 +19,8 @@ export interface ApiEnv {
   resetTokenTtlMs: number;
   /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
   economyRuleSetAllowTestOnly: boolean;
+  /** Token de administración de despliegue; null = sin administradores. */
+  adminToken: string | null;
 }
 
 export interface EnvIssue {
@@ -35,7 +37,8 @@ export interface EnvIssue {
     | 'SESSION_TTL_MS'
     | 'EMAIL_TOKEN_TTL_MS'
     | 'RESET_TOKEN_TTL_MS'
-    | 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY';
+    | 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY'
+    | 'ADMIN_TOKEN';
   message: string;
 }
 
@@ -240,6 +243,19 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     issues,
   );
 
+  const rawAdminToken = (source['ADMIN_TOKEN'] ?? '').trim();
+  let adminToken: string | null = null;
+  if (rawAdminToken !== '') {
+    if (!/^[A-Za-z0-9._:-]{32,256}$/.test(rawAdminToken)) {
+      issues.push({
+        field: 'ADMIN_TOKEN',
+        message: 'se esperaban 32-256 caracteres [A-Za-z0-9._:-]',
+      });
+    } else {
+      adminToken = rawAdminToken;
+    }
+  }
+
   if (issues.length > 0) {
     return { env: null, issues };
   }
@@ -259,6 +275,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       emailTokenTtlMs,
       resetTokenTtlMs,
       economyRuleSetAllowTestOnly,
+      adminToken,
     },
     issues,
   };
