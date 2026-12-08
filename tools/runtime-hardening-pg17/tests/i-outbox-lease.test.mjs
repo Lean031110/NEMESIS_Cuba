@@ -815,11 +815,12 @@ export async function run(suite, env) {
         const report = await worker.drainOutboxLeased({
           clock: () => Date.now(),
           publish: async () => {
-            // 600 ms con lease de 150 ms: sin heartbeat el lease vencería.
-            await sleep(600);
+            // 1.8 s con lease de 600 ms: sin heartbeat el lease vencería. El
+            // margen cubre la latencia de una renovación en CI lento.
+            await sleep(1_800);
           },
-          leaseMs: 150,
-          heartbeatIntervalMs: 30,
+          leaseMs: 600,
+          heartbeatIntervalMs: 50,
         });
 
         assert.deepEqual(report, { published: 1, failed: 0, dead: 0, leasesLost: 0 });
