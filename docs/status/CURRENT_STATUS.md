@@ -1,7 +1,9 @@
 # Estado actual de NÉMESIS CUBA
 
 **Fecha de corte:** 2026-12-08.
-**Rama de trabajo:** `main` (PR #23, #25 y #27 fusionados).
+**Rama de trabajo:** `feature/two-player-phone-experience`, basada en `main`
+@ `38f53d2` (PR #36 fusionado). La entrega de dos jugadores está implementada
+y validada en la rama; **no está fusionada en `main`**.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -9,12 +11,17 @@
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0011 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0017 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
-- `npm run test:all` termina en 0: build, 282 pruebas de workspace, 139 pruebas de
-  laboratorios PostgreSQL, E2E de navegador y demo.
-- El backend está integrado en `main`; CI de `main` ejecuta la misma batería.
+- La experiencia de dos jugadores está cerrada en la rama: registro y login en
+  dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
+  desbloqueo, persistencia y reinicio de API.
+- `npm run test:all` termina en 0: build, **313 pruebas de workspace**, **176
+  pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
+  jugadores) y demo.
+- El backend base está en `main`; esta rama añade correcciones de integración
+  del teléfono y del WebSocket, pendientes de PR y fusión.
 
 ## 2. Verificado
 
@@ -23,17 +30,18 @@
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
-| Reloj, vida, siesta, inventario y auditoría | PASS (8 unit + 5 API + 15 game lab) |
+| Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
 | Administración por `ADMIN_TOKEN` | PASS (deny-by-default) |
 | NPC persistido, decisión y acción | PASS (7 engine + 5 API + game lab) |
 | Misiones y recompensas idempotentes | PASS (5 API + 3 game lab) |
 | Eventos del mundo (lectura) | PASS (2 API + game lab) |
-| Relaciones sociales | PASS (4 API + 2 game lab) |
+| Relaciones sociales | PASS (4 + 3 API + game lab) |
 | Políticas versionadas y evaluables | PASS (10 engine + 5 API + 2 game lab) |
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
 | Migraciones y bootstrap atómico | PASS |
-| E2E web | PASS |
+| E2E web (3 viewports) | PASS |
+| E2E dos jugadores | PASS (amistad, chat WS, no leídos, bloqueo, reinicio) |
 | Demo backend | PASS |
 
 ## 3. Parcial o pendiente
@@ -44,11 +52,16 @@
 - NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
 - Eventos: lectura del log durable; falta emisión de eventos de dominio.
-- Social: relaciones unidireccionales; faltan reputación, visitas y juegos.
+- Social: perfiles, amistad bilateral, visitas y bloqueo implementados; faltan
+  reputación y juegos sociales.
+- Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
+  instancia y el límite de búsqueda es en memoria por proceso.
+- Phaser: una sola instancia conservada entre apps; el mapa sigue siendo una
+  zona `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
-- Cloudflare: Worker `nemesis-cuba-edge` desplegado; assets 200 y `/api/health` 200 contra la API de esta sesión. El backend no tiene hosting duradero.
-- Neon: proyecto `crimson-mode-01412023` verificado con PostgreSQL 17.12, migraciones y escrituras reales.
+- Cloudflare: evidencia previa de Worker `nemesis-cuba-edge` y assets; no revalidado en esta rama. El backend no tiene hosting duradero.
+- Neon: evidencia previa de proyecto verificado hasta 0006; no revalidado en esta rama. Faltan migraciones posteriores, backups y hosting duradero.
 
 ## 4. Bloqueos
 
@@ -71,3 +84,4 @@ Guías:
 - `docs/testing/TEST_MATRIX.md`
 - `docs/roadmap/PHASES_AND_ACCEPTANCE.md`
 - `docs/operations/CLOUDFLARE_DEPLOYMENT.md`
+- `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`

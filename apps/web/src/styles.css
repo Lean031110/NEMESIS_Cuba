@@ -258,6 +258,12 @@ h3 {
   place-items: center;
 }
 
+.keepalive {
+  height: 100%;
+}
+.keepalive[hidden] {
+  display: none;
+}
 .app-scroll {
   height: 100%;
   overflow-y: auto;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
-import { errorLabel } from '../api/client';
+import { ApiError, errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ChatConversationView, ChatMessageView } from '../api/types';
 import { mergeMessages } from './chatMessages';
@@ -13,6 +13,7 @@ export interface ChatAppProps {
   readonly targetId: string | null;
   readonly onTargetConsumed: () => void;
   readonly onUnread: (count: number) => void;
+  readonly onSessionRevoked: () => void;
 }
 
 function conversationLabel(conversation: ChatConversationView): string {
@@ -27,6 +28,7 @@ export function ChatApp({
   targetId,
   onTargetConsumed,
   onUnread,
+  onSessionRevoked,
 }: ChatAppProps): JSX.Element {
   const [conversations, setConversations] = useState<ChatConversationView[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -40,6 +42,11 @@ export function ChatApp({
   activeRef.current = activeId;
   const conversationsRef = useRef<ChatConversationView[]>([]);
   conversationsRef.current = conversations;
+  const messagesRef = useRef<ChatMessageView[]>([]);
+  messagesRef.current = messages;
+  const statusRef = useRef<ChatSocketStatus>('offline');
+  statusRef.current = status;
+  const pendingSendRef = useRef<{ body: string; key: string } | null>(null);
 
   const loadConversations = useCallback(async (): Promise<ChatConversationView[]> => {
     const response = await api.conversations();
@@ -73,9 +80,10 @@ export function ChatApp({
               : item,
           ),
         );
+        await loadConversations();
       }
     },
-    [api],
+    [api, loadConversations],
   );
 
   useEffect(() => {
@@ -102,6 +110,22 @@ export function ChatApp({
   }, [api, targetId, loadConversations, onTargetConsumed]);
 
   useEffect(() => {
+    const timer = setInterval(() => void loadConversations().catch(() => undefined), 10_000);
+    return () => clearInterval(timer);
+  }, [loadConversations]);
+
+  useEffect(() => {
+    if (
+      activeId !== null &&
+      conversations.length > 0 &&
+      !conversations.some((item) => item.conversationId === activeId)
+    ) {
+      setActiveId(null);
+      setMessages([]);
+    }
+  }, [activeId, conversations]);
+
+  useEffect(() => {
     if (activeId === null && conversations.length > 0) {
       setActiveId(conversations[0]!.conversationId);
     }
@@ -113,6 +137,46 @@ export function ChatApp({
     if (conversation === undefined) return;
     void loadActive(conversation).catch((caught) => setError(errorLabel(caught)));
   }, [activeId, loadActive]);
+
+  useEffect(() => {
+    if (activeId === null) return undefined;
+    let cancelled = false;
+    const sync = async (): Promise<void> => {
+      if (document.visibilityState !== 'visible') return;
+      const conversation = conversationsRef.current.find(
+        (item) => item.conversationId === activeId,
+      );
+      if (conversation === undefined) return;
+      const lastSeq = messagesRef.current.at(-1)?.seq ?? 0;
+      try {
+        const page = await api.messages(activeId, { afterSeq: lastSeq, limit: 50 });
+        if (cancelled || page.items.length === 0) return;
+        setMessages((current) => mergeMessages(current, page.items));
+        const last = page.items.at(-1)?.seq ?? lastSeq;
+        if (last > conversation.lastReadSeq) {
+          await api.markRead(activeId, last).catch(() => undefined);
+        }
+        await loadConversations();
+      } catch {
+        // La próxima consulta o el WebSocket reconciliarán el historial.
+      }
+    };
+    const timer = setInterval(() => {
+      if (statusRef.current !== 'live') void sync();
+    }, 4_000);
+    const onVisibility = (): void => {
+      if (document.visibilityState === 'visible') void sync();
+    };
+    const onOnline = (): void => void sync();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('online', onOnline);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [activeId, api, loadConversations]);
 
   const liveMessage = useCallback(
     (message: ChatMessageView): void => {
@@ -133,20 +197,33 @@ export function ChatApp({
     conversationId: activeId,
     onMessage: liveMessage,
     onStatus: setStatus,
+    onRevoked: onSessionRevoked,
+    afterSeq: messages.at(-1)?.seq ?? 0,
   });
 
   async function send(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (active === null || draft.trim() === '' || busy) return;
+    const body = draft.trim();
+    const key =
+      pendingSendRef.current?.body === body ? pendingSendRef.current.key : newIdempotencyKey();
+    pendingSendRef.current = { body, key };
     setBusy(true);
     setError(null);
     try {
-      const sent = await api.sendMessage(active.conversationId, draft.trim());
+      const sent = await api.sendMessage(active.conversationId, body, key);
+      pendingSendRef.current = null;
       setMessages((current) => mergeMessages(current, [sent]));
       setDraft('');
       await loadConversations();
     } catch (caught) {
+      if (!(caught instanceof ApiError) || caught.status !== 0) {
+        pendingSendRef.current = null;
+      }
       setError(errorLabel(caught));
+      if (caught instanceof ApiError && (caught.status === 403 || caught.status === 409)) {
+        await loadConversations().catch(() => undefined);
+      }
     } finally {
       setBusy(false);
     }
@@ -170,11 +247,16 @@ export function ChatApp({
   }
 
   return (
-    <div className="chat-app">
+    <div className="chat-app" data-testid="chat-app">
       <aside className="chat-list">
         <div className="chat-list__head">
           <h2>Mensajes</h2>
-          <span className={`socket-dot socket-dot--${status}`} title={status} />
+          <span
+            className={`socket-dot socket-dot--${status}`}
+            title={status}
+            data-testid="chat-socket-status"
+            data-status={status}
+          />
         </div>
         {conversations.length === 0 && <p className="muted small">Aún no hay conversaciones.</p>}
         {conversations.map((conversation) => (
@@ -182,6 +264,7 @@ export function ChatApp({
             key={conversation.conversationId}
             type="button"
             className={`conversation ${conversation.conversationId === activeId ? 'is-active' : ''}`}
+            data-testid={`conversation-${conversation.conversationId}`}
             onClick={() => setActiveId(conversation.conversationId)}
           >
             <span className="conversation__icon">
@@ -214,7 +297,7 @@ export function ChatApp({
           <>
             <header className="chat-thread__head">
               <div>
-                <h3>{conversationLabel(active)}</h3>
+                <h3 data-testid="chat-thread-title">{conversationLabel(active)}</h3>
                 <small>
                   {active.status === 'read_only' ? 'canal de solo lectura' : 'privado con amistad'}
                 </small>
@@ -230,7 +313,7 @@ export function ChatApp({
                 </button>
               )}
             </header>
-            <div className="chat-messages">
+            <div className="chat-messages" data-testid="chat-messages">
               {messages.map((message) => {
                 const own =
                   message.senderKind === 'player' &&
@@ -239,6 +322,9 @@ export function ChatApp({
                   <article
                     key={message.messageId}
                     className={`bubble ${own ? 'bubble--own' : ''} ${message.senderKind === 'admin' ? 'bubble--admin' : ''}`}
+                    data-testid={`message-${message.messageId}`}
+                    data-seq={message.seq}
+                    data-sender-kind={message.senderKind}
                   >
                     {!own && (
                       <small className="bubble__sender">
@@ -263,11 +349,13 @@ export function ChatApp({
                 disabled={active.status === 'read_only' || busy}
                 maxLength={1000}
                 aria-label="Mensaje"
+                data-testid="chat-input"
               />
               <button
                 type="submit"
                 className="primary"
                 disabled={active.status === 'read_only' || busy || draft.trim() === ''}
+                data-testid="chat-send"
               >
                 Enviar
               </button>

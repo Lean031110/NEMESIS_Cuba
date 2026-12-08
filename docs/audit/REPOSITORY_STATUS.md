@@ -207,3 +207,35 @@ test de heartbeat; también pasó CI completo.
 5. Producción/empresas/nómina sobre el ledger.
 6. Aplicar 0007–0011 en Neon y verificar `/ready`.
 7. Cloudflare/Neon: hosting duradero y promoción a producción.
+
+## 2.2. Continuación 2026-12-08 — experiencia de dos jugadores
+
+**Rama:** `feature/two-player-phone-experience`, base `main` @ `38f53d2`
+(PR #36). **No fusionada**; no se abrió PR desde esta sesión.
+
+La entrega inicial `f0115c0` conectó el teléfono React 19 con Phaser 4, la API
+Fastify, PostgreSQL y el WebSocket. La revisión de dos contextos reales encontró
+defectos de integración que se corrigieron en esta continuación:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| Solicitud de amistad sin mensaje devolvía 400 | `message` opcional; solo se valida si viene | `social-network.test.ts` + E2E |
+| El primer `subscribe` del WebSocket se perdía si llegaba antes de autenticar | búfer de mensajes tempranos en `services/api/src/chat.ts` | E2E dos jugadores |
+| La amistad aceptada no aparecía hasta recargar | recarga de `SocialApp` al cambiar de pestaña y cada 15 s | E2E |
+| La búsqueda seguía ofreciendo “Agregar” tras enviar | se refresca la búsqueda tras la acción | E2E |
+| B seguía viendo el privado tras el bloqueo de A | sondeo de conversaciones y descarte de la activa no autorizada | E2E |
+| El badge de no leídos no bajaba al leer | recarga de conversaciones tras `markRead` y sondeo de 5 s | E2E |
+| Phaser se destruía al cambiar de app | `WorldApp` permanece montado; escena oculta e input pausado | E2E: un canvas, mismo motor, sin POST oculto |
+| Chat sin recuperación si el WebSocket no estaba `live` | fallback HTTP por `afterSeq`, visibilidad y evento `online` | E2E |
+| Buzón de captura disponible en staging | `testMailboxEnabled()` exige `development`/`test` | `auth.test.ts` |
+| Búsqueda sin límite de ritmo | 30/minuto por jugador, `429 rate_limited` | `social-network.test.ts` + E2E |
+
+**Pruebas ejecutadas:** build, typecheck, lint, formato, **313/313** workspace,
+**176/176** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
+reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
+**E2E:** PASS; evidencia en `artifacts/e2e/mxf8txs5_dh20/`.
+
+**Límites:** el hub WebSocket es de una instancia; el límite de búsqueda es en
+memoria por proceso; el mapa sigue siendo `TEST_ONLY`; no hay despliegue de
+producción. El detalle está en
+`docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`.

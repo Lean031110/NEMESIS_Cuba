@@ -50,6 +50,7 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
     [session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
+  const [worldMounted, setWorldMounted] = useState(false);
   const [chatTarget, setChatTarget] = useState<string | null>(null);
   const [summary, setSummary] = useState<SocialSummary | null>(null);
   const [unread, setUnread] = useState(0);
@@ -93,6 +94,7 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
   }, []);
 
   const navigate = useCallback((next: AppId): void => {
+    if (next === 'world') setWorldMounted(true);
     setApp(next);
   }, []);
 
@@ -108,7 +110,7 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
           setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0)),
         )
         .catch(() => undefined);
-    }, 20_000);
+    }, 5_000);
     return () => clearInterval(timer);
   }, [api]);
 
@@ -189,9 +191,19 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
                 targetId={chatTarget}
                 onTargetConsumed={consumeTarget}
                 onUnread={setUnread}
+                onSessionRevoked={onSignOut}
               />
             )}
-            {app === 'world' && <WorldApp api={api} session={session} onUnauthorized={onSignOut} />}
+            {worldMounted && (
+              <div className="keepalive" hidden={app !== 'world'} data-testid="world-keepalive">
+                <WorldApp
+                  api={api}
+                  session={session}
+                  active={app === 'world'}
+                  onUnauthorized={onSignOut}
+                />
+              </div>
+            )}
             {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
             {app === 'inventory' && <InventoryApp api={api} />}
             {app === 'missions' && (
@@ -213,7 +225,11 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
-                {item.id === 'chat' && unread > 0 && <i className="dock-badge">{unread}</i>}
+                {item.id === 'chat' && unread > 0 && (
+                  <i className="dock-badge" data-testid="chat-unread">
+                    {unread}
+                  </i>
+                )}
                 {item.id === 'social' && (summary?.pendingIncoming ?? 0) > 0 && (
                   <i className="dock-badge">{summary?.pendingIncoming}</i>
                 )}

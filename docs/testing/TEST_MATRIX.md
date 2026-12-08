@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 305 | PASS |
+| Workspaces (`npm test`) | 313 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -16,10 +16,16 @@
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
 | Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 60 | PASS |
-| E2E navegador | escenarios | PASS |
+| E2E navegador | 4 escenarios | PASS |
+| E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **481**.
-El E2E se ejecuta aparte y valida registro, verificación, login, apertura de las apps (Inicio, Gente, Cartera, Perfil, Misiones, Inventario), movimiento por teclado y táctil, persistencia tras recarga y logout.
+Total de pruebas de workspace + laboratorios: **489**.
+El E2E se ejecuta aparte. Valida registro, verificación, login, apertura de las
+apps (Inicio, Gente, Cartera, Perfil, Misiones, Inventario), movimiento por
+teclado y táctil, pausa de input con la escena oculta, una sola instancia de
+Phaser, persistencia tras recarga, logout y el recorrido completo de dos
+jugadores (amistad, chat en vivo, no leídos, bloqueo, desbloqueo y reinicio de
+API).
 
 ## 2. Matriz por módulo
 
@@ -30,10 +36,10 @@ El E2E se ejecuta aparte y valida registro, verificación, login, apertura de la
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 75 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 8 | game lab 60 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 79 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 60 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
-| `apps/web` | 16 | E2E | — | PASS |
+| `apps/web` | 20 | E2E 3 viewports + dos jugadores | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
@@ -63,6 +69,14 @@ El E2E se ejecuta aparte y valida registro, verificación, login, apertura de la
 
 ### Chat
 
+- dos jugadores con contextos de navegador aislados;
+- solicitud de amistad sin mensaje opcional;
+- primer `subscribe` del WebSocket no se pierde si llega antes de autenticar;
+- mensaje recibido por WebSocket y frame real inspeccionado;
+- fallback HTTP por `afterSeq` tras logout/login;
+- badge de no leídos y marcado de lectura;
+- bloqueo que retira el privado para ambos y rechaza el envío directo;
+- desbloqueo que vuelve a habilitar la solicitud;
 - canal nacional idempotente y de solo lectura;
 - privado idempotente, secuencia y cursor;
 - bloqueo que impide crear y enviar;
@@ -108,6 +122,10 @@ El E2E se ejecuta aparte y valida registro, verificación, login, apertura de la
 
 ### Social
 
+- búsqueda con límite de 30 por jugador y minuto (`429`);
+- búsqueda sin correo, teléfono ni nombre real;
+- búsqueda de otro mundo rechazada;
+- límite de longitud y `limit` inválido;
 - autenticación y autorización por mundo;
 - autorrelación rechazada;
 - destinatario inexistente o de otro mundo rechazado;
@@ -153,13 +171,16 @@ El E2E se ejecuta aparte y valida registro, verificación, login, apertura de la
 | Producción/empresas/nómina | no implementado | fase 4/7 |
 | Tick automático de metabolismo | pendiente | worker debe aplicar vida por lotes |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
-| Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
+| WebSocket en varias instancias | hub en memoria, sin bus distribuido | decidir bus o sticky routing al escalar |
+| Límite de búsqueda | ventana en memoria por proceso | almacén compartido si hay varias instancias |
+| Cloudflare/Neon | sin credenciales usadas en esta continuación | aprovisionar y desplegar |
 | Carga multiusuario | sin entorno de carga | benchmark dedicado |
-| Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 
 ## 5. Evidencia
 
 - `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md`
 - `docs/status/CURRENT_STATUS.md`
+- `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
+- `artifacts/e2e/mxf8txs5_dh20/two-player/` (recorrido de dos jugadores)
 - `artifacts/e2e/` (última ejecución)
 - Salidas de laboratorio en la conversación de integración.

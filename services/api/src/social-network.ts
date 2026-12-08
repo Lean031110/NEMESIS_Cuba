@@ -187,6 +187,23 @@ export function registerSocialNetworkRoutes(
 ): void {
   const now = options.now ?? (() => Date.now());
   const admins = options.admins;
+  const searchWindows = new Map<string, number[]>();
+  const searchAllowed = (playerId: string): boolean => {
+    const at = now();
+    const recent = (searchWindows.get(playerId) ?? []).filter((stamp) => at - stamp < 60_000);
+    if (recent.length >= 30) {
+      searchWindows.set(playerId, recent);
+      return false;
+    }
+    recent.push(at);
+    searchWindows.set(playerId, recent);
+    if (searchWindows.size > 5_000) {
+      for (const [key, stamps] of searchWindows) {
+        if (stamps.every((stamp) => at - stamp >= 60_000)) searchWindows.delete(key);
+      }
+    }
+    return true;
+  };
 
   app.get<{ Params: { worldId: string } }>(
     '/worlds/:worldId/players/me/profile',
@@ -236,6 +253,9 @@ export function registerSocialNetworkRoutes(
     }
     const auth = await authorize(request, options.principals, worldId);
     if (!auth.ok) return authFailure(reply, auth.status);
+    if (!searchAllowed(auth.playerId)) {
+      return reply.code(429).send({ error: 'rate_limited' });
+    }
     const query = request.query.q?.trim() ?? '';
     if (query.length < 2 || query.length > 40) {
       return reply.code(400).send({ error: 'invalid_request' });
@@ -294,8 +314,13 @@ export function registerSocialNetworkRoutes(
       if (!auth.ok) return authFailure(reply, auth.status);
       const body = request.body as Record<string, unknown> | null;
       const targetId = body?.['targetId'];
-      const message = parseOptionalText(body?.['message'], 280);
-      if (typeof targetId !== 'string' || !UUID_PATTERN.test(targetId) || message === undefined) {
+      const rawMessage = body?.['message'];
+      const message = parseOptionalText(rawMessage, 280);
+      if (
+        typeof targetId !== 'string' ||
+        !UUID_PATTERN.test(targetId) ||
+        (rawMessage !== undefined && message === undefined)
+      ) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
       try {

@@ -8,6 +8,10 @@ export interface UseChatSocketOptions {
   readonly conversationId: string | null;
   readonly onMessage: (message: ChatMessageView) => void;
   readonly onStatus: (status: ChatSocketStatus) => void;
+  /** Sesión revocada por el servidor (cierre 1008): exige autenticarse de nuevo. */
+  readonly onRevoked?: () => void;
+  /** Última secuencia conocida para reanudar sin reenviar todo el historial. */
+  readonly afterSeq?: number;
 }
 
 function socketUrl(worldId: string): string {
@@ -24,11 +28,17 @@ export function useChatSocket({
   conversationId,
   onMessage,
   onStatus,
+  onRevoked,
+  afterSeq = 0,
 }: UseChatSocketOptions): void {
   const messageRef = useRef(onMessage);
   const statusRef = useRef(onStatus);
+  const revokedRef = useRef(onRevoked);
+  const initialSeqRef = useRef(afterSeq);
   messageRef.current = onMessage;
   statusRef.current = onStatus;
+  revokedRef.current = onRevoked;
+  initialSeqRef.current = afterSeq;
 
   useEffect(() => {
     if (conversationId === null) {
@@ -39,6 +49,7 @@ export function useChatSocket({
     let socket: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | null = null;
     let attempt = 0;
+    let lastSeq = initialSeqRef.current;
 
     const connect = (): void => {
       if (closed) return;
@@ -46,7 +57,7 @@ export function useChatSocket({
       socket = new WebSocket(socketUrl(worldId));
       socket.onopen = () => {
         if (closed || socket === null) return;
-        socket.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: 0 }));
+        socket.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
       };
       socket.onmessage = (event) => {
         if (typeof event.data !== 'string') return;
@@ -65,13 +76,23 @@ export function useChatSocket({
         }
         if (record['type'] === 'message') {
           const message = record['message'] as ChatMessageView | undefined;
-          if (message !== undefined) messageRef.current(message);
+          if (message !== undefined) {
+            lastSeq = Math.max(lastSeq, message.seq);
+            messageRef.current(message);
+          }
         }
       };
       socket.onclose = (event) => {
         if (closed) return;
         if (event.code === 1008) {
           statusRef.current('offline');
+          if (
+            event.reason === 'session_revoked' ||
+            event.reason === 'unauthenticated' ||
+            event.reason === 'forbidden'
+          ) {
+            revokedRef.current?.();
+          }
           return;
         }
         statusRef.current('reconnecting');

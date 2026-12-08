@@ -13,10 +13,11 @@ const GameView = lazy(() =>
 export interface WorldAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
+  readonly active: boolean;
   readonly onUnauthorized: () => void;
 }
 
-export function WorldApp({ api, session, onUnauthorized }: WorldAppProps): JSX.Element {
+export function WorldApp({ api, session, active, onUnauthorized }: WorldAppProps): JSX.Element {
   const [clock, setClock] = useState<ClockView | null>(null);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [position, setPosition] = useState<PlayerStateView | null>(null);
@@ -52,8 +53,8 @@ export function WorldApp({ api, session, onUnauthorized }: WorldAppProps): JSX.E
   }, [api]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (active) void load();
+  }, [active, load]);
 
   const siestaActive =
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
@@ -145,7 +146,7 @@ export function WorldApp({ api, session, onUnauthorized }: WorldAppProps): JSX.E
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando zona de prueba…</p>}>
-          <GameView api={movement} onUnauthorized={onUnauthorized} />
+          <GameView api={movement} active={active} onUnauthorized={onUnauthorized} />
         </Suspense>
       </section>
 

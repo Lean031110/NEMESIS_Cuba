@@ -90,7 +90,9 @@ export function SocialApp({
 
   useEffect(() => {
     void load();
-  }, [load]);
+    const timer = setInterval(() => void load(), 15_000);
+    return () => clearInterval(timer);
+  }, [load, tab]);
 
   async function run(key: string, action: () => Promise<void>): Promise<void> {
     setBusy(key);
@@ -98,6 +100,10 @@ export function SocialApp({
     try {
       await action();
       await load();
+      if (tab === 'buscar' && query.trim().length >= 2) {
+        const response = await api.searchPlayers(query.trim());
+        setResults(response.items);
+      }
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -166,6 +172,7 @@ export function SocialApp({
             role="tab"
             aria-selected={tab === value}
             className={tab === value ? 'is-active' : ''}
+            data-testid={`social-tab-${value}`}
             onClick={() => setTab(value)}
           >
             {value}
@@ -190,7 +197,11 @@ export function SocialApp({
             </div>
           )}
           {friends.map(({ characterId, profile: friendProfile }) => (
-            <article key={characterId} className="person-card">
+            <article
+              key={characterId}
+              className="person-card"
+              data-testid={`friend-${characterId}`}
+            >
               <div className="avatar avatar--small">
                 {(friendProfile?.name ?? '?').slice(0, 1).toUpperCase()}
               </div>
@@ -205,6 +216,7 @@ export function SocialApp({
                 <button
                   type="button"
                   className="primary small"
+                  data-testid={`chat-${characterId}`}
                   onClick={() => onOpenChat(characterId)}
                 >
                   Chatear
@@ -221,6 +233,19 @@ export function SocialApp({
                 >
                   Visitar
                 </button>
+                <button
+                  type="button"
+                  className="ghost small danger"
+                  data-testid={`block-${characterId}`}
+                  disabled={busy !== null}
+                  onClick={() =>
+                    void run(`block-${characterId}`, async () => {
+                      await api.setRelationship(characterId, 'blocked');
+                    })
+                  }
+                >
+                  Bloquear
+                </button>
               </div>
             </article>
           ))}
@@ -232,7 +257,11 @@ export function SocialApp({
           <h3 className="section-title">Te quieren agregar</h3>
           {incoming.length === 0 && <p className="muted">No hay solicitudes pendientes.</p>}
           {incoming.map(({ request, profile: requestProfile }) => (
-            <article key={request.requestId} className="person-card">
+            <article
+              key={request.requestId}
+              className="person-card"
+              data-testid={`incoming-${request.requestId}`}
+            >
               <div className="avatar avatar--small">
                 {(requestProfile?.name ?? '?').slice(0, 1).toUpperCase()}
               </div>
@@ -246,6 +275,7 @@ export function SocialApp({
                 <button
                   type="button"
                   className="primary small"
+                  data-testid={`accept-${request.requestId}`}
                   disabled={busy !== null}
                   onClick={() =>
                     void run(`accept-${request.requestId}`, async () => {
@@ -258,6 +288,7 @@ export function SocialApp({
                 <button
                   type="button"
                   className="ghost small"
+                  data-testid={`reject-${request.requestId}`}
                   disabled={busy !== null}
                   onClick={() =>
                     void run(`reject-${request.requestId}`, async () => {
@@ -315,8 +346,14 @@ export function SocialApp({
               minLength={2}
               maxLength={40}
               aria-label="Buscar personas"
+              data-testid="social-search"
             />
-            <button type="submit" className="primary" disabled={busy !== null}>
+            <button
+              type="submit"
+              className="primary"
+              disabled={busy !== null}
+              data-testid="social-search-submit"
+            >
               Buscar
             </button>
           </form>
@@ -330,7 +367,11 @@ export function SocialApp({
             <p className="muted">No aparece nadie con ese nombre.</p>
           )}
           {results?.map((result) => (
-            <article key={result.characterId} className="person-card">
+            <article
+              key={result.characterId}
+              className="person-card"
+              data-testid={`search-result-${result.characterId}`}
+            >
               <div className="avatar avatar--small">{result.name.slice(0, 1).toUpperCase()}</div>
               <div className="person-card__body">
                 <strong>{result.name}</strong>
@@ -344,18 +385,32 @@ export function SocialApp({
                 <button
                   type="button"
                   className="primary small"
+                  data-testid={`search-chat-${result.characterId}`}
                   onClick={() => onOpenChat(result.characterId)}
                 >
                   Chatear
                 </button>
               ) : result.relationship === 'blocked' ? (
-                <span className="tag tag--danger">bloqueado</span>
+                <button
+                  type="button"
+                  className="ghost small"
+                  data-testid={`unblock-${result.characterId}`}
+                  disabled={busy !== null}
+                  onClick={() =>
+                    void run(`unblock-${result.characterId}`, async () => {
+                      await api.removeRelationship(result.characterId, 'blocked');
+                    })
+                  }
+                >
+                  Desbloquear
+                </button>
               ) : result.requestPending ? (
                 <span className="tag">pendiente</span>
               ) : (
                 <button
                   type="button"
                   className="primary small"
+                  data-testid={`add-${result.characterId}`}
                   disabled={busy !== null}
                   onClick={() =>
                     void run(`add-${result.characterId}`, async () => {

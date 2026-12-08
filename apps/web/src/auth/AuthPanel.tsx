@@ -28,6 +28,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   );
   const [lastEmail, setLastEmail] = useState('');
   const [devKind, setDevKind] = useState<'verify' | 'reset' | null>(null);
+  const devMailbox = import.meta.env.DEV;
 
   async function wrap(action: () => Promise<void>): Promise<void> {
     setBusy(true);
@@ -343,10 +344,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'sent' && (
           <div className="auth-form">
             <p>
-              Revisa <strong>{lastEmail}</strong>. En este entorno de pruebas el correo se captura
-              en el servidor.
+              Revisa <strong>{lastEmail}</strong>.
+              {devMailbox ? ' En este entorno local el correo se captura en el servidor.' : ''}
             </p>
-            {devKind === 'verify' && (
+            {devMailbox && devKind === 'verify' && (
               <button
                 type="button"
                 disabled={busy}

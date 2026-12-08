@@ -196,6 +196,29 @@ export class PhoneApi {
     });
   }
 
+  setRelationship(targetId: string, kind: 'friend' | 'neighbor' | 'blocked'): Promise<unknown> {
+    return apiRequest(
+      world(this.worldId, `/players/me/relationships/${encodeURIComponent(targetId)}`),
+      {
+        method: 'PUT',
+        body: JSON.stringify({ kind }),
+      },
+    );
+  }
+
+  removeRelationship(
+    targetId: string,
+    kind: 'friend' | 'neighbor' | 'blocked',
+  ): Promise<{ removed: boolean }> {
+    return apiRequest(
+      world(
+        this.worldId,
+        `/players/me/relationships/${encodeURIComponent(targetId)}?kind=${encodeURIComponent(kind)}`,
+      ),
+      { method: 'DELETE' },
+    );
+  }
+
   socialSummary(): Promise<SocialSummary> {
     return apiRequest(world(this.worldId, '/players/me/social-summary'));
   }
@@ -227,11 +250,15 @@ export class PhoneApi {
     );
   }
 
-  sendMessage(conversationId: string, body: string): Promise<ChatMessageView> {
+  sendMessage(
+    conversationId: string,
+    body: string,
+    idempotencyKey = newIdempotencyKey(),
+  ): Promise<ChatMessageView> {
     return apiRequest(
       world(this.worldId, `/chat/conversations/${encodeURIComponent(conversationId)}/messages`),
       { method: 'POST', body: JSON.stringify({ body }) },
-      newIdempotencyKey(),
+      idempotencyKey,
     );
   }
 

@@ -193,9 +193,9 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 283 pruebas de workspace, escáner de secretos, laboratorios
-PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador y
-`npm run demo`.
+Incluye build, 313 pruebas de workspace, escáner de secretos, laboratorios
+PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador en tres
+viewports, E2E de dos jugadores y `npm run demo`.
 
 Laboratorios individuales:
 
@@ -206,6 +206,8 @@ npm run test:auth
 npm run test:ledger
 npm run test:economy-core
 npm run test:e2e
+# solo dos jugadores (más rápido, un viewport):
+E2E_VIEWPORTS=360x640 npm run test:e2e
 ```
 
 Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario

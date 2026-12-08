@@ -697,6 +697,13 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         socket.close(1008, 'chat_disabled');
         return;
       }
+      // El cliente puede enviar `subscribe` antes de que termine la consulta de
+      // sesión. Se guarda para no perder el primer mensaje del socket.
+      const earlyMessages: unknown[] = [];
+      const bufferEarly = (raw: unknown): void => {
+        earlyMessages.push(raw);
+      };
+      socket.on('message', bufferEarly);
       const origin = request.headers.origin;
       if (typeof origin !== 'string' || !options.allowedOrigins.includes(origin)) {
         socket.close(1008, 'origin_forbidden');
@@ -759,7 +766,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         clearInterval(sessionTimer);
         cleanup();
       });
-      socket.on('message', (raw: unknown) => {
+      const handleMessage = (raw: unknown): void => {
         void (async () => {
           let message: Record<string, unknown>;
           try {
@@ -901,7 +908,11 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         })().catch(() => {
           // El socket ya se cerró; la limpieza la hace el evento close.
         });
-      });
+      };
+      socket.off('message', bufferEarly);
+      for (const raw of earlyMessages) handleMessage(raw);
+      earlyMessages.length = 0;
+      socket.on('message', handleMessage);
     },
   );
 }

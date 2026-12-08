@@ -16,14 +16,16 @@ const INTENT_INTERVAL_MS = 180;
 
 export class TestZoneScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
+  readonly #isActive: () => boolean;
   #player?: Phaser.GameObjects.Arc;
   #status?: Phaser.GameObjects.Text;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
   #lastIntent = 0;
 
-  constructor(client: AuthoritativeMovementClient) {
+  constructor(client: AuthoritativeMovementClient, isActive: () => boolean = () => true) {
     super('TestZone');
     this.#client = client;
+    this.#isActive = isActive;
   }
 
   create(): void {
@@ -110,6 +112,7 @@ export class TestZoneScene extends Phaser.Scene {
     }
 
     if (
+      !this.#isActive() ||
       state === null ||
       this.#keys === undefined ||
       time - this.#lastIntent < INTENT_INTERVAL_MS

@@ -209,7 +209,8 @@ campos públicos del perfil. Excluye al propio personaje y a otros mundos; nunca
 devuelve correo, teléfono, nombre real, saldos ni ubicación exacta. `relationship`
 es `friend|neighbor|blocked|null`; `requestPending` indica una solicitud
 pendiente en cualquier sentido. El frontend usa esto para encontrar a la otra
-persona sin pedirle que comparta el UUID.
+persona sin pedirle que comparta el UUID. La búsqueda está limitada a **30
+peticiones por jugador y minuto**; al agotarse responde `429 rate_limited`.
 
 Solicitud:
 
@@ -220,7 +221,9 @@ Content-Type: application/json
 {"targetId":"<uuid del personaje>","message":"¿Nos agregamos?"}
 ```
 
-La solicitud es idempotente en la misma dirección. El destinatario acepta o
+`message` es **opcional**; si se omite, la solicitud se crea igual. Si viene,
+debe ser texto no vacío dentro del límite. La solicitud es idempotente en la
+misma dirección. El destinatario acepta o
 rechaza; aceptar crea la amistad bilateral en una transacción. Un bloqueo
 bidireccional impide solicitudes y visitas. Las visitas se cuentan una vez por
 día UTC.
@@ -294,9 +297,17 @@ un `Origin` autorizado (`APP_ORIGIN`). El cliente envía
 `{"type":"subscribe","conversationId":"...","afterSeq":10}` y recibe
 `subscribed` con backlog, `hasMore` y luego `message` por cada mensaje
 confirmado. Los mensajes del backlog y los que lleguen durante la suscripción
-se deduplican por `seq`. Si se reconecta, repite `afterSeq`; el historial se
-puede recuperar por HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor
-cierra con `1008 session_revoked` si la sesión deja de ser válida.
+se deduplican por `seq`. El servidor guarda el `subscribe` que llegue mientras
+termina de resolver la sesión, de modo que el primer mensaje del cliente no se
+pierde. Si se reconecta, repite `afterSeq`; el historial se puede recuperar por
+HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor cierra con
+`1008 session_revoked` si la sesión deja de ser válida.
+
+El cliente de referencia (`useChatSocket`) reintenta con backoff y, mientras el
+socket no esté `live`, reconcilia por HTTP cada 4 s, al volver a la pestaña y al
+recuperar la red. La lista de conversaciones se refresca cada 10 s; si la
+conversación activa deja de estar autorizada (bloqueo o pérdida de amistad), se
+descarta y se cierra el socket.
 
 Reglas visibles para el frontend:
 
@@ -496,6 +507,16 @@ viajan en unidades menores; el formateo es solo visual.
 
 El E2E de Chromium entra, verifica, inicia sesión, abre **Mundo**, mueve el
 personaje con teclado y táctil, recarga y comprueba que la posición persistida
-coincide con la del servidor. Los `data-testid` estables (`session-user`,
-`nav-world`, `logout-button`, `movement-status`, `hud-metrics`) forman parte del
-contrato de pruebas, no de la API pública.
+coincide con la del servidor. También comprueba que al cambiar de app queda un
+solo canvas de Phaser, que la escena oculta no acepta input y que al volver se
+conserva el mismo motor.
+
+El escenario de dos jugadores usa dos contextos aislados y valida registro,
+verificación, login, búsqueda, solicitud sin mensaje, aceptación, amistad,
+chat privado, badge de no leídos, lectura, mensajes en vivo por WebSocket,
+recarga, logout/login, reinicio de API, bloqueo, desbloqueo y límite de
+búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`,
+`nav-chat`, `logout-button`, `movement-status`, `hud-metrics`, `social-app`,
+`chat-app`, `chat-socket-status`, `conversation-<id>`, `search-result-<id>`,
+`friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
+pública.

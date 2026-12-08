@@ -121,7 +121,9 @@ Errores normalizados: `unauthenticated` (401), `forbidden` (403),
 1. exige un `Origin` de la lista `APP_ORIGIN`; un origen ausente o ajeno se
    cierra con `1008 origin_forbidden`;
 2. valida mundo y sesión;
-3. acepta `{"type":"subscribe","conversationId":"...","afterSeq":0}`;
+3. acepta `{"type":"subscribe","conversationId":"...","afterSeq":0}`; si el
+   mensaje llega mientras aún se resuelve la sesión, se guarda en un búfer y
+   se procesa al terminar, para no perder el primer `subscribe`;
 4. comprueba pertenencia con la misma consulta que la API;
 5. envía `{"type":"subscribed","lastSeq":N,"messages":[...],"hasMore":bool}`
    con hasta 100 mensajes de backlog;
@@ -131,9 +133,12 @@ Errores normalizados: `unauthenticated` (401), `forbidden` (403),
    token se invalida o expira.
 
 `ping` responde `pong`. El cliente debe reconectar y reenviar `afterSeq`; el
-historial siempre se puede recuperar por HTTP. El hub es en memoria y no se
-considera durable; en varias instancias se necesitará un bus (por ejemplo
-Redis/NATS) o sticky routing, decisión pendiente de escala.
+historial siempre se puede recuperar por HTTP. El cliente de referencia
+(`apps/web/src/phone/useChatSocket.ts`) reintenta con backoff y, mientras no
+esté `live`, reconcilia por HTTP cada 4 s, al volver a la pestaña y al recuperar
+la red. El hub es en memoria y no se considera durable; en varias instancias se
+necesitará un bus (por ejemplo Redis/NATS) o sticky routing, decisión pendiente
+de escala.
 
 ## 6. Privacidad y seguridad
 
@@ -168,5 +173,7 @@ conversación, límite global, ráfaga concurrente, contador de no leídos,
 mute sin crear membresías, avisos administrativos, reporte/resolución/retirada,
 canales de prueba, API HTTP, autorización de administración, WebSocket con
 mensaje confirmado, origen rechazado, revocación de sesión y deduplicación por
-secuencia. `tools/migrations/run.mjs` verifica `0016 → 0017` sobre datos
-existentes y el checksum del historial.
+secuencia. `tools/e2e/two-player.mjs` añade dos contextos de navegador, primer
+`subscribe` temprano, frames WebSocket reales, fallback HTTP, no leídos,
+bloqueo/desbloqueo y reinicio de API. `tools/migrations/run.mjs` verifica
+`0016 → 0017` sobre datos existentes y el checksum del historial.
