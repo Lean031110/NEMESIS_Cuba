@@ -73,6 +73,7 @@ API).
 - solicitud de amistad sin mensaje opcional;
 - primer `subscribe` del WebSocket no se pierde si llega antes de autenticar;
 - mensaje recibido por WebSocket y frame real inspeccionado;
+- reinicio de API con 502/503 transitorio tolerado por el arnés;
 - fallback HTTP por `afterSeq` tras logout/login;
 - badge de no leídos y marcado de lectura;
 - bloqueo que retira el privado para ambos y rechaza el envío directo;
@@ -181,6 +182,6 @@ API).
 - `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md`
 - `docs/status/CURRENT_STATUS.md`
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
-- `artifacts/e2e/mxf8txs5_dh20/two-player/` (recorrido de dos jugadores)
+- `artifacts/e2e/mxf923du_8zx2/two-player/` (recorrido de dos jugadores)
 - `artifacts/e2e/` (última ejecución)
 - Salidas de laboratorio en la conversación de integración.

@@ -233,7 +233,7 @@ defectos de integración que se corrigieron en esta continuación:
 **Pruebas ejecutadas:** build, typecheck, lint, formato, **313/313** workspace,
 **176/176** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
 reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
-**E2E:** PASS; evidencia en `artifacts/e2e/mxf8txs5_dh20/`.
+**E2E:** PASS; evidencia en `artifacts/e2e/mxf923du_8zx2/`.
 
 **Límites:** el hub WebSocket es de una instancia; el límite de búsqueda es en
 memoria por proceso; el mapa sigue siendo `TEST_ONLY`; no hay despliegue de

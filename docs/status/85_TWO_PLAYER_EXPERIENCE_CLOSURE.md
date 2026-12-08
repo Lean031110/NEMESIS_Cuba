@@ -56,7 +56,7 @@ personas. Se encontraron y corrigieron defectos verificables:
 17. Se agota el límite de búsqueda y la API responde `429`.
 
 Artefactos de la última ejecución completa:
-`artifacts/e2e/mxf8txs5_dh20/two-player/` (capturas A/B, `summary.json` y
+`artifacts/e2e/mxf923du_8zx2/two-player/` (capturas A/B, `summary.json` y
 `failure.json` solo cuando falla).
 
 ## 3. Pruebas ejecutadas
