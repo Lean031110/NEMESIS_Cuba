@@ -1,10 +1,11 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31 y #32 fusionados) @
-`a6666ce` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
-bilaterales, visitas, migración 0014 y el ciclo de vida del kernel. La rama
-`fix/social-kernel-integrity` añade la migración 0015, recuperación del kernel
-y auditoría social transaccional.
+**Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32 y #33 fusionados) @
+`5fcd8ad` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
+bilaterales, visitas, migración 0014 y el ciclo de vida del kernel. El PR #33
+(`5fcd8ad`) añade la migración 0015, recuperación del kernel y
+auditoría social transaccional. `feat/multilevel-chat-main` añade la migración
+0016 y el chat multinivel con WebSocket, pendiente de fusión.
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -30,12 +31,12 @@ un documento.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **300/300 PASS** |
+| Pruebas de workspace | `npm test` | **305/305 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + políticas + gate (0007–0015) | `npm run test:game` | **44/44 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0016) | `npm run test:game` | **53/53 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -43,9 +44,9 @@ un documento.
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 460.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 474.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 300 pruebas de workspace, escáner de
+exit 0 el 2026-12-08; incluye build, 305 pruebas de workspace, escáner de
 secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
 
 
@@ -115,11 +116,12 @@ test de heartbeat; también pasó CI completo.
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
 | Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
-| Social | FUNCIONAL | Perfiles con privacidad por campo (provincia independiente) y versión optimista, solicitudes bilaterales, amistad atómica, bloqueo que cancela pendientes, visitas, auditoría transaccional y administración; faltan feed, grupos y chat |
+| Social | FUNCIONAL | Perfiles con privacidad por campo (provincia independiente) y versión optimista, solicitudes bilaterales, amistad atómica, bloqueo que cancela pendientes, visitas, auditoría transaccional y administración; faltan feed y grupos |
+| Chat | FUNCIONAL | Privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada y WebSocket; falta bus multi-instancia |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
-| API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos y social; falta producción |
-| Base de datos | VERIFIED (0001–0015) | Desde vacío, upgrade, reejecución, checksum y rollback; 15/15 en `/health/ready` |
+| API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
+| Base de datos | VERIFIED (0001–0016) | Desde vacío, upgrade, reejecución, checksum y rollback; 16/16 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |

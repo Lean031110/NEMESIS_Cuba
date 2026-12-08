@@ -135,7 +135,16 @@ prueban desde vacío, upgrade, reejecución y rollback.
   aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,
   decisión, contexto, actor, operación, correlación y tick.
 
-## 8. Migración 0015
+## 8. Migración 0016
+
+`0016_chat.sql` crea conversaciones, miembros con cursor y mute, mensajes con
+secuencia e idempotencia, reportes y acciones de moderación. Todas las
+referencias a personajes son compuestas `(character_id, world_id)`. El canal
+nacional nace `read_only`; los canales territoriales se crean `test_only`
+hasta que exista una fuente de territorio aprobada. La secuencia se asigna
+bajo bloqueo de la conversación y el historial se borra de forma lógica.
+
+## 9. Migración 0015
 
 `0015_social_integrity.sql` añade `game_profile.show_province`, una clave
 única `(character_id, world_id)`, claves foráneas compuestas para perfiles,
@@ -143,7 +152,7 @@ solicitudes y visitas, y un trigger que impide relaciones entre UUIDs de mundos
 distintos. Los datos existentes deben pertenecer al mismo mundo o la migración
 falla de forma visible; no se corrigen filas en silencio.
 
-## 9. Migración 0014
+## 10. Migración 0014
 
 `0014_social_network.sql` añade:
 

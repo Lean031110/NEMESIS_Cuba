@@ -12,6 +12,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@fastify/websocket": "^11.3.8",
     "@nemesis/domain": "*",
     "@nemesis/economy": "*",
     "@nemesis/economy-store": "*",
