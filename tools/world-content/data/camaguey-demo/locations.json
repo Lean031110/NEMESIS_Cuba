@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "locations",
   "id": "camaguey-demo-locations",
   "name": "Camagüey demo — localizaciones",
@@ -813,5 +813,6 @@
         "synthetic": true
       }
     }
-  ]
+  ],
+  "catalogRole": "playable"
 }

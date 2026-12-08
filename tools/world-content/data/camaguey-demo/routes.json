@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "routes",
   "id": "camaguey-demo-routes",
   "name": "Camagüey demo — red de rutas",
@@ -370,5 +370,6 @@
       "direction": "south",
       "status": "open"
     }
-  ]
+  ],
+  "catalogRole": "playable"
 }

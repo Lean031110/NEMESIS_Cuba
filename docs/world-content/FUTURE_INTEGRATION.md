@@ -42,6 +42,12 @@ jerarquía ni el grafo.
 ## 4. Fase C — Phaser
 
 - `preload`: el bundle ya está en memoria; no hay imágenes en este paquete.
+- El servicio se construye **solo** con un catálogo validado:
+  `createWorldService(await loadValidatedCatalog(ruta))`. Pasar un bundle crudo
+  lanza `UNVALIDATED_CATALOG`.
+- Para navegar use `getNeighbours` (salidas transitables) y `findPath`; una calle
+  de un solo sentido no se recorre al revés. `getUndirectedNeighbours` existe
+  solo para diagnóstico de conectividad.
 - `create`: por cada escena, recorrer `layers` en orden de `z`:
   - `walkable` → zonas de movimiento;
   - `blocked` → colisión;
@@ -78,7 +84,8 @@ for (const gateway of world.getSceneEntrances(sceneId)) {
 | Dependencia | Estado |
 | --- | --- |
 | Aprobación del propietario de la fase de implementación del motor | pendiente |
-| Catálogo validado y versionado | hecho en esta misión |
+| Catálogo validado y versionado | hecho (`schemaVersion` 2, contrato 2.0.0) |
+| Paquete de referencia administrativa de Cuba | hecho: `reference/cuba-administrative/` (184 unidades, sin geometría) |
 | Migración de contenido en el backend | **no implementada** (fuera de alcance) |
 | Integración Phaser real | **no implementada** (fuera de alcance) |
 | Recursos gráficos aprobados | bloqueado por revisión del propietario |
@@ -92,5 +99,9 @@ for (const gateway of world.getSceneEntrances(sceneId)) {
   catálogo no guarda píxeles por diseño.
 - **Ciclos**: un atajo nuevo puede cerrar un ciclo que el catálogo prohíbe;
   `validate` lo detectará antes de exportar.
-- **Escala**: el benchmark de 10 000 localizaciones tarda menos de un segundo en
-  validar en esta máquina, pero la carga en el navegador debe medirse aparte.
+- **Escala**: el benchmark reproducible (`reports/benchmark.md`) mide fases
+  separadas para 250, 2 000 y 10 000 localizaciones. La validación de 10 000
+  tarda ~0,57 s y el hash ~0,18 s en la máquina de referencia; la carga en el
+  navegador debe medirse aparte.
+- **Inmutabilidad**: no guarde referencias a objetos devueltos por el servicio
+  esperando que se actualicen; cada consulta devuelve una copia nueva.

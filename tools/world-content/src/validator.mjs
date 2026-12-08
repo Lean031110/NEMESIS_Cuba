@@ -22,26 +22,32 @@ import { compileSchema } from './json-schema.mjs';
 
 export const SEVERITY = Object.freeze({ ERROR: 'error', WARNING: 'warning', PENDING: 'pending' });
 
-// The territorial skeleton. Neighbourhoods and buildings inherit their territory
-// from the parent chain; they are not required to carry a settlement link.
+// The territorial skeleton (docs/05). The special municipality sits at the same
+// level as a province and is itself one of the 168 municipalities; a parcel,
+// building or interior inherits its territory from the parent chain and is not
+// required to carry a settlement link.
 const TERRITORIAL_TYPES = new Set([
   'country',
   'province',
+  'special-municipality',
   'municipality',
   'settlement',
   'district',
   'neighborhood',
   'locality',
+  'parcel',
 ]);
 
 const TERRITORIAL_DEPTH = new Map([
   ['country', 1],
   ['province', 2],
+  ['special-municipality', 2],
   ['municipality', 3],
   ['settlement', 4],
   ['district', 5],
   ['neighborhood', 6],
   ['locality', 7],
+  ['parcel', 8],
 ]);
 
 // A containment link may not jump backwards more than one territorial level.
@@ -49,17 +55,36 @@ const TERRITORIAL_DEPTH = new Map([
 // not territorial and is exempt.
 const ALLOWED_CONTAINMENT = new Set([
   'country>province',
+  'country>special-municipality',
   'province>municipality',
   'municipality>settlement',
   'settlement>district',
+  'settlement>neighborhood',
   'municipality>district',
   'municipality>neighborhood',
   'municipality>locality',
+  'special-municipality>settlement',
+  'special-municipality>district',
+  'special-municipality>neighborhood',
+  'special-municipality>locality',
+  'special-municipality>parcel',
   'district>neighborhood',
   'neighborhood>locality',
   'locality>locality',
   'settlement>locality',
   'district>locality',
+  'municipality>parcel',
+  'settlement>parcel',
+  'district>parcel',
+  'neighborhood>parcel',
+  'locality>parcel',
+  'parcel>building',
+  'parcel>interior',
+  'parcel>business',
+  'parcel>service',
+  'parcel>landmark',
+  'parcel>interaction-point',
+  'parcel>other',
   'neighborhood>building',
   'neighborhood>business',
   'neighborhood>interaction-point',
@@ -73,9 +98,14 @@ const ALLOWED_CONTAINMENT = new Set([
   'locality>service',
   'locality>other',
   'business>interaction-point',
+  'building>interior',
   'building>business',
   'building>service',
   'building>interaction-point',
+  'interior>business',
+  'interior>service',
+  'interior>interaction-point',
+  'interior>other',
   'service>interaction-point',
   'landmark>interaction-point',
   'other>interaction-point',
@@ -85,8 +115,16 @@ function finding(severity, code, path, message, extra = {}) {
   return { severity, code, path, message, ...extra };
 }
 
-function unique(values) {
-  return [...new Set(values)];
+/**
+ * Role of the catalog under validation. A file may declare it explicitly; the
+ * manifest role is passed in by the pipeline. Playable is the default because it
+ * is the stricter set of rules (a loose role would hide real playable defects).
+ */
+function detectRole(catalogs) {
+  for (const catalog of catalogs) {
+    if (catalog.data?.catalogRole === 'reference') return 'reference';
+  }
+  return 'playable';
 }
 
 /**
@@ -98,6 +136,7 @@ export function indexCatalogs(catalogs) {
   const worlds = new Map();
   const sources = new Map();
   const assets = new Map();
+  const administrativeCodes = new Map(); // code -> [{id, path}]
   const duplicateAssets = [];
   const duplicateLocations = [];
   const duplicateScenes = [];
@@ -118,6 +157,10 @@ export function indexCatalogs(catalogs) {
         duplicateLocations.push({ id: location.id, path, first: locations.get(location.id).path });
       } else {
         locations.set(location.id, { location, path, fileIndex });
+        if (typeof location.administrativeCode === 'string' && location.administrativeCode.length > 0) {
+          if (!administrativeCodes.has(location.administrativeCode)) administrativeCodes.set(location.administrativeCode, []);
+          administrativeCodes.get(location.administrativeCode).push({ id: location.id, path });
+        }
       }
     }
     for (const [i, scene] of (data.scenes ?? []).entries()) {
@@ -147,6 +190,7 @@ export function indexCatalogs(catalogs) {
     sources,
     assets,
     connections,
+    administrativeCodes,
     duplicates: {
       locations: duplicateLocations,
       scenes: duplicateScenes,
@@ -182,6 +226,18 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
   }
 
   const index = options.index ?? indexCatalogs(catalogs);
+  const catalogRole = options.catalogRole ?? detectRole(catalogs);
+
+  // ---- Schema versioning ---------------------------------------------------
+  // Version 1 catalogs are still readable, but new content must be written with
+  // the current schema; the finding is informational, never blocking.
+  for (const catalog of catalogs) {
+    if (catalog.data?.schemaVersion === 1) {
+      findings.push(
+        finding(SEVERITY.PENDING, 'SCHEMA_VERSION_LEGACY', `${catalog.path}.schemaVersion`, 'this file declares schemaVersion 1; re-export it to upgrade to schemaVersion 2 (special municipality, parcel and interior levels, catalogRole)'),
+      );
+    }
+  }
 
   // ---- Duplicate IDs -------------------------------------------------------
   for (const dup of index.duplicates.locations) {
@@ -199,6 +255,13 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
   for (const dup of index.duplicates.sources) {
     findings.push(finding(SEVERITY.ERROR, 'DUPLICATE_SOURCE_ID', dup.path, `duplicate source id "${dup.id}" (first defined at ${dup.first})`));
   }
+  for (const [code, entries] of index.administrativeCodes) {
+    if (entries.length > 1) {
+      findings.push(
+        finding(SEVERITY.ERROR, 'DUPLICATE_ADMINISTRATIVE_CODE', entries[1].path, `administrative code "${code}" is used by ${entries.map((entry) => entry.id).join(', ')}`),
+      );
+    }
+  }
 
   // ---- References: worldId, parentId, sceneId, assets ----------------------
   const children = new Map(); // parentId -> [childId]
@@ -209,6 +272,11 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
 
     if (location.worldId && !index.worlds.has(location.worldId)) {
       findings.push(finding(SEVERITY.ERROR, 'UNKNOWN_WORLD', `${path}.worldId`, `location "${id}" references unknown world "${location.worldId}"`));
+    }
+    if (!location.worldId && catalogRole === 'playable') {
+      findings.push(
+        finding(SEVERITY.ERROR, 'MISSING_WORLD_REFERENCE', `${path}.worldId`, `playable location "${id}" has no worldId; only reference catalogs may omit the world`),
+      );
     }
 
     if (location.parentId === null || location.parentId === undefined) {
@@ -237,6 +305,19 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
             );
           }
         }
+        // A special municipality is a first-level territory, not a province, and
+        // it is itself one of the 168 municipalities: it may not sit under a
+        // province and it may not contain municipalities of its own.
+        if (location.type === 'special-municipality' && parent.location.type !== 'country') {
+          findings.push(
+            finding(SEVERITY.ERROR, 'SPECIAL_MUNICIPALITY_AS_PROVINCE', `${path}.type`, `special municipality "${id}" has parent "${location.parentId}" of type "${parent.location.type}"; it must answer directly to the country, like a province`),
+          );
+        }
+        if (parent.location.type === 'special-municipality' && location.type === 'municipality') {
+          findings.push(
+            finding(SEVERITY.ERROR, 'SPECIAL_MUNICIPALITY_CONTAINS_MUNICIPALITY', `${path}.parentId`, `special municipality "${location.parentId}" cannot contain municipality "${id}": the special municipality is itself one of the 168 municipalities`),
+          );
+        }
         if (!children.has(location.parentId)) children.set(location.parentId, []);
         children.get(location.parentId).push(id);
       }
@@ -257,9 +338,9 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
       checkAssetRef(asset, index, findings, `${path}.assets[${i}]`, `location "${id}"`);
     }
 
-    if (location.dataProvenance === 'official-reference') {
+    if (location.dataProvenance === 'official-reference' && catalogRole === 'playable') {
       findings.push(
-        finding(SEVERITY.WARNING, 'OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG', `${path}.dataProvenance`, `location "${id}" claims official-reference provenance; playable catalogs must be synthetic or illustrative, move the citation to a reference pack`),
+        finding(SEVERITY.WARNING, 'OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG', `${path}.dataProvenance`, `location "${id}" claims official-reference provenance; playable catalogs must be synthetic or illustrative, move the citation to a reference pack (catalogRole: "reference")`),
       );
     }
   }
@@ -553,6 +634,7 @@ export function validateCatalogBundle(catalogs, schema, options = {}) {
 
   const counts = {
     files: catalogs.length,
+    catalogRole,
     worlds: index.worlds.size,
     locations: index.locations.size,
     scenes: index.scenes.size,

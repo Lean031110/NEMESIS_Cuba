@@ -1,84 +1,104 @@
-# Contratos de integración (v1.0.0)
+# Public contracts — World Content Registry
 
-Superficie pública: `createWorldService(bundle)` en
-`tools/world-content/src/contracts.mjs`. El servicio es **inmutable**
-(`Object.freeze`), síncrono y no hace E/S después de construirse.
+**Contract version: `2.0.0`** (exported as `CONTRACT_VERSION`). Schema version 2.
+
+## 1. Obtaining content
 
 ```js
-import { loadCatalog } from './tools/world-content/src/loader.mjs';
-import { createWorldService } from './tools/world-content/src/contracts.mjs';
+import { loadValidatedCatalog, validateBundleObject, createWorldService } from
+  './tools/world-content/src/index.mjs';
 
-const { bundle } = await loadCatalog('tools/world-content/data/camaguey-demo');
-const world = createWorldService(bundle);
-
-world.getHierarchy('demo-casa-familia');
-world.getNeighbours('demo-reparto-almendros');
-world.findPath('demo-casa-familia', 'demo-plaza');
+const validated = await loadValidatedCatalog('tools/world-content/data/camaguey-demo');
+const world = createWorldService(validated);
 ```
 
-## Inventario
+- `loadValidatedCatalog(path, { schemaPath?, allowInvalid? })` → **validated catalog** or
+  `CatalogValidationError`. `allowInvalid` exists only so the CLI can print a report for a broken
+  catalog; it never returns something a service accepts.
+- `validateBundleObject(bundle, { id?, name?, allowInvalid? })` → same shape for in-memory
+  content (tests, generators, fixtures).
+- `createWorldService(validated)` → frozen service. Passing a raw bundle throws
+  `UNVALIDATED_CATALOG`.
 
-| Método | Devuelve | Uso previsto |
-| --- | --- | --- |
-| `contractVersion` | `"1.0.0"` | Negociación. |
-| `contentHash` | SHA-256 | Cacheado/invalidación. |
-| `getLocation(id)` | Ref | Datos mínimos de una localización. |
-| `listLocations(filter)` | Ref[] | `type`, `sceneId`, `status`, `tag`, `parentId`. |
-| `getChildren(id)` | Ref[] | Hijos directos. |
-| `getDescendants(id, {maxDepth})` | (Ref & `depth`)[] | Subárbol. |
-| `getHierarchy(id)` | `{id,type,ancestors,path,isTerritorial}` | Ruta raíz → nodo. |
-| `getTerritoryOf(id)` | Ref \| null | Territorio del que depende una entidad. |
-| `getSceneDimensions(sceneId)` | `{world,bounds,cellSize,layerCount}` | Tamaño de escenario y escala. |
-| `getSceneEntrances(sceneId)` | Gateway[] | Entradas/salidas y `portalId`. |
-| `getSceneConnections(sceneId)` | Portal[] | Conexiones entre escenas. |
-| `getRoutes(id)` | Conexión[] | Aristas que tocan un nodo. |
-| `getNeighbours(id)` | string[] | Vecinos transitables. |
-| `findPath(fromId, toId)` | `{reachable,path,distance,connectionIds}` | Ruta estructural. |
-| `getBuildingMetadata(id)` | `{metadata,assets,localization,…}` | Ficha de edificio. |
-| `getContentRefs(id)` | `{owner,assets}` | Referencias gráficas. |
-| `worldToScene(sceneId, p)` | `{x,y}` | Render. |
-| `sceneToWorld(sceneId, p)` | `{x,y}` | Datos ↔ render. |
-| `worldToCell(sceneId, p)` | `{column,row}` | Rejilla. |
-| `resolvePosition(p, sceneId)` | `{world,scene,pixels}` | Posición completa. |
-| `graph` | `RouteGraph` | Solo herramientas; el juego no debería necesitarlo. |
+The validated object exposes `bundle`, `validation`, `graph`, `hash`, `schemaVersion`,
+`catalogRole`, `source` and `catalogs`. Only `hash`, `schemaVersion`, `catalogRole` and the
+service are meant for game code; `bundle` and `graph` are for tooling.
 
-`Ref` = `{id, type, name, parentId, sceneId, status, tags, position, bounds}`.
-Son copias: mutarlas no altera el catálogo.
+## 2. Service surface
 
-## Garantías y errores
+| Member | Returns |
+|---|---|
+| `contractVersion` | `"2.0.0"` |
+| `contentHash` | SHA-256 of the normalized catalog |
+| `schemaVersion`, `catalogRole` | Catalog metadata |
+| `getHierarchy(id)` | `{ id, type, ancestors[], path[], isTerritorial }`, root first |
+| `getTerritoryOf(id)` | Nearest territorial ancestor, or `null` |
+| `listLocations(filter)` | Refs filtered by `type`, `sceneId`, `status`, `tag`, `parentId` |
+| `getLocation(id)` / `getChildren(id)` / `getDescendants(id, {maxDepth})` | Refs |
+| `getSceneDimensions(sceneId)` | World size, `pixelsPerUnit`, scene `bounds`, `cellSize`, layer count |
+| `getSceneEntrances(sceneId)` | Gateways with role, direction, shape, portal id |
+| `getSceneConnections(sceneId)` | Portals touching the scene, both sides resolved, `traversable` |
+| `getRoutes(id)` | Connections touching the node with `canDepart` / `canArrive` / `traversable` |
+| `findPath(from, to)` | `{ reachable, path[], distance, connectionIds[], reason? }` |
+| `getNeighbours(id)` | **Traversable departures only** |
+| `getIncoming(id)` | Nodes with a traversable connection into `id` |
+| `getUndirectedNeighbours(id)` | Weak-connectivity neighbours (never for navigation) |
+| `getBuildingMetadata(id)` | Safe copy: name, tags, metadata, assets, code, scene, status |
+| `getContentRefs(id)` | Asset refs for a location or scene |
+| `worldToScene` / `sceneToWorld` / `worldToCell` / `resolvePosition` | Coordinate conversion |
+| `routes` | Read-only graph facade (below) |
 
-- Ids desconocidos lanzan `WorldContractError` con `code`
-  (`UNKNOWN_LOCATION`, `UNKNOWN_SCENE`, `MISSING_PARENT`, `HIERARCHY_CYCLE`).
-- `findPath` no lanza por nodos desconocidos: devuelve
-  `{reachable:false, reason:'unknown-node'|'no-path'}`.
-- `distance` es la suma de distancias abstractas del catálogo. **No** es tiempo,
-  combustible, energía ni dinero.
-- El servicio no conoce Phaser, HTTP, SQL, usuarios, sesiones ni relojes.
+Unknown ids throw `WorldContractError` with `code` (`UNKNOWN_LOCATION`, `UNKNOWN_SCENE`,
+`HIERARCHY_CYCLE`, `MISSING_PARENT`).
 
-## Contrato hacia el backend (futuro)
+## 3. Immutability
 
-Un endpoint podría exponer:
+- Every record the service keeps is deep-frozen after a structural clone; the caller's bundle is
+  never frozen or modified.
+- Every getter returns a **fresh plain object** (arrays included). Mutating a returned value is
+  harmless: the next query answers exactly the same.
+- The service object itself is frozen. No mutable graph is exposed; `service.graph` is
+  `undefined`, and `service.routes` is a frozen facade returning copies:
+  `stats`, `findings`, `neighbours`, `incoming`, `undirectedNeighbours`, `isTraversable`,
+  `findPath`, `components`.
 
-```json
-{
-  "contractVersion": "1.0.0",
-  "contentHash": "22ea…",
-  "location": { "id": "demo-bodega", "type": "business", "sceneId": "demo-escena-barrio" },
-  "hierarchy": ["cu", "cu-camaguey", "cu-camaguey-camaguey", "demo-distrito-norte", "demo-barrio-almendros", "demo-reparto-almendros", "demo-bodega"],
-  "scene": { "bounds": { "x": 40, "y": 40, "width": 420, "height": 300 }, "cellSize": { "width": 4, "height": 4 } },
-  "metadata": { "businessKind": "grocery", "synthetic": true }
-}
-```
+## 4. Graph semantics
 
-El servidor **no** debe recalcular rutas con otra fuente: usa `findPath` del
-servicio o replica su resultado. Si el catálogo cambia, `contentHash` cambia y las
-cachés deben invalidarse.
+| Concept | Method | Meaning |
+|---|---|---|
+| Departures | `getNeighbours`, `findPath` | Follow direction. A one-way A→B does not let B reach A |
+| Arrivals | `getIncoming` | Who can reach this node |
+| Weak connectivity | `getUndirectedNeighbours`, `routes.components` | Detection of disconnected content only |
+| Traversability | connection `status` | `open` and `seasonal` only; `closed` and `planned` are not |
+| Forbidden loops | validation `CYCLE_NOT_ALLOWED` | A connection without `allowCycles` joining two already-connected nodes, through three or more distinct connections |
 
-## Compatibilidad
+Two-way streets are not loops: a single bidirectional connection and a pair of opposite one-way
+connections are both accepted. A directed three-node cycle is reported separately in
+`stats.directedCycles` and is blocking when the connections do not set `allowCycles`.
 
-- Campos nuevos: se añaden sin romper (los consumidores deben ignorar campos
-  desconocidos).
-- Cambios de forma o de semántica de un método: nueva versión de contrato
-  (`CONTRACT_VERSION`) y nueva función, sin romper la anterior en la misma fase.
-- Nada de este contrato depende de datos de otros módulos; si un módulo necesita
-  precios, horarios o clima, los pide a **su** fuente y los cruza por `id`.
+Connectivity is computed over the whole weak graph and reported as **walkable components**
+(territorial nodes may act as connectors). A generated catalog with 10 000 locations shows
+3 all-node components — the country, the province and the municipality, none of them walkable —
+and 1 walkable component. That is by design, not a defect.
+
+## 5. Evolving the contract
+
+1. **Additive changes** (new optional fields, new methods) do not bump the major version.
+2. **Breaking changes** (renamed methods, changed return shape, stricter validation) bump the
+   major version here and in `package.json`, and are written in `CHANGELOG.md` with a migration.
+3. **Schema changes** bump `schemaVersion` and the bundle format. Old files stay readable: the
+   schema accepts `schemaVersion` 1 and 2, and version 1 produces a `SCHEMA_VERSION_LEGACY`
+   pending finding instead of failing.
+4. A consumer must never depend on the internal `bundle` shape when a service method exists.
+5. Record ids are never reused or renumbered; retiring keeps the id.
+
+### Migration 1.0.0 → 2.0.0 (breaking)
+
+| Change | Why | What a consumer must do |
+|---|---|---|
+| `createWorldService(bundle)` → `createWorldService(validated)` | Validation can no longer be skipped | Call `loadValidatedCatalog` first |
+| `getNeighbours` no longer returns incoming edges | One-way roads were navigable backwards | Use `getIncoming` for arrivals, `getUndirectedNeighbours` for connectivity |
+| `service.graph` removed | A mutable `RouteGraph` was exposed by an "immutable" service | Use `service.routes` |
+| `schemaVersion` 1 → 2, bundle `…/1` → `…/2` | Special municipality, parcel, interior, `catalogRole`, `administrativeCode` | Re-export; v1 files still load with a pending finding |
+| `DEFAULT_CATALOG` hash changes | The hash now covers `schemaVersion` and `catalogRole` | Re-pin `reports/catalog.sha256` |
+| Cycle rule rewritten | Bidirectional edges produced false positives | Mark only genuine loops |

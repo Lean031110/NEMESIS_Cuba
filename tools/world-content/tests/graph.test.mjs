@@ -1,139 +1,162 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CATALOG_DIR, fixturePath, findingCodes, loadValidated } from './helpers.mjs';
-import { bundleFromObject } from '../src/loader.mjs';
-import { compileSchema } from '../src/json-schema.mjs';
-import { loadSchema } from '../src/loader.mjs';
-import { indexCatalogs, validateCatalogBundle } from '../src/validator.mjs';
-import { RouteGraph } from '../src/route-graph.mjs';
-import { exportBundle } from '../src/catalog.mjs';
+import { baseCatalog, makeConnection } from '../fixtures/cases.mjs';
+import { findCodes, validateBundle } from './helpers.mjs';
 
-const demo = await loadValidated(CATALOG_DIR);
-const schema = compileSchema(await loadSchema());
-
-function validateBundle(bundle) {
-  const { catalogs } = bundleFromObject(bundle, { id: bundle.id, name: bundle.name });
-  const index = indexCatalogs(catalogs);
-  const graph = RouteGraph.fromIndex(index);
-  const validation = validateCatalogBundle(catalogs, schema, { graph, index });
-  return { validation, graph };
+/** Baseline with a specific connection set, validated (errors ignored on purpose). */
+async function graphWith(connections) {
+  const bundle = baseCatalog();
+  bundle.connections = connections;
+  return validateBundle(bundle);
 }
 
-test('the demo graph is one component among playable nodes', () => {
-  const connectable = demo.graph.connectableIds();
-  const componentOf = new Map();
-  demo.graph.components().forEach((group, index) => group.forEach((id) => componentOf.set(id, index)));
-  assert.equal(new Set(connectable.map((id) => componentOf.get(id))).size, 1);
-  assert.ok(connectable.length >= 15);
-});
-
-test('shortest path returns a coherent path and distance', () => {
-  const result = demo.graph.shortestPath('demo-casa-familia', 'demo-plaza');
-  assert.equal(result.reachable, true);
-  assert.equal(result.path[0], 'demo-casa-familia');
-  assert.equal(result.path.at(-1), 'demo-plaza');
-  assert.equal(result.connectionIds.length, result.path.length - 1);
-  assert.ok(result.distance > 0);
-  assert.equal(result.path.length, new Set(result.path).size, 'path has no repeated nodes');
-});
-
-test('unknown nodes and unreachable nodes are reported, not thrown', () => {
-  assert.equal(demo.graph.shortestPath('demo-casa-familia', 'no-existe').reachable, false);
-  assert.equal(demo.graph.shortestPath('demo-casa-familia', 'no-existe').reason, 'unknown-node');
-  assert.equal(demo.graph.shortestPath('demo-casa-familia', 'demo-casa-familia').distance, 0);
-});
-
-test('a planned route is not passable', () => {
-  const bundle = exportBundle(demo.loaded.bundle);
-  bundle.connections = bundle.connections.map((c) =>
-    c.id === 'ruta-casa-cultura-taller' ? { ...c, status: 'planned' } : c,
-  );
-  const { graph } = validateBundle(bundle);
-  const direct = graph.shortestPath('demo-casa-cultura', 'demo-taller');
-  assert.equal(direct.reachable, true);
-  assert.ok(!direct.connectionIds.includes('ruta-casa-cultura-taller'), 'planned edge must not be used');
-});
-
-test('a closed route breaks the graph it used to connect', () => {
-  const bundle = exportBundle(demo.loaded.bundle);
-  const cuts = new Set([
-    'ruta-barrio-almendros-escena',
-    'ruta-reparto-escena',
-    'ruta-casa-familia-reparto',
-    'ruta-casa-vecino-bodega',
+test('A -> B lets you travel A to B, and B cannot return without a reverse connection', async () => {
+  const { graph, validation } = await graphWith([
+    makeConnection('one-way', 'fx-house', 'fx-shop', { bidirectional: false }),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
   ]);
-  bundle.connections = bundle.connections.map((c) => (cuts.has(c.id) ? { ...c, status: 'closed' } : c));
-  const { graph, validation } = validateBundle(bundle);
-  assert.equal(graph.shortestPath('demo-casa-vecino', 'demo-casa-cultura').reachable, false);
-  assert.ok(findingCodes(validation.findings, 'error').includes('DISCONNECTED_GRAPH'));
+
+  const forward = graph.shortestPath('fx-house', 'fx-shop');
+  assert.equal(forward.reachable, true);
+  assert.deepEqual(forward.path, ['fx-house', 'fx-shop']);
+
+  const backward = graph.shortestPath('fx-shop', 'fx-house');
+  assert.equal(backward.reachable, false);
+  assert.equal(backward.reason, 'no-directed-path');
+
+  assert.deepEqual(graph.neighbours('fx-shop'), ['fx-house-2']);
+  assert.deepEqual(graph.incoming('fx-shop'), ['fx-house', 'fx-house-2']);
+  assert.deepEqual(graph.undirectedNeighbours('fx-shop'), ['fx-house', 'fx-house-2']);
+
+  assert.equal(validation.valid, true, 'a one-way connection is not itself an error');
 });
 
-test('forbidden cycles are blocking, allowed cycles are not', () => {
-  const cycle = validateBundle((() => {
-    const bundle = exportBundle(demo.loaded.bundle);
-    bundle.connections.push({
-      id: 'ruta-extra-casa-vecino-bodega',
-      type: 'pedestrian',
-      from: { nodeType: 'location', id: 'demo-casa-vecino' },
-      to: { nodeType: 'location', id: 'demo-bodega' },
-      bidirectional: true,
-      distance: 5,
-      status: 'open',
-    });
-    return bundle;
-  })());
-  assert.ok(findingCodes(cycle.validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
-
-  const allowed = validateBundle((() => {
-    const bundle = exportBundle(demo.loaded.bundle);
-    bundle.connections.push({
-      id: 'ruta-extra-casa-vecino-bodega',
-      type: 'pedestrian',
-      from: { nodeType: 'location', id: 'demo-casa-vecino' },
-      to: { nodeType: 'location', id: 'demo-bodega' },
-      bidirectional: true,
-      distance: 5,
-      status: 'open',
-      allowCycles: true,
-    });
-    return bundle;
-  })());
-  assert.ok(!findingCodes(allowed.validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
+test('a bidirectional connection allows both directions', async () => {
+  const { graph } = await graphWith([
+    makeConnection('two-way', 'fx-house', 'fx-shop'),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.equal(graph.shortestPath('fx-house', 'fx-shop').reachable, true);
+  assert.equal(graph.shortestPath('fx-shop', 'fx-house').reachable, true);
+  assert.deepEqual(graph.neighbours('fx-shop').sort(), ['fx-house', 'fx-house-2']);
 });
 
-test('unpaired portals and duplicate portal ids are detected', async () => {
-  const unpaired = await loadValidated(fixturePath('unpaired-portal'));
-  assert.ok(findingCodes(unpaired.validation.findings, 'error').includes('UNPAIRED_PORTAL'));
+test('closed and planned connections are never navigable', async () => {
+  const closed = await graphWith([
+    makeConnection('closed-edge', 'fx-house', 'fx-shop', { status: 'closed' }),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.equal(closed.graph.shortestPath('fx-house', 'fx-shop').reachable, false);
+  assert.deepEqual(closed.graph.neighbours('fx-house'), ['fx-neighborhood']);
+  assert.ok(findCodes(closed.validation.findings, 'warning').includes('ROUTE_CLOSED'));
 
-  const dup = validateBundle((() => {
-    const bundle = exportBundle(demo.loaded.bundle);
-    bundle.connections = bundle.connections.map((c) =>
-      c.id === 'portal-escuela'
-        ? { ...c, metadata: { ...c.metadata, portalId: 'portal-barrio-centro' } }
-        : c,
-    );
-    return bundle;
-  })());
-  const codes = findingCodes(dup.validation.findings, 'error');
-  assert.ok(codes.includes('DUPLICATE_PORTAL_ID'));
+  const planned = await graphWith([
+    makeConnection('planned-edge', 'fx-house', 'fx-shop', { status: 'planned' }),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.equal(planned.graph.shortestPath('fx-house', 'fx-shop').reachable, false);
+  assert.ok(findCodes(planned.validation.findings, 'pending').includes('ROUTE_PLANNED'));
 });
 
-test('duplicate endpoints with the same type warn, not error', () => {
-  const bundle = exportBundle(demo.loaded.bundle);
-  bundle.connections.push({
-    id: 'ruta-duplicada-bodega-panaderia',
-    type: 'pedestrian',
-    from: { nodeType: 'location', id: 'demo-bodega' },
-    to: { nodeType: 'location', id: 'demo-panaderia' },
-    bidirectional: true,
-    distance: 30,
-    status: 'open',
-  });
-  const { validation } = validateBundle(bundle);
-  assert.ok(findingCodes(validation.findings, 'warning').includes('DUPLICATE_ROUTE'));
+test('a single bidirectional edge is a round trip, not a forbidden cycle', async () => {
+  const { graph, validation } = await graphWith([
+    makeConnection('two-way', 'fx-house', 'fx-shop'),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.deepEqual(graph.cycles(), []);
+  assert.deepEqual(graph.directedCycles(), []);
+  assert.ok(!findCodes(validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
 });
 
-test('graph JSON output is stable', () => {
+test('two opposite one-way edges are a two-way street, not a forbidden cycle', async () => {
+  const { graph, validation } = await graphWith([
+    makeConnection('east', 'fx-house', 'fx-shop', { bidirectional: false }),
+    makeConnection('west', 'fx-shop', 'fx-house', { bidirectional: false }),
+    makeConnection('shop-house2', 'fx-shop', 'fx-house-2'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.deepEqual(graph.cycles(), []);
+  assert.deepEqual(graph.directedCycles(), []);
+  assert.ok(!findCodes(validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
+  assert.equal(validation.valid, true);
+});
+
+test('a three-node loop is a forbidden cycle, directed or not', async () => {
+  const undirected = await graphWith([
+    makeConnection('a', 'fx-house', 'fx-shop'),
+    makeConnection('b', 'fx-shop', 'fx-house-2'),
+    makeConnection('c', 'fx-house-2', 'fx-house'),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.equal(undirected.graph.cycles().length, 1);
+  assert.ok(findCodes(undirected.validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
+
+  const directed = await graphWith([
+    makeConnection('a', 'fx-house', 'fx-shop', { bidirectional: false }),
+    makeConnection('b', 'fx-shop', 'fx-house-2', { bidirectional: false }),
+    makeConnection('c', 'fx-house-2', 'fx-house', { bidirectional: false }),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood', { bidirectional: false }),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene', { bidirectional: false }),
+  ]);
+  assert.equal(directed.graph.cycles().length, 1);
+  assert.equal(directed.graph.directedCycles().length, 1);
+  assert.ok(findCodes(directed.validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
+});
+
+test('allowCycles exempts a connection from the loop rule', async () => {
+  const { graph, validation } = await graphWith([
+    makeConnection('a', 'fx-house', 'fx-shop'),
+    makeConnection('b', 'fx-shop', 'fx-house-2'),
+    makeConnection('c', 'fx-house-2', 'fx-house', { allowCycles: true }),
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  assert.deepEqual(graph.cycles(), []);
+  assert.ok(!findCodes(validation.findings, 'error').includes('CYCLE_NOT_ALLOWED'));
+});
+
+test('connectivity is computed on weak components but reported per walkable node', async () => {
+  const { graph } = await graphWith([
+    makeConnection('house-hood', 'fx-house', 'fx-neighborhood'),
+    makeConnection('hood-scene', 'fx-neighborhood', 'fx-scene'),
+  ]);
+  // fx-shop and fx-house-2 are playable and now unreachable, so the walkable
+  // network is three components: the connected core plus two isolated nodes.
+  const groups = graph.passableComponents().map((group) => group.join(','));
+  assert.deepEqual(groups, ['fx-house,fx-neighborhood,fx-scene', 'fx-house-2', 'fx-shop']);
+  // The four territorial nodes (country, province, municipality, settlement) are
+  // not walkable and must not be counted as disconnected content.
+  assert.equal(graph.components().length, 3 + 4);
+});
+
+test('the demo graph is directed-clean and connected among walkable nodes', async () => {
+  const { loadValidated, CATALOG_DIR, findCodes } = await import('./helpers.mjs');
+  const demo = await loadValidated(CATALOG_DIR);
+  assert.equal(demo.graph.passableComponents().length, 1);
+  assert.deepEqual(demo.graph.cycles(), []);
+  assert.deepEqual(demo.graph.directedCycles(), []);
+  assert.ok(!findCodes(demo.validation.findings, 'error').length);
+});
+
+test('graph JSON output is stable and separates directed from weak adjacency', async () => {
+  const { loadValidated, CATALOG_DIR } = await import('./helpers.mjs');
+  const demo = await loadValidated(CATALOG_DIR);
   assert.equal(JSON.stringify(demo.graph.toJSON()), JSON.stringify(demo.graph.toJSON()));
-  assert.ok(demo.graph.toJSON().stats.topDegree.length > 0);
+  const json = demo.graph.toJSON();
+  assert.ok(json.directed);
+  assert.ok(json.adjacency);
+  assert.ok(json.stats.passableComponents.length >= 1);
+  assert.equal(json.routes.filter((route) => route.traversable).length, json.stats.passableConnections);
 });

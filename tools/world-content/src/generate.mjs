@@ -151,10 +151,11 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
     const sceneIndex = i % scenes;
     const id = `gen-barrio-${i}`;
     const scene = bundle.scenes[sceneIndex];
+    // No bounds: several neighbourhoods share a scene, and reusing the scene
+    // rectangle as each neighbourhood's footprint would make siblings overlap.
     bundle.locations.push(
       makeLocation(id, 'neighborhood', 'gen-municipio', `Generated neighborhood ${i}`, worldWidth, worldHeight, {
         sceneId: scene.id,
-        bounds: scene.bounds,
       }),
     );
     neighborhoods.push(id);
@@ -165,6 +166,11 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
       bundle.connections.push(edge(`gen-ruta-escena-${i}`, id, scene.id, between(5, 15)));
     }
   }
+
+  // Interaction points are real scene features, not floating locations: every one
+  // of them is placed on the walkable street of its scene, which is what the
+  // validator expects and what removes the old "without placement" warnings.
+  const interactionFeatures = new Map(); // sceneId -> feature[]
 
   // Playable locations: buildings/services/etc. under neighborhoods.
   const perCluster = Math.ceil((locations - neighborhoods.length) / neighborhoods.length);
@@ -186,20 +192,39 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
         x: Math.min(slotX, scene.bounds.x + scene.bounds.width - width - 2),
         y: Math.min(slotY, scene.bounds.y + scene.bounds.height - height - 2),
       };
+      const interactionPosition =
+        type === 'interaction-point'
+          ? { x: Math.min(position.x + 4, scene.bounds.x + scene.bounds.width - 12), y: scene.bounds.y + 205 }
+          : null;
       bundle.locations.push(
         makeLocation(id, type, neighborhood, `Generated ${type} ${index}`, worldWidth, worldHeight, {
           sceneId: scene.id,
-          position:
-            type === 'interaction-point'
-              ? { x: Math.min(position.x + 4, scene.bounds.x + scene.bounds.width - 12), y: scene.bounds.y + 205 }
-              : null,
+          position: interactionPosition,
           bounds: type === 'interaction-point' ? null : { x: position.x, y: position.y, width, height },
         }),
       );
+      if (type === 'interaction-point') {
+        if (!interactionFeatures.has(scene.id)) interactionFeatures.set(scene.id, []);
+        interactionFeatures.get(scene.id).push({
+          id: `${scene.id}-point-${index}`,
+          kind: 'interaction-point',
+          shape: { x: interactionPosition.x, y: interactionPosition.y, width: 8, height: 8 },
+          linkedLocationId: id,
+        });
+      }
       bundle.connections.push(edge(`gen-ruta-loc-${index}`, id, neighborhood, between(3, 60)));
       created += 1;
       index += 1;
     }
+  }
+
+  // Attach the collected interaction features to the gateway layer of each scene
+  // (the layer already exists, so the number of layers and z values stay stable).
+  for (const scene of bundle.scenes) {
+    const features = interactionFeatures.get(scene.id);
+    if (!features || features.length === 0) continue;
+    const layer = scene.layers.find((candidate) => candidate.kind === 'gateway');
+    layer.features.push(...features);
   }
 
   // One placeholder asset and one reference, so validation exercises the registry.

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "world",
   "id": "camaguey-demo-world",
   "name": "Camagüey demo — definición del mundo",
@@ -68,7 +68,12 @@
         },
         "notes": "1 unidad de mundo = 1 metro abstracto de la demo (escala documentada, no medida). Eje X hacia el este, eje Y hacia el sur, origen en la esquina superior izquierda del mundo. Las escenas declaran su rectángulo en unidades de mundo: las coordenadas de escena son world - scene.bounds.(x,y). Las celdas de rejilla son floor(local / scene.cells.size). pixelsPerUnit solo lo usa un renderizador; nunca se almacena geometría en píxeles."
       },
-      "tags": ["demo", "synthetic", "abstract-world"]
+      "tags": [
+        "demo",
+        "synthetic",
+        "abstract-world"
+      ]
     }
-  ]
+  ],
+  "catalogRole": "playable"
 }

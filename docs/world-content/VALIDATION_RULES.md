@@ -1,106 +1,111 @@
-# Reglas de validación
+# Validation rules — World Content Registry
 
-Cada hallazgo lleva `severity`, `code`, `path` (ruta JSON desde el archivo del
-catálogo) y `message`. `validate` está en
-`tools/world-content/src/validator.mjs`; las reglas del grafo, en
-`src/route-graph.mjs`; el esquema, en `schemas/world-catalog.schema.json`.
+Severities: **ERROR** blocks export and service creation; **WARNING** is reported (and blocks
+under `--strict`); **PENDING** is deliberately deferred and never blocks.
 
-## Capa 1 — Esquema (`SCHEMA`)
+## 1. Schema
 
-Código único `SCHEMA` para cualquier violación del esquema, con el `keyword` en el
-mensaje. Cubre: tipo equivocado, propiedad obligatoria ausente, propiedad
-desconocida, `enum`, `pattern`, longitud, `uniqueItems`, `oneOf`/`anyOf`, rangos
-numéricos y dimensiones no positivas.
+| Code | Sev | Meaning |
+|---|---|---|
+| `SCHEMA` | ERROR | A file violates `schemas/world-catalog.schema.json` (message names the keyword) |
+| `SCHEMA_VERSION_LEGACY` | PENDING | A file still declares `schemaVersion: 1`; re-export to upgrade |
 
-## Capa 2 — Identidad y referencias
+The schema validator supports a checked subset of JSON Schema 2020-12 and **refuses** to run on
+keywords it does not implement, instead of silently ignoring them.
 
-| Código | Severidad | Causa |
-| --- | --- | --- |
-| `DUPLICATE_LOCATION_ID` | error | Dos localizaciones con el mismo `id`. |
-| `DUPLICATE_SCENE_ID` | error | Dos escenas con el mismo `id`. |
-| `DUPLICATE_WORLD_ID` | error | Dos mundos con el mismo `id`. |
-| `DUPLICATE_ASSET_ID` | error | Dos recursos con el mismo `id`. |
-| `DUPLICATE_CONNECTION_ID` | error | Dos conexiones con el mismo `id`. |
-| `DUPLICATE_SOURCE_ID` | error | Dos fuentes citadas con el mismo `id`. |
-| `UNKNOWN_WORLD` | error | `worldId` inexistente. |
-| `MISSING_PARENT` | error | `parentId` inexistente. |
-| `MISSING_SCENE` | error | `sceneId` inexistente. |
-| `MISSING_ASSET` | error | `assetId` no está en el registro de recursos. |
-| `ASSET_REJECTED` | error | Referencia a un recurso rechazado. |
-| `CROSS_WORLD_PARENT` | error | Padre en otro mundo. |
-| `CROSS_WORLD_SCENE` | error | Escena en otro mundo. |
-| `FEATURE_UNKNOWN_LOCATION` | error | Una forma de escena enlaza a una localización inexistente. |
+## 2. Identity and references
 
-## Capa 3 — Jerarquía
+| Code | Sev | Meaning |
+|---|---|---|
+| `DUPLICATE_LOCATION_ID`, `DUPLICATE_SCENE_ID`, `DUPLICATE_WORLD_ID`, `DUPLICATE_ASSET_ID`, `DUPLICATE_SOURCE_ID` | ERROR | Same id in two records |
+| `DUPLICATE_CONNECTION_ID` | ERROR | Same connection id twice |
+| `DUPLICATE_ADMINISTRATIVE_CODE` | ERROR | Two units claim the same official code |
+| `MISSING_PARENT` | ERROR | `parentId` points at nothing |
+| `HIERARCHY_CYCLE` | ERROR | Parent chain loops |
+| `MISSING_SCENE` | ERROR | `sceneId` points at nothing |
+| `UNKNOWN_WORLD` | ERROR | `worldId` points at nothing |
+| `MISSING_WORLD_REFERENCE` | ERROR | A playable location has no `worldId` (reference catalogs may omit it) |
+| `CROSS_WORLD_PARENT`, `CROSS_WORLD_SCENE` | ERROR | A child belongs to another world than its parent/scene |
 
-| Código | Severidad | Causa |
-| --- | --- | --- |
-| `HIERARCHY_CYCLE` | error | Cadena de padres circular. |
-| `INVALID_PARENT_TYPE` | error | Par `padre>hijo` no permitido con `contains`. |
-| `NO_ROOT` | error | Hay localizaciones y ninguna raíz (`parentId: null`). |
-| `ROOT_NOT_COUNTRY` | advertencia | Nodo sin padre que no es `country`. |
-| `MULTIPLE_ROOTS` | advertencia | Más de una raíz. |
-| `OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG` | advertencia | `dataProvenance: official-reference` en un catálogo jugable. |
+## 3. Territorial hierarchy
 
-## Capa 4 — Geometría
+| Code | Sev | Meaning |
+|---|---|---|
+| `INVALID_PARENT_TYPE` | ERROR | A `contains` link not allowed by the table (e.g. `country > municipality`) |
+| `SPECIAL_MUNICIPALITY_AS_PROVINCE` | ERROR | The special municipality is not a child of the country |
+| `SPECIAL_MUNICIPALITY_CONTAINS_MUNICIPALITY` | ERROR | The special municipality contains municipalities (it is itself one of the 168) |
+| `NO_ROOT` | ERROR | Locations exist but none is a root |
+| `ROOT_NOT_COUNTRY` | WARNING | A root is not a country |
+| `MULTIPLE_ROOTS` | WARNING | More than one root |
 
-| Código | Severidad | Causa |
-| --- | --- | --- |
-| `NON_POSITIVE_DIMENSION` | error | Ancho o alto ≤ 0 (en localización, escena o forma). |
-| `COORDINATES_OUTSIDE_SCENE` | error | `position` fuera de los límites de su escena. |
-| `BOUNDS_OUTSIDE_SCENE` | error | `bounds` exceden la escena. |
-| `BOUNDS_OUTSIDE_WORLD` | error | `bounds` exceden el mundo. |
-| `SCENE_OUTSIDE_WORLD` | error | La escena excede su mundo. |
-| `FEATURE_OUTSIDE_SCENE` | error | Un punto de una forma queda fuera de la escena. |
-| `MALFORMED_SHAPE` | error | Forma sin geometría utilizable o con coordenadas no finitas. |
-| `CHILD_DISJOINT_FROM_PARENT` | error | El hijo no se solapa con el padre espacial. |
-| `CHILD_ESCAPES_PARENT` | advertencia | El hijo sobresale parcialmente del padre. |
-| `SIBLINGS_OVERLAP` | advertencia | Dos hermanos del mismo tipo se solapan. |
-| `DUPLICATE_LAYER_ID` | error | Dos capas con el mismo `id` en una escena. |
-| `DUPLICATE_FEATURE_ID` | error | Dos formas con el mismo `id` en una escena. |
-| `DUPLICATE_LAYER_Z` | advertencia | Capas que comparten `z`. |
-| `EMPTY_SCENE` | error | Escena sin capas. |
-| `WALKABLE_OVERLAPS_BLOCKED` | advertencia | Zona transitable sobre zona bloqueada en el mismo `z`. |
-| `UNREACHABLE_POINT` | error | Pasarela o punto de interacción sin zona transitable adyacente. |
-| `GATEWAY_NO_EXIT` / `GATEWAY_NO_ENTRANCE` | error | Escena con puertas y sin salida o sin entrada. |
-| `MULTIPLE_FEATURES_FOR_LOCATION` | advertencia | Varias formas del mismo tipo enlazan la misma localización. |
-| `INTERACTION_POINT_WITHOUT_PLACEMENT` | advertencia | Punto de interacción no colocado en ninguna escena. |
-| `FEATURE_LINK_OTHER_SCENE` | advertencia | Forma que enlaza una localización de otra escena. |
-| `INTERACTION_POINT_LINK_TYPE` | advertencia | Punto de interacción que enlaza un tipo poco adecuado. |
+## 4. Geometry
 
-## Capa 5 — Grafo de rutas
+| Code | Sev | Meaning |
+|---|---|---|
+| `NON_POSITIVE_DIMENSION` | ERROR | Width or height ≤ 0 |
+| `COORDINATES_OUTSIDE_SCENE` | ERROR | A location anchor lies outside its scene |
+| `BOUNDS_OUTSIDE_SCENE`, `BOUNDS_OUTSIDE_WORLD` | ERROR | A footprint exceeds its scene or world |
+| `CHILD_DISJOINT_FROM_PARENT` | ERROR | A child footprint does not overlap its parent |
+| `CHILD_ESCAPES_PARENT` | WARNING | A child extends beyond its parent |
+| `SIBLINGS_OVERLAP` | WARNING | Two siblings of the same type overlap |
 
-| Código | Severidad | Causa |
-| --- | --- | --- |
-| `ROUTE_MISSING_ENDPOINT` | error | `from`/`to` apunta a un nodo inexistente. |
-| `ROUTE_TO_RETIRED` | error | Ruta hacia una localización `retired`. |
-| `SELF_CONNECTION` | error | Conexión de un nodo consigo mismo. |
-| `DISCONNECTED_GRAPH` | error | Más de un componente entre localizaciones jugables. |
-| `ISOLATED_LOCATION` | error | Localización jugable sin conexión transitable. |
-| `CYCLE_NOT_ALLOWED` | error | Conexión que cierra un ciclo sin `allowCycles: true`. |
-| `PORTAL_NOT_BETWEEN_SCENES` | error | Portal cuyos extremos no son escenas. |
-| `PORTAL_MISSING_PAIR` | error | Portal sin `metadata.portalId`. |
-| `DUPLICATE_PORTAL_ID` | error | Dos portales con el mismo `portalId`. |
-| `PORTAL_GATEWAY_MISSING` | error | Portal que referencia una pasarela inexistente. |
-| `PORTAL_SIDE_MISMATCH` | error | Pasarela con `portalId` distinto al del portal. |
-| `UNPAIRED_PORTAL` | error | Pasarela con `portalId` que ningún portal usa. |
-| `PORTAL_GATEWAY_REUSED` | error | Pasarela usada por más de un portal. |
-| `DUPLICATE_ROUTE` | advertencia | Conexión duplicada (mismos extremos y tipo). |
-| `ROUTE_CLOSED` | advertencia | Conexión cerrada. |
-| `ROUTE_PLANNED` | pendiente | Conexión planificada, no transitable. |
-| `DIRECTION_INCONSISTENT` | advertencia | `direction` y `metadata.oppositeDirection` incoherentes. |
+## 5. Scenes
 
-## Pendientes (nunca bloquean)
+| Code | Sev | Meaning |
+|---|---|---|
+| `EMPTY_SCENE` | ERROR | No layers |
+| `DUPLICATE_LAYER_ID`, `DUPLICATE_FEATURE_ID` | ERROR | Duplicated id inside a scene |
+| `MALFORMED_SHAPE` | ERROR | No usable geometry or a non-finite coordinate |
+| `FEATURE_OUTSIDE_SCENE` | ERROR | A feature point lies outside the scene |
+| `FEATURE_UNKNOWN_LOCATION` | ERROR | A feature links to a missing location |
+| `GATEWAY_NO_EXIT`, `GATEWAY_NO_ENTRANCE` | ERROR | Gateways exist but cannot be used both ways |
+| `UNREACHABLE_POINT` | ERROR | A gateway or interaction point does not touch a walkable area |
+| `DUPLICATE_LAYER_Z` | WARNING | Two layers share a `z` |
+| `FEATURE_LINK_OTHER_SCENE` | WARNING | A feature links to a location in another scene |
+| `INTERACTION_POINT_LINK_TYPE` | WARNING | An interaction point links to an odd location type |
+| `WALKABLE_OVERLAPS_BLOCKED` | WARNING | Walkable area overlaps a blocked one at the same `z` |
+| `MULTIPLE_FEATURES_FOR_LOCATION` | WARNING | Several features link to the same location |
+| `INTERACTION_POINT_WITHOUT_PLACEMENT` | WARNING | An interaction-point location is not placed in any scene |
 
-| Código | Causa |
-| --- | --- |
-| `ASSET_REVIEW_PENDING` | Recurso sin aprobación del propietario. |
-| `ROUTE_PLANNED` | Ruta planificada. |
+## 6. Routes and portals
 
-## Cómo se prueba cada regla
+| Code | Sev | Meaning |
+|---|---|---|
+| `ROUTE_MISSING_ENDPOINT` | ERROR | A connection points at a missing node |
+| `ROUTE_TO_RETIRED` | ERROR | A connection ends at a retired location |
+| `SELF_CONNECTION` | ERROR | Both ends are the same node |
+| `CYCLE_NOT_ALLOWED` | ERROR | A connection without `allowCycles` closes a loop of three or more connections |
+| `DISCONNECTED_GRAPH` | ERROR | Walkable content forms more than one group |
+| `ISOLATED_LOCATION` | ERROR | A walkable node has no passable connection |
+| `PORTAL_NOT_BETWEEN_SCENES` | ERROR | A portal does not join two scenes |
+| `PORTAL_MISSING_PAIR` | ERROR | A portal has no `portalId` |
+| `DUPLICATE_PORTAL_ID` | ERROR | Two portals share a `portalId` |
+| `PORTAL_GATEWAY_MISSING` | ERROR | A portal references a gateway that does not exist |
+| `PORTAL_SIDE_MISMATCH` | ERROR | Gateway and connection disagree on the portal id |
+| `UNPAIRED_PORTAL` | ERROR | A gateway declares a portal id no connection uses |
+| `PORTAL_GATEWAY_REUSED` | ERROR | One gateway is used by several portals |
+| `ROUTE_CLOSED` | WARNING | A closed connection is not traversable |
+| `ROUTE_PLANNED` | PENDING | A planned connection is not traversable yet |
+| `DIRECTION_INCONSISTENT` | WARNING | `direction` and `metadata.oppositeDirection` disagree |
+| `DUPLICATE_ROUTE` | WARNING | Same endpoints, direction and type |
 
-`fixtures/generate-fixtures.mjs` crea un catálogo base válido y un catálogo por
-defecto. `tests/fixtures.test.mjs` comprueba que cada fixture produce el código
-esperado y que los fixtures bloqueantes no validan. `tests/geometry.test.mjs` y
-`tests/graph.test.mjs` cubren además reglas que no tienen fixture propio (solape,
-ciclo permitido, portal duplicado, ruta planificada, arista cerrada).
+## 7. Assets
+
+| Code | Sev | Meaning |
+|---|---|---|
+| `MISSING_ASSET` | ERROR | A reference points at an asset not in the registry |
+| `ASSET_REJECTED` | ERROR | A reference points at a rejected asset |
+| `ASSET_REVIEW_PENDING` | PENDING | The asset is not owner-approved (expected until the owner reviews it) |
+
+## 8. Provenance
+
+| Code | Sev | Meaning |
+|---|---|---|
+| `OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG` | WARNING | A playable catalog claims official-reference provenance; move it to a reference pack |
+
+## 9. How the counts are reported
+
+Every report shows `errors`, `warnings` and `pending` separately, plus the graph counts
+(nodes, connections, traversable connections, directed arcs, walkable components). `--strict`
+turns any warning into exit code 1. Nothing downgrades an error to a warning: a catalog with a
+blocking error cannot be exported and cannot back a world service.

@@ -16,8 +16,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   BUNDLE_FORMAT,
+  CATALOG_ROLES,
   CatalogFormatError,
+  LEGACY_BUNDLE_FORMATS,
   SCHEMA_VERSION,
+  SUPPORTED_SCHEMA_VERSIONS,
   emptyBundle,
   mergeCatalogs,
 } from './catalog.mjs';
@@ -43,12 +46,20 @@ async function readJson(filePath) {
   }
 }
 
+const KNOWN_FORMATS = new Set([BUNDLE_FORMAT, ...LEGACY_BUNDLE_FORMATS]);
+
 function assertManifest(manifest, filePath, { requireFiles = true } = {}) {
-  if (manifest?.bundleFormat !== BUNDLE_FORMAT) {
-    throw new CatalogFormatError(`${filePath}: "bundleFormat" must be "${BUNDLE_FORMAT}"`, 'BAD_MANIFEST');
+  if (!KNOWN_FORMATS.has(manifest?.bundleFormat)) {
+    throw new CatalogFormatError(
+      `${filePath}: "bundleFormat" must be "${BUNDLE_FORMAT}"${LEGACY_BUNDLE_FORMATS.length ? ` (legacy: ${LEGACY_BUNDLE_FORMATS.join(', ')})` : ''}`,
+      'BAD_MANIFEST',
+    );
   }
-  if (manifest.schemaVersion !== SCHEMA_VERSION) {
-    throw new CatalogFormatError(`${filePath}: "schemaVersion" must be ${SCHEMA_VERSION}`, 'BAD_MANIFEST');
+  if (!SUPPORTED_SCHEMA_VERSIONS.includes(manifest.schemaVersion)) {
+    throw new CatalogFormatError(`${filePath}: "schemaVersion" must be one of ${SUPPORTED_SCHEMA_VERSIONS.join(', ')}`, 'BAD_MANIFEST');
+  }
+  if (manifest.catalogRole !== undefined && !CATALOG_ROLES.includes(manifest.catalogRole)) {
+    throw new CatalogFormatError(`${filePath}: "catalogRole" must be one of ${CATALOG_ROLES.join(', ')}`, 'BAD_MANIFEST');
   }
   if (typeof manifest.id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.id)) {
     throw new CatalogFormatError(`${filePath}: "id" must be a kebab-case catalog id`, 'BAD_MANIFEST');
@@ -106,19 +117,21 @@ export async function loadCatalog(input = DEFAULT_CATALOG_PATH, options = {}) {
     const bundle = mergeCatalogs(manifest, catalogs);
     bundle.provenanceNotes = manifest.provenanceNotes ?? '';
     bundle.description = manifest.description ?? '';
+    bundle.catalogRole = manifest.catalogRole ?? 'playable';
     return { source, kind: 'directory', manifest, catalogs, bundle, schemaPath };
   }
 
   const data = await readJson(source);
   const manifest = {
     bundleFormat: BUNDLE_FORMAT,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: data.schemaVersion ?? SCHEMA_VERSION,
     id: data.id,
     name: data.name,
     description: data.description,
     contentVersion: data.contentVersion,
     status: data.status,
     dataProvenance: data.dataProvenance,
+    catalogRole: data.catalogRole,
     provenanceNotes: data.provenanceNotes,
   };
   assertManifest(manifest, source, { requireFiles: false });
@@ -156,6 +169,7 @@ export function bundleToCatalogs(data) {
     contentVersion: data.contentVersion,
     status: data.status,
     dataProvenance: data.dataProvenance,
+    catalogRole: data.catalogRole ?? 'playable',
   };
   return [
     {
@@ -225,14 +239,21 @@ export function bundleFromObject(data, { id = 'inline', name = 'Inline catalog',
   }
   const manifest = {
     bundleFormat: BUNDLE_FORMAT,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: data.schemaVersion ?? SCHEMA_VERSION,
     id,
     name,
     contentVersion: data.contentVersion ?? '0.1.0',
     status: data.status ?? 'draft',
     dataProvenance: data.dataProvenance ?? 'synthetic',
+    catalogRole: data.catalogRole ?? 'playable',
   };
-  const payload = { ...data, id, name, schemaVersion: data.schemaVersion ?? SCHEMA_VERSION };
+  const payload = {
+    ...data,
+    id,
+    name,
+    schemaVersion: data.schemaVersion ?? SCHEMA_VERSION,
+    catalogRole: data.catalogRole ?? 'playable',
+  };
   const catalogs = bundleToCatalogs(payload);
   const bundle = mergeCatalogs(manifest, catalogs);
   bundle.description = data.description ?? '';

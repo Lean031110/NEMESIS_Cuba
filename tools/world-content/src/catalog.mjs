@@ -8,12 +8,21 @@
 //
 // Coordinates: world units, not pixels. A world declares
 // `pixelsPerUnit` only for renderers; it never appears in stored geometry.
+//
+// Versioning:
+//   schemaVersion 1 -> 2 added special-municipality/parcel/interior, the
+//   catalogRole discriminator and administrativeCode. `schemaVersion` is part of
+//   the hashed projection, so a v1 bundle and a v2 bundle never collide.
 
 import { canonicalize, sha256Hex } from './canonical.mjs';
 
-export const BUNDLE_FORMAT = 'nemesis.world-bundle/1';
+export const BUNDLE_FORMAT = 'nemesis.world-bundle/2';
+export const LEGACY_BUNDLE_FORMATS = Object.freeze(['nemesis.world-bundle/1']);
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+export const SUPPORTED_SCHEMA_VERSIONS = Object.freeze([1, 2]);
+
+export const CATALOG_ROLES = Object.freeze(['playable', 'reference']);
 
 export class CatalogFormatError extends Error {
   constructor(message, code = 'CATALOG_FORMAT') {
@@ -26,12 +35,14 @@ export class CatalogFormatError extends Error {
 export function emptyBundle(meta = {}) {
   return {
     bundleFormat: BUNDLE_FORMAT,
+    schemaVersion: meta.schemaVersion ?? SCHEMA_VERSION,
     id: meta.id ?? 'empty',
     name: meta.name ?? 'Empty catalog',
     description: meta.description ?? '',
     contentVersion: meta.contentVersion ?? '0.0.0',
     status: meta.status ?? 'draft',
     dataProvenance: meta.dataProvenance ?? 'synthetic',
+    catalogRole: meta.catalogRole ?? 'playable',
     provenanceNotes: meta.provenanceNotes ?? '',
     worlds: [],
     locations: [],
@@ -45,17 +56,24 @@ export function emptyBundle(meta = {}) {
 /** Merge any number of catalog files into one logical bundle. */
 export function mergeCatalogs(manifest, catalogs) {
   const bundle = emptyBundle({
+    schemaVersion: manifest.schemaVersion,
     id: manifest.id,
     name: manifest.name,
     description: manifest.description,
     contentVersion: manifest.contentVersion,
     status: manifest.status,
     dataProvenance: manifest.dataProvenance,
+    catalogRole: manifest.catalogRole,
     provenanceNotes: manifest.provenanceNotes,
   });
   const seen = { worlds: new Set(), locations: new Set(), scenes: new Set(), assets: new Set(), connections: new Set(), sources: new Set() };
   for (const catalog of catalogs) {
     const data = catalog.data ?? {};
+    // A file may narrow the role (a routes file inside a reference pack is still
+    // reference content); it may never silently promote content to playable.
+    if (data.catalogRole === 'playable' && bundle.catalogRole !== 'playable') {
+      throw new CatalogFormatError(`${catalog.path}: catalogRole "playable" conflicts with the manifest role "${bundle.catalogRole}"`, 'ROLE_CONFLICT');
+    }
     for (const key of ['worlds', 'locations', 'scenes', 'assets', 'connections', 'sources']) {
       for (const item of data[key] ?? []) {
         if (item && typeof item.id === 'string' && seen[key].has(item.id)) {
@@ -82,13 +100,19 @@ function byId(a, b) {
 /**
  * Stable projection of the catalog: ids are sorted so that file layout and
  * record order cannot change the digest. Derived counts are excluded.
+ *
+ * `schemaVersion` and `catalogRole` are included on purpose: a v1 payload and a
+ * v2 payload with the same records are different data, and a reference pack must
+ * never hash the same as a playable catalog.
  */
 export function normalizeBundle(bundle) {
   return {
     bundleFormat: BUNDLE_FORMAT,
+    schemaVersion: bundle.schemaVersion ?? SCHEMA_VERSION,
     id: bundle.id,
     contentVersion: bundle.contentVersion,
     dataProvenance: bundle.dataProvenance,
+    catalogRole: bundle.catalogRole ?? 'playable',
     worlds: [...(bundle.worlds ?? [])].sort(byId),
     locations: [...(bundle.locations ?? [])].sort(byId),
     scenes: [...(bundle.scenes ?? [])].sort(byId),
@@ -116,12 +140,14 @@ export function exportBundle(bundle, { includeSources = true } = {}) {
   const normalized = normalizeBundle(bundle);
   const out = {
     bundleFormat: BUNDLE_FORMAT,
+    schemaVersion: normalized.schemaVersion,
     id: normalized.id,
     name: bundle.name,
     description: bundle.description,
     contentVersion: normalized.contentVersion,
     status: bundle.status,
     dataProvenance: normalized.dataProvenance,
+    catalogRole: normalized.catalogRole,
     provenanceNotes: bundle.provenanceNotes,
     worlds: normalized.worlds,
     locations: normalized.locations,
@@ -144,11 +170,12 @@ export function summarize(bundle, validation) {
   const sorted = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
   return {
     bundleFormat: BUNDLE_FORMAT,
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: bundle.schemaVersion ?? SCHEMA_VERSION,
     id: bundle.id,
     name: bundle.name,
     contentVersion: bundle.contentVersion,
     dataProvenance: bundle.dataProvenance,
+    catalogRole: bundle.catalogRole ?? 'playable',
     counts: {
       worlds: bundle.worlds.length,
       locations: bundle.locations.length,

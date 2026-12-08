@@ -18,7 +18,8 @@ export function renderValidationReport({ bundle, validation, contentHash, source
   lines.push('');
   lines.push(`- Source: \`${displayPath(source)}\``);
   lines.push(`- Data provenance: \`${bundle.dataProvenance}\``);
-  lines.push(`- Schema version: 1`);
+  lines.push(`- Catalog role: \`${bundle.catalogRole ?? 'playable'}\``);
+  lines.push(`- Schema version: ${bundle.schemaVersion ?? validation.counts.schemaVersion ?? 2}`);
   lines.push(`- SHA-256 (content): \`${contentHash}\``);
   lines.push('');
   lines.push(`## Result`);
@@ -42,9 +43,10 @@ export function renderValidationReport({ bundle, validation, contentHash, source
     lines.push('## Route graph');
     lines.push('');
     lines.push(`- Nodes: ${stats.nodes}`);
-    lines.push(`- Connections: ${stats.connections} (${stats.passableConnections} passable)`);
-    lines.push(`- Components: ${stats.components.length}`);
-    for (const component of stats.components) {
+    lines.push(`- Connections: ${stats.connections} (${stats.passableConnections} traversable)`);
+    lines.push(`- Directed traversable arcs: ${stats.directionallyPassableArcs}`);
+    lines.push(`- Walkable components: ${stats.passableComponents.length}`);
+    for (const component of stats.passableComponents) {
       lines.push(`  - ${component.size} node(s): ${component.ids.join(', ')}`);
     }
     lines.push('');
@@ -81,17 +83,19 @@ export function renderGraphReport(graph) {
   const lines = [];
   lines.push('# Route graph');
   lines.push('');
-  lines.push(`Nodes: ${stats.nodes} · Connections: ${stats.connections} · Passable: ${stats.passableConnections} · Components: ${stats.components.length}`);
+  lines.push(
+    `Nodes: ${stats.nodes} · Connections: ${stats.connections} · Traversable: ${stats.passableConnections} · Directed arcs: ${stats.directionallyPassableArcs} · Walkable components: ${stats.passableComponents.length}`,
+  );
   lines.push('');
-  lines.push('## Adjacency (passable, undirected)');
+  lines.push('## Departures (traversable, directed)');
   lines.push('');
-  const adjacency = graph.adjacency();
-  for (const id of [...adjacency.keys()].sort()) {
-    const neighbours = [...adjacency.get(id)].sort();
-    lines.push(`- \`${id}\` → ${neighbours.length ? neighbours.map((n) => `\`${n}\``).join(', ') : '_isolated_'}`);
+  const out = graph.outEdges();
+  for (const id of [...out.keys()].sort()) {
+    const neighbours = [...new Set((out.get(id) ?? []).map((edge) => edge.to))].sort();
+    lines.push(`- \`${id}\` → ${neighbours.length ? neighbours.map((n) => `\`${n}\``).join(', ') : '_none_'}`);
   }
   lines.push('');
-  lines.push('## Most connected nodes');
+  lines.push('## Most connected nodes (weak connectivity)');
   lines.push('');
   for (const { id, degree } of stats.topDegree) {
     lines.push(`- \`${id}\`: ${degree}`);
@@ -106,11 +110,11 @@ export function renderInspection(service, id) {
   const metadata = service.getBuildingMetadata(id);
   const refs = service.getContentRefs(id);
   const routes = service.getRoutes(id);
-  const graph = service.graph;
   const lines = [];
   lines.push(`${location.name}  (${location.type})`);
   lines.push(`id: ${location.id}`);
   lines.push(`status: ${location.status}${location.sceneId ? ` · scene: ${location.sceneId}` : ''}`);
+  if (location.administrativeCode) lines.push(`administrative code: ${location.administrativeCode}`);
   if (location.parentId) lines.push(`parent: ${location.parentId}`);
   if (location.position) lines.push(`position (world units): ${location.position.x}, ${location.position.y}`);
   if (location.bounds) lines.push(`bounds: x=${location.bounds.x} y=${location.bounds.y} w=${location.bounds.width} h=${location.bounds.height}`);
@@ -129,8 +133,9 @@ export function renderInspection(service, id) {
   lines.push(`Children: ${children.length ? children.map((c) => `${c.name} (${c.id})`).join(', ') : '(none)'}`);
   lines.push(`Connections: ${routes.length ? routes.map((r) => `${r.connectionId} [${r.type}]`).join(', ') : '(none)'}`);
   const neighbours = service.getNeighbours(id);
-  lines.push(`Neighbours: ${neighbours.length ? neighbours.join(', ') : '(none)'}`);
-  const findings = graph.findings().filter((f) => f.path.includes(id));
+  lines.push(`Departures: ${neighbours.length ? neighbours.join(', ') : '(none)'}`);
+  lines.push(`Arrivals from: ${service.getIncoming(id).join(', ') || '(none)'}`);
+  const findings = service.routes.findings().filter((f) => f.path.includes(id));
   if (findings.length) {
     lines.push('');
     lines.push('Findings mentioning this id:');

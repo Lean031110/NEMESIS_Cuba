@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://nemesis-cuba.local/schemas/world-catalog.schema.json",
   "title": "NÉMESIS CUBA — World Catalog",
-  "description": "A self-contained catalog file. One file = one scope (a world-pack of locations) or one routes file (the route graph). Schema version 1.",
+  "description": "A self-contained catalog file. One file = one scope (a world-pack of locations) or one routes file (the route graph). Schema version 2 adds the special municipality, parcel and interior territorial levels, the catalogRole discriminator and administrative codes. Version 1 catalogs remain readable through schemas/world-catalog.v1.schema.json.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -48,6 +48,9 @@
         "illustrative",
         "official-reference"
       ]
+    },
+    "catalogRole": {
+      "$ref": "#/$defs/catalogRole"
     },
     "provenanceNotes": {
       "$ref": "#/$defs/text"
@@ -180,7 +183,18 @@
   "$defs": {
     "schemaVersion": {
       "type": "integer",
-      "const": 1
+      "enum": [
+        1,
+        2
+      ]
+    },
+    "catalogRole": {
+      "description": "playable: geography, scenes and routes the game can load. reference: territorial or content reference data that is never loaded as playable geography.",
+      "enum": [
+        "playable",
+        "reference"
+      ],
+      "default": "playable"
     },
     "contentVersion": {
       "type": "string",
@@ -216,15 +230,19 @@
       ]
     },
     "locationType": {
+      "description": "Territorial levels follow docs/05: country > province or special municipality > municipality > settlement > district/neighborhood > parcel > building > interior. Playable content types (business, service, landmark, interaction-point, other) hang below the territorial chain.",
       "enum": [
         "country",
         "province",
+        "special-municipality",
         "municipality",
         "settlement",
         "district",
         "neighborhood",
         "locality",
+        "parcel",
         "building",
+        "interior",
         "business",
         "interaction-point",
         "landmark",
@@ -499,7 +517,15 @@
           "$ref": "#/$defs/locationType"
         },
         "worldId": {
-          "$ref": "#/$defs/id"
+          "description": "World that owns the geometry. Null is allowed only for reference catalogs: territorial reference data has no world and no geometry. Playable catalogs must set it (validated semantically).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "parentId": {
           "anyOf": [
@@ -530,6 +556,11 @@
               "type": "null"
             }
           ]
+        },
+        "administrativeCode": {
+          "description": "Reference code of the official source (for example ONEI DPA 3001). Never used as a primary key: ids stay stable if an official code changes.",
+          "type": "string",
+          "pattern": "^[0-9]{2,6}$"
         },
         "name": {
           "$ref": "#/$defs/text"

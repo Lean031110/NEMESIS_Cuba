@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "kind": "assets",
   "id": "camaguey-demo-assets",
   "name": "Camagüey demo — registro de recursos",
@@ -56,5 +56,6 @@
       "contentVersion": "0.1.0",
       "dataProvenance": "synthetic"
     }
-  ]
+  ],
+  "catalogRole": "playable"
 }

@@ -1,144 +1,105 @@
-# World Content Registry — NÉMESIS CUBA
+# World Content Registry — `tools/world-content`
 
-Paquete **independiente** para describir el mundo de NÉMESIS CUBA antes de
-conectarlo al motor de juego: jerarquía territorial, escenas 2D abstractas, red de
-rutas, registro de recursos y un validador con CLI.
+Versioned, deterministic and engine-independent catalog of the world of NÉMESIS CUBA:
+territorial hierarchy, 2D scenes, route graph and asset references. It also ships the
+**Cuban administrative reference pack** (15 provinces, the special municipality and the
+168 municipalities).
 
-No está incluido en el monorepo raíz. No importa nada de `packages/*`,
-`services/*` ni `apps/*`. No implementa energía, hambre, sueño, reloj,
-inventario, movimiento, NPC, misiones, economía ni social: esos sistemas se
-consumirán después mediante los contratos de `src/contracts.mjs`.
+- **Schema version:** 2
+- **Bundle format:** `nemesis.world-bundle/2`
+- **Public contract version:** `2.0.0`
+- **Runtime:** Node.js ≥ 22, zero dependencies
+- **Status:** IMPLEMENTED and VERIFIED as an isolated module. **Not wired into the game yet**
+  (no Phaser, backend, database or migration was modified).
 
-- Node.js **>= 22** (probado con Node 24.22.1).
-- **Cero dependencias externas.** Solo módulos integrados (`node:fs`,
-  `node:crypto`, `node:test`, `node:child_process`).
-- Los datos son JSON versionado (`schemaVersion: 1`), sin binarios ni imágenes.
+Nothing in this package is real geography or approved art. The playable demo is synthetic;
+the administrative pack is a territorial reference with no geometry.
 
-## Comandos
-
-Todos se ejecutan desde la raíz del repositorio:
+## Quick start
 
 ```sh
-npm --prefix tools/world-content test
+# from the repository root
+npm --prefix tools/world-content test          # 146 tests
+npm --prefix tools/world-content run verify    # fixtures + reference + strict validation + tests
 
-node tools/world-content/src/cli.mjs validate
-node tools/world-content/src/cli.mjs validate --json
-node tools/world-content/src/cli.mjs validate --report reports/validation-report.md
-node tools/world-content/src/cli.mjs validate --strict
-
-node tools/world-content/src/cli.mjs list
-node tools/world-content/src/cli.mjs list --type building --json
-node tools/world-content/src/cli.mjs list --scene demo-escena-barrio --tag synthetic
-
+node tools/world-content/src/cli.mjs validate            # demo catalog
+node tools/world-content/src/cli.mjs validate --strict   # warnings become blocking
+node tools/world-content/src/cli.mjs list --type building
 node tools/world-content/src/cli.mjs inspect demo-casa-familia
-node tools/world-content/src/cli.mjs graph
 node tools/world-content/src/cli.mjs graph --path demo-casa-familia demo-plaza
 node tools/world-content/src/cli.mjs hash
 node tools/world-content/src/cli.mjs export-summary
-node tools/world-content/src/cli.mjs export --out /tmp/camaguey-demo.bundle.json
+node tools/world-content/src/cli.mjs export --out /tmp/camaguey.bundle.json
 
-node tools/world-content/src/benchmark.mjs --locations 10000 --scenes 25
-node fixtures/generate-fixtures.mjs   # regenera los fixtures de fallo
+# Cuban administrative reference pack
+node tools/world-content/src/cli.mjs validate tools/world-content/reference/cuba-administrative/cuba-administrative.json
 ```
 
-Códigos de salida:
+Exit codes: `0` success, `1` blocking validation errors, `2` usage error / unknown id,
+`3` the catalog cannot be loaded or written.
 
-| Código | Significado |
-| --- | --- |
-| `0` | Correcto. |
-| `1` | Errores bloqueantes (o `--strict` con advertencias). |
-| `2` | Uso incorrecto o comando desconocido. |
-| `3` | El catálogo no se puede cargar o escribir. |
+## Using the module from code
 
-`export` **se niega a escribir** si el catálogo tiene errores bloqueantes, de modo
-que un catálogo inválido no puede exportarse como válido (lo cubre
-`tests/cli.test.mjs`).
+```js
+import { loadValidatedCatalog, createWorldService } from './tools/world-content/src/index.mjs';
 
-## Estructura
+// Throws CatalogValidationError if anything is invalid. Never returns unvalidated content.
+const validated = await loadValidatedCatalog('tools/world-content/data/camaguey-demo');
+const world = createWorldService(validated);
 
-```text
+world.getHierarchy('demo-casa-familia');   // country > province > ... > building
+world.getNeighbours('demo-reparto-almendros'); // traversable departures only
+world.findPath('demo-casa-familia', 'demo-plaza');
+world.contentHash;                         // SHA-256 of the normalized catalog
+```
+
+`createWorldService` refuses a raw bundle: schema, reference, hierarchy, geometry, asset and
+graph validation cannot be skipped by accident. See `docs/world-content/CONTRACTS.md`.
+
+## Layout
+
+```
 tools/world-content/
-├── package.json            # paquete aislado, sin dependencias
-├── README.md
-├── schemas/
-│   └── world-catalog.schema.json   # JSON Schema (draft 2020-12, subconjunto)
-├── src/
-│   ├── cli.mjs             # CLI
-│   ├── pipeline.mjs        # cargar -> validar -> hash (misma ruta que las pruebas)
-│   ├── loader.mjs          # catálogo en directorio o bundle de un archivo
-│   ├── catalog.mjs         # normalización, hash de contenido, export, resumen
-│   ├── canonical.mjs       # JSON canónico + SHA-256
-│   ├── json-schema.mjs     # validador de esquema sin dependencias
-│   ├── validator.mjs       # reglas semánticas, jerarquía, geometría
-│   ├── route-graph.mjs     # grafo de rutas, portales, ciclos, Dijkstra
-│   ├── contracts.mjs       # contratos de integración (API de consulta)
-│   ├── report.mjs          # informes deterministas
-│   ├── generate.mjs        # generador sintético determinista
-│   ├── benchmark.mjs       # benchmark real
-│   └── index.mjs           # API pública
-├── data/camaguey-demo/     # primer mundo de prueba (sintético)
-│   ├── catalog.json        # manifiesto + fuentes citadas
-│   ├── world.json          # mundo, sistema de coordenadas, fuentes
-│   ├── locations.json      # jerarquía territorial y localizaciones
-│   ├── scenes.json         # escenas, capas, zonas, portales
-│   ├── assets.json         # registro de recursos (sin aprobar)
-│   └── routes.json         # grafo de conexiones
-├── fixtures/               # 19 catálogos con fallos deliberados + generador
-├── tests/                  # 98 pruebas con node:test
-└── reports/                # validación, hash y benchmark medidos
+  schemas/world-catalog.schema.json   JSON Schema 2020-12, hand-checked subset
+  src/
+    canonical.mjs      canonical JSON + SHA-256
+    catalog.mjs        bundle model, normalization, export, summary
+    loader.mjs         directory or single-file bundle loading
+    json-schema.mjs    dependency-free validator for the supported subset
+    validator.mjs      semantic rules (ids, hierarchy, geometry, assets)
+    route-graph.mjs    directed/undirected graph, cycles, portals, paths
+    pipeline.mjs       load -> validate -> hash, and the validated-catalog brand
+    contracts.mjs      read-only world service for other modules
+    report.mjs         deterministic human reports
+    generate.mjs       deterministic synthetic catalog generator (benchmarks only)
+    benchmark.mjs      repeated, percentile-based benchmark
+    cli.mjs            validate | list | inspect | graph | hash | export-summary | export
+  data/camaguey-demo/ synthetic playable demo (5 files, 23 locations, 3 scenes, 22 routes)
+  reference/cuba-administrative/  official territorial reference (184 units, no geometry)
+  fixtures/           one valid baseline + 30 minimal defect cases, regenerable
+  tests/              146 tests
+  reports/            validation report, content hashes, benchmark output
+  CHANGELOG.md        schema/contract migration notes
 ```
 
-## Modelo de datos en una vista
+## Documentation
 
-- **Localización**: `id`, `type` extensible, `worldId`, `parentId`,
-  `relationToParent`, `sceneId`, `name`, `description`, `position`, `bounds`,
-  `tags`, `status`, `contentVersion`, `dataProvenance`, `localization`, `assets`,
-  `metadata`. Ver `docs/world-content/DATA_MODEL.md`.
-- **Escena**: rectángulo en unidades de mundo, capas (`walkable`, `blocked`,
-  `building`, `street`, `gateway`, `interaction-point`, `landmark`,
-  `decoration`), rejilla `cells` solo como ayuda de render.
-- **Conexión**: `from`/`to` (`location` o `scene`), `type`, `distance` abstracta,
-  `direction`, `restrictions`, `status`, `allowCycles`, `metadata.portalId` para
-  portales emparejados.
-- **Recurso**: `id`, `kind`, `status` (`unreviewed`/`pending`/`approved`/
-  `rejected`), sin ruta binaria en este paquete.
+| Document | Contents |
+|---|---|
+| `docs/world-content/README.md` | Index and reading order |
+| `docs/world-content/ARCHITECTURE.md` | Package architecture and data flow |
+| `docs/world-content/DATA_MODEL.md` | Territorial model, ids, units, publication states, assets |
+| `docs/world-content/CONTRACTS.md` | Public API, immutability, graph semantics, versioning |
+| `docs/world-content/VALIDATION_RULES.md` | Every finding code, severity and fix |
+| `docs/world-content/AUTHORING_GUIDE.md` | How to add a province, municipality, settlement, scene or route |
+| `docs/world-content/CUBAN_GEOGRAPHY_SOURCES.md` | Sources, dates and evidence limits |
+| `docs/world-content/FUTURE_INTEGRATION.md` | How Phaser and the backend will consume this |
+| `reference/cuba-administrative/README.md` | The national administrative reference pack |
 
-## Determinismo
+## What this package deliberately does not do
 
-- `canonicalize()` serializa con claves ordenadas y sin espacios.
-- El **hash de contenido** (`contentHash`) ordena los registros por `id`, así que
-  el orden de archivos y de registros no lo altera. `export` produce un bundle
-  que, reimportado, devuelve el mismo hash (probado en `tests/export.test.mjs`).
-- No hay marcas de tiempo en los datos ni en los informes.
-- SHA-256 actual del catálogo demo: `22ea9c047b0538c9ff369aa9073ad4b0d2c49d08a2e1c1b1ac88b13203d1ae43`
-  (ver `reports/catalog.sha256`).
-
-## Severidades
-
-| Severidad | Significado | ¿Bloquea? |
-| --- | --- | --- |
-| `error` | Catálogo inválido. | Sí (salida 1) |
-| `warning` | Sospechoso pero exportable. | Solo con `--strict` |
-| `pending` | Diferido a propósito (arte sin revisar, ruta planificada). | No |
-
-## Añadir otro mundo
-
-1. Crea `data/<mi-mundo>/catalog.json` con `bundleFormat`, `schemaVersion: 1`,
-   `id` kebab-case, `files` y `dataProvenance`.
-2. Añade `world.json`, `locations.json`, `scenes.json`, `assets.json`,
-   `routes.json` con `schemaVersion: 1` y el `kind` correspondiente.
-3. Ejecuta `validate` hasta tener `0` errores.
-4. Opcional: `export --out` para generar un bundle de un solo archivo y
-   commitearlo como artefacto reproducible.
-
-## Límites conocidos
-
-- El validador de esquema implementa un **subconjunto** de JSON Schema 2020-12.
-  Si un esquema usa una palabra clave no soportada, `compileSchema` falla con
-  error explícito en lugar de ignorarla.
-- La comprobación de zonas transitables es por rectángulos y adyacencia, no un
-  análisis de polígonos ni de navegación real (no hay pathfinding geométrico).
-- El grafo no modela tiempos, combustible, energía, clima, horarios ni precios:
-  son parámetros de otros módulos.
-- El benchmark mide una sola máquina y una sola ejecución; no es una comparación
-  entre plataformas.
+- It does not simulate energy, hunger, rest, inventory, movement, NPCs, missions, economy or
+  transport. It only describes the content those modules consume.
+- It does not compute travel time, fuel, prices or capacity.
+- It does not store official geometries, and it does not approve or ship art assets.
+- It does not modify the monorepo, migrations, backend, Phaser client or CI.

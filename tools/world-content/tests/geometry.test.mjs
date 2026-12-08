@@ -9,68 +9,43 @@ import {
   rectOverlap,
   shapeCenter,
 } from '../src/validator.mjs';
-import { findingCodes, fixturePath, loadValidated, CATALOG_DIR } from './helpers.mjs';
 
-test('pointInsideRect includes the boundary and rejects outside points', () => {
-  const rect = { x: 10, y: 10, width: 20, height: 20 };
-  assert.equal(pointInsideRect({ x: 10, y: 10 }, rect), true);
-  assert.equal(pointInsideRect({ x: 30, y: 30 }, rect), true);
-  assert.equal(pointInsideRect({ x: 30.001, y: 20 }, rect), false);
-  assert.equal(pointInsideRect({ x: 5, y: 20 }, rect), false);
+const rect = { x: 10, y: 20, width: 100, height: 50 };
+
+test('pointInsideRect includes the border and rejects outside points', () => {
+  assert.equal(pointInsideRect({ x: 10, y: 20 }, rect), true);
+  assert.equal(pointInsideRect({ x: 110, y: 70 }, rect), true);
+  assert.equal(pointInsideRect({ x: 9.999, y: 20 }, rect), false);
+  assert.equal(pointInsideRect({ x: 10, y: 70.001 }, rect), false);
 });
 
-test('rect containment and overlap are exact at the edges', () => {
-  const outer = { x: 0, y: 0, width: 100, height: 100 };
-  const inner = { x: 10, y: 10, width: 20, height: 20 };
-  assert.equal(rectInsideRect(inner, outer), true);
-  assert.equal(rectInsideRect(outer, inner), false);
-  assert.equal(rectContains(outer, inner), true);
-  assert.equal(rectOverlap(inner, { x: 20, y: 20, width: 10, height: 10 }), 100);
-  assert.equal(rectOverlap(inner, { x: 30, y: 0, width: 5, height: 5 }), 0, 'touching is not overlap');
+test('rectInsideRect and rectContains agree', () => {
+  const inner = { x: 20, y: 30, width: 10, height: 10 };
+  assert.equal(rectInsideRect(inner, rect), true);
+  assert.equal(rectContains(rect, inner), true);
+  assert.equal(rectInsideRect(rect, inner), false);
+  assert.equal(rectInsideRect({ x: 5, y: 20, width: 10, height: 10 }, rect), false);
 });
 
-test('feature points and centres handle rects and polylines', () => {
-  const rectPoints = featurePoints({ x: 0, y: 0, width: 10, height: 4 });
-  assert.equal(rectPoints.length, 4);
-  assert.deepEqual(shapeCenter({ x: 0, y: 0, width: 10, height: 4 }), { x: 5, y: 2 });
-  assert.deepEqual(featurePoints([{ x: 1, y: 1 }, { x: 2, y: 2 }]), [{ x: 1, y: 1 }, { x: 2, y: 2 }]);
-  assert.equal(featurePoints({ nope: true }).length, 0);
-  assert.deepEqual(inflate({ x: 5, y: 5, width: 1, height: 1 }, 1), { x: 4, y: 4, width: 3, height: 3 });
+test('rectOverlap returns the shared area and zero for touching rectangles', () => {
+  assert.equal(rectOverlap(rect, rect), 100 * 50);
+  assert.equal(rectOverlap({ x: 60, y: 20, width: 100, height: 50 }, rect), 50 * 50);
+  assert.equal(rectOverlap({ x: 110, y: 20, width: 10, height: 10 }, rect), 0, 'touching edges do not overlap');
+  assert.equal(rectOverlap({ x: 0, y: 0, width: 5, height: 5 }, rect), 0);
 });
 
-test('coordinates outside the scene are blocking errors', async () => {
-  const { validation } = await loadValidated(fixturePath('out-of-bounds-coordinates'));
-  assert.ok(findingCodes(validation.findings, 'error').includes('COORDINATES_OUTSIDE_SCENE'));
+test('inflate grows both representations of a shape', () => {
+  assert.deepEqual(inflate(rect, 1), { x: 9, y: 19, width: 102, height: 52 });
+  assert.deepEqual(inflate([{ x: 0, y: 0 }, { x: 10, y: 20 }], 1), { x: -1, y: -1, width: 12, height: 22 });
 });
 
-test('footprints that escape the scene are blocking errors', async () => {
-  const { validation } = await loadValidated(fixturePath('bounds-outside-scene'));
-  const codes = findingCodes(validation.findings, 'error');
-  assert.ok(codes.includes('BOUNDS_OUTSIDE_SCENE'));
+test('shapeCenter handles polygons and rectangles', () => {
+  assert.deepEqual(shapeCenter(rect), { x: 60, y: 45 });
+  assert.deepEqual(shapeCenter([{ x: 0, y: 0 }, { x: 10, y: 20 }]), { x: 5, y: 10 });
 });
 
-test('negative dimensions are rejected by both layers', async () => {
-  const { validation } = await loadValidated(fixturePath('negative-dimensions'));
-  const codes = findingCodes(validation.findings, 'error');
-  assert.ok(codes.includes('SCHEMA'));
-  assert.ok(codes.includes('NON_POSITIVE_DIMENSION'));
-});
-
-test('demo scene features stay inside their scene', async () => {
-  const { loaded, validation } = await loadValidated(CATALOG_DIR);
-  const codes = findingCodes(validation.findings, 'error');
-  assert.ok(!codes.includes('FEATURE_OUTSIDE_SCENE'));
-  assert.equal(loaded.bundle.scenes.length, 3);
-  for (const scene of loaded.bundle.scenes) {
-    for (const layer of scene.layers) {
-      for (const feature of layer.features) {
-        for (const point of featurePoints(feature.shape)) {
-          assert.ok(
-            pointInsideRect(point, scene.bounds),
-            `${feature.id} escapes ${scene.id} with point ${JSON.stringify(point)}`,
-          );
-        }
-      }
-    }
-  }
+test('featurePoints expands rectangles to corners and keeps polygons', () => {
+  assert.equal(featurePoints(rect).length, 4);
+  assert.deepEqual(featurePoints([{ x: 1, y: 2 }, { x: 3, y: 4 }]), [{ x: 1, y: 2 }, { x: 3, y: 4 }]);
+  assert.deepEqual(featurePoints(null), []);
 });

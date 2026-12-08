@@ -1,6 +1,12 @@
 // Public entry point of the World Content Registry package.
 //
-// Consumers (future game server, Phaser bridge, tools) import from here.
+// Consumers (game server, Phaser bridge, tools) import from here:
+//
+//   import { loadValidatedCatalog, createWorldService } from './tools/world-content/src/index.mjs';
+//   const service = createWorldService(await loadValidatedCatalog());
+//
+// `loadCatalog` is exported for tooling that needs the raw files, but
+// `createWorldService` refuses anything that did not pass the validator.
 
 export {
   canonicalize,
@@ -11,7 +17,10 @@ export {
 } from './canonical.mjs';
 export {
   BUNDLE_FORMAT,
+  CATALOG_ROLES,
+  LEGACY_BUNDLE_FORMATS,
   SCHEMA_VERSION,
+  SUPPORTED_SCHEMA_VERSIONS,
   CatalogFormatError,
   contentHash,
   emptyBundle,
@@ -30,6 +39,15 @@ export {
   loadCatalog,
   loadSchema,
 } from './loader.mjs';
+export {
+  CatalogValidationError,
+  VALIDATED_CATALOG,
+  buildValidated,
+  buildHash,
+  ensureValid,
+  loadValidatedCatalog,
+  validateBundleObject,
+} from './pipeline.mjs';
 export { compileSchema, assertValid, SchemaCompileError } from './json-schema.mjs';
 export {
   SEVERITY,
@@ -43,8 +61,15 @@ export {
   rectOverlap,
   shapeCenter,
 } from './validator.mjs';
-export { RouteGraph } from './route-graph.mjs';
-export { CONTRACT_VERSION, createWorldService } from './contracts.mjs';
+export { RouteGraph, PASSABLE_STATUSES, CONNECTION_STATUSES } from './route-graph.mjs';
+export {
+  CONTRACT_VERSION,
+  createWorldService,
+  createGraphView,
+  assertValidatedCatalog,
+  isValidatedCatalog,
+  isTraversable,
+} from './contracts.mjs';
 export {
   renderGraphReport,
   renderInspection,

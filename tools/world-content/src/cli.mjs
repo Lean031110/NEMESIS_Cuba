@@ -12,21 +12,18 @@
 // Exit codes
 //   0  success
 //   1  blocking validation errors
-//   2  usage error / unknown command
+//   2  usage error / unknown command / unknown id
 //   3  catalog cannot be loaded or written
 //
-// `export` refuses to write when the catalog has blocking errors, so an invalid
-// catalog can never be exported as valid.
+// Every command except `validate` refuses to run on a catalog with blocking
+// errors: `list`, `inspect`, `graph`, `hash`, `export-summary` and `export` all go
+// through loadValidatedCatalog(), the same entry point consumer code must use.
+// `export` additionally writes nothing when validation fails.
 
 import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import {
-  buildHash,
-  buildValidation,
-  ensureValid,
-  loadForCli,
-} from './pipeline.mjs';
+import { CatalogValidationError, loadValidatedCatalog } from './pipeline.mjs';
 import {
   CONTRACT_VERSION,
   createWorldService,
@@ -91,13 +88,13 @@ export async function main(argv = process.argv.slice(2), io = defaultIo()) {
         return 2;
     }
   } catch (error) {
+    if (error instanceof CatalogValidationError || error?.code === 'BLOCKING_ERRORS') {
+      io.err(`error: ${error.message}\n`);
+      return 1;
+    }
     if (error?.name === 'CatalogFormatError' || error?.code === 'READ_FAILED' || error?.code === 'NOT_FOUND') {
       io.err(`error: ${error.message}\n`);
       return 3;
-    }
-    if (error?.code === 'BLOCKING_ERRORS') {
-      io.err(`error: ${error.message}\n`);
-      return 1;
     }
     io.err(`error: ${error?.message ?? error}\n`);
     if (process.env.WORLD_DEBUG) io.err(`${error?.stack ?? ''}\n`);
@@ -144,17 +141,30 @@ function parseArgs(args) {
 }
 
 async function commandValidate({ positional, flags }, io) {
-  const loaded = await loadForCli(positional[0]);
-  const { validation, graph, hash } = await buildValidation(loaded);
+  const validated = await loadValidatedCatalog(positional[0], { allowInvalid: true });
+  const { validation, graph, hash, bundle } = validated;
 
   if (flags.json) {
-    io.out(`${JSON.stringify({ catalog: loaded.bundle.id, contentHash: hash, counts: validation.counts, findings: validation.findings }, null, 2)}\n`);
+    io.out(
+      `${JSON.stringify(
+        {
+          catalog: bundle.id,
+          schemaVersion: validated.schemaVersion,
+          catalogRole: validated.catalogRole,
+          contentHash: hash,
+          counts: validation.counts,
+          findings: validation.findings,
+        },
+        null,
+        2,
+      )}\n`,
+    );
   } else {
     const report = renderValidationReport({
-      bundle: loaded.bundle,
+      bundle,
       validation,
       contentHash: hash,
-      source: loaded.source,
+      source: validated.source,
       graph,
     });
     if (flags.report) {
@@ -174,8 +184,8 @@ async function commandValidate({ positional, flags }, io) {
 }
 
 async function commandList({ positional, flags }, io) {
-  const loaded = await loadForCli(positional[0]);
-  const service = createWorldService(loaded.bundle);
+  const validated = await loadValidatedCatalog(positional[0]);
+  const service = createWorldService(validated);
   const entries = service.listLocations({
     type: flags.type,
     sceneId: flags.scene,
@@ -193,8 +203,8 @@ async function commandInspect({ positional }, io) {
     return 2;
   }
   const [id, catalogPath] = positional;
-  const loaded = await loadForCli(catalogPath);
-  const service = createWorldService(loaded.bundle);
+  const validated = await loadValidatedCatalog(catalogPath);
+  const service = createWorldService(validated);
   try {
     io.out(renderInspection(service, id));
   } catch (error) {
@@ -208,15 +218,15 @@ async function commandInspect({ positional }, io) {
 }
 
 async function commandGraph({ positional, flags }, io) {
-  const loaded = await loadForCli(positional[0]);
-  const { validation, graph } = await buildValidation(loaded);
+  const validated = await loadValidatedCatalog(positional[0]);
+  const { graph, validation } = validated;
   if (flags.path) {
     const [from, to] = flags.path;
     const result = graph.shortestPath(from, to);
     if (flags.json) io.out(`${JSON.stringify(result, null, 2)}\n`);
     else if (result.reachable) {
       io.out(`Path ${from} -> ${to}\n  ${result.path.join(' -> ')}\n  abstract distance: ${result.distance}\n`);
-    } else io.out(`No path from ${from} to ${to} (${result.reason})\n`);
+    } else io.out(`No directed path from ${from} to ${to} (${result.reason})\n`);
     return result.reachable ? 0 : 1;
   }
   if (flags.json) io.out(`${JSON.stringify(graph.toJSON(), null, 2)}\n`);
@@ -228,28 +238,26 @@ async function commandGraph({ positional, flags }, io) {
       for (const f of routeFindings) io.out(`  [${f.severity}] ${f.code}: ${f.message}\n`);
     }
   }
-  return validation.valid ? 0 : 1;
+  return 0;
 }
 
 async function commandHash({ positional }, io) {
-  const loaded = await loadForCli(positional[0]);
-  const hash = await buildHash(loaded);
-  io.out(`${hash}  ${loaded.bundle.id}\n`);
+  const validated = await loadValidatedCatalog(positional[0]);
+  io.out(`${validated.hash}  ${validated.bundle.id}\n`);
   return 0;
 }
 
 async function commandExportSummary({ positional, flags }, io) {
-  const loaded = await loadForCli(positional[0]);
-  const { validation } = await buildValidation(loaded);
-  const summary = summarize(loaded.bundle, validation);
+  const validated = await loadValidatedCatalog(positional[0]);
+  const summary = summarize(validated.bundle, validated.validation);
   summary.contractVersion = CONTRACT_VERSION;
-  summary.graph = loaded.bundle.connections.length > 0;
+  summary.catalogRole = validated.catalogRole;
   const text = `${JSON.stringify(summary, null, 2)}\n`;
   if (flags.out) {
     await writeFile(path.resolve(flags.out), text, 'utf8');
     io.out(`Summary written to ${flags.out}\n`);
   } else io.out(text);
-  return validation.valid ? 0 : 1;
+  return 0;
 }
 
 async function commandExport({ positional, flags }, io) {
@@ -257,14 +265,13 @@ async function commandExport({ positional, flags }, io) {
     io.err('error: export needs --out <file>\n');
     return 2;
   }
-  const loaded = await loadForCli(positional[0]);
-  const { validation } = await buildValidation(loaded);
-  ensureValid(validation, 'export');
-  const bundle = exportBundle(loaded.bundle);
+  const validated = await loadValidatedCatalog(positional[0]);
+  const bundle = exportBundle(validated.bundle);
   await writeFile(path.resolve(flags.out), `${JSON.stringify(bundle, null, 2)}\n`, 'utf8');
-  const hash = await buildHash(loaded);
-  io.out(`Exported ${bundle.id} (${validation.counts.locations} locations, ${validation.counts.scenes} scenes, ${validation.counts.connections} connections) to ${flags.out}\n`);
-  io.out(`content sha256: ${hash}\n`);
+  io.out(
+    `Exported ${bundle.id} (${validated.validation.counts.locations} locations, ${validated.validation.counts.scenes} scenes, ${validated.validation.counts.connections} connections) to ${flags.out}\n`,
+  );
+  io.out(`content sha256: ${validated.hash}\n`);
   return 0;
 }
 

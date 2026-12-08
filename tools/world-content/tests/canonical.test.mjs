@@ -49,24 +49,25 @@ test('demo catalog content hash is deterministic across loads', async () => {
 });
 
 test('content hash ignores record order but tracks content changes', async () => {
-  const { loaded } = await loadValidated(CATALOG_DIR);
+  const { bundle } = await loadValidated(CATALOG_DIR);
+  const exported = exportBundle(bundle);
   const shuffled = {
-    ...exportBundle(loaded.bundle),
-    locations: [...exportBundle(loaded.bundle).locations].reverse(),
-    connections: [...exportBundle(loaded.bundle).connections].reverse(),
+    ...exported,
+    locations: [...exported.locations].reverse(),
+    connections: [...exported.connections].reverse(),
   };
-  assert.equal(contentHash(shuffled), contentHash(exportBundle(loaded.bundle)));
+  assert.equal(contentHash(shuffled), contentHash(exported));
 
-  const changed = exportBundle(loaded.bundle);
+  const changed = exportBundle(bundle);
   changed.locations = changed.locations.map((location) =>
     location.id === 'demo-bodega' ? { ...location, name: 'Bodega renombrada' } : location,
   );
-  assert.notEqual(contentHash(changed), contentHash(exportBundle(loaded.bundle)));
+  assert.notEqual(contentHash(changed), contentHash(exported));
 });
 
 test('normalize keeps ids sorted', async () => {
-  const { loaded } = await loadValidated(CATALOG_DIR);
-  const normalized = normalizeBundle(loaded.bundle);
+  const { bundle } = await loadValidated(CATALOG_DIR);
+  const normalized = normalizeBundle(bundle);
   const ids = normalized.locations.map((l) => l.id);
   assert.deepEqual(ids, [...ids].sort());
 });

@@ -1,6 +1,6 @@
 {
-  "bundleFormat": "nemesis.world-bundle/1",
-  "schemaVersion": 1,
+  "bundleFormat": "nemesis.world-bundle/2",
+  "schemaVersion": 2,
   "id": "camaguey-demo",
   "name": "Camagüey demo — mundo abstracto de demostración",
   "description": "Zona de demostración sintética para probar la jerarquía territorial, las escenas 2D y el grafo de rutas del World Content Registry. No es cartografía, no es geografía oficial y no contiene recursos artísticos aprobados.",
@@ -14,5 +14,6 @@
     "scenes.json",
     "assets.json",
     "routes.json"
-  ]
+  ],
+  "catalogRole": "playable"
 }
