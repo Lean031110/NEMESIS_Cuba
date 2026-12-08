@@ -66,6 +66,7 @@ describe('services/api — validación de entorno', () => {
     expect(test.env?.chatPrivateEnabled).toBe(true);
     expect(test.env?.chatNationalWriteEnabled).toBe(false);
     expect(test.env?.chatAllowLinks).toBe(false);
+    expect(test.env?.chatPlayerRateLimitPerMinute).toBe(60);
   });
 
   it('rechaza variables de chat inválidas', () => {
@@ -73,6 +74,8 @@ describe('services/api — validación de entorno', () => {
       ['CHAT_ENABLED', 'yes'],
       ['CHAT_MAX_MESSAGE_LENGTH', '99'],
       ['CHAT_RATE_LIMIT_PER_MINUTE', '0'],
+      ['CHAT_PLAYER_RATE_LIMIT_PER_MINUTE', '0'],
+      ['CHAT_PLAYER_RATE_LIMIT_PER_MINUTE', '601'],
       ['CHAT_NEW_ACCOUNT_MIN_AGE_MS', '-1'],
     ] as const) {
       const result = parseApiEnv({ DATABASE_URL: VALID_URL, [field]: value });

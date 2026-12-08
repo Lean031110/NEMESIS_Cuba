@@ -24,6 +24,34 @@ un documento.
 - El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
   producción: el hosting duradero del backend sigue pendiente.
 
+
+## 1.0. Integridad del chat y preparación de la experiencia (2026-12-07)
+
+La revisión del PR #34 encontró defectos reales en el chat que impedían usarlo
+como base de una experiencia de dos jugadores. Se corrigieron en una rama
+pequeña y verificable:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| El historial de un privado podía consultarse si se adivinaba el UUID, aunque faltara la amistad | `#assertPrivateAccess` exige amistad bilateral en cada lectura, envío y listado; una solicitud pendiente no sirve | `npm run test:game` — privado exige amistad, historial denegado tras perderla |
+| `unreadCount` era `lastSeq - lastRead` y contaba mensajes propios y retirados | El cálculo se hace en SQL con `sender_id IS DISTINCT FROM` y `deleted_at IS NULL` | `npm run test:game` — contador de no leídos |
+| El WebSocket aceptaba cualquier origen y no revalidaba la sesión | Exige `Origin` en `APP_ORIGIN`; revalida la sesión y cierra con `1008 session_revoked` | `npm run test:game` — origen rechazado y revocación |
+| El límite de ritmo era solo por conversación y se eludía abriendo privados | Lock de asesoría por jugador + límite global `CHAT_PLAYER_RATE_LIMIT_PER_MINUTE` | `npm run test:game` — ráfaga concurrente entre dos conversaciones |
+| `mute` podía crear una membresía inexistente y el aviso nacional no tenía ruta | `mute` exige miembro; nueva ruta administrativa de avisos con `sender_kind='admin'` | `npm run test:game` — mute sin membresía y aviso administrativo |
+| El historial no tenía paginación hacia atrás | `beforeSeq` + `hasMore`; `afterSeq` y `beforeSeq` excluyentes | `npm run test:game` — paginación y cursores inválidos |
+| La auditoría del chat era opcional | Toda mutación exige auditoría o revierte | `npm run test:game` — fallo de auditoría no confirma mensaje |
+
+Migración `0017_chat_admin_announcements.sql`: `sender_id` nullable,
+`sender_kind` y `admin_id`, con restricción de forma para avisos. Verificada
+desde una base con `0001–0016` y datos, y con el checksum reutilizado:
+`npm run test:migrations`.
+
+Suite ejecutada el 2026-12-07: `npm run test:all` → **EXIT 0**. Incluye 303
+pruebas de workspace, 129 pruebas de laboratorios PostgreSQL, 59 pruebas del
+laboratorio de juego, migración `0016 → 0017`, E2E de navegador y demo con
+reinicio. El chat WS sigue siendo de una sola instancia; el bus distribuido
+sigue pendiente de escala.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |

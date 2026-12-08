@@ -38,13 +38,21 @@ export interface ChatMessageView {
   readonly messageId: string;
   readonly conversationId: string;
   readonly worldId: string;
+  /** `admin:<id>` para avisos oficiales; nunca se presenta como personaje. */
   readonly senderId: string;
+  readonly senderKind: 'player' | 'admin';
   readonly senderName: string;
+  readonly adminId: string | null;
   readonly seq: number;
   readonly body: string;
   readonly createdAt: string;
   readonly editedAt: string | null;
   readonly deletedAt: string | null;
+}
+
+export interface ChatMessagePage {
+  readonly items: ChatMessageView[];
+  readonly hasMore: boolean;
 }
 
 export interface ChatReportView {
@@ -83,7 +91,10 @@ export interface ChatAdminOverview {
 
 export interface ChatSendPolicy {
   readonly maxMessageLength: number;
+  /** Límite por conversación y remitente. */
   readonly rateLimitPerMinute: number;
+  /** Límite global por personaje y mundo, todas las conversaciones. */
+  readonly playerRateLimitPerMinute: number;
   readonly allowLinks: boolean;
   readonly newAccountMinAgeMs: number;
   /** Solo un canal público habilitado explícitamente admite escritura. */
@@ -109,6 +120,7 @@ interface ConversationRow {
   updated_at: Date;
   last_seq: string;
   last_read_seq: string | null;
+  unread_count: string;
   muted_until: Date | null;
   role: ChatMemberRole | null;
 }
@@ -117,8 +129,10 @@ interface MessageRow {
   message_id: string;
   conversation_id: string;
   world_id: string;
-  sender_id: string;
+  sender_id: string | null;
+  sender_kind: 'player' | 'admin';
   sender_name: string;
+  admin_id: string | null;
   seq: string;
   body: string;
   created_at: Date;
@@ -193,19 +207,22 @@ function toConversationView(row: ConversationRow): ChatConversationView {
     updatedAt: row.updated_at.toISOString(),
     lastSeq,
     lastReadSeq,
-    unreadCount: Math.max(0, lastSeq - lastReadSeq),
+    unreadCount: Math.max(0, Number(row.unread_count)),
     mutedUntil: row.muted_until === null ? null : row.muted_until.toISOString(),
     role: row.role,
   };
 }
 
 function toMessageView(row: MessageRow): ChatMessageView {
+  const admin = row.sender_kind === 'admin';
   return {
     messageId: row.message_id,
     conversationId: row.conversation_id,
     worldId: row.world_id,
-    senderId: row.sender_id,
+    senderId: admin ? `admin:${row.admin_id ?? 'unknown'}` : (row.sender_id ?? ''),
+    senderKind: row.sender_kind,
     senderName: row.sender_name,
+    adminId: row.admin_id,
     seq: Number(row.seq),
     body: row.body,
     createdAt: row.created_at.toISOString(),
@@ -279,7 +296,47 @@ export class ChatStore {
     worldId: string,
     audit: ChatAuditInput | undefined,
   ): Promise<void> {
-    if (audit !== undefined) await insertAudit(client, { ...audit, worldId });
+    if (audit === undefined) {
+      throw new ChatError('audit_required', 'la mutación de chat exige auditoría');
+    }
+    await insertAudit(client, { ...audit, worldId });
+  }
+
+  async #assertPrivateAccess(
+    queryable: Pool | PoolClient,
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+  ): Promise<void> {
+    const members = await queryable.query<{ character_id: string }>(
+      `SELECT character_id FROM chat_conversation_member
+        WHERE world_id = $1 AND conversation_id = $2::uuid`,
+      [worldId, conversationId],
+    );
+    const ids = members.rows.map((row) => row.character_id);
+    if (!ids.includes(characterId) || ids.length !== 2) {
+      throw new ChatError('conversation_forbidden', 'no perteneces a esta conversación');
+    }
+    const otherId = ids.find((id) => id !== characterId);
+    if (otherId === undefined) {
+      throw new ChatError('conversation_forbidden', 'no perteneces a esta conversación');
+    }
+    const blocked = await queryable.query(
+      `SELECT 1 FROM game_relationship
+        WHERE world_id = $1 AND kind = 'blocked'
+          AND ((owner_id = $2 AND target_id = $3) OR (owner_id = $3 AND target_id = $2))`,
+      [worldId, characterId, otherId],
+    );
+    if (blocked.rowCount !== 0) throw new ChatError('chat_blocked', 'hay un bloqueo entre ambos');
+    const friends = await queryable.query<{ n: string }>(
+      `SELECT count(*)::text AS n FROM game_relationship
+        WHERE world_id = $1 AND kind = 'friend'
+          AND ((owner_id = $2 AND target_id = $3) OR (owner_id = $3 AND target_id = $2))`,
+      [worldId, characterId, otherId],
+    );
+    if (Number(friends.rows[0]?.n ?? 0) !== 2) {
+      throw new ChatError('friendship_required', 'se requiere una amistad aceptada');
+    }
   }
 
   async ensureNationalChannel(worldId: string): Promise<ChatConversationView> {
@@ -296,8 +353,8 @@ export class ChatStore {
                    created_at, updated_at,
                    (SELECT COALESCE(max(seq), 0)::text FROM chat_message
                      WHERE conversation_id = chat_conversation.conversation_id) AS last_seq,
-                   NULL::bigint AS last_read_seq, NULL::timestamptz AS muted_until,
-                   NULL::text AS role`,
+                   NULL::bigint AS last_read_seq, '0'::text AS unread_count,
+                   NULL::timestamptz AS muted_until, NULL::text AS role`,
         [worldId],
       );
       const row = inserted.rows[0];
@@ -322,7 +379,13 @@ export class ChatStore {
               c.created_at, c.updated_at,
               COALESCE((SELECT max(seq)::text FROM chat_message m
                          WHERE m.conversation_id = c.conversation_id AND m.deleted_at IS NULL), '0') AS last_seq,
-              member.last_read_seq::text, member.muted_until, member.role
+              member.last_read_seq::text,
+              COALESCE((SELECT count(*)::text FROM chat_message um
+                         WHERE um.conversation_id = c.conversation_id
+                           AND um.deleted_at IS NULL
+                           AND um.seq > COALESCE(member.last_read_seq, 0)
+                           AND um.sender_id IS DISTINCT FROM $2::uuid), '0') AS unread_count,
+              member.muted_until, member.role
          FROM chat_conversation c
          LEFT JOIN chat_conversation_member member
            ON member.conversation_id = c.conversation_id
@@ -330,6 +393,34 @@ export class ChatStore {
         WHERE c.world_id = $1
           AND (c.status IN ('active', 'read_only') OR ($3 AND c.status = 'test_only'))
           AND (c.kind = 'country' OR member.character_id IS NOT NULL OR ($3 AND c.status = 'test_only'))
+          AND (
+            c.kind <> 'private'
+            OR (
+              member.character_id IS NOT NULL
+              AND EXISTS (
+                SELECT 1
+                  FROM chat_conversation_member other
+                 WHERE other.conversation_id = c.conversation_id
+                   AND other.character_id <> $2::uuid
+                   AND EXISTS (
+                     SELECT 1 FROM game_relationship f1
+                      WHERE f1.world_id = c.world_id AND f1.kind = 'friend'
+                        AND f1.owner_id = $2::text AND f1.target_id = other.character_id::text
+                   )
+                   AND EXISTS (
+                     SELECT 1 FROM game_relationship f2
+                      WHERE f2.world_id = c.world_id AND f2.kind = 'friend'
+                        AND f2.owner_id = other.character_id::text AND f2.target_id = $2::text
+                   )
+                   AND NOT EXISTS (
+                     SELECT 1 FROM game_relationship b
+                      WHERE b.world_id = c.world_id AND b.kind = 'blocked'
+                        AND ((b.owner_id = $2::text AND b.target_id = other.character_id::text)
+                          OR (b.owner_id = other.character_id::text AND b.target_id = $2::text))
+                   )
+              )
+            )
+          )
         ORDER BY c.updated_at DESC, c.conversation_id`,
       [worldId, characterId, options.includeTestOnly === true],
     );
@@ -350,7 +441,13 @@ export class ChatStore {
               c.created_at, c.updated_at,
               COALESCE((SELECT max(seq)::text FROM chat_message m
                          WHERE m.conversation_id = c.conversation_id AND m.deleted_at IS NULL), '0') AS last_seq,
-              member.last_read_seq::text, member.muted_until, member.role
+              member.last_read_seq::text,
+              COALESCE((SELECT count(*)::text FROM chat_message um
+                         WHERE um.conversation_id = c.conversation_id
+                           AND um.deleted_at IS NULL
+                           AND um.seq > COALESCE(member.last_read_seq, 0)
+                           AND um.sender_id IS DISTINCT FROM $2::uuid), '0') AS unread_count,
+              member.muted_until, member.role
          FROM chat_conversation c
          LEFT JOIN chat_conversation_member member
            ON member.conversation_id = c.conversation_id
@@ -366,7 +463,9 @@ export class ChatStore {
     if (row.status === 'test_only' && options.includeTestOnly !== true) {
       throw new ChatError('conversation_not_found', 'la conversación no existe');
     }
-    if (row.kind !== 'country' && row.role === null) {
+    if (row.kind === 'private') {
+      await this.#assertPrivateAccess(this.#pool, worldId, characterId, conversationId);
+    } else if (row.kind !== 'country' && row.role === null) {
       throw new ChatError('conversation_forbidden', 'no perteneces a esta conversación');
     }
     return toConversationView(row);
@@ -405,13 +504,28 @@ export class ChatStore {
         [worldId, actorId, targetId],
       );
       if (blocked.rowCount !== 0) throw new ChatError('chat_blocked', 'hay un bloqueo entre ambos');
+      const friendship = await client.query<{ n: string }>(
+        `SELECT count(*)::text AS n FROM game_relationship
+          WHERE world_id = $1 AND kind = 'friend'
+            AND ((owner_id = $2 AND target_id = $3) OR (owner_id = $3 AND target_id = $2))`,
+        [worldId, actorId, targetId],
+      );
+      if (Number(friendship.rows[0]?.n ?? 0) !== 2) {
+        throw new ChatError('friendship_required', 'se requiere una amistad aceptada');
+      }
 
       const existing = await client.query<ConversationRow>(
         `SELECT c.conversation_id, c.world_id, c.kind, c.scope_id, c.title, c.status,
                 c.created_at, c.updated_at,
                 COALESCE((SELECT max(seq)::text FROM chat_message m
                            WHERE m.conversation_id = c.conversation_id AND m.deleted_at IS NULL), '0') AS last_seq,
-                member.last_read_seq::text, member.muted_until, member.role
+                member.last_read_seq::text,
+                COALESCE((SELECT count(*)::text FROM chat_message um
+                           WHERE um.conversation_id = c.conversation_id
+                             AND um.deleted_at IS NULL
+                             AND um.seq > COALESCE(member.last_read_seq, 0)
+                             AND um.sender_id IS DISTINCT FROM $3::uuid), '0') AS unread_count,
+                member.muted_until, member.role
            FROM chat_conversation c
            LEFT JOIN chat_conversation_member member
              ON member.conversation_id = c.conversation_id AND member.character_id = $3::uuid
@@ -426,8 +540,8 @@ export class ChatStore {
            VALUES (gen_random_uuid(), $1, 'private', $2, NULL, 'active', $3::uuid)
            RETURNING conversation_id, world_id, kind, scope_id, title, status,
                      created_at, updated_at, '0'::text AS last_seq,
-                     0::text AS last_read_seq, NULL::timestamptz AS muted_until,
-                     'member'::text AS role`,
+                     0::text AS last_read_seq, '0'::text AS unread_count,
+                     NULL::timestamptz AS muted_until, 'member'::text AS role`,
           [worldId, pair, actorId],
         );
         row = inserted.rows[0];
@@ -454,30 +568,62 @@ export class ChatStore {
     }
   }
 
-  async listMessages(
+  async listMessagePage(
     worldId: string,
     characterId: string,
     conversationId: string,
-    options: { afterSeq?: number; limit?: number; includeTestOnly?: boolean } = {},
-  ): Promise<ChatMessageView[]> {
+    options: {
+      afterSeq?: number;
+      beforeSeq?: number;
+      limit?: number;
+      includeTestOnly?: boolean;
+    } = {},
+  ): Promise<ChatMessagePage> {
     const conversation = await this.getConversation(worldId, characterId, conversationId, options);
     if (conversation.status === 'disabled') {
       throw new ChatError('conversation_disabled', 'conversación cerrada');
     }
+    if (options.afterSeq !== undefined && options.beforeSeq !== undefined) {
+      throw new ChatError('invalid_cursor', 'usa afterSeq o beforeSeq, no ambos');
+    }
     const afterSeq = Math.max(0, options.afterSeq ?? 0);
+    const beforeSeq = options.beforeSeq === undefined ? null : Math.max(0, options.beforeSeq);
     const limit = Math.min(100, Math.max(1, options.limit ?? 50));
-    const result = await this.#pool.query<MessageRow>(
-      `SELECT m.message_id, m.conversation_id, m.world_id, m.sender_id, c.name AS sender_name,
+    const select = `SELECT m.message_id, m.conversation_id, m.world_id, m.sender_id,
+              m.sender_kind, COALESCE(c.name, 'Administración') AS sender_name, m.admin_id,
               m.seq::text, m.body, m.created_at, m.edited_at, m.deleted_at
          FROM chat_message m
-         JOIN character c ON c.character_id = m.sender_id
+         LEFT JOIN character c ON c.character_id = m.sender_id
         WHERE m.world_id = $1 AND m.conversation_id = $2::uuid
-          AND m.seq > $3 AND m.deleted_at IS NULL
-        ORDER BY m.seq ASC
-        LIMIT $4`,
-      [worldId, conversationId, afterSeq, limit],
-    );
-    return result.rows.map(toMessageView);
+          AND m.deleted_at IS NULL`;
+    const result =
+      beforeSeq === null
+        ? await this.#pool.query<MessageRow>(
+            `${select} AND m.seq > $3 ORDER BY m.seq ASC LIMIT $4`,
+            [worldId, conversationId, afterSeq, limit + 1],
+          )
+        : await this.#pool.query<MessageRow>(
+            `${select} AND m.seq < $3 ORDER BY m.seq DESC LIMIT $4`,
+            [worldId, conversationId, beforeSeq, limit + 1],
+          );
+    const hasMore = result.rows.length > limit;
+    const rows =
+      beforeSeq === null ? result.rows.slice(0, limit) : result.rows.slice(0, limit).reverse();
+    return { items: rows.map(toMessageView), hasMore };
+  }
+
+  async listMessages(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    options: {
+      afterSeq?: number;
+      beforeSeq?: number;
+      limit?: number;
+      includeTestOnly?: boolean;
+    } = {},
+  ): Promise<ChatMessageView[]> {
+    return (await this.listMessagePage(worldId, characterId, conversationId, options)).items;
   }
 
   async sendMessage(
@@ -500,6 +646,10 @@ export class ChatStore {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `chat-player:${senderId}`,
+      ]);
       const conversation = await client.query<{
         kind: ChatConversationKind;
         status: ChatConversationStatus;
@@ -521,21 +671,7 @@ export class ChatStore {
         throw new ChatError('conversation_read_only', 'canal de prueba deshabilitado');
       }
       if (conv.kind === 'private') {
-        const blocked = await client.query(
-          `SELECT 1 FROM game_relationship
-            WHERE world_id = $1 AND kind = 'blocked'
-              AND ((owner_id = $2 AND target_id = (
-                    SELECT character_id::text FROM chat_conversation_member
-                     WHERE conversation_id = $3::uuid AND character_id <> $2::uuid LIMIT 1
-                  ))
-                OR (target_id = $2 AND owner_id = (
-                    SELECT character_id::text FROM chat_conversation_member
-                     WHERE conversation_id = $3::uuid AND character_id <> $2::uuid LIMIT 1
-                  )))`,
-          [worldId, senderId, conversationId],
-        );
-        if (blocked.rowCount !== 0)
-          throw new ChatError('chat_blocked', 'hay un bloqueo entre ambos');
+        await this.#assertPrivateAccess(client, worldId, senderId, conversationId);
       }
       const member = await client.query<{
         role: ChatMemberRole;
@@ -557,9 +693,10 @@ export class ChatStore {
         throw new ChatError('chat_muted', 'estás silenciado en esta conversación');
       }
       const existing = await client.query<MessageRow>(
-        `SELECT m.message_id, m.conversation_id, m.world_id, m.sender_id, c.name AS sender_name,
+        `SELECT m.message_id, m.conversation_id, m.world_id, m.sender_id,
+                m.sender_kind, COALESCE(c.name, 'Administración') AS sender_name, m.admin_id,
                 m.seq::text, m.body, m.created_at, m.edited_at, m.deleted_at
-           FROM chat_message m JOIN character c ON c.character_id = m.sender_id
+           FROM chat_message m LEFT JOIN character c ON c.character_id = m.sender_id
           WHERE m.conversation_id = $1::uuid AND m.sender_id = $2::uuid
             AND m.idempotency_key = $3`,
         [conversationId, senderId, idempotencyKey],
@@ -590,6 +727,15 @@ export class ChatStore {
       ) {
         throw new ChatError('account_too_new', 'la cuenta es demasiado reciente para escribir');
       }
+      const playerRecent = await client.query<{ n: string }>(
+        `SELECT count(*)::text AS n FROM chat_message
+          WHERE world_id = $1 AND sender_id = $2::uuid
+            AND created_at >= to_timestamp($3 / 1000.0) - interval '1 minute'`,
+        [worldId, senderId, nowMs],
+      );
+      if (Number(playerRecent.rows[0]?.n ?? 0) >= policy.playerRateLimitPerMinute) {
+        throw new ChatError('rate_limited', 'demasiados mensajes; espera un minuto');
+      }
       const recent = await client.query<{ n: string }>(
         `SELECT count(*)::text AS n FROM chat_message
           WHERE conversation_id = $1::uuid AND sender_id = $2::uuid
@@ -607,15 +753,107 @@ export class ChatStore {
       const seq = Number(seqResult.rows[0]?.next ?? '1');
       const inserted = await client.query<MessageRow>(
         `INSERT INTO chat_message
-           (message_id, conversation_id, world_id, sender_id, seq, body, idempotency_key)
-         VALUES (gen_random_uuid(), $1::uuid, $2, $3::uuid, $4, $5, $6)
-         RETURNING message_id, conversation_id, world_id, sender_id,
+           (message_id, conversation_id, world_id, sender_id, sender_kind, seq, body, idempotency_key)
+         VALUES (gen_random_uuid(), $1::uuid, $2, $3::uuid, 'player', $4, $5, $6)
+         RETURNING message_id, conversation_id, world_id, sender_id, sender_kind,
                    (SELECT name FROM character WHERE character_id = $3::uuid) AS sender_name,
-                   seq::text, body, created_at, edited_at, deleted_at`,
+                   admin_id, seq::text, body, created_at, edited_at, deleted_at`,
         [conversationId, worldId, senderId, seq, normalized, idempotencyKey],
       );
       const row = inserted.rows[0];
       if (row === undefined) throw new ChatError('message_not_saved', 'no se guardó el mensaje');
+      await client.query(
+        `UPDATE chat_conversation SET updated_at = now() WHERE conversation_id = $1::uuid`,
+        [conversationId],
+      );
+      await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
+      return toMessageView(row);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async sendAdminAnnouncement(
+    worldId: string,
+    adminId: string,
+    conversationId: string,
+    body: string,
+    idempotencyKey: string,
+    nowMs: number,
+    policy: ChatSendPolicy,
+    audit?: ChatAuditInput,
+  ): Promise<ChatMessageView> {
+    if (!UUID_PATTERN.test(conversationId) || adminId.trim().length < 1 || adminId.length > 128) {
+      throw new ChatError('conversation_not_found', 'la conversación no existe');
+    }
+    if (!IDEMPOTENCY_PATTERN.test(idempotencyKey)) {
+      throw new ChatError('invalid_idempotency_key', 'clave de idempotencia inválida');
+    }
+    const normalized = normalizeBody(body, policy);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `chat-admin:${adminId}`,
+      ]);
+      const conversation = await client.query<{
+        kind: ChatConversationKind;
+        status: ChatConversationStatus;
+      }>(
+        `SELECT kind, status FROM chat_conversation
+          WHERE world_id = $1 AND conversation_id = $2::uuid FOR UPDATE`,
+        [worldId, conversationId],
+      );
+      const conv = conversation.rows[0];
+      if (conv === undefined || conv.kind !== 'country') {
+        throw new ChatError('conversation_not_found', 'solo el canal nacional admite avisos');
+      }
+      if (conv.status === 'disabled' || conv.status === 'test_only') {
+        throw new ChatError('conversation_disabled', 'el canal no admite avisos');
+      }
+      const existing = await client.query<MessageRow>(
+        `SELECT m.message_id, m.conversation_id, m.world_id, m.sender_id,
+                m.sender_kind, COALESCE(c.name, 'Administración') AS sender_name, m.admin_id,
+                m.seq::text, m.body, m.created_at, m.edited_at, m.deleted_at
+           FROM chat_message m LEFT JOIN character c ON c.character_id = m.sender_id
+          WHERE m.conversation_id = $1::uuid AND m.sender_kind = 'admin'
+            AND m.admin_id = $2 AND m.idempotency_key = $3`,
+        [conversationId, adminId, idempotencyKey],
+      );
+      const duplicate = existing.rows[0];
+      if (duplicate !== undefined) {
+        if (duplicate.body !== normalized) {
+          throw new ChatError(
+            'idempotency_conflict',
+            'conflicto de idempotencia: la clave identifica otro aviso',
+          );
+        }
+        await client.query('COMMIT');
+        return toMessageView(duplicate);
+      }
+      const seqResult = await client.query<{ next: string }>(
+        `SELECT (COALESCE(max(seq), 0) + 1)::text AS next
+           FROM chat_message WHERE conversation_id = $1::uuid`,
+        [conversationId],
+      );
+      const seq = Number(seqResult.rows[0]?.next ?? '1');
+      const inserted = await client.query<MessageRow>(
+        `INSERT INTO chat_message
+           (message_id, conversation_id, world_id, sender_id, sender_kind, admin_id,
+            seq, body, idempotency_key)
+         VALUES (gen_random_uuid(), $1::uuid, $2, NULL, 'admin', $3, $4, $5, $6)
+         RETURNING message_id, conversation_id, world_id, sender_id, sender_kind,
+                   'Administración'::text AS sender_name, admin_id, seq::text, body,
+                   created_at, edited_at, deleted_at`,
+        [conversationId, worldId, adminId, seq, normalized, idempotencyKey],
+      );
+      const row = inserted.rows[0];
+      if (row === undefined) throw new ChatError('message_not_saved', 'no se guardó el aviso');
       await client.query(
         `UPDATE chat_conversation SET updated_at = now() WHERE conversation_id = $1::uuid`,
         [conversationId],
@@ -810,21 +1048,25 @@ export class ChatStore {
         ) {
           throw new ChatError('invalid_moderation', 'mute exige conversación y personaje');
         }
-        await client.query(
-          `INSERT INTO chat_conversation_member
-             (conversation_id, world_id, character_id, role, muted_until)
-           VALUES ($1::uuid, $2, $3::uuid, 'member', $4)
-           ON CONFLICT (conversation_id, character_id) DO UPDATE
-             SET muted_until = EXCLUDED.muted_until`,
-          [
-            input.conversationId,
-            worldId,
-            input.targetCharacterId,
-            input.action === 'mute' && input.untilMs !== undefined && input.untilMs !== null
-              ? new Date(input.untilMs)
-              : null,
-          ],
+        if (input.action === 'mute' && (input.untilMs === undefined || input.untilMs === null)) {
+          throw new ChatError('invalid_moderation', 'mute exige una fecha de fin');
+        }
+        const mutedUntil =
+          input.action === 'mute' && input.untilMs !== undefined && input.untilMs !== null
+            ? new Date(input.untilMs)
+            : null;
+        if (mutedUntil !== null && mutedUntil.getTime() <= Date.now()) {
+          throw new ChatError('invalid_moderation', 'la fecha de silencio debe ser futura');
+        }
+        const updated = await client.query(
+          `UPDATE chat_conversation_member
+              SET muted_until = $4
+            WHERE conversation_id = $1::uuid AND world_id = $2 AND character_id = $3::uuid`,
+          [input.conversationId, worldId, input.targetCharacterId, mutedUntil],
         );
+        if (updated.rowCount === 0) {
+          throw new ChatError('member_not_found', 'el personaje no pertenece a la conversación');
+        }
       } else if (input.action === 'remove_message') {
         if (input.messageId === undefined || input.messageId === null) {
           throw new ChatError('invalid_moderation', 'remove_message exige messageId');
@@ -840,11 +1082,14 @@ export class ChatStore {
         if (input.conversationId === undefined || input.conversationId === null) {
           throw new ChatError('invalid_moderation', 'disable_conversation exige conversación');
         }
-        await client.query(
+        const updated = await client.query(
           `UPDATE chat_conversation SET status = 'disabled', updated_at = now()
             WHERE world_id = $1 AND conversation_id = $2::uuid`,
           [worldId, input.conversationId],
         );
+        if (updated.rowCount === 0) {
+          throw new ChatError('conversation_not_found', 'la conversación no existe');
+        }
       }
       const inserted = await client.query<ModerationRow>(
         `INSERT INTO chat_moderation_action
@@ -901,8 +1146,8 @@ export class ChatStore {
            SET title = EXCLUDED.title, status = EXCLUDED.status, updated_at = now()
          RETURNING conversation_id, world_id, kind, scope_id, title, status,
                    created_at, updated_at, '0'::text AS last_seq,
-                   NULL::bigint AS last_read_seq, NULL::timestamptz AS muted_until,
-                   NULL::text AS role`,
+                   NULL::bigint AS last_read_seq, '0'::text AS unread_count,
+                   NULL::timestamptz AS muted_until, NULL::text AS role`,
         [worldId, input.kind, scope, title, input.status],
       );
       const row = inserted.rows[0];

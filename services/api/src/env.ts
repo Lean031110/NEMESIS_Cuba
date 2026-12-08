@@ -22,6 +22,7 @@ export interface ApiEnv {
   chatAllowLinks: boolean;
   chatMaxMessageLength: number;
   chatRateLimitPerMinute: number;
+  chatPlayerRateLimitPerMinute: number;
   chatNewAccountMinAgeMs: number;
   chatTestChannelsEnabled: boolean;
   /** Identidad propia (P2.1). */
@@ -55,6 +56,7 @@ export interface EnvIssue {
     | 'CHAT_ALLOW_LINKS'
     | 'CHAT_MAX_MESSAGE_LENGTH'
     | 'CHAT_RATE_LIMIT_PER_MINUTE'
+    | 'CHAT_PLAYER_RATE_LIMIT_PER_MINUTE'
     | 'CHAT_NEW_ACCOUNT_MIN_AGE_MS'
     | 'CHAT_TEST_CHANNELS_ENABLED'
     | 'APP_ORIGIN'
@@ -85,6 +87,7 @@ const DEFAULT_KERNEL_RETRY_MAX_DELAY_MS = 4_000;
 const DEFAULT_KERNEL_RECOVERY_INTERVAL_MS = 15_000;
 const DEFAULT_CHAT_MAX_MESSAGE_LENGTH = 1_000;
 const DEFAULT_CHAT_RATE_LIMIT_PER_MINUTE = 20;
+const DEFAULT_CHAT_PLAYER_RATE_LIMIT_PER_MINUTE = 60;
 const DEFAULT_CHAT_NEW_ACCOUNT_MIN_AGE_MS = 0;
 const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
 const DEFAULT_EMAIL_TOKEN_TTL_MS = 24 * 60 * 60 * 1_000;
@@ -249,6 +252,14 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     120,
     issues,
   );
+  const chatPlayerRateLimitPerMinute = parseInteger(
+    source['CHAT_PLAYER_RATE_LIMIT_PER_MINUTE'] ??
+      String(DEFAULT_CHAT_PLAYER_RATE_LIMIT_PER_MINUTE),
+    'CHAT_PLAYER_RATE_LIMIT_PER_MINUTE',
+    1,
+    600,
+    issues,
+  );
   const chatNewAccountMinAgeMs = parseInteger(
     source['CHAT_NEW_ACCOUNT_MIN_AGE_MS'] ?? String(DEFAULT_CHAT_NEW_ACCOUNT_MIN_AGE_MS),
     'CHAT_NEW_ACCOUNT_MIN_AGE_MS',
@@ -393,6 +404,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       chatAllowLinks,
       chatMaxMessageLength,
       chatRateLimitPerMinute,
+      chatPlayerRateLimitPerMinute,
       chatNewAccountMinAgeMs,
       chatTestChannelsEnabled,
       appOrigin,

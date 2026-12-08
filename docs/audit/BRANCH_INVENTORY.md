@@ -88,6 +88,24 @@ siguen auditadas abajo; su cierre requiere autorización del propietario.
 No se borró ninguna rama con commits exclusivos. Las ramas históricas se
 conservan hasta que el propietario autorice su cierre.
 
+
+## 0.4. Actualización 2026-12-07 — PR de integridad del chat
+
+Rama `fix/chat-access-and-websocket-integrity`, basada en `main` @ `26f5acc`.
+No reescribe historia ni elimina ramas. Contenido:
+
+- migración `0017_chat_admin_announcements.sql`;
+- amistad bilateral obligatoria en privados, historial protegido;
+- no leídos reales, paginación `beforeSeq`/`hasMore`, cursores validados;
+- límite global por jugador con lock de asesoría;
+- avisos oficiales con `sender_kind='admin'` y ruta administrativa;
+- WebSocket con `Origin` obligatorio, revalidación de sesión y deduplicación
+  por `seq`;
+- auditoría obligatoria en mutaciones de chat y prueba de rollback;
+- pruebas nuevas en `tools/game-core/run.mjs` y `tools/migrations/run.mjs`.
+
+Estado: lista para revisión; no se fusiona hasta que CI y revisión aprueben.
+
 ## 1. Leyenda de clasificación
 
 | Código | Significado |
