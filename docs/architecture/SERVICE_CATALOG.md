@@ -9,7 +9,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Servicio | Paquete / ruta | Persistencia | Pruebas |
 |---|---|---|---|
 | Runtime (reloj, scheduler, outbox) | `packages/runtime` | `runtime_*` | 74 |
-| Kernel (registro, buses, orquestación, ciclo de vida) | `packages/kernel` | memoria / store inyectable | 13 |
+| Kernel (registro, buses, orquestación, ciclo de vida) | `packages/kernel` | memoria / store inyectable | 23 |
 | Identidad y sesiones | `services/api/src/auth.ts` | `account`, `player_session`, `email_token` | 16 auth lab |
 | Jugador y personaje | `services/api/src/player-store.ts`, `auth.ts` | `player_state`, `character` | P1/P2 labs |
 | Movimiento autoritativo | `services/api/src/movement.ts` | `player_state` | 18 P2 lab |
@@ -20,8 +20,9 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Misiones y recompensas | `packages/game-store/src/mission.ts` | `game_mission`, `game_mission_claim`, ledger | 5 API + 3 game lab |
 | Eventos del mundo (lectura) | `packages/game-store/src/events.ts`, `services/api/src/events.ts` | `runtime_events` | 2 API + game lab |
 | Social (relaciones, perfiles, solicitudes, visitas) | `packages/game-store/src/social.ts`, `services/api/src/social.ts`, `services/api/src/social-network.ts` | `game_relationship`, `game_profile`, `game_friend_request`, `game_profile_visit` | 4 API + 11 game lab + 3 API integración |
+| Chat multinivel (privado, canales, WebSocket, moderación) | `packages/game-store/src/chat.ts`, `services/api/src/chat.ts` | `chat_conversation`, `chat_conversation_member`, `chat_message`, `chat_report`, `chat_moderation_action` | 3 unit + 7 store + 2 API/WS |
 | Motor de políticas | `packages/policy`, `packages/game-store/src/policy.ts`, `services/api/src/policies.ts` | `game_policy` | 10 engine + 5 API + 2 game lab |
-| API HTTP | `services/api` | PostgreSQL | 67 |
+| API HTTP | `services/api` | PostgreSQL | 75 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
 | Web y admin (shell) | `apps/web`, `apps/admin` | API | 16 + 74 |
 
@@ -38,7 +39,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | NPC | estado persistido, decisión determinista, aplicación validada y log | rutinas, percepción desde el mundo y simulación por lotes |
 | Misiones | definiciones administrables, progreso por hechos, reclamo idempotente y recompensa contabilizada | catálogo de contenido y expiraciones |
 | Eventos | lectura autenticada del log durable y encadenado del runtime | emisión de eventos de dominio y suscripciones |
-| Social | perfiles con privacidad, solicitudes bilaterales, visitas y resumen | feed, grupos, chat, fiestas, dominó y ranking provincial |
+| Social | perfiles con privacidad, solicitudes bilaterales, visitas y resumen | feed, grupos, fiestas, dominó y ranking provincial |
 | Políticas | versiones draft/active/retired, prioridad, condiciones puras y traza explicable | aplicación automática por los servicios económicos y de gobierno |
 | Cloudflare | Worker, gateway `/api`, assets y backend temporal | hosting duradero y preview permanente |
 
@@ -47,7 +48,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 - IA de gobierno y decisiones auditadas.
 - Rutinas NPC y percepción automática desde PostgreSQL.
 - Catálogo de misiones, emisión de eventos de dominio y expiraciones.
-- Reputación agregada, grupos, chat, fiestas y juegos sociales.
+- Reputación agregada, grupos, fiestas y juegos sociales.
 - Aplicación de políticas dentro de los flujos de gobierno.
 - Misiones, eventos, encuestas, tutoriales y recompensas.
 - Social (relaciones, visitas, reputación, juegos sociales).
@@ -95,4 +96,5 @@ importa Fastify, `pg` ni el worker.
 | Social | FUNCIONAL | Perfiles privados con provincia independiente y versión optimista, solicitudes bilaterales, amistad atómica, visitas, bloqueo que cancela pendientes, auditoría transaccional y administración |
 | Economía | FUNCIONAL | `PolicyGate` en transferencia, mercado estatal, CADECA y Revolico |
 | Auditoría | PARCIAL | `game_audit_log` + `game_policy_decision`; falta detección de anomalías |
-| Infraestructura | VERIFICADA | Docker multi-stage, 13 migraciones, `/health/live` y `/health/ready` |
+| Chat | FUNCIONAL | Privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada y WebSocket |
+| Infraestructura | VERIFICADA | Docker multi-stage, 16 migraciones, `/health/live` y `/health/ready` |

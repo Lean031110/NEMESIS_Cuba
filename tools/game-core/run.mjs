@@ -826,6 +826,337 @@ async function main() {
       });
     });
 
+    await group('chat multinivel', async () => {
+      const chatPolicy = {
+        maxMessageLength: 120,
+        rateLimitPerMinute: 100,
+        allowLinks: false,
+        newAccountMinAgeMs: 0,
+        allowPublicWrite: false,
+      };
+
+      await test('el canal nacional es idempotente y de solo lectura', async () => {
+        const first = await game.ensureNationalChatChannel(WORLD);
+        const second = await game.ensureNationalChatChannel(WORLD);
+        assert.equal(first.conversationId, second.conversationId);
+        assert.equal(first.kind, 'country');
+        assert.equal(first.status, 'read_only');
+        const list = await game.listChatConversations(WORLD, characterId);
+        assert.ok(list.some((item) => item.conversationId === first.conversationId));
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              first.conversationId,
+              'no permitido',
+              'chat-national-0001',
+              10_000,
+              chatPolicy,
+            ),
+          /solo lectura/,
+        );
+      });
+
+      await test('conversación privada idempotente, orden por secuencia y cursor', async () => {
+        const first = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const second = await game.createPrivateChat(WORLD, targetCharacterId, characterId);
+        assert.equal(first.conversationId, second.conversationId);
+        assert.equal(first.kind, 'private');
+        const one = await game.sendChatMessage(
+          WORLD,
+          characterId,
+          first.conversationId,
+          'Hola vecino',
+          'chat-private-0001',
+          10_000,
+          chatPolicy,
+        );
+        const duplicate = await game.sendChatMessage(
+          WORLD,
+          characterId,
+          first.conversationId,
+          'Hola vecino',
+          'chat-private-0001',
+          10_001,
+          chatPolicy,
+        );
+        assert.equal(duplicate.messageId, one.messageId);
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              first.conversationId,
+              'otro cuerpo',
+              'chat-private-0001',
+              10_002,
+              chatPolicy,
+            ),
+          /idempotencia/,
+        );
+        const two = await game.sendChatMessage(
+          WORLD,
+          targetCharacterId,
+          first.conversationId,
+          'Hola de vuelta',
+          'chat-private-0002',
+          10_003,
+          chatPolicy,
+        );
+        assert.equal(two.seq, one.seq + 1);
+        const all = await game.listChatMessages(WORLD, targetCharacterId, first.conversationId);
+        assert.deepEqual(
+          all.map((message) => message.body),
+          ['Hola vecino', 'Hola de vuelta'],
+        );
+        const after = await game.listChatMessages(
+          WORLD,
+          targetCharacterId,
+          first.conversationId,
+          one.seq,
+        );
+        assert.equal(after.length, 1);
+        const read = await game.markChatRead(
+          WORLD,
+          targetCharacterId,
+          first.conversationId,
+          two.seq,
+        );
+        assert.equal(read.unreadCount, 0);
+        await assert.rejects(
+          () => game.getChatConversation(WORLD, apiFriendId, first.conversationId),
+          /no perteneces/,
+        );
+      });
+
+      await test('bloqueo impide crear y enviar en el chat privado', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, apiFriendId);
+        await game.upsertRelationship(WORLD, apiFriendId, characterId, 'blocked');
+        try {
+          await assert.rejects(
+            () =>
+              game.sendChatMessage(
+                WORLD,
+                characterId,
+                conversation.conversationId,
+                'mensaje bloqueado',
+                'chat-blocked-0001',
+                20_000,
+                chatPolicy,
+              ),
+            /bloqueo/,
+          );
+          await assert.rejects(
+            () => game.createPrivateChat(WORLD, characterId, apiFriendId),
+            /bloqueo/,
+          );
+        } finally {
+          await game.removeRelationship(WORLD, apiFriendId, characterId, 'blocked');
+        }
+      });
+
+      await test('mute, enlaces, longitud y edad de cuenta se validan en servidor', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, apiFriendId);
+        await game.muteChat(WORLD, characterId, conversation.conversationId, Date.now() + 60_000);
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+              'sigo aquí',
+              'chat-mute-0001',
+              Date.now(),
+              chatPolicy,
+            ),
+          /silenciado/,
+        );
+        await game.muteChat(WORLD, characterId, conversation.conversationId, null);
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+              'https://ejemplo.test',
+              'chat-link-0001',
+              Date.now(),
+              chatPolicy,
+            ),
+          /enlaces/,
+        );
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+              'x'.repeat(121),
+              'chat-long-0001',
+              Date.now(),
+              chatPolicy,
+            ),
+          /demasiado largo/,
+        );
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+              'hola',
+              'chat-age-0001',
+              Date.now(),
+              { ...chatPolicy, newAccountMinAgeMs: 60_000 },
+            ),
+          /demasiado reciente/,
+        );
+      });
+
+      await test('el límite de ritmo y la concurrencia no duplican secuencias', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, apiFriendId);
+        const limitedPolicy = { ...chatPolicy, rateLimitPerMinute: 2 };
+        await game.sendChatMessage(
+          WORLD,
+          characterId,
+          conversation.conversationId,
+          'uno',
+          'chat-rate-0001',
+          Date.now(),
+          limitedPolicy,
+        );
+        await game.sendChatMessage(
+          WORLD,
+          characterId,
+          conversation.conversationId,
+          'dos',
+          'chat-rate-0002',
+          Date.now(),
+          limitedPolicy,
+        );
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+              'tres',
+              'chat-rate-0003',
+              Date.now(),
+              limitedPolicy,
+            ),
+          /demasiados mensajes/,
+        );
+        const replay = await game.sendChatMessage(
+          WORLD,
+          characterId,
+          conversation.conversationId,
+          'dos',
+          'chat-rate-0002',
+          Date.now(),
+          limitedPolicy,
+        );
+        assert.equal(replay.body, 'dos');
+        const concurrent = await game.createPrivateChat(WORLD, targetCharacterId, apiFriendId);
+        const results = await Promise.all(
+          Array.from({ length: 20 }, (_, index) =>
+            game.sendChatMessage(
+              WORLD,
+              targetCharacterId,
+              concurrent.conversationId,
+              `concurrente ${index}`,
+              `chat-concurrent-${index}`,
+              Date.now(),
+              chatPolicy,
+            ),
+          ),
+        );
+        const sequences = results.map((message) => message.seq).sort((a, b) => a - b);
+        assert.deepEqual(
+          sequences,
+          Array.from({ length: 20 }, (_, index) => index + 1),
+        );
+      });
+
+      await test('reporte, resolución y moderación dejan traza sin borrar historial', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const message = await game.sendChatMessage(
+          WORLD,
+          characterId,
+          conversation.conversationId,
+          'mensaje reportado',
+          'chat-report-0001',
+          Date.now(),
+          chatPolicy,
+        );
+        const report = await game.reportChatMessage(
+          WORLD,
+          targetCharacterId,
+          conversation.conversationId,
+          message.messageId,
+          'contenido ofensivo',
+        );
+        assert.equal(report.status, 'open');
+        const reports = await game.listChatReports(WORLD, { status: 'open' });
+        assert.ok(reports.some((item) => item.reportId === report.reportId));
+        const resolved = await game.resolveChatReport(
+          WORLD,
+          'admin-lab',
+          report.reportId,
+          'actioned',
+          'se retira el mensaje',
+        );
+        assert.equal(resolved.status, 'actioned');
+        const moderation = await game.moderateChat(WORLD, 'admin-lab', {
+          action: 'remove_message',
+          reason: 'contenido ofensivo',
+          messageId: message.messageId,
+        });
+        assert.equal(moderation.action, 'remove_message');
+        const visible = await game.listChatMessages(
+          WORLD,
+          targetCharacterId,
+          conversation.conversationId,
+        );
+        assert.equal(
+          visible.some((item) => item.messageId === message.messageId),
+          false,
+        );
+        const overview = await game.chatAdminOverview(WORLD, Date.now());
+        assert.ok(overview.openReports >= 0);
+      });
+
+      await test('canales territoriales de prueba no se exponen sin el flag', async () => {
+        const channel = await game.createChatChannel(WORLD, 'admin-lab', {
+          kind: 'municipality',
+          scopeId: 'la-habana',
+          title: 'La Habana (prueba)',
+          status: 'test_only',
+        });
+        const hidden = await game.listChatConversations(WORLD, characterId, false);
+        assert.equal(
+          hidden.some((item) => item.conversationId === channel.conversationId),
+          false,
+        );
+        const visible = await game.listChatConversations(WORLD, characterId, true);
+        assert.ok(visible.some((item) => item.conversationId === channel.conversationId));
+        await assert.rejects(
+          () =>
+            game.sendChatMessage(
+              WORLD,
+              characterId,
+              channel.conversationId,
+              'no debe entrar',
+              'chat-test-only-0001',
+              Date.now(),
+              chatPolicy,
+            ),
+          /no perteneces|deshabilitado/,
+        );
+      });
+    });
+
     await group('API HTTP', async () => {
       const app = buildApp({
         pool,
@@ -885,6 +1216,26 @@ async function main() {
           service: game,
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
           audit: game,
+        },
+        chat: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+            'token-target': { playerId: targetCharacterId, worldIds: [WORLD] },
+            'token-api-friend': { playerId: apiFriendId, worldIds: [WORLD] },
+          }),
+          admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          enabled: true,
+          privateEnabled: true,
+          includeTestOnly: true,
+          now: () => 5_100_000,
+          policy: {
+            maxMessageLength: 120,
+            rateLimitPerMinute: 100,
+            allowLinks: false,
+            newAccountMinAgeMs: 0,
+            allowPublicWrite: false,
+          },
         },
       });
 
@@ -1218,6 +1569,165 @@ async function main() {
         });
         assert.equal(evaluated.statusCode, 200);
         assert.ok(evaluated.json().trace.some((item) => item.decision === 'deny'));
+      });
+
+      await test('la API de chat crea privado, envía, lee, reporta y exige admin', async () => {
+        const anonymous = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations`,
+        });
+        assert.equal(anonymous.statusCode, 401);
+        const list = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(list.statusCode, 200);
+        const national = list.json().items.find((item) => item.kind === 'country');
+        assert.ok(national);
+        const nationalWrite = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${national.conversationId}/messages`,
+          headers: {
+            authorization: 'Bearer token-game',
+            'idempotency-key': 'chat-http-national-1',
+          },
+          payload: { body: 'no permitido' },
+        });
+        assert.equal(nationalWrite.statusCode, 409);
+
+        const privateChat = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/private`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { targetId: targetCharacterId },
+        });
+        assert.equal(privateChat.statusCode, 200);
+        const conversationId = privateChat.json().conversationId;
+
+        const sent = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/messages`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'chat-http-message-1' },
+          payload: { body: 'Hola por HTTP' },
+        });
+        assert.equal(sent.statusCode, 201);
+        const duplicate = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/messages`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'chat-http-message-1' },
+          payload: { body: 'Hola por HTTP' },
+        });
+        assert.equal(duplicate.statusCode, 201);
+        assert.equal(duplicate.json().messageId, sent.json().messageId);
+
+        const otherList = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations`,
+          headers: { authorization: 'Bearer token-target' },
+        });
+        assert.ok(otherList.json().items.some((item) => item.conversationId === conversationId));
+        const messages = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/messages`,
+          headers: { authorization: 'Bearer token-target' },
+        });
+        assert.equal(messages.statusCode, 200);
+        assert.ok(messages.json().items.some((item) => item.body === 'Hola por HTTP'));
+
+        const forbidden = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/messages`,
+          headers: { authorization: 'Bearer token-api-friend' },
+        });
+        assert.equal(forbidden.statusCode, 403);
+
+        const read = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/read`,
+          headers: { authorization: 'Bearer token-target' },
+          payload: { seq: sent.json().seq },
+        });
+        assert.equal(read.statusCode, 200);
+        assert.equal(read.json().unreadCount, 0);
+
+        const report = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${conversationId}/messages/${sent.json().messageId}/report`,
+          headers: { authorization: 'Bearer token-target' },
+          payload: { reason: 'contenido ofensivo' },
+        });
+        assert.equal(report.statusCode, 200);
+        assert.equal(report.json().status, 'open');
+
+        const adminDenied = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/admin/chat/overview`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(adminDenied.statusCode, 403);
+        const admin = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/admin/chat/overview`,
+          headers: { authorization: 'Bearer admin-token' },
+        });
+        assert.equal(admin.statusCode, 200);
+        assert.ok(admin.json().messages24h >= 1);
+
+        const channel = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/admin/chat/channels`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            kind: 'province',
+            scopeId: 'la-habana',
+            title: 'La Habana (prueba)',
+            status: 'test_only',
+          },
+        });
+        assert.equal(channel.statusCode, 200);
+        assert.equal(channel.json().status, 'test_only');
+      });
+
+      await test('el WebSocket entrega mensajes confirmados y rechaza sin sesión', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        await app.ready();
+        const events = [];
+        const ws = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game' } },
+          {
+            onInit: (socket) => {
+              socket.on('message', (raw) => events.push(JSON.parse(String(raw))));
+            },
+          },
+        );
+        for (let i = 0; i < 50 && !events.some((event) => event.type === 'subscribed'); i += 1) {
+          ws.send(
+            JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        assert.ok(events.some((event) => event.type === 'subscribed'));
+        const live = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
+          headers: { authorization: 'Bearer token-target', 'idempotency-key': 'chat-ws-0001' },
+          payload: { body: 'mensaje en vivo' },
+        });
+        assert.equal(live.statusCode, 201);
+        for (let i = 0; i < 50 && !events.some((event) => event.type === 'message'); i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assert.ok(
+          events.some(
+            (event) => event.type === 'message' && event.message.body === 'mensaje en vivo',
+          ),
+        );
+        ws.close();
+        const anonymous = await app.injectWS(`/ws/chat?worldId=${WORLD}`);
+        const closeCode = await new Promise((resolve) => anonymous.on('close', resolve));
+        assert.equal(closeCode, 1008);
       });
 
       await test('la administración exige token y lista auditoría', async () => {

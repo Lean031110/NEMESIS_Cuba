@@ -103,3 +103,18 @@ flowchart TD
 en orden inverso. Un fallo de arranque revierte los módulos ya iniciados y deja
 el diagnóstico en `/health/kernel`. La API no importa los stores de cada
 dominio para arrancarlos: solo inyecta los servicios ya construidos.
+
+## Chat
+
+```mermaid
+graph TD
+  API[services/api] --> CHAT[services/api/src/chat.ts]
+  CHAT --> GS[packages/game-store/src/chat.ts]
+  GS --> DB[(PostgreSQL)]
+  GS --> AUDIT[game_audit_log]
+  CHAT --> WS[WebSocket en memoria]
+```
+
+El chat no depende de economía, NPC ni LLM. La pertenencia y el bloqueo se
+validan contra `chat_*` y `game_relationship`. El hub WebSocket es una capa de
+notificación; la fuente de verdad es PostgreSQL.

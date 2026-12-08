@@ -52,6 +52,34 @@ describe('services/api — validación de entorno', () => {
     }
   });
 
+  it('el chat queda deshabilitado por defecto en producción y habilitado en test', () => {
+    const prod = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(prod.env?.chatEnabled).toBe(false);
+    expect(prod.env?.chatTestChannelsEnabled).toBe(false);
+    const test = parseApiEnv({ DATABASE_URL: VALID_URL, NODE_ENV: 'test' });
+    expect(test.env?.chatEnabled).toBe(true);
+    expect(test.env?.chatPrivateEnabled).toBe(true);
+    expect(test.env?.chatNationalWriteEnabled).toBe(false);
+    expect(test.env?.chatAllowLinks).toBe(false);
+  });
+
+  it('rechaza variables de chat inválidas', () => {
+    for (const [field, value] of [
+      ['CHAT_ENABLED', 'yes'],
+      ['CHAT_MAX_MESSAGE_LENGTH', '99'],
+      ['CHAT_RATE_LIMIT_PER_MINUTE', '0'],
+      ['CHAT_NEW_ACCOUNT_MIN_AGE_MS', '-1'],
+    ] as const) {
+      const result = parseApiEnv({ DATABASE_URL: VALID_URL, [field]: value });
+      expect(result.issues.some((issue) => issue.field === field)).toBe(true);
+    }
+  });
+
   it('rechaza NODE_ENV desconocido', () => {
     const result = parseApiEnv({ DATABASE_URL: VALID_URL, NODE_ENV: 'stage' });
 

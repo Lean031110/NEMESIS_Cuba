@@ -9,17 +9,17 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | Fase | Alcance | Estado | Evidencia / límite |
 |---|---|---|---|
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
-| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0011) | build, migraciones desde vacío, labs |
-| 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 9 pruebas; integración incremental |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 23; reloj, vida, NPC, misiones, eventos, social y políticas; falta mapa nacional |
+| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0016) | build, migraciones desde vacío, labs |
+| 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 23 pruebas; integración incremental y `/health/kernel` |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 53; reloj, vida, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
-| 7 | Eventos, misiones, social, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones y políticas; faltan emisión de dominio y reputación |
+| 7 | Eventos, misiones, social, chat, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones, chat y políticas; faltan emisión de dominio, reputación y bus WS multi-instancia |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
-| 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23, #25 y #27) | `main` = `3dde162`; cierre de ramas históricas pendiente de autorización |
+| 10 | Integración en `main` y cierre de ramas | PARCIAL (PR #23, #25, #27, #31, #32) | `main` = `a6666ce`; PR #33 y #34 pendientes; cierre de ramas históricas pendiente de autorización |
 
 ## 2. Criterios de aceptación por fase
 
