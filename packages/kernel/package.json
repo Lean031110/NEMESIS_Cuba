@@ -1,0 +1,26 @@
+{
+  "name": "@nemesis/kernel",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "NÉMESIS World Kernel: registro, buses y coordinación TEST_ONLY/progresiva.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.17",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@nemesis/runtime": "0.1.0"
+  }
+}
