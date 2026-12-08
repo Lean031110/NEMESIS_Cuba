@@ -98,6 +98,9 @@ Migraciones actuales:
 | 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 | 0010 | social: relaciones unidireccionales y auditadas |
 | 0011 | políticas: versiones, prioridad, condiciones y traza |
+| 0012 | reloj del personaje: offset de siesta acumulado |
+| 0013 | política aplicada: `effective_to` y traza durable |
+| 0014 | red social: perfiles, solicitudes bilaterales y visitas |
 
 ## 6. Comunicación
 
@@ -120,11 +123,13 @@ Migraciones actuales:
 
 ## 8. Límites conocidos
 
-- No existe mapa nacional completo, NPC, misiones, social ni producción empresarial.
-- La siesta de 30 s está implementada como regla pura; su persistencia y pausa del
-  reloj están pendientes.
-- El kernel coordina y prueba buses, pero los dominios todavía usan llamadas
-  directas al store; la migración a eventos es incremental.
+- No existe mapa nacional completo ni producción empresarial completa.
+- La siesta de 30 s está persistida por personaje y no detiene el reloj global;
+  el offset se recupera tras reiniciar.
+- NPC, misiones, eventos, políticas y red social tienen backend funcional; feed,
+  grupos, chat, fiestas y dominó siguen pendientes.
+- El kernel arranca y detiene módulos reales, pero los dominios todavía usan
+  llamadas directas al store; la migración a eventos es incremental.
 
 ## Aplicación de políticas y cierre de integridad (2026-12-08)
 

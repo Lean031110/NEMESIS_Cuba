@@ -38,7 +38,19 @@ export type {
   PolicyStatus,
   PolicyView,
 } from './policy.js';
-export type { RelationshipKind, RelationshipView } from './social.js';
+export type {
+  FriendRequestDirection,
+  FriendRequestStatus,
+  FriendRequestView,
+  ProfileUpdateInput,
+  ProfileView,
+  PublicProfileView,
+  RelationshipKind,
+  RelationshipView,
+  SocialAdminOverview,
+  SocialSummary,
+  VisitResult,
+} from './social.js';
 export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
 export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './clock.js';
@@ -116,6 +128,63 @@ export class GameStore {
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
     return this.inventory.listCharacter(worldId, characterId);
+  }
+
+  async getProfile(worldId: string, characterId: string) {
+    return this.social.getProfile(worldId, characterId);
+  }
+
+  async updateProfile(
+    worldId: string,
+    characterId: string,
+    input: import('./social.js').ProfileUpdateInput,
+  ) {
+    return this.social.updateProfile(worldId, characterId, input);
+  }
+
+  async publicProfile(worldId: string, viewerId: string, targetId: string) {
+    return this.social.publicProfile(worldId, viewerId, targetId);
+  }
+
+  async listFriends(worldId: string, characterId: string) {
+    return this.social.listFriends(worldId, characterId);
+  }
+
+  async sendFriendRequest(worldId: string, fromId: string, toId: string, message?: string | null) {
+    return this.social.sendFriendRequest(worldId, fromId, toId, message);
+  }
+
+  async listFriendRequests(
+    worldId: string,
+    characterId: string,
+    direction: import('./social.js').FriendRequestDirection,
+  ) {
+    return this.social.listFriendRequests(worldId, characterId, direction);
+  }
+
+  async respondFriendRequest(
+    worldId: string,
+    actorId: string,
+    requestId: string,
+    action: 'accept' | 'reject',
+  ) {
+    return this.social.respondFriendRequest(worldId, actorId, requestId, action);
+  }
+
+  async cancelFriendRequest(worldId: string, actorId: string, requestId: string) {
+    return this.social.cancelFriendRequest(worldId, actorId, requestId);
+  }
+
+  async visitProfile(worldId: string, visitorId: string, hostId: string, nowMs: number) {
+    return this.social.visitProfile(worldId, visitorId, hostId, nowMs);
+  }
+
+  async socialSummary(worldId: string, characterId: string, nowMs: number) {
+    return this.social.summary(worldId, characterId, nowMs);
+  }
+
+  async socialAdminOverview(worldId: string, nowMs: number) {
+    return this.social.adminOverview(worldId, nowMs);
   }
 
   async appendAudit(input: AppendAuditInput): Promise<AuditEntry> {

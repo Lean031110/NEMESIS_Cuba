@@ -45,9 +45,11 @@ API por defecto: `http://localhost:3000`.
 ```bash
 curl -s http://localhost:3000/health
 curl -s http://localhost:3000/ready
+curl -s http://localhost:3000/health/kernel
 ```
 
-`/ready` devuelve 503 si faltan migraciones o la base no responde. No
+`/ready` devuelve 503 si faltan migraciones, la base no responde o el kernel
+falló. `/health/kernel` publica el estado de cada módulo registrado. No
 expone credenciales.
 
 ### 3.1. Administración
@@ -91,7 +93,7 @@ comprobar la persistencia. No usa mocks.
 Salida esperada (resumen):
 
 ```text
-[demo] migraciones aplicadas: 11
+[demo] migraciones aplicadas: 14
 [demo] economía inicializada (bootstrap atómico)
 [demo] saldo inicial CUP: 5000
 [demo] ajuste auditado: +10000 CUP, diario ...
@@ -182,9 +184,9 @@ La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
 `policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
 sin dependencias de desarrollo. `/health/live` no toca la base;
-`/health/ready` comprueba conexión y que las 13 migraciones coincidan por
+`/health/ready` comprueba conexión y que las 14 migraciones coincidan por
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
-migración `0001`–`0013`, API `healthy`, worker emitiendo ticks y
+migración `0001`–`0014`, API `healthy`, kernel `READY`, worker emitiendo ticks y
 `docker compose down -v`.

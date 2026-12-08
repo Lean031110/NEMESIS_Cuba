@@ -84,3 +84,22 @@ lease y se reintenta con backoff.
 Las operaciones que mueven dinero o existencias usan **una transacción directa**.
 No se sustituye atomicidad por eventualidad. Los eventos describen hechos ya
 confirmados, no autorizan el movimiento.
+
+## Grafo de arranque del kernel (2026-12-08)
+
+```mermaid
+flowchart TD
+  DB[database] --> ID[identity]
+  DB --> EC[economy]
+  DB --> POL[policies]
+  ID --> SOC[social]
+  EC --> GAME[game]
+  GAME --> NPC[npc]
+  GAME --> MIS[missions]
+  GAME --> EVT[events]
+```
+
+`Kernel.start()` recorre este grafo en orden topológico y detiene los módulos
+en orden inverso. Un fallo de arranque revierte los módulos ya iniciados y deja
+el diagnóstico en `/health/kernel`. La API no importa los stores de cada
+dominio para arrancarlos: solo inyecta los servicios ya construidos.

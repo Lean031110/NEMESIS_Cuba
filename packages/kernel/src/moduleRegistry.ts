@@ -106,6 +106,12 @@ export class ModuleRegistry {
     const module = this.modules.get(id)!;
     module.status = 'READY';
   }
+  /** Transición de ciclo de vida usada por el kernel; no valida reglas de negocio. */
+  setStatus(id: string, status: ModuleStatus): void {
+    const module = this.modules.get(id);
+    if (!module) throw new ModuleRegistryError(`módulo ausente: ${id}`);
+    module.status = status;
+  }
   pause(id: string): void {
     const module = this.modules.get(id);
     if (!module) throw new ModuleRegistryError(`módulo ausente: ${id}`);

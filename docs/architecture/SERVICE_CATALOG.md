@@ -9,7 +9,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Servicio | Paquete / ruta | Persistencia | Pruebas |
 |---|---|---|---|
 | Runtime (reloj, scheduler, outbox) | `packages/runtime` | `runtime_*` | 74 |
-| Kernel (registro, buses, orquestación) | `packages/kernel` | memoria / store inyectable | 9 |
+| Kernel (registro, buses, orquestación, ciclo de vida) | `packages/kernel` | memoria / store inyectable | 13 |
 | Identidad y sesiones | `services/api/src/auth.ts` | `account`, `player_session`, `email_token` | 16 auth lab |
 | Jugador y personaje | `services/api/src/player-store.ts`, `auth.ts` | `player_state`, `character` | P1/P2 labs |
 | Movimiento autoritativo | `services/api/src/movement.ts` | `player_state` | 18 P2 lab |
@@ -19,7 +19,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | NPC (estado, decisión, acciones) | `packages/npc`, `packages/game-store/src/npc.ts` | `npc_agent`, `npc_decision_log` | 7 engine + 5 API + game lab |
 | Misiones y recompensas | `packages/game-store/src/mission.ts` | `game_mission`, `game_mission_claim`, ledger | 5 API + 3 game lab |
 | Eventos del mundo (lectura) | `packages/game-store/src/events.ts`, `services/api/src/events.ts` | `runtime_events` | 2 API + game lab |
-| Social (relaciones) | `packages/game-store/src/social.ts`, `services/api/src/social.ts` | `game_relationship` | 4 API + 2 game lab |
+| Social (relaciones, perfiles, solicitudes, visitas) | `packages/game-store/src/social.ts`, `services/api/src/social.ts`, `services/api/src/social-network.ts` | `game_relationship`, `game_profile`, `game_friend_request`, `game_profile_visit` | 4 API + 5 game lab + 3 API integración |
 | Motor de políticas | `packages/policy`, `packages/game-store/src/policy.ts`, `services/api/src/policies.ts` | `game_policy` | 10 engine + 5 API + 2 game lab |
 | API HTTP | `services/api` | PostgreSQL | 67 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
@@ -34,11 +34,11 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Metabolismo | energía/hambre persistidos, desgaste y siesta de 30 s | alimentación, enfermedades y tick automático del worker |
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
-| Auditoría | `game_audit_log` para acciones de jugador, admin y sistema | detección de anomalías y retención |
+| Auditoría | `game_audit_log` para acciones de jugador, admin y sistema; administración social lee métricas agregadas | detección de anomalías y retención |
 | NPC | estado persistido, decisión determinista, aplicación validada y log | rutinas, percepción desde el mundo y simulación por lotes |
 | Misiones | definiciones administrables, progreso por hechos, reclamo idempotente y recompensa contabilizada | catálogo de contenido y expiraciones |
 | Eventos | lectura autenticada del log durable y encadenado del runtime | emisión de eventos de dominio y suscripciones |
-| Social | relaciones unidireccionales, idempotentes y auditadas | reputación, visitas, grupos y juegos sociales |
+| Social | perfiles con privacidad, solicitudes bilaterales, visitas y resumen | feed, grupos, chat, fiestas, dominó y ranking provincial |
 | Políticas | versiones draft/active/retired, prioridad, condiciones puras y traza explicable | aplicación automática por los servicios económicos y de gobierno |
 | Cloudflare | Worker, gateway `/api`, assets y backend temporal | hosting duradero y preview permanente |
 
@@ -47,8 +47,8 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 - IA de gobierno y decisiones auditadas.
 - Rutinas NPC y percepción automática desde PostgreSQL.
 - Catálogo de misiones, emisión de eventos de dominio y expiraciones.
-- Reputación, visitas, grupos y juegos sociales.
-- Aplicación de políticas dentro de los flujos económicos y de gobierno.
+- Reputación agregada, grupos, chat, fiestas y juegos sociales.
+- Aplicación de políticas dentro de los flujos de gobierno.
 - Misiones, eventos, encuestas, tutoriales y recompensas.
 - Social (relaciones, visitas, reputación, juegos sociales).
 - Producción, empresas, nómina y quiebras.
@@ -92,7 +92,7 @@ importa Fastify, `pg` ni el worker.
 | Servicio | Estado | Nota |
 |---|---|---|
 | Políticas | FUNCIONAL | Versionado, activación, `effective_to`, evaluación y traza durable |
-| Social | FUNCIONAL (base) | Destinatario real, bloqueo bidireccional, límite de relaciones |
+| Social | FUNCIONAL | Perfiles privados, solicitudes bilaterales, amistad atómica, visitas y administración |
 | Economía | FUNCIONAL | `PolicyGate` en transferencia, mercado estatal, CADECA y Revolico |
 | Auditoría | PARCIAL | `game_audit_log` + `game_policy_decision`; falta detección de anomalías |
 | Infraestructura | VERIFICADA | Docker multi-stage, 13 migraciones, `/health/live` y `/health/ready` |

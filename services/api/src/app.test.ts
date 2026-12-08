@@ -430,3 +430,43 @@ describe('services/api — identidad y contrato de movimiento', () => {
     expect(response.json()).toMatchObject({ playerId: 'player-1', version: 1 });
   });
 });
+
+describe('services/api — kernel', () => {
+  it('expone /health/kernel y bloquea readiness si el kernel falló', async () => {
+    const failed = {
+      snapshot: () => ({
+        state: 'FAILED' as const,
+        modules: [],
+        startedAt: '2026-12-08T00:00:00.000Z',
+        stoppedAt: null,
+      }),
+    };
+    const app = buildApp({
+      pool: fakePool({ applied: applied(MIGRATION_ONE) }),
+      expectedMigrations: [MIGRATION_ONE],
+      nodeEnv: 'test',
+      logger: false,
+      kernel: failed,
+    });
+    const kernel = await app.inject({ method: 'GET', url: '/health/kernel' });
+    expect(kernel.statusCode).toBe(200);
+    expect(kernel.json().state).toBe('FAILED');
+    const ready = await app.inject({ method: 'GET', url: '/ready' });
+    expect(ready.statusCode).toBe(503);
+    expect(ready.json().reason).toBe('kernel_failed');
+    await app.close();
+  });
+
+  it('sin kernel configurado /health/kernel responde 404 explícito', async () => {
+    const app = buildApp({
+      pool: fakePool({}),
+      expectedMigrations: [],
+      nodeEnv: 'test',
+      logger: false,
+    });
+    const response = await app.inject({ method: 'GET', url: '/health/kernel' });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'kernel_not_configured' });
+    await app.close();
+  });
+});

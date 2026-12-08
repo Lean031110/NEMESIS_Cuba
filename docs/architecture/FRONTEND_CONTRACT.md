@@ -162,7 +162,71 @@ POST /worlds/:worldId/admin/world-clock/resume
 Authorization: Bearer <ADMIN_TOKEN>
 ```
 
-## 6. NPC
+## 6. Red social
+
+```http
+GET  /worlds/:worldId/players/me/profile
+PUT  /worlds/:worldId/players/me/profile
+GET  /worlds/:worldId/players/:characterId/profile
+GET  /worlds/:worldId/players/me/friends
+POST /worlds/:worldId/players/me/friend-requests
+GET  /worlds/:worldId/players/me/friend-requests?direction=incoming|outgoing
+POST /worlds/:worldId/players/me/friend-requests/:requestId/accept
+POST /worlds/:worldId/players/me/friend-requests/:requestId/reject
+POST /worlds/:worldId/players/me/friend-requests/:requestId/cancel
+POST /worlds/:worldId/players/:characterId/visit
+GET  /worlds/:worldId/players/me/social-summary
+```
+
+Perfil propio:
+
+```json
+{
+  "worldId": "nemesis-cuba",
+  "characterId": "...",
+  "name": "lean",
+  "bio": "Mecánico del barrio",
+  "city": "La Habana",
+  "province": "La Habana",
+  "occupation": "mecánico",
+  "avatarKey": "avatar-mecanico",
+  "visibility": {"bio": true, "city": false, "occupation": true, "avatar": true},
+  "version": 1,
+  "updatedAt": "2026-12-08T00:00:00.000Z"
+}
+```
+
+`PUT` acepta `bio`, `city`, `province`, `occupation`, `avatarKey`, `showBio`,
+`showCity`, `showOccupation` y `showAvatar`. `null` borra un campo; omitirlo no
+lo cambia. El perfil público **omite** los campos ocultos y nunca devuelve
+correo, teléfono, nombre real, saldos, deuda ni ubicación exacta.
+
+Solicitud:
+
+```http
+POST /worlds/nemesis-cuba/players/me/friend-requests
+Content-Type: application/json
+
+{"targetId":"<uuid del personaje>","message":"¿Nos agregamos?"}
+```
+
+La solicitud es idempotente en la misma dirección. El destinatario acepta o
+rechaza; aceptar crea la amistad bilateral en una transacción. Un bloqueo
+bidireccional impide solicitudes y visitas. Las visitas se cuentan una vez por
+día UTC.
+
+Administración (requiere `ADMIN_TOKEN`):
+
+```http
+GET    /worlds/:worldId/admin/social/overview
+GET    /worlds/:worldId/admin/players/:characterId/social
+DELETE /worlds/:worldId/admin/social/relationships/:ownerId/:targetId/:kind
+```
+
+La vista administrativa agrega métricas; no edita perfiles ni saldos. La
+eliminación de una relación queda en `game_audit_log`.
+
+## 7. NPC
 
 ```http
 GET  /worlds/:worldId/npcs
