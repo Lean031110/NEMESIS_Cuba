@@ -11,6 +11,7 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
   createPgPool,
   loadMigrations,
@@ -25,6 +26,17 @@ if (!env) {
   for (const issue of issues) {
     console.error(`Variable de entorno inválida — ${issue.field}: ${issue.message}`);
   }
+  process.exit(1);
+}
+
+let economyRuleSet;
+try {
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+    nodeEnv: env.nodeEnv,
+    allowTestOnly: env.economyRuleSetAllowTestOnly,
+  });
+} catch (error) {
+  console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);
 }
 
@@ -60,6 +72,13 @@ const pool = createPgPool({
   applicationName: 'nemesis-api',
 });
 
+const economyStore = new EconomyStore({
+  pool,
+  ruleSet: economyRuleSet,
+  nodeEnv: env.nodeEnv,
+  allowTestOnly: env.economyRuleSetAllowTestOnly,
+});
+
 const identity = new IdentityStore(pool);
 const auth = {
   store: identity,
@@ -87,7 +106,7 @@ const app = buildApp({
   economy: {
     // El ledger es la única autoridad de saldos; el personaje de la sesión
     // autenticada es la única fuente de identidad económica.
-    service: new EconomyStore({ pool }),
+    service: economyStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     // Sin proveedor administrativo seguro, los endpoints de administración
     // responden 403 (deny-by-default, doc 45 §6).
@@ -150,6 +169,18 @@ try {
       database: probe.database,
       server: probe.serverVersion,
     });
+    try {
+      await economyStore.bootstrap(env.worldId);
+      app.log.info({
+        event: 'economy.bootstrapped',
+        worldId: env.worldId,
+        ruleSet: economyRuleSet.ruleSet,
+        ruleVersion: economyRuleSet.version,
+        ruleStatus: economyRuleSet.status,
+      });
+    } catch (error) {
+      app.log.error({ event: 'economy.bootstrap_failed', error: String(error) });
+    }
   }
 
   const address = await app.listen({ port: env.port, host: '0.0.0.0' });

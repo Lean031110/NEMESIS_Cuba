@@ -3,6 +3,8 @@ export type MailTransportKind = 'capture' | 'smtp' | 'disabled';
 
 export interface ApiEnv {
   nodeEnv: NodeEnv;
+  /** Mundo que se aprovisiona al arrancar (no se crea desde una lectura). */
+  worldId: string;
   port: number;
   /** Cadena de conexión completa. Nunca se registra ni se devuelve por HTTP. */
   databaseUrl: string;
@@ -15,11 +17,14 @@ export interface ApiEnv {
   sessionTtlMs: number;
   emailTokenTtlMs: number;
   resetTokenTtlMs: number;
+  /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
+  economyRuleSetAllowTestOnly: boolean;
 }
 
 export interface EnvIssue {
   field:
     | 'NODE_ENV'
+    | 'WORLD_ID'
     | 'PORT'
     | 'DATABASE_URL'
     | 'DB_POOL_MAX'
@@ -29,7 +34,8 @@ export interface EnvIssue {
     | 'SMTP_URL'
     | 'SESSION_TTL_MS'
     | 'EMAIL_TOKEN_TTL_MS'
-    | 'RESET_TOKEN_TTL_MS';
+    | 'RESET_TOKEN_TTL_MS'
+    | 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY';
   message: string;
 }
 
@@ -112,6 +118,11 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   }
   const nodeEnv = rawNodeEnv as NodeEnv;
 
+  const worldId = (source['WORLD_ID'] ?? 'nemesis-cuba').trim();
+  if (worldId === '' || worldId.length > 64) {
+    issues.push({ field: 'WORLD_ID', message: 'requerido, entre 1 y 64 caracteres' });
+  }
+
   const port = parseInteger(source['PORT'] ?? String(DEFAULT_PORT), 'PORT', 1, 65535, issues);
   const dbPoolMax = parseInteger(
     source['DB_POOL_MAX'] ?? String(DEFAULT_POOL_MAX),
@@ -152,6 +163,26 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   }
 
   const isProduction = nodeEnv === 'staging' || nodeEnv === 'production';
+  const rawAllowTestOnly = source['ECONOMY_RULE_SET_ALLOW_TEST_ONLY']?.trim().toLowerCase();
+  const defaultAllowTestOnly = nodeEnv === 'development' || nodeEnv === 'test';
+  let economyRuleSetAllowTestOnly = defaultAllowTestOnly;
+  if (rawAllowTestOnly !== undefined && rawAllowTestOnly !== '') {
+    if (rawAllowTestOnly !== 'true' && rawAllowTestOnly !== 'false') {
+      issues.push({
+        field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+        message: `se esperaba true o false, recibido: ${rawAllowTestOnly}`,
+      });
+    } else {
+      economyRuleSetAllowTestOnly = rawAllowTestOnly === 'true';
+    }
+  }
+  if (nodeEnv === 'production' && economyRuleSetAllowTestOnly) {
+    issues.push({
+      field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+      message: 'prohibido en producción: solo se aceptan reglas APPROVED',
+    });
+  }
+
   const rawMail = (source['MAIL_TRANSPORT'] ?? (isProduction ? 'disabled' : 'capture')).trim();
   let mailTransport: MailTransportKind = 'disabled';
   if (!MAIL_TRANSPORTS.includes(rawMail as MailTransportKind)) {
@@ -216,6 +247,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   return {
     env: {
       nodeEnv,
+      worldId,
       port,
       databaseUrl,
       dbPoolMax,
@@ -226,6 +258,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       sessionTtlMs,
       emailTokenTtlMs,
       resetTokenTtlMs,
+      economyRuleSetAllowTestOnly,
     },
     issues,
   };

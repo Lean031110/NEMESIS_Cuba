@@ -8,6 +8,7 @@
  */
 
 import { EconomyError } from './errors.js';
+import { mulBp } from './money.js';
 import type { StateMarketRules } from './ruleSet.js';
 
 export interface StateProductView {
@@ -49,7 +50,7 @@ export function planStatePurchase(
     throw new EconomyError('buyer_limit_exceeded', `máximo por comprador ${product.maxPerBuyer}`);
   }
   const gross = product.priceMinor * units;
-  const tax = Math.floor((gross * rules.salesTaxBp) / 10_000);
+  const tax = mulBp(gross, rules.salesTaxBp, 'floor');
   return {
     productId: product.productId,
     units,

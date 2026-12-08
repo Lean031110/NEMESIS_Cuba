@@ -12,6 +12,7 @@
  * El ledger (EconomyStore) sigue siendo la única autoridad de saldos.
  */
 import {
+  WORLD_EPOCH_MS,
   createJob,
   type HandlerMap,
   type JobContext,
@@ -35,8 +36,8 @@ export interface RestockCyclePayload {
 
 export interface CadecaRateCyclePayload {
   readonly cycle: number;
-  /** Deriva de tasa en bp con signo, del RNG. El consumidor respeta banda. */
-  readonly driftBp: number;
+  /** Campo legado opcional; el consumidor usa la presión real del mercado. */
+  readonly driftBp?: number;
 }
 
 export interface TreasuryCyclePayload {
@@ -69,11 +70,8 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.cadeca.rate-review': (job: ScheduledJob, ctx: JobContext) => {
-      const roll = ctx.rng('economy').nextUint32();
-      const drift = (roll % 101) - 50; // −50 a +50 bp
       const payload: CadecaRateCyclePayload = {
         cycle: Math.floor(ctx.clock.tick / ECONOMY_CYCLE_TICKS.cadecaRate),
-        driftBp: drift,
       };
       ctx.emit({
         type: 'economy.cadeca.rate_reviewed',
@@ -119,40 +117,50 @@ export async function scheduleEconomyCycleJobs(
   if (!Number.isSafeInteger(tick) || tick < 0) {
     return;
   }
+  void worldId;
   const windows = [
     {
       period: ECONOMY_CYCLE_TICKS.restock,
-      id: `economy-restock-${Math.floor(tick / ECONOMY_CYCLE_TICKS.restock)}`,
+      id: 'economy-restock',
       handler: 'economy.state-market.restock',
-      dedupe: `economy.state_market.restock:${Math.floor(tick / ECONOMY_CYCLE_TICKS.restock)}`,
+      dedupe: 'economy.state_market.restock',
     },
     {
       period: ECONOMY_CYCLE_TICKS.cadecaRate,
-      id: `economy-cadeca-${Math.floor(tick / ECONOMY_CYCLE_TICKS.cadecaRate)}`,
+      id: 'economy-cadeca',
       handler: 'economy.cadeca.rate-review',
-      dedupe: `economy.cadeca.rate_review:${Math.floor(tick / ECONOMY_CYCLE_TICKS.cadecaRate)}`,
+      dedupe: 'economy.cadeca.rate_review',
     },
     {
       period: ECONOMY_CYCLE_TICKS.treasuryPeriod,
-      id: `economy-treasury-${Math.floor(tick / ECONOMY_CYCLE_TICKS.treasuryPeriod)}`,
+      id: 'economy-treasury',
       handler: 'economy.treasury.period',
-      dedupe: `economy.treasury.period:${Math.floor(tick / ECONOMY_CYCLE_TICKS.treasuryPeriod)}`,
+      dedupe: 'economy.treasury.period',
     },
   ];
-  void worldId;
+  // Se programan la ventana actual y la siguiente. Los trabajos viven en
+  // PostgreSQL: si el worker cae, el siguiente ciclo sigue programado y se
+  // ejecuta al reiniciar. La clave de deduplicación hace la operación única.
   for (const window of windows) {
-    const runAtTick = window.period * Math.max(1, Math.floor(tick / window.period));
-    await store.scheduleJob(
-      createJob({
-        id: window.id,
-        subsystem: 'economy',
-        handler: window.handler,
-        runAtTick,
-        payload: {},
-        dedupeKey: window.dedupe,
-        maxAttempts: 3,
-      }),
-    );
+    const base = Math.floor(tick / window.period);
+    for (const offset of [0, 1] as const) {
+      const cycle = base + offset;
+      const runAtTick = window.period * cycle;
+      if (runAtTick < 0) {
+        continue;
+      }
+      await store.scheduleJob(
+        createJob({
+          id: `${window.id}-${cycle}`,
+          subsystem: 'economy',
+          handler: window.handler,
+          runAtTick,
+          payload: { cycle },
+          dedupeKey: `${window.dedupe}:${cycle}`,
+          maxAttempts: 3,
+        }),
+      );
+    }
   }
 }
 
@@ -169,16 +177,20 @@ export function createEconomyOutboxPublisher(options: {
   readonly store: EconomyStore;
   readonly worldId: string;
   readonly now?: () => Date;
+  readonly worldEpochMs?: number;
+  readonly tickMs?: number;
   readonly write: (line: string) => void;
 }): (message: OutboxMessage, signal: AbortSignal) => Promise<void> {
   const { store, worldId } = options;
   const now = options.now ?? (() => new Date());
+  const worldEpochMs = options.worldEpochMs ?? WORLD_EPOCH_MS;
+  const tickMs = options.tickMs ?? 60_000;
   return async function publish(message: OutboxMessage, signal: AbortSignal): Promise<void> {
     if (signal.aborted) {
       throw new Error('publicación cancelada: el lease ya no es vigente');
     }
     if (typeof message.topic === 'string' && message.topic.startsWith('economy.')) {
-      await applyEconomyMessage(store, worldId, message, now());
+      await applyEconomyMessage(store, worldId, message, now(), { worldEpochMs, tickMs });
     }
     options.write(
       JSON.stringify({
@@ -197,18 +209,26 @@ async function applyEconomyMessage(
   worldId: string,
   message: OutboxMessage,
   at: Date,
+  calendar: { worldEpochMs: number; tickMs: number },
 ): Promise<void> {
   const payload = (message.payload ?? {}) as Record<string, unknown>;
   switch (message.topic) {
     case 'economy.state-market.restock': {
       // La intensidad del ciclo decide cuánto del déficit se repone; el
-      // cálculo exacto lo hace el ledger contra el stock real.
+      // ledger limita el resultado a `restockUnits` y al presupuesto real.
+      const rawIntensity = payload['intensityBp'];
+      const intensityBp =
+        typeof rawIntensity === 'number' && Number.isFinite(rawIntensity)
+          ? Math.max(0, Math.min(10_000, Math.round(rawIntensity)))
+          : 5_000;
       const products = await store.listStateProducts(worldId);
       const restocks = products
-        .map((product) => ({
-          productId: product.productId,
-          units: Math.max(0, Math.ceil((product.maxPerBuyer * 10 - product.stockUnits) * 0.2)),
-        }))
+        .map((product) => {
+          const capacity = Math.max(product.stockUnits, product.restockUnits * 2);
+          const deficit = Math.max(0, capacity - product.stockUnits);
+          const units = Math.min(product.restockUnits, Math.ceil((deficit * intensityBp) / 10_000));
+          return { productId: product.productId, units };
+        })
         .filter((r) => r.units > 0);
       await store.applyStateMarketRestock(worldId, {
         restocks,
@@ -218,19 +238,26 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.cadeca.rate-review': {
-      const driftBp = typeof payload['driftBp'] === 'number' ? payload['driftBp'] : 0;
       const rate = await store.getCadecaRate(worldId);
-      const next = Math.round(rate.rateMinor * (1 + driftBp / 10_000));
+      const pressureBp = await store.getMarketPressureBp(worldId);
+      const bandBp = store.rules.cadeca.bandBp;
+      const driftBp = Math.max(-bandBp, Math.min(bandBp, pressureBp));
+      const next = Math.max(1, rate.rateMinor + Math.round((rate.rateMinor * driftBp) / 10_000));
       await store.applyCadecaRate(worldId, {
-        rateMinor: Math.max(1, next),
+        rateMinor: next,
         decidedBy: 'economy-cycle',
         idempotencyKey: message.dedupeKey,
       });
       return;
     }
     case 'economy.treasury.period': {
+      // El período fiscal sigue el calendario del mundo, no el reloj UTC del
+      // host: mismo tick + misma regla => mismo período reproducible.
+      const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
+      const worldMs =
+        calendar.worldEpochMs + cycle * ECONOMY_CYCLE_TICKS.treasuryPeriod * calendar.tickMs;
       await store.applyTreasuryPeriod(worldId, {
-        period: utcPeriod(at),
+        period: utcPeriod(new Date(worldMs)),
         idempotencyKey: message.dedupeKey,
       });
       return;

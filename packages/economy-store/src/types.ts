@@ -51,6 +51,7 @@ export interface StateProductView {
   readonly unit: string;
   readonly priceMinor: number;
   readonly stockUnits: number;
+  readonly restockUnits: number;
   readonly maxPerBuyer: number;
   readonly active: boolean;
 }

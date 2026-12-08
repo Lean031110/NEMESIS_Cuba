@@ -16,6 +16,7 @@ import type { CurrencyCode } from '@nemesis/domain';
 export const ECONOMY_RULE_SET_ID = 'economy-v0';
 export const ECONOMY_RULE_SET_VERSION = 1;
 export const ECONOMY_RULE_SET_STATUS = 'TEST_ONLY' as const;
+export type EconomyRuleSetStatus = 'TEST_ONLY' | 'APPROVED';
 
 export interface TransferRules {
   /** Importe mínimo transferible entre personajes (minor). */
@@ -95,7 +96,7 @@ export interface BootstrapRules {
 export interface EconomyRuleSet {
   readonly ruleSet: typeof ECONOMY_RULE_SET_ID;
   readonly version: number;
-  readonly status: typeof ECONOMY_RULE_SET_STATUS;
+  readonly status: EconomyRuleSetStatus;
   readonly currency: Extract<CurrencyCode, 'CUP' | 'NEM' | 'CUP-R'>;
   readonly transfer: TransferRules;
   readonly cadeca: CadecaRules;

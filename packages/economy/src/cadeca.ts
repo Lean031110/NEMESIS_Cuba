@@ -15,6 +15,7 @@
  */
 
 import { EconomyError } from './errors.js';
+import { mulBp, ratioBp } from './money.js';
 import type { CadecaRules } from './ruleSet.js';
 
 export interface CadecaRateView {
@@ -85,7 +86,7 @@ export function quoteCadeca(nem: number, rate: CadecaRateView, nowMs: number): C
   if (!Number.isSafeInteger(gross)) {
     throw new EconomyError('invalid_amount', 'desbordamiento en conversión');
   }
-  const fee = Math.floor((gross * rate.spreadBp) / 10_000);
+  const fee = mulBp(gross, rate.spreadBp, 'floor');
   const net = gross - fee;
   if (net <= 0) {
     throw new EconomyError('invalid_price', 'spread consume todo el bruto');
@@ -132,7 +133,7 @@ export function assertRateWithinBand(
   if (!Number.isSafeInteger(nextMinor) || nextMinor <= 0) {
     throw new EconomyError('invalid_price', 'tasa nueva inválida');
   }
-  const changeBp = Math.round((Math.abs(nextMinor - previousMinor) * 10_000) / previousMinor);
+  const changeBp = ratioBp(nextMinor - previousMinor, previousMinor);
   if (changeBp > bandBp) {
     throw new EconomyError(
       'invalid_price',
@@ -163,5 +164,5 @@ export function feeFromBp(grossMinor: number, bp: number): number {
   if (!Number.isSafeInteger(bp) || bp < 0 || bp > 10_000) {
     throw new EconomyError('invalid_price', 'comisión inválida');
   }
-  return Math.floor((grossMinor * bp) / 10_000);
+  return mulBp(grossMinor, bp, 'floor');
 }

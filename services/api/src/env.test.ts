@@ -108,4 +108,43 @@ describe('services/api — validación de entorno', () => {
 
     expect(JSON.stringify(result.issues)).not.toContain('sup3r');
   });
+
+  it('usa WORLD_ID por defecto y rechaza identificadores vacíos o largos', () => {
+    const ok = parseApiEnv({ DATABASE_URL: VALID_URL });
+    expect(ok.env?.worldId).toBe('nemesis-cuba');
+    const explicit = parseApiEnv({ DATABASE_URL: VALID_URL, WORLD_ID: 'cuba-dev' });
+    expect(explicit.env?.worldId).toBe('cuba-dev');
+    for (const worldId of ['', 'x'.repeat(65)]) {
+      const result = parseApiEnv({ DATABASE_URL: VALID_URL, WORLD_ID: worldId });
+      expect(result.issues.some((issue) => issue.field === 'WORLD_ID')).toBe(true);
+    }
+  });
+
+  it('permite TEST_ONLY en desarrollo y lo prohíbe en producción', () => {
+    const dev = parseApiEnv({ DATABASE_URL: VALID_URL, NODE_ENV: 'development' });
+    expect(dev.env?.economyRuleSetAllowTestOnly).toBe(true);
+    const staging = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+    });
+    expect(staging.env?.economyRuleSetAllowTestOnly).toBe(false);
+    const stagingOptIn = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
+    });
+    expect(stagingOptIn.env?.economyRuleSetAllowTestOnly).toBe(true);
+    const production = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
+    });
+    expect(production.env).toBeNull();
+    expect(
+      production.issues.some((issue) => issue.field === 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY'),
+    ).toBe(true);
+  });
 });

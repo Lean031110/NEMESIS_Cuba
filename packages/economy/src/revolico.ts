@@ -9,6 +9,7 @@
  */
 
 import { EconomyError } from './errors.js';
+import { mulBp } from './money.js';
 import type { RevolicoRules } from './ruleSet.js';
 
 export interface ListingDraft {
@@ -42,8 +43,8 @@ export function planListing(draft: ListingDraft, rules: RevolicoRules): ListingP
     throw new EconomyError('invalid_price', 'precio inválido');
   }
   const reference = referencePriceFor(draft.productId, rules);
-  const min = Math.ceil((reference * rules.minPriceRatioBp) / 10_000);
-  const max = Math.floor((reference * rules.maxPriceRatioBp) / 10_000);
+  const min = mulBp(reference, rules.minPriceRatioBp, 'ceil');
+  const max = mulBp(reference, rules.maxPriceRatioBp, 'floor');
   if (draft.unitPriceMinor < min || draft.unitPriceMinor > max) {
     throw new EconomyError(
       'listing_price_out_of_band',
@@ -75,6 +76,6 @@ export function planPurchase(
     throw new EconomyError('invalid_units', 'las unidades deben ser enteras >= 1');
   }
   const gross = unitPriceMinor * units;
-  const commission = Math.floor((gross * rules.commissionBp) / 10_000);
+  const commission = mulBp(gross, rules.commissionBp, 'floor');
   return { grossMinor: gross, commissionMinor: commission, sellerNetMinor: gross - commission };
 }

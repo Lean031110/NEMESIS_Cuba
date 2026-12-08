@@ -1,0 +1,119 @@
+# Arquitectura del sistema — NÉMESIS CUBA
+
+**Estado:** backend modular verificable en la rama `integration/verified-backend-foundation`.
+**Fecha:** 2026-12-07.
+**Alcance:** infraestructura lógica y operativa; no incluye el mundo visual final.
+
+## 1. Decisión de arquitectura
+
+El backend es un **monolito modular** desplegable como una unidad (API + worker), con
+dominios separados por paquetes, contratos explícitos y persistencia delimitada. No se
+introducen microservicios de red mientras no exista una necesidad demostrada: la
+transacción contable y la coherencia del mundo exigen atomicidad local.
+
+Cada dominio puede independizarse después porque:
+
+- no importa tablas de otro dominio, solo sus contratos o el ledger;
+- publica y consume eventos versionados;
+- tiene pruebas propias;
+- su persistencia está en migraciones identificables.
+
+## 2. Estructura real del repositorio
+
+```
+NEMESIS_Cuba/
+├── apps/
+│   ├── web/                 # shell React/Vite (no es el juego visual final)
+│   └── admin/               # panel administrativo mínimo
+├── packages/
+│   ├── runtime/             # reloj, scheduler durable, outbox/inbox, migrador, RNG
+│   ├── kernel/              # registro, buses, orquestador, health, ciclo de vida
+│   ├── domain/              # reglas puras (vida, siesta, movimiento, identidad)
+│   ├── contracts/           # contratos compartidos
+│   ├── config/              # validación de configuración
+│   └── economy/             # reglas económicas puras (ledger, CADECA, mercados)
+│   └── economy-store/       # implementación PostgreSQL del servicio económico
+├── services/
+│   ├── api/                 # Fastify: auth, movimiento, economía, salud
+│   └── worker/              # bucle de simulación, outbox, ciclos económicos
+├── db/migrations/           # 0001..0006
+├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
+├── docs/                    # arquitectura, auditoría, operaciones, pruebas
+├── .github/workflows/       # CI y laboratorios
+└── docker-compose.yml
+```
+
+## 3. Flujo de una operación
+
+```mermaid
+sequenceDiagram
+  participant C as Cliente
+  participant A as API Fastify
+  participant K as Kernel/dominio
+  participant DB as PostgreSQL
+  participant W as Worker
+  C->>A: POST /worlds/:w/economy/...
+  A->>A: autentica sesión y deriva player_id
+  A->>K: valida reglas puras (sin confiar en el cliente)
+  K->>DB: BEGIN; bloquea cuentas; inserta diario y asientos
+  DB-->>K: triggers diferidos validan cuadre e inmutabilidad
+  K->>DB: actualiza saldos y guarda operación idempotente
+  K->>DB: COMMIT
+  DB-->>A: vista de respuesta
+  A-->>C: 200/4xx con código estable
+  W->>DB: reclama trabajos, publica outbox, aplica ciclos
+```
+
+## 4. Capas
+
+| Capa | Responsabilidad | No debe hacer |
+|---|---|---|
+| `packages/domain` | reglas puras de vida, siesta, movimiento | SQL, HTTP, reloj de pared |
+| `packages/economy` | doble partida, CADECA, mercados, impuestos, dinero exacto | persistencia, red |
+| `packages/economy-store` | transacciones, bloqueos, idempotencia, reconciliación | decidir reglas de producto |
+| `packages/runtime` | reloj persistente, scheduler, outbox/inbox, migraciones | lógica de juego |
+| `packages/kernel` | registro, dependencias, buses, ciclo de vida, health | lógica de negocio |
+| `services/api` | contratos HTTP, auth, autorización, errores | cálculos económicos propios |
+| `services/worker` | ticks, ciclos, outbox, recuperación | exponer HTTP |
+
+## 5. Persistencia
+
+PostgreSQL es la fuente de verdad. Neon es una opción de despliegue, no un requisito:
+la cadena `DATABASE_URL` es portable y el entorno local usa PostgreSQL 17/18 real.
+
+Migraciones actuales:
+
+| Versión | Contenido |
+|---|---|
+| 0001 | runtime: reloj, scheduler, outbox/inbox, checkpoints |
+| 0002 | lease durable del outbox |
+| 0003 | estado de jugador y movimiento |
+| 0004 | identidad, cuentas, sesiones, tokens |
+| 0005 | núcleo económico: instituciones, libros, cuentas, diarios, asientos, mercados, CADECA, tesorería |
+| 0006 | endurecimiento contable: inmutabilidad, cuadre, reconciliación, marca de bootstrap, idempotencia por actor |
+
+## 6. Comunicación
+
+- **Llamadas directas** dentro de una transacción para dinero y existencias.
+- **Eventos internos** para hechos del mundo (por ejemplo, decisión de reposición).
+- **Outbox durable** en PostgreSQL para efectos que deben sobrevivir a caídas.
+- **Scheduler durable** por tick; los trabajos se reclaman con lease.
+- No hay broker externo. Añadirlo exige una necesidad medida y un diseño de
+  consistencia explícito.
+
+## 7. Despliegue
+
+- Local: Docker Compose con PostgreSQL + API + worker.
+- Producción objetivo: PostgreSQL gestionado (Neon u otro compatible) y runtime
+  contenedor o Cloudflare Containers/Workers con Hyperdrive. Ver
+  `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+- La API no se despliega en un runtime que no soporte TCP a PostgreSQL sin un
+  adaptador oficial verificado.
+
+## 8. Límites conocidos
+
+- No existe mapa nacional completo, NPC, misiones, social ni producción empresarial.
+- La siesta de 30 s está implementada como regla pura; su persistencia y pausa del
+  reloj están pendientes.
+- El kernel coordina y prueba buses, pero los dominios todavía usan llamadas
+  directas al store; la migración a eventos es incremental.

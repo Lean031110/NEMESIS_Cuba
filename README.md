@@ -4,9 +4,25 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Expediente documental importado desde:** `Lean031110/NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`, commit `d0486920221bd44cf864a234fe33b253f5509dbd`  
-**Estado:** documentación F0 migrada y ampliada; el prototipo local del repositorio padre se conserva como referencia (doc 46). La fundación de producción Fase A está en PR #1 Draft en `feature/phase-a-foundation`; todavía no está fusionada ni verificada por CI. Hay shells web/admin y una API mínima `/health`, pero no servidor de juego, multijugador, pagos ni despliegue.
+**Estado (2026-12-07):** backend modular ejecutable en la rama `integration/verified-backend-foundation`: kernel, identidad/sesiones, movimiento autoritativo, ledger de doble partida, economía (CUP/NEM/CADECA), mercados, tesorería, worker con ciclos persistentes y API Fastify. `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y `npm run test:all` pasa build, 343 pruebas de workspace/laboratorio, E2E y demo. **No** están implementados todavía NPC, misiones, social, producción empresarial ni el frontend visual. `main` histórico es solo documentación y el push a `main` está bloqueado por permisos de la integración; ver `docs/audit/REPOSITORY_STATUS.md`.
 
 ![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
+
+
+## Inicio rápido del backend
+
+```bash
+npm ci
+cp .env.example .env          # credenciales locales desechables
+docker compose up -d postgres
+npm run migrate
+npm run demo                  # flujo vertical real + persistencia
+npm run test:all              # build + pruebas + E2E + demo
+```
+
+API local: `npm run start -w @nemesis/api` → `http://localhost:3000/health/ready`.
+Guía completa: [`docs/operations/LOCAL_DEVELOPMENT.md`](docs/operations/LOCAL_DEVELOPMENT.md).
+Contrato para el frontend: [`docs/architecture/FRONTEND_CONTRACT.md`](docs/architecture/FRONTEND_CONTRACT.md).
 
 ## Qué es
 

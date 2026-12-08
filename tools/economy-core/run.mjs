@@ -1318,7 +1318,7 @@ async function main() {
   // ────────────────────────────────────────────────────────────────────────
 
   await group(
-    'migración 0005: upgrade sobre base P2, reejecución, checksum y rollback',
+    'migraciones 0005-0006: upgrade sobre base P2, reejecución, checksum y rollback',
     async (suite) => {
       const p2Files = files.filter((file) => file.version < '0005');
       assert.equal(p2Files.length, 4, 'se esperaban exactamente las migraciones P1/P2 (0001-0004)');
@@ -1364,9 +1364,12 @@ async function main() {
           assert.equal(economy.rows[0].institutions, null);
         });
 
-        await suite.test('el upgrade aplica exactamente 0005 sobre la base P2', async () => {
+        await suite.test('el upgrade aplica 0005-0006 sobre la base P2', async () => {
           const up = await runMigrations(sqlClientFrom(client), files);
-          assert.deepEqual(up.applied, [v5.name]);
+          assert.deepEqual(
+            up.applied,
+            files.filter((file) => file.version >= '0005').map((file) => file.name),
+          );
           assert.equal(up.alreadyApplied.length, 4);
           const journal = await client.query(
             `SELECT to_regclass('public.economy_journal') AS journal`,
@@ -1379,7 +1382,7 @@ async function main() {
           async () => {
             const again = await runMigrations(sqlClientFrom(client), files);
             assert.deepEqual(again.applied, []);
-            assert.equal(again.alreadyApplied.length, 5);
+            assert.equal(again.alreadyApplied.length, files.length);
             const history = await client.query(
               `SELECT checksum FROM schema_migrations WHERE version = '0005'`,
             );

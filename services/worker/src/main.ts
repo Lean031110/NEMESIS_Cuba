@@ -10,12 +10,24 @@ import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
 if (!env) {
   for (const issue of issues) {
     console.error(`Variable de entorno inválida — ${issue.field}: ${issue.message}`);
   }
+  process.exit(1);
+}
+
+let economyRuleSet;
+try {
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+    nodeEnv: env.nodeEnv,
+    allowTestOnly: env.economyRuleSetAllowTestOnly,
+  });
+} catch (error) {
+  console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);
 }
 
@@ -33,6 +45,12 @@ const pool = createPgPool({
 
 // El worker necesita una conexión dedicada: sus operaciones abren transacción
 // y el handler se ejecuta dentro de ella.
+const economyStore = new EconomyStore({
+  pool,
+  ruleSet: economyRuleSet,
+  nodeEnv: env.nodeEnv,
+  allowTestOnly: env.economyRuleSetAllowTestOnly,
+});
 const client = await pool.connect();
 const store = new PostgresRuntimeStore(sqlClientFrom(client));
 const worker = new DurableWorker({
@@ -69,6 +87,7 @@ forceExit.unref();
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+  await economyStore.bootstrap(env.worldId);
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -78,7 +97,6 @@ try {
   });
 
   // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
-  const economyStore = new EconomyStore({ pool });
   const state0 = await worker.persistedState();
   if (state0 !== null) {
     await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
@@ -97,6 +115,9 @@ try {
     maxMessages: env.maxMessages,
     maxCatchUpTicks: env.maxCatchUpTicks,
     maxJobsPerIteration: env.maxJobsPerIteration,
+    onTick: async (tick) => {
+      await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+    },
     log,
   });
 

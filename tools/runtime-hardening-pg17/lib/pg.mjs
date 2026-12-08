@@ -37,6 +37,16 @@ function bin(name) {
   return path.join(PGBIN, name);
 }
 
+/** Los binarios embebidos enlazan libpq/ICU desde su propio `native/lib`. */
+function pgEnv() {
+  const lib = path.join(path.dirname(PGBIN), 'lib');
+  const previous = process.env.LD_LIBRARY_PATH;
+  return {
+    ...process.env,
+    LD_LIBRARY_PATH: previous ? `${lib}:${previous}` : lib,
+  };
+}
+
 /** Crea una conexión `pg` normal (TCP) al servidor del laboratorio. */
 export function makeClient(server, database = 'postgres') {
   return new Client({
@@ -160,21 +170,39 @@ export async function startPostgres({ database = 'nemesis' } = {}) {
   const host = '127.0.0.1';
   const fsync = process.env.NEMESIS_PG_FSYNC === 'on' ? 'on' : 'off';
   let started = false;
+  let stopped = false;
 
   const stopProcess = () => {
     try {
       execFileSync(bin('pg_ctl'), ['-D', dataDir, '-m', 'immediate', '-w', 'stop'], {
         stdio: 'ignore',
+        env: pgEnv(),
       });
     } catch {
       // el servidor puede haber muerto ya (prueba de caída)
     }
   };
 
+  // `process.exit()` no ejecuta `finally`: sin este gancho, un fallo de una
+  // prueba deja el cluster embebido vivo y el siguiente laboratorio choca con
+  // el puerto/directorio. El manejador es síncrono a propósito.
+  const cleanup = () => {
+    if (stopped) {
+      return;
+    }
+    stopped = true;
+    if (started) {
+      stopProcess();
+    }
+    rmSync(dataDir, { recursive: true, force: true });
+  };
+  process.once('exit', cleanup);
+
   try {
     // initdb exige un directorio vacío: el socket se crea DESPUÉS.
     execFileSync(bin('initdb'), ['-D', dataDir, '-U', 'postgres', '--auth=trust', '--no-sync'], {
       stdio: 'ignore',
+      env: pgEnv(),
     });
     const socketDir = path.join(dataDir, 'sock');
     mkdirSync(socketDir, { recursive: true });
@@ -191,7 +219,7 @@ export async function startPostgres({ database = 'nemesis' } = {}) {
         '-w',
         'start',
       ],
-      { stdio: 'ignore' },
+      { stdio: 'ignore', env: pgEnv() },
     );
     started = true;
 
@@ -208,15 +236,13 @@ export async function startPostgres({ database = 'nemesis' } = {}) {
     await admin.end();
 
     server.stop = async () => {
-      stopProcess();
-      rmSync(dataDir, { recursive: true, force: true });
+      process.removeListener('exit', cleanup);
+      cleanup();
     };
     return server;
   } catch (error) {
-    if (started) {
-      stopProcess();
-    }
-    rmSync(dataDir, { recursive: true, force: true });
+    process.removeListener('exit', cleanup);
+    cleanup();
     throw error;
   }
 }

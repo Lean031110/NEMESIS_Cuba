@@ -38,6 +38,9 @@ export type EconomyErrorCode =
   | 'housing_parties_invalid'
   | 'housing_price_out_of_range'
   | 'rule_set_not_found'
+  | 'rule_set_mismatch'
+  | 'world_not_bootstrapped'
+  | 'bootstrap_corrupt'
   | 'adjustment_reason_required';
 
 export class EconomyError extends Error {

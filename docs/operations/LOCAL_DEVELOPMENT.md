@@ -1,0 +1,119 @@
+# Desarrollo local
+
+**Requisitos:** Node.js 22+ (probado con 24), npm 10+, PostgreSQL 17/18 o Docker.
+**No se necesita Neon ni Cloudflare para ejecutar el backend.**
+
+## 1. Instalación
+
+```bash
+git clone https://github.com/Lean031110/NEMESIS_Cuba.git
+cd NEMESIS_Cuba
+npm ci
+cp .env.example .env
+```
+
+Edita `.env` solo con credenciales locales desechables. Nunca confirmes `.env`.
+
+## 2. Base de datos
+
+Con Docker:
+
+```bash
+docker compose up -d postgres
+npm run migrate
+```
+
+Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
+`db/migrations/0001..0006`, registra checksums y falla si una migración cambió.
+
+Comprobación rápida:
+
+```bash
+psql "$DATABASE_URL" -c "select version, name from schema_migrations order by version"
+```
+
+## 3. Arrancar API y worker
+
+```bash
+npm run build
+npm run start -w @nemesis/api
+npm run start -w @nemesis/worker
+```
+
+API por defecto: `http://localhost:3000`.
+
+```bash
+curl -s http://localhost:3000/health/live
+curl -s http://localhost:3000/health/ready
+```
+
+`/health/ready` devuelve 503 si faltan migraciones o la base no responde. No
+expone credenciales.
+
+## 4. Demostración reproducible
+
+```bash
+npm run demo
+```
+
+Arranca PostgreSQL real, aplica migraciones, crea jugador/personaje/sesión,
+inicializa la economía, acredita saldo con un ajuste auditado, compra en el
+mercado estatal, verifica el diario, persiste un evento y reinicia el pool para
+comprobar la persistencia. No usa mocks.
+
+Salida esperada (resumen):
+
+```text
+[demo] migraciones aplicadas: 6
+[demo] economía inicializada (bootstrap atómico)
+[demo] saldo inicial CUP: 5000
+[demo] ajuste auditado: +10000 CUP, diario ...
+[demo] compra: 1 × aceite, impuesto 600, total 12600
+[demo] saldo final CUP: 2400
+[demo] diario ...: 3 líneas, suma 0
+[demo] evento persistido: world.demo.purchase (...)
+[demo] tras reiniciar el pool: saldo CUP 2400
+[demo] OK: flujo vertical completo y persistente
+```
+
+## 5. Pruebas
+
+```bash
+npm run test:all
+```
+
+Incluye build, 227 pruebas de workspace, escáner de secretos, laboratorios
+PostgreSQL (P1, P2, auth, ledger, economía), E2E de navegador y `npm run demo`.
+
+Laboratorios individuales:
+
+```bash
+npm run test:pg-p1
+npm run test:pg-p2
+npm run test:auth
+npm run test:ledger
+npm run test:economy-core
+npm run test:e2e
+```
+
+Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
+embebido no está disponible, define `NEMESIS_TEST_PG_URL` con un PostgreSQL
+externo. El wrapper añade `LD_LIBRARY_PATH` automáticamente.
+
+## 6. Regla de la siesta
+
+La siesta dura **30 segundos**, recupera energía parcialmente y **no avanza el
+reloj del mundo**. La regla pura está en `@nemesis/domain` y tiene pruebas. La
+persistencia de la pausa y su consumo por el reloj están pendientes; no se debe
+afirmar que el reloj persistido ya se detiene.
+
+## 7. Problemas frecuentes
+
+| Síntoma | Causa | Solución |
+|---|---|---|
+| `world_not_bootstrapped` | falta la marca de bootstrap | arranca API/worker o `npm run demo`; no fuerces lecturas |
+| `rule_set_mismatch` | API y worker usan reglas distintas | usa la misma versión/checksum |
+| `ECONNREFUSED` | PostgreSQL no está arriba | `docker compose up -d postgres` |
+| `migrations_pending` en ready | faltan migraciones | `npm run migrate` |
+| Error de librería `libpq` | binario embebido sin `LD_LIBRARY_PATH` | usa el wrapper actualizado o exporta `.../native/lib` |
+| `email_unavailable` en registro | `MAIL_TRANSPORT=disabled` | usa `capture` en local o configura SMTP |

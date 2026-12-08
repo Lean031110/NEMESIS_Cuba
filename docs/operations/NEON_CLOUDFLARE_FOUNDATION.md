@@ -1,5 +1,13 @@
 # Infraestructura base — Neon PostgreSQL y Cloudflare
 
+> **Actualización 2026-12-07:** el backend ya está implementado y probado contra
+> PostgreSQL 17/18. Las migraciones llegan hasta `0006_ledger_integrity.sql`. La
+> plantilla de Cloudflare está en `infrastructure/cloudflare/` y la guía en
+> `docs/operations/CLOUDFLARE_DEPLOYMENT.md`. **No** se ha desplegado nada en esta
+> sesión y no se verificaron las credenciales de Neon; el estado histórico de
+> recursos de abajo no se reutiliza como prueba de conexión actual.
+
+
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado)  
 **Rama de preparación:** `infra/neon-cloudflare-foundation`  
 **Fecha de verificación:** 2026-12-04  

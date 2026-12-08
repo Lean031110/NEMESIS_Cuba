@@ -72,6 +72,12 @@ jobs:
       - name: Laboratorio del núcleo económico contra PostgreSQL real
         run: node tools/economy-core/run.mjs
 
+      - name: Endurecimiento del ledger (0006)
+        run: npm run test:ledger
+
+      - name: Demo backend (flujo vertical + reinicio)
+        run: npm run demo
+
       - name: Laboratorio de simulación económica (tipos y 66 pruebas)
         run: npm --prefix tools/economy-lab run check
 

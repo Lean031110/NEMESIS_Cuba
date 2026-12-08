@@ -11,6 +11,7 @@
  */
 
 import { EconomyError } from './errors.js';
+import { mulBp } from './money.js';
 import type { HousingRules } from './ruleSet.js';
 
 export interface HousingTransferPlan {
@@ -42,7 +43,7 @@ export function planHousingTransfer(
   if (rules.transferTaxBp < 0 || rules.transferTaxBp > 10_000) {
     throw new EconomyError('invalid_price', 'tasa de transmisión inválida');
   }
-  const tax = Math.floor((priceMinor * rules.transferTaxBp) / 10_000);
+  const tax = mulBp(priceMinor, rules.transferTaxBp, 'floor');
   return {
     priceMinor,
     taxMinor: tax,

@@ -92,3 +92,44 @@ Estas ramas son **ancestras** de `feature/economy-core` (`git merge-base --is-an
 - No se declaró integrada una rama sin comprobar ancestría o contenido.
 - Los conflictos documentales se resolvieron conservando ambos lados y registrando la colisión.
 - La única rama con correcciones de código fue `feature/world-kernel-foundation`; se corrigieron 8 errores de lint y se volvió a ejecutar la suite.
+
+## 7. Actualización 2026-12-07 — misión maestra
+
+Esta sesión no creó ni borró ramas. Trabajó sobre
+`integration/verified-backend-foundation` y dejó los cambios listos para commit.
+No se pudo consultar ni modificar GitHub (403 por permisos de la integración), por
+lo que el inventario de PRs de las secciones 2–4 sigue siendo el último snapshot
+verificado.
+
+| Rama | Estado actual | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
+|---|---|---|---|---|---|---|
+| `integration/verified-backend-foundation` | activa, sin push en esta sesión | ver `git log -1` | contiene la cadena completa | correcciones P0/P1, migración 0006, demo, pruebas y documentación | A/B | commit + PR cuando haya permiso |
+| `feature/economy-core` | base de la integración | `4899ba4` | ancestra | economía, API, worker | I | conservar; PR #21 |
+| `feature/world-kernel-foundation` | integrada | `5f18112` | ancestra | kernel | I | conservar |
+| `infra/neon-cloudflare-foundation` | integrada (docs) | `8a52ab2` | ancestra | documentación Neon/Cloudflare | I | actualizar con la plantilla nueva |
+| `feature/economy-simulation-lab` | divergente | — | 2 commits únicos | resultados de simulación | F | conservar resultados; no re-fusionar |
+| `governance/nc-reconciliation` | pendiente | — | 5 commits | reconciliación NC | B | revisar antes de congelar |
+| `art/visual-foundation-pack-2026-12-04` | pendiente | — | 52 commits | assets visuales | G | fuera del backend |
+
+### Cambios de esta sesión que afectan la integración
+
+- `db/migrations/0006_ledger_integrity.sql`: triggers de cuadre, inmutabilidad,
+  reconciliación y marca de bootstrap.
+- `packages/economy/src/{rulePolicy,money}.ts`: activación de reglas y aritmética
+  exacta.
+- `packages/economy-store/src/store.ts`: bootstrap atómico, cartera ausente como
+  corrupción, presión de mercado, reposición acotada.
+- `services/api`: `WORLD_ID`, gating de reglas, bootstrap al arrancar.
+- `services/worker`: ciclos programados antes del bucle, recuperación acotada.
+- `tools/ledger-hardening`, `tools/demo`: pruebas y demo reproducibles.
+- Documentación: `docs/architecture`, `docs/database`, `docs/economy`,
+  `docs/testing`, `docs/roadmap`, `docs/operations`.
+
+### Reglas de cierre mantenidas
+
+- No se borró ninguna rama.
+- No se hizo `force-push`.
+- No se fusionó a `main`.
+- No se declaró integrada una rama sin ancestría o contenido.
+- Las ramas con commits exclusivos (`governance/nc-reconciliation`,
+  `art/...`, `docs/...`) se conservan.

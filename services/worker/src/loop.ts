@@ -43,6 +43,8 @@ export interface WorkerLoopOptions {
   readonly now?: () => number;
   /** Solo para pruebas: límite de iteraciones. */
   readonly maxIterations?: number;
+  /** Se invoca en cada iteración con el tick confirmado (planificador durable). */
+  readonly onTick?: (tick: number) => Promise<void>;
 }
 
 export interface WorkerLoopReport {
@@ -121,6 +123,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       if (sync.advanced > 0) {
         await options.worker.scheduleWorldTick(sync.tick);
       }
+      await options.onTick?.(sync.tick);
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
         const outcome: RunOutcome = await options.worker.runOnce(now());

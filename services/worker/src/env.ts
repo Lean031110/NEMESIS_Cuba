@@ -14,6 +14,8 @@ export interface WorkerEnv {
   maxCatchUpTicks: number;
   /** Trabajos ejecutados como máximo por iteración. */
   maxJobsPerIteration: number;
+  /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
+  economyRuleSetAllowTestOnly: boolean;
 }
 
 export interface WorkerEnvIssue {
@@ -63,6 +65,26 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     issues.push({ field: 'NODE_ENV', message: `valor no reconocido: ${nodeEnv}` });
   }
 
+  const rawAllowTestOnly = source['ECONOMY_RULE_SET_ALLOW_TEST_ONLY']?.trim().toLowerCase();
+  const defaultAllowTestOnly = nodeEnv === 'development' || nodeEnv === 'test';
+  let economyRuleSetAllowTestOnly = defaultAllowTestOnly;
+  if (rawAllowTestOnly !== undefined && rawAllowTestOnly !== '') {
+    if (rawAllowTestOnly !== 'true' && rawAllowTestOnly !== 'false') {
+      issues.push({
+        field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+        message: `se esperaba true o false, recibido: ${rawAllowTestOnly}`,
+      });
+    } else {
+      economyRuleSetAllowTestOnly = rawAllowTestOnly === 'true';
+    }
+  }
+  if (nodeEnv === 'production' && economyRuleSetAllowTestOnly) {
+    issues.push({
+      field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+      message: 'prohibido en producción: solo se aceptan reglas APPROVED',
+    });
+  }
+
   const databaseUrl = (source['DATABASE_URL'] ?? '').trim();
   if (databaseUrl === '') {
     issues.push({ field: 'DATABASE_URL', message: 'requerida y sin valor' });
@@ -99,6 +121,7 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     heartbeatEveryMs: integer(source, 'WORKER_HEARTBEAT_MS', 30_000, 1_000, 3_600_000, issues),
     maxCatchUpTicks: integer(source, 'WORKER_MAX_CATCHUP_TICKS', 1_440, 1, 1_000_000, issues),
     maxJobsPerIteration: integer(source, 'WORKER_MAX_JOBS_PER_ITERATION', 20, 1, 1_000, issues),
+    economyRuleSetAllowTestOnly,
   };
 
   return { env: issues.length === 0 ? env : null, issues };

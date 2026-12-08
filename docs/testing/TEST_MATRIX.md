@@ -1,0 +1,86 @@
+# Matriz de pruebas y resultados
+
+**Ejecución:** 2026-12-07, PostgreSQL 17.12 embebido, Node 24.
+**Comando:** `npm run test:all` → **EXIT 0**.
+
+## 1. Resumen
+
+| Suite | Pruebas | Resultado |
+|---|---:|---|
+| Workspaces (`npm test`) | 227 | PASS |
+| Runtime | 74 | PASS |
+| Economía pura | 39 | PASS |
+| Identidad (auth lab) | 16 | PASS |
+| P1 fundación | 19 | PASS |
+| P2 movimiento | 18 | PASS |
+| Ledger hardening | 17 | PASS |
+| Economía core | 46 | PASS |
+| E2E navegador | escenarios | PASS |
+
+Total de pruebas de workspace + laboratorios: **343**.
+El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
+
+## 2. Matriz por módulo
+
+| Módulo | Unitarias | Integración | Seguridad | Estado |
+|---|---|---|---|---|
+| `packages/domain` (vida/siesta) | 25 | — | — | PASS |
+| `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
+| `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
+| `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
+| `packages/kernel` | 9 | causal lab | TEST_ONLY | PASS |
+| `services/api` (auth, movimiento, economía, salud) | 37 | auth + P2 | sesión, CSRF, rate limit | PASS |
+| `services/worker` | 11 | economy | ciclos, dedupe | PASS |
+| `apps/web` | 16 | E2E | — | PASS |
+| `apps/admin` | 2 | — | — | PASS |
+| `packages/config` | 9 | — | — | PASS |
+| `packages/contracts` | 5 | — | — | PASS |
+
+## 3. Casos críticos cubiertos
+
+### Contabilidad
+
+- diario vacío, una línea, desbalanceado, monedas mezcladas;
+- asiento/diario/cuenta inmutables;
+- saldo manipulado directamente;
+- diario compensatorio;
+- conservación por moneda;
+- idempotencia por actor;
+- bootstrap concurrente, corrupto y repetido.
+
+### Economía
+
+- compra/venta estatal, impuesto y stock;
+- Revolico con escrow y banda de precio;
+- CADECA unidireccional, spread, tope diario y tasa histórica;
+- reposición acotada por stock y presupuesto;
+- cierre fiscal idempotente;
+- ajuste administrativo auditado;
+- reinicio y persistencia.
+
+### Seguridad
+
+- acceso sin token → 401;
+- mundo ajeno → 403/404;
+- doble gasto y replay;
+- payload mutado con misma clave → rechazo;
+- importes flotantes/negativos → rechazo;
+- secretos fuera de logs y respuestas;
+- escáner de secretos.
+
+## 4. Brechas declaradas
+
+| Brecha | Motivo | Siguiente acción |
+|---|---|---|
+| NPC, misiones, social, producción | no implementados | fases 6–7 |
+| Siesta persistida | solo regla pura | migración 0007+ y tick |
+| Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
+| Carga multiusuario | sin entorno de carga | benchmark dedicado |
+| Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
+
+## 5. Evidencia
+
+- `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md`
+- `docs/status/CURRENT_STATUS.md`
+- `artifacts/e2e/` (última ejecución)
+- Salidas de laboratorio en la conversación de integración.

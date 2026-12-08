@@ -74,3 +74,63 @@ Los laboratorios PostgreSQL requieren el binario embebido de
 `tools/runtime-hardening-pg17`; si `npm ci --ignore-scripts` lo omite, ejecutar
 `npm install --prefix tools/runtime-hardening-pg17` y
 `node node_modules/@embedded-postgres/linux-x64/scripts/hydrate-symlinks.js`.
+
+## 6. Actualización — correcciones P0 y suite completa
+
+**Ejecutado después de la auditoría inicial.**
+
+| Comprobación | Comando | Resultado |
+|---|---|---|
+| Build | `npm run build` | PASS |
+| Workspaces | `npm test` | **227/227** |
+| P1 | `npm run test:pg-p1` | **19/19** |
+| P2 | `npm run test:pg-p2` | **18/18** |
+| Auth | `npm run test:auth` | **16/16** |
+| Ledger 0006 | `npm run test:ledger` | **17/17** |
+| Economía | `npm run test:economy-core` | **46/46** |
+| E2E | `npm run test:e2e` | **OK** |
+| Demo | `npm run demo` | **OK** |
+| Suite completa | `npm run test:all` | **EXIT 0** |
+
+### Cambios verificados
+
+- `0006_ledger_integrity.sql`: triggers diferidos de cuadre y reconciliación,
+  inmutabilidad y marca `economy_world_bootstrap`.
+- `EconomyStore`: bootstrap atómico con lock asesor; lectura sin bootstrap
+  devuelve `world_not_bootstrapped`; cartera ausente lanza corrupción.
+- `resolveEconomyRuleSet`: TEST_ONLY en development/test, staging explícito,
+  producción prohibida; checksum guardado.
+- CADECA: presión de mercado desde `economy_market_observation`; tasa histórica.
+- Reposición: `restockUnits`, stock de referencia y presupuesto.
+- Worker: `scheduleEconomyCycleJobs` antes del bucle; ventana actual y siguiente.
+- Dinero: `mulBp`/`ratioBp` con `BigInt`; sin punto flotante.
+
+### Demo reproducida
+
+```text
+[demo] migraciones aplicadas: 6
+[demo] economía inicializada (bootstrap atómico)
+[demo] saldo inicial CUP: 5000
+[demo] ajuste auditado: +10000 CUP, diario ...
+[demo] compra: 1 × aceite, impuesto 600, total 12600
+[demo] saldo final CUP: 2400
+[demo] diario ...: 3 líneas, suma 0
+[demo] evento persistido: world.demo.purchase (...)
+[demo] tras reiniciar el pool: saldo CUP 2400
+[demo] OK: flujo vertical completo y persistente
+```
+
+### Corrección de infraestructura de pruebas
+
+`startPostgres` registra un gancho `exit` síncrono que detiene el cluster
+embebido y elimina su directorio. Antes, un `process.exit()` en un laboratorio
+dejaba el proceso `postgres` vivo y el siguiente laboratorio fallaba al chocar
+con el puerto/directorio. Verificado con `npm run test:all` completo y 0
+procesos huérfanos al final.
+
+### Limitaciones que siguen vigentes
+
+- No se empujó a `main` (403 de permisos).
+- No se desplegó Cloudflare ni se verificó Neon en esta sesión.
+- NPC, misiones, social, producción, metabolismo persistido y siesta persistida
+  siguen pendientes.

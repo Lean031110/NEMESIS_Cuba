@@ -17,6 +17,10 @@ import type { Pool, PoolClient } from 'pg';
 import {
   EconomyError,
   ECONOMY_RULE_SET_V0,
+  assertRuleSetAllowed,
+  ruleSetChecksum,
+  type EconomyNodeEnv,
+  type EconomyRuleSet,
   INSTITUTIONS,
   BOOKS,
   SYSTEM_ACCOUNTS,
@@ -24,6 +28,7 @@ import {
   walletBookFor,
   assertRateWithinBand,
   planHousingTransfer,
+  mulBp,
   planRestock,
   planListing,
   planPurchase,
@@ -115,19 +120,29 @@ function operationHash(operation: string, payload: unknown): string {
 
 export interface EconomyStoreOptions {
   readonly pool: Pool;
-  readonly ruleSet?: typeof ECONOMY_RULE_SET_V0;
+  readonly ruleSet?: EconomyRuleSet;
+  /** Si se informa, la regla se valida contra la política del entorno. */
+  readonly nodeEnv?: EconomyNodeEnv;
+  /** Solo staging: autorización explícita para reglas TEST_ONLY. */
+  readonly allowTestOnly?: boolean;
 }
 
 export class EconomyStore implements EconomyService {
   readonly #pool: Pool;
-  readonly #rules: typeof ECONOMY_RULE_SET_V0;
+  readonly #rules: EconomyRuleSet;
 
   constructor(options: EconomyStoreOptions) {
     this.#pool = options.pool;
     this.#rules = options.ruleSet ?? ECONOMY_RULE_SET_V0;
+    if (options.nodeEnv !== undefined) {
+      assertRuleSetAllowed(this.#rules, {
+        nodeEnv: options.nodeEnv,
+        allowTestOnly: options.allowTestOnly === true,
+      });
+    }
   }
 
-  get rules(): typeof ECONOMY_RULE_SET_V0 {
+  get rules(): EconomyRuleSet {
     return this.#rules;
   }
 
@@ -150,6 +165,34 @@ export class EconomyStore implements EconomyService {
    *  tasa CADECA v1. Todas las escrituras son ON CONFLICT DO NOTHING o
    *  diarios con clave idempotente fija. */
   async #bootstrapTx(client: PoolClient, worldId: string): Promise<void> {
+    // Serializa arranques concurrentes del mismo mundo. El lock es de la
+    // transacción: si el bootstrap falla, no deja marca ni datos parciales.
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `world:bootstrap:${worldId}`,
+    ]);
+    const marker = await client.query(
+      `SELECT rule_set, rule_version, checksum FROM economy_world_bootstrap WHERE world_id = $1`,
+      [worldId],
+    );
+    const existing = marker.rows[0] as
+      { rule_set: string; rule_version: number; checksum: string } | undefined;
+    if (existing !== undefined) {
+      const expected = ruleSetChecksum(this.#rules);
+      if (
+        existing.rule_set !== this.#rules.ruleSet ||
+        existing.rule_version !== this.#rules.version ||
+        existing.checksum !== expected
+      ) {
+        throw new EconomyError(
+          'rule_set_mismatch',
+          'el mundo fue inicializado con otra versión o checksum de regla',
+          409,
+        );
+      }
+      await this.#assertBootstrapIntegrity(client, worldId);
+      return;
+    }
+
     for (const institution of INSTITUTIONS) {
       await client.query(
         `INSERT INTO economy_institution (world_id, code, institution_type, display_name)
@@ -271,6 +314,49 @@ export class EconomyStore implements EconomyService {
       ],
       'flotante inicial del mercado estatal',
     );
+
+    await client.query(
+      `INSERT INTO economy_world_bootstrap (world_id, rule_set, rule_version, checksum)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (world_id) DO UPDATE
+         SET rule_set = EXCLUDED.rule_set,
+             rule_version = EXCLUDED.rule_version,
+             checksum = EXCLUDED.checksum,
+             completed_at = now()`,
+      [worldId, this.#rules.ruleSet, this.#rules.version, ruleSetChecksum(this.#rules)],
+    );
+  }
+
+  /** Comprueba que la marca de bootstrap no oculta datos faltantes o corruptos. */
+  async #assertBootstrapIntegrity(client: PoolClient, worldId: string): Promise<void> {
+    const row = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM economy_institution WHERE world_id = $1) AS institutions,
+         (SELECT count(*)::int FROM economy_ledger_book WHERE world_id = $1) AS books,
+         (SELECT count(*)::int FROM economy_account
+           WHERE world_id = $1 AND kind <> 'wallet') AS accounts,
+         (SELECT count(*)::int FROM economy_cadeca_rate
+           WHERE world_id = $1 AND status = 'active') AS rates`,
+      [worldId],
+    );
+    const counts = row.rows[0] as {
+      institutions: number;
+      books: number;
+      accounts: number;
+      rates: number;
+    };
+    if (
+      counts.institutions < INSTITUTIONS.length ||
+      counts.books < BOOKS.length ||
+      counts.accounts < SYSTEM_ACCOUNTS.length ||
+      counts.rates < 1
+    ) {
+      throw new EconomyError(
+        'bootstrap_corrupt',
+        'el mundo está marcado como inicializado pero faltan instituciones, libros, cuentas o tasa',
+        500,
+      );
+    }
   }
 
   async #postBootstrapJournal(
@@ -410,6 +496,56 @@ export class EconomyStore implements EconomyService {
     }
   }
 
+  /** Lectura consistente y sin efectos: exige un mundo ya inicializado. */
+  async #assertBootstrapped(client: PoolClient, worldId: string): Promise<void> {
+    const marker = await client.query(
+      `SELECT rule_set, rule_version, checksum FROM economy_world_bootstrap WHERE world_id = $1`,
+      [worldId],
+    );
+    const row = marker.rows[0] as
+      { rule_set: string; rule_version: number; checksum: string } | undefined;
+    if (row === undefined) {
+      throw new EconomyError(
+        'world_not_bootstrapped',
+        'el mundo no está inicializado; ejecute bootstrap antes de leer',
+        503,
+      );
+    }
+    if (
+      row.rule_set !== this.#rules.ruleSet ||
+      row.rule_version !== this.#rules.version ||
+      row.checksum !== ruleSetChecksum(this.#rules)
+    ) {
+      throw new EconomyError(
+        'rule_set_mismatch',
+        'el mundo fue inicializado con otra versión o checksum de regla',
+        409,
+      );
+    }
+  }
+
+  async #readWorld<T>(worldId: string, run: (client: PoolClient) => Promise<T>): Promise<T> {
+    return this.#withReadTransaction(async (client) => {
+      await this.#assertBootstrapped(client, worldId);
+      return run(client);
+    });
+  }
+
+  async #withReadTransaction<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      const result = await run(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async #withTransaction<T>(run: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await this.#pool.connect();
     try {
@@ -541,12 +677,10 @@ export class EconomyStore implements EconomyService {
   ): Promise<{ CUP: number; NEM: number; 'CUP-R': number }> {
     const balances = emptyBalances();
     for (const currency of ['CUP', 'NEM', 'CUP-R'] as const) {
-      try {
-        const wallet = await this.#findAccount(client, worldId, 'character', characterId, currency);
-        balances[currency] = wallet.balanceMinor;
-      } catch {
-        balances[currency] = 0;
-      }
+      // Una cartera ausente tras el aprovisionamiento es corrupción, no un
+      // saldo cero. Los errores de conexión/SQL tampoco se ocultan (P1-04).
+      const wallet = await this.#findAccount(client, worldId, 'character', characterId, currency);
+      balances[currency] = wallet.balanceMinor;
     }
     return balances;
   }
@@ -681,7 +815,7 @@ export class EconomyStore implements EconomyService {
       const locked = await this.#lockAccounts(client, worldId, [from.id, to.id]);
       const commission =
         this.#rules.transfer.commissionBp > 0
-          ? Math.floor((amountMinor * this.#rules.transfer.commissionBp) / 10_000)
+          ? mulBp(amountMinor, this.#rules.transfer.commissionBp, 'floor')
           : 0;
       const lines: PostingLine[] = [
         { accountId: from.id, amountMinor: -amountMinor },
@@ -716,7 +850,7 @@ export class EconomyStore implements EconomyService {
   async getCadecaRate(worldId: string): Promise<CadecaRatePublic> {
     const client = await this.#pool.connect();
     try {
-      await this.#bootstrapTx(client, worldId);
+      await this.#assertBootstrapped(client, worldId);
       const row = await client.query(
         `SELECT rate_version, rate_minor, spread_bp, min_nem, max_nem, daily_cap_nem, quote_ttl_ms
          FROM economy_cadeca_rate WHERE world_id = $1 AND status = 'active'
@@ -751,10 +885,32 @@ export class EconomyStore implements EconomyService {
     }
   }
 
+  /**
+   * Presión de precios observada (bp) para la revisión de CADECA. Usa las
+   * observaciones reales del mercado estatal frente al precio de catálogo;
+   * sin datos devuelve 0, nunca una aleatoriedad descontrolada.
+   */
+  async getMarketPressureBp(worldId: string): Promise<number> {
+    return this.#readWorld(worldId, async (client) => {
+      const row = await client.query(
+        `SELECT COALESCE(round(avg(
+           (o.avg_price_minor::numeric / NULLIF(p.price_minor, 0) - 1) * 10_000
+         )), 0)::int AS bp
+         FROM economy_market_observation o
+         JOIN economy_state_product p
+           ON p.world_id = o.world_id AND p.product_id = o.product_id
+         WHERE o.world_id = $1 AND o.channel = 'state'
+           AND o.recorded_at >= now() - interval '7 days'`,
+        [worldId],
+      );
+      return (row.rows[0] as { bp: number }).bp;
+    });
+  }
+
   async quoteCadeca(worldId: string, nem: number, nowMs: number): Promise<CadecaQuoteView> {
     const client = await this.#pool.connect();
     try {
-      await this.#bootstrapTx(client, worldId);
+      await this.#assertBootstrapped(client, worldId);
       const rateRow = await client.query(
         `SELECT rate_version, rate_minor, spread_bp, band_bp, min_nem, max_nem, daily_cap_nem, quote_ttl_ms
          FROM economy_cadeca_rate WHERE world_id = $1 AND status = 'active'
@@ -944,9 +1100,9 @@ export class EconomyStore implements EconomyService {
   async listStateProducts(worldId: string): Promise<readonly StateProductView[]> {
     const client = await this.#pool.connect();
     try {
-      await this.#bootstrapTx(client, worldId);
+      await this.#assertBootstrapped(client, worldId);
       const rows = await client.query(
-        `SELECT product_id, display_name, category, unit, price_minor, stock_units, max_per_buyer, active
+        `SELECT product_id, display_name, category, unit, price_minor, stock_units, restock_units, max_per_buyer, active
          FROM economy_state_product WHERE world_id = $1 ORDER BY product_id`,
         [worldId],
       );
@@ -957,6 +1113,7 @@ export class EconomyStore implements EconomyService {
         unit: row['unit'] as string,
         priceMinor: asSafeInt(row['price_minor'] as string | number, 'price_minor'),
         stockUnits: asSafeInt(row['stock_units'] as string | number, 'stock_units'),
+        restockUnits: asSafeInt(row['restock_units'] as string | number, 'restock_units'),
         maxPerBuyer: row['max_per_buyer'] as number,
         active: row['active'] as boolean,
       }));
@@ -1134,7 +1291,7 @@ export class EconomyStore implements EconomyService {
   async listRevolico(worldId: string, productId?: string): Promise<readonly RevolicoListingView[]> {
     const client = await this.#pool.connect();
     try {
-      await this.#bootstrapTx(client, worldId);
+      await this.#assertBootstrapped(client, worldId);
       const rows = await client.query(
         `SELECT id, seller_id, product_id, units, unit_price_minor, status
          FROM economy_revolico_listing
@@ -1866,7 +2023,7 @@ export class EconomyStore implements EconomyService {
   async adminOverview(worldId: string): Promise<AdminOverview> {
     const client = await this.#pool.connect();
     try {
-      await this.#bootstrapTx(client, worldId);
+      await this.#assertBootstrapped(client, worldId);
       const supply = await client.query(
         `SELECT currency, -sum(balance_minor) FILTER (WHERE kind = 'issuance')::bigint AS supply
          FROM economy_account WHERE world_id = $1 GROUP BY currency`,

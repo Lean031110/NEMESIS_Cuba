@@ -1,0 +1,29 @@
+# Plantilla de Cloudflare para NÉMESIS CUBA.
+# Copiar a wrangler.toml y sustituir los placeholders. No contiene secretos.
+name = "nemesis-cuba-edge"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+# El backend Fastify/PostgreSQL no se ejecuta dentro del Worker: el Worker es
+# una puerta de entrada y sirve los assets estáticos. El backend vive en un
+# contenedor/VM con acceso TCP a PostgreSQL (Neon u otro compatible).
+[vars]
+BACKEND_ORIGIN = "https://api.staging.example.invalid"
+ENVIRONMENT = "staging"
+
+[assets]
+directory = "../../apps/web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[routes]]
+pattern = "staging.example.invalid/*"
+zone_name = "example.invalid"
+
+[env.production]
+vars = { BACKEND_ORIGIN = "https://api.example.invalid", ENVIRONMENT = "production" }
+
+# Secretos (configurar con `wrangler secret put`, nunca en este archivo):
+# - BACKEND_AUTH_TOKEN (si el gateway debe firmar peticiones)
+# - CLOUDFLARE_API_TOKEN (solo CI, no runtime)

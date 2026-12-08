@@ -288,3 +288,25 @@ La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`,
 
 Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
 `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+
+## Documentos de la entrega backend 2026-12-07
+
+| Documento | Contenido |
+|---|---|
+| `audit/REPOSITORY_STATUS.md` | estado real, evidencia y bloqueos |
+| `audit/BRANCH_INVENTORY.md` | ramas, PRs y orden de integración |
+| `audit/INTEGRATION_EVIDENCE_2026-12-07.md` | evidencia reproducible de la suite |
+| `architecture/SYSTEM_ARCHITECTURE.md` | arquitectura y capas |
+| `architecture/KERNEL.md` | kernel y contratos |
+| `architecture/SERVICE_CATALOG.md` | servicios implementados/parciales/pendientes |
+| `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
+| `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
+| `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
+| `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
+| `economy/ACCOUNTING.md` | doble partida y reglas contables |
+| `testing/TEST_STRATEGY.md` | niveles y comandos |
+| `testing/TEST_MATRIX.md` | resultados y brechas |
+| `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |
+| `operations/CLOUDFLARE_DEPLOYMENT.md` | preparación de despliegue |
+| `roadmap/PHASES_AND_ACCEPTANCE.md` | fases y criterios |
