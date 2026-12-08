@@ -1,5 +1,15 @@
 # Diario operativo de NÉMESIS CUBA
 
+## 2026-12-08 — Esquema durable de entregas del World Kernel
+
+Se continuó desde `feature/world-kernel-foundation` sin modificar `main` ni las PR existentes. Se añadió la migración expand-only `0003_kernel_event_deliveries.sql` con `kernel_events` y `kernel_event_deliveries`, aislando el envelope del Kernel de `runtime_events` y usando la clave compuesta mundo/evento/consumidor. Se añadió una prueba PGlite que aplica 0001–0003, inserta un evento y verifica el rechazo de una entrega `PROCESSED` sin `processed_at`.
+
+La prueba focalizada de runtime quedó en 28/28 PASS. El Kernel quedó en 9/9 PASS y su typecheck pasó después de construir `@nemesis/runtime`. El test de workspace completo quedó en 61/61 PASS para runtime; la corrida global falla antes de probar el Kernel si no se construye runtime primero. El typecheck global tiene el mismo problema de orden y `lint`/`format:check` ya reportan incidencias preexistentes en archivos no tocados de esta microtarea.
+
+**Estado:** IMPLEMENTED/VERIFIED localmente; el adaptador TypeScript durable, la transacción con outbox y las pruebas multiinstancia permanecen NOT TESTED.
+
+**Siguiente recomendación única:** implementar el adaptador `EventDeliveryStore` sobre `kernel_event_deliveries`, empezando por `get/save/list` y una prueba de reanudación después de reinicio.
+
 ## 2026-12-07 — Auditoría e inicio del NÉMESIS WORLD KERNEL
 
 Se inspeccionaron `AGENT_GUIDE.md`, `MASTER_PROMPT.md`, los documentos 03, 32, 45 y 44, el roadmap, la checklist, el índice documental, las decisiones, paquetes, servicios, migraciones, apps, ramas y PRs. El documento 57 no está presente como archivo numerado en esta base; la misión adjunta y los documentos 58–62 contienen su evidencia operativa verificable.

@@ -33,6 +33,14 @@ import {
 } from '../index.js';
 
 const SCHEMA_SQL = readFileSync(new URL('../../../../db/migrations/0001_runtime_core.sql', import.meta.url), 'utf8');
+const OUTBOX_LEASE_SQL = readFileSync(
+  new URL('../../../../db/migrations/0002_outbox_durable_lease.sql', import.meta.url),
+  'utf8',
+);
+const KERNEL_DELIVERIES_SQL = readFileSync(
+  new URL('../../../../db/migrations/0003_kernel_event_deliveries.sql', import.meta.url),
+  'utf8',
+);
 
 describe('reloj del mundo', () => {
   it('avanza por ticks sin mutar el reloj original', () => {
@@ -581,6 +589,57 @@ describe('persistencia PostgreSQL (PGlite)', () => {
       events: restored,
     });
     expect(resumed.clock.tick).toBe(1);
+
+    await db.close();
+  });
+
+  it('aplica el esquema durable del Kernel sin mezclarlo con runtime_events', async () => {
+    const db = new PGlite();
+    const client: SqlClient = {
+      async query(text, params) {
+        const result = await db.query(text, params === undefined ? undefined : [...params]);
+        return { rows: result.rows };
+      },
+      async exec(text) {
+        await db.exec(text);
+      },
+    };
+
+    await applySchema(client, SCHEMA_SQL);
+    await applySchema(client, OUTBOX_LEASE_SQL);
+    await applySchema(client, KERNEL_DELIVERIES_SQL);
+    await db.query(
+      `INSERT INTO runtime_world (id, tick, epoch_ms, tick_ms, seed, state_hash, state)
+       VALUES ('kernel-test', 0, 0, 1000, 'seed', repeat('a', 64), '{}'::jsonb)`,
+    );
+    await db.query(
+      `INSERT INTO kernel_events (
+         world_id, event_id, type, version, aggregate_id, aggregate_version,
+         occurred_at, correlation_id, producer, visibility, payload
+       ) VALUES (
+         'kernel-test', 'evt-1', 'energy.available', 1, 'grid', 1,
+         '2026-01-01T00:00:00Z', 'corr-1', 'energy', 'internal', '{}'::jsonb
+       )`,
+    );
+    await db.query(
+      `INSERT INTO kernel_event_deliveries
+         (world_id, event_id, consumer, state, attempts, claimed_at)
+       VALUES ('kernel-test', 'evt-1', 'factory', 'CLAIMED', 1, now())`,
+    );
+
+    const result = await db.query<{ state: string; consumer: string }>(
+      `SELECT state, consumer
+         FROM kernel_event_deliveries
+        WHERE world_id = 'kernel-test' AND event_id = 'evt-1'`,
+    );
+    expect(result.rows).toEqual([{ state: 'CLAIMED', consumer: 'factory' }]);
+    await expect(
+      db.query(
+        `INSERT INTO kernel_event_deliveries
+           (world_id, event_id, consumer, state, attempts)
+         VALUES ('kernel-test', 'evt-1', 'inventory', 'PROCESSED', 1)`,
+      ),
+    ).rejects.toThrow();
 
     await db.close();
   });
