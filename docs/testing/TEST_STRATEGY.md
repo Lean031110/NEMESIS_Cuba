@@ -61,8 +61,8 @@ no un porcentaje aislado.
 - No hay pruebas de carga multiusuario a escala.
 - Producción/empresas/nómina siguen sin implementación que probar.
 - La cobertura porcentual global sigue sin reporte; la evidencia es funcional.
-- El gate de políticas se probó con transferencias reales; falta extender la
-  misma prueba a compras estatales, CADECA y Revolico.
+- El gate de políticas se probó con transferencias y mercado estatal reales;
+  falta extender la misma prueba a CADECA y Revolico.
 - Cloudflare/Neon no se probaron contra recursos reales por falta de credenciales.
 - La auditoría de dependencias de desarrollo conserva avisos moderados de
   `vitest`/`glob`; producción quedó en 0 vulnerabilidades.

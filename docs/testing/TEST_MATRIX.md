@@ -116,7 +116,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - `effective_to` excluye políticas expiradas;
 - versión concurrente serializada;
 - `PolicyGate` deniega una transferencia real y conserva la traza;
-- una política que permite no altera el asiento ni el saldo.
+- una política que permite no altera el asiento ni el saldo;
+- una política `deny` bloquea el mercado estatal sin mover el saldo.
 
 ### Seguridad
 

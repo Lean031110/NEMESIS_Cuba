@@ -475,6 +475,42 @@ async function main() {
         assert.ok(allowed.journalId);
       });
 
+      await test('una política deny se aplica también al mercado estatal', async () => {
+        const policy = await game.createPolicy({
+          worldId: WORLD,
+          policyId: 'bloqueo-mercado',
+          scope: 'economy.state_market.buy',
+          priority: 5,
+          conditions: { field: 'productId', op: 'eq', value: 'producto-bloqueado' },
+          actions: [{ type: 'deny', reason: 'producto bloqueado' }],
+          createdBy: 'test',
+        });
+        await game.activatePolicy(WORLD, 'bloqueo-mercado', policy.version);
+        const before = await economy.getWallet(WORLD, characterId);
+        await assert.rejects(
+          () =>
+            economy.buyStateProduct({
+              worldId: WORLD,
+              characterId,
+              productId: 'producto-bloqueado',
+              units: 1,
+              idempotencyKey: 'policy-deny-state-1',
+            }),
+          (error) => error.code === 'policy_denied',
+        );
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP);
+        const decisions = await pool.query(
+          `SELECT decision, operation
+             FROM game_policy_decision
+            WHERE world_id = $1 AND operation = 'economy.state_market.buy'
+            ORDER BY created_at DESC LIMIT 1`,
+          [WORLD],
+        );
+        assert.equal(decisions.rows[0]?.decision, 'deny');
+        assert.equal(decisions.rows[0]?.operation, 'economy.state_market.buy');
+      });
+
       await test('las relaciones sociales son unidireccionales e idempotentes', async () => {
         const first = await game.upsertRelationship(
           WORLD,

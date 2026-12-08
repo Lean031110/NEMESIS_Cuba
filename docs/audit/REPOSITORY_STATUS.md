@@ -1,7 +1,7 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23, #25 y #27 fusionados) + rama P0
-`feature/p0-rewards-clock-integrity` (2026-12-08)
+**Rama auditada:** `main` (PR #23, #25, #27 y #28 fusionados) @ `022c0aa`
+(2026-12-08)
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -32,7 +32,7 @@ un documento.
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + políticas + gate (0007–0013) | `npm run test:game` | **30/30 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + políticas + gate (0007–0013) | `npm run test:game` | **31/31 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -40,7 +40,7 @@ un documento.
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 422 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 429.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 430.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
 exit 0 el 2026-12-08; incluye build, 283 pruebas de workspace, escáner de
 secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
@@ -61,8 +61,8 @@ primera aplicación de políticas al camino económico:
 | P0-13 | La imagen Docker no copiaba los manifiestos de los workspaces nuevos | Dockerfile con los 13 manifiestos, `npm prune --omit=dev`, usuario no root | `docker build` + `docker compose up` verificados |
 | P0-14 | Faltaban `/health/live` y `/health/ready` | alias estables sobre los mismos handlers de liveness/readiness | `services/api/src/app.test.ts` + curl en Compose |
 
-**Estado:** cambios en rama, pendientes de PR y fusión. No se declara integrado
-en `main` hasta que el PR pase CI y se fusione.
+**Estado:** integrado en `main` mediante el PR #28 (squash `022c0aa`) con
+CI completo en verde (12 checks, incluidos PG17/PG18, Docker/Compose y E2E).
 
 ## 3. Correcciones P0 de esta sesión
 
