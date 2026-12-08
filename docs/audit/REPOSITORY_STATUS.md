@@ -1,7 +1,8 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23, #25, #27 y #28 fusionados) @ `022c0aa`
-(2026-12-08)
+**Rama auditada:** `main` (PR #23, #25, #27, #28 y #29 fusionados) @ `63a4c48`
+(2026-12-08). El PR #29 solo añade pruebas y documentación; el código de
+producción auditado es el de `022c0aa`.
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -63,6 +64,8 @@ primera aplicación de políticas al camino económico:
 
 **Estado:** integrado en `main` mediante el PR #28 (squash `022c0aa`) con
 CI completo en verde (12 checks, incluidos PG17/PG18, Docker/Compose y E2E).
+El PR #29 añade la prueba de gate en mercado estatal y refuerza el margen del
+test de heartbeat; también pasó CI completo.
 
 ## 3. Correcciones P0 de esta sesión
 

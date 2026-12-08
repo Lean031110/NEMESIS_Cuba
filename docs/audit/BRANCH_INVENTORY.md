@@ -1,7 +1,8 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `022c0aa` (PR #28) / `3dde162` (último squash de código)
+**Base de integración:** `main` @ `63a4c48` (PR #29, pruebas/docs) / `022c0aa`
+(PR #28, código de producción) / `3dde162` (squash anterior)
 **Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
 `feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
 **Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
@@ -31,6 +32,7 @@ siguen auditadas abajo; su cierre requiere autorización del propietario.
 
 | PR | Rama | Estado | Decisión |
 |---|---|---|---|
+| #29 | `test/policy-gate-market` | MERGED (`63a4c48`) | gate en mercado estatal + robustez del test de heartbeat |
 | #28 | `feature/p0-rewards-clock-integrity` | MERGED (`022c0aa`) | recompensas, siesta, social, gate y Docker |
 | #23 | `integration/verified-backend-foundation` | MERGED (`00a8872`) | base backend integrada |
 | #24 | `docs/final-status-2026-12-08` | MERGED | documentación |
