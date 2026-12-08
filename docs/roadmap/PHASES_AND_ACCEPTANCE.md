@@ -15,11 +15,11 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | reglas puras y vivienda; falta estado persistido |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos; falta motor genérico |
-| 6 | NPC AI y IA de gobierno | NO INICIADA | diseño en `AI_ARCHITECTURE.md` |
+| 6 | NPC AI y IA de gobierno | PARCIAL | motor determinista `@nemesis/npc`; faltan persistencia, percepción y endpoints |
 | 7 | Eventos, misiones, social, integración global | PARCIAL | outbox/eventos; misiones/social no existen |
-| 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI existe; Cloudflare/Neon no desplegados |
+| 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon verificado; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
-| 10 | Integración en `main` y cierre de ramas | PARCIAL | rama de integración; push a `main` bloqueado por permisos |
+| 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23) | `main` = `00a8872`; cierre de ramas históricas pendiente de autorización |
 
 ## 2. Criterios de aceptación por fase
 
@@ -122,6 +122,7 @@ funcionalidad para resolver un conflicto.
 
 ## 4. Bloqueos actuales
 
-- Push a `main`: el entorno devuelve 403 por permisos de la integración.
-- Cloudflare/Neon: sin token ni recurso aprovisionado; no se inventó despliegue.
+- Cloudflare: backend sin hosting duradero; el Worker apunta a la API de esta
+  sesión.
+- Neon: base verificada; faltan backups comprobados y promoción a producción.
 - Fases 6–7: requieren migraciones y servicios nuevos; no se declaran hechas.

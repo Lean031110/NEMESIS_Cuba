@@ -1,6 +1,6 @@
-# Estado real del repositorio — 2026-12-07
+# Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `integration/verified-backend-foundation`
+**Rama auditada:** `main` (PR #23 fusionado)
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -8,13 +8,13 @@ un documento.
 
 ## 1. Punto de partida y estado de `main`
 
-- `main` histórico era **solo documentación**. El código vive en la rama de
-  integración y en las ramas con PR Draft.
-- Esta sesión trabajó sobre `integration/verified-backend-foundation`; **no se
-  pudo empujar a `main`**: la integración GitHub devuelve 403 por permisos.
-- El trabajo está commitado en la rama de integración (`1f8e957`) y listo para PR.
-  El push se intentó con el remoto normal y con `GITHUB_TOKEN`; ambos devolvieron
-  **403**. No se declara `main` actualizado.
+- `main` histórico era **solo documentación**. El backend se construyó en la
+  rama de integración y se fusionó mediante el **PR #23** (squash
+  `00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`).
+- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0006`, el
+  demo, los laboratorios y la documentación operativa.
+- El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
+  producción: el hosting duradero del backend sigue pendiente.
 
 ## 2. Evidencia ejecutada en esta rama
 
@@ -80,14 +80,14 @@ ejecutan aparte y también terminaron en 0.
 | Empresas y producción | NO IMPLEMENTADO | Solo simulación de laboratorio |
 | Gobierno | PARCIAL | Instituciones, tesorería, impuestos; no hay presupuesto ejecutado ni políticas completas |
 | Motor de reglas | PARCIAL | `economy-v0` versionada y TEST_ONLY; no hay motor genérico |
-| NPC AI | NO IMPLEMENTADO | Diseño en `AI_ARCHITECTURE.md`; sin servicio ni memoria |
+| NPC AI | PARCIAL | Motor determinista `@nemesis/npc` con 7 pruebas; faltan persistencia, percepción PostgreSQL y endpoints |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones, eventos, social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
 | Auditoría y administración | PARCIAL | Auditoría administrativa y observabilidad económica; no hay servicio general |
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
 | API | PARCIAL | Auth, movimiento y economía; faltan NPC, misiones, social y vida |
 | Base de datos | VERIFIED (0001–0006) | Desde vacío, upgrade, reejecución, checksum y rollback |
-| Cloudflare | ASSETS/GATEWAY DESPLEGADO EN STAGING | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/*` 503 hasta desplegar backend |
+| Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; 6 migraciones aplicadas; demo y API verificados |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
 
@@ -107,33 +107,32 @@ ejecutan aparte y también terminaron en 0.
 - Metabolismo: sin estado persistido ni tick.
 - Gobierno/reglas: base económica, no motor de políticas.
 - Auditoría: administrativa, no general.
+- NPC: motor determinista puro; faltan persistencia, percepción y endpoints.
 - API: falta contrato de dominios no implementados.
-- Cloudflare: assets y gateway desplegados en `workers.dev`; backend pendiente de hosting.
+- Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
-- NPC AI y IA de gobierno.
+- IA de gobierno.
 - Misiones, eventos, social y recompensas.
 - Producción/empresas/nómina.
 - Frontend visual del juego.
 
 ## 7. Bloqueos reales
 
-1. **Push a `main`:** 403 por permisos de la integración. El trabajo queda en
-   rama y PR; no se auto-fusiona.
-2. **Cloudflare:** token verificado y Worker desplegado; no hay backend/Neon
-   inventó despliegue.
-3. **Neon:** proyecto nuevo verificado; el documento 40 describe recursos históricos y
-   credenciales para verificarlos. No se afirma conexión remota.
-4. **Alcance restante:** NPC, misiones, social, producción, metabolismo
-   persistido y siesta persistida requieren migraciones y contratos nuevos.
+1. **Cloudflare:** Worker desplegado y enlazado a la API de esta sesión; falta
+   hosting duradero del backend para un staging permanente.
+2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
+   comprobados y promoción a producción.
+3. **Alcance restante:** NPC persistido, misiones, social, producción,
+   metabolismo persistido y siesta persistida requieren migraciones y contratos
+   nuevos.
 
 ## 8. Siguiente orden de trabajo
 
-1. Revisión y autorización del propietario; empujar la rama y abrir/actualizar PR.
-2. Migración 0007: vida (energía/hambre), siesta y pausa del reloj.
+1. Migración 0007: vida (energía/hambre), siesta y pausa del reloj.
+2. Persistencia y endpoints de NPC sobre `@nemesis/npc`.
 3. Servicio de misiones/eventos con recompensas idempotentes y asientos.
 4. Servicio social con validación de servidor.
-5. NPC AI determinista; adaptador LLM opcional.
-6. Producción/empresas/nómina sobre el ledger.
-7. Cloudflare/Neon: hosting duradero del backend y promoción a producción.
-8. Regenerar `docs/status/CURRENT_STATUS.md` y matriz de cobertura.
+5. Producción/empresas/nómina sobre el ledger.
+6. Cloudflare/Neon: hosting duradero del backend y promoción a producción.
+7. Regenerar la matriz de cobertura.
