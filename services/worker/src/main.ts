@@ -1,0 +1,135 @@
+import {
+  DurableWorker,
+  PostgresRuntimeStore,
+  WORLD_EPOCH_MS,
+  createPgPool,
+  sqlClientFrom,
+} from '@nemesis/runtime';
+import { parseWorkerEnv } from './env.js';
+import { createHandlers } from './handlers.js';
+import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
+import { runWorkerLoop } from './loop.js';
+import { EconomyStore } from '@nemesis/economy-store';
+import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
+
+const { env, issues } = parseWorkerEnv(process.env);
+if (!env) {
+  for (const issue of issues) {
+    console.error(`Variable de entorno inválida — ${issue.field}: ${issue.message}`);
+  }
+  process.exit(1);
+}
+
+let economyRuleSet;
+try {
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+    nodeEnv: env.nodeEnv,
+    allowTestOnly: env.economyRuleSetAllowTestOnly,
+  });
+} catch (error) {
+  console.error(`Política económica inválida: ${String(error)}`);
+  process.exit(1);
+}
+
+const log = {
+  info: (fields: Record<string, unknown>) => console.log(JSON.stringify(fields)),
+  warn: (fields: Record<string, unknown>) => console.warn(JSON.stringify(fields)),
+  error: (fields: Record<string, unknown>) => console.error(JSON.stringify(fields)),
+};
+
+const pool = createPgPool({
+  connectionString: env.databaseUrl,
+  maxConnections: 2,
+  applicationName: 'nemesis-worker',
+});
+
+// El worker necesita una conexión dedicada: sus operaciones abren transacción
+// y el handler se ejecuta dentro de ella.
+const economyStore = new EconomyStore({
+  pool,
+  ruleSet: economyRuleSet,
+  nodeEnv: env.nodeEnv,
+  allowTestOnly: env.economyRuleSetAllowTestOnly,
+});
+const client = await pool.connect();
+const store = new PostgresRuntimeStore(sqlClientFrom(client));
+const worker = new DurableWorker({
+  store,
+  worldId: env.worldId,
+  owner: env.owner,
+  handlers: createHandlers(),
+  leaseMs: env.leaseMs,
+});
+
+const controller = new AbortController();
+let finishing = false;
+
+async function stop(signal: string): Promise<void> {
+  if (finishing) {
+    return;
+  }
+  finishing = true;
+  log.info({ event: 'worker.shutdown', signal });
+  controller.abort();
+}
+
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => {
+    void stop(signal);
+  });
+}
+
+const forceExit = setTimeout(() => {
+  log.error({ event: 'worker.shutdown_timeout' });
+  process.exit(1);
+}, env.shutdownTimeoutMs + 5_000);
+forceExit.unref();
+
+try {
+  await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+  await economyStore.bootstrap(env.worldId);
+  const state = await worker.persistedState();
+  log.info({
+    event: 'worker.started',
+    worldId: env.worldId,
+    owner: env.owner,
+    tick: state?.clock.tick ?? 0,
+  });
+
+  // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
+  const state0 = await worker.persistedState();
+  if (state0 !== null) {
+    await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
+  }
+
+  const report = await runWorkerLoop({
+    worker,
+    publish: createEconomyOutboxPublisher({
+      store: economyStore,
+      worldId: env.worldId,
+      write: (line) => process.stdout.write(line),
+    }),
+    signal: controller.signal,
+    pollMs: env.pollMs,
+    heartbeatEveryMs: env.heartbeatEveryMs,
+    maxMessages: env.maxMessages,
+    maxCatchUpTicks: env.maxCatchUpTicks,
+    maxJobsPerIteration: env.maxJobsPerIteration,
+    onTick: async (tick) => {
+      await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+    },
+    log,
+  });
+
+  log.info({ event: 'worker.stopped', ...report });
+  clearTimeout(forceExit);
+  client.release();
+  await pool.end();
+  process.exit(0);
+} catch (error) {
+  log.error({ event: 'worker.fatal', error: String(error) });
+  clearTimeout(forceExit);
+  client.release();
+  await pool.end().catch(() => undefined);
+  process.exit(1);
+}

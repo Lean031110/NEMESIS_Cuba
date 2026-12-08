@@ -1,0 +1,15 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    // La API vive en el servicio Fastify; el navegador usa el mismo origen.
+    proxy: {
+      '/auth': 'http://localhost:3000',
+      '/worlds': 'http://localhost:3000',
+      '/health': 'http://localhost:3000',
+      '/ready': 'http://localhost:3000',
+    },
+  },
+});

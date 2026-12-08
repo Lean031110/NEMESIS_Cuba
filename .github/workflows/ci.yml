@@ -1,0 +1,70 @@
+name: CI
+
+# Sin secretos: solo lectura del repositorio y dependencias públicas.
+# Los PRs de forks no reciben secretos y el workflow no los necesita.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node 22 — formato, lint, tipos, pruebas y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Necesario para comparar con la rama destino del PR.
+          fetch-depth: 0
+
+      - name: Node 22 (.nvmrc)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalación reproducible
+        run: npm ci
+
+      - name: Formato (archivos cambiados)
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Tipos
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Pruebas
+        run: npm test
+
+  secret-scan:
+    name: Escaneo de secretos (árbol actual)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Pruebas del escáner
+        run: npm run test:tools
+
+      - name: Sin credenciales reales en el árbol
+        run: node tools/security/scan-secrets.mjs --root .

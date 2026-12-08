@@ -69,7 +69,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-061 | 2026-12-02 | Checklist de preparación y revisión diaria de documentación/estado | Diseño aprobado; automatización diaria creada y activa | Solo marcar VERIFIED con pruebas reproducibles; no cambiar main, no merge, no desplegar ni gastar; docs status/42 y operations/43 |
 | NC-062 | 2026-12-02 | Mantener un registro de parámetros y gates: no inventar valores económicos, temporales, de capacidad, sociales o de moderación | Diseño aprobado | Valores PENDING/DISABLED no permiten producción; usar snapshots de reglas y aprobaciones; doc status/44 |
 | NC-063 | 2026-12-02 | Todos los módulos deben cumplir un contrato uniforme de datos, API, eventos, permisos, transacciones, idempotencia, offline, observabilidad, tests y rollback | Estándar de ingeniería aprobado | Monolito modular, dueños de datos y contratos versionados; doc architecture/45 |
-| NC-064 | 2026-12-03 | El propietario autoriza iniciar la base jugable (vertical slice F1/F2) en la rama `game/nemesis-cuba-foundation-2026-12-02`, con prototipo local, logotipo original y documentación reorganizada | Aprobada y ejecutada en esta rama | No autoriza servidor público, multijugador, pagos, NEM, casino, despliegue ni merge a main. NC-002 (licencia/repositorio) sigue abierta para producción. Evidencia en doc 46 |
+| NC-064 | 2026-12-03 | El propietario autoriza iniciar la base jugable (vertical slice F1/F2) en la rama `game/nemesis-cuba-foundation-2026-12-02`, con prototipo local, logotipo original y documentación reorganizada | Aprobada y ejecutada en esa rama | No autoriza servidor público, multijugador, pagos, NEM, casino, despliegue ni merge a main. NC-002 (licencia/repositorio) sigue abierta para producción. Evidencia en doc 46 |
 | NC-065 | 2026-12-03 | Stack del prototipo: TypeScript + React + Vite con renderizador 2D propio sobre Canvas; núcleo de simulación local separado de la interfaz | Aprobada solo para el prototipo | Canvas no es el motor de producción; NC-068 selecciona Phaser 4 + TypeScript. No se asume que GameWorld pueda trasladarse sin rediseño; ver NC-071 y docs 46, 48 y 50 |
 | NC-066 | 2026-12-03 | `docs/README.md` es la puerta de entrada única: registro completo 01–50, estados documentales, precedencia y árbol de carpetas; se añaden `docs/implementation/46`, `docs/status/CONSISTENCY_REPORT_2026-12-03.md` y `brand/` | Aprobada | Evitar que documentos históricos contradigan fuentes canónicas. Los documentos 01–35 se conservan en la raíz por enlaces |
 
@@ -82,9 +82,25 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-072 | 2026-12-02 | Cloudflare Workers Builds + Workers Static Assets se elige para previews automáticas del frontend; GitHub Actions mantiene CI | Aprobada para staging; requiere autorización del propietario | Cada push a branch/PR autorizado crea o actualiza Worker Preview aislada; Free: 3.000 min de build/mes, 1 build concurrente, 20 min timeout según documentación; backend MMO se despliega aparte. Wrangler >=4.135.0; docs 40 y fuentes oficiales |
 | NC-073 | 2026-12-02 | 100% de criterios de aceptación deben tener pruebas trazables; umbral inicial de cobertura 85% general y 95% módulos críticos | Aprobada como estándar de calidad | Cobertura no prueba ausencia de bugs; combinar unit, property/fuzz, integración PostgreSQL, E2E, seguridad, carga, reconexión, accesibilidad y dispositivo real; docs 45 y 48 |
 
-| NC-074 | 2026-12-04 | La identidad oficial de NÉMESIS CUBA será «el mundo que recuerda»; el nombre se inspira en la medida, el equilibrio y las consecuencias, y dentro de la ficción expande como «Núcleo de Experiencias, Memoria, Evolución, Sociedad, Identidad y Simulación» | Aprobada por el propietario; canónica en documentación | Acrónimo y trasfondo son creaciones narrativas propias, no etimología griega. Las decisiones dejan huella sin convertir el juego en un sistema de venganza/castigo; ver docs/PRODUCT_IDENTITY_AND_NAME.md |
 
-| NC-075 | 2026-12-04 | La visión de destino es un simulador social de vida inspirado en la Cuba contemporánea, abierto al mundo; el proyecto se sostiene mediante apoyo comunitario voluntario, transparente y destinado al juego, sin beneficio personal del creador. No se recauda hasta superar gates legales, financieros, de proveedor, presupuesto y hito verificable | Aprobada por el propietario; visión canónica | La experiencia integra descubrimiento cultural, red social, amistades, convivencia y familia voluntaria. No reinicia el roadmap técnico. Código y marca permanecen protegidos; no se abren réplicas comerciales. Ver PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md. NC-075 también deshabilita la monetización comercial previa hasta nueva aprobación expresa. |
+| NC-074 | 2026-12-03 | Primera entrega de Fase A en la rama `feature/phase-a-foundation` del repositorio privado: estructura monorepo (apps/web, apps/admin, services/api, services/worker, packages/domain, packages/contracts, packages/config, db/migrations, tests, assets), TypeScript estricto, ESLint+Prettier, Vitest, Docker Compose, `.env.example`, CI de GitHub Actions y licencia/avisos con derechos reservados | Aprobada técnica (dentro de la especificación 49 §5A); pendiente de revisión y fusión del titular | Sin fusionar; sin despliegue; la CI se entrega como plantilla con activación por el titular (NC-079). Evidencia local en doc 53 §5 |
+| NC-075 | 2026-12-03 | Matriz de reutilización del prototipo entregada (doc 51): ledger→REWRITE, persistence→DISCARD, clock→KEEP (portado con pruebas nuevas), geo/sim/WorldCanvas→REWRITE, jobs/Phone/App/styles→REFACTOR, tests→referencia; nada migra como autoridad | Aprobada técnica | El prototipo permanece en NEMESIS_MCA como referencia (NC-071); la eliminación/archivado requiere sustituto y revisión del titular |
+| NC-076 | 2026-12-03 | La matriz de trazabilidad de requisitos (doc 52) es el inventario canónico con IDs estables REQ-*: toda historia futura declara sus REQ IDs y pruebas trazadas; dominios A/B/C/D/E/SEC/UI/SYS | Aprobada técnica | Gobernanza en doc 52 §10; cobertura objetivo por NC-073 |
+| NC-077 | 2026-12-03 | Se restauraron los 8 `README.md` de subcarpeta que faltaban en la migración documental, corrigiendo dos contradicciones históricas (Godot→Phaser 4 por NC-068; Pages→Workers Builds por NC-072) | Aprobada técnica | Registro de la restauración y sus diferencias en doc 53 §6 y MIGRATION.md |
+| NC-078 | 2026-12-03 | Fase A mantiene los workspaces desacoplados (sin imports entre paquetes aún): el cableado entre módulos llega en Fase B con referencias de proyecto o empaquetado; el lockfile queda pendiente de comprometer (REQ-A-010 BLOCKED) y la CI usa `npm install` mientras tanto | Aprobada técnica; limitación registrada | El agente no puede transferir el lockfile generado (tamaño); el titular o un workflow dedicado lo compromete; reproducibilidad parcial cubierta por .nvmrc y rangos de versión |
+| NC-079 | 2026-12-03 | La integración GitHub del agente no tiene el permiso «workflows»: los archivos bajo `.github/workflows/` no se pueden crear ni modificar por el agente (403 verificado en dos intentos en la misma rama donde el resto de escrituras funciona). La CI se entrega como plantilla exacta en `docs/operations/CI_SETUP.md`; el titular la activa creando `.github/workflows/ci.yml` con ese contenido o concediendo el permiso a la App para que el agente lo escriba en un commit de seguimiento | Limitación registrada; REQ-A-005 parcialmente BLOCKED hasta esa acción | Ver doc 53 §4 y §7; sin afectación del resto de la fundación |
+| NC-080 | 2026-12-03 | Mantener la PR #1 de Fase A en Draft hasta validar con Node 22/npm 10, generar lockfile real, activar CI verde, probar Compose y verificar protección de `main` | Decisión del titular aprobada | No fusionar por `mergeable=true`; no alterar main; gates y evidencia en doc 54 |
+| NC-081 | 2026-12-03 | Cloudflare Workers Builds + Static Assets + Worker Previews será la vía de preview del monorepo privado; solo `apps/web` se previsualiza y `apps/admin` queda local/protegido hasta autenticación | Aprobada para preparación; no conectada | Repo raíz, workspace `@nemesis/web`, salida `apps/web/dist`; producción bajo rama release protegida, no deploy de main; GitHub Pages Free no encaja con repo privado; docs 40 y 54 |
+
+| NC-082 | 2026-12-06 | `runMigrations()` es la única autoridad transaccional: las migraciones no contienen `BEGIN/COMMIT` y el parseo las rechaza | Aprobada técnica P1.1 | Prueba de fallo a mitad y de fallo del historial con PostgreSQL real; `0001/0002` no estaban aplicadas en ningún entorno persistente |
+| NC-083 | 2026-12-06 | El reloj del mundo avanza 1:1 con el tiempo real desde el epoch persistido; el sondeo no avanza ticks | Aprobada técnica P1.1 (doc 07) | Avance atómico y serializado por fila; recuperación en bloques acotados sin deriva; `world.tick` durable e idempotente |
+| NC-084 | 2026-12-06 | `/ready` exige versión, nombre y checksum de las mismas migraciones que ejecuta el migrador; producción no arranca con lista vacía | Aprobada técnica P1.1 | Motivos enumerados; prueba con `server.ts` real y PostgreSQL real |
+| NC-085 | 2026-12-06 | P2 usa una sola autoridad de movimiento: transacción directa en la API (sin cola ni segundo estado en React) | Aprobada técnica P2 | Intención + `If-Match` + `Idempotency-Key` + secuencia; evento versionado en la misma transacción |
+| NC-086 | 2026-12-06 | Sin proveedor de identidad real, la ruta de movimiento permanece con `DenyAllPrincipalResolver` (401); prohibido un modo de desarrollo que la abra | Aprobada por seguridad | `StaticTokenPrincipalResolver` solo existe en pruebas; no hay variable de entorno que lo active |
+
+| WK-001 | 2026-12-07 | El World Kernel se construye como `@nemesis/kernel` sobre `@nemesis/runtime` y el hardening de outbox existente; no crea un segundo reloj, scheduler, worker ni outbox. La integración inicial expone registry, buses, process manager, coordinador temporal y health manager. | Implementación inicial en `feature/world-kernel-foundation`; 5 pruebas Kernel y suite heredada 60/60 PASS localmente; PR Draft nueva pendiente | Persistencia Kernel, envelope transaccional completo, laboratorio causal TEST_ONLY, PostgreSQL/CI y benchmark siguen pendientes; los adaptadores de dominio reales no se habilitan |
+| WK-002 | 2026-12-07 | El laboratorio causal del Kernel se implementa como adaptador `TEST_ONLY` sobre el Event Bus existente para probar la cadena energía→fábrica→inventario→mercado→hogar→indicadores→gobierno; las colas de fallo son pedagógicas y no sustituyen outbox/inbox. | Verificado localmente: 8/8 pruebas Kernel PASS y typecheck PASS | Persistencia específica, transacción Event Bus/outbox, reintentos durables, carga y CI siguen NOT TESTED; no habilitar dominios productivos |
+| WK-003 | 2026-12-07 | El Event Bus separa el historial persistido del estado de entrega por consumidor: un fallo queda reintentable, una entrega exitosa no bloquea a otros consumidores y un evento inválido no se entrega. La interfaz de entregas queda preparada para un adaptador PostgreSQL. | Verificado localmente: 9/9 pruebas Kernel PASS y typecheck PASS | El registro de entregas todavía es en memoria; persistencia durable por mundo/evento/consumidor y dead-letter quedan NOT TESTED |
 
 ## Decisiones aún pendientes del propietario o de evidencia
 
@@ -104,6 +120,59 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 14. Solvencia, intereses y criterios numéricos de préstamo/ahorro tras simulación.
 15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
 16. Dominio final y cuenta Cloudflare; el modelo de preview y su configuración están decididos, pero conectar el repositorio privado requiere autorización del propietario.
+17. Lockfile real del monorepo comprometido y `npm ci` validado con Node 22/npm 10 (REQ-A-010).
+18. Activar GitHub Actions con permiso Workflows y obtener checks verdes del HEAD actual; plantilla en `docs/operations/CI_SETUP.md`.
+19. Probar Docker Compose desde un host con Docker y proteger `main` con PR obligatoria + el nombre real del check CI.
+20. Autorizar Cloudflare GitHub App solo para `Lean031110/NEMESIS_Cuba`, crear Worker Preview y comprobar URL/push; mantener admin privado (NC-081).
 
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice al corpus migrado y la auditoría vigente 54. NC-074–NC-079 registran la entrega de Fase A dentro del repositorio privado —incluyendo la limitación del permiso workflows—, sin fusionar ni desplegar. NC-080 mantiene la PR Draft hasta cerrar evidencias técnicas; NC-081 selecciona el flujo de previews Cloudflare sin despliegue productivo automático. La auditoría de titular está en doc 54. Las decisiones no convierten placeholders en sistemas implementados ni sustituyen gates legales, económicos y técnicos.
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-074 fija la identidad verbal y la semilla narrativa del nombre; NC-075 fija la visión internacional, el modelo social y la sostenibilidad comunitaria, sin cambiar el orden técnico de implementación. NC-075 deshabilita compras NEM y otras vías de monetización comercial hasta nueva aprobación expresa, y prohíbe recaudar antes de superar los gates definidos. Ninguna de estas decisiones elimina los gates legales, económicos ni técnicos. NC-066 queda ampliada por el índice a 01–50. Las nuevas reglas no están implementadas ni sustituyen los gates legales, económicos y técnicos.
+## Decisiones P2.1 — Identidad propia y experiencia jugable (2026-12-07)
+
+| ID | Decisión | Estado | Consecuencia |
+|---|---|---|---|
+| NC-082 | NÉMESIS CUBA usa **identidad propia** (usuario, correo y contraseña), sin dependencia obligatoria de proveedores externos y sin jugadores anónimos | Aprobada por el propietario | Implementada en la rama `feature/p2-account-auth-browser-e2e` |
+| NC-083 | Contraseñas con **Argon2id** (`m=19 MiB`, `t=2`, `p=1`) mediante `@node-rs/argon2` | Aprobada como requisito de seguridad | Coste medido y documentado; nunca SHA-256 directo |
+| NC-084 | Sesiones administradas por el servidor con token opaco, cookie `__Host-` HttpOnly/Secure/SameSite=Lax y CSRF por sesión | Aprobada como requisito de seguridad | Rotación al autenticarse; revocación en logout y al cambiar contraseña |
+| NC-085 | El correo se envía por una interfaz desacoplada; `capture` es exclusivo de pruebas y `disabled` es el valor por defecto en producción | Aprobada | Sin transportista válido no se permite registro público; no se elige proveedor por el propietario |
+| NC-086 | Un personaje activo por cuenta; el `player_id` es el `character_id` de la sesión y nunca se acepta del cliente | Aprobada | Cuenta y personaje separados; ampliación a varios personajes queda para una migración aditiva futura |
+| NC-087 | La versión obsoleta de movimiento responde **412** y solo se aceptan ETags fuertes | Aprobada | Coherente con RFC 9110; actualiza el contrato 71 |
+| NC-088 | La validación visual se ejecuta con Chromium headless en CI, sin sustituirla por mocks | Aprobada | Arnés `tools/e2e/run.mjs`; capturas y red como evidencia |
+
+## 2026-12-07 — Núcleo económico (misión de economía integral, rama feature/economy-core)
+
+- **NC-090 (Conflicto respetado): CADECA es NEM→CUP-R unidireccional.** La misión
+  describía cambio CUP↔NEM; los docs 25/41/44 aprobados impiden la ruta hacia
+  CUP (pay-to-win indirecto). Se implementa la decisión vigente del
+  propietario; sin ruta inversa en API, tipos ni pruebas. Cualquier cambio
+  exige decisión explícita del propietario porque altera la monetización.
+- **NC-091: doble partida con importes con signo y saldos como proyección**,
+  igual que el laboratorio verificado; trigger diferido de cuadre por divisa y
+  vista de conciliación. La suma de saldos por divisa es siempre 0.
+- **NC-092: serialización por actor con advisory locks ordenados** antes del
+  chequeo de idempotencia: elimina la carrera misma-clave (doble gasto) sin
+  interbloqueos cruzados. Evidencia: 8 peticiones paralelas → 1 diario.
+- **NC-093: ciclos económicos divididos en decisión determinista (runtime) y
+  aplicación contable (consumidor de outbox idempotente).** El motor nunca
+  ejecuta SQL del ledger; el ledger es la única autoridad de saldos.
+- **NC-094: regla `economy-v0` TEST_ONLY persistida y versionada** con los
+  valores de arranque (tasa 120,00 CUP-R/NEM, spread 300 bp, impuesto
+  inmobiliario 400 bp, impuesto estatal 500 bp, comisión Revolico 300 bp, beca
+  50,00 CUP). Ningún valor se promueve sin el proceso del doc 44.
+- **NC-095: reposición estatal acotada y pagada al sector exterior.** La
+  Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
+  el nivel de referencia del catálogo: no hay grifo infinito.
+
+## Nota de integración (rama `integration/verified-backend-foundation`, 2026-12-07)
+
+`main` incorporó dos decisiones de producto con los identificadores NC-074 y NC-075
+(identidad oficial y visión comunitaria). Las ramas técnicas usaban esos mismos
+identificadores para decisiones de Fase A y P1/P2. La colisión se conserva aquí de forma
+explícita, sin renumerar unilateralmente ninguna decisión aprobada:
+
+- Producto (desde `main`): identidad oficial y visión comunitaria. Contenido canónico en
+  `docs/PRODUCT_IDENTITY_AND_NAME.md` y `docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md`.
+- Técnicas (desde las ramas de implementación): NC-074 a NC-086 documentadas arriba.
+
+La reconciliación definitiva de identificadores corresponde al propietario; ver la rama
+`governance/nc-reconciliation` y el doc 67. Este merge no elimina ninguna de las dos.

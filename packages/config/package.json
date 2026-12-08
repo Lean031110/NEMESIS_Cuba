@@ -1,0 +1,22 @@
+{
+  "name": "@nemesis/config",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Lectura y validación de entorno/parámetros versionados (doc 44). Fase A: validación de entorno pura y reutilizable.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

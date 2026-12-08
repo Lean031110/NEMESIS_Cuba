@@ -1,0 +1,26 @@
+{
+  "name": "@nemesis/admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Superficie administrativa de NÉMESIS CUBA (rutas y permisos propios; nunca comparte sesión de jugador). Fase A: esqueleto.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "typescript": "^5.5.0",
+    "vite": "^7.0.0",
+    "vitest": "^3.0.0"
+  }
+}

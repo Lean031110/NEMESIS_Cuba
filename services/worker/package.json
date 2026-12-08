@@ -1,0 +1,23 @@
+{
+  "name": "@nemesis/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Proceso de simulación del monolito: reloj del mundo, scheduler durable y outbox con lease (P1).",
+  "main": "./dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "start": "node dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@nemesis/runtime": "*",
+    "@nemesis/economy-store": "*"
+  }
+}

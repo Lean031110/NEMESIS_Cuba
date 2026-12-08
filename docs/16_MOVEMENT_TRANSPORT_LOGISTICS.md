@@ -6,6 +6,8 @@ El jugador aparece en una posición concreta del mapa 2D. Puede tocar un punto, 
 
 Tocar un punto no teletransporta al personaje. El servidor valida posición inicial, ruta, velocidad, obstáculos, zona permitida y tiempo transcurrido. El cliente puede predecir animación para fluidez, pero la posición confirmada viene del servidor.
 
+**Implementación P2 (2026-12-06):** el primer vertical slice implementa movimiento cardinal por intención sobre una zona **TEST_ONLY** (`packages/domain/src/movement.ts`), con validación de velocidad, límites, ruta y colisiones en el servidor, versión optimista, idempotencia y persistencia. No es el mapa de Cuba ni usa parámetros aprobados; ver docs/status/70 y docs/architecture/71.
+
 Los edificios tienen entradas, zonas interiores y servicios. No todos necesitan un interior individual detallado en la primera versión: se pueden usar interiores funcionales reutilizables mientras la fachada y el punto de entrada permanezcan en el mapa.
 
 ## 2. Medios de transporte

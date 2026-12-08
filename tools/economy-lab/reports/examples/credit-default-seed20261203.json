@@ -1,0 +1,225 @@
+{
+  "schema": "nemesis-cuba/economy-lab/result@2",
+  "engineVersion": "1.1.0",
+  "scenarioCatalogVersion": "1",
+  "generatedAt": "1970-01-01T00:00:00.000Z",
+  "configHash": "70409557",
+  "resultHash": "7e7f7ba5",
+  "summary": {
+    "scenarioId": "credit-default",
+    "seed": 20261203,
+    "days": 365,
+    "households": 3000,
+    "startCpi": 10259.99066293184,
+    "endCpi": 2275.108543417367,
+    "annualInflationBp": -8055,
+    "warmupInflationBp": -81,
+    "maxMonthlyInflationBp": 9775,
+    "m1Start": 263291105,
+    "m1End": 209802894,
+    "m1GrowthBpYear": -2032,
+    "issuedNet": 2299500000,
+    "sourcesCup": 2299500000,
+    "sinksCup": 0,
+    "avgGini": 0.6146878930590081,
+    "giniEnd": 0.745872502457332,
+    "avgUnemploymentBp": 6590,
+    "maxUnemploymentBp": 7839,
+    "avgMedianIncome": 1173,
+    "foodMissedUnits": 1881167,
+    "avgCoverageDays": 23.860877768402723,
+    "minCoverageDays": 0,
+    "minEnergyCoverageBp": 10000,
+    "firmsStart": 80,
+    "firmsEnd": 77,
+    "bankruptcies": 3,
+    "firmProfitEnd": -677253,
+    "treasuryStart": 20000000,
+    "treasuryEnd": 1959702,
+    "treasuryArrearsEnd": 142614480,
+    "treasuryCoverageDays": 0,
+    "taxRevenueTotal": 0,
+    "publicWagesTotal": 689585520,
+    "procurementTotal": 20990305,
+    "remittanceTotal": 788408400,
+    "remittanceBudgetLeft": 1211591600,
+    "bankDepositsEnd": 868644217,
+    "bankLiquidityBp": 10057,
+    "bankNplBp": 0,
+    "bankLoansEnd": 0,
+    "bankWriteOffs": 191621,
+    "premiumCuprConverted": 6422000,
+    "premiumCuprSpent": 3211000,
+    "premiumCupAdvantageBp": null,
+    "findings": [
+      {
+        "code": "TREASURY_SHORTFALL",
+        "severity": "critical",
+        "message": "La Tesorería no cubre cuatro meses de nómina pública.",
+        "evidence": "0 días de cobertura"
+      },
+      {
+        "code": "HIGH_UNEMPLOYMENT",
+        "severity": "warning",
+        "message": "El desempleo supera el 25 % de la fuerza laboral.",
+        "evidence": "7837 bp"
+      },
+      {
+        "code": "FOOD_SCARCITY",
+        "severity": "critical",
+        "message": "La cobertura de alimentos cae por debajo de un día en alguna región.",
+        "evidence": "0.00 días"
+      },
+      {
+        "code": "WEALTH_CONCENTRATION",
+        "severity": "warning",
+        "message": "La concentración de riqueza supera Gini 0,6.",
+        "evidence": "0.746"
+      },
+      {
+        "code": "BANK_WRITE_OFF",
+        "severity": "warning",
+        "message": "Se castigaron préstamos impagados.",
+        "evidence": "191621 centavos"
+      },
+      {
+        "code": "FIRM_BANKRUPTCY",
+        "severity": "warning",
+        "message": "Se produjeron quiebras de empresas.",
+        "evidence": "3 empresas"
+      },
+      {
+        "code": "WAGE_ARREARS",
+        "severity": "warning",
+        "message": "Hay salarios públicos impagos acumulados.",
+        "evidence": "142614480 centavos"
+      }
+    ],
+    "reconciles": true,
+    "runtimeMs": 9701.572449000001
+  },
+  "checks": {
+    "conservation": true,
+    "reconciliation": true,
+    "journalSize": 119306,
+    "invariantFailures": [],
+    "reconciles": true
+  },
+  "config": {
+    "scenarioId": "credit-default",
+    "seed": 20261203,
+    "startIso": "2026-12-03T00:00:00.000Z",
+    "days": 365,
+    "tickMinutes": 1440,
+    "household": {
+      "households": 3000,
+      "dependentsPerHousehold": 2,
+      "laborForceShareBp": 5500,
+      "initialCashCup": 80000,
+      "savingsRateBp": 500,
+      "foodUnitsPerPersonDay": 3,
+      "goodsUnitsPerPersonDay": 0.3,
+      "servicesPerPersonDay": 0.2,
+      "commutesPerWorkerDay": 1,
+      "premiumHouseholdsBp": 500,
+      "premiumNemPerHousehold": 20
+    },
+    "firm": {
+      "firmsPerRegionSector": 1,
+      "initialCapitalCup": 400000,
+      "initialInventoryUnits": 200,
+      "targetMarginBp": 2000,
+      "maxWorkers": 100000,
+      "privateWageCupDay": 10000,
+      "productivityUnitsPerWorkerDay": 45,
+      "maintenanceBpDay": 5,
+      "priceAdjustmentBp": 2500,
+      "maxDailyPriceChangeBp": 300,
+      "targetCoverageDays": 7,
+      "insolvencyThresholdCup": -500000
+    },
+    "market": {
+      "foodPriceCup": 280,
+      "goodsPriceCup": 1700,
+      "materialsPriceCup": 400,
+      "servicesPriceCup": 800,
+      "transportFareCup": 450,
+      "rentCupDay": 500,
+      "utilityBillCupDay": 300,
+      "bodegaBasketPriceCup": 5000,
+      "bodegaBasketFoodUnits": 42,
+      "salesTaxBp": 0,
+      "payrollTaxBp": 0,
+      "profitTaxBp": 0,
+      "freightCupPerUnit100km": 300,
+      "transportLossBp": 100,
+      "scarcityElasticityBp": 5000
+    },
+    "bank": {
+      "reserveRequirementBp": 1000,
+      "savingsInterestBpYear": 0,
+      "savingsInterestEnabled": false,
+      "loansEnabled": true,
+      "loanRateBpYear": 4500,
+      "maxDebtToIncomeBp": 3000,
+      "loanTermDays": 45,
+      "maxLoanCup": 1500000,
+      "liquidityBreakerBp": 1500,
+      "writeOffGraceDays": 30
+    },
+    "treasury": {
+      "initialCashCup": 20000000,
+      "publicWageCupDay": 9500,
+      "publicSectorShareBp": 1500,
+      "procurementBudgetCupDay": 1000000,
+      "procurementPriceBpOfMarket": 10000,
+      "procurementMaxShareBp": 3000,
+      "transferBudgetCupDay": 0
+    },
+    "remittance": {
+      "amountCup": 300,
+      "cycleMinutes": 180,
+      "windowMinutes": 30,
+      "externalBudgetCup": 2000000000,
+      "claimProbabilityBp": 3000
+    },
+    "exchange": {
+      "nemToCuprRateCup": 10000,
+      "spreadBp": 500,
+      "perCycleCapCupr": 500000,
+      "enabled": true
+    },
+    "energy": {
+      "generationUnitsPerHousehold": 18,
+      "householdDemandUnits": 10,
+      "firmDemandUnitsPerWorker": 2,
+      "outageSeverityBp": 1000,
+      "solarCoverageBp": 0
+    },
+    "centralBank": {
+      "maxIssueCupDay": 0,
+      "inflationBreakerBpYear": 2500,
+      "reserveFloorBp": 1000
+    },
+    "shocks": {
+      "startDay": 60,
+      "durationDays": 250,
+      "transportCapacityBp": 10000,
+      "energyGenerationBp": 10000,
+      "inputCostBp": 10000,
+      "demandBp": 3000,
+      "layoffBp": 4000,
+      "abandonmentBp": 0,
+      "hoardingBp": 0,
+      "populationGrowthBpPerMonth": 0,
+      "remittanceMultiplierBp": 10000,
+      "rewardSpikeCupDay": 0,
+      "bankRunBp": 0,
+      "taxEvasionBp": 0,
+      "collusionMarkupBp": 0,
+      "employerFailure": false,
+      "cupRLeakAttempt": false,
+      "multiAccountClaim": false
+    }
+  }
+}

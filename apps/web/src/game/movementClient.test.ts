@@ -1,0 +1,369 @@
+import { describe, expect, it } from 'vitest';
+import {
+  AuthoritativeMovementClient,
+  type AuthoritativeState,
+  type MoveApiResult,
+  type MovementApi,
+  type MovementDirection,
+} from './movementClient';
+
+function state(overrides: Partial<AuthoritativeState> = {}): AuthoritativeState {
+  return {
+    worldId: 'test-zone-01',
+    playerId: 'player-1',
+    x: 2_000,
+    y: 2_000,
+    facing: 'south',
+    version: 1,
+    sequence: 0,
+    updatedAtMs: 1_000,
+    ...overrides,
+  };
+}
+
+interface Call {
+  direction: MovementDirection;
+  sequence: number;
+  expectedVersion: number;
+  key: string;
+}
+
+/**
+ * Servidor simulado con la misma semántica que PostgreSQL: versión optimista,
+ * secuencias contiguas e idempotencia por clave. Permite inyectar latencia,
+ * fallos de transporte y movimientos de otra sesión.
+ */
+class SimServer implements MovementApi {
+  state: AuthoritativeState = state();
+  calls: Call[] = [];
+  records = new Map<string, { hash: string; result: AuthoritativeState }>();
+  failures = 0;
+  failAfterApply = false;
+  gate: Promise<void> | null = null;
+
+  async getState(): Promise<AuthoritativeState> {
+    return this.state;
+  }
+
+  /** Otra sesión (o el mundo) avanza el estado sin pasar por este cliente. */
+  advanceElsewhere(): void {
+    this.state = {
+      ...this.state,
+      x: this.state.x + 500,
+      version: this.state.version + 1,
+      sequence: this.state.sequence + 1,
+    };
+  }
+
+  async move(input: {
+    direction: MovementDirection;
+    sequence: number;
+    expectedVersion: number;
+    idempotencyKey: string;
+    signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    this.calls.push({
+      direction: input.direction,
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      key: input.idempotencyKey,
+    });
+    if (this.gate !== null) {
+      await this.gate;
+    }
+    if (input.signal.aborted) {
+      return { kind: 'transport', message: 'aborted' };
+    }
+    if (this.failures > 0) {
+      this.failures -= 1;
+      return { kind: 'transport', message: 'timeout de red' };
+    }
+
+    const hash = JSON.stringify([input.direction, input.sequence, input.expectedVersion]);
+    const stored = this.records.get(input.idempotencyKey);
+    if (stored !== undefined) {
+      if (stored.hash === hash) {
+        return { kind: 'ok', state: stored.result, replayed: true };
+      }
+      return { kind: 'idempotency_conflict' };
+    }
+    if (input.expectedVersion !== this.state.version) {
+      return { kind: 'conflict', reason: 'version', state: this.state };
+    }
+    if (input.sequence !== this.state.sequence + 1) {
+      return { kind: 'conflict', reason: 'sequence', state: this.state };
+    }
+
+    const next: AuthoritativeState = {
+      ...this.state,
+      x: this.state.x + 100,
+      facing: input.direction,
+      version: this.state.version + 1,
+      sequence: input.sequence,
+    };
+    this.state = next;
+    this.records.set(input.idempotencyKey, { hash, result: next });
+
+    if (this.failAfterApply) {
+      // El servidor confirmó, pero la respuesta se pierde por el camino.
+      this.failAfterApply = false;
+      return { kind: 'transport', message: 'la respuesta se perdió' };
+    }
+    return { kind: 'ok', state: next, replayed: false };
+  }
+}
+
+function client(api: SimServer, events: string[] = [], prefix = 'key') {
+  let ordinal = 0;
+  return new AuthoritativeMovementClient({
+    api,
+    keyFactory: (value) => {
+      ordinal += 1;
+      return `${prefix}-${value}-${ordinal}`;
+    },
+    retryDelayMs: 0,
+    onState: (next) => events.push(`state:v${next.version}`),
+    onConflict: (reason, next) => events.push(`conflict:${reason}:v${next.version}`),
+    onRejected: (reason) => events.push(`rejected:${reason}`),
+    onTransportError: (message) => events.push(`transport:${message}`),
+  });
+}
+
+describe('web — cliente de movimiento autoritativo', () => {
+  it('solo muestra el estado que confirma el servidor', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+
+    const synced = await subject.sync();
+
+    expect(synced?.x).toBe(2_000);
+    expect(subject.state?.version).toBe(1);
+  });
+
+  it('envía intención con versión, secuencia y clave, sin posición', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    await subject.intend('east');
+
+    expect(api.calls).toEqual([
+      { direction: 'east', sequence: 1, expectedVersion: 1, key: 'key-1-1' },
+    ]);
+    expect(subject.state).toMatchObject({ x: 2_100, version: 2, sequence: 1 });
+  });
+
+  it('cinco intenciones rápidas mientras la primera está pendiente usan versiones y secuencias distintas', async () => {
+    const api = new SimServer();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const subject = client(api);
+    await subject.sync();
+
+    const movements = [
+      subject.intend('east'),
+      subject.intend('east'),
+      subject.intend('east'),
+      subject.intend('east'),
+      subject.intend('east'),
+    ];
+    release();
+    await Promise.all(movements);
+
+    expect(api.calls).toHaveLength(5);
+    expect(api.calls.map((call) => call.sequence)).toEqual([1, 2, 3, 4, 5]);
+    expect(api.calls.map((call) => call.expectedVersion)).toEqual([1, 2, 3, 4, 5]);
+    expect(new Set(api.calls.map((call) => call.key)).size).toBe(5);
+    expect(subject.state).toMatchObject({ version: 6, sequence: 5, x: 2_500 });
+  });
+
+  it('una respuesta de red retrasada no adelanta la posición mostrada', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pending = subject.intend('east');
+    expect(subject.state).toMatchObject({ version: 1, x: 2_000 });
+    release();
+    await pending;
+
+    expect(subject.state).toMatchObject({ version: 2, x: 2_100 });
+  });
+
+  it('un timeout después de la confirmación se reintenta con la misma clave y no mueve dos veces', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failAfterApply = true;
+
+    await subject.intend('east');
+
+    expect(api.calls).toHaveLength(2);
+    expect(api.calls[0]?.key).toBe(api.calls[1]?.key);
+    expect(api.calls[1]).toMatchObject({ sequence: 1, expectedVersion: 1 });
+    expect(subject.state).toMatchObject({ version: 2, sequence: 1, x: 2_100 });
+    expect(api.state).toMatchObject({ version: 2, sequence: 1, x: 2_100 });
+  });
+
+  it('agota reintentos, sincroniza y reconoce el comando ya aplicado', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failAfterApply = true;
+
+    // Sin reintentos de transporte: el cliente debe resolverlo con `sync`.
+    const strict = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `strict-${value}`,
+      retryDelayMs: 0,
+      retryLimit: 0,
+    });
+    await strict.sync();
+    await strict.intend('east');
+
+    expect(strict.state).toMatchObject({ version: 2, sequence: 1 });
+    expect(strict.pending).toBe(0);
+    expect(subject.state).toMatchObject({ version: 1 });
+  });
+
+  it('un conflicto de versión reconcilia y reintenta la misma intención', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    api.advanceElsewhere();
+
+    await subject.intend('east');
+
+    expect(events).toContain('conflict:version:v2');
+    expect(api.calls).toHaveLength(2);
+    expect(api.calls[0]?.key).toBe(api.calls[1]?.key);
+    expect(api.calls[1]).toMatchObject({ sequence: 2, expectedVersion: 2 });
+    expect(subject.state).toMatchObject({ version: 3, sequence: 2 });
+  });
+
+  it('dos sesiones simultáneas no pierden la intención perdedora ni repiten secuencia', async () => {
+    const api = new SimServer();
+    const a = client(api, [], 'session-a');
+    const b = client(api, [], 'session-b');
+    await a.sync();
+    await b.sync();
+
+    await a.intend('east');
+    await b.intend('south');
+
+    expect(a.state).toMatchObject({ version: 2, sequence: 1 });
+    // La sesión perdedora reconcilia y reintenta la misma intención: no se pierde.
+    expect(b.state).toMatchObject({ version: 3, sequence: 2 });
+    const bCalls = api.calls.filter((call) => call.key.startsWith('session-b-'));
+    expect(bCalls).toHaveLength(2);
+    expect(bCalls[0]?.key).toBe(bCalls[1]?.key);
+    expect(api.state.sequence).toBe(2);
+  });
+
+  it('un conflicto durante una cola conserva las intenciones válidas', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const first = subject.intend('east');
+    const second = subject.intend('east');
+    const third = subject.intend('east');
+    // Otra sesión mueve el mundo mientras la primera petición está en vuelo.
+    api.advanceElsewhere();
+    release();
+    await Promise.all([first, second, third]);
+
+    expect(api.calls).toHaveLength(4); // 1 conflicto + 3 intenciones aplicadas
+    const sequences = api.calls.map((call) => call.sequence);
+    expect(new Set(sequences).size).toBe(sequences.length);
+    expect(sequences).toEqual([1, 2, 3, 4]);
+    expect(subject.pending).toBe(0);
+    expect(subject.state?.sequence).toBe(api.state.sequence);
+    expect(subject.state?.sequence).toBe(4);
+  });
+
+  it('recupera la posición tras volver a sincronizar después de un transporte fallido', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    api.failures = 10;
+    const strict = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `recover-${value}`,
+      retryDelayMs: 0,
+      retryLimit: 0,
+    });
+    await strict.sync();
+    await strict.intend('east');
+    expect(strict.pending).toBe(1);
+
+    api.failures = 0;
+    const recovered = await strict.sync();
+
+    expect(recovered).not.toBeNull();
+    expect(strict.state?.version).toBe(1);
+    expect(api.calls.some((call) => call.key.startsWith('recover-'))).toBe(true);
+    expect(strict.state?.x).toBe(subject.state?.x);
+  });
+
+  it('sin identidad no mueve la posición mostrada', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    api.move = async () => ({ kind: 'unauthenticated' });
+
+    await subject.intend('east');
+
+    expect(subject.state?.x).toBe(2_000);
+    expect(subject.state?.version).toBe(1);
+    expect(events).toContain('rejected:unauthenticated');
+  });
+
+  it('una intención inválida no cambia la posición confirmada', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.move = async () => ({ kind: 'invalid', reason: 'blocked' });
+
+    await subject.intend('east');
+
+    expect(subject.state).toMatchObject({ x: 2_000, version: 1 });
+  });
+
+  it('una intención no confirmada se rechaza explícitamente, no en silencio', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+
+    await subject.intend('east');
+
+    expect(api.calls).toHaveLength(0);
+    expect(events).toContain('rejected:not_synchronized');
+  });
+
+  it('dispose cancela y deja de procesar la cola', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    subject.dispose();
+
+    await subject.intend('east');
+    await subject.intend('south');
+
+    expect(api.calls).toHaveLength(0);
+    expect(subject.state?.version).toBe(1);
+  });
+});

@@ -1,0 +1,128 @@
+export interface WorkerEnv {
+  nodeEnv: 'development' | 'test' | 'staging' | 'production';
+  databaseUrl: string;
+  worldId: string;
+  owner: string;
+  seed: string;
+  tickMs: number;
+  pollMs: number;
+  leaseMs: number;
+  maxMessages: number;
+  shutdownTimeoutMs: number;
+  heartbeatEveryMs: number;
+  /** Ticks máximos de recuperación por iteración (bloques acotados). */
+  maxCatchUpTicks: number;
+  /** Trabajos ejecutados como máximo por iteración. */
+  maxJobsPerIteration: number;
+  /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
+  economyRuleSetAllowTestOnly: boolean;
+}
+
+export interface WorkerEnvIssue {
+  field: string;
+  message: string;
+}
+
+export interface WorkerEnvResult {
+  env: WorkerEnv | null;
+  issues: WorkerEnvIssue[];
+}
+
+const NODE_ENVS = new Set(['development', 'test', 'staging', 'production']);
+
+function integer(
+  source: Record<string, string | undefined>,
+  field: string,
+  fallback: number,
+  min: number,
+  max: number,
+  issues: WorkerEnvIssue[],
+): number {
+  const raw = source[field];
+  if (raw === undefined || raw === '') {
+    return fallback;
+  }
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < min || value > max || String(value) !== raw.trim()) {
+    issues.push({
+      field,
+      message: `se esperaba un entero entre ${min} y ${max}, recibido: ${raw}`,
+    });
+    return fallback;
+  }
+  return value;
+}
+
+/**
+ * Valida la configuración del worker. Sin base de datos o sin mundo no hay
+ * simulación posible, así que el proceso no arranca «en vacío».
+ */
+export function parseWorkerEnv(source: Record<string, string | undefined>): WorkerEnvResult {
+  const issues: WorkerEnvIssue[] = [];
+
+  const nodeEnv = source['NODE_ENV'] ?? 'development';
+  if (!NODE_ENVS.has(nodeEnv)) {
+    issues.push({ field: 'NODE_ENV', message: `valor no reconocido: ${nodeEnv}` });
+  }
+
+  const rawAllowTestOnly = source['ECONOMY_RULE_SET_ALLOW_TEST_ONLY']?.trim().toLowerCase();
+  const defaultAllowTestOnly = nodeEnv === 'development' || nodeEnv === 'test';
+  let economyRuleSetAllowTestOnly = defaultAllowTestOnly;
+  if (rawAllowTestOnly !== undefined && rawAllowTestOnly !== '') {
+    if (rawAllowTestOnly !== 'true' && rawAllowTestOnly !== 'false') {
+      issues.push({
+        field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+        message: `se esperaba true o false, recibido: ${rawAllowTestOnly}`,
+      });
+    } else {
+      economyRuleSetAllowTestOnly = rawAllowTestOnly === 'true';
+    }
+  }
+  if (nodeEnv === 'production' && economyRuleSetAllowTestOnly) {
+    issues.push({
+      field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+      message: 'prohibido en producción: solo se aceptan reglas APPROVED',
+    });
+  }
+
+  const databaseUrl = (source['DATABASE_URL'] ?? '').trim();
+  if (databaseUrl === '') {
+    issues.push({ field: 'DATABASE_URL', message: 'requerida y sin valor' });
+  } else if (!/^postgres(ql)?:\/\//.test(databaseUrl)) {
+    issues.push({ field: 'DATABASE_URL', message: 'se esperaba postgres://' });
+  }
+
+  const worldId = (source['WORLD_ID'] ?? 'nemesis-cuba').trim();
+  if (worldId === '') {
+    issues.push({ field: 'WORLD_ID', message: 'no puede estar vacío' });
+  }
+
+  const owner = (source['WORKER_OWNER'] ?? `worker-${process.pid}`).trim();
+  if (owner === '') {
+    issues.push({ field: 'WORKER_OWNER', message: 'no puede estar vacío' });
+  }
+
+  const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
+  if (seed === '') {
+    issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
+  }
+
+  const env: WorkerEnv = {
+    nodeEnv: nodeEnv as WorkerEnv['nodeEnv'],
+    databaseUrl,
+    worldId,
+    owner,
+    seed,
+    tickMs: integer(source, 'TICK_MS', 60_000, 1, 86_400_000, issues),
+    pollMs: integer(source, 'WORKER_POLL_MS', 1_000, 10, 60_000, issues),
+    leaseMs: integer(source, 'WORKER_LEASE_MS', 30_000, 1_000, 3_600_000, issues),
+    maxMessages: integer(source, 'WORKER_MAX_MESSAGES', 20, 1, 1_000, issues),
+    shutdownTimeoutMs: integer(source, 'SHUTDOWN_TIMEOUT_MS', 10_000, 100, 120_000, issues),
+    heartbeatEveryMs: integer(source, 'WORKER_HEARTBEAT_MS', 30_000, 1_000, 3_600_000, issues),
+    maxCatchUpTicks: integer(source, 'WORKER_MAX_CATCHUP_TICKS', 1_440, 1, 1_000_000, issues),
+    maxJobsPerIteration: integer(source, 'WORKER_MAX_JOBS_PER_ITERATION', 20, 1, 1_000, issues),
+    economyRuleSetAllowTestOnly,
+  };
+
+  return { env: issues.length === 0 ? env : null, issues };
+}

@@ -1,0 +1,47 @@
+{
+  "name": "nemesis-cuba",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "NÉMESIS CUBA — monorepo de producción. Fase A: fundación (estructura, CI, licencia/avisos y base de pruebas).",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "services/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "node tools/ci/format-check.mjs",
+    "format:check:all": "prettier --check .",
+    "lint": "eslint .",
+    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run typecheck --if-present --workspaces",
+    "test": "npm run test --if-present --workspaces",
+    "test:tools": "node --test tools/security/scan-secrets.test.mjs",
+    "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run build --if-present --workspaces",
+    "migrate": "npm run build --workspace @nemesis/runtime && node packages/runtime/dist/migrate-cli.js",
+    "test:pg-p1": "node tools/p1-foundation/run.mjs",
+    "test:pg-p2": "node tools/p2-movement/run.mjs",
+    "bench:p2": "node tools/p2-movement/bench.mjs",
+    "test:auth": "node tools/auth-lab/run.mjs",
+    "bench:auth": "node tools/auth-lab/bench.mjs",
+    "test:e2e": "node tools/e2e/run.mjs",
+    "test:economy-core": "node tools/economy-core/run.mjs",
+    "test:ledger": "node tools/ledger-hardening/run.mjs",
+    "test:economy-lab": "npm ci --prefix tools/economy-lab --silent && npm --prefix tools/economy-lab run check",
+    "test:all": "npm run build && npm run test && npm run test:tools && npm run test:pg-p1 && npm run test:pg-p2 && npm run test:auth && npm run test:ledger && npm run test:economy-core && npm run test:e2e && npm run demo",
+    "demo": "npm run build && node tools/demo/run.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^14.0.0",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.5.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}

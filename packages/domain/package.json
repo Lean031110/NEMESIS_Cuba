@@ -1,0 +1,22 @@
+{
+  "name": "@nemesis/domain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reglas puras de dominio de NÉMESIS CUBA: sin red, sin motor gráfico, sin framework. Probable sin navegador (doc 48 §2.3).",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

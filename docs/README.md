@@ -1,20 +1,20 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión:** 2026-12-04.
-**Estado del producto:** Diseño documentado; prototipo local (46) existente; línea base de producción definida en 48–49. No hay backend, multijugador, pagos ni despliegue.
+**Última revisión:** 2026-12-03 19:50 (America/Havana).
+**Estado del producto (fotografía 2026-12-06; no es una verificación en vivo):** `Lean031110/NEMESIS_Cuba` es **público**. PR #12 (P0) HEAD `362d3c9` y PR #15 (P1) HEAD `1dce582`, ambas Draft y sin fusionar; `main` no se ha tocado. Los workflows `CI`, `PostgreSQL 17/18` y `P1` existen y han corrido con éxito sobre `362d3c9`/`1dce582`. P1.1 (atomicidad, reloj 1:1 y readiness exacta) y P2 (movimiento autoritativo + Phaser 4) se publican en sus ramas; ver docs 69 y 70. Sigue sin haber preview Cloudflare, multijugador desplegado, identidad real ni pagos verificados. Consultar GitHub y el PR antes de usar este snapshot.
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
 ## 1. Por dónde empezar
 
-Repositorio privado de producción: [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
+Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://github.com/Lean031110/NEMESIS_Cuba). Este expediente se importó desde `Lean031110/NEMESIS_MCA`; la trazabilidad está en [`MIGRATION.md`](../MIGRATION.md).
 
 | Si eres… | Lee en este orden |
 |---|---|
 | Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → 48 → 49 |
-| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 |
-| Diseño de contenido | 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 14 → 16 → 28 → 29 → 30 → 34 |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
+| Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
+| Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
 | Comunidad y moderación | 06 → 17 → 19 → 33 → 36 |
 | Legal y privacidad | 06 → 10 → `research/SOURCES.md` → 41 |
@@ -30,8 +30,6 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
 | 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
-| — | PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md | Visión de destino, audiencia mundial, comunidad y financiación | CANÓNICO |
-| — | PRODUCT_IDENTITY_AND_NAME.md | Significado del nombre, identidad verbal y trasfondo | CANÓNICO |
 | 02 | Sistemas, módulos y mecánicas | Catálogo de módulos y bucles | CANÓNICO (monedas: ver 25) |
 | 13 | Plano maestro de ampliación | Integración de sistemas | CANÓNICO |
 | 23 | Auditoría integral de coherencia | Revisión | AUDITORÍA |
@@ -59,6 +57,21 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
 | 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
+| 51 | Auditoría de reutilización del prototipo | Matriz KEEP/REFACTOR/REWRITE/DISCARD con evidencia | CANÓNICO (implementation/) |
+| 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
+| 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
+| 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
+| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
+| 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
+| 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
+| 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
+| 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
+| 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
+
+| 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
+| 64 | Laboratorio causal del World Kernel | Cadena TEST_ONLY energía→fábrica→inventario→mercado→hogar→indicadores→gobierno | IMPLEMENTACIÓN / EVIDENCIA |
 
 ### Mundo, vida y servicios
 
@@ -81,7 +94,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 25 | CUP, NEM, CUP-R, CADECA y mercados | Tres saldos y mercados | CANÓNICO |
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
-| 41 | Sostenibilidad comunitaria y financiación del proyecto | Apoyo voluntario, transparencia y no pay-to-win | CANÓNICO (economy/) |
+| 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
 
 ### Personas, seguridad y operación
 
@@ -104,7 +117,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 
 | Documento | Función |
 |---|---|
-| `DECISION_LOG.md` | Decisiones aprobadas NC-001 a NC-075 y gates abiertos |
+| `DECISION_LOG.md` | Decisiones aprobadas y gates abiertos (incluye nota de colisión NC-074/075) |
 | `PRODUCT_IDENTITY_AND_NAME.md` | Significado canónico del nombre, acrónimo ficticio, lema y semilla narrativa |
 | `PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino, audiencia global, red social, custodia de IP y modelo de apoyo comunitario |
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
@@ -113,6 +126,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
+| `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
+| `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
+| `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |
+| `operations/NEON_TEST_DATABASE.md` | Base PostgreSQL Neon aislada, roles mínimos y variables de conexión para agentes/CI |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
 | `../AGENT_GUIDE.md` | Reglas de trabajo para agentes |
@@ -123,8 +140,6 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Dominio | Manda |
 |---|---|
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
-| Nombre, lema e identidad narrativa | PRODUCT_IDENTITY_AND_NAME.md; identidad visual en ../brand/BRAND.md |
-| Misión, experiencia internacional y sostenibilidad | PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md; ejecución por fases en 09 y 48 |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
 | Reloj, calendario y tareas | 07 |
@@ -142,19 +157,19 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Ayuda y tutoriales | 34 |
 | Audio y radio | 38 |
 | Carga, errores y reconexión | 39 |
-| Staging, CI y previews | 40 |
+| Staging, CI y previews | 40; base PostgreSQL de test en `operations/NEON_TEST_DATABASE.md` |
 | Monetización y donaciones | 41; operación en 33 |
 | Roadmap y aceptación | 09; gates en 35 y 42 |
 | Legal | 10; fuentes en `research/SOURCES.md` |
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
-| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` |
+| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` y auditoría 54 |
 | Implementación del prototipo | 46 |
+| Auditoría de reutilización del prototipo | 51 |
+| Requisitos con IDs estables y trazabilidad de pruebas | 52 |
 | Línea base técnica y orden de fases | 48 |
 | Prompt de desarrollo | 49 |
 | Auditoría vigente | 50 |
-| Línea base para producción y orden de fases | 48 |
-| Prompt de desarrollo | 49 |
 
 ## 4. Precedencia ante conflictos
 
@@ -175,12 +190,12 @@ Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vi
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El único bloque con estado IMPLEMENTED es el prototipo local descrito en el documento 46. Ningún sistema de pago, casino, NEM, CUP-R o multijugador está implementado. Los documentos 44 y 45 son especificaciones canónicas: sus valores y contratos no están implementados por existir.
+El prototipo local descrito en 46 está IMPLEMENTED solo como referencia en el repositorio padre. En `Lean031110/NEMESIS_Cuba`, la fundación de Fase A está IMPLEMENTED en la rama `feature/phase-a-foundation`, pero los cambios siguen en PR #1 Draft y no están integrados en `main`; CI, lockfile y Docker Compose no están verificados. Ningún sistema de pago, casino, NEM, CUP-R ni multijugador está implementado. Los documentos 44 y 45 son especificaciones, no código. La situación detallada y sus gates están en 54.
 
 ## 6. Árbol de carpetas
 
 ```text
-games/nemesis-cuba/
+games/nemesis-cuba/   (expediente de origen, en NEMESIS_MCA)
   README.md            presentación del producto
   AGENT_GUIDE.md       reglas obligatorias de trabajo
   MASTER_PROMPT.md     prompt maestro
@@ -191,15 +206,15 @@ games/nemesis-cuba/
     audio/             38
     economy/           37, 41
     social/            36
-    ux/                39
-    operations/        40, 43
+    ux/                39, 47
+    operations/        40, 43, INSTALL, THREAT_MODEL
     research/          fuentes e investigación
     status/            42, 44 (parámetros), estado y revisión diaria
-    implementation/    46 (base jugable y runbook)
+    implementation/    46, 48, 49, 51, 52, 53, 54
   app/                 prototipo de referencia; permanece en la rama fuente NEMESIS_MCA y no se copió en esta migración documental
 ```
 
-Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–44 por dominio.
+Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces. Las carpetas agrupan las especificaciones 36–45 por dominio y los anexos operativos.
 
 ## 7. Novedades de la revisión 2026-12-03
 
@@ -211,7 +226,18 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Nuevo `brand/` con el primer logotipo original y su guía de uso.
 - Se conservan los documentos 44 (parámetros) y 45 (contratos de módulos) incorporados en la misma fecha por la revisión documental paralela.
 
-## 8. Navegación por tema
+## 8. Novedades de la entrega de Fase A (2026-12-03, rama feature/phase-a-foundation)
+
+- Verificación del repositorio y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
+- Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
+- Nuevo `docs/implementation/51` — auditoría de reutilización del prototipo con matriz KEEP/REFACTOR/REWRITE/DISCARD y evidencia directa.
+- Nuevo `docs/implementation/52` — matriz de trazabilidad de requisitos con IDs estables (REQ-A-001…REQ-SYS-011).
+- Nuevo `docs/implementation/53` — entrega de Fase A: estructura, plantilla CI, licencia/avisos, base de pruebas y criterios de aceptación.
+- PR #1 sigue en Draft; la revisión del titular y los bloqueos de CI/lockfile/Compose están registrados en `docs/implementation/54`.
+- Decisiones nuevas NC-074 a NC-078 registradas en `DECISION_LOG.md`.
+- Andamiaje del monorepo en `apps/`, `services/`, `packages/`, `db/migrations`, `tests` y `assets`. La CI de GitHub Actions solo tiene plantilla en esta entrega: no hay workflow activo (NC-079).
+
+## 9. Navegación por tema
 
 - **¿Cómo gana dinero un jugador?** 02 §2, 14, 31.
 - **¿Qué puede comprar con NEM?** 25 §2 y §12, 41.
@@ -221,28 +247,66 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
 - **¿Qué está implementado hoy?** 44 y `status/42`.
 - **¿Qué falta antes de producción?** 42 y `status/CURRENT_STATUS.md`.
+- **¿Qué se reutiliza del prototipo?** 51.
+- **¿Dónde están los requisitos con IDs estables?** 52.
 
-
-## 9. Árbol canónico de implementación (actualizado)
+## 10. Árbol canónico de implementación (actualizado)
 
 ~~~text
-games/nemesis-cuba/
+NEMESIS_Cuba/                 # raíz del repositorio público de producción
 ├── README.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
-├── app/                         # referencia en el repo padre; no está copiada en este repo privado
 ├── brand/                       # marca original y guía
+├── apps/                        # React/Vite: web del jugador y admin (shells)
+├── services/                    # API Fastify y worker (esqueletos)
+├── packages/                    # config, contratos y dominio puro
+├── db/migrations/               # migraciones SQL versionadas
+├── tests/                       # pruebas transversales
+├── assets/                      # recursos con licencias registradas
 └── docs/
     ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
     ├── social/                   # 36
     ├── economy/                  # 37, 41
     ├── audio/                    # 38
     ├── ux/                       # 39, 47
-    ├── operations/               # 40, 43
+    ├── operations/               # 40, 43, INSTALL, THREAT_MODEL
     ├── status/                   # 42, 44, 50 y estado/registro/auditorías
     ├── architecture/             # 45
-    ├── implementation/           # 46, 48, 49
+    ├── implementation/           # 46, 48, 49, 51, 52, 53, 54
     └── research/                 # fuentes e investigación
 ~~~
 
-La ruta de producción es el repositorio privado `Lean031110/NEMESIS_Cuba`. Este árbol describe el expediente documental migrado, no la futura estructura completa del backend. El código `app/` sigue en el repositorio padre y su migración se trata por separado.
+Este es el árbol raíz del repositorio público de producción `Lean031110/NEMESIS_Cuba`. El prototipo `app/` permanece como referencia en el repositorio padre `Lean031110/NEMESIS_MCA`; no se confunde con las apps productivas del monorepo.
+
+
+## 11. Entorno de base de datos de pruebas (2026-12-05)
+
+La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`, base vacía `nemesis_cuba_test`, rol de aplicación `nemesis_test_app` y rol de migraciones `nemesis_test_migrator`. La guía operativa y los límites de seguridad están en [operations/NEON_TEST_DATABASE.md](operations/NEON_TEST_DATABASE.md). La instancia es PostgreSQL 18.7; los secretos de GitHub Actions y la integración con las migraciones del backend siguen pendientes. Esto no habilita ni modifica producción.
+
+## Entrega P1.1 + P2 (2026-12-07)
+
+Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
+`docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+
+## Documentos de la entrega backend 2026-12-07
+
+| Documento | Contenido |
+|---|---|
+| `audit/REPOSITORY_STATUS.md` | estado real, evidencia y bloqueos |
+| `audit/BRANCH_INVENTORY.md` | ramas, PRs y orden de integración |
+| `audit/INTEGRATION_EVIDENCE_2026-12-07.md` | evidencia reproducible de la suite |
+| `architecture/SYSTEM_ARCHITECTURE.md` | arquitectura y capas |
+| `architecture/KERNEL.md` | kernel y contratos |
+| `architecture/SERVICE_CATALOG.md` | servicios implementados/parciales/pendientes |
+| `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
+| `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
+| `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
+| `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
+| `economy/ACCOUNTING.md` | doble partida y reglas contables |
+| `testing/TEST_STRATEGY.md` | niveles y comandos |
+| `testing/TEST_MATRIX.md` | resultados y brechas |
+| `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |
+| `operations/CLOUDFLARE_DEPLOYMENT.md` | preparación de despliegue |
+| `roadmap/PHASES_AND_ACCEPTANCE.md` | fases y criterios |

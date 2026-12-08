@@ -1,0 +1,30 @@
+{
+  "name": "@nemesis/runtime",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Núcleo de ejecución de NÉMESIS CUBA: reloj persistente, scheduler durable, outbox/inbox, RNG por streams, checkpoints y replay (doc 57 Fase 1).",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "bench": "node scripts/benchmark.mjs",
+    "migrate": "node dist/migrate-cli.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "@vitest/coverage-v8": "^3.0.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

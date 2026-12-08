@@ -1,0 +1,24 @@
+# NÉMESIS CUBA — dependencias y artefactos locales
+node_modules/
+dist/
+coverage/
+.vite/
+
+# Entorno: nunca commitear secretos reales
+.env
+.env.*
+!.env.example
+
+# Registros y basura local
+*.log
+.DS_Store
+
+# Evidencia generada por el laboratorio (se publica como artefacto de CI)
+tools/runtime-hardening-pg17/evidence-*.json
+
+# Evidencia de las pruebas de navegador (se sube como artefacto de CI)
+artifacts/
+
+# Configuración local de Cloudflare (no versionar credenciales/estado)
+infrastructure/cloudflare/wrangler.toml
+infrastructure/cloudflare/.wrangler/

@@ -1,0 +1,24 @@
+{
+  "name": "@nemesis-cuba/economy-lab",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Laboratorio determinista de simulación económica, balance macroeconómico y pruebas de resistencia de NÉMESIS CUBA",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "test": "node --test tests/all.test.ts",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include='src/**/*.ts' tests/all.test.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "sim": "node src/cli/main.ts run",
+    "suite": "node src/cli/main.ts suite",
+    "benchmark": "node src/cli/main.ts benchmark",
+    "sensitivity": "node src/cli/main.ts sensitivity",
+    "check": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

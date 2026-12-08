@@ -1,0 +1,100 @@
+# Arquitectura de base de datos
+
+**Motor:** PostgreSQL 17/18.
+**Fuente de verdad:** PostgreSQL. El saldo de una cuenta es una proyección; los
+asientos son la verdad contable.
+**Migraciones:** `db/migrations/0001..0006`, reproducibles desde una base vacía.
+
+## 1. Migraciones
+
+| Versión | Archivo | Contenido |
+|---|---|---|
+| 0001 | `0001_runtime_core.sql` | reloj, scheduler, outbox/inbox, checkpoints |
+| 0002 | `0002_outbox_durable_lease.sql` | lease y recuperación del outbox |
+| 0003 | `0003_player_state.sql` | estado de jugador y movimiento |
+| 0004 | `0004_account_identity.sql` | cuentas, personajes, sesiones, tokens |
+| 0005 | `0005_economy_core.sql` | instituciones, libros, cuentas, diarios, asientos, mercados, CADECA, tesorería |
+| 0006 | `0006_ledger_integrity.sql` | inmutabilidad, cuadre, reconciliación, bootstrap atómico, idempotencia por actor |
+
+`runMigrations` registra versión, nombre y checksum en `schema_migrations`; una
+migración ya aplicada no se reejecuta y un checksum distinto se rechaza.
+
+## 2. Esquema económico
+
+```mermaid
+erDiagram
+  ECONOMY_INSTITUTION ||--o{ ECONOMY_LEDGER_BOOK : owns
+  ECONOMY_LEDGER_BOOK ||--o{ ECONOMY_ACCOUNT : contains
+  ECONOMY_JOURNAL ||--o{ ECONOMY_POSTING : has
+  ECONOMY_ACCOUNT ||--o{ ECONOMY_POSTING : receives
+  ECONOMY_OPERATION ||--|| ECONOMY_JOURNAL : records
+  ECONOMY_WORLD_BOOTSTRAP ||--|| WORLD : marks
+```
+
+Tablas principales:
+
+- `economy_institution`: BCN, NEMESIS_BANK, TREASURY.
+- `economy_ledger_book`: libros por moneda y función.
+- `economy_account`: cuenta, tipo, propietario, moneda, saldo proyectado y
+  `allow_negative`.
+- `economy_journal`: cabecera inmutable, operación, regla, actor, clave de
+  idempotencia y sello.
+- `economy_posting`: línea con signo, moneda y cuenta; inmutable.
+- `economy_operation`: respuesta idempotente por actor y operación.
+- `economy_cadeca_rate`: tasa versionada, banda, spread y estado.
+- `economy_cadeca_conversion`: conversión con la tasa aplicada.
+- `economy_state_product`: catálogo, stock y reposición.
+- `economy_revolico_listing`: publicación P2P con escrow.
+- `economy_treasury_period`: cierre fiscal idempotente.
+- `economy_world_bootstrap`: marca atómica de inicialización.
+
+## 3. Invariantes en la base
+
+La migración 0006 instala:
+
+| Invariante | Mecanismo |
+|---|---|
+| Diario con ≥ 2 líneas | trigger diferido `economy_journal_complete` |
+| Una sola moneda por diario | trigger diferido |
+| Suma por moneda = 0 | trigger diferido + `economy_posting_balanced` |
+| Asientos inmutables | trigger `economy_posting_immutable` |
+| Diario inmutable salvo sellado | trigger `economy_journal_guard` |
+| No añadir líneas a diario sellado | trigger `economy_posting_before_insert` |
+| Saldo = suma de asientos | triggers diferidos de cuenta y asiento |
+| No editar metadatos de cuenta | trigger `economy_account_guard` |
+| Idempotencia por actor | índice único `(world_id, actor_id, idempotency_key)` |
+| Bootstrap completo o nada | lock asesor + marca `economy_world_bootstrap` |
+
+## 4. Aislamiento y concurrencia
+
+- Las operaciones mutadoras usan una transacción y `SELECT ... FOR UPDATE` sobre
+  las cuentas en orden estable por `id`.
+- Los reintentos usan `idempotency_key`; la respuesta guardada se devuelve sin
+  reejecutar.
+- Las lecturas no inicializan el mundo: `world_not_bootstrapped` (503) si falta
+  la marca.
+- El bootstrap toma `pg_advisory_xact_lock` por mundo; dos arranques concurrentes
+  no duplican instituciones, cuentas ni diarios.
+
+## 5. Entornos
+
+- Local: PostgreSQL de `docker-compose.yml` o binarios embebidos de los
+  laboratorios.
+- Neon: opción documentada; usar URL directa para migraciones y pooled para la
+  aplicación. No se ha creado ni verificado ninguna base remota en esta sesión.
+- Nunca se guardan credenciales en el repositorio. `.env.example` solo contiene
+  placeholders.
+
+## 6. Verificación
+
+```bash
+npm run build
+npm run migrate
+npm run test:ledger
+npm run test:economy-core
+npm run test:pg-p1
+npm run test:pg-p2
+```
+
+Los laboratorios crean bases desechables, aplican todas las migraciones y
+prueban desde vacío, upgrade, reejecución y rollback.

@@ -1,0 +1,265 @@
+export type NodeEnv = 'development' | 'test' | 'staging' | 'production';
+export type MailTransportKind = 'capture' | 'smtp' | 'disabled';
+
+export interface ApiEnv {
+  nodeEnv: NodeEnv;
+  /** Mundo que se aprovisiona al arrancar (no se crea desde una lectura). */
+  worldId: string;
+  port: number;
+  /** Cadena de conexión completa. Nunca se registra ni se devuelve por HTTP. */
+  databaseUrl: string;
+  dbPoolMax: number;
+  shutdownTimeoutMs: number;
+  /** Identidad propia (P2.1). */
+  appOrigin: string;
+  mailTransport: MailTransportKind;
+  smtpUrl: string | null;
+  sessionTtlMs: number;
+  emailTokenTtlMs: number;
+  resetTokenTtlMs: number;
+  /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
+  economyRuleSetAllowTestOnly: boolean;
+}
+
+export interface EnvIssue {
+  field:
+    | 'NODE_ENV'
+    | 'WORLD_ID'
+    | 'PORT'
+    | 'DATABASE_URL'
+    | 'DB_POOL_MAX'
+    | 'SHUTDOWN_TIMEOUT_MS'
+    | 'APP_ORIGIN'
+    | 'MAIL_TRANSPORT'
+    | 'SMTP_URL'
+    | 'SESSION_TTL_MS'
+    | 'EMAIL_TOKEN_TTL_MS'
+    | 'RESET_TOKEN_TTL_MS'
+    | 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY';
+  message: string;
+}
+
+export interface ApiEnvResult {
+  env: ApiEnv | null;
+  issues: EnvIssue[];
+}
+
+const NODE_ENVS: readonly NodeEnv[] = ['development', 'test', 'staging', 'production'];
+const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'disabled'];
+
+const DEFAULT_PORT = 3000;
+const DEFAULT_POOL_MAX = 10;
+const DEFAULT_SHUTDOWN_MS = 10_000;
+const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
+const DEFAULT_EMAIL_TOKEN_TTL_MS = 24 * 60 * 60 * 1_000;
+const DEFAULT_RESET_TOKEN_TTL_MS = 60 * 60 * 1_000;
+const DAY_MS = 24 * 60 * 60 * 1_000;
+
+function parseInteger(
+  raw: string,
+  field: EnvIssue['field'],
+  min: number,
+  max: number,
+  issues: EnvIssue[],
+): number {
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value) || value < min || value > max || String(value) !== raw.trim()) {
+    issues.push({
+      field,
+      message: `se esperaba un entero entre ${min} y ${max}, recibido: ${raw}`,
+    });
+    return min;
+  }
+  return value;
+}
+
+function parseHttpOrigin(
+  raw: string,
+  field: EnvIssue['field'],
+  nodeEnv: NodeEnv,
+  issues: EnvIssue[],
+): string {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      issues.push({ field, message: `se esperaba http(s), recibido ${parsed.protocol}` });
+    }
+    if (parsed.pathname !== '/' || parsed.search !== '' || parsed.hash !== '') {
+      issues.push({ field, message: 'debe ser un origen sin ruta, query ni fragmento' });
+    }
+    if (nodeEnv === 'production' && parsed.protocol !== 'https:') {
+      issues.push({ field, message: 'producción exige HTTPS' });
+    }
+    return parsed.origin;
+  } catch {
+    issues.push({ field, message: 'no es una URL válida' });
+    return 'http://localhost:5173';
+  }
+}
+
+/**
+ * Valida el entorno del servicio API en el arranque. Nunca lanza: devuelve
+ * `issues` para que el proceso falle con un mensaje exacto y auditable.
+ *
+ * `DATABASE_URL` es obligatoria: sin base no hay persistencia y el servicio no
+ * debe arrancar «a medias».
+ *
+ * Correo: `capture` solo es válido fuera de producción y es el adaptador de
+ * pruebas/desarrollo; en producción el valor por defecto es `disabled`, lo que
+ * impide el registro público hasta configurar `MAIL_TRANSPORT=smtp` con
+ * `SMTP_URL`. Nunca se inventan credenciales.
+ */
+export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvResult {
+  const issues: EnvIssue[] = [];
+
+  const rawNodeEnv = source['NODE_ENV'] ?? 'development';
+  if (!NODE_ENVS.includes(rawNodeEnv as NodeEnv)) {
+    issues.push({ field: 'NODE_ENV', message: `valor no reconocido: ${rawNodeEnv}` });
+  }
+  const nodeEnv = rawNodeEnv as NodeEnv;
+
+  const worldId = (source['WORLD_ID'] ?? 'nemesis-cuba').trim();
+  if (worldId === '' || worldId.length > 64) {
+    issues.push({ field: 'WORLD_ID', message: 'requerido, entre 1 y 64 caracteres' });
+  }
+
+  const port = parseInteger(source['PORT'] ?? String(DEFAULT_PORT), 'PORT', 1, 65535, issues);
+  const dbPoolMax = parseInteger(
+    source['DB_POOL_MAX'] ?? String(DEFAULT_POOL_MAX),
+    'DB_POOL_MAX',
+    1,
+    100,
+    issues,
+  );
+  const shutdownTimeoutMs = parseInteger(
+    source['SHUTDOWN_TIMEOUT_MS'] ?? String(DEFAULT_SHUTDOWN_MS),
+    'SHUTDOWN_TIMEOUT_MS',
+    100,
+    120_000,
+    issues,
+  );
+
+  const databaseUrl = (source['DATABASE_URL'] ?? '').trim();
+  if (databaseUrl === '') {
+    issues.push({ field: 'DATABASE_URL', message: 'requerida y sin valor' });
+  } else {
+    try {
+      const parsed = new URL(databaseUrl);
+      if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
+        issues.push({
+          field: 'DATABASE_URL',
+          message: `se esperaba postgres://, recibido ${parsed.protocol}`,
+        });
+      }
+      if (parsed.hostname === '') {
+        issues.push({ field: 'DATABASE_URL', message: 'la URL no incluye host' });
+      }
+      if (parsed.pathname.replace('/', '') === '') {
+        issues.push({ field: 'DATABASE_URL', message: 'la URL no incluye base de datos' });
+      }
+    } catch {
+      issues.push({ field: 'DATABASE_URL', message: 'no es una URL válida' });
+    }
+  }
+
+  const isProduction = nodeEnv === 'staging' || nodeEnv === 'production';
+  const rawAllowTestOnly = source['ECONOMY_RULE_SET_ALLOW_TEST_ONLY']?.trim().toLowerCase();
+  const defaultAllowTestOnly = nodeEnv === 'development' || nodeEnv === 'test';
+  let economyRuleSetAllowTestOnly = defaultAllowTestOnly;
+  if (rawAllowTestOnly !== undefined && rawAllowTestOnly !== '') {
+    if (rawAllowTestOnly !== 'true' && rawAllowTestOnly !== 'false') {
+      issues.push({
+        field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+        message: `se esperaba true o false, recibido: ${rawAllowTestOnly}`,
+      });
+    } else {
+      economyRuleSetAllowTestOnly = rawAllowTestOnly === 'true';
+    }
+  }
+  if (nodeEnv === 'production' && economyRuleSetAllowTestOnly) {
+    issues.push({
+      field: 'ECONOMY_RULE_SET_ALLOW_TEST_ONLY',
+      message: 'prohibido en producción: solo se aceptan reglas APPROVED',
+    });
+  }
+
+  const rawMail = (source['MAIL_TRANSPORT'] ?? (isProduction ? 'disabled' : 'capture')).trim();
+  let mailTransport: MailTransportKind = 'disabled';
+  if (!MAIL_TRANSPORTS.includes(rawMail as MailTransportKind)) {
+    issues.push({ field: 'MAIL_TRANSPORT', message: `valor no reconocido: ${rawMail}` });
+  } else {
+    mailTransport = rawMail as MailTransportKind;
+  }
+  if (mailTransport === 'capture' && isProduction) {
+    issues.push({
+      field: 'MAIL_TRANSPORT',
+      message: 'capture es exclusivo de pruebas/desarrollo; producción exige smtp o disabled',
+    });
+  }
+
+  const smtpUrl = (source['SMTP_URL'] ?? '').trim();
+  if (mailTransport === 'smtp') {
+    if (smtpUrl === '') {
+      issues.push({ field: 'SMTP_URL', message: 'requerida cuando MAIL_TRANSPORT=smtp' });
+    } else if (!/^smtps?:$/.test(new URL(smtpUrl, 'smtp://localhost').protocol)) {
+      issues.push({ field: 'SMTP_URL', message: 'se esperaba smtp:// o smtps://' });
+    }
+  } else if (smtpUrl !== '') {
+    issues.push({ field: 'SMTP_URL', message: 'sobra si MAIL_TRANSPORT no es smtp' });
+  }
+
+  const rawOrigin = (source['APP_ORIGIN'] ?? '').trim();
+  let appOrigin = 'http://localhost:5173';
+  if (rawOrigin === '') {
+    if (isProduction) {
+      issues.push({ field: 'APP_ORIGIN', message: 'requerida en staging y producción' });
+    }
+  } else {
+    appOrigin = parseHttpOrigin(rawOrigin, 'APP_ORIGIN', nodeEnv, issues);
+  }
+
+  const sessionTtlMs = parseInteger(
+    source['SESSION_TTL_MS'] ?? String(DEFAULT_SESSION_TTL_MS),
+    'SESSION_TTL_MS',
+    60_000,
+    30 * DAY_MS,
+    issues,
+  );
+  const emailTokenTtlMs = parseInteger(
+    source['EMAIL_TOKEN_TTL_MS'] ?? String(DEFAULT_EMAIL_TOKEN_TTL_MS),
+    'EMAIL_TOKEN_TTL_MS',
+    60_000,
+    7 * DAY_MS,
+    issues,
+  );
+  const resetTokenTtlMs = parseInteger(
+    source['RESET_TOKEN_TTL_MS'] ?? String(DEFAULT_RESET_TOKEN_TTL_MS),
+    'RESET_TOKEN_TTL_MS',
+    60_000,
+    DAY_MS,
+    issues,
+  );
+
+  if (issues.length > 0) {
+    return { env: null, issues };
+  }
+
+  return {
+    env: {
+      nodeEnv,
+      worldId,
+      port,
+      databaseUrl,
+      dbPoolMax,
+      shutdownTimeoutMs,
+      appOrigin,
+      mailTransport,
+      smtpUrl: smtpUrl === '' ? null : smtpUrl,
+      sessionTtlMs,
+      emailTokenTtlMs,
+      resetTokenTtlMs,
+      economyRuleSetAllowTestOnly,
+    },
+    issues,
+  };
+}
