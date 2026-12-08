@@ -22,6 +22,15 @@ graph LR
   aplicación y la directa para migraciones. Si no hay credenciales, el backend
   funciona igual contra PostgreSQL local.
 
+### WebSocket
+
+El chat usa `GET /ws/chat`. El Worker actual solo reenvía HTTP; un WebSocket
+requiere una ruta compatible (Durable Object o proxy WebSocket) y no se declara
+desplegado. Mientras no exista esa ruta, el frontend debe usar HTTP y polling
+con `afterSeq`; el historial y los cursores son la fuente de verdad. No se debe
+activar `CHAT_ENABLED` en producción hasta verificar el upgrade WebSocket, el
+límite de conexiones y el aislamiento por mundo.
+
 ## 2. Archivos
 
 | Archivo | Función |

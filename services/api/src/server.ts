@@ -14,6 +14,7 @@ import { EconomyStore } from '@nemesis/economy-store';
 import { PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
+import { ChatHub } from './chat.js';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -96,6 +97,7 @@ const adminResolver =
     : new BearerTokenAdminResolver(env.adminToken);
 
 const identity = new IdentityStore(pool);
+const chatHub = new ChatHub();
 const auth = {
   store: identity,
   config: {
@@ -230,6 +232,23 @@ const app = buildApp({
     audit: gameStore,
     now: () => Date.now(),
   },
+  chat: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    hub: chatHub,
+    enabled: env.chatEnabled,
+    privateEnabled: env.chatPrivateEnabled,
+    includeTestOnly: env.chatTestChannelsEnabled,
+    now: () => Date.now(),
+    policy: {
+      maxMessageLength: env.chatMaxMessageLength,
+      rateLimitPerMinute: env.chatRateLimitPerMinute,
+      allowLinks: env.chatAllowLinks,
+      newAccountMinAgeMs: env.chatNewAccountMinAgeMs,
+      allowPublicWrite: env.chatNationalWriteEnabled,
+    },
+  },
   policies: {
     service: gameStore,
     admins: adminResolver,
@@ -289,6 +308,11 @@ try {
   // orquestador puede distinguir «vivo» de «listo para tráfico».
   try {
     const snapshot = await kernel.start();
+    if (env.chatEnabled) {
+      await gameStore.ensureNationalChatChannel(env.worldId).catch((error) => {
+        app.log.error({ event: 'chat.national_channel_failed', error: String(error) });
+      });
+    }
     app.log.info({
       event: 'kernel.started',
       state: snapshot.state,

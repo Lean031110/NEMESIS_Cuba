@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
 import type { KernelSnapshot } from '@nemesis/kernel';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
@@ -17,6 +18,7 @@ import { registerEventRoutes, type EventRouteOptions } from './events.js';
 import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
 import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './social-network.js';
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
+import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -87,6 +89,8 @@ export interface BuildAppOptions {
   readonly socialNetwork?: SocialNetworkRouteOptions;
   /** Políticas versionadas y evaluación explicable. */
   readonly policies?: PolicyRouteOptions;
+  /** Chat privado, canales y WebSocket. */
+  readonly chat?: ChatRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -294,6 +298,24 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.policies !== undefined) {
     registerPolicyRoutes(app, options.policies);
+  }
+
+  if (options.chat !== undefined) {
+    const chat = options.chat;
+    void app
+      .register(websocket, {
+        errorHandler: (
+          error: Error,
+          socket: { terminate: () => void },
+          request: { log: { error: (payload: unknown, message: string) => void } },
+        ) => {
+          request.log.error({ err: error }, 'chat.ws_error');
+          socket.terminate();
+        },
+      })
+      .after(() => {
+        registerChatRoutes(app, chat);
+      });
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

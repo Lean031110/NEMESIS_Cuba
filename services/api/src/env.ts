@@ -15,6 +15,15 @@ export interface ApiEnv {
   kernelRetryDelayMs: number;
   kernelRetryMaxDelayMs: number;
   kernelRecoveryIntervalMs: number;
+  /** Chat: interruptores de producto, límites y moderación. */
+  chatEnabled: boolean;
+  chatPrivateEnabled: boolean;
+  chatNationalWriteEnabled: boolean;
+  chatAllowLinks: boolean;
+  chatMaxMessageLength: number;
+  chatRateLimitPerMinute: number;
+  chatNewAccountMinAgeMs: number;
+  chatTestChannelsEnabled: boolean;
   /** Identidad propia (P2.1). */
   appOrigin: string;
   mailTransport: MailTransportKind;
@@ -40,6 +49,14 @@ export interface EnvIssue {
     | 'KERNEL_RETRY_DELAY_MS'
     | 'KERNEL_RETRY_MAX_DELAY_MS'
     | 'KERNEL_RECOVERY_INTERVAL_MS'
+    | 'CHAT_ENABLED'
+    | 'CHAT_PRIVATE_ENABLED'
+    | 'CHAT_NATIONAL_WRITE_ENABLED'
+    | 'CHAT_ALLOW_LINKS'
+    | 'CHAT_MAX_MESSAGE_LENGTH'
+    | 'CHAT_RATE_LIMIT_PER_MINUTE'
+    | 'CHAT_NEW_ACCOUNT_MIN_AGE_MS'
+    | 'CHAT_TEST_CHANNELS_ENABLED'
     | 'APP_ORIGIN'
     | 'MAIL_TRANSPORT'
     | 'SMTP_URL'
@@ -66,6 +83,9 @@ const DEFAULT_KERNEL_ATTEMPTS = 5;
 const DEFAULT_KERNEL_RETRY_DELAY_MS = 250;
 const DEFAULT_KERNEL_RETRY_MAX_DELAY_MS = 4_000;
 const DEFAULT_KERNEL_RECOVERY_INTERVAL_MS = 15_000;
+const DEFAULT_CHAT_MAX_MESSAGE_LENGTH = 1_000;
+const DEFAULT_CHAT_RATE_LIMIT_PER_MINUTE = 20;
+const DEFAULT_CHAT_NEW_ACCOUNT_MIN_AGE_MS = 0;
 const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
 const DEFAULT_EMAIL_TOKEN_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_RESET_TOKEN_TTL_MS = 60 * 60 * 1_000;
@@ -181,6 +201,59 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     'KERNEL_RECOVERY_INTERVAL_MS',
     1_000,
     600_000,
+    issues,
+  );
+
+  const isProductionLike = nodeEnv === 'staging' || nodeEnv === 'production';
+  const parseBool = (
+    field: EnvIssue['field'],
+    raw: string | undefined,
+    fallback: boolean,
+  ): boolean => {
+    if (raw === undefined || raw.trim() === '') return fallback;
+    const value = raw.trim().toLowerCase();
+    if (value !== 'true' && value !== 'false') {
+      issues.push({ field, message: `se esperaba true o false, recibido: ${raw}` });
+      return fallback;
+    }
+    return value === 'true';
+  };
+  const chatEnabled = parseBool('CHAT_ENABLED', source['CHAT_ENABLED'], !isProductionLike);
+  const chatPrivateEnabled = parseBool(
+    'CHAT_PRIVATE_ENABLED',
+    source['CHAT_PRIVATE_ENABLED'],
+    true,
+  );
+  const chatNationalWriteEnabled = parseBool(
+    'CHAT_NATIONAL_WRITE_ENABLED',
+    source['CHAT_NATIONAL_WRITE_ENABLED'],
+    false,
+  );
+  const chatAllowLinks = parseBool('CHAT_ALLOW_LINKS', source['CHAT_ALLOW_LINKS'], false);
+  const chatTestChannelsEnabled = parseBool(
+    'CHAT_TEST_CHANNELS_ENABLED',
+    source['CHAT_TEST_CHANNELS_ENABLED'],
+    !isProductionLike,
+  );
+  const chatMaxMessageLength = parseInteger(
+    source['CHAT_MAX_MESSAGE_LENGTH'] ?? String(DEFAULT_CHAT_MAX_MESSAGE_LENGTH),
+    'CHAT_MAX_MESSAGE_LENGTH',
+    100,
+    2_000,
+    issues,
+  );
+  const chatRateLimitPerMinute = parseInteger(
+    source['CHAT_RATE_LIMIT_PER_MINUTE'] ?? String(DEFAULT_CHAT_RATE_LIMIT_PER_MINUTE),
+    'CHAT_RATE_LIMIT_PER_MINUTE',
+    1,
+    120,
+    issues,
+  );
+  const chatNewAccountMinAgeMs = parseInteger(
+    source['CHAT_NEW_ACCOUNT_MIN_AGE_MS'] ?? String(DEFAULT_CHAT_NEW_ACCOUNT_MIN_AGE_MS),
+    'CHAT_NEW_ACCOUNT_MIN_AGE_MS',
+    0,
+    30 * DAY_MS,
     issues,
   );
 
@@ -314,6 +387,14 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       kernelRetryDelayMs,
       kernelRetryMaxDelayMs,
       kernelRecoveryIntervalMs,
+      chatEnabled,
+      chatPrivateEnabled,
+      chatNationalWriteEnabled,
+      chatAllowLinks,
+      chatMaxMessageLength,
+      chatRateLimitPerMinute,
+      chatNewAccountMinAgeMs,
+      chatTestChannelsEnabled,
       appOrigin,
       mailTransport,
       smtpUrl: smtpUrl === '' ? null : smtpUrl,

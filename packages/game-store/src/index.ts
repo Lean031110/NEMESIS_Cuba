@@ -3,6 +3,14 @@ import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { EventStore, type WorldEventView } from './events.js';
 import { SocialStore, type RelationshipKind, type RelationshipView } from './social.js';
 import {
+  ChatStore,
+  type ChatConversationKind,
+  type ChatConversationStatus,
+  type ChatModerationAction,
+  type ChatReportStatus,
+  type ChatSendPolicy,
+} from './chat.js';
+import {
   PolicyStore,
   type PolicyCreateInput,
   type PolicyEvaluationView,
@@ -31,6 +39,7 @@ import {
 export { AuditStore } from './audit.js';
 export { EventStore } from './events.js';
 export { SocialStore, SocialError } from './social.js';
+export { ChatStore, ChatError } from './chat.js';
 export { PolicyGate, PolicyStore, PolicyStoreError } from './policy.js';
 export type {
   PolicyCreateInput,
@@ -38,6 +47,21 @@ export type {
   PolicyStatus,
   PolicyView,
 } from './policy.js';
+export type {
+  ChatAdminOverview,
+  ChatAuditInput,
+  ChatConversationKind,
+  ChatConversationStatus,
+  ChatConversationView,
+  ChatMemberRole,
+  ChatMemberView,
+  ChatMessageView,
+  ChatModerationAction,
+  ChatModerationView,
+  ChatReportStatus,
+  ChatReportView,
+  ChatSendPolicy,
+} from './chat.js';
 export type {
   FriendRequestDirection,
   FriendRequestStatus,
@@ -94,6 +118,7 @@ export class GameStore {
   readonly missions: MissionStore;
   readonly events: EventStore;
   readonly social: SocialStore;
+  readonly chat: ChatStore;
   readonly policies: PolicyStore;
 
   constructor(options: GameStoreOptions) {
@@ -103,6 +128,7 @@ export class GameStore {
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
     this.social = new SocialStore({ pool: options.pool });
+    this.chat = new ChatStore({ pool: options.pool });
     this.policies = options.policies ?? new PolicyStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
@@ -199,6 +225,178 @@ export class GameStore {
 
   async socialAdminOverview(worldId: string, nowMs: number) {
     return this.social.adminOverview(worldId, nowMs);
+  }
+
+  async ensureNationalChatChannel(worldId: string) {
+    return this.chat.ensureNationalChannel(worldId);
+  }
+
+  async listChatConversations(worldId: string, characterId: string, includeTestOnly = false) {
+    return this.chat.listConversations(worldId, characterId, { includeTestOnly });
+  }
+
+  async getChatConversation(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    includeTestOnly = false,
+  ) {
+    return this.chat.getConversation(worldId, characterId, conversationId, { includeTestOnly });
+  }
+
+  async createPrivateChat(worldId: string, actorId: string, targetId: string) {
+    return this.chat.createPrivateConversation(worldId, actorId, targetId, {
+      actorId,
+      actorKind: 'player',
+      action: 'chat.private.create',
+      subject: targetId,
+    });
+  }
+
+  async listChatMessages(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    afterSeq = 0,
+    limit = 50,
+    includeTestOnly = false,
+  ) {
+    return this.chat.listMessages(worldId, characterId, conversationId, {
+      afterSeq,
+      limit,
+      includeTestOnly,
+    });
+  }
+
+  async sendChatMessage(
+    worldId: string,
+    senderId: string,
+    conversationId: string,
+    body: string,
+    idempotencyKey: string,
+    nowMs: number,
+    policy: ChatSendPolicy,
+  ) {
+    return this.chat.sendMessage(
+      worldId,
+      senderId,
+      conversationId,
+      body,
+      idempotencyKey,
+      nowMs,
+      policy,
+      {
+        actorId: senderId,
+        actorKind: 'player',
+        action: 'chat.message.send',
+        subject: conversationId,
+      },
+    );
+  }
+
+  async markChatRead(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    seq: number,
+    includeTestOnly = false,
+  ) {
+    return this.chat.markRead(worldId, characterId, conversationId, seq, { includeTestOnly });
+  }
+
+  async muteChat(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    includeTestOnly = false,
+  ) {
+    return this.chat.muteSelf(worldId, characterId, conversationId, untilMs, { includeTestOnly });
+  }
+
+  async reportChatMessage(
+    worldId: string,
+    reporterId: string,
+    conversationId: string,
+    messageId: string,
+    reason: string,
+  ) {
+    return this.chat.reportMessage(worldId, reporterId, conversationId, messageId, reason, {
+      actorId: reporterId,
+      actorKind: 'player',
+      action: 'chat.message.report',
+      subject: messageId,
+    });
+  }
+
+  async listChatReports(
+    worldId: string,
+    options: { status?: ChatReportStatus; limit?: number } = {},
+  ) {
+    return this.chat.listReports(worldId, options);
+  }
+
+  async resolveChatReport(
+    worldId: string,
+    adminId: string,
+    reportId: string,
+    status: Exclude<ChatReportStatus, 'open'>,
+    resolution: string,
+  ) {
+    return this.chat.resolveReport(worldId, adminId, reportId, status, resolution, {
+      actorId: adminId,
+      actorKind: 'admin',
+      action: 'chat.report.resolve',
+      subject: reportId,
+    });
+  }
+
+  async moderateChat(
+    worldId: string,
+    adminId: string,
+    input: {
+      conversationId?: string | null;
+      targetCharacterId?: string | null;
+      action: ChatModerationAction;
+      reason: string;
+      untilMs?: number | null;
+      messageId?: string | null;
+    },
+  ) {
+    return this.chat.moderate(worldId, adminId, input, {
+      actorId: adminId,
+      actorKind: 'admin',
+      action: `chat.moderation.${input.action}`,
+      ...((input.conversationId ?? input.messageId) === undefined
+        ? {}
+        : { subject: (input.conversationId ?? input.messageId) as string }),
+    });
+  }
+
+  async createChatChannel(
+    worldId: string,
+    adminId: string,
+    input: {
+      kind: Exclude<ChatConversationKind, 'private'>;
+      scopeId: string;
+      title: string;
+      status: Exclude<ChatConversationStatus, 'disabled'>;
+    },
+  ) {
+    return this.chat.createChannel(worldId, adminId, input, {
+      actorId: adminId,
+      actorKind: 'admin',
+      action: 'chat.channel.upsert',
+      subject: `${input.kind}:${input.scopeId}`,
+    });
+  }
+
+  async listChatMembers(worldId: string, conversationId: string) {
+    return this.chat.listMembers(worldId, conversationId);
+  }
+
+  async chatAdminOverview(worldId: string, nowMs: number) {
+    return this.chat.adminOverview(worldId, nowMs);
   }
 
   async appendAudit(input: AppendAuditInput): Promise<AuditEntry> {

@@ -53,7 +53,32 @@ falló. `/health/kernel` publica el estado de cada módulo registrado, su tipo
 (`critical`, `optional`, `declarative`), los intentos de arranque y el último
 error. El servidor reintenta cada `KERNEL_RECOVERY_INTERVAL_MS`; los parámetros
 `KERNEL_START_ATTEMPTS`, `KERNEL_RETRY_DELAY_MS` y `KERNEL_RETRY_MAX_DELAY_MS`
-controlan el backoff inicial. No
+controlan el backoff inicial.
+
+### Chat
+
+El chat está activo en `development`/`test` y desactivado por defecto en
+`staging`/`production`. Para probarlo en local:
+
+```bash
+CHAT_ENABLED=true
+CHAT_PRIVATE_ENABLED=true
+CHAT_NATIONAL_WRITE_ENABLED=false
+CHAT_ALLOW_LINKS=false
+CHAT_MAX_MESSAGE_LENGTH=1000
+CHAT_RATE_LIMIT_PER_MINUTE=20
+CHAT_NEW_ACCOUNT_MIN_AGE_MS=0
+CHAT_TEST_CHANNELS_ENABLED=true
+```
+
+El canal nacional `country/CU` se crea al arrancar en solo lectura. Los canales
+territoriales se crean como `test_only` y no deben mostrarse en producción. El
+WebSocket está en `ws://localhost:3000/ws/chat?worldId=nemesis-cuba` y usa la
+misma sesión HTTP. Si el proceso se reinicia, el historial sigue en PostgreSQL;
+el hub en memoria solo pierde las suscripciones y el cliente debe reconectar con
+`afterSeq`.
+
+No
 expone credenciales.
 
 ### 3.1. Administración

@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 289 | PASS |
+| Workspaces (`npm test`) | 305 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -15,10 +15,10 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + políticas (game lab) | 44 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 53 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **443**.
+Total de pruebas de workspace + laboratorios: **474**.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -29,9 +29,9 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
-| `packages/kernel` | 13 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, políticas, admin, salud, kernel) | 70 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, políticas) | 8 | game lab 44 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, políticas | PASS |
+| `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
+| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 75 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 8 | game lab 53 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 16 | E2E | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
@@ -60,6 +60,18 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - cierre fiscal idempotente;
 - ajuste administrativo auditado;
 - reinicio y persistencia.
+
+### Chat
+
+- canal nacional idempotente y de solo lectura;
+- privado idempotente, secuencia y cursor;
+- bloqueo que impide crear y enviar;
+- mute, enlaces, longitud y edad de cuenta;
+- límite de ritmo y 20 envíos concurrentes sin `seq` duplicada;
+- reporte, resolución y retirada lógica sin borrar historial;
+- canales `test_only` fuera de la lista sin flag;
+- API HTTP con 401/403, idempotencia y administración;
+- WebSocket con backlog y mensaje confirmado, y cierre 1008 sin sesión.
 
 ### Núcleo lúdico
 

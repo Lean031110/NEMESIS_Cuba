@@ -226,6 +226,84 @@ DELETE /worlds/:worldId/admin/social/relationships/:ownerId/:targetId/:kind
 La vista administrativa agrega métricas; no edita perfiles ni saldos. La
 eliminación de una relación queda en `game_audit_log`.
 
+## 6b. Chat multinivel
+
+Contrato OpenAPI: `docs/api/CHAT_OPENAPI.yaml`.
+
+```http
+GET  /worlds/:worldId/chat/conversations
+POST /worlds/:worldId/chat/private                 {"targetId":"<uuid>"}
+GET  /worlds/:worldId/chat/conversations/:id
+GET  /worlds/:worldId/chat/conversations/:id/messages?afterSeq=0&limit=50
+POST /worlds/:worldId/chat/conversations/:id/messages
+     Idempotency-Key: <clave estable>
+     {"body":"Hola"}
+POST /worlds/:worldId/chat/conversations/:id/read  {"seq":12}
+POST /worlds/:worldId/chat/conversations/:id/mute  {"until":"2026-12-09T00:00:00.000Z"}
+POST /worlds/:worldId/chat/conversations/:id/messages/:messageId/report
+     {"reason":"contenido ofensivo"}
+```
+
+Respuesta de conversación:
+
+```json
+{
+  "conversationId": "...",
+  "worldId": "nemesis-cuba",
+  "kind": "private",
+  "scopeId": "<uuid>:<uuid>",
+  "title": null,
+  "status": "active",
+  "lastSeq": 12,
+  "lastReadSeq": 10,
+  "unreadCount": 2,
+  "mutedUntil": null,
+  "role": "member"
+}
+```
+
+Mensaje:
+
+```json
+{
+  "messageId": "...",
+  "conversationId": "...",
+  "senderId": "...",
+  "senderName": "lean",
+  "seq": 12,
+  "body": "Hola",
+  "createdAt": "2026-12-08T12:00:00.000Z",
+  "deletedAt": null
+}
+```
+
+WebSocket: `GET /ws/chat?worldId=nemesis-cuba` con la misma cookie/sesión.
+El cliente envía `{"type":"subscribe","conversationId":"...","afterSeq":10}` y
+recibe `subscribed` con backlog y luego `message` por cada mensaje confirmado.
+Si se reconecta, repite `afterSeq`; el historial se puede recuperar por HTTP.
+
+Reglas visibles para el frontend:
+
+- `read_only`: mostrar composer deshabilitado; `test_only`: solo en desarrollo.
+- `chat_blocked`, `chat_muted`, `rate_limited` y `idempotency_conflict` tienen
+  mensajes de UI distintos.
+- El cliente nunca envía `senderId`, `worldId`, `seq` ni estado de moderación.
+- No hay chat global abierto: el canal nacional es de avisos y solo lectura.
+- El frontend no debe mostrar canales municipales/provinciales reales hasta
+  que el backend los abra; hoy son `test_only`.
+
+Administración:
+
+```http
+GET  /worlds/:worldId/admin/chat/overview
+GET  /worlds/:worldId/admin/chat/reports?status=open
+POST /worlds/:worldId/admin/chat/reports/:id/resolve
+POST /worlds/:worldId/admin/chat/moderation
+POST /worlds/:worldId/admin/chat/channels
+GET  /worlds/:worldId/admin/chat/conversations/:id/members
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
 ## 7. NPC
 
 ```http

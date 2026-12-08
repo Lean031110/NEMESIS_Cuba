@@ -26,7 +26,7 @@ npm run test:pg-p2       # movimiento autoritativo
 npm run test:auth        # identidad y sesiones
 npm run test:ledger      # invariantes contables (0006)
 npm run test:economy-core # economía completa
-npm run test:game        # reloj, vida, siesta, inventario y auditoría
+npm run test:game        # reloj, vida, siesta, inventario, chat, social y auditoría
 npm run test:e2e         # navegador
 npm run test:all         # todo lo anterior en orden
 ```
@@ -64,5 +64,7 @@ no un porcentaje aislado.
 - El gate de políticas se probó con transferencias y mercado estatal reales;
   falta extender la misma prueba a CADECA y Revolico.
 - Cloudflare/Neon no se probaron contra recursos reales por falta de credenciales.
-- La auditoría de dependencias de desarrollo conserva avisos moderados de
-  `vitest`/`glob`; producción quedó en 0 vulnerabilidades.
+- La auditoría de dependencias de desarrollo conserva avisos de
+  `vitest`/`tinypool`/`glob`; producción quedó en 0 vulnerabilidades.
+- El WebSocket del chat se prueba con `injectWS` en una sola instancia; no hay
+  prueba de carga con miles de conexiones ni de bus multi-instancia.
