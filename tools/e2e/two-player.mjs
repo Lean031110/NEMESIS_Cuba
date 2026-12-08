@@ -477,7 +477,8 @@ export async function runTwoPlayer(browser, options) {
         2,
       ),
     );
-    const expectedStatus = /status of (400|401|403|409|429)/;
+    // 502/503 son esperados mientras el E2E reinicia deliberadamente la API.
+    const expectedStatus = /status of (400|401|403|409|429|502|503)/;
     const unexpected = diagnostics.consoleErrors.filter((message) => !expectedStatus.test(message));
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     console.log('    dos jugadores: amistad, chat, persistencia, reinicio, no leídos y bloqueo OK');
