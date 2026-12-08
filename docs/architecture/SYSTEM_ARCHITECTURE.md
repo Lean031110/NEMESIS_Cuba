@@ -125,3 +125,22 @@ Migraciones actuales:
   reloj están pendientes.
 - El kernel coordina y prueba buses, pero los dominios todavía usan llamadas
   directas al store; la migración a eventos es incremental.
+
+## Aplicación de políticas y cierre de integridad (2026-12-08)
+
+`PolicyGate` (`@nemesis/game-store`) implementa el puerto `PolicyGate` de
+`@nemesis/economy-store`. La economía evalúa las políticas activas **dentro de
+la misma transacción** que el diario para `economy.transfer`,
+`economy.state_market.buy`, `economy.cadeca.convert` y
+`economy.revolico.buy`. Una decisión `deny` revierte la operación con
+`policy_denied`; la traza se escribe en `game_policy_decision` para que
+sobreviva al rollback.
+
+El grafo de dependencias no tiene ciclos:
+
+`economy-store` → `@nemesis/economy` (reglas y errores)
+`game-store` → `economy-store` (solo el tipo del puerto) y `@nemesis/policy`
+`services/api` → `game-store`, `economy-store`, `@nemesis/economy`
+
+La API y el worker comparten la misma regla económica y el mismo checksum de
+bootstrap. El worker sigue siendo el único proceso que avanza el reloj.

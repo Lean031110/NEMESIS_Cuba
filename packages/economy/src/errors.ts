@@ -42,7 +42,9 @@ export type EconomyErrorCode =
   | 'rule_set_mismatch'
   | 'world_not_bootstrapped'
   | 'bootstrap_corrupt'
-  | 'adjustment_reason_required';
+  | 'adjustment_reason_required'
+  | 'policy_denied'
+  | 'policy_gate_unavailable';
 
 export class EconomyError extends Error {
   readonly code: EconomyErrorCode;

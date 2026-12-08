@@ -17,6 +17,7 @@ export interface PolicyService {
     worldId: string,
     scope: string,
     context: Record<string, unknown>,
+    meta?: { actorId?: string; operation?: string; correlationId?: string; tick?: number },
   ): Promise<PolicyEvaluationView[]>;
 }
 
@@ -88,6 +89,7 @@ export function registerPolicyRoutes(app: FastifyInstance, options: PolicyRouteO
           ...(typeof body['effectiveFrom'] === 'string'
             ? { effectiveFrom: body['effectiveFrom'] }
             : {}),
+          ...(typeof body['effectiveTo'] === 'string' ? { effectiveTo: body['effectiveTo'] } : {}),
           createdBy: actor,
         });
         await options.audit?.appendAudit({
@@ -157,6 +159,7 @@ export function registerPolicyRoutes(app: FastifyInstance, options: PolicyRouteO
           worldId,
           body['scope'],
           body['context'] as Record<string, unknown>,
+          { actorId: actor, operation: 'policy.evaluate' },
         );
         await options.audit?.appendAudit({
           worldId,

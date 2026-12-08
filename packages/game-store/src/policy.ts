@@ -1,4 +1,5 @@
-import type { Pool } from 'pg';
+import { randomUUID } from 'node:crypto';
+import type { Pool, PoolClient } from 'pg';
 import {
   evaluatePolicies,
   validatePolicy,
@@ -7,6 +8,8 @@ import {
   type PolicyDefinition,
   type PolicyEvaluation,
 } from '@nemesis/policy';
+import { EconomyError } from '@nemesis/economy';
+import type { PolicyGate as PolicyGatePort, PolicyGateInput } from '@nemesis/economy-store';
 
 export type PolicyStatus = 'draft' | 'active' | 'retired';
 
@@ -20,6 +23,7 @@ export interface PolicyView {
   readonly conditions: unknown;
   readonly actions: unknown;
   readonly effectiveFrom: string;
+  readonly effectiveTo: string | null;
   readonly createdBy: string;
   readonly createdAt: string;
 }
@@ -32,6 +36,7 @@ export interface PolicyCreateInput {
   readonly conditions: unknown;
   readonly actions: unknown;
   readonly effectiveFrom?: string;
+  readonly effectiveTo?: string;
   readonly createdBy: string;
 }
 
@@ -50,6 +55,7 @@ interface PolicyRow {
   conditions: unknown;
   actions: unknown;
   effective_from: Date;
+  effective_to: Date | null;
   created_by: string;
   created_at: Date;
 }
@@ -77,14 +83,23 @@ function toView(row: PolicyRow): PolicyView {
     conditions: row.conditions,
     actions: row.actions,
     effectiveFrom: row.effective_from.toISOString(),
+    effectiveTo: row.effective_to === null ? null : row.effective_to.toISOString(),
     createdBy: row.created_by,
     createdAt: row.created_at.toISOString(),
   };
 }
 
 const SELECT_POLICY = `SELECT world_id, policy_id, version, status, priority, scope,
-                              conditions, actions, effective_from, created_by, created_at
+                              conditions, actions, effective_from, effective_to,
+                              created_by, created_at
                        FROM game_policy`;
+
+export interface PolicyDecisionMeta {
+  readonly actorId?: string;
+  readonly operation?: string;
+  readonly correlationId?: string;
+  readonly tick?: number;
+}
 
 export class PolicyStore {
   readonly #pool: Pool;
@@ -114,41 +129,74 @@ export class PolicyStore {
     if (Number.isNaN(effectiveFrom.getTime())) {
       throw new PolicyStoreError('invalid_effective_from', 'fecha de entrada inválida');
     }
-    const result = await this.#pool.query<PolicyRow>(
-      `INSERT INTO game_policy
-         (world_id, policy_id, version, status, priority, scope, conditions, actions,
-          effective_from, created_by)
-       VALUES ($1, $2,
-         COALESCE((SELECT max(version) + 1 FROM game_policy WHERE world_id = $1 AND policy_id = $2), 1),
-         'draft', $3, $4, $5::jsonb, $6::jsonb, $7, $8)
-       RETURNING world_id, policy_id, version, status, priority, scope, conditions, actions,
-                 effective_from, created_by, created_at`,
-      [
+    const effectiveTo = input.effectiveTo === undefined ? null : new Date(input.effectiveTo);
+    if (effectiveTo !== null) {
+      if (Number.isNaN(effectiveTo.getTime()) || effectiveTo <= effectiveFrom) {
+        throw new PolicyStoreError('invalid_effective_to', 'fecha de expiración inválida');
+      }
+    }
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
         input.worldId,
-        input.policyId,
-        priority,
-        input.scope,
-        JSON.stringify(input.conditions),
-        JSON.stringify(input.actions),
-        effectiveFrom.toISOString(),
-        input.createdBy,
-      ],
-    );
-    const row = result.rows[0];
-    if (row === undefined) throw new PolicyStoreError('policy_not_saved', 'no se guardó');
-    return toView(row);
+        `policy:${input.policyId}`,
+      ]);
+      const result = await client.query<PolicyRow>(
+        `INSERT INTO game_policy
+           (world_id, policy_id, version, status, priority, scope, conditions, actions,
+            effective_from, effective_to, created_by)
+         VALUES ($1, $2,
+           COALESCE((SELECT max(version) + 1 FROM game_policy WHERE world_id = $1 AND policy_id = $2), 1),
+           'draft', $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9)
+         RETURNING world_id, policy_id, version, status, priority, scope, conditions, actions,
+                   effective_from, effective_to, created_by, created_at`,
+        [
+          input.worldId,
+          input.policyId,
+          priority,
+          input.scope,
+          JSON.stringify(input.conditions),
+          JSON.stringify(input.actions),
+          effectiveFrom.toISOString(),
+          effectiveTo === null ? null : effectiveTo.toISOString(),
+          input.createdBy,
+        ],
+      );
+      await client.query('COMMIT');
+      const row = result.rows[0];
+      if (row === undefined) throw new PolicyStoreError('policy_not_saved', 'no se guardó');
+      return toView(row);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async activate(worldId: string, policyId: string, version: number): Promise<PolicyView> {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `policy:${policyId}`,
+      ]);
       const target = await client.query<PolicyRow>(
         `${SELECT_POLICY} WHERE world_id = $1 AND policy_id = $2 AND version = $3 FOR UPDATE`,
         [worldId, policyId, version],
       );
-      if (target.rows[0] === undefined) {
+      const row = target.rows[0];
+      if (row === undefined) {
         throw new PolicyStoreError('policy_not_found', 'política no encontrada');
+      }
+      if (row.status === 'active') {
+        await client.query('COMMIT');
+        return toView(row);
+      }
+      if (row.status !== 'draft' && row.status !== 'retired') {
+        throw new PolicyStoreError('policy_invalid_transition', 'transición de estado inválida');
       }
       await client.query(
         `UPDATE game_policy SET status = 'retired'
@@ -159,13 +207,15 @@ export class PolicyStore {
         `UPDATE game_policy SET status = 'active'
           WHERE world_id = $1 AND policy_id = $2 AND version = $3
           RETURNING world_id, policy_id, version, status, priority, scope, conditions, actions,
-                    effective_from, created_by, created_at`,
+                    effective_from, effective_to, created_by, created_at`,
         [worldId, policyId, version],
       );
       await client.query('COMMIT');
-      const row = activated.rows[0];
-      if (row === undefined) throw new PolicyStoreError('policy_not_saved', 'no se activó');
-      return toView(row);
+      const activatedRow = activated.rows[0];
+      if (activatedRow === undefined) {
+        throw new PolicyStoreError('policy_not_saved', 'no se activó');
+      }
+      return toView(activatedRow);
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -192,13 +242,36 @@ export class PolicyStore {
     worldId: string,
     scope: string,
     context: PolicyContext,
+    meta?: PolicyDecisionMeta,
+  ): Promise<PolicyEvaluationView[]> {
+    return this.#evaluate(this.#pool, worldId, scope, context, meta);
+  }
+
+  async evaluateWith(
+    client: PoolClient,
+    worldId: string,
+    scope: string,
+    context: PolicyContext,
+    meta?: PolicyDecisionMeta,
+  ): Promise<PolicyEvaluationView[]> {
+    return this.#evaluate(client, worldId, scope, context, meta);
+  }
+
+  async #evaluate(
+    queryable: Pool | PoolClient,
+    worldId: string,
+    scope: string,
+    context: PolicyContext,
+    meta?: PolicyDecisionMeta,
   ): Promise<PolicyEvaluationView[]> {
     if (!SCOPE_PATTERN.test(scope)) {
       throw new PolicyStoreError('invalid_scope', 'ámbito inválido');
     }
-    const result = await this.#pool.query<PolicyRow>(
+    const result = await queryable.query<PolicyRow>(
       `${SELECT_POLICY}
-        WHERE world_id = $1 AND scope = $2 AND status = 'active' AND effective_from <= now()
+        WHERE world_id = $1 AND scope = $2 AND status = 'active'
+          AND effective_from <= now()
+          AND (effective_to IS NULL OR effective_to > now())
         ORDER BY priority DESC, policy_id`,
       [worldId, scope],
     );
@@ -211,13 +284,68 @@ export class PolicyStore {
         actions: row.actions as readonly PolicyAction[],
       },
     }));
-    return evaluatePolicies(policies, context).map((trace) => {
-      const source = result.rows.find((row) => row.policy_id === trace.policyId);
-      return {
-        ...trace,
-        priority: source?.priority ?? 0,
-        scope,
-      };
+    const trace = evaluatePolicies(policies, context).map((item) => {
+      const source = result.rows.find((row) => row.policy_id === item.policyId);
+      return { ...item, priority: source?.priority ?? 0, scope };
     });
+    if (meta !== undefined) {
+      for (const item of trace) {
+        if (!item.matched) continue;
+        await queryable.query(
+          `INSERT INTO game_policy_decision
+             (id, world_id, policy_id, policy_version, scope, decision, reason, context,
+              actor_id, operation, correlation_id, tick)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11, $12)`,
+          [
+            randomUUID(),
+            worldId,
+            item.policyId,
+            item.version,
+            scope,
+            item.decision,
+            item.reason,
+            JSON.stringify(context),
+            meta.actorId ?? null,
+            meta.operation ?? null,
+            meta.correlationId ?? null,
+            meta.tick ?? null,
+          ],
+        );
+      }
+    }
+    return trace;
+  }
+}
+
+/** Aplica el motor de políticas dentro de la transacción económica. */
+export class PolicyGate implements PolicyGatePort {
+  readonly #store: PolicyStore;
+
+  constructor(store: PolicyStore) {
+    this.#store = store;
+  }
+
+  async check(client: PoolClient, input: PolicyGateInput): Promise<void> {
+    const meta = {
+      actorId: input.actorId,
+      operation: input.operation,
+      ...(input.correlationId === undefined ? {} : { correlationId: input.correlationId }),
+      ...(input.tick === undefined ? {} : { tick: input.tick }),
+    };
+    const trace = await this.#store.evaluateWith(client, input.worldId, input.scope, input.context);
+    const decisive = trace.find((item) => item.matched && item.decision !== 'abstain');
+    if (decisive?.decision === 'deny') {
+      // El rechazo revierte la transacción económica; la traza se escribe en
+      // una transacción independiente para que la decisión no desaparezca.
+      await this.#store.evaluate(input.worldId, input.scope, input.context, meta);
+      throw new EconomyError(
+        'policy_denied',
+        `política ${decisive.policyId}@${decisive.version}: ${decisive.reason ?? 'denegado'}`,
+        403,
+      );
+    }
+    if (trace.some((item) => item.matched)) {
+      await this.#store.evaluateWith(client, input.worldId, input.scope, input.context, meta);
+    }
   }
 }

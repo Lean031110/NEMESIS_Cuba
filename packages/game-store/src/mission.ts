@@ -285,6 +285,13 @@ export class MissionStore {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      // Serializa el primer reclamo por mundo + personaje + misión. Sin esto,
+      // dos INSERT concurrentes sobre una fila inexistente chocan y una de las
+      // respuestas pierde la idempotencia del premio.
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `${characterId}:${missionId}`,
+      ]);
       const missionResult = await client.query<MissionRow>(SELECT_MISSION, [worldId, missionId]);
       const mission = missionResult.rows[0];
       if (mission === undefined || !mission.active) {

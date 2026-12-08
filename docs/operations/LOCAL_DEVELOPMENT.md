@@ -127,8 +127,9 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 235 pruebas de workspace, escáner de secretos, laboratorios
-PostgreSQL (P1, P2, auth, ledger, economía), E2E de navegador y `npm run demo`.
+Incluye build, 283 pruebas de workspace, escáner de secretos, laboratorios
+PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador y
+`npm run demo`.
 
 Laboratorios individuales:
 
@@ -148,9 +149,11 @@ externo. El wrapper añade `LD_LIBRARY_PATH` automáticamente.
 ## 6. Regla de la siesta
 
 La siesta dura **30 segundos**, recupera energía parcialmente y **no avanza el
-reloj del mundo**. La regla pura está en `@nemesis/domain` y tiene pruebas. La
-persistencia de la pausa y su consumo por el reloj están pendientes; no se debe
-afirmar que el reloj persistido ya se detiene.
+reloj del mundo**. La regla pura está en `@nemesis/domain`; la persistencia usa
+`time_offset_ms` y `siesta_world_start_ms` en `game_life`, de modo que el
+intervalo excluido no se vuelve a contar tras completar la siesta ni tras
+reiniciar el proceso. Los límites 29 999 / 30 000 / 31 000 ms y la recuperación
+tras reinicio están cubiertos por `npm run test:game`.
 
 ## 7. Problemas frecuentes
 
@@ -162,3 +165,26 @@ afirmar que el reloj persistido ya se detiene.
 | `migrations_pending` en ready | faltan migraciones | `npm run migrate` |
 | Error de librería `libpq` | binario embebido sin `LD_LIBRARY_PATH` | usa el wrapper actualizado o exporta `.../native/lib` |
 | `email_unavailable` en registro | `MAIL_TRANSPORT=disabled` | usa `capture` en local o configura SMTP |
+
+
+## 8. Docker Compose reproducible
+
+```bash
+docker compose config -q
+docker compose up -d --build
+curl -sS http://127.0.0.1:3000/health/live
+curl -sS http://127.0.0.1:3000/health/ready
+docker compose logs -f api
+docker compose down -v
+```
+
+La imagen se construye desde la raíz con todos los espacios de trabajo del
+lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
+`policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
+sin dependencias de desarrollo. `/health/live` no toca la base;
+`/health/ready` comprueba conexión y que las 13 migraciones coincidan por
+versión, nombre y checksum.
+
+El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
+migración `0001`–`0013`, API `healthy`, worker emitiendo ticks y
+`docker compose down -v`.

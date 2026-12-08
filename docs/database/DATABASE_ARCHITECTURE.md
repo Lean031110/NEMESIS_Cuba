@@ -121,3 +121,17 @@ npm run test:pg-p2
 
 Los laboratorios crean bases desechables, aplican todas las migraciones y
 prueban desde vacío, upgrade, reejecución y rollback.
+
+## 7. Migraciones 0012–0013
+
+- `0012_character_time_offset.sql`: añade `time_offset_ms` (entero no negativo)
+  y `siesta_world_start_ms` a `game_life`. El offset acumula tiempo de mundo
+  excluido por siestas completadas; el segundo campo ancla la siesta en curso.
+- `0013_policy_gate.sql`: añade `effective_to` a `game_policy` con ventana
+  temporal válida y crea `game_policy_decision`, la traza durable de políticas
+  aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,
+  decisión, contexto, actor, operación, correlación y tick.
+
+`/health/ready` exige que las 13 migraciones coincidan por versión, nombre y
+checksum. El 2026-12-08 se aplicaron desde vacío en PostgreSQL 17.12 y se
+verificó el reinicio de la API con los datos persistidos.

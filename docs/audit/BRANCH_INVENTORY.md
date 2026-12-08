@@ -1,12 +1,22 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `7f14d1f` (docs) / `3dde162` (último squash de código)
+**Base de integración:** `main` @ `3ab2f1a` (docs) / `3dde162` (último squash de código)
 **Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
 `feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
 **Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
 `git diff --stat main...rama`, `git ls-tree`, `gh pr list --state all` y
 `gh pr view`. No se usó el nombre de la rama como prueba: se comprobó ancestría y contenido.
+
+## 0. Rama P0 en curso
+
+| Rama | Base | Trabajo | Estado |
+|---|---|---|---|
+| `feature/p0-rewards-clock-integrity` | `3ab2f1a` | recompensas de misión cableadas, offset de siesta persistido, recuperación de reclamo, validación social, `PolicyGate` + `game_policy_decision`, Dockerfile, `/health/live` y `/health/ready` | ABIERTA; pendiente PR/CI/fusión |
+
+No se ha borrado ninguna rama histórica. Las ramas con commits exclusivos
+siguen documentadas abajo y no se cierran hasta integrar o justificar su
+trabajo.
 
 ## 0. Hecho fundamental
 

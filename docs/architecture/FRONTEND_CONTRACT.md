@@ -275,3 +275,21 @@ de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
 `services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` y `services/api/src/policies.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.
+
+
+## 14. Salud y alias estables (2026-12-08)
+
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/health` y `/health/live` | liveness; no consulta la base |
+| GET | `/ready` y `/health/ready` | readiness; base + migraciones |
+
+El frontend debe usar `/health/live` para saber si el proceso responde y
+`/health/ready` antes de enviar tráfico de juego. `503` incluye un `reason`
+enumerado; nunca la cadena de conexión.
+
+Las relaciones sociales exigen que el destinatario sea un personaje real del
+mismo mundo. Un UUID inexistente o de otro mundo devuelve
+`relationship_target_not_found`; un bloqueo impide amistad o vecindad en ambas
+direcciones y elimina las relaciones amistosas previas. El cliente no puede
+inventar `targetId`.
