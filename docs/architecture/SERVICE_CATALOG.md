@@ -28,7 +28,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
 | Auditoría | auditoría administrativa y observabilidad económica | servicio general de acciones y detección de anomalías |
-| Cloudflare | documentación y placeholders | `wrangler.toml`, Hyperdrive, preview y despliegue verificado |
+| Cloudflare | plantilla de Worker, gateway `/api` y assets | token, preview y despliegue verificado |
 
 ## 3. Servicios no implementados
 

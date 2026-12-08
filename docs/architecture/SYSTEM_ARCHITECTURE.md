@@ -104,8 +104,9 @@ Migraciones actuales:
 ## 7. Despliegue
 
 - Local: Docker Compose con PostgreSQL + API + worker.
-- Producción objetivo: PostgreSQL gestionado (Neon u otro compatible) y runtime
-  contenedor o Cloudflare Containers/Workers con Hyperdrive. Ver
+- Producción objetivo: PostgreSQL gestionado (Neon u otro compatible), backend
+  Fastify en contenedor/VM y Worker de borde para assets y proxy `/api`. Hyperdrive
+  solo se evaluará si el backend se migra a Workers. Ver
   `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
 - La API no se despliega en un runtime que no soporte TCP a PostgreSQL sin un
   adaptador oficial verificado.
