@@ -24,6 +24,8 @@ const LIFE: LifeSnapshot = {
   hunger: 90,
   mood: 'bien',
   siesta: null,
+  timeOffsetMs: 0,
+  siestaWorldStartMs: null,
   version: 1,
   updatedAtMs: 1_000,
   worldTimeMs: 1_000,

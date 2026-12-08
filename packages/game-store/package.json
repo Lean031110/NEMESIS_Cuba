@@ -18,7 +18,9 @@
     "@nemesis/domain": "*",
     "@nemesis/npc": "*",
     "pg": "^8.13.0",
-    "@nemesis/policy": "*"
+    "@nemesis/policy": "*",
+    "@nemesis/economy": "*",
+    "@nemesis/economy-store": "*"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
 import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
@@ -130,14 +130,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     registerAuthGuard(app, options.auth);
   }
 
-  app.get<{ Reply: HealthResponse }>('/health', async () => ({
+  const liveness = async (): Promise<HealthResponse> => ({
     status: 'ok',
     service: API_SERVICE_ID,
     version: options.version ?? API_VERSION,
     uptimeMs: Date.now() - startedAt,
-  }));
+  });
 
-  app.get('/ready', async (request, reply) => {
+  const readiness = async (request: FastifyRequest, reply: FastifyReply): Promise<unknown> => {
     if (options.nodeEnv === 'production' && expected.length === 0) {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
     }
@@ -209,7 +209,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       database: 'ok',
       migrations: { applied: applied.length, expected: expected.length },
     });
-  });
+  };
+
+  app.get<{ Reply: HealthResponse }>('/health', liveness);
+  app.get<{ Reply: HealthResponse }>('/health/live', liveness);
+  app.get('/ready', readiness);
+  app.get('/health/ready', readiness);
 
   if (options.auth !== undefined) {
     registerAuthRoutes(app, options.auth);

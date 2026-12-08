@@ -86,3 +86,13 @@ graph TD
 
 La dirección es siempre hacia reglas puras y contratos; ningún paquete puro
 importa Fastify, `pg` ni el worker.
+
+## Actualización 2026-12-08
+
+| Servicio | Estado | Nota |
+|---|---|---|
+| Políticas | FUNCIONAL | Versionado, activación, `effective_to`, evaluación y traza durable |
+| Social | FUNCIONAL (base) | Destinatario real, bloqueo bidireccional, límite de relaciones |
+| Economía | FUNCIONAL | `PolicyGate` en transferencia, mercado estatal, CADECA y Revolico |
+| Auditoría | PARCIAL | `game_audit_log` + `game_policy_decision`; falta detección de anomalías |
+| Infraestructura | VERIFICADA | Docker multi-stage, 13 migraciones, `/health/live` y `/health/ready` |

@@ -14,6 +14,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import type { PolicyGate } from './policy.js';
 import {
   EconomyError,
   ECONOMY_RULE_SET_V0,
@@ -125,15 +126,19 @@ export interface EconomyStoreOptions {
   readonly nodeEnv?: EconomyNodeEnv;
   /** Solo staging: autorización explícita para reglas TEST_ONLY. */
   readonly allowTestOnly?: boolean;
+  /** Políticas activas que deben permitir la operación antes de confirmarla. */
+  readonly policyGate?: PolicyGate;
 }
 
 export class EconomyStore implements EconomyService {
   readonly #pool: Pool;
   readonly #rules: EconomyRuleSet;
+  readonly #policyGate: PolicyGate | undefined;
 
   constructor(options: EconomyStoreOptions) {
     this.#pool = options.pool;
     this.#rules = options.ruleSet ?? ECONOMY_RULE_SET_V0;
+    this.#policyGate = options.policyGate;
     if (options.nodeEnv !== undefined) {
       assertRuleSetAllowed(this.#rules, {
         nodeEnv: options.nodeEnv,
@@ -802,6 +807,14 @@ export class EconomyStore implements EconomyService {
       if (idem.replay !== null) {
         return idem.replay;
       }
+      await this.#policyGate?.check(client, {
+        worldId,
+        scope: 'economy.transfer',
+        context: { amountMinor, fromCharacterId: characterId, toCharacterId },
+        actorId: characterId,
+        operation: 'economy.transfer',
+        correlationId: idempotencyKey,
+      });
       await this.#ensureCharacterTx(client, worldId, toCharacterId);
       const from = await this.#findAccount(client, worldId, 'character', characterId, 'CUP');
       const to = await this.#findAccount(client, worldId, 'character', toCharacterId, 'CUP');
@@ -1038,6 +1051,14 @@ export class EconomyStore implements EconomyService {
       if (idem.replay !== null) {
         return idem.replay;
       }
+      await this.#policyGate?.check(client, {
+        worldId,
+        scope: 'economy.cadeca.convert',
+        context: { nem },
+        actorId: characterId,
+        operation: 'economy.cadeca.convert',
+        correlationId: idempotencyKey,
+      });
       await this.#ensureCharacterTx(client, worldId, characterId);
       const rateRow = await client.query(
         `SELECT rate_version, rate_minor, spread_bp, band_bp, min_nem, max_nem, daily_cap_nem, quote_ttl_ms
@@ -1202,6 +1223,14 @@ export class EconomyStore implements EconomyService {
       if (idem.replay !== null) {
         return idem.replay;
       }
+      await this.#policyGate?.check(client, {
+        worldId,
+        scope: 'economy.state_market.buy',
+        context: { productId, units },
+        actorId: characterId,
+        operation: 'economy.state_market.buy',
+        correlationId: idempotencyKey,
+      });
       await this.#ensureCharacterTx(client, worldId, characterId);
       const productRow = await client.query(
         `SELECT * FROM economy_state_product WHERE world_id = $1 AND product_id = $2 FOR UPDATE`,
@@ -1497,6 +1526,19 @@ export class EconomyStore implements EconomyService {
       if (idem.replay !== null) {
         return idem.replay;
       }
+      await this.#policyGate?.check(client, {
+        worldId,
+        scope: 'economy.revolico.buy',
+        context: {
+          listingId,
+          units,
+          sellerId: listing.seller_id,
+          productId: listing.product_id,
+        },
+        actorId: buyerId,
+        operation: 'economy.revolico.buy',
+        correlationId: idempotencyKey,
+      });
       await this.#ensureCharacterTx(client, worldId, buyerId);
       await this.#ensureCharacterTx(client, worldId, listing.seller_id);
       const plan = planPurchase(

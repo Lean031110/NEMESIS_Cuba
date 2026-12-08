@@ -1,6 +1,7 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23, #25 y #27 fusionados)
+**Rama auditada:** `main` (PR #23, #25 y #27 fusionados) + rama P0
+`feature/p0-rewards-clock-integrity` (2026-12-08)
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -14,7 +15,8 @@ un documento.
   `8ec606c`, núcleo lúdico, NPC, misiones, eventos y social) y el **PR #27**
   (squash `3dde162`, motor de políticas).
 - `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0011`, el
-  demo, los laboratorios y la documentación operativa.
+  demo, los laboratorios y la documentación operativa. La rama P0 añade
+  `0012_character_time_offset.sql` y `0013_policy_gate.sql`.
 - El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
   producción: el hosting duradero del backend sigue pendiente.
 
@@ -25,12 +27,12 @@ un documento.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **282/282 PASS** |
+| Pruebas de workspace | `npm test` | **283/283 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + políticas (0007–0011) | `npm run test:game` | **23/23 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + políticas + gate (0007–0013) | `npm run test:game` | **30/30 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -38,8 +40,29 @@ un documento.
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 422 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 351.** El E2E y la demo se
-ejecutan aparte y también terminaron en 0.
+**Total de pruebas de workspace + laboratorios: 429.** El E2E y la demo se
+ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
+exit 0 el 2026-12-08; incluye build, 283 pruebas de workspace, escáner de
+secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
+
+
+## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)
+
+Esta rama corrige defectos reales reportados por el propietario y añade la
+primera aplicación de políticas al camino económico:
+
+| ID | Defecto real | Corrección | Evidencia |
+|---|---|---|---|
+| P0-08 | El servidor construía `GameStore` sin puerto de recompensas: reclamar una misión no podía pagar | `services/api/src/wiring.ts` crea el store con `rewards: economy`; sin puerto, el reclamo se rechaza | `npm run test:game` (misión pagada, 20 reclamos concurrentes, recuperación tras caída) |
+| P0-09 | La siesta podía volver a contar el intervalo de 30 s tras completarse o tras reiniciar | `time_offset_ms` + `siesta_world_start_ms`; el offset se acumula y no se recalcula | `npm run test:game` (persistencia, 29 999/30 000/31 000 ms, lecturas concurrentes) |
+| P0-10 | Un reclamo pagado pero no confirmado podía quedar sin recuperación | intención pendiente + recuperación `caida-tras-pago` | `npm run test:game` |
+| P0-11 | El servicio social aceptaba identificadores inexistentes y el bloqueo no tenía efecto | valida personaje real del mismo mundo, límite de 500 relaciones, bloqueo bidireccional que elimina amistad/vecindad | `npm run test:game` y `services/api/src/social.test.ts` |
+| P0-12 | Las políticas no se aplicaban a operaciones económicas y no había traza durable | `PolicyGate` dentro de la transacción; `game_policy_decision`; `effective_to`; bloqueo de versión concurrente | `npm run test:game` (deny real, allow real, traza con actor) |
+| P0-13 | La imagen Docker no copiaba los manifiestos de los workspaces nuevos | Dockerfile con los 13 manifiestos, `npm prune --omit=dev`, usuario no root | `docker build` + `docker compose up` verificados |
+| P0-14 | Faltaban `/health/live` y `/health/ready` | alias estables sobre los mismos handlers de liveness/readiness | `services/api/src/app.test.ts` + curl en Compose |
+
+**Estado:** cambios en rama, pendientes de PR y fusión. No se declara integrado
+en `main` hasta que el PR pase CI y se fusione.
 
 ## 3. Correcciones P0 de esta sesión
 
@@ -87,11 +110,11 @@ ejecutan aparte y también terminaron en 0.
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
 | Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
-| Social | PARCIAL | Relaciones unidireccionales, idempotentes y auditadas; faltan reputación, visitas y juegos |
+| Social | PARCIAL | Relaciones unidireccionales, idempotentes, auditadas y con destinatario real del mismo mundo; faltan reputación, visitas y juegos |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
 | API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos y social; falta producción |
-| Base de datos | VERIFIED (0001–0011) | Desde vacío, upgrade, reejecución, checksum y rollback |
+| Base de datos | VERIFIED (0001–0013) | Desde vacío, upgrade, reejecución, checksum y rollback; 13/13 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |

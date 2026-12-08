@@ -1,5 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
-import { activeElapsedMs, type Siesta } from '@nemesis/domain';
+import type { Siesta } from '@nemesis/domain';
 
 export interface ClockRow {
   readonly worldId: string;
@@ -31,15 +31,27 @@ export function tickAt(worldTimeMs: number, tickMs: number): number {
   return Math.floor(worldTimeMs / tickMs);
 }
 
-/** Tiempo del mundo visto por un personaje: excluye su ventana de siesta. */
-export function characterWorldTimeAt(row: ClockRow, nowMs: number, siesta: Siesta | null): number {
-  if (row.pausedAtMs !== null) return row.epochMs;
-  const active = activeElapsedMs(
-    row.lastRealMs,
-    Math.max(nowMs, row.lastRealMs),
-    siesta === null ? [] : [siesta],
-  );
-  return row.epochMs + active;
+export interface CharacterTimeState {
+  readonly siesta: Siesta | null;
+  readonly timeOffsetMs: number;
+  readonly siestaWorldStartMs: number | null;
+}
+
+/**
+ * Tiempo del mundo visto por un personaje. Durante la siesta queda congelado en
+ * el instante de inicio; al completarla se descuenta el tiempo ya acumulado y la
+ * ventana se conserva en `timeOffsetMs`.
+ */
+export function characterWorldTimeAt(
+  row: ClockRow,
+  nowMs: number,
+  state: CharacterTimeState,
+): number {
+  if (state.siesta !== null && state.siestaWorldStartMs !== null) {
+    return Math.max(0, state.siestaWorldStartMs - state.timeOffsetMs);
+  }
+  const world = row.pausedAtMs !== null ? row.epochMs : worldTimeAt(row, nowMs);
+  return Math.max(0, world - state.timeOffsetMs);
 }
 
 interface ClockDbRow {

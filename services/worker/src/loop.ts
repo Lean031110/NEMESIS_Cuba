@@ -118,6 +118,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
 
     try {
       const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
+      if (options.signal.aborted) break;
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
       if (sync.advanced > 0) {
@@ -126,6 +127,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       await options.onTick?.(sync.tick);
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
+        if (options.signal.aborted) break;
         const outcome: RunOutcome = await options.worker.runOnce(now());
         if (outcome === 'executed') {
           report.executed += 1;

@@ -11,7 +11,8 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { GameStore } from '@nemesis/game-store';
+import { PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -74,14 +75,20 @@ const pool = createPgPool({
   applicationName: 'nemesis-api',
 });
 
+const policyStore = new PolicyStore({ pool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
   nodeEnv: env.nodeEnv,
   allowTestOnly: env.economyRuleSetAllowTestOnly,
+  policyGate: new PolicyGate(policyStore),
 });
 
-const gameStore = new GameStore({ pool });
+const gameStore = createGameStore({
+  pool,
+  economy: economyStore,
+  policies: policyStore,
+});
 const adminResolver =
   env.adminToken === null
     ? new DenyAllAdminResolver()

@@ -15,6 +15,7 @@ const POLICY: PolicyView = {
   conditions: { field: 'amountMinor', op: 'gt', value: 100000 },
   actions: [{ type: 'deny', reason: 'excede el límite' }],
   effectiveFrom: '2026-12-08T00:00:00.000Z',
+  effectiveTo: null,
   createdBy: 'admin',
   createdAt: '2026-12-08T00:00:00.000Z',
 };

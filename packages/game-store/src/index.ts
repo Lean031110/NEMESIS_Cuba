@@ -31,7 +31,7 @@ import {
 export { AuditStore } from './audit.js';
 export { EventStore } from './events.js';
 export { SocialStore, SocialError } from './social.js';
-export { PolicyStore, PolicyStoreError } from './policy.js';
+export { PolicyGate, PolicyStore, PolicyStoreError } from './policy.js';
 export type {
   PolicyCreateInput,
   PolicyEvaluationView,
@@ -68,6 +68,7 @@ export interface GameStoreOptions {
   readonly pool: Pool;
   readonly tickMs?: number;
   readonly rewards?: MissionRewardPort;
+  readonly policies?: PolicyStore;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -89,7 +90,7 @@ export class GameStore {
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
     this.social = new SocialStore({ pool: options.pool });
-    this.policies = new PolicyStore({ pool: options.pool });
+    this.policies = options.policies ?? new PolicyStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
@@ -102,17 +103,15 @@ export class GameStore {
   }
 
   async getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
-    const [life, clock] = await Promise.all([
-      this.life.get(worldId, characterId, nowMs),
-      this.clock.row(worldId, nowMs),
-    ]);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life.siesta) };
+    const clock = await this.clock.row(worldId, nowMs);
+    const life = await this.life.get(worldId, characterId, nowMs, clock);
+    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
   }
 
   async startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
-    const life = await this.life.startSiesta(worldId, characterId, nowMs);
     const clock = await this.clock.row(worldId, nowMs);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life.siesta) };
+    const life = await this.life.startSiesta(worldId, characterId, nowMs, clock);
+    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
   }
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
@@ -240,7 +239,8 @@ export class GameStore {
     worldId: string,
     scope: string,
     context: Record<string, unknown>,
+    meta?: { actorId?: string; operation?: string; correlationId?: string; tick?: number },
   ): Promise<PolicyEvaluationView[]> {
-    return this.policies.evaluate(worldId, scope, context);
+    return this.policies.evaluate(worldId, scope, context, meta);
   }
 }

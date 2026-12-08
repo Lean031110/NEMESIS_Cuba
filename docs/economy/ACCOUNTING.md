@@ -124,3 +124,21 @@ monetaria y siempre queda en el libro. La recompensa se congela en el reclamo.
 npm run test:ledger
 npm run test:economy-core
 ```
+
+
+## 10. Aplicación de políticas dentro de la transacción (0013)
+
+Las operaciones económicas sensibles (`economy.transfer`,
+`economy.state_market.buy`, `economy.cadeca.convert` y
+`economy.revolico.buy`) consultan las políticas activas del ámbito
+correspondiente **antes** de escribir el diario. Si una política devuelve
+`deny`, la transacción se revierte con `policy_denied` (HTTP 403) y no se
+modifica ningún saldo.
+
+Cada decisión coincidente se registra en `game_policy_decision` con política,
+versión, ámbito, contexto, actor, operación, correlación y tick. Las decisiones
+`allow` se guardan en la misma transacción que la operación; las decisiones
+`deny` se guardan en una transacción independiente para que la traza sobreviva
+al rollback. Las políticas pueden declarar `effective_to`; una política expirada
+no se evalúa y una modificación posterior del tipo de cambio no altera los
+asientos históricos.

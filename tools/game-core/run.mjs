@@ -15,12 +15,13 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { GameStore } from '../../packages/game-store/dist/index.js';
+import { GameStore, PolicyGate, PolicyStore } from '../../packages/game-store/dist/index.js';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 import { StaticAdminResolver } from '../../services/api/dist/admin.js';
+import { createGameStore } from '../../services/api/dist/wiring.js';
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -94,8 +95,35 @@ async function main() {
     );
     assert.equal(registered.ok, true, 'el jugador de prueba debe crearse');
     const characterId = registered.character.characterId;
+    const neighbor = await identity.register(
+      {
+        username: 'game_neighbor',
+        email: 'neighbor@example.invalid',
+        password: await hashPassword('Game-Password-2026!'),
+        worldId: WORLD,
+      },
+      NOW,
+    );
+    assert.equal(neighbor.ok, true, 'el vecino de prueba debe crearse');
+    const targetCharacterId = neighbor.character.characterId;
+    const foreign = await identity.register(
+      {
+        username: 'foreign_player',
+        email: 'foreign@example.invalid',
+        password: await hashPassword('Game-Password-2026!'),
+        worldId: 'other-world',
+      },
+      NOW,
+    );
+    assert.equal(foreign.ok, true, 'el personaje de otro mundo debe crearse');
 
-    const economy = new EconomyStore({ pool, worldId: WORLD, nodeEnv: 'development' });
+    const policies = new PolicyStore({ pool });
+    const economy = new EconomyStore({
+      pool,
+      worldId: WORLD,
+      nodeEnv: 'development',
+      policyGate: new PolicyGate(policies),
+    });
     await economy.bootstrap(WORLD);
     await economy.adminAdjust({
       worldId: WORLD,
@@ -115,7 +143,7 @@ async function main() {
       idempotencyKey: 'game-lab-buy-1',
     });
 
-    const game = new GameStore({ pool, rewards: economy });
+    const game = new GameStore({ pool, rewards: economy, policies });
 
     await group('reloj del mundo', async () => {
       await test('avanza y calcula ticks', async () => {
@@ -282,6 +310,98 @@ async function main() {
         assert.equal(after.balances.CUP, before.balances.CUP + 100);
       });
 
+      await test('el cableado del servidor usa el ledger real para recompensas', async () => {
+        const wired = createGameStore({ pool, economy });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'recompensa-cableada',
+          title: 'Recompensa cableada',
+          condition: { type: 'purchase_count', min: 1 },
+          rewardCupMinor: 55,
+        });
+        const before = await economy.getWallet(WORLD, characterId);
+        const first = await wired.claimMission(WORLD, characterId, 'recompensa-cableada');
+        assert.equal(first.status, 'paid');
+        assert.ok(first.journalId);
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 55);
+        const replay = await wired.claimMission(WORLD, characterId, 'recompensa-cableada');
+        assert.equal(replay.journalId, first.journalId);
+      });
+
+      await test('veinte reclamos concurrentes del primer reclamo acreditan una sola vez', async () => {
+        const wired = createGameStore({ pool, economy });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'primer-reclamo',
+          title: 'Primer reclamo',
+          condition: { type: 'purchase_count', min: 1 },
+          rewardCupMinor: 77,
+        });
+        const before = await economy.getWallet(WORLD, characterId);
+        const claims = await Promise.all(
+          Array.from({ length: 20 }, () =>
+            wired.claimMission(WORLD, characterId, 'primer-reclamo'),
+          ),
+        );
+        const journals = new Set(claims.map((claim) => claim.journalId));
+        assert.equal(journals.size, 1);
+        assert.ok([...journals][0]);
+        assert.ok(claims.every((claim) => claim.status === 'paid'));
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 77);
+        const stored = await wired.listMissionClaims(WORLD, characterId);
+        assert.equal(stored.filter((claim) => claim.missionId === 'primer-reclamo').length, 1);
+      });
+
+      await test('recupera el reclamo tras caer después del pago y antes de confirmarlo', async () => {
+        const wired = createGameStore({ pool, economy });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'caida-tras-pago',
+          title: 'Caída tras pago',
+          condition: { type: 'purchase_count', min: 1 },
+          rewardCupMinor: 44,
+        });
+        const before = await economy.getWallet(WORLD, characterId);
+        const first = await wired.claimMission(WORLD, characterId, 'caida-tras-pago');
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 44);
+        await pool.query(
+          `UPDATE game_mission_claim
+              SET status = 'pending', journal_id = NULL, paid_at = NULL
+            WHERE world_id = $1 AND character_id = $2 AND mission_id = $3`,
+          [WORLD, characterId, 'caida-tras-pago'],
+        );
+        const recovered = await wired.claimMission(WORLD, characterId, 'caida-tras-pago');
+        assert.equal(recovered.journalId, first.journalId);
+        const afterRecovery = await economy.getWallet(WORLD, characterId);
+        assert.equal(afterRecovery.balances.CUP, after.balances.CUP);
+      });
+
+      await test('recupera una intención pendiente creada antes del pago', async () => {
+        const wired = createGameStore({ pool, economy });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'intencion-pendiente',
+          title: 'Intención pendiente',
+          condition: { type: 'purchase_count', min: 1 },
+          rewardCupMinor: 33,
+        });
+        await pool.query(
+          `INSERT INTO game_mission_claim
+             (world_id, character_id, mission_id, status, reward_cup_minor)
+           VALUES ($1, $2, $3, 'pending', 33)`,
+          [WORLD, characterId, 'intencion-pendiente'],
+        );
+        const before = await economy.getWallet(WORLD, characterId);
+        const claimed = await wired.claimMission(WORLD, characterId, 'intencion-pendiente');
+        assert.equal(claimed.status, 'paid');
+        assert.ok(claimed.journalId);
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 33);
+      });
+
       await test('las políticas se versionan, activan y evalúan de forma explicable', async () => {
         const first = await game.createPolicy({
           worldId: WORLD,
@@ -322,18 +442,100 @@ async function main() {
         assert.equal(active[0]?.version, second.version);
       });
 
+      await test('una política deny impide la transferencia real y deja traza', async () => {
+        await economy.getWallet(WORLD, targetCharacterId);
+        await assert.rejects(
+          () =>
+            economy.transfer({
+              worldId: WORLD,
+              characterId,
+              toCharacterId: targetCharacterId,
+              amountMinor: 600_000,
+              idempotencyKey: 'policy-deny-transfer-1',
+            }),
+          (error) => error.code === 'policy_denied',
+        );
+        const decisions = await pool.query(
+          `SELECT policy_id, policy_version, decision, operation, actor_id
+             FROM game_policy_decision
+            WHERE world_id = $1 AND operation = 'economy.transfer'
+            ORDER BY created_at DESC LIMIT 1`,
+          [WORLD],
+        );
+        assert.equal(decisions.rows[0]?.decision, 'deny');
+        assert.equal(decisions.rows[0]?.policy_id, 'limite-transferencia');
+        assert.equal(decisions.rows[0]?.actor_id, characterId);
+        const allowed = await economy.transfer({
+          worldId: WORLD,
+          characterId,
+          toCharacterId: targetCharacterId,
+          amountMinor: 100,
+          idempotencyKey: 'policy-allow-transfer-1',
+        });
+        assert.ok(allowed.journalId);
+      });
+
       await test('las relaciones sociales son unidireccionales e idempotentes', async () => {
-        const first = await game.upsertRelationship(WORLD, characterId, 'luis', 'friend');
+        const first = await game.upsertRelationship(
+          WORLD,
+          characterId,
+          targetCharacterId,
+          'friend',
+        );
         assert.equal(first.kind, 'friend');
-        const second = await game.upsertRelationship(WORLD, characterId, 'luis', 'friend');
+        const second = await game.upsertRelationship(
+          WORLD,
+          characterId,
+          targetCharacterId,
+          'friend',
+        );
         assert.equal(second.version, first.version + 1);
         await assert.rejects(
           () => game.upsertRelationship(WORLD, characterId, characterId, 'friend'),
           /consigo mismo/,
         );
+        await assert.rejects(
+          () =>
+            game.upsertRelationship(
+              WORLD,
+              characterId,
+              '00000000-0000-4000-8000-000000000000',
+              'friend',
+            ),
+          /no existe/,
+        );
+        await assert.rejects(
+          () =>
+            game.upsertRelationship(WORLD, characterId, foreign.character.characterId, 'friend'),
+          /no existe/,
+        );
         const listed = await game.listRelationships(WORLD, characterId);
-        assert.ok(listed.some((item) => item.targetId === 'luis'));
-        assert.equal(await game.removeRelationship(WORLD, characterId, 'luis', 'friend'), true);
+        assert.ok(listed.some((item) => item.targetId === targetCharacterId));
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        const afterBlock = await game.listRelationships(WORLD, characterId);
+        assert.equal(
+          afterBlock.filter(
+            (item) =>
+              item.targetId === targetCharacterId &&
+              (item.kind === 'friend' || item.kind === 'neighbor'),
+          ).length,
+          0,
+        );
+        await assert.rejects(
+          () => game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend'),
+          /bloqueo/,
+        );
+        await assert.rejects(
+          () => game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend'),
+          /bloqueo/,
+        );
+        await game.removeRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        assert.equal(
+          await game.removeRelationship(WORLD, characterId, targetCharacterId, 'friend'),
+          true,
+        );
       });
 
       await test('rechaza una misión incompleta y no duplica recompensas concurrentes', async () => {
@@ -438,6 +640,71 @@ async function main() {
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
       });
 
+      await test('la siesta conserva el desplazamiento al completarse y tras reiniciar', async () => {
+        const start = 5_100_000;
+        const base = (await game.getLife(WORLD, characterId, start)).timeOffsetMs;
+        const during = await game.getLife(WORLD, characterId, start + 20_000);
+        assert.ok(during.siesta);
+        assert.equal(during.timeOffsetMs, base);
+        const completed = await game.getLife(WORLD, characterId, start + 30_000);
+        assert.equal(completed.siesta, null);
+        assert.equal(completed.timeOffsetMs, base + 30_000);
+        const clockAt30 = await game.getClock(WORLD, start + 30_000);
+        assert.equal(completed.worldTimeMs, clockAt30.worldTimeMs - base - 30_000);
+        const later = await game.getLife(WORLD, characterId, start + 300_000);
+        const clockLater = await game.getClock(WORLD, start + 300_000);
+        assert.equal(later.timeOffsetMs, base + 30_000);
+        assert.equal(later.worldTimeMs, clockLater.worldTimeMs - base - 30_000);
+        const repeated = await game.getLife(WORLD, characterId, start + 300_000);
+        assert.equal(repeated.worldTimeMs, later.worldTimeMs);
+        const restartedPool = createPgPool({
+          connectionString: pool.options.connectionString,
+          maxConnections: 2,
+          applicationName: 'game-lab-restart',
+        });
+        try {
+          const restarted = new GameStore({ pool: restartedPool });
+          const persisted = await restarted.getLife(WORLD, characterId, start + 300_000);
+          assert.equal(persisted.timeOffsetMs, base + 30_000);
+          assert.equal(persisted.worldTimeMs, later.worldTimeMs);
+        } finally {
+          await restartedPool.end();
+        }
+      });
+
+      await test('los límites 29 999 / 30 000 / 31 000 ms y las lecturas concurrentes son idempotentes', async () => {
+        const start = 6_000_000;
+        const base = (await game.getLife(WORLD, characterId, start)).timeOffsetMs;
+        await game.startSiesta(WORLD, characterId, start);
+        const before = await game.getLife(WORLD, characterId, start + 29_999);
+        assert.ok(before.siesta);
+        const at30 = await game.getLife(WORLD, characterId, start + 30_000);
+        assert.equal(at30.siesta, null);
+        assert.equal(at30.timeOffsetMs, base + 30_000);
+        const at31 = await game.getLife(WORLD, characterId, start + 31_000);
+        assert.equal(at31.timeOffsetMs, base + 30_000);
+        const clock = await game.getClock(WORLD, start + 31_000);
+        assert.equal(at31.worldTimeMs, clock.worldTimeMs - base - 30_000);
+
+        const concurrentStart = 7_000_000;
+        const baseConcurrent = (await game.getLife(WORLD, characterId, concurrentStart))
+          .timeOffsetMs;
+        await game.startSiesta(WORLD, characterId, concurrentStart);
+        const reads = await Promise.all(
+          Array.from({ length: 10 }, () =>
+            game.getLife(WORLD, characterId, concurrentStart + 31_000),
+          ),
+        );
+        assert.ok(reads.every((read) => read.siesta === null));
+        assert.ok(reads.every((read) => read.timeOffsetMs === baseConcurrent + 30_000));
+        const clockConcurrent = await game.getClock(WORLD, concurrentStart + 31_000);
+        assert.ok(
+          reads.every(
+            (read) => read.worldTimeMs === clockConcurrent.worldTimeMs - baseConcurrent - 30_000,
+          ),
+        );
+      });
+
       await test('la API de NPC crea, lista y decide', async () => {
         const state = {
           npcId: 'npc-api',
@@ -493,7 +760,7 @@ async function main() {
           payload: {
             title: 'Misión API',
             condition: { type: 'siesta_count', min: 1 },
-            rewardCupMinor: 0,
+            rewardCupMinor: 31,
           },
         });
         assert.equal(created.statusCode, 200);
@@ -504,6 +771,7 @@ async function main() {
         });
         assert.equal(list.statusCode, 200);
         assert.ok(list.json().items.some((item) => item.missionId === 'api-mission'));
+        const before = await economy.getWallet(WORLD, characterId);
         const claimed = await app.inject({
           method: 'POST',
           url: `/worlds/${WORLD}/players/me/missions/api-mission/claim`,
@@ -511,6 +779,10 @@ async function main() {
         });
         assert.equal(claimed.statusCode, 200);
         assert.equal(claimed.json().status, 'paid');
+        assert.equal(claimed.json().rewardCupMinor, 31);
+        assert.ok(claimed.json().journalId);
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 31);
       });
 
       await test('la API de eventos responde autenticada', async () => {
@@ -526,7 +798,7 @@ async function main() {
       await test('la API social crea, lista y elimina relaciones', async () => {
         const created = await app.inject({
           method: 'PUT',
-          url: `/worlds/${WORLD}/players/me/relationships/luis`,
+          url: `/worlds/${WORLD}/players/me/relationships/${targetCharacterId}`,
           headers: { authorization: 'Bearer token-game' },
           payload: { kind: 'friend' },
         });
@@ -536,10 +808,10 @@ async function main() {
           url: `/worlds/${WORLD}/players/me/relationships`,
           headers: { authorization: 'Bearer token-game' },
         });
-        assert.ok(list.json().items.some((item) => item.targetId === 'luis'));
+        assert.ok(list.json().items.some((item) => item.targetId === targetCharacterId));
         const removed = await app.inject({
           method: 'DELETE',
-          url: `/worlds/${WORLD}/players/me/relationships/luis?kind=friend`,
+          url: `/worlds/${WORLD}/players/me/relationships/${targetCharacterId}?kind=friend`,
           headers: { authorization: 'Bearer token-game' },
         });
         assert.equal(removed.json().removed, true);

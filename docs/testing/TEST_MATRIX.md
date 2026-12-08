@@ -98,8 +98,11 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 - autenticación y autorización por mundo;
 - autorrelación rechazada;
+- destinatario inexistente o de otro mundo rechazado;
 - tipos válidos (`friend`, `neighbor`, `blocked`);
 - `PUT` idempotente y con versión creciente;
+- bloqueo bidireccional que elimina amistad/vecindad;
+- límite de 500 relaciones por propietario;
 - eliminación auditada.
 
 ### Políticas
@@ -109,7 +112,11 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - prioridad y desempate estable;
 - condiciones puras y traza explicable;
 - cuerpos inválidos y profundidad excesiva rechazados;
-- activación y evaluación auditadas.
+- activación y evaluación auditadas;
+- `effective_to` excluye políticas expiradas;
+- versión concurrente serializada;
+- `PolicyGate` deniega una transferencia real y conserva la traza;
+- una política que permite no altera el asiento ni el saldo.
 
 ### Seguridad
 
@@ -125,8 +132,9 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 | Brecha | Motivo | Siguiente acción |
 |---|---|---|
-| NPC persistido, misiones, social, producción | no implementados | fases 6–7 |
-| Siesta persistida | implementada y probada | falta tick automático del worker |
+| Producción/empresas/nómina | no implementado | fase 4/7 |
+| Tick automático de metabolismo | pendiente | worker debe aplicar vida por lotes |
+| Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 | Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
 | Carga multiusuario | sin entorno de carga | benchmark dedicado |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
