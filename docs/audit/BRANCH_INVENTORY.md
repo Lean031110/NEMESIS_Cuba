@@ -1,7 +1,7 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `5fcd8ad` (PR #33, kernel/social) /
+**Base de integración:** `main` @ `5c16356` (PR #34, chat) /
 `1ee106a` (PR #30, docs) / `63a4c48` (PR #29, pruebas/docs)
 **Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
 `feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
@@ -40,12 +40,15 @@ La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica
 | PR | Rama | Estado | Contenido |
 |---|---|---|---|
 | #33 | `fix/social-kernel-integrity` | MERGED (`5fcd8ad`) | kernel con reintentos/recuperación/tipos, salud real de módulos, auditoría social transaccional, versión optimista, `show_province`, migración 0015 |
-| #34 | `feat/multilevel-chat-main` | OPEN (draft) | chat privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada, WebSocket y migración 0016 |
+| #34 | `feat/multilevel-chat-main` | MERGED (`5c16356`) | chat privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada, WebSocket y migración 0016 |
 
 `feat/multilevel-chat-main` se creó desde `main` después de fusionar #33 para
-que el PR #34 contenga solo el chat. No se borró ninguna rama. La evidencia de esta
-actualización es `npm run test:all` con 474 pruebas de workspace/laboratorio,
-E2E y demo, y auditoría de producción con 0 vulnerabilidades.
+que el PR #34 contuviera solo el chat; GitHub eliminó esa rama tras el squash.
+La rama antigua `feat/multilevel-chat` conserva el mismo trabajo más el commit
+de #33 y queda como **integrada por equivalencia de parche**, pendiente de
+cierre manual. La evidencia es `npm run test:all` con 474 pruebas de
+workspace/laboratorio, E2E y demo, y auditoría de producción con 0
+vulnerabilidades.
 
 ## 0. Hecho fundamental
 
