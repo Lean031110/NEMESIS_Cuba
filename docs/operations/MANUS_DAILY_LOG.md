@@ -27,3 +27,11 @@ Se corrigió el defecto por el que un evento ya presente en el historial no pod�
 La validación del paquete Kernel quedó en 9/9 pruebas PASS y typecheck PASS. Estados: IMPLEMENTED/VERIFIED localmente; persistencia durable de entregas, deduplicación PostgreSQL, dead-letter persistente y transacción con outbox permanecen NOT TESTED.
 
 **Siguiente recomendación única:** añadir la migración PostgreSQL aditiva y el adaptador durable de entregas por mundo/evento/consumidor, verificándolo primero contra la base de pruebas autorizada.
+
+## 2026-12-08 — Entregas durables del Event Bus
+
+Se añadió la migración aditiva `0003_kernel_event_deliveries.sql`, el contrato asíncrono `EventDeliveryStore` y `PostgresEventDeliveryStore`. El historial canónico sigue siendo `runtime_events`; las entregas se aíslan por mundo, evento y consumidor, con intentos, leases, fencing, recuperación de vencimientos y estados de fallo.
+
+El laboratorio PGlite aplicó las migraciones 0001–0003 y obtuvo 2/2 pruebas PASS. El Kernel obtuvo 9/9 pruebas PASS y el formato TypeScript pasó. Neon no se ejecutó porque faltan `DATABASE_URL_TEST` y `DATABASE_URL_TEST_MIGRATIONS`; por tanto, esa verificación queda BLOCKED.
+
+**Siguiente recomendación única:** integrar el adaptador con una transacción del runtime que confirme conjuntamente estado de dominio, `runtime_events`, `runtime_outbox` y el efecto idempotente del consumidor.
