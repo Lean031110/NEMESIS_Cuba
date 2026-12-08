@@ -1,4 +1,4 @@
-# Inventario de ramas y Pull Requests — 2026-12-07
+# Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
 **Base de integración:** `feature/economy-core` @ `4899ba4a51aea9acb11fb802774fb9ecf719dc43` (PR #21)
@@ -9,11 +9,10 @@
 
 ## 0. Hecho fundamental
 
-`main` **no contiene código**: solo documentación, marca y guías. El árbol de `main`
-no tiene `package.json`, `db/`, `packages/`, `services/` ni `apps/`. Todo el backend
-verificado vive en ramas con PR Draft. Por eso la integración se construyó desde
-`feature/economy-core`, que ya contiene la cadena Fase A → runtime → P1 → P2 → P2.1 →
-economía.
+El **PR #23** se fusionó en `main` el 2026-12-08 (squash
+`00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`). `main` ya contiene el backend
+ejecutable, las migraciones `0001`–`0006`, el demo y los laboratorios. Las ramas
+históricas siguen auditadas abajo; su cierre requiere autorización del propietario.
 
 ## 1. Leyenda de clasificación
 

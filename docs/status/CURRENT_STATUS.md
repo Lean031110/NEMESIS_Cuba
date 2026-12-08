@@ -1,7 +1,7 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-07.
-**Rama de trabajo:** `integration/verified-backend-foundation`.
+**Fecha de corte:** 2026-12-08.
+**Rama de trabajo:** `main` (PR #23 fusionado).
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -14,6 +14,7 @@
   persistencia tras reiniciar el pool.
 - `npm run test:all` termina en 0: build, 235 pruebas de workspace, 116 pruebas de
   laboratorios PostgreSQL, E2E de navegador y demo.
+- El backend está integrado en `main`; CI de `main` ejecuta la misma batería.
 
 ## 2. Verificado
 
@@ -35,16 +36,16 @@
 - Siesta: regla pura probada; falta persistencia/API/consumo.
 - Metabolismo: reglas puras; falta estado persistido.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
-- NPC, IA de gobierno, misiones, social, producción/empresas: **no implementados**.
-- Cloudflare: Worker `nemesis-cuba-edge` desplegado en staging; assets 200 y `/api/*` 503 hasta desplegar backend.
+- NPC: motor determinista implementado y probado; faltan persistencia, percepción y endpoints.
+- IA de gobierno, misiones, social, producción/empresas: **no implementados**.
+- Cloudflare: Worker `nemesis-cuba-edge` desplegado; assets 200 y `/api/health` 200 contra la API de esta sesión. El backend no tiene hosting duradero.
 - Neon: proyecto `crimson-mode-01412023` verificado con PostgreSQL 17.12, migraciones y escrituras reales.
 
 ## 4. Bloqueos
 
-1. Push a `main`: 403 por permisos de la integración. El trabajo queda en rama.
-2. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión.
-3. Neon: sin hosting duradero del backend; la base está verificada.
-4. Fases 6–7 requieren migraciones y servicios nuevos.
+1. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión, sin hosting duradero.
+2. Neon: base verificada; faltan backups y hosting duradero del backend.
+3. Fases 6–7 requieren migraciones y servicios nuevos (NPC persistido, misiones, social, producción).
 
 ## 5. Comandos
 
