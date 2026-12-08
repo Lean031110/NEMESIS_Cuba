@@ -69,10 +69,10 @@ export class TestZoneScene extends Phaser.Scene {
     this.#player = this.add.circle(
       TEST_ZONE.spawn.x * SCALE,
       TEST_ZONE.spawn.y * SCALE,
-      7,
+      12,
       0xf97316,
     );
-    this.#player.setStrokeStyle(2, 0xffedd5);
+    this.#player.setStrokeStyle(3, 0xffedd5);
     this.#player.setDepth(5);
 
     const keyboard = this.input.keyboard;

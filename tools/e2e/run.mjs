@@ -278,6 +278,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       const session = await page.evaluate(async () => ({
         status: (await fetch('/auth/session')).status,
         cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
@@ -312,6 +313,27 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
+    });
+
+    await step('apps', async () => {
+      const apps = [
+        ['nav-social', 'social-app'],
+        ['nav-economy', 'economy-app'],
+        ['nav-profile', 'profile-app'],
+      ];
+      for (const [nav, panel] of apps) {
+        await page.getByTestId(nav).click();
+        await page.getByTestId(panel).waitFor({ state: 'visible', timeout: 20_000 });
+      }
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('quick-missions').click();
+      await page.getByTestId('missions-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
     });
 
     await step('escena-phaser', async () => {
@@ -374,6 +396,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('recarga-y-persistencia', async () => {
       await page.reload();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       await page.waitForFunction(
         () =>
           document

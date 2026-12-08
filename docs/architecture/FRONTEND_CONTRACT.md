@@ -56,15 +56,17 @@ If-Match: "<version>"
 Idempotency-Key: <8-128 caracteres>
 Content-Type: application/json
 
-{"destinationId":"zone-02","mode":"walk"}
+{"direction":"east","sequence":7}
 ```
 
 Reglas:
 
 - `If-Match` obligatorio; sin él, `428`.
 - `Idempotency-Key` obligatoria; un reintento devuelve el mismo resultado.
-- El servidor valida distancia, energía, ruta y estado; no confía en el cliente.
-- Respuesta incluye `version`, `locationId`, `energy`, `updatedAt`.
+- `direction` es `north|south|east|west`; el cliente **no** envía coordenadas.
+- El servidor valida tiempo, distancia, colisión, versión y secuencia.
+- Respuesta: `worldId`, `playerId`, `x`, `y`, `facing`, `version`,
+  `sequence`, `updatedAtMs`; el `ETag` es `"<version>"`.
 
 ## 4. Economía
 
@@ -168,6 +170,7 @@ Authorization: Bearer <ADMIN_TOKEN>
 GET  /worlds/:worldId/players/me/profile
 PUT  /worlds/:worldId/players/me/profile
 GET  /worlds/:worldId/players/:characterId/profile
+GET  /worlds/:worldId/players/search?q=<2-40>&limit=20
 GET  /worlds/:worldId/players/me/friends
 POST /worlds/:worldId/players/me/friend-requests
 GET  /worlds/:worldId/players/me/friend-requests?direction=incoming|outgoing
@@ -200,6 +203,13 @@ Perfil propio:
 `showCity`, `showOccupation` y `showAvatar`. `null` borra un campo; omitirlo no
 lo cambia. El perfil público **omite** los campos ocultos y nunca devuelve
 correo, teléfono, nombre real, saldos, deuda ni ubicación exacta.
+
+Búsqueda de personas: devuelve solo `characterId`, `name`, `username` y los
+campos públicos del perfil. Excluye al propio personaje y a otros mundos; nunca
+devuelve correo, teléfono, nombre real, saldos ni ubicación exacta. `relationship`
+es `friend|neighbor|blocked|null`; `requestPending` indica una solicitud
+pendiente en cualquier sentido. El frontend usa esto para encontrar a la otra
+persona sin pedirle que comparta el UUID.
 
 Solicitud:
 
@@ -425,10 +435,12 @@ El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` y `services/api/src/policies.test.ts` son la
-referencia ejecutable. Cualquier nuevo
-endpoint debe añadir su prueba y actualizar esta tabla.
+de `services/api/src/app.test.ts`, `services/api/src/game.test.ts`,
+`services/api/src/npc.test.ts`, `services/api/src/missions.test.ts`,
+`services/api/src/events.test.ts`, `services/api/src/social.test.ts`,
+`services/api/src/social-network.ts` (cubierto por `tools/game-core/run.mjs`) y
+`services/api/src/policies.test.ts` son la referencia ejecutable. Cualquier
+nuevo endpoint debe añadir su prueba y actualizar esta tabla.
 
 
 ## 14. Salud y alias estables (2026-12-08)
@@ -447,3 +459,43 @@ mismo mundo. Un UUID inexistente o de otro mundo devuelve
 `relationship_target_not_found`; un bloqueo impide amistad o vecindad en ambas
 direcciones y elimina las relaciones amistosas previas. El cliente no puede
 inventar `targetId`.
+
+
+## 15. Experiencia web actual (2026-12-07)
+
+La web `apps/web` ya no es solo un shell de autenticación. Implementa un
+teléfono jugable en React 19 con estas apps:
+
+| App | Datos reales que usa |
+|---|---|
+| Inicio | sesión, reloj, vida, cartera, resumen social |
+| Gente | perfil, búsqueda de personas, solicitudes, amistad, visitas |
+| Mensajes | conversaciones, historial paginado, envío, lectura y WebSocket |
+| El mundo | reloj, posición, siesta, canvas Phaser y eventos |
+| Economía | cartera, CADECA, bodega estatal y Revolico |
+| Inventario | unidades del personaje |
+| Misiones | progreso y reclamo idempotente |
+| Perfil | edición con versión optimista y visibilidad por campo |
+
+Flujo de dos jugadores:
+
+1. Cada persona registra una cuenta; el registro crea su personaje.
+2. En desarrollo, la propia UI lee `GET /auth/test/mailbox` y verifica el
+   correo local con un botón; en producción se usa el enlace real.
+3. En Gente, una persona busca a la otra por nombre de personaje o usuario.
+4. Envía la solicitud; la otra la acepta.
+5. Desde la ficha de amistad se abre el privado. El canal nacional es de solo
+   lectura y se muestra como aviso oficial.
+6. Los mensajes llegan por `ws://<host>/ws/chat?worldId=...`; Vite proxy
+   reenvía `/ws` al API en desarrollo.
+
+La UI no calcula precios, impuestos, saldos, permisos ni secuencias. Muestra lo
+que devuelve el servidor y deshabilita acciones cuando el contrato indica
+`solo lectura`, bloqueo o falta de amistad. El tipo de cambio y los importes
+viajan en unidades menores; el formateo es solo visual.
+
+El E2E de Chromium entra, verifica, inicia sesión, abre **Mundo**, mueve el
+personaje con teclado y táctil, recarga y comprueba que la posición persistida
+coincide con la del servidor. Los `data-testid` estables (`session-user`,
+`nav-world`, `logout-button`, `movement-status`, `hud-metrics`) forman parte del
+contrato de pruebas, no de la API pública.

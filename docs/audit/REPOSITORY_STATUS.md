@@ -64,7 +64,7 @@ sigue pendiente de escala.
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0016) | `npm run test:game` | **53/53 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **60/60 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -149,10 +149,10 @@ test de heartbeat; también pasó CI completo.
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
 | API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
-| Base de datos | VERIFIED (0001–0016) | Desde vacío, upgrade, reejecución, checksum y rollback; 16/16 en `/health/ready` |
+| Base de datos | VERIFIED (0001–0017) | Desde vacío, upgrade, reejecución, checksum y rollback; 17/17 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
-| Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
+| Frontend | FUNCIONAL (experiencia web) | Teléfono React 19 con inicio, gente, chat, mundo, economía, inventario, misiones y perfil; dos jugadores, verificación local, WebSocket y E2E Chromium; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
 
@@ -166,7 +166,7 @@ test de heartbeat; también pasó CI completo.
 - Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
 - Relaciones sociales unidireccionales, idempotentes y auditadas.
 - Políticas versionadas, activables y evaluables con traza explicable.
-- Migraciones 0001–0011 reproducibles.
+- Migraciones 0001–0017 reproducibles.
 - Kernel como paquete con contratos y pruebas.
 - Worker con ciclos persistentes y demo vertical reproducible.
 
@@ -177,8 +177,10 @@ test de heartbeat; también pasó CI completo.
 - Auditoría: administrativa, no general.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
 - API: falta contrato de producción.
+- Frontend: experiencia web jugable para dos personas; falta el mundo visual
+  definitivo, mapas, arte, animaciones y editor de personaje.
 - Eventos: lectura lista; falta emisión de eventos de dominio.
-- Social: perfiles, solicitudes, amistad y visitas listos; faltan feed, grupos, chat, fiestas y juegos.
+- Social: perfiles, búsqueda de personas, solicitudes, amistad, visitas y chat listos; faltan feed, grupos, fiestas y juegos.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**

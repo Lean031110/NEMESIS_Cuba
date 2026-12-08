@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type {
   FriendRequestDirection,
   FriendRequestView,
+  PlayerSearchResult,
   ProfileUpdateInput,
   ProfileView,
   PublicProfileView,
@@ -27,6 +28,12 @@ export interface SocialNetworkService {
   ): Promise<ProfileView>;
   publicProfile(worldId: string, viewerId: string, targetId: string): Promise<PublicProfileView>;
   listFriends(worldId: string, characterId: string): Promise<RelationshipView[]>;
+  searchPlayers(
+    worldId: string,
+    viewerId: string,
+    query: string,
+    limit?: number,
+  ): Promise<PlayerSearchResult[]>;
   sendFriendRequest(
     worldId: string,
     fromId: string,
@@ -218,6 +225,33 @@ export function registerSocialNetworkRoutes(
       }
     },
   );
+
+  app.get<{
+    Params: { worldId: string };
+    Querystring: { q?: string; limit?: string };
+  }>('/worlds/:worldId/players/search', async (request, reply) => {
+    const { worldId } = request.params;
+    if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+      return reply.code(404).send({ error: 'world_not_found' });
+    }
+    const auth = await authorize(request, options.principals, worldId);
+    if (!auth.ok) return authFailure(reply, auth.status);
+    const query = request.query.q?.trim() ?? '';
+    if (query.length < 2 || query.length > 40) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    const limit = request.query.limit === undefined ? 20 : Number(request.query.limit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 20) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    try {
+      return {
+        items: await options.service.searchPlayers(worldId, auth.playerId, query, limit),
+      };
+    } catch (error) {
+      return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
+    }
+  });
 
   app.get<{ Params: { worldId: string; targetId: string } }>(
     '/worlds/:worldId/players/:targetId/profile',

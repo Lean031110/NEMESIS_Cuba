@@ -1,0 +1,281 @@
+export interface WalletBalances {
+  readonly CUP: number;
+  readonly NEM: number;
+  readonly 'CUP-R': number;
+}
+
+export interface ClockView {
+  readonly worldId: string;
+  readonly worldTimeMs: number;
+  readonly tick: number;
+  readonly tickMs: number;
+  readonly paused: boolean;
+  readonly pausedAtMs: number | null;
+  readonly pauseReason: string | null;
+  readonly version: number;
+}
+
+export interface LifeSnapshot {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly energy: number;
+  readonly hunger: number;
+  readonly mood: string;
+  readonly siesta: {
+    readonly startedAtMs: number;
+    readonly endsAtMs: number;
+  } | null;
+  readonly timeOffsetMs: number;
+  readonly siestaWorldStartMs: number | null;
+  readonly version: number;
+  readonly updatedAtMs: number;
+  readonly worldTimeMs: number;
+}
+
+export interface InventoryItem {
+  readonly productId: string;
+  readonly displayName: string;
+  readonly category: string;
+  readonly unit: string;
+  readonly units: number;
+  readonly version: number;
+}
+
+export interface ProfileView {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly name: string;
+  readonly bio: string | null;
+  readonly city: string | null;
+  readonly province: string | null;
+  readonly occupation: string | null;
+  readonly avatarKey: string | null;
+  readonly visibility: {
+    readonly bio: boolean;
+    readonly city: boolean;
+    readonly province: boolean;
+    readonly occupation: boolean;
+    readonly avatar: boolean;
+  };
+  readonly version: number;
+  readonly updatedAt: string | null;
+}
+
+export interface PublicProfileView {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly name: string;
+  readonly bio?: string;
+  readonly city?: string;
+  readonly province?: string;
+  readonly occupation?: string;
+  readonly avatarKey?: string;
+  readonly relationship: 'friend' | 'neighbor' | 'blocked' | null;
+}
+
+export interface RelationshipView {
+  readonly worldId: string;
+  readonly ownerId: string;
+  readonly targetId: string;
+  readonly kind: 'friend' | 'neighbor' | 'blocked';
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface FriendRequestView {
+  readonly requestId: string;
+  readonly worldId: string;
+  readonly fromId: string;
+  readonly toId: string;
+  readonly status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
+  readonly message: string | null;
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly respondedAt: string | null;
+}
+
+export interface PlayerSearchResult {
+  readonly characterId: string;
+  readonly name: string;
+  readonly username: string;
+  readonly bio?: string;
+  readonly city?: string;
+  readonly relationship: 'friend' | 'neighbor' | 'blocked' | null;
+  readonly requestPending: boolean;
+}
+
+export interface SocialSummary {
+  readonly characterId: string;
+  readonly friendCount: number;
+  readonly pendingIncoming: number;
+  readonly pendingOutgoing: number;
+  readonly visitsReceived30d: number;
+  readonly distinctVisitors30d: number;
+  readonly blockedCount: number;
+}
+
+export interface ChatConversationView {
+  readonly conversationId: string;
+  readonly worldId: string;
+  readonly kind: 'private' | 'municipality' | 'province' | 'country' | 'group' | 'event';
+  readonly scopeId: string;
+  readonly title: string | null;
+  readonly status: 'active' | 'read_only' | 'disabled' | 'test_only';
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly lastSeq: number;
+  readonly lastReadSeq: number;
+  readonly unreadCount: number;
+  readonly mutedUntil: string | null;
+  readonly role: 'owner' | 'member' | 'moderator' | null;
+}
+
+export interface ChatMessageView {
+  readonly messageId: string;
+  readonly conversationId: string;
+  readonly worldId: string;
+  readonly senderId: string;
+  readonly senderKind: 'player' | 'admin';
+  readonly senderName: string;
+  readonly adminId: string | null;
+  readonly seq: number;
+  readonly body: string;
+  readonly createdAt: string;
+  readonly editedAt: string | null;
+  readonly deletedAt: string | null;
+}
+
+export interface ChatMessagePage {
+  readonly items: ChatMessageView[];
+  readonly hasMore: boolean;
+}
+
+export interface StateProductView {
+  readonly productId: string;
+  readonly displayName: string;
+  readonly category: string;
+  readonly unit: string;
+  readonly priceMinor: number;
+  readonly stockUnits: number;
+  readonly restockUnits: number;
+  readonly maxPerBuyer: number;
+  readonly active: boolean;
+}
+
+export interface StatePurchaseView {
+  readonly purchaseId: string;
+  readonly productId: string;
+  readonly units: number;
+  readonly unitPriceMinor: number;
+  readonly taxMinor: number;
+  readonly totalMinor: number;
+  readonly cupBalanceMinor: number;
+  readonly replayed: boolean;
+}
+
+export interface RevolicoListingView {
+  readonly listingId: string;
+  readonly sellerId: string;
+  readonly productId: string;
+  readonly units: number;
+  readonly unitPriceMinor: number;
+  readonly status: 'active' | 'sold' | 'cancelled';
+}
+
+export interface RevolicoSaleView {
+  readonly listingId: string;
+  readonly units: number;
+  readonly grossMinor: number;
+  readonly commissionMinor: number;
+  readonly cupBalanceMinor: number;
+  readonly replayed: boolean;
+}
+
+export interface CadecaRatePublic {
+  readonly rateVersion: number;
+  readonly rateMinor: number;
+  readonly spreadBp: number;
+  readonly minNem: number;
+  readonly maxNem: number;
+  readonly dailyCapNem: number;
+  readonly quoteTtlMs: number;
+}
+
+export interface CadecaQuoteView extends CadecaRatePublic {
+  readonly nemMinor: number;
+  readonly grossCuprMinor: number;
+  readonly feeCuprMinor: number;
+  readonly netCuprMinor: number;
+  readonly expiresAtMs: number;
+}
+
+export interface CadecaConversionView {
+  readonly conversionId: string;
+  readonly nemMinor: number;
+  readonly netCuprMinor: number;
+  readonly feeCuprMinor: number;
+  readonly rateVersion: number;
+  readonly balances: WalletBalances;
+  readonly replayed: boolean;
+}
+
+export interface EconomyWalletView {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly balances: WalletBalances;
+}
+
+export interface MissionProgressView {
+  readonly worldId: string;
+  readonly missionId: string;
+  readonly title: string;
+  readonly description: string;
+  readonly condition: {
+    readonly type: 'purchase_count' | 'siesta_count' | 'movement_count' | 'inventory_units';
+    readonly min: number;
+    readonly productId?: string;
+  };
+  readonly rewardCupMinor: number;
+  readonly active: boolean;
+  readonly version: number;
+  readonly current: number;
+  readonly target: number;
+  readonly completed: boolean;
+  readonly claimStatus: 'none' | 'pending' | 'paid';
+  readonly journalId: string | null;
+}
+
+export interface MissionClaimView {
+  readonly missionId: string;
+  readonly status: 'paid';
+  readonly rewardCupMinor: number;
+  readonly journalId: string | null;
+  readonly balances: WalletBalances | null;
+  readonly replayed: boolean;
+}
+
+export interface WorldEventView {
+  readonly sequence: number;
+  readonly id: string;
+  readonly type: string;
+  readonly version: number;
+  readonly producer: string;
+  readonly subject: string | null;
+  readonly tick: number;
+  readonly payload: unknown;
+  readonly hash: string;
+  readonly recordedAt: string;
+}
+
+export interface PlayerStateView {
+  readonly worldId: string;
+  readonly playerId: string;
+  readonly x: number;
+  readonly y: number;
+  readonly facing: 'north' | 'south' | 'east' | 'west';
+  readonly version: number;
+  readonly sequence: number;
+  readonly updatedAtMs: number;
+}

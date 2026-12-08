@@ -1,0 +1,271 @@
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import type { AuthSession } from '../auth/authApi';
+import { PhoneApi } from '../api/phoneApi';
+import type { SocialSummary } from '../api/types';
+import { ChatApp } from './ChatApp';
+import { EconomyApp } from './EconomyApp';
+import { HomeApp } from './HomeApp';
+import { InventoryApp } from './InventoryApp';
+import { MissionsApp } from './MissionsApp';
+import { ProfileApp } from './ProfileApp';
+import { SocialApp } from './SocialApp';
+import { WorldApp } from './WorldApp';
+import { havanaTime } from './format';
+
+type AppId =
+  'home' | 'social' | 'chat' | 'world' | 'economy' | 'inventory' | 'missions' | 'profile';
+
+const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
+  { id: 'home', label: 'Inicio', icon: '⌂' },
+  { id: 'social', label: 'Gente', icon: '◎' },
+  { id: 'chat', label: 'Chat', icon: '✉' },
+  { id: 'world', label: 'Mundo', icon: '⌖' },
+  { id: 'economy', label: 'Cartera', icon: '$' },
+  { id: 'profile', label: 'Perfil', icon: '☺' },
+];
+
+const TITLES: Record<AppId, string> = {
+  home: 'NÉMESIS CUBA',
+  social: 'Gente',
+  chat: 'Mensajes',
+  world: 'El mundo',
+  economy: 'Economía',
+  inventory: 'Inventario',
+  missions: 'Misiones',
+  profile: 'Perfil',
+};
+
+export interface PhoneShellProps {
+  readonly session: AuthSession;
+  readonly onSignOut: () => void;
+}
+
+export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element {
+  const api = useMemo(
+    () =>
+      new PhoneApi({
+        worldId: session.character.worldId,
+        characterId: session.character.characterId,
+      }),
+    [session.character.characterId, session.character.worldId],
+  );
+  const [app, setApp] = useState<AppId>('home');
+  const [chatTarget, setChatTarget] = useState<string | null>(null);
+  const [summary, setSummary] = useState<SocialSummary | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const [clock, setClock] = useState(() => havanaTime());
+
+  const refreshSummary = useCallback(async (): Promise<void> => {
+    try {
+      setSummary(await api.socialSummary());
+    } catch {
+      // El resumen es una ayuda visual; las apps muestran su propio error.
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void refreshSummary();
+    const timer = setInterval(() => setClock(havanaTime()), 30_000);
+    return () => clearInterval(timer);
+  }, [refreshSummary]);
+
+  useEffect(() => {
+    if (toast === null) return undefined;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const openChat = useCallback((targetId: string): void => {
+    setChatTarget(targetId);
+    setApp('chat');
+  }, []);
+
+  const copyId = useCallback((id: string): void => {
+    void navigator.clipboard
+      .writeText(id)
+      .then(() => setToast('ID copiado. Compártelo con la otra persona.'))
+      .catch(() => setToast('No se pudo copiar; selecciona el ID manualmente.'));
+  }, []);
+
+  const onSummary = useCallback((next: SocialSummary): void => {
+    setSummary(next);
+  }, []);
+
+  const navigate = useCallback((next: AppId): void => {
+    setApp(next);
+  }, []);
+
+  const consumeTarget = useCallback((): void => {
+    setChatTarget(null);
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      void api
+        .conversations()
+        .then((response) =>
+          setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0)),
+        )
+        .catch(() => undefined);
+    }, 20_000);
+    return () => clearInterval(timer);
+  }, [api]);
+
+  return (
+    <div className="portal">
+      <header className="portal-head">
+        <div>
+          <p className="portal-kicker">NÉMESIS CUBA · prototipo jugable</p>
+          <h1>La Habana, en tu bolsillo</h1>
+          <p className="portal-sub">
+            Dos personas, un mundo persistente y un teléfono que no promete más de lo que el
+            servidor puede cumplir.
+          </p>
+        </div>
+        <div className="portal-account">
+          <span data-testid="session-user">
+            {session.account.username} · personaje {session.character.name}
+          </span>
+          <button
+            type="button"
+            className="ghost small"
+            data-testid="logout-button"
+            onClick={onSignOut}
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </header>
+
+      <div className="phone-stage">
+        <div className="phone">
+          <div className="phone__notch" aria-hidden="true" />
+          <div className="phone__status">
+            <span>{clock}</span>
+            <span className="phone__carrier">CUBACEL · 4G</span>
+            <span>▮▮▮</span>
+          </div>
+          <div className="phone__bar">
+            {app !== 'home' ? (
+              <button
+                type="button"
+                className="phone__back"
+                onClick={() => navigate('home')}
+                aria-label="Volver"
+              >
+                ‹
+              </button>
+            ) : (
+              <span className="phone__brand">N</span>
+            )}
+            <strong>{TITLES[app]}</strong>
+            <span className="phone__battery">100%</span>
+          </div>
+
+          <div className="phone__screen">
+            {app === 'home' && (
+              <HomeApp
+                api={api}
+                session={session}
+                summary={summary}
+                onNavigate={navigate}
+                onCopyId={copyId}
+              />
+            )}
+            {app === 'social' && (
+              <SocialApp
+                api={api}
+                session={session}
+                onOpenChat={openChat}
+                onCopyId={copyId}
+                onSummary={onSummary}
+              />
+            )}
+            {app === 'chat' && (
+              <ChatApp
+                api={api}
+                session={session}
+                targetId={chatTarget}
+                onTargetConsumed={consumeTarget}
+                onUnread={setUnread}
+              />
+            )}
+            {app === 'world' && <WorldApp api={api} session={session} onUnauthorized={onSignOut} />}
+            {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
+            {app === 'inventory' && <InventoryApp api={api} />}
+            {app === 'missions' && (
+              <MissionsApp api={api} onChanged={() => void refreshSummary()} />
+            )}
+            {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
+          </div>
+
+          <nav className="phone__dock" aria-label="Aplicaciones">
+            {DOCK.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={app === item.id ? 'is-active' : ''}
+                data-testid={`nav-${item.id}`}
+                onClick={() => navigate(item.id)}
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.id === 'chat' && unread > 0 && <i className="dock-badge">{unread}</i>}
+                {item.id === 'social' && (summary?.pendingIncoming ?? 0) > 0 && (
+                  <i className="dock-badge">{summary?.pendingIncoming}</i>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <aside className="portal-side">
+          <section className="side-card">
+            <p className="eyebrow">Tu personaje</p>
+            <h2>{session.character.name}</h2>
+            <p className="muted small">Mundo {session.character.worldId}</p>
+            <div className="side-actions">
+              <button type="button" className="primary small" onClick={() => navigate('chat')}>
+                Abrir chat
+              </button>
+              <button type="button" className="ghost small" onClick={() => navigate('inventory')}>
+                Inventario
+              </button>
+              <button type="button" className="ghost small" onClick={() => navigate('missions')}>
+                Misiones
+              </button>
+            </div>
+          </section>
+          <section className="side-card side-card--note">
+            <p className="eyebrow">Cómo probar con dos personas</p>
+            <ol>
+              <li>Abre esta web en dos navegadores o dos ventanas privadas.</li>
+              <li>Crea una cuenta en cada una y verifica el correo local.</li>
+              <li>En Gente, busca a la otra persona por su nombre de personaje o usuario.</li>
+              <li>Envía la solicitud, acéptala y abran un privado.</li>
+            </ol>
+            <p className="tiny muted">
+              El chat privado exige amistad bilateral. Los avisos nacionales son de solo lectura.
+            </p>
+          </section>
+          <section className="side-card side-card--warning">
+            <p className="eyebrow">Límites reales</p>
+            <p className="small">
+              Zona de prueba, no mapa de Cuba. El WebSocket es de una instancia. Los NPC y la
+              economía siguen siendo sintéticos y auditables, no producción.
+            </p>
+          </section>
+        </aside>
+      </div>
+
+      {toast !== null && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

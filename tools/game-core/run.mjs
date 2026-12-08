@@ -660,6 +660,24 @@ async function main() {
         assert.equal(hiddenView.bio, undefined);
       });
 
+      await test('la búsqueda de personas filtra por mundo y no expone correo', async () => {
+        const results = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        assert.equal(results.length, 1);
+        assert.equal(results[0].characterId, targetCharacterId);
+        assert.equal(results[0].username, 'game_neighbor');
+        assert.equal(results[0].relationship, null);
+        assert.equal(results[0].requestPending, false);
+        assert.equal('email' in results[0], false);
+        const own = await game.searchPlayers(WORLD, characterId, 'game_player');
+        assert.equal(
+          own.some((item) => item.characterId === characterId),
+          false,
+        );
+        const foreign = await game.searchPlayers(WORLD, characterId, 'foreign_player');
+        assert.equal(foreign.length, 0);
+        await assert.rejects(() => game.searchPlayers(WORLD, characterId, 'x'), /búsqueda/);
+      });
+
       await test('dos actualizaciones parciales concurrentes no se pisan', async () => {
         const base = await game.getProfile(WORLD, characterId);
         const [first, second] = await Promise.all([
@@ -1952,6 +1970,20 @@ async function main() {
         });
         assert.equal(summary.statusCode, 200);
         assert.ok(summary.json().visitsReceived30d >= 1);
+        const search = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/search?q=game_api_friend`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(search.statusCode, 200);
+        assert.equal(search.json().items[0]?.username, 'game_api_friend');
+        assert.equal(search.json().items[0]?.relationship, 'friend');
+        const badSearch = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/search?q=x`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(badSearch.statusCode, 400);
       });
 
       await test('la administración social exige token y agrega métricas', async () => {
