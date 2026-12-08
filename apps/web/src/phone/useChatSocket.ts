@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ChatMessageView } from '../api/types';
+import { subscribedMessages } from './chatMessages';
 
 export type ChatSocketStatus = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
@@ -7,6 +8,8 @@ export interface UseChatSocketOptions {
   readonly worldId: string;
   readonly conversationId: string | null;
   readonly onMessage: (message: ChatMessageView) => void;
+  /** Lote del backlog que llega dentro de `subscribed`, para no perder mensajes. */
+  readonly onMessages?: (messages: readonly ChatMessageView[]) => void;
   readonly onStatus: (status: ChatSocketStatus) => void;
   /** Sesión revocada por el servidor (cierre 1008): exige autenticarse de nuevo. */
   readonly onRevoked?: () => void;
@@ -27,15 +30,18 @@ export function useChatSocket({
   worldId,
   conversationId,
   onMessage,
+  onMessages,
   onStatus,
   onRevoked,
   afterSeq = 0,
 }: UseChatSocketOptions): void {
   const messageRef = useRef(onMessage);
+  const messagesRef = useRef(onMessages);
   const statusRef = useRef(onStatus);
   const revokedRef = useRef(onRevoked);
   const initialSeqRef = useRef(afterSeq);
   messageRef.current = onMessage;
+  messagesRef.current = onMessages;
   statusRef.current = onStatus;
   revokedRef.current = onRevoked;
   initialSeqRef.current = afterSeq;
@@ -70,8 +76,21 @@ export function useChatSocket({
         if (typeof payload !== 'object' || payload === null) return;
         const record = payload as Record<string, unknown>;
         if (record['type'] === 'subscribed') {
+          const messages = subscribedMessages(record);
+          if (messages.length > 0) {
+            lastSeq = Math.max(lastSeq, ...messages.map((message) => message.seq));
+            if (messagesRef.current !== undefined) {
+              messagesRef.current(messages);
+            } else {
+              for (const message of messages) messageRef.current(message);
+            }
+          }
           attempt = 0;
           statusRef.current('live');
+          return;
+        }
+        if (record['type'] === 'error') {
+          statusRef.current('offline');
           return;
         }
         if (record['type'] === 'message') {

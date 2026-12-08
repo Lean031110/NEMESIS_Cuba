@@ -836,19 +836,29 @@ export class SocialStore {
            ON p.world_id = c.world_id AND p.character_id = c.character_id
         WHERE c.world_id = $1 AND c.character_id <> $2::uuid
           AND (c.name ILIKE $3 ESCAPE '\\' OR a.username ILIKE $3 ESCAPE '\\')
+          AND NOT EXISTS (
+            SELECT 1 FROM game_relationship blocked_by_target
+             WHERE blocked_by_target.world_id = c.world_id
+               AND blocked_by_target.owner_id = c.character_id::text
+               AND blocked_by_target.target_id = $2::text
+               AND blocked_by_target.kind = 'blocked'
+          )
         ORDER BY lower(c.name), c.character_id
         LIMIT $4`,
       [worldId, viewerId, `%${escaped}%`, limit],
     );
-    return result.rows.map((row) => ({
-      characterId: row.character_id,
-      name: row.name,
-      username: row.username,
-      ...(row.bio !== null && row.show_bio === true ? { bio: row.bio } : {}),
-      ...(row.city !== null && row.show_city === true ? { city: row.city } : {}),
-      relationship: row.relationship,
-      requestPending: row.request_pending,
-    }));
+    return result.rows.map((row) => {
+      const blocked = row.relationship === 'blocked';
+      return {
+        characterId: row.character_id,
+        name: row.name,
+        username: row.username,
+        ...(row.bio !== null && row.show_bio === true && !blocked ? { bio: row.bio } : {}),
+        ...(row.city !== null && row.show_city === true && !blocked ? { city: row.city } : {}),
+        relationship: row.relationship,
+        requestPending: row.request_pending,
+      };
+    });
   }
 
   async visitProfile(

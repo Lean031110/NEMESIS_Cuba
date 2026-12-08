@@ -224,6 +224,8 @@ const app = buildApp({
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     audit: gameStore,
+    onBlocked: (worldId, ownerId, targetId) =>
+      chatHub.closePair(worldId, ownerId, targetId, 'chat_blocked'),
   },
   socialNetwork: {
     service: gameStore,

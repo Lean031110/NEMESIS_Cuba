@@ -24,6 +24,7 @@ import {
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { buildApp } from '../../services/api/dist/app.js';
+import { ChatHub } from '../../services/api/dist/chat.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 import { StaticAdminResolver } from '../../services/api/dist/admin.js';
 import { createGameStore } from '../../services/api/dist/wiring.js';
@@ -839,7 +840,11 @@ async function main() {
         assert.equal(pending.length, 50);
       });
 
-      await test('un bloqueo impide solicitudes y visitas', async () => {
+      await test('un bloqueo impide solicitudes, visitas y oculta la búsqueda', async () => {
+        await game.updateProfile(WORLD, targetCharacterId, {
+          bio: 'bio que no debe filtrarse',
+          city: 'La Habana',
+        });
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'blocked');
         await assert.rejects(
           () => game.sendFriendRequest(WORLD, characterId, targetCharacterId),
@@ -849,7 +854,21 @@ async function main() {
           () => game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_100),
           /no está disponible/,
         );
+        const hiddenFromBlocked = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        assert.equal(
+          hiddenFromBlocked.some((item) => item.characterId === targetCharacterId),
+          false,
+          'quien bloquea no aparece en la búsqueda del bloqueado',
+        );
         await game.removeRelationship(WORLD, targetCharacterId, characterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        const ownBlock = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        const blockedResult = ownBlock.find((item) => item.characterId === targetCharacterId);
+        assert.ok(blockedResult);
+        assert.equal(blockedResult.relationship, 'blocked');
+        assert.equal(blockedResult.bio, undefined);
+        assert.equal(blockedResult.city, undefined);
+        await game.removeRelationship(WORLD, characterId, targetCharacterId, 'blocked');
         await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
       });
@@ -1617,6 +1636,7 @@ async function main() {
           return chatSessionsValid ? staticChatPrincipals.resolve(request) : null;
         },
       };
+      const chatHub = new ChatHub();
       const app = buildApp({
         pool,
         nodeEnv: 'test',
@@ -1659,6 +1679,8 @@ async function main() {
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
           audit: game,
+          onBlocked: (worldId, ownerId, targetId) =>
+            chatHub.closePair(worldId, ownerId, targetId, 'chat_blocked'),
         },
         socialNetwork: {
           service: game,
@@ -1680,6 +1702,7 @@ async function main() {
           service: game,
           principals: chatPrincipals,
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          hub: chatHub,
           enabled: true,
           privateEnabled: true,
           includeTestOnly: true,
@@ -2264,6 +2287,33 @@ async function main() {
             (event) => event.type === 'message' && event.message.body === 'mensaje en vivo',
           ),
         );
+        const replayEvents = [];
+        const replay = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (socket) => {
+              socket.on('message', (raw) => replayEvents.push(JSON.parse(String(raw))));
+            },
+          },
+        );
+        for (
+          let i = 0;
+          i < 50 && !replayEvents.some((event) => event.type === 'subscribed');
+          i += 1
+        ) {
+          replay.send(
+            JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        const replaySubscribed = replayEvents.find((event) => event.type === 'subscribed');
+        assert.ok(replaySubscribed);
+        assert.ok(
+          replaySubscribed.messages.some((message) => message.body === 'mensaje en vivo'),
+          'el backlog de subscribed recupera mensajes ya confirmados',
+        );
+        replay.close();
         ws.close();
 
         const badOrigin = await app.injectWS(`/ws/chat?worldId=${WORLD}`, {
@@ -2301,6 +2351,63 @@ async function main() {
         const anonymous = await app.injectWS(`/ws/chat?worldId=${WORLD}`);
         const closeCode = await new Promise((resolve) => anonymous.on('close', resolve));
         assert.equal(closeCode, 1008);
+      });
+
+      await test('bloquear cierra el WebSocket del privado y deniega el historial', async () => {
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const events = [];
+        const ws = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (socket) => {
+              socket.on('message', (raw) => events.push(JSON.parse(String(raw))));
+            },
+          },
+        );
+        for (let i = 0; i < 50 && !events.some((event) => event.type === 'subscribed'); i += 1) {
+          ws.send(
+            JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assert.ok(events.some((event) => event.type === 'subscribed'));
+        const closePromise = new Promise((resolve) => ws.on('close', resolve));
+        const blocked = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/players/me/relationships/${targetCharacterId}`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { kind: 'blocked' },
+        });
+        assert.equal(blocked.statusCode, 200);
+        const closeCode = await Promise.race([
+          closePromise,
+          new Promise((resolve) => setTimeout(() => resolve('timeout'), 2_000)),
+        ]);
+        assert.equal(closeCode, 1008, 'el socket abierto se cierra al bloquear');
+        const history = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(history.statusCode, 409);
+        const profile = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/${targetCharacterId}/profile`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(profile.statusCode, 403);
+        const visit = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/${targetCharacterId}/visit`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(visit.statusCode, 403);
+        await game.removeRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
       });
 
       await test('la administración exige token y lista auditoría', async () => {

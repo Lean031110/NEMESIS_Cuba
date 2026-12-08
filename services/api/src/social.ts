@@ -34,6 +34,8 @@ export interface SocialRouteOptions {
   readonly service: SocialService;
   readonly principals: PlayerPrincipalResolver;
   readonly audit?: SocialAuditPort;
+  /** Cierra sockets del privado cuando se crea un bloqueo. */
+  readonly onBlocked?: (worldId: string, ownerId: string, targetId: string) => void;
 }
 
 const TARGET_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
@@ -93,13 +95,21 @@ export function registerSocialRoutes(app: FastifyInstance, options: SocialRouteO
       const kind = parseKind(body?.['kind'] ?? 'friend');
       if (kind === null) return reply.code(400).send({ error: 'invalid_request' });
       try {
-        return await options.service.upsertRelationship(worldId, auth.playerId, targetId, kind, {
-          actorId: auth.playerId,
-          actorKind: 'player',
-          action: 'social.relationship.upsert',
-          subject: targetId,
-          details: { kind },
-        });
+        const relationship = await options.service.upsertRelationship(
+          worldId,
+          auth.playerId,
+          targetId,
+          kind,
+          {
+            actorId: auth.playerId,
+            actorKind: 'player',
+            action: 'social.relationship.upsert',
+            subject: targetId,
+            details: { kind },
+          },
+        );
+        if (kind === 'blocked') options.onBlocked?.(worldId, auth.playerId, targetId);
+        return relationship;
       } catch (error) {
         const code = error instanceof Error && 'code' in error ? String(error.code) : 'invalid';
         return reply.code(code === 'relationship_self' ? 400 : 400).send({ error: code });

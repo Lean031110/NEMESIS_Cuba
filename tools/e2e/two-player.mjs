@@ -411,6 +411,9 @@ export async function runTwoPlayer(browser, options) {
     await shot(pageA, 'A-07-tras-reinicio-api');
     await shot(pageB, 'B-08-tras-reinicio-api');
 
+    const closesBeforeBlock = diagnostics.wsEvents.filter(
+      (event) => event.player === 'B' && event.type === 'close',
+    ).length;
     await pageA.getByTestId('nav-social').click();
     await pageA.getByTestId('social-app').waitFor({ timeout: 20_000 });
     await pageA.getByTestId(`block-${idB}`).click();
@@ -430,6 +433,36 @@ export async function runTwoPlayer(browser, options) {
       blockedSend.status === 403 || blockedSend.status === 409,
       `el servidor debe bloquear el envío (${JSON.stringify(blockedSend)})`,
     );
+    const blockedAccessB = await pageB.evaluate(
+      async ({ world, conversation, profile }) => {
+        const history = await fetch(
+          `/worlds/${world}/chat/conversations/${conversation}/messages?limit=100`,
+        );
+        const profileReply = await fetch(`/worlds/${world}/players/${profile}/profile`);
+        const conversations = await fetch(`/worlds/${world}/chat/conversations`);
+        const body = await conversations.json().catch(() => null);
+        return {
+          history: history.status,
+          profile: profileReply.status,
+          conversations: conversations.status,
+          conversationIds: (body?.items ?? []).map((item) => item.conversationId),
+        };
+      },
+      { world: worldId, conversation: conversationId, profile: idA },
+    );
+    assert.equal(blockedAccessB.history, 409, 'B no puede leer el historial tras el bloqueo');
+    assert.equal(blockedAccessB.profile, 403, 'B no puede ver el perfil de A tras el bloqueo');
+    assert.equal(blockedAccessB.conversations, 200);
+    assert.ok(
+      !blockedAccessB.conversationIds.includes(conversationId),
+      'el privado bloqueado desaparece de la lista de B',
+    );
+    await sleep(300);
+    assert.ok(
+      diagnostics.wsEvents.filter((event) => event.player === 'B' && event.type === 'close')
+        .length > closesBeforeBlock,
+      'el socket abierto de B se cierra al bloquear',
+    );
     await shot(pageA, 'A-08-bloqueo');
 
     await pageA.getByTestId('nav-social').click();
@@ -440,6 +473,12 @@ export async function runTwoPlayer(browser, options) {
     await pageA.getByTestId(`unblock-${idB}`).click();
     await pageA.getByTestId(`add-${idB}`).waitFor({ timeout: 20_000 });
     await shot(pageA, 'A-09-desbloqueo');
+
+    // Desbloquear no restaura la amistad: el privado sigue cerrado hasta
+    // que ambas partes vuelvan a aceptar una solicitud.
+    await pageB
+      .getByTestId(`conversation-${conversationId}`)
+      .waitFor({ state: 'detached', timeout: 5_000 });
 
     let limited = 0;
     for (let attempt = 0; attempt < 35; attempt += 1) {

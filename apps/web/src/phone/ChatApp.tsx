@@ -47,6 +47,7 @@ export function ChatApp({
   const statusRef = useRef<ChatSocketStatus>('offline');
   statusRef.current = status;
   const pendingSendRef = useRef<{ body: string; key: string } | null>(null);
+  const loadRequestRef = useRef(0);
 
   const loadConversations = useCallback(async (): Promise<ChatConversationView[]> => {
     const response = await api.conversations();
@@ -62,17 +63,30 @@ export function ChatApp({
 
   const loadActive = useCallback(
     async (conversation: ChatConversationView): Promise<void> => {
+      const requestId = ++loadRequestRef.current;
       setError(null);
       setMessages([]);
       const page = await api.messages(conversation.conversationId, {
         beforeSeq: conversation.lastSeq + 1,
         limit: 50,
       });
+      if (
+        requestId !== loadRequestRef.current ||
+        activeRef.current !== conversation.conversationId
+      ) {
+        return;
+      }
       setMessages(page.items);
       setHasMore(page.hasMore);
       const last = page.items.at(-1)?.seq ?? conversation.lastSeq;
       if (last > conversation.lastReadSeq) {
         await api.markRead(conversation.conversationId, last).catch(() => undefined);
+        if (
+          requestId !== loadRequestRef.current ||
+          activeRef.current !== conversation.conversationId
+        ) {
+          return;
+        }
         setConversations((current) =>
           current.map((item) =>
             item.conversationId === conversation.conversationId
@@ -178,24 +192,33 @@ export function ChatApp({
     };
   }, [activeId, api, loadConversations]);
 
-  const liveMessage = useCallback(
-    (message: ChatMessageView): void => {
-      setMessages((current) => {
-        if (message.conversationId !== activeRef.current) return current;
-        return mergeMessages(current, [message]);
-      });
-      if (message.conversationId === activeRef.current) {
-        void api.markRead(message.conversationId, message.seq).catch(() => undefined);
+  const applyIncoming = useCallback(
+    (incoming: readonly ChatMessageView[]): void => {
+      const currentId = activeRef.current;
+      const relevant = incoming.filter((message) => message.conversationId === currentId);
+      if (relevant.length > 0) {
+        setMessages((current) => mergeMessages(current, relevant));
+        const last = Math.max(...relevant.map((message) => message.seq));
+        void api.markRead(currentId!, last).catch(() => undefined);
       }
       void loadConversations().catch(() => undefined);
     },
     [api, loadConversations],
+  );
+  const liveMessage = useCallback(
+    (message: ChatMessageView): void => applyIncoming([message]),
+    [applyIncoming],
+  );
+  const liveMessages = useCallback(
+    (messages: readonly ChatMessageView[]): void => applyIncoming(messages),
+    [applyIncoming],
   );
 
   useChatSocket({
     worldId: session.character.worldId,
     conversationId: activeId,
     onMessage: liveMessage,
+    onMessages: liveMessages,
     onStatus: setStatus,
     onRevoked: onSessionRevoked,
     afterSeq: messages.at(-1)?.seq ?? 0,

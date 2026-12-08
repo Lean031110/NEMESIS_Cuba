@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
+import { ApiError } from '../api/client';
 import { PhoneApi } from '../api/phoneApi';
 import type { SocialSummary } from '../api/types';
 import { ChatApp } from './ChatApp';
@@ -60,10 +61,11 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
   const refreshSummary = useCallback(async (): Promise<void> => {
     try {
       setSummary(await api.socialSummary());
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) onSignOut();
       // El resumen es una ayuda visual; las apps muestran su propio error.
     }
-  }, [api]);
+  }, [api, onSignOut]);
 
   useEffect(() => {
     void refreshSummary();
@@ -109,10 +111,12 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
         .then((response) =>
           setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0)),
         )
-        .catch(() => undefined);
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 401) onSignOut();
+        });
     }, 5_000);
     return () => clearInterval(timer);
-  }, [api]);
+  }, [api, onSignOut]);
 
   return (
     <div className="portal">
