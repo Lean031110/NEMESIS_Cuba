@@ -1,11 +1,11 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32 y #33 fusionados) @
-`5fcd8ad` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
+**Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32, #33 y #34 fusionados) @
+`5c16356` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
 bilaterales, visitas, migración 0014 y el ciclo de vida del kernel. El PR #33
-(`5fcd8ad`) añade la migración 0015, recuperación del kernel y
-auditoría social transaccional. `feat/multilevel-chat-main` añade la migración
-0016 y el chat multinivel con WebSocket, pendiente de fusión.
+(`5fcd8ad`) añade la migración 0015, recuperación del kernel y auditoría social
+transaccional. El PR #34 (`5c16356`) añade la migración 0016 y el chat
+multinivel con WebSocket, moderación y reportes.
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
