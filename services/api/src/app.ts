@@ -10,6 +10,7 @@ import {
 } from './economy.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
+import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -64,6 +65,8 @@ export interface BuildAppOptions {
   readonly economy?: EconomyOptions;
   /** Vida, reloj, inventario y administración lúdica. */
   readonly game?: GameRouteOptions;
+  /** NPC: estado persistente, decisiones y acciones. */
+  readonly npc?: NpcRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -210,6 +213,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.game !== undefined) {
     registerGameRoutes(app, options.game);
+  }
+
+  if (options.npc !== undefined) {
+    registerNpcRoutes(app, options.npc);
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

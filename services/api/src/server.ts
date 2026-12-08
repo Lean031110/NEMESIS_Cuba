@@ -125,6 +125,12 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
   },
+  npc: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    audit: gameStore,
+  },
 });
 
 let shuttingDown = false;

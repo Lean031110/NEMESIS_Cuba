@@ -3,6 +3,13 @@ import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import { LifeStore, type LifeView } from './life.js';
+import {
+  NpcStore,
+  type NpcAgentView,
+  type NpcDecisionLog,
+  type NpcDecisionView,
+  type NpcUpsertInput,
+} from './npc.js';
 
 export { AuditStore } from './audit.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
@@ -11,6 +18,8 @@ export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife } from './life.js';
+export { NpcStore } from './npc.js';
+export type { NpcAgentView, NpcDecisionLog, NpcDecisionView, NpcUpsertInput } from './npc.js';
 export type { LifeView } from './life.js';
 
 export interface LifeSnapshot extends LifeView {
@@ -29,12 +38,14 @@ export class GameStore {
   readonly life: LifeStore;
   readonly inventory: InventoryStore;
   readonly audit: AuditStore;
+  readonly npc: NpcStore;
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
     this.life = new LifeStore({ pool: options.pool });
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
+    this.npc = new NpcStore({ pool: options.pool });
   }
 
   async getClock(worldId: string, nowMs: number): Promise<ClockView> {
@@ -76,5 +87,38 @@ export class GameStore {
 
   async resumeClock(worldId: string, nowMs: number): Promise<ClockView> {
     return this.clock.resume(worldId, nowMs);
+  }
+
+  async listNpcs(worldId: string): Promise<NpcAgentView[]> {
+    return this.npc.list(worldId);
+  }
+
+  async getNpc(worldId: string, npcId: string): Promise<NpcAgentView> {
+    return this.npc.get(worldId, npcId);
+  }
+
+  async upsertNpc(input: NpcUpsertInput): Promise<NpcAgentView> {
+    return this.npc.upsert(input);
+  }
+
+  async decideNpc(
+    worldId: string,
+    npcId: string,
+    perception: import('@nemesis/npc').NpcPerception,
+  ): Promise<NpcDecisionView> {
+    return this.npc.decide(worldId, npcId, perception);
+  }
+
+  async applyNpcAction(
+    worldId: string,
+    npcId: string,
+    action: import('@nemesis/npc').NpcAction,
+    nowMs: number,
+  ): Promise<NpcAgentView> {
+    return this.npc.apply(worldId, npcId, action, nowMs);
+  }
+
+  async listNpcDecisions(worldId: string, npcId: string, limit: number): Promise<NpcDecisionLog[]> {
+    return this.npc.decisions(worldId, npcId, limit);
   }
 }

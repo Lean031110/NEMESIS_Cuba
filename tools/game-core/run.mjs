@@ -200,6 +200,63 @@ async function main() {
       });
     });
 
+    await group('NPC persistente', async () => {
+      const npcId = 'npc-vecino';
+      const state = {
+        npcId,
+        locationId: 'havana-centro',
+        needs: [
+          { key: 'energy', value: 10, weight: 1 },
+          { key: 'hunger', value: 50, weight: 1 },
+        ],
+        mood: 50,
+        goals: [],
+        memory: [],
+        cooldownUntilMs: {},
+      };
+
+      await test('crea, decide y aplica una acción permitida', async () => {
+        const agent = await game.upsertNpc({
+          worldId: WORLD,
+          npcId,
+          displayName: 'Vecino del laboratorio',
+          state,
+        });
+        assert.equal(agent.npcId, npcId);
+        const rest = {
+          id: 'rest',
+          kind: 'rest',
+          durationMinutes: 30,
+          effects: { energy: 40 },
+        };
+        const decision = await game.decideNpc(WORLD, npcId, {
+          nowMs: 6_000_000,
+          locationId: 'havana-centro',
+          availableActions: [rest],
+          nearbyNpcIds: [],
+          moneyMinor: 0,
+        });
+        assert.equal(decision.decision.actionId, 'rest');
+        const applied = await game.applyNpcAction(WORLD, npcId, rest, 6_000_000);
+        assert.ok(applied.state.needs.find((need) => need.key === 'energy').value > 10);
+        const log = await game.listNpcDecisions(WORLD, npcId, 5);
+        assert.ok(log.some((entry) => entry.decision.actionId === 'rest'));
+      });
+
+      await test('rechaza acciones privilegiadas', async () => {
+        await assert.rejects(
+          () =>
+            game.applyNpcAction(
+              WORLD,
+              npcId,
+              { id: 'admin.grant', kind: 'work', durationMinutes: 1 },
+              6_000_000,
+            ),
+          /privilegiada/,
+        );
+      });
+    });
+
     await group('API HTTP', async () => {
       const app = buildApp({
         pool,
@@ -212,6 +269,15 @@ async function main() {
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          now: () => 5_100_000,
+        },
+        npc: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+          }),
+          admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          audit: game,
           now: () => 5_100_000,
         },
       });
@@ -245,6 +311,53 @@ async function main() {
         });
         assert.equal(rest.statusCode, 200);
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
+      });
+
+      await test('la API de NPC crea, lista y decide', async () => {
+        const state = {
+          npcId: 'npc-api',
+          locationId: 'havana-centro',
+          needs: [
+            { key: 'energy', value: 10, weight: 1 },
+            { key: 'hunger', value: 50, weight: 1 },
+          ],
+          mood: 50,
+          goals: [],
+          memory: [],
+          cooldownUntilMs: {},
+        };
+        const created = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/npcs/npc-api`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: { displayName: 'Vecino API', state },
+        });
+        assert.equal(created.statusCode, 200);
+        const list = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/npcs`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(list.statusCode, 200);
+        assert.ok(list.json().items.some((item) => item.npcId === 'npc-api'));
+        const decided = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/admin/npcs/npc-api/decide`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            perception: {
+              nowMs: 5_100_000,
+              locationId: 'havana-centro',
+              availableActions: [
+                { id: 'rest', kind: 'rest', durationMinutes: 30, effects: { energy: 40 } },
+              ],
+              nearbyNpcIds: [],
+              moneyMinor: 0,
+            },
+          },
+        });
+        assert.equal(decided.statusCode, 200);
+        assert.equal(decided.json().decision.actionId, 'rest');
       });
 
       await test('la administración exige token y lista auditoría', async () => {

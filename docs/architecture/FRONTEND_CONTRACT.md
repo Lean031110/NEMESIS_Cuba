@@ -162,7 +162,24 @@ POST /worlds/:worldId/admin/world-clock/resume
 Authorization: Bearer <ADMIN_TOKEN>
 ```
 
-## 6. Errores
+## 6. NPC
+
+```http
+GET  /worlds/:worldId/npcs
+GET  /worlds/:worldId/npcs/:npcId
+PUT  /worlds/:worldId/admin/npcs/:npcId
+POST /worlds/:worldId/admin/npcs/:npcId/decide
+POST /worlds/:worldId/admin/npcs/:npcId/apply
+GET  /worlds/:worldId/admin/npcs/:npcId/decisions?limit=20
+```
+
+Los dos primeros exigen sesión de jugador. Los cuatro de administración exigen
+`Authorization: Bearer <ADMIN_TOKEN>`. El cuerpo de creación incluye
+`displayName` y `state` (forma de `NpcState` de `@nemesis/npc`). `decide` recibe
+`perception` y **no ejecuta** la acción; `apply` valida y aplica una acción
+permitida con bloqueo optimista. Las decisiones quedan en `npc_decision_log`.
+
+## 7. Errores
 
 Formato estable:
 
@@ -181,21 +198,22 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 7. Dominios aún sin contrato
+## 8. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
 - alimentación y enfermedades (la vida y la siesta ya tienen contrato);
-- NPC, misiones, eventos, social;
+- misiones, eventos, social;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
 - pagos reales (desactivados por diseño).
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 8. OpenAPI
+## 9. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts` y `services/api/src/game.test.ts` son la
+de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
+`services/api/src/npc.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.
