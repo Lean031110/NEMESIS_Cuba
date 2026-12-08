@@ -1,8 +1,9 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `feature/economy-core` @ `4899ba4a51aea9acb11fb802774fb9ecf719dc43` (PR #21)
-**Rama de integración:** `integration/verified-backend-foundation`
+**Base de integración:** `main` @ `7f14d1f` (docs) / `3dde162` (último squash de código)
+**Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
+`feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
 **Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
 `git diff --stat main...rama`, `git ls-tree`, `gh pr list --state all` y
 `gh pr view`. No se usó el nombre de la rama como prueba: se comprobó ancestría y contenido.
@@ -10,9 +11,36 @@
 ## 0. Hecho fundamental
 
 El **PR #23** se fusionó en `main` el 2026-12-08 (squash
-`00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`). `main` ya contiene el backend
-ejecutable, las migraciones `0001`–`0006`, el demo y los laboratorios. Las ramas
-históricas siguen auditadas abajo; su cierre requiere autorización del propietario.
+`00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`). Después se fusionaron el **PR #25**
+(`8ec606c`, núcleo lúdico, NPC, misiones, eventos y social) y el **PR #27**
+(`3dde162`, motor de políticas). `main` contiene el backend ejecutable, las
+migraciones `0001`–`0011`, el demo y los laboratorios. Las ramas históricas
+siguen auditadas abajo; su cierre requiere autorización del propietario.
+
+## 0.1. Estado de Pull Requests al 2026-12-08
+
+| PR | Rama | Estado | Decisión |
+|---|---|---|---|
+| #23 | `integration/verified-backend-foundation` | MERGED (`00a8872`) | base backend integrada |
+| #24 | `docs/final-status-2026-12-08` | MERGED | documentación |
+| #25 | `feature/game-core-life-admin` | MERGED (`8ec606c`) | vida, NPC, misiones, eventos y social |
+| #27 | `feature/policy-engine` | MERGED (`3dde162`) | motor de políticas |
+| #26 | `feat/kernel-delivery-schema` | OPEN | necesita rebase: su `0003_kernel_event_deliveries.sql` choca con `0003_player_state.sql`; el outbox durable ya vive en `0002_outbox_durable_lease.sql`. No fusionar sin rediseñar la migración |
+| #21 | `feature/economy-core` | OPEN | no fusionado; base histórica de #23; comparar antes de cerrar |
+| #19 | `feature/world-kernel-foundation` | OPEN | no fusionado; comparar antes de cerrar |
+| #18 | `feature/p2-account-auth-browser-e2e` | OPEN | no fusionado; comparar antes de cerrar |
+| #17 | `feature/p2-authoritative-player-movement` | OPEN | no fusionado; comparar antes de cerrar |
+| #15 | `feat/p1-api-migrations-worker` | OPEN | no fusionado; comparar antes de cerrar |
+| #14 | `feature/ui-002-notification-queue-management` | OPEN | UI; fuera del alcance backend |
+| #12 | `hardening/outbox-lease-expiry-heartbeat` | OPEN | superado por `0002` en `main` |
+| #11 | `feature/web-visual-notifications` | OPEN | UI; fuera del alcance backend |
+| #9 | `hardening/outbox-durable-lease-pg17` | OPEN | superado por `0002` en `main` |
+| #8 | `docs/provincial-institutions-and-release-roadmap` | OPEN | documentación; revisar antes de integrar |
+| #7 | `infra/neon-cloudflare-foundation` | OPEN | infraestructura; parte ya documentada en `docs/operations` |
+| #6 | `feature/foundation-phase1-runtime` | OPEN | no fusionado; comparar antes de cerrar |
+
+No se borró ninguna rama con commits exclusivos. Las ramas históricas se
+conservan hasta que el propietario autorice su cierre.
 
 ## 1. Leyenda de clasificación
 
