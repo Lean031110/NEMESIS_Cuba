@@ -89,8 +89,12 @@ contiene credenciales.
    nacional.
 5. **Sin despliegue nuevo.** No se usaron credenciales de Cloudflare/Neon en
    esta ronda; la integración previa no se revalida aquí.
-6. **PR pendiente.** La rama se publica y se abre como Draft; la fusión en
-   `main` queda sujeta a revisión y a las protecciones del repositorio.
+6. **Publicación bloqueada por permisos.** La rama está confirmada en local
+   (`b9f4472`), pero `git push` devuelve `403 Permission ... denied` y la API
+   `POST /git/refs` devuelve `403 Resource not accessible by integration`. El
+   token disponible no tiene escritura de contenido ni de Pull Requests. Hace
+   falta un token con `Contents: Read and write` y `Pull requests: Read and
+   write` (o un PAT con `repo`). No se declara PR creada ni rama remota.
 
 ## 6. Conclusión
 

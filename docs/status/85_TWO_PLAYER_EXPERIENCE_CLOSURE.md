@@ -119,8 +119,10 @@ Artefactos de la última ejecución completa:
 - El mapa sigue siendo una zona de prueba (`TEST_ONLY`), no el mapa nacional.
 - No hay despliegue de producción ni credenciales de Cloudflare/Neon usadas en
   esta continuación.
-- La entrega está en la rama; no se ha fusionado en `main` ni abierto PR desde
-  esta sesión.
+- La entrega está en la rama local; no se ha fusionado en `main`. La
+  publicación remota está bloqueada por permisos del token: `git push` y
+  `POST /git/refs` responden 403. Falta `Contents: Read and write` y
+  `Pull requests: Read and write`; no se declara PR creada.
 
 ## 6. Cómo reproducir
 

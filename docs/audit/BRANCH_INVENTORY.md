@@ -230,12 +230,13 @@ verificado.
 
 | Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `feature/two-player-phone-experience` | activa, no fusionada | `4159e6f`, `ab57c36` (código/pruebas) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
+| `feature/two-player-phone-experience` | activa, no fusionada, **solo local** | `b9f4472` (HEAD; código `804a910`) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad y correcciones de backlog | A/B | publicación bloqueada por permisos del token; PR pendiente |
 
 **Base:** `main` @ `38f53d2` (PR #36).
 **Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de
 workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
-**Pendiente antes de fusionar:** PR, CI del repositorio y revisión independiente.
+**Pendiente antes de fusionar:** publicar la rama, abrir PR, CI del repositorio y revisión independiente.
+**Bloqueo externo comprobado (2026-12-08):** `git push` devuelve `403 Permission ... denied` y la API `POST /git/refs` devuelve `403 Resource not accessible by integration`. El token disponible permite lectura/API, pero no escritura de contenido ni Pull Requests. Se requiere un token con `Contents: Read and write` y `Pull requests: Read and write` (o un PAT con `repo`).
 **No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
 rama incluye este documento además del commit de código.
