@@ -1,5 +1,10 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { AppendAuditInput, RelationshipKind, RelationshipView } from '@nemesis/game-store';
+import type {
+  AppendAuditInput,
+  RelationshipKind,
+  RelationshipView,
+  SocialAuditInput,
+} from '@nemesis/game-store';
 import type { PlayerPrincipalResolver } from './identity.js';
 import { GAME_WORLD_ID_PATTERN } from './game.js';
 
@@ -10,12 +15,14 @@ export interface SocialService {
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: SocialAuditInput,
   ): Promise<RelationshipView>;
   removeRelationship(
     worldId: string,
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: SocialAuditInput,
   ): Promise<boolean>;
 }
 
@@ -86,21 +93,13 @@ export function registerSocialRoutes(app: FastifyInstance, options: SocialRouteO
       const kind = parseKind(body?.['kind'] ?? 'friend');
       if (kind === null) return reply.code(400).send({ error: 'invalid_request' });
       try {
-        const relationship = await options.service.upsertRelationship(
-          worldId,
-          auth.playerId,
-          targetId,
-          kind,
-        );
-        await options.audit?.appendAudit({
-          worldId,
+        return await options.service.upsertRelationship(worldId, auth.playerId, targetId, kind, {
           actorId: auth.playerId,
           actorKind: 'player',
           action: 'social.relationship.upsert',
           subject: targetId,
           details: { kind },
         });
-        return relationship;
       } catch (error) {
         const code = error instanceof Error && 'code' in error ? String(error.code) : 'invalid';
         return reply.code(code === 'relationship_self' ? 400 : 400).send({ error: code });
@@ -128,17 +127,14 @@ export function registerSocialRoutes(app: FastifyInstance, options: SocialRouteO
         auth.playerId,
         targetId,
         kind,
-      );
-      if (removed) {
-        await options.audit?.appendAudit({
-          worldId,
+        {
           actorId: auth.playerId,
           actorKind: 'player',
           action: 'social.relationship.remove',
           subject: targetId,
           details: { kind },
-        });
-      }
+        },
+      );
       return { removed };
     },
   );

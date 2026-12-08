@@ -33,6 +33,25 @@ describe('services/api — validación de entorno', () => {
     expect(result.env).toMatchObject({ dbPoolMax: 10, shutdownTimeoutMs: 10_000 });
   });
 
+  it('aplica los valores por defecto del kernel y rechaza valores fuera de rango', () => {
+    const defaults = parseApiEnv({ DATABASE_URL: VALID_URL });
+    expect(defaults.env).toMatchObject({
+      kernelStartAttempts: 5,
+      kernelRetryDelayMs: 250,
+      kernelRetryMaxDelayMs: 4_000,
+      kernelRecoveryIntervalMs: 15_000,
+    });
+    for (const [field, value] of [
+      ['KERNEL_START_ATTEMPTS', '0'],
+      ['KERNEL_RETRY_DELAY_MS', '-1'],
+      ['KERNEL_RETRY_MAX_DELAY_MS', '300001'],
+      ['KERNEL_RECOVERY_INTERVAL_MS', '999'],
+    ] as const) {
+      const result = parseApiEnv({ DATABASE_URL: VALID_URL, [field]: value });
+      expect(result.issues.some((issue) => issue.field === field)).toBe(true);
+    }
+  });
+
   it('rechaza NODE_ENV desconocido', () => {
     const result = parseApiEnv({ DATABASE_URL: VALID_URL, NODE_ENV: 'stage' });
 

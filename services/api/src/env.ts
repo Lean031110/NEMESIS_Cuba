@@ -10,6 +10,11 @@ export interface ApiEnv {
   databaseUrl: string;
   dbPoolMax: number;
   shutdownTimeoutMs: number;
+  /** Reintentos de arranque del kernel y recuperación periódica. */
+  kernelStartAttempts: number;
+  kernelRetryDelayMs: number;
+  kernelRetryMaxDelayMs: number;
+  kernelRecoveryIntervalMs: number;
   /** Identidad propia (P2.1). */
   appOrigin: string;
   mailTransport: MailTransportKind;
@@ -31,6 +36,10 @@ export interface EnvIssue {
     | 'DATABASE_URL'
     | 'DB_POOL_MAX'
     | 'SHUTDOWN_TIMEOUT_MS'
+    | 'KERNEL_START_ATTEMPTS'
+    | 'KERNEL_RETRY_DELAY_MS'
+    | 'KERNEL_RETRY_MAX_DELAY_MS'
+    | 'KERNEL_RECOVERY_INTERVAL_MS'
     | 'APP_ORIGIN'
     | 'MAIL_TRANSPORT'
     | 'SMTP_URL'
@@ -53,6 +62,10 @@ const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'disab
 const DEFAULT_PORT = 3000;
 const DEFAULT_POOL_MAX = 10;
 const DEFAULT_SHUTDOWN_MS = 10_000;
+const DEFAULT_KERNEL_ATTEMPTS = 5;
+const DEFAULT_KERNEL_RETRY_DELAY_MS = 250;
+const DEFAULT_KERNEL_RETRY_MAX_DELAY_MS = 4_000;
+const DEFAULT_KERNEL_RECOVERY_INTERVAL_MS = 15_000;
 const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
 const DEFAULT_EMAIL_TOKEN_TTL_MS = 24 * 60 * 60 * 1_000;
 const DEFAULT_RESET_TOKEN_TTL_MS = 60 * 60 * 1_000;
@@ -139,6 +152,35 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     'SHUTDOWN_TIMEOUT_MS',
     100,
     120_000,
+    issues,
+  );
+
+  const kernelStartAttempts = parseInteger(
+    source['KERNEL_START_ATTEMPTS'] ?? String(DEFAULT_KERNEL_ATTEMPTS),
+    'KERNEL_START_ATTEMPTS',
+    1,
+    20,
+    issues,
+  );
+  const kernelRetryDelayMs = parseInteger(
+    source['KERNEL_RETRY_DELAY_MS'] ?? String(DEFAULT_KERNEL_RETRY_DELAY_MS),
+    'KERNEL_RETRY_DELAY_MS',
+    0,
+    60_000,
+    issues,
+  );
+  const kernelRetryMaxDelayMs = parseInteger(
+    source['KERNEL_RETRY_MAX_DELAY_MS'] ?? String(DEFAULT_KERNEL_RETRY_MAX_DELAY_MS),
+    'KERNEL_RETRY_MAX_DELAY_MS',
+    0,
+    300_000,
+    issues,
+  );
+  const kernelRecoveryIntervalMs = parseInteger(
+    source['KERNEL_RECOVERY_INTERVAL_MS'] ?? String(DEFAULT_KERNEL_RECOVERY_INTERVAL_MS),
+    'KERNEL_RECOVERY_INTERVAL_MS',
+    1_000,
+    600_000,
     issues,
   );
 
@@ -268,6 +310,10 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       databaseUrl,
       dbPoolMax,
       shutdownTimeoutMs,
+      kernelStartAttempts,
+      kernelRetryDelayMs,
+      kernelRetryMaxDelayMs,
+      kernelRecoveryIntervalMs,
       appOrigin,
       mailTransport,
       smtpUrl: smtpUrl === '' ? null : smtpUrl,

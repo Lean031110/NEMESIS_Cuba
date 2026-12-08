@@ -15,7 +15,7 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + políticas (game lab) | 38 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + políticas (game lab) | 44 | PASS |
 | E2E navegador | escenarios | PASS |
 
 Total de pruebas de workspace + laboratorios: **443**.
@@ -30,8 +30,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 13 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, políticas, admin, salud, kernel) | 69 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, políticas) | 8 | game lab 38 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, políticas | PASS |
+| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, políticas, admin, salud, kernel) | 70 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, políticas) | 8 | game lab 44 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, políticas | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 16 | E2E | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |

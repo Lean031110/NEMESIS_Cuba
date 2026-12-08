@@ -1,4 +1,5 @@
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
+import { insertAudit, type AppendAuditInput } from './audit.js';
 
 export type RelationshipKind = 'friend' | 'neighbor' | 'blocked';
 
@@ -25,6 +26,8 @@ interface RelationshipRow {
 export type FriendRequestStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled';
 export type FriendRequestDirection = 'incoming' | 'outgoing';
 
+export type SocialAuditInput = Omit<AppendAuditInput, 'worldId'>;
+
 export interface ProfileView {
   readonly worldId: string;
   readonly characterId: string;
@@ -37,6 +40,7 @@ export interface ProfileView {
   readonly visibility: {
     readonly bio: boolean;
     readonly city: boolean;
+    readonly province: boolean;
     readonly occupation: boolean;
     readonly avatar: boolean;
   };
@@ -64,7 +68,10 @@ export interface ProfileUpdateInput {
   readonly avatarKey?: string | null;
   readonly showBio?: boolean;
   readonly showCity?: boolean;
+  readonly showProvince?: boolean;
   readonly showOccupation?: boolean;
+  /** Control optimista: si no coincide, la actualización no se aplica. */
+  readonly expectedVersion?: number;
   readonly showAvatar?: boolean;
 }
 
@@ -100,7 +107,10 @@ export interface VisitResult {
 export interface SocialAdminOverview {
   readonly worldId: string;
   readonly profiles: number;
+  /** Filas direccionales de amistad (ida + vuelta). */
   readonly friends: number;
+  /** Parejas únicas de amistad (no cuenta dos veces la misma relación). */
+  readonly friendPairs: number;
   readonly neighbors: number;
   readonly blocked: number;
   readonly pendingRequests: number;
@@ -118,6 +128,7 @@ interface ProfileRow {
   avatar_key: string | null;
   show_bio: boolean;
   show_city: boolean;
+  show_province: boolean;
   show_occupation: boolean;
   show_avatar: boolean;
   version: string | null;
@@ -155,6 +166,7 @@ function toProfileView(row: ProfileRow): ProfileView {
     visibility: {
       bio: row.show_bio,
       city: row.show_city,
+      province: row.show_province,
       occupation: row.show_occupation,
       avatar: row.show_avatar,
     },
@@ -219,11 +231,20 @@ export class SocialStore {
     this.#pool = options.pool;
   }
 
+  async #audit(
+    client: PoolClient,
+    worldId: string,
+    audit: SocialAuditInput | undefined,
+  ): Promise<void> {
+    if (audit !== undefined) await insertAudit(client, { ...audit, worldId });
+  }
+
   async upsert(
     worldId: string,
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: SocialAuditInput,
   ): Promise<RelationshipView> {
     if (ownerId === targetId) {
       throw new SocialError('relationship_self', 'no se puede relacionar consigo mismo');
@@ -237,6 +258,10 @@ export class SocialStore {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `owner:${ownerId}`,
+      ]);
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
         worldId,
         `${ownerId}:${targetId}`,
@@ -273,6 +298,15 @@ export class SocialStore {
               AND ((owner_id = $2 AND target_id = $3) OR (owner_id = $3 AND target_id = $2))`,
           [worldId, ownerId, targetId],
         );
+        await client.query(
+          `UPDATE game_friend_request
+              SET status = 'cancelled', responded_at = now(), updated_at = now(),
+                  version = version + 1
+            WHERE world_id = $1 AND status = 'pending'
+              AND ((from_id = $2::uuid AND to_id = $3::uuid)
+                OR (from_id = $3::uuid AND to_id = $2::uuid))`,
+          [worldId, ownerId, targetId],
+        );
       }
       const result = await client.query<RelationshipRow>(
         `INSERT INTO game_relationship (world_id, owner_id, target_id, kind)
@@ -282,9 +316,10 @@ export class SocialStore {
          RETURNING world_id, owner_id, target_id, kind, version, created_at, updated_at`,
         [worldId, ownerId, targetId, kind],
       );
-      await client.query('COMMIT');
+      await this.#audit(client, worldId, audit);
       const row = result.rows[0];
       if (row === undefined) throw new SocialError('relationship_not_saved', 'no se guardó');
+      await client.query('COMMIT');
       return toView(row);
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -303,6 +338,7 @@ export class SocialStore {
               p.bio, p.city, p.province, p.occupation, p.avatar_key,
               COALESCE(p.show_bio, true) AS show_bio,
               COALESCE(p.show_city, true) AS show_city,
+              COALESCE(p.show_province, true) AS show_province,
               COALESCE(p.show_occupation, true) AS show_occupation,
               COALESCE(p.show_avatar, true) AS show_avatar,
               p.version, p.updated_at
@@ -321,63 +357,131 @@ export class SocialStore {
     worldId: string,
     characterId: string,
     input: ProfileUpdateInput,
+    audit?: SocialAuditInput,
   ): Promise<ProfileView> {
-    const current = await this.getProfile(worldId, characterId);
-    const bio = input.bio === undefined ? current.bio : cleanText(input.bio, 280, 'biografía');
-    const city = input.city === undefined ? current.city : cleanText(input.city, 80, 'ciudad');
-    const province =
-      input.province === undefined ? current.province : cleanText(input.province, 80, 'provincia');
-    const occupation =
-      input.occupation === undefined
-        ? current.occupation
-        : cleanText(input.occupation, 80, 'ocupación');
-    const avatarKey =
-      input.avatarKey === undefined ? current.avatarKey : cleanText(input.avatarKey, 64, 'avatar');
-    if (
-      avatarKey !== null &&
-      avatarKey !== undefined &&
-      !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(avatarKey)
-    ) {
-      throw new SocialError('invalid_profile', 'avatar inválido');
+    if (!UUID_PATTERN.test(characterId)) {
+      throw new SocialError('profile_not_found', 'el personaje no existe');
     }
-    const result = await this.#pool.query<ProfileRow>(
-      `INSERT INTO game_profile
-         (world_id, character_id, bio, city, province, occupation, avatar_key,
-          show_bio, show_city, show_occupation, show_avatar)
-       VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-       ON CONFLICT (world_id, character_id) DO UPDATE
-         SET bio = EXCLUDED.bio,
-             city = EXCLUDED.city,
-             province = EXCLUDED.province,
-             occupation = EXCLUDED.occupation,
-             avatar_key = EXCLUDED.avatar_key,
-             show_bio = EXCLUDED.show_bio,
-             show_city = EXCLUDED.show_city,
-             show_occupation = EXCLUDED.show_occupation,
-             show_avatar = EXCLUDED.show_avatar,
-             version = game_profile.version + 1,
-             updated_at = now()
-       RETURNING world_id, character_id,
-                 (SELECT name FROM character WHERE character_id = $2::uuid) AS name,
-                 bio, city, province, occupation, avatar_key,
-                 show_bio, show_city, show_occupation, show_avatar, version, updated_at`,
-      [
-        worldId,
-        characterId,
-        bio,
-        city,
-        province,
-        occupation,
-        avatarKey,
-        input.showBio ?? current.visibility.bio,
-        input.showCity ?? current.visibility.city,
-        input.showOccupation ?? current.visibility.occupation,
-        input.showAvatar ?? current.visibility.avatar,
-      ],
-    );
-    const row = result.rows[0];
-    if (row === undefined) throw new SocialError('profile_not_saved', 'no se guardó el perfil');
-    return toProfileView(row);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const character = await client.query<{ name: string }>(
+        `SELECT name FROM character
+          WHERE character_id = $1::uuid AND world_id = $2
+          FOR UPDATE`,
+        [characterId, worldId],
+      );
+      const characterRow = character.rows[0];
+      if (characterRow === undefined) {
+        throw new SocialError('profile_not_found', 'el personaje no existe');
+      }
+      const existing = await client.query<ProfileRow>(
+        `SELECT world_id, character_id, $3::text AS name,
+                bio, city, province, occupation, avatar_key,
+                show_bio, show_city, show_province, show_occupation, show_avatar,
+                version, updated_at
+           FROM game_profile
+          WHERE world_id = $1 AND character_id = $2::uuid`,
+        [worldId, characterId, characterRow.name],
+      );
+      const current =
+        existing.rows[0] === undefined
+          ? {
+              worldId,
+              characterId,
+              name: characterRow.name,
+              bio: null,
+              city: null,
+              province: null,
+              occupation: null,
+              avatarKey: null,
+              visibility: {
+                bio: true,
+                city: true,
+                province: true,
+                occupation: true,
+                avatar: true,
+              },
+              version: 0,
+              updatedAt: null,
+            }
+          : toProfileView(existing.rows[0]);
+      if (input.expectedVersion !== undefined && input.expectedVersion !== current.version) {
+        throw new SocialError(
+          'profile_version_conflict',
+          `la versión esperada ${input.expectedVersion} no coincide con ${current.version}`,
+        );
+      }
+      const bio = input.bio === undefined ? current.bio : cleanText(input.bio, 280, 'biografía');
+      const city = input.city === undefined ? current.city : cleanText(input.city, 80, 'ciudad');
+      const province =
+        input.province === undefined
+          ? current.province
+          : cleanText(input.province, 80, 'provincia');
+      const occupation =
+        input.occupation === undefined
+          ? current.occupation
+          : cleanText(input.occupation, 80, 'ocupación');
+      const avatarKey =
+        input.avatarKey === undefined
+          ? current.avatarKey
+          : cleanText(input.avatarKey, 64, 'avatar');
+      if (
+        avatarKey !== null &&
+        avatarKey !== undefined &&
+        !/^[a-z0-9][a-z0-9_-]{0,63}$/.test(avatarKey)
+      ) {
+        throw new SocialError('invalid_profile', 'avatar inválido');
+      }
+      const result = await client.query<ProfileRow>(
+        `INSERT INTO game_profile
+           (world_id, character_id, bio, city, province, occupation, avatar_key,
+            show_bio, show_city, show_province, show_occupation, show_avatar)
+         VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         ON CONFLICT (world_id, character_id) DO UPDATE
+           SET bio = EXCLUDED.bio,
+               city = EXCLUDED.city,
+               province = EXCLUDED.province,
+               occupation = EXCLUDED.occupation,
+               avatar_key = EXCLUDED.avatar_key,
+               show_bio = EXCLUDED.show_bio,
+               show_city = EXCLUDED.show_city,
+               show_province = EXCLUDED.show_province,
+               show_occupation = EXCLUDED.show_occupation,
+               show_avatar = EXCLUDED.show_avatar,
+               version = game_profile.version + 1,
+               updated_at = now()
+         RETURNING world_id, character_id, $13::text AS name,
+                   bio, city, province, occupation, avatar_key,
+                   show_bio, show_city, show_province, show_occupation, show_avatar,
+                   version, updated_at`,
+        [
+          worldId,
+          characterId,
+          bio,
+          city,
+          province,
+          occupation,
+          avatarKey,
+          input.showBio ?? current.visibility.bio,
+          input.showCity ?? current.visibility.city,
+          input.showProvince ?? current.visibility.province,
+          input.showOccupation ?? current.visibility.occupation,
+          input.showAvatar ?? current.visibility.avatar,
+          characterRow.name,
+        ],
+      );
+      const row = result.rows[0];
+      if (row === undefined) throw new SocialError('profile_not_saved', 'no se guardó el perfil');
+      await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
+      return toProfileView(row);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async publicProfile(
@@ -410,7 +514,7 @@ export class SocialStore {
       name: profile.name,
       ...(profile.bio !== null && profile.visibility.bio ? { bio: profile.bio } : {}),
       ...(profile.city !== null && profile.visibility.city ? { city: profile.city } : {}),
-      ...(profile.province !== null && profile.visibility.city
+      ...(profile.province !== null && profile.visibility.province
         ? { province: profile.province }
         : {}),
       ...(profile.occupation !== null && profile.visibility.occupation
@@ -428,6 +532,7 @@ export class SocialStore {
     fromId: string,
     toId: string,
     message?: string | null,
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView> {
     if (fromId === toId) throw new SocialError('relationship_self', 'no puedes añadirte');
     if (!UUID_PATTERN.test(toId)) {
@@ -438,6 +543,10 @@ export class SocialStore {
     try {
       await client.query('BEGIN');
       const pair = [fromId, toId].sort().join(':');
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        worldId,
+        `requests:${fromId}`,
+      ]);
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
         worldId,
         `friend:${pair}`,
@@ -504,6 +613,7 @@ export class SocialStore {
                    created_at, updated_at, responded_at`,
         [worldId, fromId, toId, cleanMessage ?? null],
       );
+      await this.#audit(client, worldId, audit);
       await client.query('COMMIT');
       const row = inserted.rows[0];
       if (row === undefined) throw new SocialError('request_not_saved', 'no se guardó');
@@ -538,6 +648,7 @@ export class SocialStore {
     actorId: string,
     requestId: string,
     action: 'accept' | 'reject',
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView> {
     if (!UUID_PATTERN.test(requestId)) {
       throw new SocialError('request_not_found', 'la solicitud no existe');
@@ -595,6 +706,7 @@ export class SocialStore {
           );
         }
       }
+      await this.#audit(client, worldId, audit);
       await client.query('COMMIT');
       const row = updated.rows[0];
       if (row === undefined) throw new SocialError('request_not_saved', 'no se guardó');
@@ -611,23 +723,37 @@ export class SocialStore {
     worldId: string,
     actorId: string,
     requestId: string,
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView> {
     if (!UUID_PATTERN.test(requestId)) {
       throw new SocialError('request_not_found', 'la solicitud no existe');
     }
-    const result = await this.#pool.query<FriendRequestRow>(
-      `UPDATE game_friend_request
-          SET status = 'cancelled', responded_at = now(), updated_at = now(),
-              version = version + 1
-        WHERE world_id = $1 AND request_id = $2::uuid AND from_id = $3::uuid
-          AND status = 'pending'
-        RETURNING request_id, world_id, from_id, to_id, status, message, version,
-                  created_at, updated_at, responded_at`,
-      [worldId, requestId, actorId],
-    );
-    const row = result.rows[0];
-    if (row === undefined) throw new SocialError('request_not_found', 'la solicitud no existe');
-    return toFriendRequestView(row);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query<FriendRequestRow>(
+        `UPDATE game_friend_request
+            SET status = 'cancelled', responded_at = now(), updated_at = now(),
+                version = version + 1
+          WHERE world_id = $1 AND request_id = $2::uuid AND from_id = $3::uuid
+            AND status = 'pending'
+          RETURNING request_id, world_id, from_id, to_id, status, message, version,
+                    created_at, updated_at, responded_at`,
+        [worldId, requestId, actorId],
+      );
+      const row = result.rows[0];
+      if (row === undefined) {
+        throw new SocialError('request_not_found', 'la solicitud no existe');
+      }
+      await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
+      return toFriendRequestView(row);
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async list(worldId: string, ownerId: string): Promise<RelationshipView[]> {
@@ -750,6 +876,7 @@ export class SocialStore {
     const result = await this.#pool.query<{
       profiles: string;
       friends: string;
+      friend_pairs: string;
       neighbors: string;
       blocked: string;
       pending: string;
@@ -759,6 +886,12 @@ export class SocialStore {
          (SELECT count(*)::text FROM game_profile WHERE world_id = $1) AS profiles,
          (SELECT count(*)::text FROM game_relationship
            WHERE world_id = $1 AND kind = 'friend') AS friends,
+         (SELECT count(*)::text FROM (
+            SELECT LEAST(owner_id, target_id) AS a, GREATEST(owner_id, target_id) AS b
+              FROM game_relationship
+             WHERE world_id = $1 AND kind = 'friend'
+             GROUP BY 1, 2
+          ) pairs) AS friend_pairs,
          (SELECT count(*)::text FROM game_relationship
            WHERE world_id = $1 AND kind = 'neighbor') AS neighbors,
          (SELECT count(*)::text FROM game_relationship
@@ -775,6 +908,7 @@ export class SocialStore {
       worldId,
       profiles: Number(row?.profiles ?? 0),
       friends: Number(row?.friends ?? 0),
+      friendPairs: Number(row?.friend_pairs ?? 0),
       neighbors: Number(row?.neighbors ?? 0),
       blocked: Number(row?.blocked ?? 0),
       pendingRequests: Number(row?.pending ?? 0),
@@ -787,12 +921,25 @@ export class SocialStore {
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: SocialAuditInput,
   ): Promise<boolean> {
-    const result = await this.#pool.query(
-      `DELETE FROM game_relationship
-        WHERE world_id = $1 AND owner_id = $2 AND target_id = $3 AND kind = $4`,
-      [worldId, ownerId, targetId, kind],
-    );
-    return (result.rowCount ?? 0) > 0;
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await client.query(
+        `DELETE FROM game_relationship
+          WHERE world_id = $1 AND owner_id = $2 AND target_id = $3 AND kind = $4`,
+        [worldId, ownerId, targetId, kind],
+      );
+      const removed = (result.rowCount ?? 0) > 0;
+      if (removed) await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
+      return removed;
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }

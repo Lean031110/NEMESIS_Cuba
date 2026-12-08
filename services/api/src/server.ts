@@ -110,26 +110,34 @@ const auth = {
   },
 };
 
-const kernel = new Kernel();
-kernel.register({
-  manifest: { id: 'database', name: 'PostgreSQL', owner: 'infrastructure', version: '1.0.0' },
-  start: async () => {
-    const probe = await waitForDatabase(pool, { attempts: 1, delayMs: 0 });
-    if (probe === null) throw new Error('la base de datos no está disponible');
-  },
-  health: async () => {
-    await pool.query('SELECT 1');
-    return { state: 'READY' };
+async function databaseProbe(): Promise<void> {
+  const probe = await waitForDatabase(pool, { attempts: 1, delayMs: 0 });
+  if (probe === null) throw new Error('la base de datos no está disponible');
+}
+
+async function databaseHealth(): Promise<{ state: 'READY' }> {
+  await pool.query('SELECT 1');
+  return { state: 'READY' };
+}
+
+const kernel = new Kernel({
+  defaultRetry: {
+    attempts: env.kernelStartAttempts,
+    delayMs: env.kernelRetryDelayMs,
+    maxDelayMs: env.kernelRetryMaxDelayMs,
+    backoff: 2,
   },
 });
 kernel.register({
   manifest: {
-    id: 'identity',
-    name: 'Identidad y sesiones',
-    owner: 'identity',
+    id: 'database',
+    name: 'PostgreSQL',
+    owner: 'infrastructure',
     version: '1.0.0',
-    dependencies: [{ id: 'database', version: '1.0.0' }],
+    kind: 'critical',
   },
+  start: databaseProbe,
+  health: databaseHealth,
 });
 kernel.register({
   manifest: {
@@ -137,50 +145,36 @@ kernel.register({
     name: 'Economía y ledger',
     owner: 'economy',
     version: '1.0.0',
+    kind: 'critical',
     dependencies: [{ id: 'database', version: '1.0.0' }],
   },
-  start: () => economyStore.bootstrap(env.worldId),
-});
-kernel.register({
-  manifest: {
-    id: 'game',
-    name: 'Núcleo lúdico',
-    owner: 'game',
-    version: '1.0.0',
-    dependencies: [{ id: 'economy', version: '1.0.0' }],
+  start: async () => {
+    await databaseProbe();
+    await economyStore.bootstrap(env.worldId);
   },
+  health: databaseHealth,
 });
-kernel.register({
-  manifest: {
-    id: 'policies',
-    name: 'Políticas y gobierno',
-    owner: 'governance',
-    version: '1.0.0',
-    dependencies: [{ id: 'database', version: '1.0.0' }],
-  },
-});
-kernel.register({
-  manifest: {
-    id: 'social',
-    name: 'Red social',
-    owner: 'social',
-    version: '1.0.0',
-    dependencies: [{ id: 'identity', version: '1.0.0' }],
-  },
-});
-for (const [id, name] of [
-  ['npc', 'NPC'],
-  ['missions', 'Misiones'],
-  ['events', 'Eventos'],
-] as const) {
+const kernelServices = [
+  ['identity', 'Identidad y sesiones', 'identity', 'database'],
+  ['game', 'Núcleo lúdico', 'game', 'economy'],
+  ['policies', 'Políticas y gobierno', 'governance', 'database'],
+  ['social', 'Red social', 'social', 'identity'],
+  ['npc', 'NPC', 'game', 'game'],
+  ['missions', 'Misiones', 'game', 'game'],
+  ['events', 'Eventos', 'game', 'game'],
+] as const;
+for (const [id, name, owner, dependency] of kernelServices) {
   kernel.register({
     manifest: {
       id,
       name,
-      owner: 'game',
+      owner,
       version: '1.0.0',
-      dependencies: [{ id: 'game', version: '1.0.0' }],
+      kind: 'critical',
+      dependencies: [{ id: dependency, version: '1.0.0' }],
     },
+    start: databaseProbe,
+    health: databaseHealth,
   });
 }
 
@@ -244,6 +238,7 @@ const app = buildApp({
 });
 
 let shuttingDown = false;
+let kernelHealthTimer: NodeJS.Timeout | null = null;
 
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) {
@@ -262,6 +257,10 @@ async function shutdown(signal: string): Promise<void> {
     // 1) Deja de aceptar conexiones y espera a las peticiones en vuelo.
     await app.close();
     // 2) Detiene los módulos en orden inverso al arranque.
+    if (kernelHealthTimer !== null) {
+      clearInterval(kernelHealthTimer);
+      kernelHealthTimer = null;
+    }
     await kernel.stop();
     // 3) Cierra el pool: ninguna conexión queda viva tras el apagado.
     await pool.end();
@@ -319,6 +318,32 @@ try {
     expectedMigrations: expectedMigrations.length,
     mailTransport: env.mailTransport,
   });
+  kernelHealthTimer = setInterval(() => {
+    if (shuttingDown) return;
+    void kernel
+      .recover()
+      .then((snapshot) => {
+        if (snapshot.state !== 'READY') {
+          app.log.warn({
+            event: 'kernel.health',
+            state: snapshot.state,
+            modules: snapshot.modules
+              .filter((module) => module.status !== 'READY')
+              .map((module) => ({
+                id: module.id,
+                kind: module.kind,
+                status: module.status,
+                attempts: module.attempts,
+                error: module.lastError,
+              })),
+          });
+        }
+      })
+      .catch((error) => {
+        app.log.error({ event: 'kernel.recovery_failed', error: String(error) });
+      });
+  }, env.kernelRecoveryIntervalMs);
+  kernelHealthTimer.unref();
 } catch (error) {
   app.log.error({ event: 'api.start_failed', error: String(error) });
   await pool.end().catch(() => undefined);

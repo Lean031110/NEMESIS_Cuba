@@ -616,18 +616,88 @@ async function main() {
           province: 'La Habana',
           occupation: 'mecánico',
           showCity: false,
+          showProvince: false,
         });
         assert.equal(updated.version, 1);
         assert.equal(updated.visibility.city, false);
+        assert.equal(updated.visibility.province, false);
         const publicView = await game.publicProfile(WORLD, targetCharacterId, characterId);
         assert.equal(publicView.name, initial.name);
         assert.equal(publicView.bio, 'Mecánico del barrio');
         assert.equal(publicView.city, undefined);
         assert.equal(publicView.province, undefined);
+        const provinceOnly = await game.updateProfile(WORLD, characterId, { showProvince: true });
+        assert.equal(provinceOnly.visibility.city, false);
+        assert.equal(provinceOnly.visibility.province, true);
+        const provinceView = await game.publicProfile(WORLD, targetCharacterId, characterId);
+        assert.equal(provinceView.province, 'La Habana');
+        assert.equal(provinceView.city, undefined);
         const hidden = await game.updateProfile(WORLD, characterId, { showBio: false });
         assert.equal(hidden.visibility.bio, false);
         const hiddenView = await game.publicProfile(WORLD, targetCharacterId, characterId);
         assert.equal(hiddenView.bio, undefined);
+      });
+
+      await test('dos actualizaciones parciales concurrentes no se pisan', async () => {
+        const base = await game.getProfile(WORLD, characterId);
+        const [first, second] = await Promise.all([
+          game.updateProfile(WORLD, characterId, { bio: 'Bio concurrente' }),
+          game.updateProfile(WORLD, characterId, { occupation: 'Oficio concurrente' }),
+        ]);
+        assert.equal(Math.max(first.version, second.version), base.version + 2);
+        const final = await game.getProfile(WORLD, characterId);
+        assert.equal(final.bio, 'Bio concurrente');
+        assert.equal(final.occupation, 'Oficio concurrente');
+      });
+
+      await test('dos escritores con la misma versión esperada: uno gana y otro recibe 409', async () => {
+        const base = await game.getProfile(WORLD, characterId);
+        const results = await Promise.allSettled([
+          game.updateProfile(WORLD, characterId, {
+            bio: 'ganador A',
+            expectedVersion: base.version,
+          }),
+          game.updateProfile(WORLD, characterId, {
+            bio: 'ganador B',
+            expectedVersion: base.version,
+          }),
+        ]);
+        assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+        const rejected = results.find((result) => result.status === 'rejected');
+        assert.match(String(rejected.reason), /versión esperada/);
+      });
+
+      await test('un conflicto de versión devuelve error y no muta el perfil', async () => {
+        const current = await game.getProfile(WORLD, characterId);
+        await assert.rejects(
+          () =>
+            game.updateProfile(WORLD, characterId, {
+              bio: 'no debe aplicarse',
+              expectedVersion: current.version - 1,
+            }),
+          /versión esperada/,
+        );
+        assert.equal((await game.getProfile(WORLD, characterId)).bio, current.bio);
+      });
+
+      await test('si falla la auditoría, la mutación social se revierte', async () => {
+        const before = await game.getProfile(WORLD, characterId);
+        await assert.rejects(
+          () =>
+            game.updateProfile(
+              WORLD,
+              characterId,
+              { bio: 'mutación sin auditoría' },
+              {
+                actorId: characterId,
+                actorKind: 'player',
+                action: 'x',
+                subject: characterId,
+              },
+            ),
+          /game_audit_log|check|auditoría/i,
+        );
+        assert.equal((await game.getProfile(WORLD, characterId)).bio, before.bio);
       });
 
       await test('solicitud de amistad idempotente y aceptación bilateral atómica', async () => {
@@ -679,6 +749,56 @@ async function main() {
         assert.equal(summary.distinctVisitors30d, 1);
       });
 
+      await test('bloquear cancela solicitudes pendientes y no las restaura al desbloquear', async () => {
+        const pending = await game.sendFriendRequest(WORLD, characterId, apiFriendId);
+        assert.equal(pending.status, 'pending');
+        await game.upsertRelationship(WORLD, apiFriendId, characterId, 'blocked');
+        const incoming = await game.listFriendRequests(WORLD, apiFriendId, 'incoming');
+        assert.equal(
+          incoming.some((item) => item.requestId === pending.requestId),
+          false,
+        );
+        await assert.rejects(
+          () => game.sendFriendRequest(WORLD, characterId, apiFriendId),
+          /bloqueo/,
+        );
+        await game.removeRelationship(WORLD, apiFriendId, characterId, 'blocked');
+        const afterUnblock = await game.listFriendRequests(WORLD, apiFriendId, 'incoming');
+        assert.equal(
+          afterUnblock.some((item) => item.requestId === pending.requestId),
+          false,
+        );
+      });
+
+      await test('el límite de solicitudes no se supera con concurrencia entre destinatarios', async () => {
+        const bulk = await pool.query(
+          `WITH accounts AS (
+             INSERT INTO account (account_id, username, username_normalized, email,
+                                  email_normalized, password_hash)
+             SELECT gen_random_uuid(), 'bulk_' || i, 'bulk_' || i,
+                    'bulk_' || i || '@example.invalid', 'bulk_' || i || '@example.invalid',
+                    repeat('x', 32)
+               FROM generate_series(1, 52) AS i
+             RETURNING account_id, username
+           )
+           INSERT INTO character (character_id, account_id, name, world_id)
+           SELECT gen_random_uuid(), account_id, username, $1 FROM accounts
+           RETURNING character_id, name`,
+          [WORLD],
+        );
+        const sender = bulk.rows.find((row) => row.name === 'bulk_1').character_id;
+        const targets = bulk.rows.filter((row) => row.name !== 'bulk_1');
+        const results = await Promise.allSettled(
+          targets.map((row) => game.sendFriendRequest(WORLD, sender, row.character_id)),
+        );
+        const fulfilled = results.filter((result) => result.status === 'fulfilled').length;
+        const rejected = results.filter((result) => result.status === 'rejected').length;
+        assert.equal(fulfilled, 50);
+        assert.equal(rejected, 1);
+        const pending = await game.listFriendRequests(WORLD, sender, 'outgoing');
+        assert.equal(pending.length, 50);
+      });
+
       await test('un bloqueo impide solicitudes y visitas', async () => {
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'blocked');
         await assert.rejects(
@@ -698,6 +818,8 @@ async function main() {
         const overview = await game.socialAdminOverview(WORLD, 5_000_000);
         assert.ok(overview.profiles >= 1);
         assert.ok(overview.friends >= 2);
+        assert.ok(overview.friendPairs >= 1);
+        assert.ok(overview.friendPairs < overview.friends);
         assert.ok(overview.visitsLast24h >= 1);
         const text = JSON.stringify(overview);
         assert.ok(!text.includes('@example.invalid'));

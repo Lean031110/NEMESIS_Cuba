@@ -49,7 +49,11 @@ curl -s http://localhost:3000/health/kernel
 ```
 
 `/ready` devuelve 503 si faltan migraciones, la base no responde o el kernel
-falló. `/health/kernel` publica el estado de cada módulo registrado. No
+falló. `/health/kernel` publica el estado de cada módulo registrado, su tipo
+(`critical`, `optional`, `declarative`), los intentos de arranque y el último
+error. El servidor reintenta cada `KERNEL_RECOVERY_INTERVAL_MS`; los parámetros
+`KERNEL_START_ATTEMPTS`, `KERNEL_RETRY_DELAY_MS` y `KERNEL_RETRY_MAX_DELAY_MS`
+controlan el backoff inicial. No
 expone credenciales.
 
 ### 3.1. Administración

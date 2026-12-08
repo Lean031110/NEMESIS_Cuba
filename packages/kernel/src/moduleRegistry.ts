@@ -13,6 +13,13 @@ export interface ModuleDependency {
   version: string;
   optional?: boolean;
 }
+export type ModuleKind = 'critical' | 'optional' | 'declarative';
+export interface RetryPolicy {
+  attempts?: number;
+  delayMs?: number;
+  maxDelayMs?: number;
+  backoff?: number;
+}
 export interface ModuleManifest {
   id: string;
   name: string;
@@ -25,6 +32,10 @@ export interface ModuleManifest {
   queries?: readonly string[];
   publishes?: readonly string[];
   consumes?: readonly string[];
+  /** Contrato explícito: crítico, opcional o declarativo. */
+  kind?: ModuleKind;
+  /** Reintentos de arranque para fallos temporales de una dependencia. */
+  retry?: RetryPolicy;
 }
 export interface RegisteredModule {
   manifest: ModuleManifest;
@@ -84,7 +95,7 @@ export class ModuleRegistry {
     for (const id of this.modules.keys()) visit(id);
     return result;
   }
-  verify(id: string): void {
+  verify(id: string, requireReady = false): void {
     const module = this.modules.get(id);
     if (!module) throw new ModuleRegistryError(`módulo ausente: ${id}`);
     for (const dep of module.manifest.dependencies ?? []) {
@@ -97,12 +108,15 @@ export class ModuleRegistry {
         throw new ModuleRegistryError(
           `${id} incompatible con ${dep.id}@${target.manifest.version}`,
         );
-      if (!dep.optional && !['REGISTERED', 'READY'].includes(target.status))
-        throw new ModuleRegistryError(`${id} depende de ${dep.id} en estado ${target.status}`);
+      if (!dep.optional) {
+        const allowed = requireReady ? ['READY', 'DEGRADED'] : ['REGISTERED', 'READY', 'DEGRADED'];
+        if (!allowed.includes(target.status))
+          throw new ModuleRegistryError(`${id} depende de ${dep.id} en estado ${target.status}`);
+      }
     }
   }
   activate(id: string): void {
-    this.verify(id);
+    this.verify(id, true);
     const module = this.modules.get(id)!;
     module.status = 'READY';
   }

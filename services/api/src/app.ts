@@ -41,7 +41,8 @@ export type NotReadyReason =
   | 'migrations_unknown'
   | 'migrations_incoherent'
   | 'migrations_not_configured'
-  | 'kernel_failed';
+  | 'kernel_failed'
+  | 'kernel_not_ready';
 
 export interface NotReadyResponse {
   status: 'not_ready';
@@ -215,12 +216,32 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     if (kernel?.state === 'FAILED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
     }
+    if (kernel !== undefined && kernel.state !== 'READY' && kernel.state !== 'DEGRADED') {
+      return reply.code(503).send({ status: 'not_ready', reason: 'kernel_not_ready' });
+    }
+    const degraded =
+      kernel?.modules.filter(
+        (module) => module.kind !== 'declarative' && module.status !== 'READY',
+      ) ?? [];
 
     return reply.send({
       status: 'ready',
       database: 'ok',
       migrations: { applied: applied.length, expected: expected.length },
-      ...(kernel === undefined ? {} : { kernel: kernel.state }),
+      ...(kernel === undefined
+        ? {}
+        : {
+            kernel: kernel.state,
+            ...(degraded.length === 0
+              ? {}
+              : {
+                  degradedModules: degraded.map((module) => ({
+                    id: module.id,
+                    kind: module.kind,
+                    status: module.status,
+                  })),
+                }),
+          }),
     });
   };
 
