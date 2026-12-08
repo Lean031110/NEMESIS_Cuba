@@ -48,6 +48,7 @@ erDiagram
   WORLD ||--o{ GAME_AUDIT_LOG : audit
   WORLD ||--o{ RUNTIME_EVENTS : emits
   WORLD ||--o{ GAME_RELATIONSHIP : hosts
+  WORLD ||--o{ GAME_POLICY : governs
 ```
 
 Las claves foráneas y los triggers mantienen la coherencia. El saldo es una

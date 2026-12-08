@@ -2,6 +2,13 @@ import type { Pool } from 'pg';
 import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { EventStore, type WorldEventView } from './events.js';
 import { SocialStore, type RelationshipKind, type RelationshipView } from './social.js';
+import {
+  PolicyStore,
+  type PolicyCreateInput,
+  type PolicyEvaluationView,
+  type PolicyStatus,
+  type PolicyView,
+} from './policy.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import { LifeStore, type LifeView } from './life.js';
@@ -24,6 +31,13 @@ import {
 export { AuditStore } from './audit.js';
 export { EventStore } from './events.js';
 export { SocialStore, SocialError } from './social.js';
+export { PolicyStore, PolicyStoreError } from './policy.js';
+export type {
+  PolicyCreateInput,
+  PolicyEvaluationView,
+  PolicyStatus,
+  PolicyView,
+} from './policy.js';
 export type { RelationshipKind, RelationshipView } from './social.js';
 export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
@@ -66,6 +80,7 @@ export class GameStore {
   readonly missions: MissionStore;
   readonly events: EventStore;
   readonly social: SocialStore;
+  readonly policies: PolicyStore;
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
@@ -74,6 +89,7 @@ export class GameStore {
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
     this.social = new SocialStore({ pool: options.pool });
+    this.policies = new PolicyStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
@@ -206,5 +222,25 @@ export class GameStore {
     kind: RelationshipKind,
   ): Promise<boolean> {
     return this.social.remove(worldId, ownerId, targetId, kind);
+  }
+
+  async createPolicy(input: PolicyCreateInput): Promise<PolicyView> {
+    return this.policies.create(input);
+  }
+
+  async activatePolicy(worldId: string, policyId: string, version: number): Promise<PolicyView> {
+    return this.policies.activate(worldId, policyId, version);
+  }
+
+  async listPolicies(worldId: string, status?: PolicyStatus): Promise<PolicyView[]> {
+    return this.policies.list(worldId, status);
+  }
+
+  async evaluatePolicy(
+    worldId: string,
+    scope: string,
+    context: Record<string, unknown>,
+  ): Promise<PolicyEvaluationView[]> {
+    return this.policies.evaluate(worldId, scope, context);
   }
 }
