@@ -52,6 +52,26 @@ laboratorio de juego, migración `0016 → 0017`, E2E de navegador y demo con
 reinicio. El chat WS sigue siendo de una sola instancia; el bus distribuido
 sigue pendiente de escala.
 
+## 1.1. Auditoría final de la experiencia de dos jugadores (2026-12-08)
+
+Se revisaron de nuevo el WebSocket, la privacidad de la búsqueda y el bloqueo.
+Los defectos encontrados se corrigieron y tienen regresión:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| El backlog de `subscribed` se ignoraba al reconectar | `useChatSocket` procesa el lote con `subscribedMessages`; `ChatApp` lo fusiona y marca leído una vez | `apps/web/src/phone/chatMessages.test.ts` + `npm run test:game` |
+| Un socket abierto seguía suscrito tras un bloqueo | `ChatHub.closePair()` cierra el privado de la pareja con `1008 chat_blocked` | `npm run test:game` + E2E de dos jugadores |
+| Un bloqueado podía ver `bio`/`city` o encontrar a quien lo bloqueó | La búsqueda excluye bloqueos entrantes y oculta campos si el consultante bloqueó | `npm run test:game` |
+| Una respuesta vieja de `loadActive` podía pisar otra conversación | token de petición + comprobación de la conversación activa | typecheck + E2E |
+| Un `401` HTTP no cerraba la sesión del teléfono | `PhoneShell` llama a `onSignOut` ante `401` | typecheck + E2E |
+| Búfer temprano de WebSocket sin límite | máximo 8; exceso cierra con `1009` | `npm run test:game` |
+
+Suite completa del 2026-12-08: `npm run test:all` → **EXIT 0**, **316**
+pruebas de workspace + **177** de laboratorios, migraciones `0016 → 0017`,
+E2E de tres viewports y dos jugadores, y demo. Evidencia:
+`artifacts/e2e/mxfa7vjr_dmb8/`. El detalle está en
+`docs/audit/FINAL_AUDIT_2026-12-08.md`.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |
@@ -59,22 +79,22 @@ sigue pendiente de escala.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **305/305 PASS** |
+| Pruebas de workspace | `npm test` | **316/316 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **60/60 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **61/61 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
-| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
+| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **sin secretos en el árbol actual** |
 
-**Total de pruebas de workspace + laboratorios: 474.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 493.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 305 pruebas de workspace, escáner de
+exit 0 el 2026-12-08; incluye build, 316 pruebas de workspace, escáner de
 secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
 
 
@@ -230,10 +250,10 @@ defectos de integración que se corrigieron en esta continuación:
 | Buzón de captura disponible en staging | `testMailboxEnabled()` exige `development`/`test` | `auth.test.ts` |
 | Búsqueda sin límite de ritmo | 30/minuto por jugador, `429 rate_limited` | `social-network.test.ts` + E2E |
 
-**Pruebas ejecutadas:** build, typecheck, lint, formato, **313/313** workspace,
-**176/176** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
+**Pruebas ejecutadas:** build, typecheck, lint, formato, **316/316** workspace,
+**177/177** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
 reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
-**E2E:** PASS; evidencia en `artifacts/e2e/mxf923du_8zx2/`.
+**E2E:** PASS; evidencia en `artifacts/e2e/mxfa7vjr_dmb8/`.
 
 **Límites:** el hub WebSocket es de una instancia; el límite de búsqueda es en
 memoria por proceso; el mapa sigue siendo `TEST_ONLY`; no hay despliegue de

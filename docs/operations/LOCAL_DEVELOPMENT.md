@@ -193,7 +193,7 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 313 pruebas de workspace, escáner de secretos, laboratorios
+Incluye build, 316 pruebas de workspace, escáner de secretos, laboratorios
 PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador en tres
 viewports, E2E de dos jugadores y `npm run demo`.
 

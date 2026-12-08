@@ -29,6 +29,23 @@ personas. Se encontraron y corrigieron defectos verificables:
 | El buzón de captura era accesible fuera de desarrollo | Solo se excluía `production` | `testMailboxEnabled()` exige `development` o `test`; el botón de la UI solo existe con `import.meta.env.DEV` | `auth.test.ts` (staging y producción rechazados) |
 | Búsqueda de personas sin límite de ritmo | Solo había límites de longitud | 30 búsquedas por jugador y minuto; `429 rate_limited` | `social-network.test.ts` + E2E |
 
+## 1.1. Auditoría final (2026-12-08)
+
+La revisión final encontró y corrigió estos defectos adicionales:
+
+| Defecto | Corrección | Prueba |
+|---|---|---|
+| El backlog de `subscribed` se ignoraba al reconectar | `useChatSocket` procesa `messages` en lote y `ChatApp` lo fusiona | `chatMessages.test.ts` + game lab |
+| El bloqueo no cerraba un WebSocket ya suscrito | `ChatHub.closePair()` cierra solo el privado de la pareja | game lab + E2E (frame `close`) |
+| La búsqueda mostraba campos de un perfil bloqueado o permitía encontrar al bloqueador | exclusión de bloqueos entrantes y ocultación de `bio`/`city` | game lab |
+| Una respuesta antigua de `loadActive` podía pisar otra conversación | token de petición y comprobación de la conversación activa | typecheck + E2E |
+| Un `401` HTTP no sacaba al usuario | `PhoneShell` cierra sesión ante `401` | typecheck + E2E |
+| Búfer WebSocket temprano sin límite | máximo 8 mensajes; exceso cierra con `1009` | game lab |
+
+La suite completa terminó en 0 con **316** pruebas de workspace y **177** de
+laboratorios. Evidencia: `artifacts/e2e/mxfa7vjr_dmb8/` y
+`docs/audit/FINAL_AUDIT_2026-12-08.md`.
+
 ## 2. Recorrido E2E verificado
 
 `tools/e2e/two-player.mjs` crea dos contextos de navegador independientes:
@@ -50,13 +67,16 @@ personas. Se encontraron y corrigieron defectos verificables:
     pendiente con `afterSeq`.
 14. Se reinicia el proceso de API con la misma base; ambos reconectan el
     WebSocket y siguen conversando.
-15. A bloquea a B; el privado desaparece para ambos y el envío directo por API
-    es rechazado.
+15. A bloquea a B; el privado desaparece para ambos, el socket ya abierto
+    se cierra y el envío directo por API es rechazado. B tampoco puede leer el
+    historial ni el perfil de A.
 16. A desbloquea desde la búsqueda; la UI vuelve a ofrecer “Agregar”.
 17. Se agota el límite de búsqueda y la API responde `429`.
+18. B comprueba que el privado sigue cerrado tras el desbloqueo: desbloquear
+    no restaura la amistad.
 
 Artefactos de la última ejecución completa:
-`artifacts/e2e/mxf923du_8zx2/two-player/` (capturas A/B, `summary.json` y
+`artifacts/e2e/mxfa7vjr_dmb8/two-player/` (capturas A/B, `summary.json` y
 `failure.json` solo cuando falla).
 
 ## 3. Pruebas ejecutadas
@@ -67,8 +87,8 @@ Artefactos de la última ejecución completa:
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS |
 | `npm run format:check` | PASS |
-| Workspaces (`npm test`) | **313/313 PASS** |
-| Laboratorios PostgreSQL (P1, P2, auth, ledger, economía, juego) | **176/176 PASS** |
+| Workspaces (`npm test`) | **316/316 PASS** |
+| Laboratorios PostgreSQL (P1, P2, auth, ledger, economía, juego) | **177/177 PASS** |
 | E2E Chromium (360×640, 768×1024, 1280×720) | PASS |
 | E2E dos jugadores | PASS |
 | Demo backend con reinicio | PASS |

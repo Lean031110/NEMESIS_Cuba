@@ -46,7 +46,7 @@ La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica
 que el PR #34 contuviera solo el chat; GitHub eliminó esa rama tras el squash.
 La rama antigua `feat/multilevel-chat` conserva el mismo trabajo más el commit
 de #33 y queda como **integrada por equivalencia de parche**, pendiente de
-cierre manual. La evidencia es `npm run test:all` con 474 pruebas de
+cierre manual. La evidencia es `npm run test:all` con 493 pruebas de
 workspace/laboratorio, E2E y demo, y auditoría de producción con 0
 vulnerabilidades.
 
@@ -233,8 +233,8 @@ verificado.
 | `feature/two-player-phone-experience` | activa, no fusionada | `4159e6f`, `ab57c36` (código/pruebas) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
 
 **Base:** `main` @ `38f53d2` (PR #36).
-**Verificado en la rama:** build, typecheck, lint, formato, 313 pruebas de
-workspace, 176 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
+**Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de
+workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
 **Pendiente antes de fusionar:** PR, CI del repositorio y revisión independiente.
 **No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
