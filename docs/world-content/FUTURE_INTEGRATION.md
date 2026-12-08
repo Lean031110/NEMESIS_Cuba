@@ -105,3 +105,47 @@ for (const gateway of world.getSceneEntrances(sceneId)) {
   navegador debe medirse aparte.
 - **Inmutabilidad**: no guarde referencias a objetos devueltos por el servicio
   esperando que se actualicen; cada consulta devuelve una copia nueva.
+
+## Three-layer model (reference / spatial / playable)
+
+The World Content Registry deliberately keeps three independent states:
+
+1. **Administrative reference** — provinces, municipalities, special municipalities, codes,
+   parents, sources. It is data, not geometry: a municipality can exist here without any scene.
+2. **Spatial / geographic content** — geometry, bounds, scenes, portals, coordinates.
+3. **Playable content** — identities, territories, scenes, traversable connections, approved
+   assets, access rules, navigation tests.
+
+A place present in layer 1 is **not** automatically in layer 2 or 3. A place with geometry is
+**not** automatically playable. Promoting a record across layers is an explicit authoring step
+and must be validated; the registry never invents geometries, scenes or assets.
+
+## Integration proposal with the NÉMESIS CUBA backend (no production changes)
+
+This is a proposal only. No kernel, social, chat or ledger service is modified.
+
+- **Contracts:** consumers import `loadValidatedCatalog` + `createWorldService` from
+  `tools/world-content/src/index.mjs`. The service is the only supported read surface.
+- **Identifiers:** world ids (`worldId`), location ids and scene ids are stable strings. The
+  administrative reference uses `administrativeCode` separately; it is never used as an id.
+  The source of truth for territory is the catalog, never the editable `city`/`province`
+  fields of a user profile.
+- **World ids:** a playable catalog declares one or more worlds; reference catalogs use
+  `worldId: null` and `catalogRole: 'reference'`.
+- **Catalog versioning:** `schemaVersion` (1 or 2) and `contentVersion` (semver) travel with
+  the bundle. `contentHash` (SHA-256 of the normalized bundle) identifies an immutable
+  snapshot. Consumers should store the hash they loaded and compare on update.
+- **Loading strategy:** load once at boot via `loadValidatedCatalog(path)`, build one
+  `createWorldService`, share it. Re-validation on every request is not required.
+- **Persistence:** the catalog is read-only reference data. Persist only the loaded hash and
+  the chosen catalog path/version; do not persist derived graph state.
+- **Cache:** the service memoises graph findings and shortest paths internally; keep a single
+  instance per process. For multi-process deployments, each process loads its own instance
+  from the same file.
+- **Catalog update:** replace the file, re-run `validate --strict`, rebuild/restart. Compare
+  `contentHash`; on mismatch, reload. Never mutate a loaded service in place.
+- **Compatibility:** schema v1 bundles remain readable and are flagged `SCHEMA_VERSION_LEGACY`
+  (pending). Export (re-export) upgrades them to v2. Unknown schema versions are rejected.
+- **Backend boundaries:** no migrations are introduced; D1/R2 or any store may hold the file
+  bytes, but validation runs in the Worker before use. Secrets and credentials stay out of
+  the catalog.

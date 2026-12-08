@@ -20,9 +20,9 @@
 // through loadValidatedCatalog(), the same entry point consumer code must use.
 // `export` additionally writes nothing when validation fails.
 
-import { writeFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { CatalogValidationError, loadValidatedCatalog } from './pipeline.mjs';
 import {
   CONTRACT_VERSION,
@@ -51,6 +51,19 @@ single .json bundle file).
 
 --strict  treat warnings as blocking (exit 1)
 `;
+
+
+async function atomicWriteFile(filePath, content) {
+  if (typeof filePath !== 'string' || filePath.includes('\u0000')) {
+    throw new Error('invalid output path');
+  }
+  const resolved = path.resolve(filePath);
+  const directory = path.dirname(resolved);
+  await mkdir(directory, { recursive: true });
+  const tempPath = `${resolved}.tmp-${process.pid}-${Date.now()}`;
+  await writeFile(tempPath, content, 'utf8');
+  await rename(tempPath, resolved);
+}
 
 export async function main(argv = process.argv.slice(2), io = defaultIo()) {
   const [command, ...rest] = argv;
@@ -168,7 +181,7 @@ async function commandValidate({ positional, flags }, io) {
       graph,
     });
     if (flags.report) {
-      await writeFile(path.resolve(flags.report), report, 'utf8');
+      await atomicWriteFile(path.resolve(flags.report), report);
       io.out(`Report written to ${flags.report}\n`);
     } else {
       io.out(report);
@@ -254,7 +267,7 @@ async function commandExportSummary({ positional, flags }, io) {
   summary.catalogRole = validated.catalogRole;
   const text = `${JSON.stringify(summary, null, 2)}\n`;
   if (flags.out) {
-    await writeFile(path.resolve(flags.out), text, 'utf8');
+    await atomicWriteFile(path.resolve(flags.out), text);
     io.out(`Summary written to ${flags.out}\n`);
   } else io.out(text);
   return 0;
@@ -267,7 +280,7 @@ async function commandExport({ positional, flags }, io) {
   }
   const validated = await loadValidatedCatalog(positional[0]);
   const bundle = exportBundle(validated.bundle);
-  await writeFile(path.resolve(flags.out), `${JSON.stringify(bundle, null, 2)}\n`, 'utf8');
+  await atomicWriteFile(path.resolve(flags.out), `${JSON.stringify(bundle, null, 2)}\n`);
   io.out(
     `Exported ${bundle.id} (${validated.validation.counts.locations} locations, ${validated.validation.counts.scenes} scenes, ${validated.validation.counts.connections} connections) to ${flags.out}\n`,
   );

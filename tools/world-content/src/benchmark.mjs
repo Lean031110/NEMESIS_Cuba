@@ -79,13 +79,23 @@ export function summarizeSamples(samples) {
   };
 }
 
-function runPhase(repeats, fn) {
+function runPhase(repeats, fn, { warmup = 0, maxMemory = null } = {}) {
+  // Discarded warm-up iterations so JIT/caches do not distort the first sample.
+  for (let index = 0; index < warmup; index += 1) {
+    try { fn(-1 - index); } catch { /* warm-up failures are not reported */ }
+  }
   const samples = [];
   let last;
   for (let index = 0; index < repeats; index += 1) {
     const run = measure(() => fn(index));
     samples.push(run.ms);
     last = run.value;
+    if (maxMemory) {
+      const rss = process.memoryUsage().rss;
+      if (rss > maxMemory.rss) maxMemory.rss = rss;
+      const heap = process.memoryUsage().heapUsed;
+      if (heap > maxMemory.heapUsed) maxMemory.heapUsed = heap;
+    }
   }
   return { summary: summarizeSamples(samples), value: last };
 }
@@ -114,16 +124,17 @@ function diagnostics(validation, graph) {
   };
 }
 
-export async function runBenchmark({ repeats = 5, seed = 20261208, only = null, scenarios = SCENARIOS } = {}) {
+export async function runBenchmark({ repeats = 30, seed = 20261208, only = null, scenarios = SCENARIOS, warmup = 3 } = {}) {
   const schemaRoot = await loadSchema();
   const schemaCompile = measure(() => compileSchema(schemaRoot));
   const schema = schemaCompile.value;
 
   const results = [];
+  const maxMemory = { rss: 0, heapUsed: 0 };
   for (const scenario of scenarios) {
     if (only && scenario.name !== only) continue;
 
-    const generateRuns = runPhase(repeats, () => generateCatalog({ locations: scenario.locations, scenes: scenario.scenes, seed }));
+    const generateRuns = runPhase(repeats, () => generateCatalog({ locations: scenario.locations, scenes: scenario.scenes, seed }), { warmup, maxMemory });
     const bundle = generateRuns.value;
 
     // Generation determinism: a second, independent generation must hash the same.
@@ -140,14 +151,13 @@ export async function runBenchmark({ repeats = 5, seed = 20261208, only = null, 
       let errors = 0;
       for (const catalog of catalogs) errors += schema(catalog.data).errors.length;
       return errors;
-    });
+    }, { warmup, maxMemory });
 
-    const indexRuns = runPhase(repeats, () => indexCatalogs(catalogs));
-    const graphRuns = runPhase(repeats, () => RouteGraph.fromIndex(indexRuns.value));
+    const indexRuns = runPhase(repeats, () => indexCatalogs(catalogs), { warmup, maxMemory });
+    const graphRuns = runPhase(repeats, () => RouteGraph.fromIndex(indexRuns.value), { warmup, maxMemory });
 
     const validationRuns = runPhase(repeats, () =>
-      validateCatalogBundle(catalogs, schema, { graph: graphRuns.value, index: indexRuns.value }),
-    );
+      validateCatalogBundle(catalogs, schema, { graph: graphRuns.value, index: indexRuns.value }), { warmup, maxMemory });
 
     // Cold vs warm: RouteGraph memoises findings().
     const findingsCold = measure(() => graphRuns.value.findings());
@@ -164,9 +174,9 @@ export async function runBenchmark({ repeats = 5, seed = 20261208, only = null, 
     const pathRuns = runPhase(repeats, (index) => {
       const [from, to] = pathPairs[index];
       return graphRuns.value.shortestPath(from, to);
-    });
+    }, { warmup, maxMemory });
 
-    const hashRuns = runPhase(repeats, () => contentHash(bundle));
+    const hashRuns = runPhase(repeats, () => contentHash(bundle), { warmup, maxMemory });
     const memory = process.memoryUsage();
     const resource = process.resourceUsage();
 
@@ -214,7 +224,10 @@ export async function runBenchmark({ repeats = 5, seed = 20261208, only = null, 
         externalMb: mb(memory.external),
         arrayBuffersMb: mb(memory.arrayBuffers),
         peakRssMb: mb(resource.maxRSS * 1024),
-        peakRssNote: 'process.resourceUsage().maxRSS is a high-water mark for the whole process, including earlier scenarios',
+        maxObservedRssMb: mb(maxMemory.rss),
+        maxObservedHeapUsedMb: mb(maxMemory.heapUsed),
+        peakRssNote:
+          'process.resourceUsage().maxRSS is a process high-water mark (includes earlier scenarios); maxObserved* are the maxima sampled during this scenario\'s measured iterations and are not a true peak',
       },
     });
   }
@@ -223,8 +236,9 @@ export async function runBenchmark({ repeats = 5, seed = 20261208, only = null, 
     generatedAt: new Date().toISOString(),
     measurementPolicy: {
       repeats,
+      warmup,
       seed,
-      percentiles: 'nearest-rank over the sorted samples; p95 with 5 samples equals the maximum',
+      percentiles: 'nearest-rank over the sorted samples; p95/p90 are only meaningful with enough samples (>=30 recommended)',
       memory: 'instant RSS/heap from process.memoryUsage(); process peak from process.resourceUsage().maxRSS',
       caching:
         'schema compiled once per process and measured separately; graph findings reported cold and warm; shortest paths use a different node pair per sample',
@@ -306,7 +320,7 @@ export function renderMarkdown(result) {
 }
 
 async function main(argv) {
-  const args = { repeats: 5, json: false, only: null };
+  const args = { repeats: 30, json: false, only: null };
   for (let index = 0; index < argv.length; index += 1) {
     if (argv[index] === '--repeats') args.repeats = Number(argv[++index]);
     else if (argv[index] === '--only') args.only = argv[++index];

@@ -42,6 +42,7 @@ export {
 export {
   CatalogValidationError,
   VALIDATED_CATALOG,
+  VALIDATED_INSTANCES,
   buildValidated,
   buildHash,
   ensureValid,
@@ -69,6 +70,7 @@ export {
   assertValidatedCatalog,
   isValidatedCatalog,
   isTraversable,
+  deepFreeze,
 } from './contracts.mjs';
 export {
   renderGraphReport,

@@ -138,6 +138,9 @@ export function normalizedBytes(bundle) {
  */
 export function exportBundle(bundle, { includeSources = true } = {}) {
   const normalized = normalizeBundle(bundle);
+  // Deep-clone every collection so an exported bundle never shares mutable
+  // references with the input bundle or with a service built from it.
+  const clone = (value) => (value === undefined ? undefined : structuredClone(value));
   const out = {
     bundleFormat: BUNDLE_FORMAT,
     schemaVersion: normalized.schemaVersion,
@@ -149,13 +152,13 @@ export function exportBundle(bundle, { includeSources = true } = {}) {
     dataProvenance: normalized.dataProvenance,
     catalogRole: normalized.catalogRole,
     provenanceNotes: bundle.provenanceNotes,
-    worlds: normalized.worlds,
-    locations: normalized.locations,
-    scenes: normalized.scenes,
-    assets: normalized.assets,
-    connections: normalized.connections,
+    worlds: clone(normalized.worlds),
+    locations: clone(normalized.locations),
+    scenes: clone(normalized.scenes),
+    assets: clone(normalized.assets),
+    connections: clone(normalized.connections),
   };
-  if (includeSources) out.sources = normalized.sources;
+  if (includeSources) out.sources = clone(normalized.sources);
   return out;
 }
 

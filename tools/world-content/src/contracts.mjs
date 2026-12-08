@@ -16,7 +16,7 @@
 //
 // See docs/world-content/CONTRACTS.md for the versioned contract description.
 
-import { VALIDATED_CATALOG } from './pipeline.mjs';
+import { VALIDATED_CATALOG, VALIDATED_INSTANCES } from './pipeline.mjs';
 
 export const CONTRACT_VERSION = '2.0.0';
 
@@ -124,7 +124,35 @@ export function createWorldService(validated) {
       if (filter.status) out = out.filter((location) => location.status === filter.status);
       if (filter.tag) out = out.filter((location) => (location.tags ?? []).includes(filter.tag));
       if (filter.parentId) out = out.filter((location) => location.parentId === filter.parentId);
-      return out.map(toRef).sort((a, b) => compareIds(a.id, b.id));
+
+      const refs = out.map(toRef).sort((a, b) => compareIds(a.id, b.id));
+      const total = refs.length;
+
+      // Backwards-compatible: callers that do not ask for pagination keep
+      // receiving a plain array. Pagination is opt-in via `limit`/`cursor`.
+      const wantsPagination =
+        filter.limit !== undefined || filter.cursor !== undefined || filter.page !== undefined;
+      if (!wantsPagination) return refs;
+
+      const limit = Math.max(1, Math.min(1000, Number.isFinite(filter.limit) ? filter.limit : 100));
+      let start = 0;
+      if (filter.cursor !== undefined && filter.cursor !== null && filter.cursor !== '') {
+        if (typeof filter.cursor !== 'string') {
+          throw contractError('INVALID_CURSOR', 'cursor must be a string location id');
+        }
+        const cursorIndex = refs.findIndex((entry) => entry.id === filter.cursor);
+        if (cursorIndex < 0) {
+          throw contractError('INVALID_CURSOR', `unknown cursor location "${filter.cursor}"`);
+        }
+        start = cursorIndex + 1;
+      }
+      if (filter.page !== undefined) {
+        const page = Math.max(1, Number.isFinite(filter.page) ? filter.page : 1);
+        start = (page - 1) * limit;
+      }
+      const slice = refs.slice(start, start + limit);
+      const next = start + limit < total ? slice[slice.length - 1]?.id ?? null : null;
+      return { items: slice, nextCursor: next, total, limit };
     },
 
     getLocation(id) {
@@ -367,7 +395,16 @@ export function createGraphView(graph) {
 
 /** True when the value is a catalog produced by the validation pipeline. */
 export function isValidatedCatalog(value) {
-  return Boolean(value && typeof value === 'object' && value[VALIDATED_CATALOG] === true && value.validation?.valid === true);
+  // Membership in VALIDATED_INSTANCES is the non-forgeable proof: it lives in
+  // a module-private WeakSet that no caller can mutate. The symbol brand and
+  // the validity flag are kept as defence in depth, but neither alone is enough.
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      VALIDATED_INSTANCES.has(value) &&
+      value[VALIDATED_CATALOG] === true &&
+      value.validation?.valid === true,
+  );
 }
 
 export function assertValidatedCatalog(value) {
@@ -391,11 +428,66 @@ export function contractError(code, message) {
   return error;
 }
 
-function deepFreeze(value) {
+/**
+ * Recursively freeze a value, including Map and Set instances.
+ *
+ * `Object.freeze` alone does NOT stop `Map.prototype.set` / `Set.prototype.add`,
+ * because those are methods on the prototype, not own data properties. Freezing
+ * only prevents adding/removing own properties. To make a Map/Set truly
+ * immutable we replace its mutating methods with throwing stubs (own properties
+ * that shadow the prototype) before freezing, so any later `.set`/`.add`/
+ * `.delete`/`.clear` fails instead of silently mutating shared state.
+ *
+ * A `WeakSet` guards against cycles so the same object is not frozen twice.
+ */
+export function deepFreeze(value, seen = new WeakSet()) {
   if (value === null || typeof value !== 'object') return value;
-  if (Object.isFrozen(value)) return value;
+  if (seen.has(value)) return value;
+  seen.add(value);
+
+  if (value instanceof Map) {
+    for (const [key, item] of value) {
+      deepFreeze(key, seen);
+      deepFreeze(item, seen);
+    }
+    for (const method of ['set', 'delete', 'clear']) {
+      Object.defineProperty(value, method, {
+        value() {
+          throw new Error(`cannot mutate a frozen Map via ${method}()`);
+        },
+        writable: false,
+        configurable: false,
+      });
+    }
+    Object.freeze(value);
+    return value;
+  }
+
+  if (value instanceof Set) {
+    for (const item of value) deepFreeze(item, seen);
+    for (const method of ['add', 'delete', 'clear']) {
+      Object.defineProperty(value, method, {
+        value() {
+          throw new Error(`cannot mutate a frozen Set via ${method}()`);
+        },
+        writable: false,
+        configurable: false,
+      });
+    }
+    Object.freeze(value);
+    return value;
+  }
+
+  if (Object.isFrozen(value)) {
+    // Already frozen: still walk children in case they were added before.
+    for (const key of Object.keys(value)) deepFreeze(value[key], seen);
+    for (const key of Object.getOwnPropertySymbols(value)) deepFreeze(value[key], seen);
+    return value;
+  }
+
   Object.freeze(value);
-  for (const key of Object.keys(value)) deepFreeze(value[key]);
+  for (const key of Object.keys(value)) deepFreeze(value[key], seen);
+  for (const key of Object.getOwnPropertySymbols(value)) deepFreeze(value[key], seen);
   return value;
 }
 

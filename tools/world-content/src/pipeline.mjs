@@ -21,6 +21,14 @@ import { RouteGraph } from './route-graph.mjs';
 /** Brand of a validated catalog. @type {symbol} */
 export const VALIDATED_CATALOG = Symbol.for('nemesis.world-content.validated-catalog/1');
 
+/**
+ * Module-private registry of every object produced by `buildValidated`. Membership
+ * cannot be forged by setting a public property: a caller can set the symbol brand
+ * and `validation.valid`, but it cannot add an instance to this set from outside
+ * the module, so `createWorldService` cannot be tricked into accepting raw data.
+ */
+export const VALIDATED_INSTANCES = new WeakSet();
+
 export class CatalogValidationError extends Error {
   constructor(message, { findings = [], validation = null } = {}) {
     super(message);
@@ -85,6 +93,8 @@ export function buildValidated(loaded, compiledSchema, schemaPath, options = {})
     hash,
     [VALIDATED_CATALOG]: true,
   };
+
+  VALIDATED_INSTANCES.add(result);
 
   if (!validation.valid && options.allowInvalid !== true) {
     throw new CatalogValidationError(describeBlocking(validation, 'load'), {

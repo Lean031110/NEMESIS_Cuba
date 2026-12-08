@@ -144,3 +144,72 @@ modified. `git diff --stat main...HEAD` covers only `tools/world-content/**` and
    of Camagüey.
 8. Polygon geometry is validated through its bounding box; terrain walkability is rectangular;
    `listLocations` has no pagination. Documented in `ARCHITECTURE.md` §5.
+
+---
+
+## 3. Audit & hardening pass (forensic audit)
+
+**Commit base for this pass:** `8ee776b5f6efdc9a0cafcf031f718b6fd29f9e51` (previous delivery)
+**Commit final for this pass:** see `git rev-parse HEAD` after push
+**Scope unchanged:** `tools/world-content/**` and `docs/world-content/**` only.
+
+### 3.1 Repository separation
+- The `nemesis-cuba/` clone was moved out of the MCA working tree to `/tmp/nemesis-cuba` (outside `Lean031110/NEMESIS_MCA`).
+- MCA `git status --short` is now empty; `git rev-parse --show-toplevel` points at the MCA root; Cuba's toplevel is `/tmp/nemesis-cuba`. The two `.git` directories belong to their own repositories. No Cuba file appears in the MCA diff.
+
+### 3.2 Immutability hardening
+- Validation brand is now backed by a module-private `WeakSet` (`VALIDATED_INSTANCES` in `pipeline.mjs`). `isValidatedCatalog` requires membership in that set in addition to the symbol brand and `validation.valid`. A manually constructed object can no longer pose as a validated catalog, and the symbol brand cannot be forged via a public property.
+- `deepFreeze` now handles `Map` and `Set`: their mutating methods (`set`/`add`/`delete`/`clear`) are replaced with throwing stubs before freezing, because `Object.freeze` alone does not stop those prototype methods. Nested Map/Set values are frozen recursively; cycles are guarded with a `WeakSet`.
+- `exportBundle` deep-clones every collection, so exported bundles share no mutable references with the input bundle or with a service built from it.
+- `deepFreeze` is now exported from `contracts.mjs`/`index.mjs` for direct verification.
+
+### 3.3 Graph semantics
+- Added `tests/graph-semantics.test.mjs` with cases A–J (two-way vs cycle, real 3-node cycle, parallel connections, self-loop, one-way not bidirectional, closed/planned not routable, isolated node, disconnected components, directed vs undirected cycles). All pass.
+
+### 3.4 Pagination
+- `listLocations` now supports opt-in cursor pagination (`limit`, `cursor`, `page`) while keeping the plain-array return for existing callers. Cursor is validated; order is stable by id; no repeats or gaps. Tested in `tests/pagination.test.mjs`.
+
+### 3.5 Benchmark methodology
+- Default repeats raised to 30 with 3 warm-up iterations (discarded). Environment metadata already recorded (Node version, OS, arch, CPU, memory). Added `maxObservedRssMb`/`maxObservedHeapUsedMb` sampled per scenario, explicitly labelled as observed maxima, not a true peak. `process.resourceUsage().maxRSS` remains a process high-water mark. Percentile wording clarified.
+
+### 3.6 Tests
+- `node --test tools/world-content/tests/*.test.mjs` → **168 / 168 pass** (was 146).
+- New tests: `immutability-hardening.test.mjs` (7), `graph-semantics.test.mjs` (10), `pagination.test.mjs` (5).
+
+### 3.7 Global checks (executed this pass)
+- `npm run lint` → exit 0
+- `npm run build` → exit 0
+- `npm run typecheck` → exit 0
+- `npm test` → exit 0 (6 suites: 39, 9, 13, 7, 10, 74)
+- `npm run test:tools` → exit 0 (8)
+- `git diff --check` → clean
+- `node tools/security/scan-secrets.mjs --root .` → 0 secrets in 560 files
+- `node --test tools/world-content/tests/*.test.mjs` → 168/168
+
+### 3.8 Status buckets (audit closure)
+
+**VERIFIED**
+- Repositories separated and clean (MCA + Cuba).
+- Immutability brand non-forgeable (WeakSet); Map/Set mutators blocked; getters return independent copies; exported bundles deep-cloned.
+- Graph semantics A–J tested and passing.
+- v1/v2 compatibility (import, normalize, validate, export, round-trip, legacy pending) tested.
+- Cuba reference: 1 country, 15 provinces, 167 municipalities, 1 special municipality = 184; unique codes/ids; no orphans; IJV is special-municipality, never a province; provenance (source, publisher, URL, access date, confidence) present.
+- Generator determinism; `--check` deterministic; invalid export fails before writing; atomic write via temp + rename.
+- Benchmark: 30 reps, warm-up, env metadata, observed memory maxima labelled.
+- Pagination validated (no repeats/gaps, filters consistent, invalid cursor rejected).
+- `npm run lint`, `build`, `typecheck`, `test`, `test:tools`, `git diff --check`, `scan-secrets` all pass.
+
+**IMPLEMENTED WITHOUT FULL VALIDATION**
+- Integration proposal for the World Content Registry with the NÉMESIS CUBA backend (contracts, ids, versioning, loading, persistence, cache, update strategy, compatibility) — documented in `docs/world-content/FUTURE_INTEGRATION.md`, no production services touched.
+- Three-layer model (administrative reference / spatial content / playable content) — documented; no automatic conversion of the 10 000 synthetic locations into playable content.
+
+**PENDING**
+- Traceability matrix: no numbered docs (03/05/26/27/45/48/49/52) exist in `NEMESIS_Cuba/docs/`, so there is nothing to update. Documented here and in the report.
+- True peak RSS measurement: Node exposes only a process high-water mark; labelled as observed maxima instead.
+
+**BLOCKED**
+- None code-side. Publication of the branch/PR is handled separately (see §9 of the previous report and the PR link).
+
+**NOT IMPLEMENTED**
+- No playable world content derived from the administrative reference (no geometries, scenes or assets invented).
+- No backend/kernel/social/chat/ledger changes.
