@@ -31,12 +31,14 @@ NEMESIS_Cuba/
 │   ├── domain/              # reglas puras (vida, siesta, movimiento, identidad)
 │   ├── contracts/           # contratos compartidos
 │   ├── config/              # validación de configuración
-│   └── economy/             # reglas económicas puras (ledger, CADECA, mercados)
-│   └── economy-store/       # implementación PostgreSQL del servicio económico
+│   ├── economy/             # reglas económicas puras (ledger, CADECA, mercados)
+│   ├── economy-store/       # implementación PostgreSQL del servicio económico
+│   ├── game-store/          # reloj, vida/siesta, inventario y auditoría
+│   └── npc/                 # motor determinista de decisiones
 ├── services/
-│   ├── api/                 # Fastify: auth, movimiento, economía, salud
+│   ├── api/                 # Fastify: auth, movimiento, economía, vida, admin, salud
 │   └── worker/              # bucle de simulación, outbox, ciclos económicos
-├── db/migrations/           # 0001..0006
+├── db/migrations/           # 0001..0007
 ├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
 ├── docs/                    # arquitectura, auditoría, operaciones, pruebas
 ├── .github/workflows/       # CI y laboratorios
@@ -91,6 +93,7 @@ Migraciones actuales:
 | 0004 | identidad, cuentas, sesiones, tokens |
 | 0005 | núcleo económico: instituciones, libros, cuentas, diarios, asientos, mercados, CADECA, tesorería |
 | 0006 | endurecimiento contable: inmutabilidad, cuadre, reconciliación, marca de bootstrap, idempotencia por actor |
+| 0007 | núcleo lúdico: reloj del mundo, vida/siesta por personaje y auditoría general |
 
 ## 6. Comunicación
 

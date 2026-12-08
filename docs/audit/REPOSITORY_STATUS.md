@@ -11,7 +11,7 @@ un documento.
 - `main` histórico era **solo documentación**. El backend se construyó en la
   rama de integración y se fusionó mediante el **PR #23** (squash
   `00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`).
-- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0006`, el
+- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0007`, el
   demo, los laboratorios y la documentación operativa.
 - El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
   producción: el hosting duradero del backend sigue pendiente.
@@ -28,6 +28,7 @@ un documento.
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
+| Núcleo lúdico (0007) | `npm run test:game` | **12/12 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -69,10 +70,10 @@ ejecutan aparte y también terminaron en 0.
 | Identidad, registro, login, sesiones | VERIFIED | Argon2id, sesiones opacas, CSRF, revocación, rate limit; 16/16 auth lab |
 | Jugador y personaje | VERIFIED (alcance P2) | Un personaje activo por cuenta; `player_id` derivado de la sesión |
 | Movimiento autoritativo | VERIFIED | `If-Match` + `Idempotency-Key` + secuencia; 18/18 P2 |
-| Mundo | PARCIAL | Zona de prueba y posiciones; no hay mapa nacional |
-| Reloj del mundo | PARCIAL | Tick persistido y recuperable; no hay pausa persistida por siesta |
-| Siesta de 30 s | PARCIAL | Reglas puras probadas; falta persistencia, API y consumo por el reloj |
-| Metabolismo | PARCIAL | Reglas puras; no hay tabla de estado ni tick |
+| Mundo | PARCIAL | Zona de prueba, posiciones y reloj; no hay mapa nacional |
+| Reloj del mundo | VERIFIED | Epoch, tick, pausa/reanudación persistida y vista por personaje; 12 game lab |
+| Siesta de 30 s | VERIFIED | Persistida, API `rest`, sin desgaste ni avance de reloj; recuperación única |
+| Metabolismo | PARCIAL | Energía/hambre persistidos y desgaste; falta alimentación y tick del worker |
 | Economía y ledger | VERIFIED | Doble partida, inmutabilidad, idempotencia, concurrencia, reconciliación; 46 + 17 |
 | CUP / NEM / CADECA | VERIFIED (regla vigente) | CADECA NEM→CUP-R, banda, spread, tope, tasa histórica |
 | Mercado estatal y Revolico | VERIFIED | Precios, impuestos, comisión, escrow, anti-manipulación |
@@ -83,12 +84,12 @@ ejecutan aparte y también terminaron en 0.
 | NPC AI | PARCIAL | Motor determinista `@nemesis/npc` con 7 pruebas; faltan persistencia, percepción PostgreSQL y endpoints |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones, eventos, social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
-| Auditoría y administración | PARCIAL | Auditoría administrativa y observabilidad económica; no hay servicio general |
+| Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
 | API | PARCIAL | Auth, movimiento y economía; faltan NPC, misiones, social y vida |
-| Base de datos | VERIFIED (0001–0006) | Desde vacío, upgrade, reejecución, checksum y rollback |
+| Base de datos | VERIFIED (0001–0007) | Desde vacío, upgrade, reejecución, checksum y rollback |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
-| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; 6 migraciones aplicadas; demo y API verificados |
+| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; falta aplicar 0007 |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
@@ -98,17 +99,18 @@ ejecutan aparte y también terminaron en 0.
 - Ledger de doble partida con inmutabilidad, idempotencia, concurrencia y
   reconciliación, reforzado por la migración 0006.
 - CADECA, mercado estatal, Revolico, impuestos, tesorería y vivienda.
-- Migraciones 0001–0006 reproducibles.
+- Reloj, vida, siesta de 30 s, inventario y auditoría general.
+- Migraciones 0001–0007 reproducibles.
 - Kernel como paquete con contratos y pruebas.
 - Worker con ciclos persistentes y demo vertical reproducible.
 
 **Parcial**
-- Reloj/mundo: sin pausa persistida ni mapa nacional.
-- Metabolismo: sin estado persistido ni tick.
+- Mundo: sin mapa nacional ni localizaciones completas.
+- Metabolismo: sin alimentación ni tick automático.
 - Gobierno/reglas: base económica, no motor de políticas.
 - Auditoría: administrativa, no general.
 - NPC: motor determinista puro; faltan persistencia, percepción y endpoints.
-- API: falta contrato de dominios no implementados.
+- API: falta contrato de misiones, social y producción.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
@@ -123,16 +125,15 @@ ejecutan aparte y también terminaron en 0.
    hosting duradero del backend para un staging permanente.
 2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
    comprobados y promoción a producción.
-3. **Alcance restante:** NPC persistido, misiones, social, producción,
-   metabolismo persistido y siesta persistida requieren migraciones y contratos
-   nuevos.
+3. **Alcance restante:** NPC persistido, misiones, social, producción y
+   alimentación requieren migraciones y contratos nuevos.
 
 ## 8. Siguiente orden de trabajo
 
-1. Migración 0007: vida (energía/hambre), siesta y pausa del reloj.
-2. Persistencia y endpoints de NPC sobre `@nemesis/npc`.
+1. Persistencia y endpoints de NPC sobre `@nemesis/npc`.
+2. Alimentación y tick de metabolismo en el worker.
 3. Servicio de misiones/eventos con recompensas idempotentes y asientos.
 4. Servicio social con validación de servidor.
 5. Producción/empresas/nómina sobre el ledger.
-6. Cloudflare/Neon: hosting duradero del backend y promoción a producción.
-7. Regenerar la matriz de cobertura.
+6. Aplicar 0007 en Neon y verificar `/ready`.
+7. Cloudflare/Neon: hosting duradero y promoción a producción.

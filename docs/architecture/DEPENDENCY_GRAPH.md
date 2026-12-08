@@ -7,6 +7,7 @@ graph TD
   domain["@nemesis/domain<br/>reglas puras"]
   economy["@nemesis/economy<br/>ledger, CADECA, mercados"]
   store["@nemesis/economy-store<br/>PostgreSQL"]
+  game["@nemesis/game-store<br/>reloj, vida, auditoría"]
   runtime["@nemesis/runtime<br/>reloj, scheduler, outbox"]
   kernel["@nemesis/kernel<br/>registro y buses"]
   api["@nemesis/api<br/>Fastify"]
@@ -15,7 +16,9 @@ graph TD
   economy --> domain
   store --> economy
   store --> runtime
+  game --> domain
   api --> store
+  api --> game
   api --> runtime
   api --> kernel
   worker --> store
@@ -40,6 +43,9 @@ erDiagram
   ECONOMY_ACCOUNT ||--o{ ECONOMY_POSTING : receives
   ECONOMY_JOURNAL ||--|| ECONOMY_OPERATION : idempotency
   WORLD ||--|| ECONOMY_WORLD_BOOTSTRAP : marker
+  WORLD ||--|| GAME_WORLD_CLOCK : clock
+  CHARACTER ||--|| GAME_CHARACTER_LIFE : life
+  WORLD ||--o{ GAME_AUDIT_LOG : audit
 ```
 
 Las claves foráneas y los triggers mantienen la coherencia. El saldo es una

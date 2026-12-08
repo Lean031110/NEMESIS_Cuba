@@ -1,6 +1,6 @@
 # Catálogo de servicios
 
-**Fecha:** 2026-12-07.
+**Fecha:** 2026-12-08.
 **Criterio:** solo se marca IMPLEMENTADO lo que tiene código, pruebas y persistencia
 verificable. Un documento de diseño no convierte un servicio en implementado.
 
@@ -14,7 +14,9 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Jugador y personaje | `services/api/src/player-store.ts`, `auth.ts` | `player_state`, `character` | P1/P2 labs |
 | Movimiento autoritativo | `services/api/src/movement.ts` | `player_state` | 18 P2 lab |
 | Economía (ledger, CADECA, mercados, vivienda) | `packages/economy`, `packages/economy-store` | `economy_*` | 46 economy lab + 17 ledger lab |
-| API HTTP | `services/api` | PostgreSQL | 37 |
+| Núcleo lúdico (reloj, vida, siesta, inventario, auditoría) | `packages/game-store`, `services/api/src/game.ts` | `game_*`, `economy_inventory` | 8 unit + 5 API + 12 game lab |
+| Administración por token | `services/api/src/admin.ts` | `game_audit_log` | 5 API + game lab |
+| API HTTP | `services/api` | PostgreSQL | 46 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
 | Web y admin (shell) | `apps/web`, `apps/admin` | API | 16 + 74 |
 
@@ -22,13 +24,13 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 
 | Servicio | Qué existe | Qué falta |
 |---|---|---|
-| Mundo | zona de prueba, posición y reloj | mapa nacional, territorios, localizaciones completas |
-| Reloj del mundo | tick entero persistido, epoch y recuperación | pausa persistida por siesta, calendario de presentación |
-| Metabolismo | reglas puras de energía/hambre y siesta | tabla de estado, tick de metabolismo, endpoints |
+| Mundo | zona de prueba, posición, reloj y vida | mapa nacional, territorios, localizaciones completas |
+| Reloj del mundo | epoch, tick, pausa/reanudación persistida y vista por personaje | calendario de presentación y eventos programados |
+| Metabolismo | energía/hambre persistidos, desgaste y siesta de 30 s | alimentación, enfermedades y tick automático del worker |
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
-| Auditoría | auditoría administrativa y observabilidad económica | servicio general de acciones y detección de anomalías |
-| Cloudflare | plantilla de Worker, gateway `/api` y assets | token, preview y despliegue verificado |
+| Auditoría | `game_audit_log` para acciones de jugador, admin y sistema | detección de anomalías y retención |
+| Cloudflare | Worker, gateway `/api`, assets y backend temporal | hosting duradero y preview permanente |
 
 ## 3. Servicios no implementados
 
@@ -58,7 +60,9 @@ nuevo requiere:
 ```mermaid
 graph TD
   API[services/api] --> ECON[packages/economy-store]
+  API --> GAME[packages/game-store]
   API --> AUTH[identity]
+  GAME --> DB[(PostgreSQL)]
   ECON --> RULES[packages/economy]
   ECON --> DB[(PostgreSQL)]
   WORKER[services/worker] --> ECON

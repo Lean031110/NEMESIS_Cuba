@@ -114,7 +114,55 @@ Content-Type: application/json
 Los importes son enteros en unidades menores. El frontend solo formatea; no
 calcula impuestos ni saldos.
 
-## 5. Errores
+## 5. Vida, reloj e inventario
+
+```http
+GET  /worlds/:worldId/world-clock
+GET  /worlds/:worldId/players/me/life
+POST /worlds/:worldId/players/me/rest
+GET  /worlds/:worldId/players/me/inventory
+```
+
+`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
+`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
+personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
+activa devuelve la misma ventana sin duplicar la recuperación.
+
+```json
+{
+  "worldId": "nemesis-cuba",
+  "characterId": "...",
+  "energy": 65,
+  "hunger": 92,
+  "mood": "bien",
+  "siesta": {"startedAtMs": 1796737000000, "endsAtMs": 1796737030000},
+  "version": 3,
+  "worldTimeMs": 1796737000000
+}
+```
+
+El inventario devuelve solo unidades del personaje autenticado:
+
+```json
+{
+  "worldId": "nemesis-cuba",
+  "characterId": "...",
+  "items": [
+    {"productId": "pan", "displayName": "Pan (unidad)", "category": "alimentos", "unit": "u", "units": 2, "version": 1}
+  ]
+}
+```
+
+Administración (requiere `ADMIN_TOKEN`; sin él responde 403):
+
+```http
+GET  /worlds/:worldId/admin/audit?limit=50&offset=0
+POST /worlds/:worldId/admin/world-clock/pause   {"reason":"evento"}
+POST /worlds/:worldId/admin/world-clock/resume
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
+## 6. Errores
 
 Formato estable:
 
@@ -133,10 +181,10 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 6. Dominios aún sin contrato
+## 7. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
-- metabolismo, hambre, energía y siesta persistida;
+- alimentación y enfermedades (la vida y la siesta ya tienen contrato);
 - NPC, misiones, eventos, social;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
@@ -144,9 +192,10 @@ Formato estable:
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 7. OpenAPI
+## 8. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts` son la referencia ejecutable. Cualquier nuevo
+de `services/api/src/app.test.ts` y `services/api/src/game.test.ts` son la
+referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.

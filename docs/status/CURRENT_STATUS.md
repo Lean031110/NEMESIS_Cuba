@@ -9,10 +9,10 @@
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0006 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0007 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
-- `npm run test:all` termina en 0: build, 235 pruebas de workspace, 116 pruebas de
+- `npm run test:all` termina en 0: build, 251 pruebas de workspace, 128 pruebas de
   laboratorios PostgreSQL, E2E de navegador y demo.
 - El backend está integrado en `main`; CI de `main` ejecuta la misma batería.
 
@@ -23,6 +23,8 @@
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
+| Reloj, vida, siesta, inventario y auditoría | PASS (8 unit + 5 API + 12 game lab) |
+| Administración por `ADMIN_TOKEN` | PASS (deny-by-default) |
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
 | Migraciones y bootstrap atómico | PASS |
@@ -32,9 +34,7 @@
 ## 3. Parcial o pendiente
 
 - Mundo: zona de prueba, sin mapa nacional.
-- Reloj: tick persistido; falta pausa persistida por siesta.
-- Siesta: regla pura probada; falta persistencia/API/consumo.
-- Metabolismo: reglas puras; falta estado persistido.
+- Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: motor determinista implementado y probado; faltan persistencia, percepción y endpoints.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
@@ -44,7 +44,7 @@
 ## 4. Bloqueos
 
 1. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión, sin hosting duradero.
-2. Neon: base verificada; faltan backups y hosting duradero del backend.
+2. Neon: base verificada hasta 0006; falta aplicar 0007, backups y hosting duradero.
 3. Fases 6–7 requieren migraciones y servicios nuevos (NPC persistido, misiones, social, producción).
 
 ## 5. Comandos

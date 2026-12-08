@@ -1,13 +1,13 @@
 # Matriz de pruebas y resultados
 
-**Ejecución:** 2026-12-07, PostgreSQL 17.12 embebido, Node 24.
+**Ejecución:** 2026-12-08, PostgreSQL 17.12 embebido, Node 24.
 **Comando:** `npm run test:all` → **EXIT 0**.
 
 ## 1. Resumen
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 235 | PASS |
+| Workspaces (`npm test`) | 251 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -15,9 +15,10 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
+| Núcleo lúdico (game lab) | 12 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **351**.
+Total de pruebas de workspace + laboratorios: **379**.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -29,7 +30,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 9 | causal lab | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, salud) | 37 | auth + P2 | sesión, CSRF, rate limit | PASS |
+| `services/api` (auth, movimiento, economía, vida, admin, salud) | 46 | auth + P2 + game | sesión, CSRF, rate limit, admin token | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría) | 8 | game lab 12 | concurrencia de siesta, pausa, persistencia | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 16 | E2E | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
@@ -59,6 +61,16 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - ajuste administrativo auditado;
 - reinicio y persistencia.
 
+### Núcleo lúdico
+
+- reloj avanza, pausa y reanuda sin perder tiempo;
+- siesta de 30 s, sin desgaste durante la ventana y recuperación única;
+- dos inicios concurrentes no duplican la siesta;
+- inventario refleja la compra estatal;
+- auditoría registra y pagina acciones;
+- `ADMIN_TOKEN` deny-by-default y validación de motivo;
+- estado sobrevive a un pool nuevo.
+
 ### Seguridad
 
 - acceso sin token → 401;
@@ -73,8 +85,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 | Brecha | Motivo | Siguiente acción |
 |---|---|---|
-| NPC, misiones, social, producción | no implementados | fases 6–7 |
-| Siesta persistida | solo regla pura | migración 0007+ y tick |
+| NPC persistido, misiones, social, producción | no implementados | fases 6–7 |
+| Siesta persistida | implementada y probada | falta tick automático del worker |
 | Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
 | Carga multiusuario | sin entorno de carga | benchmark dedicado |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
