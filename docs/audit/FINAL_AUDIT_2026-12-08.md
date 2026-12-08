@@ -98,7 +98,7 @@ contiene credenciales.
 
    Para transportar el trabajo sin escritura remota se generaron
    `artifacts/transport/two-player.bundle` (bundle incremental desde
-   `main`) y `artifacts/transport/patches/` (11 parches). El bundle y los
+   `main`) y `artifacts/transport/patches/` (parches). El bundle y los
    parches están ignorados por Git y no se publican automáticamente.
 
 ## 6. Conclusión
