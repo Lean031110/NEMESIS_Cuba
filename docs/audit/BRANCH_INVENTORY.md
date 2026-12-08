@@ -230,7 +230,7 @@ verificado.
 
 | Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `feature/two-player-phone-experience` | activa, no fusionada, **solo local** | `b9f4472` (HEAD; código `804a910`) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad y correcciones de backlog | A/B | publicación bloqueada por permisos del token; PR pendiente |
+| `feature/two-player-phone-experience` | activa, no fusionada, **solo local** | `HEAD` local (ver `git log -1`) (HEAD; código `804a910`) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad y correcciones de backlog | A/B | publicación bloqueada por permisos del token; PR pendiente |
 
 **Base:** `main` @ `38f53d2` (PR #36).
 **Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de

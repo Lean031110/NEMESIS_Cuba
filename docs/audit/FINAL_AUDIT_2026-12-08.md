@@ -90,7 +90,7 @@ contiene credenciales.
 5. **Sin despliegue nuevo.** No se usaron credenciales de Cloudflare/Neon en
    esta ronda; la integración previa no se revalida aquí.
 6. **Publicación bloqueada por permisos.** La rama está confirmada en local
-   (`b9f4472`), pero `git push` devuelve `403 Permission ... denied` y la API
+   (`HEAD` local (ver `git log -1`)), pero `git push` devuelve `403 Permission ... denied` y la API
    `POST /git/refs` devuelve `403 Resource not accessible by integration`. El
    token disponible no tiene escritura de contenido ni de Pull Requests. Hace
    falta un token con `Contents: Read and write` y `Pull requests: Read and

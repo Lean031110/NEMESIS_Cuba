@@ -21,7 +21,7 @@ y validada en la rama; **no está fusionada en `main`**.
   pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
-  del teléfono y del WebSocket. El HEAD local es `b9f4472`; la publicación
+  del teléfono y del WebSocket. El HEAD local es `HEAD` local (ver `git log -1`); la publicación
   remota está bloqueada: `git push` y `POST /git/refs` responden 403 con el
   token disponible. Falta un token con escritura de contenido y PRs.
 
