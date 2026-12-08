@@ -240,10 +240,12 @@ const app = buildApp({
     enabled: env.chatEnabled,
     privateEnabled: env.chatPrivateEnabled,
     includeTestOnly: env.chatTestChannelsEnabled,
+    allowedOrigins: [env.appOrigin],
     now: () => Date.now(),
     policy: {
       maxMessageLength: env.chatMaxMessageLength,
       rateLimitPerMinute: env.chatRateLimitPerMinute,
+      playerRateLimitPerMinute: env.chatPlayerRateLimitPerMinute,
       allowLinks: env.chatAllowLinks,
       newAccountMinAgeMs: env.chatNewAccountMinAgeMs,
       allowPublicWrite: env.chatNationalWriteEnabled,

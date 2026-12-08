@@ -6,6 +6,7 @@ import {
   ChatStore,
   type ChatConversationKind,
   type ChatConversationStatus,
+  type ChatMessagePage,
   type ChatModerationAction,
   type ChatReportStatus,
   type ChatSendPolicy,
@@ -55,6 +56,7 @@ export type {
   ChatConversationView,
   ChatMemberRole,
   ChatMemberView,
+  ChatMessagePage,
   ChatMessageView,
   ChatModerationAction,
   ChatModerationView,
@@ -268,6 +270,20 @@ export class GameStore {
     });
   }
 
+  async listChatMessagePage(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    options: {
+      afterSeq?: number;
+      beforeSeq?: number;
+      limit?: number;
+      includeTestOnly?: boolean;
+    } = {},
+  ): Promise<ChatMessagePage> {
+    return this.chat.listMessagePage(worldId, characterId, conversationId, options);
+  }
+
   async sendChatMessage(
     worldId: string,
     senderId: string,
@@ -289,6 +305,32 @@ export class GameStore {
         actorId: senderId,
         actorKind: 'player',
         action: 'chat.message.send',
+        subject: conversationId,
+      },
+    );
+  }
+
+  async sendChatAnnouncement(
+    worldId: string,
+    adminId: string,
+    conversationId: string,
+    body: string,
+    idempotencyKey: string,
+    nowMs: number,
+    policy: ChatSendPolicy,
+  ) {
+    return this.chat.sendAdminAnnouncement(
+      worldId,
+      adminId,
+      conversationId,
+      body,
+      idempotencyKey,
+      nowMs,
+      policy,
+      {
+        actorId: adminId,
+        actorKind: 'admin',
+        action: 'chat.announcement.publish',
         subject: conversationId,
       },
     );

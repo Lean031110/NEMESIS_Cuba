@@ -4,6 +4,7 @@ import type {
   ChatConversationView,
   ChatMemberView,
   ChatMessageView,
+  ChatMessagePage,
   ChatModerationView,
   ChatReportStatus,
   ChatReportView,
@@ -31,14 +32,26 @@ export interface ChatService {
     actorId: string,
     targetId: string,
   ): Promise<ChatConversationView>;
-  listChatMessages(
+  listChatMessagePage(
     worldId: string,
     characterId: string,
     conversationId: string,
-    afterSeq?: number,
-    limit?: number,
-    includeTestOnly?: boolean,
-  ): Promise<ChatMessageView[]>;
+    options: {
+      afterSeq?: number;
+      beforeSeq?: number;
+      limit?: number;
+      includeTestOnly?: boolean;
+    },
+  ): Promise<ChatMessagePage>;
+  sendChatAnnouncement(
+    worldId: string,
+    adminId: string,
+    conversationId: string,
+    body: string,
+    idempotencyKey: string,
+    nowMs: number,
+    policy: ChatSendPolicy,
+  ): Promise<ChatMessageView>;
   sendChatMessage(
     worldId: string,
     senderId: string,
@@ -114,6 +127,10 @@ export interface ChatRouteOptions {
   readonly enabled: boolean;
   readonly privateEnabled: boolean;
   readonly includeTestOnly: boolean;
+  /** Orígenes de navegador permitidos para WebSocket; normalmente `[APP_ORIGIN]`. */
+  readonly allowedOrigins: readonly string[];
+  /** Reválida periódica de sesión mientras el socket sigue abierto. */
+  readonly sessionCheckIntervalMs?: number;
   readonly hub?: ChatHub;
   readonly now?: () => number;
 }
@@ -189,9 +206,15 @@ function errorStatus(code: string): number {
   ) {
     return 404;
   }
-  if (code === 'conversation_forbidden' || code === 'chat_muted' || code === 'account_too_new') {
+  if (
+    code === 'conversation_forbidden' ||
+    code === 'friendship_required' ||
+    code === 'chat_muted' ||
+    code === 'account_too_new'
+  ) {
     return 403;
   }
+  if (code === 'member_not_found') return 404;
   if (code === 'rate_limited') return 429;
   if (
     code === 'chat_self' ||
@@ -213,6 +236,12 @@ function parseLimit(value: unknown): number | undefined {
   if (value === undefined) return undefined;
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function invalidInteger(value: unknown, minimum: number, maximum: number): boolean {
+  if (value === undefined) return false;
+  const parsed = Number(value);
+  return !Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum;
 }
 
 export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptions): void {
@@ -304,24 +333,31 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
 
   app.get<{
     Params: { worldId: string; conversationId: string };
-    Querystring: { afterSeq?: string; limit?: string };
+    Querystring: { afterSeq?: string; beforeSeq?: string; limit?: string };
   }>('/worlds/:worldId/chat/conversations/:conversationId/messages', async (request, reply) => {
     const { worldId, conversationId } = request.params;
     const auth = await guard(request, reply, worldId);
     if (auth === null) return;
-    const afterSeq = parseLimit(request.query.afterSeq) ?? 0;
+    if (request.query.afterSeq !== undefined && request.query.beforeSeq !== undefined) {
+      return reply.code(400).send({ error: 'invalid_cursor' });
+    }
+    if (
+      invalidInteger(request.query.afterSeq, 0, Number.MAX_SAFE_INTEGER) ||
+      invalidInteger(request.query.beforeSeq, 0, Number.MAX_SAFE_INTEGER) ||
+      invalidInteger(request.query.limit, 1, 100)
+    ) {
+      return reply.code(400).send({ error: 'invalid_cursor' });
+    }
+    const afterSeq = parseLimit(request.query.afterSeq);
+    const beforeSeq = parseLimit(request.query.beforeSeq);
     const limit = parseLimit(request.query.limit) ?? 50;
     try {
-      return {
-        items: await options.service.listChatMessages(
-          worldId,
-          auth.playerId,
-          conversationId,
-          afterSeq,
-          limit,
-          options.includeTestOnly,
-        ),
-      };
+      return await options.service.listChatMessagePage(worldId, auth.playerId, conversationId, {
+        ...(afterSeq === undefined ? {} : { afterSeq }),
+        ...(beforeSeq === undefined ? {} : { beforeSeq }),
+        limit,
+        includeTestOnly: options.includeTestOnly,
+      });
     } catch (error) {
       return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
     }
@@ -515,6 +551,45 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
   );
 
   app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/admin/chat/announcements',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      if (!options.enabled) return reply.code(503).send({ error: 'chat_disabled' });
+      const admin = await options.admins?.resolve(request);
+      if (admin === null || admin === undefined)
+        return reply.code(403).send({ error: 'forbidden' });
+      const body = request.body as Record<string, unknown> | null;
+      const conversationId = body?.['conversationId'];
+      const text = body?.['body'];
+      const headerKey = request.headers['idempotency-key'];
+      const key = typeof headerKey === 'string' ? headerKey : body?.['idempotencyKey'];
+      if (
+        typeof conversationId !== 'string' ||
+        typeof text !== 'string' ||
+        typeof key !== 'string'
+      ) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      try {
+        return await options.service.sendChatAnnouncement(
+          worldId,
+          admin,
+          conversationId,
+          text,
+          key,
+          now(),
+          options.policy,
+        );
+      } catch (error) {
+        return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
+      }
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
     '/worlds/:worldId/admin/chat/moderation',
     async (request, reply) => {
       const { worldId } = request.params;
@@ -622,6 +697,11 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         socket.close(1008, 'chat_disabled');
         return;
       }
+      const origin = request.headers.origin;
+      if (typeof origin !== 'string' || !options.allowedOrigins.includes(origin)) {
+        socket.close(1008, 'origin_forbidden');
+        return;
+      }
       const worldId = request.query.worldId;
       if (typeof worldId !== 'string' || !GAME_WORLD_ID_PATTERN.test(worldId)) {
         socket.close(1008, 'invalid_world');
@@ -632,12 +712,53 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         socket.close(1008, auth.status === 401 ? 'unauthenticated' : 'forbidden');
         return;
       }
+
+      interface SyncState {
+        ready: boolean;
+        seen: Set<number>;
+        pending: Map<number, ChatMessageView>;
+      }
       const subscriptions = new Map<string, ChatSubscriber>();
+      const syncStates = new Map<string, SyncState>();
+      let closed = false;
       const cleanup = (): void => {
         for (const subscriber of subscriptions.values()) hub.unsubscribe(subscriber);
         subscriptions.clear();
+        syncStates.clear();
       };
-      socket.on('close', cleanup);
+      const sessionTimer = setInterval(() => {
+        if (closed) return;
+        void options.principals
+          .resolve(request)
+          .then((current) => {
+            if (closed) return;
+            if (current === null || current.playerId !== auth.playerId) {
+              closed = true;
+              clearInterval(sessionTimer);
+              cleanup();
+              socket.close(1008, 'session_revoked');
+            }
+          })
+          .catch(() => {
+            if (!closed) {
+              closed = true;
+              clearInterval(sessionTimer);
+              cleanup();
+              socket.close(1011, 'session_check_failed');
+            }
+          });
+      }, options.sessionCheckIntervalMs ?? 30_000);
+      sessionTimer.unref?.();
+      socket.on('close', () => {
+        closed = true;
+        clearInterval(sessionTimer);
+        cleanup();
+      });
+      socket.on('error', () => {
+        closed = true;
+        clearInterval(sessionTimer);
+        cleanup();
+      });
       socket.on('message', (raw: unknown) => {
         void (async () => {
           let message: Record<string, unknown>;
@@ -655,6 +776,14 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             socket.send(JSON.stringify({ type: 'error', error: 'unsupported' }));
             return;
           }
+          const current = await options.principals.resolve(request);
+          if (current === null || current.playerId !== auth.playerId) {
+            closed = true;
+            clearInterval(sessionTimer);
+            cleanup();
+            socket.close(1008, 'session_revoked');
+            return;
+          }
           const conversationId = message['conversationId'];
           if (typeof conversationId !== 'string' || !UUID_PATTERN.test(conversationId)) {
             socket.send(JSON.stringify({ type: 'error', error: 'invalid_conversation' }));
@@ -662,8 +791,63 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           }
           const afterSeq =
             typeof message['afterSeq'] === 'number' && Number.isSafeInteger(message['afterSeq'])
-              ? message['afterSeq']
+              ? Math.max(0, message['afterSeq'])
               : 0;
+          const existing = subscriptions.get(conversationId);
+          if (existing === undefined && subscriptions.size >= 50) {
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: 'too_many_subscriptions',
+                conversationId,
+              }),
+            );
+            return;
+          }
+          if (existing !== undefined) {
+            hub.unsubscribe(existing);
+            subscriptions.delete(conversationId);
+            syncStates.delete(conversationId);
+          }
+          const state: SyncState = {
+            ready: false,
+            seen: new Set<number>(),
+            pending: new Map<number, ChatMessageView>(),
+          };
+          syncStates.set(conversationId, state);
+          const subscriber: ChatSubscriber = {
+            characterId: auth.playerId,
+            worldId,
+            conversationId,
+            send: (data) => {
+              let payload: Record<string, unknown> | null = null;
+              try {
+                payload = JSON.parse(data) as Record<string, unknown>;
+              } catch {
+                // El hub solo publica JSON; se descarta un payload corrupto.
+                return;
+              }
+              const incoming = payload['message'];
+              if (
+                payload['type'] === 'message' &&
+                typeof incoming === 'object' &&
+                incoming !== null &&
+                Number.isSafeInteger((incoming as Record<string, unknown>)['seq'])
+              ) {
+                const view = incoming as unknown as ChatMessageView;
+                if (!state.ready) {
+                  state.pending.set(view.seq, view);
+                  return;
+                }
+                if (state.seen.has(view.seq)) return;
+                state.seen.add(view.seq);
+              }
+              if (!closed) socket.send(data);
+            },
+            close: (code, reason) => socket.close(code, reason),
+          };
+          subscriptions.set(conversationId, subscriber);
+          hub.subscribe(subscriber);
           try {
             const conversation = await options.service.getChatConversation(
               worldId,
@@ -671,47 +855,48 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               conversationId,
               options.includeTestOnly,
             );
-            const existing = subscriptions.get(conversationId);
-            if (existing === undefined && subscriptions.size >= 50) {
-              socket.send(
-                JSON.stringify({
-                  type: 'error',
-                  error: 'too_many_subscriptions',
-                  conversationId,
-                }),
-              );
-              return;
-            }
-            if (existing !== undefined) {
-              hub.unsubscribe(existing);
-            }
-            const subscriber: ChatSubscriber = {
-              characterId: auth.playerId,
-              worldId,
-              conversationId,
-              send: (data) => socket.send(data),
-              close: (code, reason) => socket.close(code, reason),
-            };
-            subscriptions.set(conversationId, subscriber);
-            hub.subscribe(subscriber);
-            const backlog = await options.service.listChatMessages(
+            const backlog = await options.service.listChatMessagePage(
               worldId,
               auth.playerId,
               conversationId,
-              afterSeq,
-              100,
-              options.includeTestOnly,
+              {
+                afterSeq,
+                limit: 100,
+                includeTestOnly: options.includeTestOnly,
+              },
             );
-            socket.send(
-              JSON.stringify({
-                type: 'subscribed',
-                conversationId,
-                lastSeq: conversation.lastSeq,
-                messages: backlog,
-              }),
-            );
+            for (const item of backlog.items) state.seen.add(item.seq);
+            state.ready = true;
+            if (!closed) {
+              socket.send(
+                JSON.stringify({
+                  type: 'subscribed',
+                  conversationId,
+                  lastSeq: conversation.lastSeq,
+                  messages: backlog.items,
+                  hasMore: backlog.hasMore,
+                }),
+              );
+            }
+            const pending = [...state.pending.values()]
+              .filter((item) => !state.seen.has(item.seq))
+              .sort((a, b) => a.seq - b.seq);
+            for (const item of pending) {
+              state.seen.add(item.seq);
+              if (!closed) {
+                socket.send(JSON.stringify({ type: 'message', message: item }));
+              }
+            }
+            state.pending.clear();
           } catch (error) {
-            socket.send(JSON.stringify({ type: 'error', error: errorCode(error), conversationId }));
+            hub.unsubscribe(subscriber);
+            subscriptions.delete(conversationId);
+            syncStates.delete(conversationId);
+            if (!closed) {
+              socket.send(
+                JSON.stringify({ type: 'error', error: errorCode(error), conversationId }),
+              );
+            }
           }
         })().catch(() => {
           // El socket ya se cerró; la limpieza la hace el evento close.

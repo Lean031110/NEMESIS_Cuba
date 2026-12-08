@@ -2,7 +2,7 @@
 
 **Estado:** implementado y probado (store + API + WebSocket + moderación).
 **Paquete:** `packages/game-store/src/chat.ts`, `services/api/src/chat.ts`.
-**Migración:** `0016_chat.sql`.
+**Migración:** `0016_chat.sql`, `0017_chat_admin_announcements.sql`.
 **Contrato:** `docs/api/CHAT_OPENAPI.yaml`.
 
 ## 1. Alcance y decisiones de producto
@@ -55,11 +55,16 @@ mundo distinto.
 2. La pertenencia se comprueba antes de listar, leer, escribir, reportar o
    marcar leído.
 3. `read_only` rechaza escritura; `disabled` oculta la conversación.
-4. Un bloqueo (`game_relationship.kind='blocked'`) impide crear el privado y
-   enviar en él. El historial no se borra.
+4. Un privado exige amistad bilateral aceptada en ambos sentidos; una
+   solicitud pendiente no habilita la conversación. Si un sentido desaparece,
+   se dejan de listar, leer y enviar mensajes históricos. Un bloqueo
+   (`game_relationship.kind='blocked'`) tiene el mismo efecto y el historial
+   no se borra.
 5. `muted_until > now` impide escribir; el mute propio y el administrativo
    usan la misma columna.
-6. Límite de ritmo por conversación y remitente, configurable.
+6. Límite de ritmo por conversación y límite global por jugador,
+   configurables. El lock de asesoría por jugador serializa envíos entre
+   conversaciones para que no se eluda el límite repartiéndolos.
 7. Longitud, caracteres de control y enlaces se validan antes de la
    transacción.
 8. La clave de idempotencia es única por `(conversación, remitente)`; repetir
@@ -71,6 +76,11 @@ mundo distinto.
 11. La retirada es lógica (`deleted_at`); no se borra historial.
 12. Un NPC o LLM no puede ejecutar moderación ni publicar avisos sin una
     ruta administrativa autenticada.
+13. Un moderador solo puede mutear a miembros existentes; no puede usar
+    `mute` para incorporar a un tercero.
+14. El contador de no leídos excluye los mensajes propios y los retirados.
+15. Los avisos oficiales usan `sender_kind='admin'`, `sender_id NULL` y
+    `admin_id`; nunca se hacen pasar por un personaje.
 
 ## 4. API HTTP
 
@@ -81,7 +91,7 @@ Todas las rutas de jugador exigen sesión y respetan `worldIds`.
 | GET | `/worlds/:worldId/chat/conversations` | Lista privados y canales visibles con no leídos |
 | POST | `/worlds/:worldId/chat/private` | Crea o recupera el privado con `targetId` |
 | GET | `/worlds/:worldId/chat/conversations/:id` | Estado de la conversación |
-| GET | `/worlds/:worldId/chat/conversations/:id/messages?afterSeq=&limit=` | Historial por cursor |
+| GET | `/worlds/:worldId/chat/conversations/:id/messages?afterSeq=&beforeSeq=&limit=` | Historial por cursor; `afterSeq` y `beforeSeq` son excluyentes, `hasMore` indica otra página |
 | POST | `/worlds/:worldId/chat/conversations/:id/messages` | Envía; `Idempotency-Key` o `idempotencyKey` |
 | POST | `/worlds/:worldId/chat/conversations/:id/read` | Marca `seq` leído |
 | POST | `/worlds/:worldId/chat/conversations/:id/mute` | Mute propio hasta `until` o desmute con `null` |
@@ -97,6 +107,7 @@ Administración (token `ADMIN_TOKEN`, denegada por defecto):
 | POST | `/worlds/:worldId/admin/chat/moderation` | Mute, retirada, cierre o aviso |
 | POST | `/worlds/:worldId/admin/chat/channels` | Crea/actualiza canal territorial |
 | GET | `/worlds/:worldId/admin/chat/conversations/:id/members` | Miembros y cursores |
+| POST | `/worlds/:worldId/admin/chat/announcements` | Publica un aviso oficial en el canal nacional; exige `Idempotency-Key` |
 
 Errores normalizados: `unauthenticated` (401), `forbidden` (403),
 `conversation_not_found`/`message_not_found` (404), `rate_limited` (429),
@@ -107,13 +118,17 @@ Errores normalizados: `unauthenticated` (401), `forbidden` (403),
 
 `GET /ws/chat?worldId=<world>` con la misma sesión HTTP. El servidor:
 
-1. valida mundo y sesión;
-2. acepta `{"type":"subscribe","conversationId":"...","afterSeq":0}`;
-3. comprueba pertenencia con la misma consulta que la API;
-4. envía `{"type":"subscribed","lastSeq":N,"messages":[...]}` con hasta 100
-   mensajes de backlog;
-5. publica `{"type":"message","message":{...}}` solo después de confirmar el
-   `POST` correspondiente.
+1. exige un `Origin` de la lista `APP_ORIGIN`; un origen ausente o ajeno se
+   cierra con `1008 origin_forbidden`;
+2. valida mundo y sesión;
+3. acepta `{"type":"subscribe","conversationId":"...","afterSeq":0}`;
+4. comprueba pertenencia con la misma consulta que la API;
+5. envía `{"type":"subscribed","lastSeq":N,"messages":[...],"hasMore":bool}`
+   con hasta 100 mensajes de backlog;
+6. publica `{"type":"message","message":{...}}` solo después de confirmar el
+   `POST` correspondiente y deduplica por `seq` con los mensajes del backlog;
+7. revalida la sesión periódicamente y cierra con `1008 session_revoked` si el
+   token se invalida o expira.
 
 `ping` responde `pong`. El cliente debe reconectar y reenviar `afterSeq`; el
 historial siempre se puede recuperar por HTTP. El hub es en memoria y no se
@@ -134,18 +149,24 @@ Redis/NATS) o sticky routing, decisión pendiente de escala.
 
 ## 7. Límites actuales
 
-- El hub WebSocket es de una sola instancia.
+- El hub WebSocket es de una sola instancia; una flota necesita bus o sticky
+  routing.
 - No hay edición de mensajes, adjuntos, reacciones, hilos ni cifrado
   extremo a extremo.
 - La detección automática de abuso y el filtro de contenido son
   responsabilidad de una etapa posterior; la moderación actual es manual y
   auditada.
-- El canal nacional no tiene todavía una ruta de publicación de avisos; se
-  crea en solo lectura para evitar escritura pública no autorizada.
+- El canal nacional sigue en solo lectura para jugadores; los avisos solo se
+  publican por la ruta administrativa auditada.
 
 ## 8. Pruebas
 
 `tools/game-core/run.mjs` cubre canal nacional, privado idempotente, cursor,
-bloqueo, mute, enlaces, longitud, edad de cuenta, límite de ritmo,
-concurrencia de 20 mensajes, reporte/resolución/retirada, canales de prueba,
-API HTTP, autorización de administración y WebSocket con mensaje confirmado.
+paginación hacia atrás, amistad bilateral, bloqueo, historial no accesible tras
+perder amistad, mute, enlaces, longitud, edad de cuenta, límite por
+conversación, límite global, ráfaga concurrente, contador de no leídos,
+mute sin crear membresías, avisos administrativos, reporte/resolución/retirada,
+canales de prueba, API HTTP, autorización de administración, WebSocket con
+mensaje confirmado, origen rechazado, revocación de sesión y deduplicación por
+secuencia. `tools/migrations/run.mjs` verifica `0016 → 0017` sobre datos
+existentes y el checksum del historial.

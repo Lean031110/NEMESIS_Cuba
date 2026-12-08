@@ -66,6 +66,12 @@ paths:
           $ref: '#/components/responses/InvalidRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Se requiere amistad bilateral aceptada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '409':
           description: Bloqueo o personaje inválido
           content:
@@ -105,6 +111,12 @@ paths:
             type: integer
             minimum: 0
             default: 0
+        - name: beforeSeq
+          in: query
+          description: Cursor anterior; mutuamente excluyente con afterSeq.
+          schema:
+            type: integer
+            minimum: 0
         - name: limit
           in: query
           schema:
@@ -114,17 +126,19 @@ paths:
             default: 50
       responses:
         '200':
-          description: Mensajes no borrados posteriores al cursor
+          description: Página ordenada por seq; hasMore indica si existe otra página
           content:
             application/json:
               schema:
                 type: object
-                required: [items]
+                required: [items, hasMore]
                 properties:
                   items:
                     type: array
                     items:
                       $ref: '#/components/schemas/Message'
+                  hasMore:
+                    type: boolean
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -174,7 +188,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Sin pertenencia, mute o cuenta demasiado nueva
+          description: Sin amistad aceptada, sin pertenencia, mute o cuenta demasiado nueva
           content:
             application/json:
               schema:
@@ -294,9 +308,69 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
+          $ref: '#/components/responses/NotFound'  /worlds/{worldId}/admin/chat/announcements:
+    post:
+      operationId: publishNationalAnnouncement
+      summary: Publica un aviso oficial en el canal nacional (solo administración)
+      security:
+        - adminBearer: []
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [conversationId, body]
+              properties:
+                conversationId:
+                  type: string
+                  format: uuid
+                body:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                idempotencyKey:
+                  type: string
+                  minLength: 8
+                  maxLength: 128
+      responses:
+        '200':
+          description: Aviso confirmado o replay idempotente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/InvalidRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: Conflicto de idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          $ref: '#/components/responses/ChatDisabled'
+
 components:
   securitySchemes:
+    adminBearer:
+      type: http
+      scheme: bearer
+      description: Token administrativo de despliegue; nunca se usa como personaje.
     sessionCookie:
       type: apiKey
       in: cookie
@@ -397,7 +471,7 @@ components:
     Message:
       type: object
       required:
-        [messageId, conversationId, worldId, senderId, senderName, seq, body, createdAt]
+        [messageId, conversationId, worldId, senderId, senderKind, senderName, seq, body, createdAt]
       properties:
         messageId:
           type: string
@@ -409,9 +483,14 @@ components:
           type: string
         senderId:
           type: string
-          format: uuid
+          description: UUID del personaje o `admin:<actor>` para avisos oficiales.
+        senderKind:
+          type: string
+          enum: [player, admin]
         senderName:
           type: string
+        adminId:
+          type: [string, 'null']
         seq:
           type: integer
           minimum: 1

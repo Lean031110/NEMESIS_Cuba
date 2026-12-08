@@ -269,7 +269,9 @@ Mensaje:
   "messageId": "...",
   "conversationId": "...",
   "senderId": "...",
+  "senderKind": "player",
   "senderName": "lean",
+  "adminId": null,
   "seq": 12,
   "body": "Hola",
   "createdAt": "2026-12-08T12:00:00.000Z",
@@ -277,16 +279,25 @@ Mensaje:
 }
 ```
 
-WebSocket: `GET /ws/chat?worldId=nemesis-cuba` con la misma cookie/sesión.
-El cliente envía `{"type":"subscribe","conversationId":"...","afterSeq":10}` y
-recibe `subscribed` con backlog y luego `message` por cada mensaje confirmado.
-Si se reconecta, repite `afterSeq`; el historial se puede recuperar por HTTP.
+WebSocket: `GET /ws/chat?worldId=nemesis-cuba` con la misma cookie/sesión y
+un `Origin` autorizado (`APP_ORIGIN`). El cliente envía
+`{"type":"subscribe","conversationId":"...","afterSeq":10}` y recibe
+`subscribed` con backlog, `hasMore` y luego `message` por cada mensaje
+confirmado. Los mensajes del backlog y los que lleguen durante la suscripción
+se deduplican por `seq`. Si se reconecta, repite `afterSeq`; el historial se
+puede recuperar por HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor
+cierra con `1008 session_revoked` si la sesión deja de ser válida.
 
 Reglas visibles para el frontend:
 
 - `read_only`: mostrar composer deshabilitado; `test_only`: solo en desarrollo.
+- Un privado exige amistad bilateral aceptada; una solicitud pendiente no
+  habilita el chat. Si se pierde la amistad, el privado deja de listarse.
+- `unreadCount` excluye los mensajes propios y los retirados.
 - `chat_blocked`, `chat_muted`, `rate_limited` y `idempotency_conflict` tienen
   mensajes de UI distintos.
+- `senderKind: "admin"` es un aviso oficial, no un personaje; mostrarlo con
+  identidad administrativa y no permitir responder como si fuera un par.
 - El cliente nunca envía `senderId`, `worldId`, `seq` ni estado de moderación.
 - No hay chat global abierto: el canal nacional es de avisos y solo lectura.
 - El frontend no debe mostrar canales municipales/provinciales reales hasta
@@ -299,6 +310,7 @@ GET  /worlds/:worldId/admin/chat/overview
 GET  /worlds/:worldId/admin/chat/reports?status=open
 POST /worlds/:worldId/admin/chat/reports/:id/resolve
 POST /worlds/:worldId/admin/chat/moderation
+POST /worlds/:worldId/admin/chat/announcements
 POST /worlds/:worldId/admin/chat/channels
 GET  /worlds/:worldId/admin/chat/conversations/:id/members
 Authorization: Bearer <ADMIN_TOKEN>
