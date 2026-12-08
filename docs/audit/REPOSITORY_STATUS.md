@@ -12,8 +12,9 @@ un documento.
   integración y en las ramas con PR Draft.
 - Esta sesión trabajó sobre `integration/verified-backend-foundation`; **no se
   pudo empujar a `main`**: la integración GitHub devuelve 403 por permisos.
-- El trabajo está commitado en la rama de integración y listo para PR. No se
-  declara `main` actualizado.
+- El trabajo está commitado en la rama de integración (`1f8e957`) y listo para PR.
+  El push se intentó con el remoto normal y con `GITHUB_TOKEN`; ambos devolvieron
+  **403**. No se declara `main` actualizado.
 
 ## 2. Evidencia ejecutada en esta rama
 

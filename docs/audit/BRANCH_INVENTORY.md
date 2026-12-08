@@ -103,7 +103,7 @@ verificado.
 
 | Rama | Estado actual | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `integration/verified-backend-foundation` | activa, sin push en esta sesión | ver `git log -1` | contiene la cadena completa | correcciones P0/P1, migración 0006, demo, pruebas y documentación | A/B | commit + PR cuando haya permiso |
+| `integration/verified-backend-foundation` | activa; commit local `1f8e957`; push remoto 403 | `1f8e957` | contiene la cadena completa | correcciones P0/P1, migración 0006, demo, pruebas y documentación | A/B | commit + PR cuando haya permiso |
 | `feature/economy-core` | base de la integración | `4899ba4` | ancestra | economía, API, worker | I | conservar; PR #21 |
 | `feature/world-kernel-foundation` | integrada | `5f18112` | ancestra | kernel | I | conservar |
 | `infra/neon-cloudflare-foundation` | integrada (docs) | `8a52ab2` | ancestra | documentación Neon/Cloudflare | I | actualizar con la plantilla nueva |
