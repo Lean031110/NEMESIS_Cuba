@@ -1,7 +1,7 @@
 # Estado actual de NÉMESIS CUBA
 
 **Fecha de corte:** 2026-12-08.
-**Rama de trabajo:** `main` (PR #23 fusionado).
+**Rama de trabajo:** `main` (PR #23 y PR #25 fusionados).
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
