@@ -22,7 +22,17 @@ export async function run(suite, env) {
     };
     const worker = new DurableWorker({ store, worldId, owner: 'tx', handlers, leaseMs: 5000 });
     await worker.ensureWorld('seed-tx');
-    await store.upsertJob(worldId, createJob({ id: 'j', subsystem: 's', handler: 'boom', runAtTick: 0, payload: {}, dedupeKey: 'j' }));
+    await store.upsertJob(
+      worldId,
+      createJob({
+        id: 'j',
+        subsystem: 's',
+        handler: 'boom',
+        runAtTick: 0,
+        payload: {},
+        dedupeKey: 'j',
+      }),
+    );
 
     const before = await store.loadWorld(worldId);
     const outcome = await worker.runOnce(0);
@@ -43,33 +53,46 @@ export async function run(suite, env) {
     assert.match(String(job?.lastError), /fallo controlado/);
   });
 
-  await suite.test('ejecución correcta confirma estado, evento, outbox y cierre atómicamente', async () => {
-    const worldId = 'tx-success';
-    const client = await connect(env);
-    const store = new PostgresRuntimeStore(asSqlClient(client));
-    const handlers = {
-      ok: (job, ctx) => {
-        ctx.emit({ type: 'job.ran', version: 1, payload: { id: job.id }, key: `evt-${job.id}` });
-        ctx.publish({ topic: 'audit', payload: { id: job.id }, key: `out-${job.id}` });
-      },
-    };
-    const worker = new DurableWorker({ store, worldId, owner: 'tx', handlers, leaseMs: 5000 });
-    await worker.ensureWorld('seed-tx-ok');
-    await store.upsertJob(worldId, createJob({ id: 'k', subsystem: 's', handler: 'ok', runAtTick: 0, payload: {}, dedupeKey: 'k' }));
-    const before = await store.loadWorld(worldId);
+  await suite.test(
+    'ejecución correcta confirma estado, evento, outbox y cierre atómicamente',
+    async () => {
+      const worldId = 'tx-success';
+      const client = await connect(env);
+      const store = new PostgresRuntimeStore(asSqlClient(client));
+      const handlers = {
+        ok: (job, ctx) => {
+          ctx.emit({ type: 'job.ran', version: 1, payload: { id: job.id }, key: `evt-${job.id}` });
+          ctx.publish({ topic: 'audit', payload: { id: job.id }, key: `out-${job.id}` });
+        },
+      };
+      const worker = new DurableWorker({ store, worldId, owner: 'tx', handlers, leaseMs: 5000 });
+      await worker.ensureWorld('seed-tx-ok');
+      await store.upsertJob(
+        worldId,
+        createJob({
+          id: 'k',
+          subsystem: 's',
+          handler: 'ok',
+          runAtTick: 0,
+          payload: {},
+          dedupeKey: 'k',
+        }),
+      );
+      const before = await store.loadWorld(worldId);
 
-    const outcome = await worker.runOnce(0);
-    const after = await store.loadWorld(worldId);
-    const events = await store.loadEvents(worldId);
-    const outbox = await store.loadOutbox(worldId);
-    const job = await store.loadJob(worldId, 'k');
-    await client.end();
+      const outcome = await worker.runOnce(0);
+      const after = await store.loadWorld(worldId);
+      const events = await store.loadEvents(worldId);
+      const outbox = await store.loadOutbox(worldId);
+      const job = await store.loadJob(worldId, 'k');
+      await client.end();
 
-    assert.equal(outcome, 'executed');
-    assert.equal(after?.version, (before?.version ?? 0) + 1);
-    assert.equal(events.length, 1);
-    assert.equal(outbox.length, 1);
-    assert.equal(job?.status, 'done');
-    assert.equal(job?.attempts, 1);
-  });
+      assert.equal(outcome, 'executed');
+      assert.equal(after?.version, (before?.version ?? 0) + 1);
+      assert.equal(events.length, 1);
+      assert.equal(outbox.length, 1);
+      assert.equal(job?.status, 'done');
+      assert.equal(job?.attempts, 1);
+    },
+  );
 }

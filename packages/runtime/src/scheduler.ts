@@ -154,7 +154,12 @@ export function completeJob(job: ScheduledJob): ScheduledJob {
   if (job.status !== 'leased') {
     throw new SchedulerError(`solo se completa un trabajo arrendado (${job.id}: ${job.status})`);
   }
-  const { leaseOwner: _leaseOwner, leaseUntilMs: _leaseUntilMs, lastError: _lastError, ...rest } = job;
+  const {
+    leaseOwner: _leaseOwner,
+    leaseUntilMs: _leaseUntilMs,
+    lastError: _lastError,
+    ...rest
+  } = job;
   return Object.freeze({ ...rest, status: 'done' as const });
 }
 

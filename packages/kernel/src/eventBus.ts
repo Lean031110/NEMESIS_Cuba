@@ -192,7 +192,10 @@ export class EventBus {
       }
     }
     if (failures.length > 0) {
-      throw new AggregateError(failures, `fallaron ${failures.length} entregas: ${failures.map((failure) => failure.message).join('; ')}`);
+      throw new AggregateError(
+        failures,
+        `fallaron ${failures.length} entregas: ${failures.map((failure) => failure.message).join('; ')}`,
+      );
     }
     return delivered;
   }
@@ -206,7 +209,10 @@ export class EventBus {
   }
 
   deliveredCount(consumer: string): number {
-    return this.deliveryStore.list().filter((delivery) => delivery.consumer === consumer && delivery.state === 'PROCESSED').length;
+    return this.deliveryStore
+      .list()
+      .filter((delivery) => delivery.consumer === consumer && delivery.state === 'PROCESSED')
+      .length;
   }
 
   nextEventId(prefix = 'evt'): string {

@@ -121,7 +121,9 @@ describe('validación de eventos y mensajería', () => {
     expect(() => brokenSequence.load([{ ...first, sequence: 5 }])).toThrow(EventError);
 
     const brokenChain = new EventLog();
-    expect(() => brokenChain.load([{ ...first, previousHash: 'f'.repeat(64) }])).toThrow(EventError);
+    expect(() => brokenChain.load([{ ...first, previousHash: 'f'.repeat(64) }])).toThrow(
+      EventError,
+    );
 
     const duplicated = new EventLog();
     const second = { ...first, sequence: 2, previousHash: first.hash };

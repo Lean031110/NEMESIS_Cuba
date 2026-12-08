@@ -22,7 +22,12 @@ export async function run(suite, env) {
     await createWorld(env, worldId);
     const log = new EventLog(worldId);
     const { record } = log.append({
-      type: 'x', version: 1, producer: 'p', tick: 0, payload: { a: 1 }, idempotencyKey: 'k1',
+      type: 'x',
+      version: 1,
+      producer: 'p',
+      tick: 0,
+      payload: { a: 1 },
+      idempotencyKey: 'k1',
     });
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
@@ -40,7 +45,12 @@ export async function run(suite, env) {
     await createWorld(env, worldId);
     const log = new EventLog(worldId);
     const { record } = log.append({
-      type: 'x', version: 1, producer: 'p', tick: 0, payload: { a: 1 }, idempotencyKey: 'k2',
+      type: 'x',
+      version: 1,
+      producer: 'p',
+      tick: 0,
+      payload: { a: 1 },
+      idempotencyKey: 'k2',
     });
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
@@ -59,7 +69,14 @@ export async function run(suite, env) {
   await suite.test('outbox idéntico repetido no duplica', async () => {
     const worldId = 'idem-outbox';
     await createWorld(env, worldId);
-    const msg = { id: 'm1', topic: 'audit', payload: { n: 1 }, dedupeKey: 'ok1', createdAtMs: 0, attempts: 0 };
+    const msg = {
+      id: 'm1',
+      topic: 'audit',
+      payload: { n: 1 },
+      dedupeKey: 'ok1',
+      createdAtMs: 0,
+      attempts: 0,
+    };
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
     const first = await store.appendOutbox(worldId, [msg]);
@@ -74,7 +91,14 @@ export async function run(suite, env) {
   await suite.test('misma clave de outbox con payload distinto falla', async () => {
     const worldId = 'idem-outbox-bad';
     await createWorld(env, worldId);
-    const base = { id: 'm2', topic: 'audit', payload: { n: 1 }, dedupeKey: 'ok2', createdAtMs: 0, attempts: 0 };
+    const base = {
+      id: 'm2',
+      topic: 'audit',
+      payload: { n: 1 },
+      dedupeKey: 'ok2',
+      createdAtMs: 0,
+      attempts: 0,
+    };
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
     await store.appendOutbox(worldId, [base]);
@@ -93,7 +117,14 @@ export async function run(suite, env) {
     const wb = 'idem-world-b';
     await createWorld(env, wa);
     await createWorld(env, wb);
-    const msg = { id: 'same', topic: 'audit', payload: { n: 1 }, dedupeKey: 'same-key', createdAtMs: 0, attempts: 0 };
+    const msg = {
+      id: 'same',
+      topic: 'audit',
+      payload: { n: 1 },
+      dedupeKey: 'same-key',
+      createdAtMs: 0,
+      attempts: 0,
+    };
     const client = await connect(env);
     const store = new PostgresRuntimeStore(asSqlClient(client));
     const a = await store.appendOutbox(wa, [msg]);

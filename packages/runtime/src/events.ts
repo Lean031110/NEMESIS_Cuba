@@ -88,7 +88,14 @@ export function eventIdFor(idempotencyKey: string, scope = 'global'): string {
 }
 
 function assertSameOperation(
-  existing: { type: string; version: number; producer: string; subject?: string; tick: number; payload: JsonValue },
+  existing: {
+    type: string;
+    version: number;
+    producer: string;
+    subject?: string;
+    tick: number;
+    payload: JsonValue;
+  },
   draft: EventDraft,
 ): void {
   const same =
@@ -255,7 +262,10 @@ export class Outbox {
   }): OutboxMessage {
     const existing = this.#byKey.get(input.dedupeKey);
     if (existing !== undefined) {
-      if (existing.topic !== input.topic || hashJson(existing.payload) !== hashJson(input.payload)) {
+      if (
+        existing.topic !== input.topic ||
+        hashJson(existing.payload) !== hashJson(input.payload)
+      ) {
         throw new EventError(
           `la clave ${input.dedupeKey} ya identifica otro mensaje de outbox (topic o contenido distintos)`,
         );

@@ -32,7 +32,10 @@ import {
   type SqlClient,
 } from '../index.js';
 
-const SCHEMA_SQL = readFileSync(new URL('../../../../db/migrations/0001_runtime_core.sql', import.meta.url), 'utf8');
+const SCHEMA_SQL = readFileSync(
+  new URL('../../../../db/migrations/0001_runtime_core.sql', import.meta.url),
+  'utf8',
+);
 
 describe('reloj del mundo', () => {
   it('avanza por ticks sin mutar el reloj original', () => {
@@ -354,7 +357,9 @@ describe('motor de ejecución', () => {
 
     expect(resumed.stateHash()).toBe(first.stateHash());
     expect(cont.stateHash()).toBe(first.stateHash());
-    expect(resumed.events.map((event) => event.hash)).toEqual(cont.events.map((event) => event.hash));
+    expect(resumed.events.map((event) => event.hash)).toEqual(
+      cont.events.map((event) => event.hash),
+    );
   });
 
   it('rechaza un checkpoint manipulado', () => {

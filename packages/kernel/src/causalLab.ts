@@ -3,13 +3,7 @@ import { EventBus, type KernelEvent } from './eventBus.js';
 export const TEST_ONLY_CAUSAL_LAB = true as const;
 
 export type CausalDomain =
-  | 'energy'
-  | 'factory'
-  | 'inventory'
-  | 'market'
-  | 'home'
-  | 'indicators'
-  | 'government';
+  'energy' | 'factory' | 'inventory' | 'market' | 'home' | 'indicators' | 'government';
 
 export interface CausalLabState {
   energy: 'OUTAGE';
@@ -78,7 +72,13 @@ export async function runTestOnlyCausalScenario(): Promise<CausalLabResult> {
     governmentAction: 'RESPONSE_OPENED',
   };
   let eventNumber = 0;
-  const next = (type: string, aggregateId: string, causationId: string | null, payload: unknown, producer: CausalDomain): KernelEvent => ({
+  const next = (
+    type: string,
+    aggregateId: string,
+    causationId: string | null,
+    payload: unknown,
+    producer: CausalDomain,
+  ): KernelEvent => ({
     eventId: `causal-${++eventNumber}`,
     type,
     version: 1,
@@ -92,7 +92,9 @@ export async function runTestOnlyCausalScenario(): Promise<CausalLabResult> {
     payload,
   });
   const register = (type: string): void => bus.registerSchema(type, 1, isRecord);
-  const publish = async (event: KernelEvent): Promise<void> => { await bus.publish(event); };
+  const publish = async (event: KernelEvent): Promise<void> => {
+    await bus.publish(event);
+  };
 
   for (const type of [
     'energy.outage.started',
@@ -102,29 +104,60 @@ export async function runTestOnlyCausalScenario(): Promise<CausalLabResult> {
     'home.comfort.changed',
     'indicators.outage.counted',
     'government.response.opened',
-  ]) register(type);
+  ])
+    register(type);
 
   bus.subscribe('energy.outage.started', 'factory', async (event) => {
-    await publish(next('factory.production.reduced', 'factory:test', event.eventId, { output: 'reduced' }, 'factory'));
+    await publish(
+      next(
+        'factory.production.reduced',
+        'factory:test',
+        event.eventId,
+        { output: 'reduced' },
+        'factory',
+      ),
+    );
   });
   bus.subscribe('factory.production.reduced', 'inventory', async (event) => {
     state.inventory = 1;
-    await publish(next('inventory.stock.updated', 'inventory:test', event.eventId, { stock: 1 }, 'inventory'));
+    await publish(
+      next('inventory.stock.updated', 'inventory:test', event.eventId, { stock: 1 }, 'inventory'),
+    );
   });
   bus.subscribe('inventory.stock.updated', 'market', async (event) => {
     state.marketPrice = 12;
-    await publish(next('market.price.updated', 'market:test', event.eventId, { price: 12 }, 'market'));
+    await publish(
+      next('market.price.updated', 'market:test', event.eventId, { price: 12 }, 'market'),
+    );
   });
   bus.subscribe('market.price.updated', 'home', async (event) => {
     state.homeComfort = 80;
-    await publish(next('home.comfort.changed', 'home:test', event.eventId, { comfort: 80 }, 'home'));
+    await publish(
+      next('home.comfort.changed', 'home:test', event.eventId, { comfort: 80 }, 'home'),
+    );
   });
   bus.subscribe('home.comfort.changed', 'indicators', async (event) => {
     state.territorialOutages += 1;
-    await publish(next('indicators.outage.counted', 'territory:test', event.eventId, { outages: 1 }, 'indicators'));
+    await publish(
+      next(
+        'indicators.outage.counted',
+        'territory:test',
+        event.eventId,
+        { outages: 1 },
+        'indicators',
+      ),
+    );
   });
   bus.subscribe('indicators.outage.counted', 'government', async (event) => {
-    await publish(next('government.response.opened', 'government:test', event.eventId, { action: 'RESPONSE_OPENED' }, 'government'));
+    await publish(
+      next(
+        'government.response.opened',
+        'government:test',
+        event.eventId,
+        { action: 'RESPONSE_OPENED' },
+        'government',
+      ),
+    );
   });
 
   await publish(next('energy.outage.started', 'region:test', null, { region: 'test' }, 'energy'));

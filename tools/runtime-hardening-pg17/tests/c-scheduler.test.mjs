@@ -51,10 +51,58 @@ export async function run(suite, env) {
   await suite.test('orden determinista: runAtTick asc, priority desc, id asc', async () => {
     const worldId = 'sched-order';
     await createWorld(env, worldId);
-    await insertJob(env, worldId, createJob({ id: 'b', subsystem: 's', handler: 'h', runAtTick: 2, priority: 5, payload: {}, dedupeKey: 'b' }));
-    await insertJob(env, worldId, createJob({ id: 'a', subsystem: 's', handler: 'h', runAtTick: 2, priority: 5, payload: {}, dedupeKey: 'a' }));
-    await insertJob(env, worldId, createJob({ id: 'c', subsystem: 's', handler: 'h', runAtTick: 2, priority: 0, payload: {}, dedupeKey: 'c' }));
-    await insertJob(env, worldId, createJob({ id: 'early', subsystem: 's', handler: 'h', runAtTick: 1, priority: 0, payload: {}, dedupeKey: 'early' }));
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'b',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 2,
+        priority: 5,
+        payload: {},
+        dedupeKey: 'b',
+      }),
+    );
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'a',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 2,
+        priority: 5,
+        payload: {},
+        dedupeKey: 'a',
+      }),
+    );
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'c',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 2,
+        priority: 0,
+        payload: {},
+        dedupeKey: 'c',
+      }),
+    );
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'early',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 1,
+        priority: 0,
+        payload: {},
+        dedupeKey: 'early',
+      }),
+    );
 
     const order = [];
     await withStore(env, async (store) => {
@@ -72,7 +120,18 @@ export async function run(suite, env) {
     const worldId = 'sched-concurrent';
     await createWorld(env, worldId);
     for (let i = 0; i < 12; i += 1) {
-      await insertJob(env, worldId, createJob({ id: `j-${i}`, subsystem: 's', handler: 'h', runAtTick: 1, payload: {}, dedupeKey: `j-${i}` }));
+      await insertJob(
+        env,
+        worldId,
+        createJob({
+          id: `j-${i}`,
+          subsystem: 's',
+          handler: 'h',
+          runAtTick: 1,
+          payload: {},
+          dedupeKey: `j-${i}`,
+        }),
+      );
     }
     const claimed = [];
     const drain = async (owner) => {
@@ -97,7 +156,18 @@ export async function run(suite, env) {
   await suite.test('lease vencido se recupera por otro worker', async () => {
     const worldId = 'sched-lease';
     await createWorld(env, worldId);
-    await insertJob(env, worldId, createJob({ id: 'lease', subsystem: 's', handler: 'h', runAtTick: 1, payload: {}, dedupeKey: 'lease' }));
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'lease',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 1,
+        payload: {},
+        dedupeKey: 'lease',
+      }),
+    );
     await withStore(env, async (store) => {
       const first = await store.claimNextJob(worldId, 10, 'wa', 0, 1000);
       assert.equal(first?.attempts, 1);
@@ -112,7 +182,19 @@ export async function run(suite, env) {
   await suite.test('dead-letter: intentos agotados en lease vencido', async () => {
     const worldId = 'sched-dead';
     await createWorld(env, worldId);
-    await insertJob(env, worldId, createJob({ id: 'die', subsystem: 's', handler: 'h', runAtTick: 1, payload: {}, dedupeKey: 'die', maxAttempts: 1 }));
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'die',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 1,
+        payload: {},
+        dedupeKey: 'die',
+        maxAttempts: 1,
+      }),
+    );
     await withStore(env, async (store) => {
       const first = await store.claimNextJob(worldId, 10, 'wa', 0, 1000);
       assert.equal(first?.attempts, 1);
@@ -127,11 +209,31 @@ export async function run(suite, env) {
   await suite.test('dead-letter: pending con intentos agotados pasa a dead', async () => {
     const worldId = 'sched-pending-dead';
     await createWorld(env, worldId);
-    await insertJob(env, worldId, createJob({ id: 'p', subsystem: 's', handler: 'h', runAtTick: 1, payload: {}, dedupeKey: 'p', maxAttempts: 1 }));
+    await insertJob(
+      env,
+      worldId,
+      createJob({
+        id: 'p',
+        subsystem: 's',
+        handler: 'h',
+        runAtTick: 1,
+        payload: {},
+        dedupeKey: 'p',
+        maxAttempts: 1,
+      }),
+    );
     await withStore(env, async (store) => {
       // Forzar attempts = max manteniendo pending.
       await store.upsertJob(worldId, {
-        ...createJob({ id: 'p', subsystem: 's', handler: 'h', runAtTick: 1, payload: {}, dedupeKey: 'p', maxAttempts: 1 }),
+        ...createJob({
+          id: 'p',
+          subsystem: 's',
+          handler: 'h',
+          runAtTick: 1,
+          payload: {},
+          dedupeKey: 'p',
+          maxAttempts: 1,
+        }),
         status: 'pending',
         attempts: 1,
       });

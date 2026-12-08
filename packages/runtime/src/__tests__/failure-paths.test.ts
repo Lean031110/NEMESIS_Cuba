@@ -68,8 +68,12 @@ describe('caminos de error de la persistencia', () => {
       PersistenceError,
     );
     await expect(store.failOutbox('errores', 'no-existe')).rejects.toThrow(PersistenceError);
-    await expect(store.finishJob('errores', 'no-existe', 'done', 'w')).rejects.toThrow(PersistenceError);
-    await expect(store.deferJob('errores', 'no-existe', 'w', 5, 'x')).rejects.toThrow(PersistenceError);
+    await expect(store.finishJob('errores', 'no-existe', 'done', 'w')).rejects.toThrow(
+      PersistenceError,
+    );
+    await expect(store.deferJob('errores', 'no-existe', 'w', 5, 'x')).rejects.toThrow(
+      PersistenceError,
+    );
     expect(await store.loadJob('errores', 'no-existe')).toBeNull();
     expect(await store.hasInbox('errores', 'no-existe')).toBe(false);
     expect(await worker.persistedState()).not.toBeNull();
@@ -96,7 +100,10 @@ describe('caminos de error de la persistencia', () => {
     });
     expect(await missing.persistedState()).toBeNull();
     await expect(missing.runOnce(0)).rejects.toThrow(PersistenceError);
-    expect(await missing.drainOutbox(0, async () => undefined)).toEqual({ published: 0, failed: 0 });
+    expect(await missing.drainOutbox(0, async () => undefined)).toEqual({
+      published: 0,
+      failed: 0,
+    });
   });
 
   it('ensureWorld es idempotente y valida sus argumentos', async () => {
