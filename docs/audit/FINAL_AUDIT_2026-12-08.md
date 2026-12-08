@@ -40,7 +40,7 @@ Fecha de la última ejecución completa: **2026-12-08**.
 | Typecheck | `npm run typecheck` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Workspaces | `npm test` | **316/316 PASS** |
+| Workspaces | `npm test` | **333/333 PASS** |
 | P1 PostgreSQL | `npm run test:pg-p1` | **19/19 PASS** |
 | P2 PostgreSQL | `npm run test:pg-p2` | **18/18 PASS** |
 | Identidad | `npm run test:auth` | **16/16 PASS** |
@@ -51,13 +51,13 @@ Fecha de la última ejecución completa: **2026-12-08**.
 | E2E navegador | `npm run test:e2e` | **PASS** (360×640, 768×1024, 1280×720 + dos jugadores) |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
-| Escaneo de secretos | `npm run test:tools` | **8/8 PASS** |
+| Escaneo de secretos | `npm run test:tools` | **PASS (1 suite)** |
 
-**Total workspace + laboratorios: 316 + 177 = 493 pruebas.** El E2E y la demo
+**Total workspace + laboratorios: 333 + 178 = 511 pruebas.** El E2E y la demo
 se ejecutan aparte y también terminaron en 0.
 
 Artefacto de la ejecución completa:
-`artifacts/e2e/mxfa7vjr_dmb8/` (tres viewports, `two-player/`, capturas,
+`artifacts/e2e/mxfcvvst_hk92/` (tres viewports, `two-player/`, capturas,
 `summary.json`, `network.json` y `api.log`). El `api.log` quedó vacío; no
 contiene credenciales.
 
@@ -102,3 +102,64 @@ La rama cierra el recorrido de dos jugadores con correcciones verificables en
 privacidad, bloqueo y WebSocket. La suite completa termina en 0 y el E2E real de
 dos contextos pasa. No se declara el juego visual terminado ni un despliegue de
 producción nuevo.
+
+## 7. Continuación de auditoría: aislamiento, concurrencia y recursos
+
+Fecha: **2026-12-08** (misma rama y PR #38). Esta sección corrige y amplía la
+evidencia anterior; no sustituye la sección 2.
+
+### 7.1 Defectos encontrados y corregidos
+
+| # | Defecto | Causa verificada | Corrección | Prueba |
+|---|---|---|---|---|
+| 1 | Cambiar de conversación con una petición HTTP antigua en vuelo podía mezclar mensajes o borradores | `ChatApp` usaba un único estado de mensajes y no comprobaba la conversación al resolver cada `await` | Hilos por conversación (`threadsRef`), token de petición y actualización solo del hilo solicitado; el borrador pertenece al hilo | `chatMessages.test.ts` (promesas diferidas, mismo `seq` en A/B) + E2E de cambio rápido |
+| 2 | Un `subscribed`/mensaje en vivo de la conversación anterior podía entrar en la nueva | Estado de sincronización único en `useChatSocket` y suscripciones antiguas no invalidadas | `syncStates`, `seen` y `pending` por conversación; `afterSeq` por suscripción; el servidor invalida el suscriptor al cerrar | `chat.test.ts`, `chat-websocket.test.ts`, game lab y E2E |
+| 3 | Un bloqueo podía competir con una suscripción y entregar backlog después del cierre | La pertenencia se comprobaba antes de esperar el historial; no se revalidaba antes de enviar | `subscriberActive` + comprobación antes de cada envío; cierre 1008 gana la carrera | `chat-websocket.test.ts` (promesa diferida) |
+| 4 | El límite de búsqueda se podía eludir creando identidades | Mapa de ventanas sin cota que expulsaba entradas activas | `SearchWindowLimiter` con capacidad máxima; rechaza identidad nueva si está lleno | `searchLimiter.test.ts` |
+| 5 | Un `401` en una app no cerraba la sesión | Llamadas `fetch` dispersas; solo algunas manejaban 401 | `PhoneApi` centraliza, notifica una vez y limpia el callback | `phoneApi.test.ts` + E2E de revocación |
+| 6 | Deduplicación por `messageId` en vez de conversación + secuencia | La identidad no incluía explícitamente la conversación | `mergeMessages` usa `conversationId + seq`; ignora mensajes malformados | `chatMessages.test.ts` |
+| 7 | El backlog de `subscribed` >100 se quedaba en la primera página | El cliente no reenviaba `afterSeq` con `hasMore` | Paginación sucesiva con `afterSeq`; game lab verifica 120 mensajes contiguos | game lab |
+| 8 | Un perfil podía mostrarse en un sentido del bloqueo y no en el otro | La prueba solo cubría un sentido | Se añadieron ambas direcciones y campos ocultos por separado | game lab |
+| 9 | Un socket antiguo podía emitir `close`/`message` después de reconectar y alterar el socket nuevo | Los manejadores usaban la variable mutable `socket` | `const ws` + comprobación `socket !== ws`; se ignoran mensajes con `seq` no entero | Typecheck + E2E de reconexión |
+
+### 7.2 Escenarios E2E añadidos
+
+- Envío de A retenido, cambio al canal nacional, liberación: el mensaje no
+  aparece en el canal nacional y sí en el privado al volver.
+- Carga de mensajes anteriores retenida, cambio de conversación: la página
+  antigua no contamina la nueva y aparece al volver.
+- 55 mensajes de historial para forzar `hasMore`.
+- Revocación de sesión seguida de una llamada a la cartera: la UI vuelve a
+  autenticación.
+
+### 7.3 Verificación final de esta continuación
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run test:all` | **EXIT 0** |
+| Workspaces | **333/333 PASS** |
+| P1 / P2 / auth / ledger | **19 / 18 / 16 / 17 PASS** |
+| Economía | **46/46 PASS** |
+| Núcleo lúdico, social, chat y API | **62/62 PASS** |
+| Migraciones | **PASS** (`0016 → 0017`) |
+| E2E navegador + dos jugadores | **PASS** |
+| Demo backend + reinicio | **PASS** |
+| Lint / typecheck / formato | **PASS** |
+
+Artefacto: `artifacts/e2e/mxfcvvst_hk92/`.
+
+### 7.4 Corrección de una afirmación anterior
+
+La sección 4 decía que el perfil público “exige relación autorizada”. El
+código real no exige amistad para leer un perfil público: oculta los campos
+marcados como privados, no devuelve correo/teléfono/nombre real y oculta el
+perfil si existe un bloqueo en cualquier dirección. Un UUID válido de otro
+mundo o inexistente devuelve `404`. La afirmación correcta es esa, no una
+autorización por relación.
+
+### 7.5 Límites que siguen abiertos
+
+- El hub WebSocket y el limitador de búsqueda son de una sola instancia.
+- La PR #39 de notificaciones no se fusiona aquí; su plan de integración está
+  en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`.
+- No se declara despliegue nuevo ni migración de producción en esta ronda.

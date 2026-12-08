@@ -17,11 +17,12 @@ y validada en la rama; **no está fusionada en `main`**.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **316 pruebas de workspace**, **177
+- `npm run test:all` termina en 0: build, **333 pruebas de workspace**, **178
   pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
-  del teléfono y del WebSocket. Está publicada y tiene la PR **#38** en Draft:
+  del teléfono y del WebSocket, aislamiento por conversación, paginación de
+  backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR **#38** en Draft:
   https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI
   y la revisión estén en verde.
 
@@ -57,7 +58,12 @@ y validada en la rama; **no está fusionada en `main`**.
 - Social: perfiles, amistad bilateral, visitas y bloqueo implementados; faltan
   reputación y juegos sociales.
 - Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
-  instancia y el límite de búsqueda es en memoria por proceso.
+  instancia y el límite de búsqueda es en memoria por proceso. El backlog se
+  pagina por `afterSeq` y el cliente aísla mensajes, borradores y respuestas
+  tardías por conversación.
+- Notificaciones (PR #39): no fusionadas; plan de integración en
+  `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`. La bandeja debe ser una
+  app del teléfono, no un segundo `PhoneShell`.
 - Phaser: una sola instancia conservada entre apps; el mapa sigue siendo una
   zona `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.
