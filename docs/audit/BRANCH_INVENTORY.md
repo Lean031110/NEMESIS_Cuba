@@ -1,8 +1,8 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `63a4c48` (PR #29, pruebas/docs) / `022c0aa`
-(PR #28, código de producción) / `3dde162` (squash anterior)
+**Base de integración:** `main` @ `05808af` (PR #31, red social + kernel) /
+`1ee106a` (PR #30, docs) / `63a4c48` (PR #29, pruebas/docs)
 **Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
 `feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
 **Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
@@ -19,6 +19,22 @@ No se ha borrado ninguna rama histórica. Las ramas con commits exclusivos
 siguen documentadas abajo y no se cierran hasta integrar o justificar su
 trabajo.
 
+## 0.2. Actualización 2026-12-08 — PR #31
+
+La rama `feature/social-network-kernel-lifecycle` se fusionó en `main` como
+`05808af` (squash). Aporta:
+
+- migración `0014_social_network.sql`: `game_profile`, `game_friend_request` y
+  `game_profile_visit`;
+- perfiles con visibilidad por campo, solicitudes idempotentes, amistad
+  bilateral atómica, bloqueo, visitas diarias y administración social auditada;
+- `Kernel` de ciclo de vida integrado en `services/api/src/server.ts`, con
+  `/health/kernel` y readiness condicionada;
+- 443 pruebas de workspace + laboratorios, E2E con kernel `READY` y demo
+  reproducible.
+
+La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica.
+
 ## 0. Hecho fundamental
 
 El **PR #23** se fusionó en `main` el 2026-12-08 (squash
@@ -32,6 +48,8 @@ siguen auditadas abajo; su cierre requiere autorización del propietario.
 
 | PR | Rama | Estado | Decisión |
 |---|---|---|---|
+| #31 | `feature/social-network-kernel-lifecycle` | MERGED (`05808af`) | perfiles, amistad bilateral, visitas, admin social, migración 0014 y ciclo de vida del kernel |
+| #30 | `docs/audit-pr-29` | MERGED (`1ee106a`) | registro de PR #29 en auditoría |
 | #29 | `test/policy-gate-market` | MERGED (`63a4c48`) | gate en mercado estatal + robustez del test de heartbeat |
 | #28 | `feature/p0-rewards-clock-integrity` | MERGED (`022c0aa`) | recompensas, siesta, social, gate y Docker |
 | #23 | `integration/verified-backend-foundation` | MERGED (`00a8872`) | base backend integrada |
@@ -169,7 +187,8 @@ verificado.
 
 - No se borró ninguna rama.
 - No se hizo `force-push`.
-- No se fusionó a `main`.
+- En la sesión del 2026-12-07 no se fusionó a `main`; la integración se completó
+  en el PR #31 (2026-12-08).
 - No se declaró integrada una rama sin ancestría o contenido.
 - Las ramas con commits exclusivos (`governance/nc-reconciliation`,
   `art/...`, `docs/...`) se conservan.
