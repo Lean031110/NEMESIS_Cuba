@@ -7,6 +7,7 @@ import {
   normalizeUsername,
   originAllowed,
   readCookie,
+  registrationWorldId,
   validateEmail,
   validatePassword,
   validateUsername,
@@ -46,6 +47,13 @@ describe('services/api — normalización', () => {
     expect(validateEmail(' Uno@Example.com ')).toBe('Uno@Example.com');
     expect(normalizeEmail(' Uno@Example.com ')).toBe('uno@example.com');
     expect(validateEmail('sin-arroba')).toBeNull();
+  });
+});
+
+describe('services/api — mundo de registro', () => {
+  it('usa el mundo configurado y no un valor fijo de pruebas', () => {
+    expect(registrationWorldId({ ...CONFIG, worldId: 'nemesis-cuba' })).toBe('nemesis-cuba');
+    expect(registrationWorldId(CONFIG)).toBe('test-zone-01');
   });
 });
 

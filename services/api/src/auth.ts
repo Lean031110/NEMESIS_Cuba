@@ -204,6 +204,12 @@ export interface AuthConfig {
   readonly sessionTtlMs?: number;
   readonly emailTokenTtlMs?: number;
   readonly resetTokenTtlMs?: number;
+  /** Mundo del personaje creado al registrarse. El servidor lo inyecta. */
+  readonly worldId?: string;
+}
+
+export function registrationWorldId(config: AuthConfig): string {
+  return config.worldId ?? TEST_ZONE.id;
 }
 
 const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1_000;
@@ -812,7 +818,10 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     }
 
     const passwordHash = await hashPassword(password);
-    const registered = await store.register({ username, email, password: passwordHash }, now());
+    const registered = await store.register(
+      { username, email, password: passwordHash, worldId: registrationWorldId(config) },
+      now(),
+    );
     if (!registered.ok) {
       return reply.code(409).send({ error: registered.reason });
     }

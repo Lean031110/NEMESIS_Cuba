@@ -90,6 +90,7 @@ const auth = {
     sessionTtlMs: env.sessionTtlMs,
     emailTokenTtlMs: env.emailTokenTtlMs,
     resetTokenTtlMs: env.resetTokenTtlMs,
+    worldId: env.worldId,
   },
 };
 

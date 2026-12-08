@@ -23,7 +23,7 @@ un documento.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **234/234 PASS** |
+| Pruebas de workspace | `npm test` | **235/235 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
@@ -35,7 +35,7 @@ un documento.
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 422 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 350.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 351.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0.
 
 ## 3. Correcciones P0 de esta sesión
@@ -88,7 +88,7 @@ ejecutan aparte y también terminaron en 0.
 | API | PARCIAL | Auth, movimiento y economía; faltan NPC, misiones, social y vida |
 | Base de datos | VERIFIED (0001–0006) | Desde vacío, upgrade, reejecución, checksum y rollback |
 | Cloudflare | ASSETS/GATEWAY DESPLEGADO EN STAGING | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/*` 503 hasta desplegar backend |
-| Neon | PROVISIONADO HISTÓRICO, NO VERIFICADO AQUÍ | Doc 40 declara recursos; no hay credenciales en esta sesión |
+| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; 6 migraciones aplicadas; demo y API verificados |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
@@ -122,7 +122,7 @@ ejecutan aparte y también terminaron en 0.
    rama y PR; no se auto-fusiona.
 2. **Cloudflare:** token verificado y Worker desplegado; no hay backend/Neon
    inventó despliegue.
-3. **Neon:** el documento 40 declara recursos creados, pero esta sesión no tuvo
+3. **Neon:** proyecto nuevo verificado; el documento 40 describe recursos históricos y
    credenciales para verificarlos. No se afirma conexión remota.
 4. **Alcance restante:** NPC, misiones, social, producción, metabolismo
    persistido y siesta persistida requieren migraciones y contratos nuevos.
@@ -135,5 +135,5 @@ ejecutan aparte y también terminaron en 0.
 4. Servicio social con validación de servidor.
 5. NPC AI determinista; adaptador LLM opcional.
 6. Producción/empresas/nómina sobre el ledger.
-7. Cloudflare/Neon: preview aislada y verificación post-despliegue.
+7. Cloudflare/Neon: hosting duradero del backend y promoción a producción.
 8. Regenerar `docs/status/CURRENT_STATUS.md` y matriz de cobertura.

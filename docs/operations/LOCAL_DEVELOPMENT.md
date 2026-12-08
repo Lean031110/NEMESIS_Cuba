@@ -43,11 +43,11 @@ npm run start -w @nemesis/worker
 API por defecto: `http://localhost:3000`.
 
 ```bash
-curl -s http://localhost:3000/health/live
-curl -s http://localhost:3000/health/ready
+curl -s http://localhost:3000/health
+curl -s http://localhost:3000/ready
 ```
 
-`/health/ready` devuelve 503 si faltan migraciones o la base no responde. No
+`/ready` devuelve 503 si faltan migraciones o la base no responde. No
 expone credenciales.
 
 ## 4. Demostración reproducible
@@ -76,13 +76,30 @@ Salida esperada (resumen):
 [demo] OK: flujo vertical completo y persistente
 ```
 
+### 4.1. Demo contra Neon u otro PostgreSQL gestionado
+
+El demo usa PostgreSQL embebido por defecto. Para ejecutarlo contra una base
+externa hay que pedirlo de forma explícita:
+
+```bash
+export NEMESIS_DEMO_DATABASE_URL='postgresql://USER:PASSWORD@HOST/DB?sslmode=require'
+npm run demo
+```
+
+Nunca se toma `DATABASE_URL` por accidente. La URL contiene una credencial:
+no la escribas en el repositorio ni en un archivo versionado.
+
+Verificado el 2026-12-08 contra el proyecto Neon `crimson-mode-01412023`:
+migraciones 6/6, compra, diario balanceado, evento y persistencia tras reiniciar
+el pool.
+
 ## 5. Pruebas
 
 ```bash
 npm run test:all
 ```
 
-Incluye build, 234 pruebas de workspace, escáner de secretos, laboratorios
+Incluye build, 235 pruebas de workspace, escáner de secretos, laboratorios
 PostgreSQL (P1, P2, auth, ledger, economía), E2E de navegador y `npm run demo`.
 
 Laboratorios individuales:

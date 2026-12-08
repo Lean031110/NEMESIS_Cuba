@@ -13,6 +13,34 @@
 **Fecha de verificación:** 2026-12-04  
 **Objetivo:** dejar los recursos y la documentación listos para integrar el primer vertical slice jugable, sin publicar el shell actual ni inventar el esquema de dominio.
 
+## 0. Verificación del 2026-12-08 (proyecto nuevo)
+
+Se creó y verificó un proyecto Neon independiente con la clave aportada por el
+propietario:
+
+- proyecto: `crimson-mode-01412023`
+- rama: `main`
+- base: `neondb`
+- motor: PostgreSQL 17.12
+- región: `aws-us-east-1`
+- plan: Free
+
+Evidencia reproducible:
+
+- 6 migraciones aplicadas desde una base vacía (`0001`–`0006`);
+- `npm run demo` con `NEMESIS_DEMO_DATABASE_URL` ejecutó registro, personaje,
+  sesión, ajuste auditado, compra, diario balanceado, evento y reinicio del pool;
+- la API Fastify arrancó contra Neon, `/ready` devolvió 200 con 6/6 migraciones;
+- registro, verificación, login, `/auth/session`, wallet, compra idempotente y
+  movimiento autoritativo se ejecutaron contra Neon;
+- el Worker de Cloudflare enrutó `/api/*` a la API y devolvió 200 en
+  `/api/health` y `/health/ready`;
+- la consulta de postings devolvió suma 0 por moneda y cero diarios
+  desbalanceados.
+
+La contraseña de la base no se escribe en el repositorio. Vive solo en el
+entorno del despliegue y en un archivo local con permisos 0600.
+
 ## 1. Neon PostgreSQL — recursos creados
 
 | Recurso | Identificador / nombre | Estado |

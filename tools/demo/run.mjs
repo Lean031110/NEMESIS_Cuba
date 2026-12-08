@@ -93,10 +93,20 @@ async function loadEvents(pool) {
 }
 
 async function main() {
-  const server = await startPostgres({ database: 'nemesis_demo' });
-  const url = urlFor(server, 'nemesis_demo');
-  console.log(`[demo] PostgreSQL listo: ${server.version.split(',')[0]}`);
-  let pool = new Pool({ connectionString: url });
+  // Una base externa (Neon, PostgreSQL gestionado) se usa solo si se pide de
+  // forma explícita; nunca se toma DATABASE_URL por accidente.
+  const externalUrl = process.env['NEMESIS_DEMO_DATABASE_URL']?.trim();
+  const server = externalUrl ? null : await startPostgres({ database: 'nemesis_demo' });
+  const url = externalUrl || urlFor(server, 'nemesis_demo');
+  console.log(
+    externalUrl
+      ? '[demo] usando base externa configurada (NEMESIS_DEMO_DATABASE_URL)'
+      : `[demo] PostgreSQL listo: ${server.version.split(',')[0]}`,
+  );
+  let pool = new Pool({
+    connectionString: url,
+    ssl: externalUrl ? { rejectUnauthorized: true } : undefined,
+  });
 
   try {
     await migrate(pool);
@@ -222,7 +232,7 @@ async function main() {
     console.log('[demo] OK: flujo vertical completo y persistente');
   } finally {
     await pool.end().catch(() => undefined);
-    await server.stop();
+    await server?.stop();
   }
 }
 
