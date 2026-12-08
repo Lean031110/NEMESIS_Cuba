@@ -8,6 +8,7 @@ import type {
   RelationshipKind,
   RelationshipView,
   SocialAdminOverview,
+  SocialAuditInput,
   SocialSummary,
   VisitResult,
 } from '@nemesis/game-store';
@@ -22,6 +23,7 @@ export interface SocialNetworkService {
     worldId: string,
     characterId: string,
     input: ProfileUpdateInput,
+    audit?: SocialAuditInput,
   ): Promise<ProfileView>;
   publicProfile(worldId: string, viewerId: string, targetId: string): Promise<PublicProfileView>;
   listFriends(worldId: string, characterId: string): Promise<RelationshipView[]>;
@@ -30,6 +32,7 @@ export interface SocialNetworkService {
     fromId: string,
     toId: string,
     message?: string | null,
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView>;
   listFriendRequests(
     worldId: string,
@@ -41,11 +44,13 @@ export interface SocialNetworkService {
     actorId: string,
     requestId: string,
     action: 'accept' | 'reject',
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView>;
   cancelFriendRequest(
     worldId: string,
     actorId: string,
     requestId: string,
+    audit?: SocialAuditInput,
   ): Promise<FriendRequestView>;
   visitProfile(
     worldId: string,
@@ -60,6 +65,7 @@ export interface SocialNetworkService {
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: SocialAuditInput,
   ): Promise<boolean>;
 }
 
@@ -105,7 +111,8 @@ function errorStatus(code: string): number {
     code === 'request_reverse_pending' ||
     code === 'request_not_pending' ||
     code === 'relationship_blocked' ||
-    code === 'request_limit'
+    code === 'request_limit' ||
+    code === 'profile_version_conflict'
   ) {
     return 409;
   }
@@ -142,11 +149,27 @@ function parseProfile(body: unknown): ProfileUpdateInput | null {
       output[field] = value;
     }
   }
-  for (const field of ['showBio', 'showCity', 'showOccupation', 'showAvatar'] as const) {
+  for (const field of [
+    'showBio',
+    'showCity',
+    'showProvince',
+    'showOccupation',
+    'showAvatar',
+  ] as const) {
     if (source[field] !== undefined) {
       if (typeof source[field] !== 'boolean') return null;
       output[field] = source[field];
     }
+  }
+  if (source['expectedVersion'] !== undefined) {
+    if (
+      typeof source['expectedVersion'] !== 'number' ||
+      !Number.isSafeInteger(source['expectedVersion']) ||
+      source['expectedVersion'] < 0
+    ) {
+      return null;
+    }
+    output['expectedVersion'] = source['expectedVersion'];
   }
   return output as ProfileUpdateInput;
 }
@@ -183,16 +206,13 @@ export function registerSocialNetworkRoutes(
       const input = parseProfile(request.body);
       if (input === null) return reply.code(400).send({ error: 'invalid_request' });
       try {
-        const profile = await options.service.updateProfile(worldId, auth.playerId, input);
-        await options.audit?.appendAudit({
-          worldId,
+        return await options.service.updateProfile(worldId, auth.playerId, input, {
           actorId: auth.playerId,
           actorKind: 'player',
           action: 'social.profile.update',
           subject: auth.playerId,
-          details: { version: profile.version },
+          details: { version: (input.expectedVersion ?? 0) + 1 },
         });
-        return profile;
       } catch (error) {
         return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
       }
@@ -250,15 +270,13 @@ export function registerSocialNetworkRoutes(
           auth.playerId,
           targetId,
           message,
+          {
+            actorId: auth.playerId,
+            actorKind: 'player',
+            action: 'social.friend_request.send',
+            subject: targetId,
+          },
         );
-        await options.audit?.appendAudit({
-          worldId,
-          actorId: auth.playerId,
-          actorKind: 'player',
-          action: 'social.friend_request.send',
-          subject: targetId,
-          details: { requestId: requestView.requestId },
-        });
         return reply.code(201).send(requestView);
       } catch (error) {
         return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
@@ -294,21 +312,18 @@ export function registerSocialNetworkRoutes(
         const auth = await authorize(request, options.principals, worldId);
         if (!auth.ok) return authFailure(reply, auth.status);
         try {
-          const view = await options.service.respondFriendRequest(
+          return await options.service.respondFriendRequest(
             worldId,
             auth.playerId,
             requestId,
             action,
+            {
+              actorId: auth.playerId,
+              actorKind: 'player',
+              action: `social.friend_request.${action}`,
+              subject: requestId,
+            },
           );
-          await options.audit?.appendAudit({
-            worldId,
-            actorId: auth.playerId,
-            actorKind: 'player',
-            action: `social.friend_request.${action}`,
-            subject: view.fromId,
-            details: { requestId },
-          });
-          return view;
         } catch (error) {
           return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
         }
@@ -326,16 +341,12 @@ export function registerSocialNetworkRoutes(
       const auth = await authorize(request, options.principals, worldId);
       if (!auth.ok) return authFailure(reply, auth.status);
       try {
-        const view = await options.service.cancelFriendRequest(worldId, auth.playerId, requestId);
-        await options.audit?.appendAudit({
-          worldId,
+        return await options.service.cancelFriendRequest(worldId, auth.playerId, requestId, {
           actorId: auth.playerId,
           actorKind: 'player',
           action: 'social.friend_request.cancel',
-          subject: view.toId,
-          details: { requestId },
+          subject: requestId,
         });
-        return view;
       } catch (error) {
         return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
       }
@@ -433,17 +444,14 @@ export function registerSocialNetworkRoutes(
         ownerId,
         targetId,
         kind as RelationshipKind,
-      );
-      if (removed) {
-        await options.audit?.appendAudit({
-          worldId,
+        {
           actorId: admin,
           actorKind: 'admin',
           action: 'social.relationship.admin_remove',
           subject: ownerId,
           details: { targetId, kind },
-        });
-      }
+        },
+      );
       return { removed };
     },
   );

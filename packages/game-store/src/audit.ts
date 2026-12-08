@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 export type AuditActorKind = 'player' | 'admin' | 'system' | 'npc';
 
@@ -24,6 +24,8 @@ export interface AppendAuditInput {
   readonly details?: Record<string, unknown>;
   readonly correlationId?: string;
 }
+
+type AuditQueryable = Pick<Pool, 'query'> | Pick<PoolClient, 'query'>;
 
 interface AuditDbRow {
   id: string;
@@ -51,6 +53,33 @@ function toEntry(row: AuditDbRow): AuditEntry {
   };
 }
 
+/** Inserta la auditoría en la conexión/transacción indicada. */
+export async function insertAudit(
+  db: AuditQueryable,
+  input: AppendAuditInput,
+): Promise<AuditEntry> {
+  const result = await db.query<AuditDbRow>(
+    `INSERT INTO game_audit_log
+       (id, world_id, actor_id, actor_kind, action, subject, details, correlation_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
+     RETURNING id, world_id, actor_id, actor_kind, action, subject, details,
+               correlation_id, created_at`,
+    [
+      randomUUID(),
+      input.worldId,
+      input.actorId,
+      input.actorKind,
+      input.action,
+      input.subject ?? null,
+      JSON.stringify(input.details ?? {}),
+      input.correlationId ?? null,
+    ],
+  );
+  const row = result.rows[0];
+  if (row === undefined) throw new Error('no se pudo registrar la auditoría');
+  return toEntry(row);
+}
+
 export class AuditStore {
   readonly #pool: Pool;
 
@@ -59,26 +88,7 @@ export class AuditStore {
   }
 
   async append(input: AppendAuditInput): Promise<AuditEntry> {
-    const result = await this.#pool.query<AuditDbRow>(
-      `INSERT INTO game_audit_log
-         (id, world_id, actor_id, actor_kind, action, subject, details, correlation_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
-       RETURNING id, world_id, actor_id, actor_kind, action, subject, details,
-                 correlation_id, created_at`,
-      [
-        randomUUID(),
-        input.worldId,
-        input.actorId,
-        input.actorKind,
-        input.action,
-        input.subject ?? null,
-        JSON.stringify(input.details ?? {}),
-        input.correlationId ?? null,
-      ],
-    );
-    const row = result.rows[0];
-    if (row === undefined) throw new Error('no se pudo registrar la auditoría');
-    return toEntry(row);
+    return insertAudit(this.#pool, input);
   }
 
   async list(

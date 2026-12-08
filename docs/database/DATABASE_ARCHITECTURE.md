@@ -135,7 +135,15 @@ prueban desde vacío, upgrade, reejecución y rollback.
   aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,
   decisión, contexto, actor, operación, correlación y tick.
 
-## 8. Migración 0014
+## 8. Migración 0015
+
+`0015_social_integrity.sql` añade `game_profile.show_province`, una clave
+única `(character_id, world_id)`, claves foráneas compuestas para perfiles,
+solicitudes y visitas, y un trigger que impide relaciones entre UUIDs de mundos
+distintos. Los datos existentes deben pertenecer al mismo mundo o la migración
+falla de forma visible; no se corrigen filas en silencio.
+
+## 9. Migración 0014
 
 `0014_social_network.sql` añade:
 

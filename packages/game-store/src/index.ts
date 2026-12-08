@@ -45,6 +45,7 @@ export type {
   ProfileUpdateInput,
   ProfileView,
   PublicProfileView,
+  SocialAuditInput,
   RelationshipKind,
   RelationshipView,
   SocialAdminOverview,
@@ -138,8 +139,9 @@ export class GameStore {
     worldId: string,
     characterId: string,
     input: import('./social.js').ProfileUpdateInput,
+    audit?: import('./social.js').SocialAuditInput,
   ) {
-    return this.social.updateProfile(worldId, characterId, input);
+    return this.social.updateProfile(worldId, characterId, input, audit);
   }
 
   async publicProfile(worldId: string, viewerId: string, targetId: string) {
@@ -150,8 +152,14 @@ export class GameStore {
     return this.social.listFriends(worldId, characterId);
   }
 
-  async sendFriendRequest(worldId: string, fromId: string, toId: string, message?: string | null) {
-    return this.social.sendFriendRequest(worldId, fromId, toId, message);
+  async sendFriendRequest(
+    worldId: string,
+    fromId: string,
+    toId: string,
+    message?: string | null,
+    audit?: import('./social.js').SocialAuditInput,
+  ) {
+    return this.social.sendFriendRequest(worldId, fromId, toId, message, audit);
   }
 
   async listFriendRequests(
@@ -167,12 +175,18 @@ export class GameStore {
     actorId: string,
     requestId: string,
     action: 'accept' | 'reject',
+    audit?: import('./social.js').SocialAuditInput,
   ) {
-    return this.social.respondFriendRequest(worldId, actorId, requestId, action);
+    return this.social.respondFriendRequest(worldId, actorId, requestId, action, audit);
   }
 
-  async cancelFriendRequest(worldId: string, actorId: string, requestId: string) {
-    return this.social.cancelFriendRequest(worldId, actorId, requestId);
+  async cancelFriendRequest(
+    worldId: string,
+    actorId: string,
+    requestId: string,
+    audit?: import('./social.js').SocialAuditInput,
+  ) {
+    return this.social.cancelFriendRequest(worldId, actorId, requestId, audit);
   }
 
   async visitProfile(worldId: string, visitorId: string, hostId: string, nowMs: number) {
@@ -279,8 +293,9 @@ export class GameStore {
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: import('./social.js').SocialAuditInput,
   ): Promise<RelationshipView> {
-    return this.social.upsert(worldId, ownerId, targetId, kind);
+    return this.social.upsert(worldId, ownerId, targetId, kind, audit);
   }
 
   async removeRelationship(
@@ -288,8 +303,9 @@ export class GameStore {
     ownerId: string,
     targetId: string,
     kind: RelationshipKind,
+    audit?: import('./social.js').SocialAuditInput,
   ): Promise<boolean> {
-    return this.social.remove(worldId, ownerId, targetId, kind);
+    return this.social.remove(worldId, ownerId, targetId, kind, audit);
   }
 
   async createPolicy(input: PolicyCreateInput): Promise<PolicyView> {

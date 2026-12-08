@@ -64,7 +64,13 @@ describe('services/api — social', () => {
       payload: { kind: 'friend' },
     });
     expect(created.statusCode).toBe(200);
-    expect(service.upsertRelationship).toHaveBeenCalledWith('cuba', 'ana', 'luis', 'friend');
+    expect(service.upsertRelationship).toHaveBeenCalledWith(
+      'cuba',
+      'ana',
+      'luis',
+      'friend',
+      expect.objectContaining({ action: 'social.relationship.upsert', subject: 'luis' }),
+    );
     await app.close();
   });
 

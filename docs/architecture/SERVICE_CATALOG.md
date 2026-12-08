@@ -19,7 +19,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | NPC (estado, decisión, acciones) | `packages/npc`, `packages/game-store/src/npc.ts` | `npc_agent`, `npc_decision_log` | 7 engine + 5 API + game lab |
 | Misiones y recompensas | `packages/game-store/src/mission.ts` | `game_mission`, `game_mission_claim`, ledger | 5 API + 3 game lab |
 | Eventos del mundo (lectura) | `packages/game-store/src/events.ts`, `services/api/src/events.ts` | `runtime_events` | 2 API + game lab |
-| Social (relaciones, perfiles, solicitudes, visitas) | `packages/game-store/src/social.ts`, `services/api/src/social.ts`, `services/api/src/social-network.ts` | `game_relationship`, `game_profile`, `game_friend_request`, `game_profile_visit` | 4 API + 5 game lab + 3 API integración |
+| Social (relaciones, perfiles, solicitudes, visitas) | `packages/game-store/src/social.ts`, `services/api/src/social.ts`, `services/api/src/social-network.ts` | `game_relationship`, `game_profile`, `game_friend_request`, `game_profile_visit` | 4 API + 11 game lab + 3 API integración |
 | Motor de políticas | `packages/policy`, `packages/game-store/src/policy.ts`, `services/api/src/policies.ts` | `game_policy` | 10 engine + 5 API + 2 game lab |
 | API HTTP | `services/api` | PostgreSQL | 67 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
@@ -92,7 +92,7 @@ importa Fastify, `pg` ni el worker.
 | Servicio | Estado | Nota |
 |---|---|---|
 | Políticas | FUNCIONAL | Versionado, activación, `effective_to`, evaluación y traza durable |
-| Social | FUNCIONAL | Perfiles privados, solicitudes bilaterales, amistad atómica, visitas y administración |
+| Social | FUNCIONAL | Perfiles privados con provincia independiente y versión optimista, solicitudes bilaterales, amistad atómica, visitas, bloqueo que cancela pendientes, auditoría transaccional y administración |
 | Economía | FUNCIONAL | `PolicyGate` en transferencia, mercado estatal, CADECA y Revolico |
 | Auditoría | PARCIAL | `game_audit_log` + `game_policy_decision`; falta detección de anomalías |
 | Infraestructura | VERIFICADA | Docker multi-stage, 13 migraciones, `/health/live` y `/health/ready` |
