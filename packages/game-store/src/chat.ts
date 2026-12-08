@@ -967,6 +967,40 @@ export class ChatStore {
     return this.getConversation(worldId, characterId, conversationId, options);
   }
 
+  /**
+   * Silencia solo las notificaciones de una conversación. No impide leer ni
+   * escribir y no cambia la pertenencia; es independiente de `muted_until`.
+   */
+  async setNotificationMute(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    options: { includeTestOnly?: boolean } = {},
+  ): Promise<ChatConversationView> {
+    await this.getConversation(worldId, characterId, conversationId, options);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const updated = await client.query(
+        `UPDATE chat_conversation_member
+            SET notify_muted_until = $4
+          WHERE conversation_id = $1::uuid AND world_id = $2 AND character_id = $3::uuid`,
+        [conversationId, worldId, characterId, untilMs === null ? null : new Date(untilMs)],
+      );
+      if (updated.rowCount !== 1) {
+        throw new ChatError('conversation_forbidden', 'no perteneces a esta conversación');
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.getConversation(worldId, characterId, conversationId, options);
+  }
+
   async reportMessage(
     worldId: string,
     reporterId: string,

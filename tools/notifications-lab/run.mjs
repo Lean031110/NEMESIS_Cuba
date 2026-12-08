@@ -206,6 +206,134 @@ async function main() {
       );
     });
 
+    await test('bloqueo de B después del envío impide la notificación privada', async () => {
+      const conversation = await game.chat.createPrivateConversation(
+        WORLD,
+        alice,
+        bob,
+        playerAudit(alice),
+      );
+      const message = await game.chat.sendMessage(
+        WORLD,
+        alice,
+        conversation.conversationId,
+        'contenido que no debe filtrarse tras el bloqueo',
+        `notif-block-b-${RUN_ID}`,
+        NOW.getTime(),
+        SEND_POLICY,
+        playerAudit(alice),
+      );
+      await game.social.upsert(WORLD, bob, alice, 'blocked', playerAudit(bob));
+      const report = await dispatcher.dispatchOnce();
+      const bobPage = await store.list(WORLD, bob, { limit: 100 });
+      assert.equal(
+        bobPage.items.some((item) => item.origin.id === message.messageId),
+        false,
+        'Bob no recibe el contenido tras bloquear',
+      );
+      assert.ok(report.skipped >= 0);
+      await assert.rejects(
+        () => game.chat.getConversation(WORLD, bob, conversation.conversationId),
+        (error) => error.code === 'chat_blocked',
+        'el bloqueo sigue cerrando el acceso HTTP/stores',
+      );
+      await assert.rejects(
+        () =>
+          game.chat.sendMessage(
+            WORLD,
+            alice,
+            conversation.conversationId,
+            'intento posterior',
+            `notif-block-send-${RUN_ID}`,
+            NOW.getTime(),
+            SEND_POLICY,
+            playerAudit(alice),
+          ),
+        (error) => error.code === 'chat_blocked',
+      );
+    });
+
+    await test('bloqueo de A después del envío también impide la notificación', async () => {
+      await game.social.remove(WORLD, bob, alice, 'blocked', playerAudit(bob));
+      const request = await game.social.sendFriendRequest(WORLD, alice, bob, 'reconectar');
+      await game.social.respondFriendRequest(WORLD, bob, request.requestId, 'accept');
+      await dispatcher.dispatchOnce();
+      const conversation = await game.chat.createPrivateConversation(
+        WORLD,
+        alice,
+        bob,
+        playerAudit(alice),
+      );
+      const message = await game.chat.sendMessage(
+        WORLD,
+        bob,
+        conversation.conversationId,
+        'mensaje de Bob que Alice no debe recibir',
+        `notif-block-a-${RUN_ID}`,
+        NOW.getTime(),
+        SEND_POLICY,
+        playerAudit(bob),
+      );
+      await game.social.upsert(WORLD, alice, bob, 'blocked', playerAudit(alice));
+      await dispatcher.dispatchOnce();
+      const alicePage = await store.list(WORLD, alice, { limit: 100 });
+      assert.equal(
+        alicePage.items.some((item) => item.origin.id === message.messageId),
+        false,
+        'Alice no recibe el contenido tras bloquear',
+      );
+      await assert.rejects(
+        () => game.chat.getConversation(WORLD, alice, conversation.conversationId),
+        (error) => error.code === 'chat_blocked',
+      );
+      await game.social.remove(WORLD, alice, bob, 'blocked', playerAudit(alice));
+      const restore = await game.social.sendFriendRequest(WORLD, alice, bob, 'restaurar');
+      await game.social.respondFriendRequest(WORLD, bob, restore.requestId, 'accept');
+      await dispatcher.dispatchOnce();
+    });
+
+    await test('silenciar notificaciones de una conversación no borra historial ni acceso', async () => {
+      const conversation = await game.chat.createPrivateConversation(
+        WORLD,
+        alice,
+        bob,
+        playerAudit(alice),
+      );
+      const historyBefore = await store.list(WORLD, bob, { includeArchived: true, limit: 100 });
+      await game.chat.setNotificationMute(
+        WORLD,
+        bob,
+        conversation.conversationId,
+        Date.now() + 60_000,
+      );
+      const message = await game.chat.sendMessage(
+        WORLD,
+        alice,
+        conversation.conversationId,
+        'mensaje silenciado solo para la bandeja',
+        `notif-muted-conv-${RUN_ID}`,
+        NOW.getTime(),
+        SEND_POLICY,
+        playerAudit(alice),
+      );
+      await dispatcher.dispatchOnce();
+      const after = await store.list(WORLD, bob, { includeArchived: true, limit: 100 });
+      assert.equal(
+        after.items.some((item) => item.origin.id === message.messageId),
+        false,
+        'la conversación silenciada no genera aviso',
+      );
+      assert.ok(after.items.length >= historyBefore.items.length, 'el historial previo se conserva');
+      const stillReadable = await game.chat.listMessages(
+        WORLD,
+        bob,
+        conversation.conversationId,
+        { limit: 20 },
+      );
+      assert.ok(stillReadable.length >= 1, 'el silencio no elimina el acceso');
+      await game.chat.setNotificationMute(WORLD, bob, conversation.conversationId, null);
+    });
+
     await test('canal sin mención no genera notificación por defecto', async () => {
       const channel = await game.chat.createChannel(
         WORLD,
@@ -287,6 +415,43 @@ async function main() {
       );
     });
 
+    await test('una mención parcial no genera falso positivo', async () => {
+      const channel = await game.chat.createChannel(
+        WORLD,
+        'admin-lab',
+        {
+          kind: 'group',
+          scopeId: 'grupo-menciones-exactas',
+          title: 'Grupo de menciones',
+          status: 'active',
+        },
+        ADMIN_AUDIT,
+      );
+      await pool.query(
+        `INSERT INTO chat_conversation_member (conversation_id, world_id, character_id, role)
+         VALUES ($1, $2, $3, 'member'), ($1, $2, $4, 'member')
+         ON CONFLICT DO NOTHING`,
+        [channel.conversationId, WORLD, alice, bob],
+      );
+      const message = await game.chat.sendMessage(
+        WORLD,
+        alice,
+        channel.conversationId,
+        'Hola @notif_bobby, esto no es para ti',
+        `notif-mention-partial-${RUN_ID}`,
+        NOW.getTime(),
+        SEND_POLICY,
+        playerAudit(alice),
+      );
+      await dispatcher.dispatchOnce();
+      const bobPage = await store.list(WORLD, bob, { limit: 100 });
+      assert.equal(
+        bobPage.items.some((item) => item.origin.id === message.messageId),
+        false,
+        'una mención parcial no notifica a Bob',
+      );
+    });
+
     console.log('\n▶ Economía y misiones');
     await test('transferencia confirmada genera aviso sin alterar el ledger', async () => {
       await economy.grantReward({
@@ -337,6 +502,32 @@ async function main() {
       assert.ok(mission, 'Carol recibe la misión completada');
       assert.equal(mission.origin.id, 'mission-lab-1');
       assert.match(mission.body, /Primer encargo/);
+    });
+
+    await test('acción de moderación notifica solo al afectado', async () => {
+      const moderation = await game.chat.moderate(
+        WORLD,
+        'admin-lab',
+        {
+          targetCharacterId: bob,
+          action: 'warn',
+          reason: 'revisión de laboratorio',
+        },
+        ADMIN_AUDIT,
+      );
+      await dispatcher.dispatchOnce();
+      const bobPage = await store.list(WORLD, bob, { limit: 100 });
+      const alicePage = await store.list(WORLD, alice, { limit: 100 });
+      const notice = bobPage.items.find((item) => item.origin.id === moderation.actionId);
+      assert.ok(notice, 'Bob recibe la moderación');
+      assert.equal(notice.topic, 'system');
+      assert.equal(notice.priority, 'high');
+      assert.match(notice.body, /revisión de laboratorio/);
+      assert.equal(
+        alicePage.items.some((item) => item.origin.id === moderation.actionId),
+        false,
+        'Alice no recibe una moderación ajena',
+      );
     });
 
     console.log('\n▶ Preferencias, conteos y lectura');
@@ -585,7 +776,181 @@ async function main() {
       });
       assert.equal(overview.statusCode, 200);
       assert.ok(overview.json().notifications > 0);
+
+      const deadList = await app.inject({
+        method: 'GET',
+        url: `/worlds/${WORLD}/admin/notification-events?status=dead&limit=5`,
+        headers: { authorization: 'Bearer admin-token' },
+      });
+      assert.equal(deadList.statusCode, 200, deadList.body);
+      assert.ok(Array.isArray(deadList.json().items));
+      const forbiddenEvents = await app.inject({
+        method: 'GET',
+        url: `/worlds/${WORLD}/admin/notification-events?status=dead`,
+        headers: { authorization: 'Bearer token-bob' },
+      });
+      assert.equal(forbiddenEvents.statusCode, 403);
+      const archive = await app.inject({
+        method: 'POST',
+        url: `/worlds/${WORLD}/admin/notification-events/archive`,
+        headers: { authorization: 'Bearer admin-token' },
+        payload: { doneRetentionDays: 1, deadRetentionDays: 7 },
+      });
+      assert.equal(archive.statusCode, 200, archive.body);
+      assert.equal(typeof archive.json().archivedDone, 'number');
       await app.close();
+    });
+
+    console.log('\n▶ Retención y dead-letter');
+    await test('archiva done/dead revisados sin tocar pending, processing ni dead sin revisar', async () => {
+      await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, processed_at, created_at, occurred_at)
+         SELECT $1, 'social.friend_request.created', $2, 'ret-done-' || g,
+                'ret-done-' || g, '{}'::jsonb, 'done', 1, 10,
+                now() - interval '2 days', now() - interval '3 days', now() - interval '3 days'
+           FROM generate_series(1, 1200) AS g`,
+        [WORLD, alice],
+      );
+      await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, processed_at, created_at, occurred_at,
+            reviewed_at, reviewed_by)
+         SELECT $1, 'social.friend_request.created', $2, 'ret-dead-reviewed-' || g,
+                'ret-dead-reviewed-' || g, '{}'::jsonb, 'dead', 10, 10,
+                NULL, now() - interval '10 days', now() - interval '10 days',
+                now() - interval '8 days', 'admin-lab'
+           FROM generate_series(1, 300) AS g`,
+        [WORLD, alice],
+      );
+      await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, created_at, occurred_at)
+         SELECT $1, 'social.friend_request.created', $2, 'ret-dead-open-' || g,
+                'ret-dead-open-' || g, '{}'::jsonb, 'dead', 10, 10,
+                now() - interval '10 days', now() - interval '10 days'
+           FROM generate_series(1, 300) AS g`,
+        [WORLD, alice],
+      );
+      await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, next_attempt_ms, created_at, occurred_at)
+         SELECT $1, 'social.friend_request.created', $2, 'ret-pending-' || g,
+                'ret-pending-' || g, '{}'::jsonb, 'pending', 0, 10,
+                9999999999999, now() - interval '10 days', now() - interval '10 days'
+           FROM generate_series(1, 300) AS g`,
+        [WORLD, alice],
+      );
+      await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, created_at, occurred_at,
+            lease_owner, lease_token, lease_until_ms)
+         SELECT $1, 'social.friend_request.created', $2, 'ret-processing-' || g,
+                'ret-processing-' || g, '{}'::jsonb, 'processing', 1, 10,
+                now() - interval '10 days', now() - interval '10 days',
+                'lab', 'lease-' || g, 9999999999999
+           FROM generate_series(1, 100) AS g`,
+        [WORLD, alice],
+      );
+      const report = await store.archiveProcessed(WORLD, {
+        doneRetentionDays: 1,
+        deadRetentionDays: 7,
+        limit: 5_000,
+      });
+      assert.equal(report.archivedDone, 1200, 'se archivan los done antiguos');
+      assert.equal(report.archivedDead, 300, 'solo se archivan dead revisados');
+      assert.ok(report.retainedPending >= 300, 'pending se conserva');
+      assert.ok(report.retainedProcessing >= 100, 'processing se conserva');
+      assert.ok(report.retainedDeadUnreviewed >= 300, 'dead sin revisar se conserva');
+      const archive = await pool.query(
+        `SELECT archive_reason, count(*)::int AS n
+           FROM notification_event_archive WHERE world_id = $1
+          GROUP BY archive_reason ORDER BY archive_reason`,
+        [WORLD],
+      );
+      assert.deepEqual(
+        archive.rows.map((row) => [row.archive_reason, row.n]),
+        [
+          ['dead_reviewed_retention', 300],
+          ['done_retention', 1200],
+        ],
+      );
+      const duplicate = await pool.query(
+        `SELECT count(*)::int AS n FROM (
+           SELECT event_id FROM notification_event_archive WHERE world_id = $1
+           GROUP BY event_id HAVING count(*) > 1
+         ) d`,
+        [WORLD],
+      );
+      assert.equal(duplicate.rows[0].n, 0, 'el archivo no duplica event_id');
+      const indexes = await pool.query(
+        `SELECT indexname FROM pg_indexes
+          WHERE tablename = 'notification_event_archive' AND schemaname = 'public'`,
+      );
+      assert.ok(
+        indexes.rows.some((row) => row.indexname === 'notification_event_archive_world_idx'),
+        'índice de archivo presente',
+      );
+    });
+
+    await test('dead-letter se reintenta con auditoría e idempotencia', async () => {
+      const requestId = randomUUID();
+      const inserted = await pool.query(
+        `INSERT INTO notification_event
+           (world_id, event_type, actor_id, aggregate_id, dedupe_key, payload, status,
+            attempts, max_attempts, last_error, created_at, occurred_at)
+         VALUES ($1, 'social.friend_request.created', $2, $3, $4, $5::jsonb, 'dead',
+                 10, 10, 'fallo simulado', now() - interval '1 hour', now() - interval '1 hour')
+         RETURNING event_id`,
+        [
+          WORLD,
+          alice,
+          requestId,
+          `dead-retry-${requestId}`,
+          JSON.stringify({ requestId, fromId: alice, toId: bob }),
+        ],
+      );
+      const eventId = inserted.rows[0].event_id;
+      const retried = await store.retryEvent(WORLD, eventId, 'admin-lab', 'causa corregida');
+      assert.equal(retried.status, 'pending');
+      assert.equal(retried.reviewedBy, 'admin-lab');
+      await dispatcher.dispatchOnce();
+      const page = await store.list(WORLD, bob, { limit: 100 });
+      assert.equal(
+        page.items.filter((item) => item.origin.id === requestId).length,
+        1,
+        'el reintento entrega una vez',
+      );
+      const audit = await pool.query(
+        `SELECT details FROM game_audit_log
+          WHERE world_id = $1 AND action = 'notification.event.retry' AND subject = $2`,
+        [WORLD, eventId],
+      );
+      assert.equal(audit.rowCount, 1, 'la reactivación queda auditada');
+      assert.match(audit.rows[0].details.reason, /causa corregida/);
+      await assert.rejects(
+        () => store.retryEvent(WORLD, eventId, 'admin-lab', 'otra vez'),
+        (error) => error.code === 'event_not_dead',
+      );
+      await pool.query(
+        `UPDATE notification_event SET status = 'dead', attempts = 10, reviewed_at = NULL,
+                reviewed_by = NULL, last_error = 'segundo fallo'
+          WHERE event_id = $1`,
+        [eventId],
+      );
+      await store.retryEvent(WORLD, eventId, 'admin-lab', 'segundo intento');
+      await dispatcher.dispatchOnce();
+      const again = await store.list(WORLD, bob, { limit: 100 });
+      assert.equal(
+        again.items.filter((item) => item.origin.id === requestId).length,
+        1,
+        'reintentar un evento ya entregado no duplica',
+      );
     });
 
     console.log('\n▶ Persistencia tras reinicio');

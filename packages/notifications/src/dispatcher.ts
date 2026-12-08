@@ -119,10 +119,19 @@ function asUuid(value: unknown, field: string): string {
   return text;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Mención exacta: `@Ana` no debe activar `@Anabel`. */
 function mentions(body: string, name: string, username: string | null): boolean {
-  const lower = body.toLowerCase();
-  if (lower.includes(`@${name.toLowerCase()}`)) return true;
-  return username !== null && lower.includes(`@${username.toLowerCase()}`);
+  const candidates = [name, ...(username === null ? [] : [username])];
+  return candidates.some((candidate) => {
+    const trimmed = candidate.trim();
+    if (trimmed === '') return false;
+    const pattern = new RegExp(`@${escapeRegExp(trimmed)}(?![\\p{L}\\p{N}_])`, 'iu');
+    return pattern.test(body);
+  });
 }
 
 interface ConversationContext {
@@ -545,10 +554,34 @@ export class NotificationDispatcher {
     let mentionRequired: RecipientPlan['mentionRequired'];
 
     if (row.kind === 'private') {
+      // Revalidación en el momento de entregar: pertenencia, amistad vigente
+      // en ambos sentidos, ausencia de bloqueo y silencio de la conversación.
+      // El cliente no decide nada de esto y un bloqueo posterior al envío debe
+      // impedir que el aviso revele el contenido.
       const members = await client.query<{ character_id: string }>(
-        `SELECT character_id FROM chat_conversation_member
-          WHERE conversation_id = $1::uuid AND world_id = $2
-            AND ($3::uuid IS NULL OR character_id <> $3::uuid)`,
+        `SELECT m.character_id
+           FROM chat_conversation_member m
+           JOIN character c
+             ON c.character_id = m.character_id AND c.world_id = m.world_id
+          WHERE m.conversation_id = $1::uuid AND m.world_id = $2
+            AND ($3::uuid IS NULL OR m.character_id <> $3::uuid)
+            AND (m.notify_muted_until IS NULL OR m.notify_muted_until <= now())
+            AND EXISTS (
+              SELECT 1 FROM game_relationship f1
+               WHERE f1.world_id = m.world_id AND f1.kind = 'friend'
+                 AND f1.owner_id = m.character_id::text AND f1.target_id = $3::text
+            )
+            AND EXISTS (
+              SELECT 1 FROM game_relationship f2
+               WHERE f2.world_id = m.world_id AND f2.kind = 'friend'
+                 AND f2.owner_id = $3::text AND f2.target_id = m.character_id::text
+            )
+            AND NOT EXISTS (
+              SELECT 1 FROM game_relationship b
+               WHERE b.world_id = m.world_id AND b.kind = 'blocked'
+                 AND ((b.owner_id = m.character_id::text AND b.target_id = $3::text)
+                   OR (b.owner_id = $3::text AND b.target_id = m.character_id::text))
+            )`,
         [row.conversation_id, row.world_id, row.sender_id],
       );
       recipients = members.rows.map((member) => member.character_id);
@@ -589,7 +622,8 @@ export class NotificationDispatcher {
            JOIN character c ON c.character_id = m.character_id AND c.world_id = m.world_id
            JOIN account a ON a.account_id = c.account_id
           WHERE m.conversation_id = $1::uuid AND m.world_id = $2
-            AND ($3::uuid IS NULL OR m.character_id <> $3::uuid)`,
+            AND ($3::uuid IS NULL OR m.character_id <> $3::uuid)
+            AND (m.notify_muted_until IS NULL OR m.notify_muted_until <= now())`,
         [row.conversation_id, row.world_id, row.sender_id],
       );
       recipients = members.rows.map((member) => member.character_id);
@@ -687,7 +721,7 @@ export class NotificationDispatcher {
         payload: { requestId, fromId },
         originType: 'social_request',
         originId: requestId,
-        actionUrl: '/phone/social?tab=requests',
+        actionUrl: `/phone/social?tab=requests&request=${encodeURIComponent(requestId)}`,
         dedupeKey: `friend-request:${requestId}`,
       },
     ];
@@ -722,7 +756,7 @@ export class NotificationDispatcher {
         payload: { requestId, toId },
         originType: 'social_relationship',
         originId: requestId,
-        actionUrl: '/phone/social?tab=friends',
+        actionUrl: `/phone/social?tab=friends&request=${encodeURIComponent(requestId)}`,
         dedupeKey: `friend-accepted:${requestId}`,
       },
     ];
@@ -756,7 +790,7 @@ export class NotificationDispatcher {
         payload: { journalId, amountMinor, currency: 'CUP' },
         originType: 'economy_transaction',
         originId: journalId,
-        actionUrl: '/phone/economy',
+        actionUrl: `/phone/economy?journal=${encodeURIComponent(journalId)}`,
         dedupeKey: `transfer:${journalId}`,
       },
     ];
@@ -788,7 +822,7 @@ export class NotificationDispatcher {
         payload: { journalId, productId, units, totalMinor },
         originType: 'economy_transaction',
         originId: journalId,
-        actionUrl: '/phone/economy',
+        actionUrl: `/phone/economy?journal=${encodeURIComponent(journalId)}`,
         dedupeKey: `purchase:${journalId}`,
       },
     ];
@@ -817,7 +851,7 @@ export class NotificationDispatcher {
         payload: { journalId, productId, units, netMinor },
         originType: 'economy_transaction',
         originId: journalId,
-        actionUrl: '/phone/economy',
+        actionUrl: `/phone/economy?journal=${encodeURIComponent(journalId)}`,
         dedupeKey: `sale:${journalId}:${sellerId}`,
       },
     ];
@@ -848,7 +882,7 @@ export class NotificationDispatcher {
         payload: { conversionId, nemMinor, netCuprMinor },
         originType: 'economy_transaction',
         originId: conversionId,
-        actionUrl: '/phone/economy',
+        actionUrl: `/phone/economy?journal=${encodeURIComponent(conversionId)}`,
         dedupeKey: `conversion:${conversionId}`,
       },
     ];
@@ -883,7 +917,7 @@ export class NotificationDispatcher {
         payload: { missionId, rewardCupMinor },
         originType: 'mission',
         originId: missionId,
-        actionUrl: '/phone/missions',
+        actionUrl: `/phone/missions?mission=${encodeURIComponent(missionId)}`,
         dedupeKey: `mission-claim:${missionId}`,
       },
     ];

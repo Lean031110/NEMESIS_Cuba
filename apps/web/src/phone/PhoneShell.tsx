@@ -55,10 +55,18 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
 
 export interface PhoneShellProps {
   readonly worldId: string;
+  readonly onUnauthorized?: () => void;
 }
 
-export function PhoneShell({ worldId }: PhoneShellProps) {
-  const store = useMemo(() => new NotificationInboxStore({ worldId }), [worldId]);
+export function PhoneShell({ worldId, onUnauthorized }: PhoneShellProps) {
+  const store = useMemo(
+    () =>
+      new NotificationInboxStore({
+        worldId,
+        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: onUnauthorized }),
+      }),
+    [worldId, onUnauthorized],
+  );
   const state = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const notify = useNotify();
   const [open, setOpen] = useState(false);
@@ -86,16 +94,21 @@ export function PhoneShell({ worldId }: PhoneShellProps) {
   }, []);
 
   useEffect(() => {
-    if (state.loading) return;
+    if (!state.hydrated) return;
     if (seenRef.current === null) {
-      // La primera carga no debe disparar avisos emergentes por historial.
-      seenRef.current = new Set(state.items.map((item) => item.notificationId));
-      return;
+      // La primera hidratación no dispara avisos emergentes por historial; solo
+      // las secuencias posteriores al suelo de hidratación son «nuevas».
+      seenRef.current = new Set(
+        state.items
+          .filter((item) => item.sequence <= state.popupFloorSequence)
+          .map((item) => item.notificationId),
+      );
     }
     const seen = seenRef.current;
     for (const item of state.items) {
       if (seen.has(item.notificationId)) continue;
       seen.add(item.notificationId);
+      if (item.sequence <= state.popupFloorSequence) continue;
       if (item.popup && item.readAt === null) {
         const options = {
           durationMs: 7_000,
@@ -117,7 +130,7 @@ export function PhoneShell({ worldId }: PhoneShellProps) {
         }
       }
     }
-  }, [state.items, state.loading, notify]);
+  }, [state.items, state.hydrated, state.popupFloorSequence, notify]);
 
   const unread = state.unreadCount;
 

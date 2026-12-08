@@ -120,7 +120,7 @@ export function GameView({ api, worldId, onUnauthorized }: GameViewProps): JSX.E
           </button>
         ))}
       </div>
-      <PhoneShell worldId={worldId} />
+      <PhoneShell worldId={worldId} onUnauthorized={onUnauthorized} />
     </section>
   );
 }

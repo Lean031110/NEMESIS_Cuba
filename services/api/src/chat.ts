@@ -75,6 +75,13 @@ export interface ChatService {
     untilMs: number | null,
     includeTestOnly?: boolean,
   ): Promise<ChatConversationView>;
+  setNotificationMute(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    options?: { includeTestOnly?: boolean },
+  ): Promise<ChatConversationView>;
   reportChatMessage(
     worldId: string,
     reporterId: string,
@@ -441,6 +448,39 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           conversationId,
           untilMs,
           options.includeTestOnly,
+        );
+      } catch (error) {
+        return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
+      }
+    },
+  );
+
+  app.post<{ Params: { worldId: string; conversationId: string }; Body: unknown }>(
+    '/worlds/:worldId/chat/conversations/:conversationId/notifications/mute',
+    async (request, reply) => {
+      const { worldId, conversationId } = request.params;
+      const auth = await guard(request, reply, worldId);
+      if (auth === null) return;
+      if (!UUID_PATTERN.test(conversationId)) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const raw = (request.body as Record<string, unknown> | null)?.['until'];
+      let untilMs: number | null = null;
+      if (raw !== null && raw !== undefined) {
+        if (typeof raw !== 'string') return reply.code(400).send({ error: 'invalid_request' });
+        const parsed = Date.parse(raw);
+        if (!Number.isFinite(parsed) || parsed <= now()) {
+          return reply.code(400).send({ error: 'invalid_request' });
+        }
+        untilMs = parsed;
+      }
+      try {
+        return await options.service.setNotificationMute(
+          worldId,
+          auth.playerId,
+          conversationId,
+          untilMs,
+          { includeTestOnly: options.includeTestOnly },
         );
       } catch (error) {
         return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });

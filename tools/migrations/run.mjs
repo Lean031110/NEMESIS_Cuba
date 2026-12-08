@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017 y 0018 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017, 0018 y 0019 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -28,8 +28,12 @@ async function main() {
   const files = loadMigrations(path.join(REPO_ROOT, 'db', 'migrations'));
   const before = files.filter((file) => file.version < '0017');
   const upgrade = files.filter((file) => file.version === '0017');
+  const notifications = files.filter((file) => file.version === '0018');
+  const retention = files.filter((file) => file.version === '0019');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
+  assert.equal(notifications.length, 1, 'debe existir 0018');
+  assert.equal(retention.length, 1, 'debe existir 0019');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -112,11 +116,20 @@ async function main() {
     const notificationTables = await client.query(
       `SELECT to_regclass('public.notification') AS notification,
               to_regclass('public.notification_event') AS event,
-              to_regclass('public.notification_preference') AS preference`,
+              to_regclass('public.notification_preference') AS preference,
+              to_regclass('public.notification_event_archive') AS archive`,
     );
     assert.equal(notificationTables.rows[0].notification, 'notification');
     assert.equal(notificationTables.rows[0].event, 'notification_event');
     assert.equal(notificationTables.rows[0].preference, 'notification_preference');
+    assert.equal(notificationTables.rows[0].archive, 'notification_event_archive');
+    const columns = await client.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND ((table_name = 'notification_event' AND column_name IN ('reviewed_at', 'reviewed_by'))
+            OR (table_name = 'chat_conversation_member' AND column_name = 'notify_muted_until'))`,
+    );
+    assert.equal(columns.rows.length, 3, 'columnas aditivas de 0019 presentes');
     const notification = await client.query(
       `INSERT INTO notification
          (world_id, character_id, category, topic, kind, title, body, origin_type,
@@ -129,12 +142,22 @@ async function main() {
       [worldId],
     );
     assert.ok(notification.rows[0].notification_id);
+    const archived = await client.query(
+      `INSERT INTO notification_event_archive
+         (event_id, world_id, event_type, dedupe_key, occurred_at, status, attempts,
+          archive_reason)
+       VALUES (gen_random_uuid(), $1, 'social.friend_request.created', 'migration-archive',
+               now(), 'done', 1, 'done_retention')
+       RETURNING archive_id`,
+      [worldId],
+    );
+    assert.ok(archived.rows[0].archive_id);
 
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0018, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0019, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

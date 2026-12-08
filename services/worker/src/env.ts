@@ -21,6 +21,9 @@ export interface WorkerEnv {
   notificationBatch: number;
   notificationLeaseMs: number;
   notificationMaxPerMinute: number;
+  notificationDoneRetentionDays: number;
+  notificationDeadRetentionDays: number;
+  notificationArchiveIntervalMs: number;
 }
 
 export interface WorkerEnvIssue {
@@ -144,6 +147,30 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     notificationBatch: integer(source, 'NOTIFICATION_DISPATCH_BATCH', 20, 1, 200, issues),
     notificationLeaseMs: integer(source, 'NOTIFICATION_LEASE_MS', 30_000, 1_000, 600_000, issues),
     notificationMaxPerMinute: integer(source, 'NOTIFICATION_MAX_PER_MINUTE', 30, 1, 1_000, issues),
+    notificationDoneRetentionDays: integer(
+      source,
+      'NOTIFICATION_DONE_RETENTION_DAYS',
+      7,
+      1,
+      365,
+      issues,
+    ),
+    notificationDeadRetentionDays: integer(
+      source,
+      'NOTIFICATION_DEAD_RETENTION_DAYS',
+      90,
+      7,
+      3_650,
+      issues,
+    ),
+    notificationArchiveIntervalMs: integer(
+      source,
+      'NOTIFICATION_ARCHIVE_INTERVAL_MS',
+      21_600_000,
+      60_000,
+      86_400_000,
+      issues,
+    ),
   };
 
   return { env: issues.length === 0 ? env : null, issues };

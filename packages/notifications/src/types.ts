@@ -179,6 +179,44 @@ export interface NotificationInsert {
   readonly expiresAtMs: number;
 }
 
+export const NOTIFICATION_EVENT_STATUSES = ['pending', 'processing', 'done', 'dead'] as const;
+export type NotificationEventStatus = (typeof NOTIFICATION_EVENT_STATUSES)[number];
+
+export interface NotificationEventAdminView {
+  readonly eventId: string;
+  readonly worldId: string;
+  readonly eventType: string;
+  readonly actorId: string | null;
+  readonly aggregateId: string | null;
+  readonly dedupeKey: string;
+  readonly payload: unknown;
+  readonly status: NotificationEventStatus;
+  readonly attempts: number;
+  readonly maxAttempts: number;
+  readonly nextAttemptMs: number;
+  readonly lastError: string | null;
+  readonly occurredAt: string;
+  readonly createdAt: string;
+  readonly processedAt: string | null;
+  readonly reviewedAt: string | null;
+  readonly reviewedBy: string | null;
+}
+
+export interface NotificationEventPage {
+  readonly items: readonly NotificationEventAdminView[];
+  readonly total: number;
+  readonly limit: number;
+  readonly offset: number;
+}
+
+export interface NotificationArchiveReport {
+  readonly archivedDone: number;
+  readonly archivedDead: number;
+  readonly retainedPending: number;
+  readonly retainedProcessing: number;
+  readonly retainedDeadUnreviewed: number;
+}
+
 export interface DispatchReport {
   readonly claimed: number;
   readonly processed: number;
@@ -217,6 +255,13 @@ export function isNotificationCategory(value: unknown): value is NotificationCat
 
 export function isNotificationTopic(value: unknown): value is NotificationTopic {
   return typeof value === 'string' && (NOTIFICATION_TOPICS as readonly string[]).includes(value);
+}
+
+export function isNotificationEventStatus(value: unknown): value is NotificationEventStatus {
+  return (
+    typeof value === 'string' &&
+    (NOTIFICATION_EVENT_STATUSES as readonly string[]).includes(value)
+  );
 }
 
 export function isNotificationMode(value: unknown): value is NotificationMode {

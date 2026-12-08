@@ -8,9 +8,14 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import {
   isNotificationCategory,
+  isNotificationEventStatus,
   isNotificationMode,
   isNotificationTopic,
+  type NotificationArchiveReport,
   type NotificationCategory,
+  type NotificationEventAdminView,
+  type NotificationEventPage,
+  type NotificationEventStatus,
   type NotificationMode,
   type NotificationPage,
   type NotificationPreferenceInput,
@@ -73,6 +78,20 @@ export interface NotificationService {
     processingEvents: number;
     deadEvents: number;
   }>;
+  listEvents(
+    worldId: string,
+    options: { status?: NotificationEventStatus; limit?: number; offset?: number },
+  ): Promise<NotificationEventPage>;
+  retryEvent(
+    worldId: string,
+    eventId: string,
+    adminId: string,
+    reason: string,
+  ): Promise<NotificationEventAdminView>;
+  archiveProcessed(
+    worldId: string,
+    options: { doneRetentionDays?: number; deadRetentionDays?: number; limit?: number },
+  ): Promise<NotificationArchiveReport>;
 }
 
 export interface NotificationRouteOptions {
@@ -126,7 +145,8 @@ function errorStatus(code: string): number {
   if (code === 'invalid_cursor' || code === 'invalid_request' || code === 'duplicate_topic') {
     return 400;
   }
-  if (code === 'mandatory_topic') return 409;
+  if (code === 'mandatory_topic' || code === 'event_not_dead') return 409;
+  if (code === 'event_not_found') return 404;
   return 400;
 }
 
@@ -381,6 +401,93 @@ export function registerNotificationRoutes(
         return reply.code(403).send({ error: 'forbidden' });
       }
       return options.service.adminStats(worldId);
+    },
+  );
+
+  app.get<{
+    Params: { worldId: string };
+    Querystring: { status?: string; limit?: string; offset?: string };
+  }>('/worlds/:worldId/admin/notification-events', async (request, reply) => {
+    const { worldId } = request.params;
+    if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+      return reply.code(404).send({ error: 'world_not_found' });
+    }
+    const admin = await options.admins?.resolve(request);
+    if (admin === null || admin === undefined) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+    const status = request.query.status;
+    if (status !== undefined && !isNotificationEventStatus(status)) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    const limit = parseLimit(request.query.limit, 50, 100);
+    const offsetRaw = request.query.offset;
+    const offset =
+      offsetRaw === undefined
+        ? 0
+        : typeof offsetRaw === 'string' && /^\d{1,6}$/.test(offsetRaw)
+          ? Number(offsetRaw)
+          : null;
+    if (limit === null || offset === null) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    return options.service.listEvents(worldId, {
+      limit,
+      offset,
+      ...(status === undefined ? {} : { status }),
+    });
+  });
+
+  app.post<{ Params: { worldId: string; eventId: string }; Body: unknown }>(
+    '/worlds/:worldId/admin/notification-events/:eventId/retry',
+    async (request, reply) => {
+      const { worldId, eventId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !UUID_PATTERN.test(eventId)) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const admin = await options.admins?.resolve(request);
+      if (admin === null || admin === undefined) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      const body = request.body;
+      const reason = isRecord(body) ? body['reason'] : undefined;
+      if (typeof reason !== 'string' || reason.trim().length < 3 || reason.length > 280) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      try {
+        return await options.service.retryEvent(worldId, eventId, admin, reason.trim());
+      } catch (error) {
+        return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
+      }
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/admin/notification-events/archive',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const admin = await options.admins?.resolve(request);
+      if (admin === null || admin === undefined) {
+        return reply.code(403).send({ error: 'forbidden' });
+      }
+      const body = request.body;
+      const doneDays = isRecord(body) ? body['doneRetentionDays'] : undefined;
+      const deadDays = isRecord(body) ? body['deadRetentionDays'] : undefined;
+      if (
+        (doneDays !== undefined &&
+          (typeof doneDays !== 'number' || !Number.isInteger(doneDays) || doneDays < 1 || doneDays > 365)) ||
+        (deadDays !== undefined &&
+          (typeof deadDays !== 'number' || !Number.isInteger(deadDays) || deadDays < 7 || deadDays > 3650))
+      ) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      return options.service.archiveProcessed(worldId, {
+        ...(doneDays === undefined ? {} : { doneRetentionDays: doneDays }),
+        ...(deadDays === undefined ? {} : { deadRetentionDays: deadDays }),
+      });
     },
   );
 }

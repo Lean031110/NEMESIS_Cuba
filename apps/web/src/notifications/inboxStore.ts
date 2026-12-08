@@ -33,11 +33,19 @@ export interface InboxState {
   readonly hasMore: boolean;
   readonly preferences: readonly InboxPreference[];
   readonly preferencesLoading: boolean;
+  readonly preferencesError: string | null;
+  /** Solo pasa a true tras una primera carga correcta de la bandeja. */
+  readonly hydrated: boolean;
+  /** Secuencia máxima al hidratar: los avisos históricos no son «nuevos». */
+  readonly popupFloorSequence: number;
+  readonly sessionInvalidated: boolean;
 }
 
 export interface NotificationInboxOptions {
   readonly worldId: string;
   readonly api?: InboxApi;
+  /** Se invoca una sola vez cuando la sesión deja de ser válida (HTTP 401). */
+  readonly onSessionInvalidated?: () => void;
 }
 
 const PAGE_SIZE = 20;
@@ -58,20 +66,27 @@ function initialState(): InboxState {
     hasMore: false,
     preferences: [],
     preferencesLoading: false,
+    preferencesError: null,
+    hydrated: false,
+    popupFloorSequence: 0,
+    sessionInvalidated: false,
   };
 }
 
 export class NotificationInboxStore {
   readonly #worldId: string;
   readonly #api: InboxApi;
+  readonly #onSessionInvalidated: (() => void) | undefined;
   readonly #listeners = new Set<() => void>();
   #state: InboxState = initialState();
   #generation = 0;
+  #preferencesGeneration = 0;
   #lastSequence = 0;
 
   constructor(options: NotificationInboxOptions) {
     this.#worldId = options.worldId;
     this.#api = options.api ?? httpInboxApi;
+    this.#onSessionInvalidated = options.onSessionInvalidated;
   }
 
   getSnapshot = (): InboxState => this.#state;
@@ -86,7 +101,27 @@ export class NotificationInboxStore {
     for (const listener of this.#listeners) listener();
   }
 
-  #applyError(error: Parameters<typeof inboxErrorMessage>[0]): void {
+  #current(generation: number): boolean {
+    return generation === this.#generation;
+  }
+
+  #invalidateSession(): void {
+    if (this.#state.sessionInvalidated) return;
+    this.#generation += 1;
+    this.#preferencesGeneration += 1;
+    this.#lastSequence = 0;
+    this.#state = {
+      ...initialState(),
+      loading: false,
+      sessionInvalidated: true,
+      error: null,
+      offline: false,
+    };
+    for (const listener of this.#listeners) listener();
+    this.#onSessionInvalidated?.();
+  }
+
+  #applyInboxError(error: Parameters<typeof inboxErrorMessage>[0]): void {
     this.#set({
       error: inboxErrorMessage(error),
       offline: error === 'transport',
@@ -96,29 +131,59 @@ export class NotificationInboxStore {
     });
   }
 
+  #fail(
+    result: { readonly status: number; readonly error: Parameters<typeof inboxErrorMessage>[0] },
+    generation: number,
+  ): void {
+    if (!this.#current(generation)) return;
+    if (result.status === 401) {
+      this.#invalidateSession();
+      return;
+    }
+    this.#applyInboxError(result.error);
+  }
+
   async load(options: { silent?: boolean } = {}): Promise<void> {
     const generation = ++this.#generation;
+    const filter = this.#state.filter;
+    const category = this.#state.category;
     this.#set(
       options.silent === true ? { refreshing: true, error: null } : { loading: true, error: null },
     );
     const list = await this.#api.list(this.#worldId, {
       limit: PAGE_SIZE,
-      ...(this.#state.category === null ? {} : { category: this.#state.category }),
-      unreadOnly: this.#state.filter === 'unread',
+      ...(category === null ? {} : { category }),
+      unreadOnly: filter === 'unread',
     });
-    if (generation !== this.#generation) return;
+    if (!this.#current(generation)) return;
     if (!list.ok) {
-      this.#applyError(list.error);
+      this.#fail(list, generation);
       return;
     }
     const unread = await this.#api.unreadCount(this.#worldId);
-    if (generation !== this.#generation) return;
+    if (!this.#current(generation)) return;
+    const items = list.data.items;
+    const maxSequence = Math.max(0, ...items.map((item) => item.sequence));
+    const firstHydration = !this.#state.hydrated;
+    this.#lastSequence = Math.max(this.#lastSequence, maxSequence);
     if (!unread.ok) {
-      this.#applyError(unread.error);
+      if (unread.status === 401) {
+        this.#invalidateSession();
+        return;
+      }
+      this.#set({
+        items,
+        nextCursor: list.data.nextCursor,
+        hasMore: list.data.hasMore,
+        loading: false,
+        refreshing: false,
+        error: inboxErrorMessage(unread.error),
+        offline: unread.error === 'transport',
+        hydrated: true,
+        ...(firstHydration ? { popupFloorSequence: maxSequence } : {}),
+      });
       return;
     }
-    const items = list.data.items;
-    this.#lastSequence = Math.max(this.#lastSequence, ...items.map((item) => item.sequence), 0);
     this.#set({
       items,
       unreadCount: unread.data.count,
@@ -129,20 +194,27 @@ export class NotificationInboxStore {
       refreshing: false,
       error: null,
       offline: false,
+      hydrated: true,
+      ...(firstHydration ? { popupFloorSequence: maxSequence } : {}),
     });
   }
 
   async loadMore(): Promise<void> {
     if (this.#state.nextCursor === null || this.#state.loadingMore) return;
+    const generation = this.#generation;
+    const cursor = this.#state.nextCursor;
+    const filter = this.#state.filter;
+    const category = this.#state.category;
     this.#set({ loadingMore: true });
     const page = await this.#api.list(this.#worldId, {
       limit: PAGE_SIZE,
-      cursor: this.#state.nextCursor,
-      ...(this.#state.category === null ? {} : { category: this.#state.category }),
-      unreadOnly: this.#state.filter === 'unread',
+      cursor,
+      ...(category === null ? {} : { category }),
+      unreadOnly: filter === 'unread',
     });
+    if (!this.#current(generation)) return;
     if (!page.ok) {
-      this.#applyError(page.error);
+      this.#fail(page, generation);
       return;
     }
     const seen = new Set(this.#state.items.map((item) => item.notificationId));
@@ -155,20 +227,24 @@ export class NotificationInboxStore {
     });
   }
 
-  /** Sincroniza solo lo nuevo. Si no hay cursor, recarga la primera página. */
+  /** Sincroniza solo lo nuevo. Si aún no hay hidratación, recarga la primera página. */
   async syncNew(): Promise<void> {
-    if (this.#lastSequence === 0) {
+    if (!this.#state.hydrated || this.#lastSequence === 0) {
       await this.load({ silent: true });
       return;
     }
+    const generation = this.#generation;
+    const filter = this.#state.filter;
+    const category = this.#state.category;
     this.#set({ refreshing: true });
     const sync = await this.#api.sync(this.#worldId, {
       since: String(this.#lastSequence),
       limit: PAGE_SIZE,
-      ...(this.#state.category === null ? {} : { category: this.#state.category }),
+      ...(category === null ? {} : { category }),
     });
+    if (!this.#current(generation)) return;
     if (!sync.ok) {
-      this.#applyError(sync.error);
+      this.#fail(sync, generation);
       return;
     }
     const seen = new Set(this.#state.items.map((item) => item.notificationId));
@@ -179,7 +255,7 @@ export class NotificationInboxStore {
       ...fresh.map((item) => item.sequence),
     );
     this.#set({
-      items: [...fresh, ...this.#state.items],
+      items: filter === 'unread' ? [...fresh, ...this.#state.items] : [...fresh, ...this.#state.items],
       unreadCount: sync.data.unreadCount,
       refreshing: false,
       error: null,
@@ -189,19 +265,36 @@ export class NotificationInboxStore {
 
   async setFilter(filter: InboxFilter): Promise<void> {
     if (this.#state.filter === filter) return;
-    this.#set({ filter, items: [], nextCursor: null, hasMore: false });
+    this.#generation += 1;
+    this.#set({
+      filter,
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+      loading: true,
+      error: null,
+    });
     await this.load();
   }
 
   async setCategory(category: InboxCategory | null): Promise<void> {
     if (this.#state.category === category) return;
-    this.#set({ category, items: [], nextCursor: null, hasMore: false });
+    this.#generation += 1;
+    this.#set({
+      category,
+      items: [],
+      nextCursor: null,
+      hasMore: false,
+      loading: true,
+      error: null,
+    });
     await this.load();
   }
 
   async markRead(notificationId: string): Promise<void> {
     const target = this.#state.items.find((item) => item.notificationId === notificationId);
     if (target === undefined || target.readAt !== null) return;
+    const generation = this.#generation;
     const now = new Date().toISOString();
     this.#set({
       items:
@@ -213,14 +306,16 @@ export class NotificationInboxStore {
       unreadCount: Math.max(0, this.#state.unreadCount - 1),
     });
     const result = await this.#api.markRead(this.#worldId, notificationId);
+    if (!this.#current(generation)) return;
     if (!result.ok) {
-      this.#applyError(result.error);
-      await this.load({ silent: true });
+      this.#fail(result, generation);
+      if (result.status !== 401) await this.load({ silent: true });
     }
   }
 
   async markAllRead(): Promise<void> {
     if (this.#state.unreadCount === 0) return;
+    const generation = this.#generation;
     const now = new Date().toISOString();
     this.#set({
       items:
@@ -233,35 +328,51 @@ export class NotificationInboxStore {
       unreadByCategory: {},
     });
     const result = await this.#api.markAllRead(this.#worldId);
+    if (!this.#current(generation)) return;
     if (!result.ok) {
-      this.#applyError(result.error);
-      await this.load({ silent: true });
+      this.#fail(result, generation);
+      if (result.status !== 401) await this.load({ silent: true });
     }
   }
 
   async archive(notificationId: string): Promise<void> {
     const target = this.#state.items.find((item) => item.notificationId === notificationId);
     if (target === undefined) return;
+    const generation = this.#generation;
     this.#set({
       items: this.#state.items.filter((item) => item.notificationId !== notificationId),
       unreadCount:
         target.readAt === null ? Math.max(0, this.#state.unreadCount - 1) : this.#state.unreadCount,
     });
     const result = await this.#api.archive(this.#worldId, notificationId);
+    if (!this.#current(generation)) return;
     if (!result.ok) {
-      this.#applyError(result.error);
-      await this.load({ silent: true });
+      this.#fail(result, generation);
+      if (result.status !== 401) await this.load({ silent: true });
     }
   }
 
   async loadPreferences(): Promise<void> {
-    this.#set({ preferencesLoading: true });
+    const generation = ++this.#preferencesGeneration;
+    this.#set({ preferencesLoading: true, preferencesError: null });
     const result = await this.#api.getPreferences(this.#worldId);
+    if (generation !== this.#preferencesGeneration) return;
     if (!result.ok) {
-      this.#applyError(result.error);
+      if (result.status === 401) {
+        this.#invalidateSession();
+        return;
+      }
+      this.#set({
+        preferencesLoading: false,
+        preferencesError: inboxErrorMessage(result.error),
+      });
       return;
     }
-    this.#set({ preferences: result.data, preferencesLoading: false });
+    this.#set({
+      preferences: result.data,
+      preferencesLoading: false,
+      preferencesError: null,
+    });
   }
 
   async updatePreferences(
@@ -273,14 +384,29 @@ export class NotificationInboxStore {
       mutedUntil?: string | null;
     }[],
   ): Promise<{ ok: true } | { ok: false; error: string }> {
+    const generation = this.#preferencesGeneration;
     const result = await this.#api.updatePreferences(this.#worldId, items);
-    if (!result.ok) return { ok: false, error: inboxErrorMessage(result.error) };
-    this.#set({ preferences: result.data });
+    if (generation !== this.#preferencesGeneration) {
+      return { ok: false, error: 'La vista de preferencias cambió' };
+    }
+    if (!result.ok) {
+      if (result.status === 401) {
+        this.#invalidateSession();
+      } else {
+        this.#set({ preferencesError: inboxErrorMessage(result.error) });
+      }
+      return { ok: false, error: inboxErrorMessage(result.error) };
+    }
+    this.#set({ preferences: result.data, preferencesError: null });
     return { ok: true };
   }
 
   dispose(): void {
+    this.#generation += 1;
+    this.#preferencesGeneration += 1;
+    this.#lastSequence = 0;
     this.#listeners.clear();
+    this.#state = { ...initialState(), loading: false };
   }
 }
 

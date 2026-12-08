@@ -199,6 +199,92 @@ paths:
                     items: { $ref: '#/components/schemas/Preference' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '429': { $ref: '#/components/responses/RateLimited' }
+  /worlds/{worldId}/admin/notifications/overview:
+    get:
+      summary: Métricas administrativas de la bandeja y la cola
+      description: Exige token administrativo; nunca usa la sesión del jugador.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+      responses:
+        '200':
+          description: Conteos de bandeja y estados de la cola
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminOverview' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /worlds/{worldId}/admin/notification-events:
+    get:
+      summary: Lista eventos durables por estado (dead-letter incluido)
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/EventStatus' }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, maximum: 999999, default: 0 }
+      responses:
+        '200':
+          description: Página de eventos sin payload sensible
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EventPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /worlds/{worldId}/admin/notification-events/{eventId}/retry:
+    post:
+      summary: Reactiva un evento dead tras revisión administrativa
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - name: eventId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3, maxLength: 280 }
+      responses:
+        '200':
+          description: Evento reactivado y auditado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminEvent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /worlds/{worldId}/admin/notification-events/archive:
+    post:
+      summary: Archiva eventos done y dead revisados según retención
+      description: Nunca archiva pending, processing ni dead sin revisar.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                doneRetentionDays: { type: integer, minimum: 1, maximum: 365 }
+                deadRetentionDays: { type: integer, minimum: 7, maximum: 3650 }
+      responses:
+        '200':
+          description: Informe de archivado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ArchiveReport' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 components:
   parameters:
     WorldId:
@@ -234,6 +320,16 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     RateLimited:
       description: Límite de ritmo excedido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: Token administrativo ausente o sin permiso
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Transición de estado no permitida
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -351,6 +447,66 @@ components:
         popup: { type: boolean }
         mode: { type: string, enum: [all, mentions, none] }
         mutedUntil: { type: [string, 'null'], format: date-time }
+    EventStatus:
+      type: string
+      enum: [pending, processing, done, dead]
+    AdminEvent:
+      type: object
+      required:
+        - eventId
+        - worldId
+        - eventType
+        - status
+        - attempts
+        - maxAttempts
+        - createdAt
+      properties:
+        eventId: { type: string, format: uuid }
+        worldId: { type: string }
+        eventType: { type: string }
+        actorId: { type: [string, 'null'] }
+        aggregateId: { type: [string, 'null'] }
+        status: { $ref: '#/components/schemas/EventStatus' }
+        attempts: { type: integer }
+        maxAttempts: { type: integer }
+        lastError: { type: [string, 'null'] }
+        createdAt: { type: string, format: date-time }
+        processedAt: { type: [string, 'null'], format: date-time }
+        reviewedAt: { type: [string, 'null'], format: date-time }
+        reviewedBy: { type: [string, 'null'] }
+    EventPage:
+      type: object
+      required: [items, total, limit, offset]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/AdminEvent' }
+        total: { type: integer }
+        limit: { type: integer }
+        offset: { type: integer }
+    ArchiveReport:
+      type: object
+      required:
+        - archivedDone
+        - archivedDead
+        - retainedPending
+        - retainedProcessing
+        - retainedDeadUnreviewed
+      properties:
+        archivedDone: { type: integer }
+        archivedDead: { type: integer }
+        retainedPending: { type: integer }
+        retainedProcessing: { type: integer }
+        retainedDeadUnreviewed: { type: integer }
+    AdminOverview:
+      type: object
+      required: [notifications, unread, pendingEvents, processingEvents, deadEvents]
+      properties:
+        notifications: { type: integer }
+        unread: { type: integer }
+        pendingEvents: { type: integer }
+        processingEvents: { type: integer }
+        deadEvents: { type: integer }
     Error:
       type: object
       required: [error]

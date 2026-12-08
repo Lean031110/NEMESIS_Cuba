@@ -366,6 +366,16 @@ export class GameStore {
     return this.chat.muteSelf(worldId, characterId, conversationId, untilMs, { includeTestOnly });
   }
 
+  async setNotificationMute(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    options: { includeTestOnly?: boolean } = {},
+  ) {
+    return this.chat.setNotificationMute(worldId, characterId, conversationId, untilMs, options);
+  }
+
   async reportChatMessage(
     worldId: string,
     reporterId: string,

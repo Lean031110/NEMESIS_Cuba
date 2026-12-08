@@ -4,6 +4,7 @@
  * Toda consulta filtra por `world_id` y `character_id`. El llamador nunca pasa
  * un `character_id` del cliente: la ruta lo obtiene del principal autenticado.
  */
+import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
   DEFAULT_NOTIFICATION_PREFERENCES,
@@ -19,6 +20,10 @@ import {
   type NotificationPage,
   type NotificationPreferenceInput,
   type NotificationPreferenceView,
+  type NotificationArchiveReport,
+  type NotificationEventAdminView,
+  type NotificationEventPage,
+  type NotificationEventStatus,
   type NotificationSyncOptions,
   type NotificationSyncPage,
   type NotificationTopic,
@@ -45,6 +50,26 @@ interface NotificationRow {
   read_at: Date | null;
   archived_at: Date | null;
   expires_at: Date;
+}
+
+interface EventAdminRow {
+  event_id: string;
+  world_id: string;
+  event_type: string;
+  actor_id: string | null;
+  aggregate_id: string | null;
+  dedupe_key: string;
+  payload: unknown;
+  status: NotificationEventStatus;
+  attempts: number;
+  max_attempts: number;
+  next_attempt_ms: string | number;
+  last_error: string | null;
+  occurred_at: Date;
+  created_at: Date;
+  processed_at: Date | null;
+  reviewed_at: Date | null;
+  reviewed_by: string | null;
 }
 
 interface PreferenceRow {
@@ -446,6 +471,242 @@ export class NotificationStore {
       [JSON.stringify(records)],
     );
     return result.rowCount ?? 0;
+  }
+
+  async listEvents(
+    worldId: string,
+    options: { status?: NotificationEventStatus; limit?: number; offset?: number } = {},
+  ): Promise<NotificationEventPage> {
+    const limit = Math.min(
+      Math.max(Number.isSafeInteger(options.limit) ? (options.limit as number) : 50, 1),
+      100,
+    );
+    const offset = Math.min(
+      Math.max(Number.isSafeInteger(options.offset) ? (options.offset as number) : 0, 0),
+      100_000,
+    );
+    const params: unknown[] = [worldId];
+    const clauses = ['world_id = $1'];
+    if (options.status !== undefined) {
+      params.push(options.status);
+      clauses.push(`status = $${params.length}`);
+    }
+    params.push(limit, offset);
+    const [rows, count] = await Promise.all([
+      this.#pool.query<EventAdminRow>(
+        `SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                payload, status, attempts, max_attempts, next_attempt_ms, last_error,
+                occurred_at, created_at, processed_at, reviewed_at, reviewed_by
+           FROM notification_event
+          WHERE ${clauses.join(' AND ')}
+          ORDER BY created_at DESC, event_id DESC
+          LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      ),
+      this.#pool.query<{ total: string }>(
+        `SELECT count(*)::text AS total FROM notification_event WHERE ${clauses.join(' AND ')}`,
+        params.slice(0, -2),
+      ),
+    ]);
+    return {
+      items: rows.rows.map((row) => ({
+        eventId: row.event_id,
+        worldId: row.world_id,
+        eventType: row.event_type,
+        actorId: row.actor_id,
+        aggregateId: row.aggregate_id,
+        dedupeKey: row.dedupe_key,
+        payload: row.payload,
+        status: row.status,
+        attempts: row.attempts,
+        maxAttempts: row.max_attempts,
+        nextAttemptMs: Number(row.next_attempt_ms),
+        lastError: row.last_error,
+        occurredAt: row.occurred_at.toISOString(),
+        createdAt: row.created_at.toISOString(),
+        processedAt: row.processed_at === null ? null : row.processed_at.toISOString(),
+        reviewedAt: row.reviewed_at === null ? null : row.reviewed_at.toISOString(),
+        reviewedBy: row.reviewed_by,
+      })),
+      total: Number(count.rows[0]?.total ?? 0),
+      limit,
+      offset,
+    };
+  }
+
+  async retryEvent(
+    worldId: string,
+    eventId: string,
+    adminId: string,
+    reason: string,
+  ): Promise<NotificationEventAdminView> {
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query<EventAdminRow>(
+        `SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                payload, status, attempts, max_attempts, next_attempt_ms, last_error,
+                occurred_at, created_at, processed_at, reviewed_at, reviewed_by
+           FROM notification_event
+          WHERE world_id = $1 AND event_id = $2::uuid
+          FOR UPDATE`,
+        [worldId, eventId],
+      );
+      const row = locked.rows[0];
+      if (row === undefined) throw new NotificationStoreError('event_not_found', 'evento inexistente');
+      if (row.status !== 'dead') {
+        throw new NotificationStoreError('event_not_dead', 'solo se reintentan eventos dead');
+      }
+      const updated = await client.query<EventAdminRow>(
+        `UPDATE notification_event
+            SET status = 'pending', attempts = 0, next_attempt_ms = 0,
+                lease_owner = NULL, lease_token = NULL, lease_until_ms = NULL,
+                last_error = NULL, reviewed_at = now(), reviewed_by = $3
+          WHERE world_id = $1 AND event_id = $2::uuid
+          RETURNING event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                    payload, status, attempts, max_attempts, next_attempt_ms, last_error,
+                    occurred_at, created_at, processed_at, reviewed_at, reviewed_by`,
+        [worldId, eventId, adminId],
+      );
+      await client.query(
+        `INSERT INTO game_audit_log
+           (id, world_id, actor_id, actor_kind, action, subject, details)
+         VALUES ($1, $2, $3, 'admin', 'notification.event.retry', $4, $5::jsonb)`,
+        [
+          randomUUID(),
+          worldId,
+          adminId,
+          eventId,
+          JSON.stringify({
+            eventType: row.event_type,
+            dedupeKey: row.dedupe_key,
+            attempts: row.attempts,
+            reason,
+          }),
+        ],
+      );
+      await client.query('COMMIT');
+      const next = updated.rows[0];
+      if (next === undefined) throw new NotificationStoreError('event_not_found', 'evento inexistente');
+      return {
+        eventId: next.event_id,
+        worldId: next.world_id,
+        eventType: next.event_type,
+        actorId: next.actor_id,
+        aggregateId: next.aggregate_id,
+        dedupeKey: next.dedupe_key,
+        payload: next.payload,
+        status: next.status,
+        attempts: next.attempts,
+        maxAttempts: next.max_attempts,
+        nextAttemptMs: Number(next.next_attempt_ms),
+        lastError: next.last_error,
+        occurredAt: next.occurred_at.toISOString(),
+        createdAt: next.created_at.toISOString(),
+        processedAt: next.processed_at === null ? null : next.processed_at.toISOString(),
+        reviewedAt: next.reviewed_at === null ? null : next.reviewed_at.toISOString(),
+        reviewedBy: next.reviewed_by,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async archiveProcessed(
+    worldId: string,
+    options: { doneRetentionDays?: number; deadRetentionDays?: number; limit?: number } = {},
+  ): Promise<NotificationArchiveReport> {
+    const doneDays = Math.min(Math.max(options.doneRetentionDays ?? 7, 1), 365);
+    const deadDays = Math.min(Math.max(options.deadRetentionDays ?? 90, 7), 3_650);
+    const limit = Math.min(Math.max(options.limit ?? 500, 1), 5_000);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const done = await client.query<{ n: string }>(
+        `WITH candidates AS (
+           SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                  occurred_at, status, attempts, last_error, reviewed_at, reviewed_by
+             FROM notification_event
+            WHERE world_id = $1 AND status = 'done'
+              AND processed_at < now() - make_interval(days => $2)
+            ORDER BY processed_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT $3
+         ), archived AS (
+           INSERT INTO notification_event_archive
+             (event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+              occurred_at, status, attempts, last_error, reviewed_at, reviewed_by,
+              archive_reason)
+           SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                  occurred_at, status, attempts, last_error, reviewed_at, reviewed_by,
+                  'done_retention'
+             FROM candidates
+           ON CONFLICT (event_id) DO NOTHING
+           RETURNING event_id
+         )
+         DELETE FROM notification_event e
+          USING archived a
+          WHERE e.event_id = a.event_id
+          RETURNING e.event_id`,
+        [worldId, doneDays, limit],
+      );
+      const dead = await client.query<{ n: string }>(
+        `WITH candidates AS (
+           SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                  occurred_at, status, attempts, last_error, reviewed_at, reviewed_by
+             FROM notification_event
+            WHERE world_id = $1 AND status = 'dead' AND reviewed_at IS NOT NULL
+              AND reviewed_at < now() - make_interval(days => $2)
+            ORDER BY reviewed_at
+            FOR UPDATE SKIP LOCKED
+            LIMIT $3
+         ), archived AS (
+           INSERT INTO notification_event_archive
+             (event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+              occurred_at, status, attempts, last_error, reviewed_at, reviewed_by,
+              archive_reason)
+           SELECT event_id, world_id, event_type, actor_id, aggregate_id, dedupe_key,
+                  occurred_at, status, attempts, last_error, reviewed_at, reviewed_by,
+                  'dead_reviewed_retention'
+             FROM candidates
+           ON CONFLICT (event_id) DO NOTHING
+           RETURNING event_id
+         )
+         DELETE FROM notification_event e
+          USING archived a
+          WHERE e.event_id = a.event_id
+          RETURNING e.event_id`,
+        [worldId, deadDays, limit],
+      );
+      const retained = await client.query<{
+        pending: string;
+        processing: string;
+        dead_unreviewed: string;
+      }>(
+        `SELECT
+           count(*) FILTER (WHERE status = 'pending')::text AS pending,
+           count(*) FILTER (WHERE status = 'processing')::text AS processing,
+           count(*) FILTER (WHERE status = 'dead' AND reviewed_at IS NULL)::text AS dead_unreviewed
+         FROM notification_event WHERE world_id = $1`,
+        [worldId],
+      );
+      await client.query('COMMIT');
+      return {
+        archivedDone: done.rowCount ?? 0,
+        archivedDead: dead.rowCount ?? 0,
+        retainedPending: Number(retained.rows[0]?.pending ?? 0),
+        retainedProcessing: Number(retained.rows[0]?.processing ?? 0),
+        retainedDeadUnreviewed: Number(retained.rows[0]?.dead_unreviewed ?? 0),
+      };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async purgeExpired(): Promise<number> {

@@ -76,6 +76,7 @@ const worker = new DurableWorker({
 const controller = new AbortController();
 let finishing = false;
 let lastNotificationPurgeMs = 0;
+let lastNotificationArchiveMs = 0;
 let forceExit: NodeJS.Timeout | null = null;
 
 async function stop(signal: string): Promise<void> {
@@ -138,10 +139,21 @@ try {
           if (report.claimed > 0) {
             log.info({ event: 'notification.dispatch', ...report });
           }
-          if (Date.now() - lastNotificationPurgeMs >= 60_000) {
-            lastNotificationPurgeMs = Date.now();
+          const nowMs = Date.now();
+          if (nowMs - lastNotificationPurgeMs >= 60_000) {
+            lastNotificationPurgeMs = nowMs;
             const purged = await notificationStore.purgeExpired();
             if (purged > 0) log.info({ event: 'notification.purged', purged });
+          }
+          if (nowMs - lastNotificationArchiveMs >= env.notificationArchiveIntervalMs) {
+            lastNotificationArchiveMs = nowMs;
+            const archived = await notificationStore.archiveProcessed(env.worldId, {
+              doneRetentionDays: env.notificationDoneRetentionDays,
+              deadRetentionDays: env.notificationDeadRetentionDays,
+            });
+            if (archived.archivedDone > 0 || archived.archivedDead > 0) {
+              log.info({ event: 'notification.events_archived', ...archived });
+            }
           }
         } catch (error) {
           log.error({ event: 'notification.dispatch_failed', error: String(error) });
