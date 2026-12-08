@@ -10,6 +10,14 @@ import {
   type NpcDecisionView,
   type NpcUpsertInput,
 } from './npc.js';
+import {
+  MissionStore,
+  type MissionClaimView,
+  type MissionDefinition,
+  type MissionProgressView,
+  type MissionRewardPort,
+  type MissionUpsertInput,
+} from './mission.js';
 
 export { AuditStore } from './audit.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
@@ -19,6 +27,15 @@ export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife } from './life.js';
 export { NpcStore } from './npc.js';
+export { MissionStore, MissionError } from './mission.js';
+export type {
+  MissionClaimView,
+  MissionCondition,
+  MissionDefinition,
+  MissionProgressView,
+  MissionRewardPort,
+  MissionUpsertInput,
+} from './mission.js';
 export type { NpcAgentView, NpcDecisionLog, NpcDecisionView, NpcUpsertInput } from './npc.js';
 export type { LifeView } from './life.js';
 
@@ -30,6 +47,7 @@ export interface LifeSnapshot extends LifeView {
 export interface GameStoreOptions {
   readonly pool: Pool;
   readonly tickMs?: number;
+  readonly rewards?: MissionRewardPort;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -39,6 +57,7 @@ export class GameStore {
   readonly inventory: InventoryStore;
   readonly audit: AuditStore;
   readonly npc: NpcStore;
+  readonly missions: MissionStore;
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
@@ -46,6 +65,10 @@ export class GameStore {
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
+    this.missions = new MissionStore({
+      pool: options.pool,
+      ...(options.rewards === undefined ? {} : { rewards: options.rewards }),
+    });
   }
 
   async getClock(worldId: string, nowMs: number): Promise<ClockView> {
@@ -120,5 +143,32 @@ export class GameStore {
 
   async listNpcDecisions(worldId: string, npcId: string, limit: number): Promise<NpcDecisionLog[]> {
     return this.npc.decisions(worldId, npcId, limit);
+  }
+
+  async upsertMission(input: MissionUpsertInput): Promise<MissionDefinition> {
+    return this.missions.upsert(input);
+  }
+
+  async listMissions(worldId: string, characterId: string): Promise<MissionProgressView[]> {
+    return this.missions.list(worldId, characterId);
+  }
+
+  async listMissionDefinitions(worldId: string): Promise<MissionDefinition[]> {
+    return this.missions.definitions(worldId);
+  }
+
+  async claimMission(
+    worldId: string,
+    characterId: string,
+    missionId: string,
+  ): Promise<MissionClaimView> {
+    return this.missions.claim(worldId, characterId, missionId);
+  }
+
+  async listMissionClaims(
+    worldId: string,
+    characterId: string,
+  ): Promise<Awaited<ReturnType<MissionStore['claims']>>> {
+    return this.missions.claims(worldId, characterId);
   }
 }

@@ -1,7 +1,7 @@
 # Contabilidad y libro mayor
 
 **Implementación:** `packages/economy` (reglas puras) + `packages/economy-store`
-(PostgreSQL) + migración `0006_ledger_integrity.sql`.
+(PostgreSQL) + migraciones `0006_ledger_integrity.sql` y `0009_missions_core.sql`.
 **Estado:** verificado con 17 pruebas de ledger y 46 de economía contra
 PostgreSQL 17.12 real.
 
@@ -86,7 +86,14 @@ Una marca sin datos produce `bootstrap_corrupt`; una regla distinta produce
 - Las cuentas de compensación (`SYSTEM_*_ISSUER`, `EXTERNAL_SECTOR`) absorben la
   contrapartida; nunca se crea dinero sin una línea de emisión.
 
-## 7. Códigos de error relevantes
+## 7. Recompensas de misión
+
+`EconomyStore.grantReward` registra `economy.reward` con contrapartida en
+`SYSTEM_CUP_ISSUER` y clave de idempotencia
+`mission:<world>:<character>:<mission>`. Es una faucet explícita: aumenta la masa
+monetaria y siempre queda en el libro. La recompensa se congela en el reclamo.
+
+## 8. Códigos de error relevantes
 
 | Código | Significado |
 |---|---|
@@ -101,7 +108,7 @@ Una marca sin datos produce `bootstrap_corrupt`; una regla distinta produce
 | `cadeca_rate_expired` | cotización fuera de TTL |
 | `cadeca_daily_cap_exceeded` | tope diario de NEM |
 
-## 8. Pruebas
+## 9. Pruebas
 
 `tools/ledger-hardening/run.mjs` verifica:
 

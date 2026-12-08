@@ -179,7 +179,26 @@ Los dos primeros exigen sesión de jugador. Los cuatro de administración exigen
 `perception` y **no ejecuta** la acción; `apply` valida y aplica una acción
 permitida con bloqueo optimista. Las decisiones quedan en `npc_decision_log`.
 
-## 7. Errores
+## 7. Misiones
+
+```http
+GET  /worlds/:worldId/players/me/missions
+POST /worlds/:worldId/players/me/missions/:missionId/claim
+GET  /worlds/:worldId/admin/missions
+PUT  /worlds/:worldId/admin/missions/:missionId
+```
+
+El jugador ve `current`, `target`, `completed`, `claimStatus` y `journalId`. El
+reclamo solo se concede si el servidor verifica la condición contra hechos
+persistidos. Repetirlo devuelve el mismo diario y no duplica la recompensa. La
+recompensa se congela en `game_mission_claim`; cambiar la definición después no
+altera reclamos históricos. La administración exige `ADMIN_TOKEN`.
+
+Condiciones soportadas: `purchase_count`, `siesta_count`, `movement_count` e
+`inventory_units` (con `productId`). `rewardCupMinor` es configurable; `0`
+significa misión sin pago y no crea asiento.
+
+## 8. Errores
 
 Formato estable:
 
@@ -198,22 +217,22 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 8. Dominios aún sin contrato
+## 9. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
 - alimentación y enfermedades (la vida y la siesta ya tienen contrato);
-- misiones, eventos, social;
+- eventos del mundo, social;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
 - pagos reales (desactivados por diseño).
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 9. OpenAPI
+## 10. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
 de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` son la
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.

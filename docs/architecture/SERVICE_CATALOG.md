@@ -17,7 +17,8 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Núcleo lúdico (reloj, vida, siesta, inventario, auditoría) | `packages/game-store`, `services/api/src/game.ts` | `game_*`, `economy_inventory` | 8 unit + 5 API + 12 game lab |
 | Administración por token | `services/api/src/admin.ts` | `game_audit_log` | 5 API + game lab |
 | NPC (estado, decisión, acciones) | `packages/npc`, `packages/game-store/src/npc.ts` | `npc_agent`, `npc_decision_log` | 7 engine + 5 API + game lab |
-| API HTTP | `services/api` | PostgreSQL | 51 |
+| Misiones y recompensas | `packages/game-store/src/mission.ts` | `game_mission`, `game_mission_claim`, ledger | 5 API + 3 game lab |
+| API HTTP | `services/api` | PostgreSQL | 56 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
 | Web y admin (shell) | `apps/web`, `apps/admin` | API | 16 + 74 |
 
@@ -32,12 +33,14 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
 | Auditoría | `game_audit_log` para acciones de jugador, admin y sistema | detección de anomalías y retención |
 | NPC | estado persistido, decisión determinista, aplicación validada y log | rutinas, percepción desde el mundo y simulación por lotes |
+| Misiones | definiciones administrables, progreso por hechos, reclamo idempotente y recompensa contabilizada | catálogo de contenido, eventos y expiraciones |
 | Cloudflare | Worker, gateway `/api`, assets y backend temporal | hosting duradero y preview permanente |
 
 ## 3. Servicios no implementados
 
 - IA de gobierno y decisiones auditadas.
 - Rutinas NPC y percepción automática desde PostgreSQL.
+- Catálogo de misiones, eventos del mundo y expiraciones.
 - Misiones, eventos, encuestas, tutoriales y recompensas.
 - Social (relaciones, visitas, reputación, juegos sociales).
 - Producción, empresas, nómina y quiebras.

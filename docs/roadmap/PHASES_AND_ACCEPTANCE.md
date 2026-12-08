@@ -9,14 +9,14 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | Fase | Alcance | Estado | Evidencia / límite |
 |---|---|---|---|
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
-| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0008) | build, migraciones desde vacío, labs |
+| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0009) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 9 pruebas; integración incremental |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 12; reloj y siesta persistidos; falta mapa nacional |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 18; reloj, vida, NPC y misiones; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos; falta motor genérico |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
-| 7 | Eventos, misiones, social, integración global | PARCIAL | outbox/eventos; misiones/social no existen |
+| 7 | Eventos, misiones, social, integración global | PARCIAL | outbox/eventos; misiones y recompensas; faltan eventos del mundo y social |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
 | 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23) | `main` = `00a8872`; cierre de ramas históricas pendiente de autorización |
@@ -78,7 +78,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Outbox durable y consumidores idempotentes.
 - Contratos API probados.
 - Recorrido vertical sin estados parciales.
-- Misiones/social pendientes.
+- Misiones implementadas; eventos del mundo y social pendientes.
 
 ### Fase 8 — Infraestructura
 

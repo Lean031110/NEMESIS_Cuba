@@ -91,7 +91,7 @@ comprobar la persistencia. No usa mocks.
 Salida esperada (resumen):
 
 ```text
-[demo] migraciones aplicadas: 8
+[demo] migraciones aplicadas: 9
 [demo] economía inicializada (bootstrap atómico)
 [demo] saldo inicial CUP: 5000
 [demo] ajuste auditado: +10000 CUP, diario ...

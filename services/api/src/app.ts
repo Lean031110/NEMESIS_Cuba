@@ -11,6 +11,7 @@ import {
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
+import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -67,6 +68,8 @@ export interface BuildAppOptions {
   readonly game?: GameRouteOptions;
   /** NPC: estado persistente, decisiones y acciones. */
   readonly npc?: NpcRouteOptions;
+  /** Misiones y recompensas idempotentes. */
+  readonly missions?: MissionRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -217,6 +220,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.npc !== undefined) {
     registerNpcRoutes(app, options.npc);
+  }
+
+  if (options.missions !== undefined) {
+    registerMissionRoutes(app, options.missions);
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

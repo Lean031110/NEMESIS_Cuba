@@ -11,7 +11,7 @@ un documento.
 - `main` histórico era **solo documentación**. El backend se construyó en la
   rama de integración y se fusionó mediante el **PR #23** (squash
   `00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`).
-- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0008`, el
+- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0009`, el
   demo, los laboratorios y la documentación operativa.
 - El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
   producción: el hosting duradero del backend sigue pendiente.
@@ -28,7 +28,7 @@ un documento.
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC (0007/0008) | `npm run test:game` | **15/15 PASS** |
+| Núcleo lúdico + NPC + misiones (0007–0009) | `npm run test:game` | **18/18 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -83,13 +83,14 @@ ejecutan aparte y también terminaron en 0.
 | Motor de reglas | PARCIAL | `economy-v0` versionada y TEST_ONLY; no hay motor genérico |
 | NPC AI | PARCIAL | Motor determinista, estado/decisiones persistidos y API admin; faltan percepción automática y rutinas por lotes |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
-| Misiones, eventos, social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
+| Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan eventos del mundo y expiraciones |
+| Eventos y social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
-| API | PARCIAL | Auth, movimiento y economía; faltan NPC, misiones, social y vida |
-| Base de datos | VERIFIED (0001–0008) | Desde vacío, upgrade, reejecución, checksum y rollback |
+| API | PARCIAL | Auth, movimiento, economía, vida, NPC y misiones; faltan social y producción |
+| Base de datos | VERIFIED (0001–0009) | Desde vacío, upgrade, reejecución, checksum y rollback |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
-| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0008 |
+| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0009 |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
@@ -101,7 +102,8 @@ ejecutan aparte y también terminaron en 0.
 - CADECA, mercado estatal, Revolico, impuestos, tesorería y vivienda.
 - Reloj, vida, siesta de 30 s, inventario y auditoría general.
 - NPC persistido: estado, decisión registrada y acciones validadas.
-- Migraciones 0001–0008 reproducibles.
+- Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
+- Migraciones 0001–0009 reproducibles.
 - Kernel como paquete con contratos y pruebas.
 - Worker con ciclos persistentes y demo vertical reproducible.
 
@@ -111,12 +113,12 @@ ejecutan aparte y también terminaron en 0.
 - Gobierno/reglas: base económica, no motor de políticas.
 - Auditoría: administrativa, no general.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
-- API: falta contrato de misiones, social y producción.
+- API: faltan contratos de social y producción.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
 - IA de gobierno.
-- Misiones, eventos, social y recompensas.
+- Eventos del mundo, social y producción.
 - Producción/empresas/nómina.
 - Frontend visual del juego.
 
@@ -126,15 +128,15 @@ ejecutan aparte y también terminaron en 0.
    hosting duradero del backend para un staging permanente.
 2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
    comprobados y promoción a producción.
-3. **Alcance restante:** misiones, social, producción, alimentación y rutinas
-   NPC requieren migraciones y contratos nuevos.
+3. **Alcance restante:** eventos del mundo, social, producción, alimentación y
+   rutinas NPC requieren migraciones y contratos nuevos.
 
 ## 8. Siguiente orden de trabajo
 
 1. Percepción automática y rutinas NPC por lotes.
 2. Alimentación y tick de metabolismo en el worker.
-3. Servicio de misiones/eventos con recompensas idempotentes y asientos.
+3. Eventos del mundo, expiraciones y catálogo de misiones.
 4. Servicio social con validación de servidor.
 5. Producción/empresas/nómina sobre el ledger.
-6. Aplicar 0007–0008 en Neon y verificar `/ready`.
+6. Aplicar 0007–0009 en Neon y verificar `/ready`.
 7. Cloudflare/Neon: hosting duradero y promoción a producción.

@@ -38,7 +38,7 @@ NEMESIS_Cuba/
 ├── services/
 │   ├── api/                 # Fastify: auth, movimiento, economía, vida, admin, salud
 │   └── worker/              # bucle de simulación, outbox, ciclos económicos
-├── db/migrations/           # 0001..0008
+├── db/migrations/           # 0001..0009
 ├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
 ├── docs/                    # arquitectura, auditoría, operaciones, pruebas
 ├── .github/workflows/       # CI y laboratorios
@@ -95,6 +95,7 @@ Migraciones actuales:
 | 0006 | endurecimiento contable: inmutabilidad, cuadre, reconciliación, marca de bootstrap, idempotencia por actor |
 | 0007 | núcleo lúdico: reloj del mundo, vida/siesta por personaje y auditoría general |
 | 0008 | NPC: estado persistente y registro inmutable de decisiones |
+| 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 
 ## 6. Comunicación
 

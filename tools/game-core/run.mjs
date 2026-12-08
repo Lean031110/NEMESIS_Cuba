@@ -115,7 +115,7 @@ async function main() {
       idempotencyKey: 'game-lab-buy-1',
     });
 
-    const game = new GameStore({ pool });
+    const game = new GameStore({ pool, rewards: economy });
 
     await group('reloj del mundo', async () => {
       await test('avanza y calcula ticks', async () => {
@@ -257,6 +257,51 @@ async function main() {
       });
     });
 
+    await group('misiones', async () => {
+      await test('reclama una recompensa idempotente y contabilizada', async () => {
+        await game.upsertMission({
+          worldId: WORLD,
+          missionId: 'pan-en-casa',
+          title: 'Pan en casa',
+          description: 'Ten al menos una unidad de pan',
+          condition: { type: 'inventory_units', productId: 'pan', min: 1 },
+          rewardCupMinor: 100,
+        });
+        const before = await economy.getWallet(WORLD, characterId);
+        const list = await game.listMissions(WORLD, characterId);
+        const mission = list.find((item) => item.missionId === 'pan-en-casa');
+        assert.ok(mission?.completed);
+        const first = await game.claimMission(WORLD, characterId, 'pan-en-casa');
+        assert.equal(first.status, 'paid');
+        assert.equal(first.rewardCupMinor, 100);
+        assert.ok(first.journalId);
+        const second = await game.claimMission(WORLD, characterId, 'pan-en-casa');
+        assert.equal(second.journalId, first.journalId);
+        assert.equal(second.replayed, true);
+        const after = await economy.getWallet(WORLD, characterId);
+        assert.equal(after.balances.CUP, before.balances.CUP + 100);
+      });
+
+      await test('rechaza una misión incompleta y no duplica recompensas concurrentes', async () => {
+        await game.upsertMission({
+          worldId: WORLD,
+          missionId: 'sin-completar',
+          title: 'Sin completar',
+          condition: { type: 'purchase_count', min: 99 },
+          rewardCupMinor: 0,
+        });
+        await assert.rejects(
+          () => game.claimMission(WORLD, characterId, 'sin-completar'),
+          /aún no se cumple/,
+        );
+        const claims = await Promise.all([
+          game.claimMission(WORLD, characterId, 'pan-en-casa'),
+          game.claimMission(WORLD, characterId, 'pan-en-casa'),
+        ]);
+        assert.equal(claims[0].journalId, claims[1].journalId);
+      });
+    });
+
     await group('API HTTP', async () => {
       const app = buildApp({
         pool,
@@ -279,6 +324,14 @@ async function main() {
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
           audit: game,
           now: () => 5_100_000,
+        },
+        missions: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+          }),
+          admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          audit: game,
         },
       });
 
@@ -358,6 +411,34 @@ async function main() {
         });
         assert.equal(decided.statusCode, 200);
         assert.equal(decided.json().decision.actionId, 'rest');
+      });
+
+      await test('la API de misiones crea, lista y reclama', async () => {
+        const created = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-mission`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Misión API',
+            condition: { type: 'siesta_count', min: 1 },
+            rewardCupMinor: 0,
+          },
+        });
+        assert.equal(created.statusCode, 200);
+        const list = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/missions`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(list.statusCode, 200);
+        assert.ok(list.json().items.some((item) => item.missionId === 'api-mission'));
+        const claimed = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/missions/api-mission/claim`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(claimed.statusCode, 200);
+        assert.equal(claimed.json().status, 'paid');
       });
 
       await test('la administración exige token y lista auditoría', async () => {
