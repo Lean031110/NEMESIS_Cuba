@@ -1,8 +1,10 @@
 # Arquitectura de IA y NPC
 
 **Estado:** núcleo determinista implementado en `@nemesis/npc` (decisión,
-memoria, necesidades y validación de acciones) con 7 pruebas. La persistencia,
-la percepción desde PostgreSQL y los endpoints HTTP siguen pendientes.
+memoria, necesidades y validación de acciones) con 7 pruebas. El estado, las
+decisiones y las acciones ya se persisten en `npc_agent`/`npc_decision_log` y se
+exponen por API con administración deny-by-default. Faltan percepción automática
+desde el mundo y simulación por lotes.
 
 ## 1. Principio de autoridad
 
@@ -72,12 +74,11 @@ explicables y reproducibles cuando sea técnicamente posible.
 
 ## 5. Fases pendientes
 
-1. Migración de NPC (identidad, estado, memoria, relaciones).
-2. Percepción desde el mundo persistido y activación por necesidad.
-3. Presupuesto de CPU y límites de memoria por tick.
-4. Adaptador LLM opcional con timeout, coste y fallback.
-5. Servicio de gobierno con propuestas y autorización.
-6. Auditoría de decisiones y pruebas de abuso.
+1. Percepción desde el mundo persistido y activación por necesidad.
+2. Rutinas y simulación por lotes; presupuesto de CPU y memoria.
+3. Adaptador LLM opcional con timeout, coste y fallback.
+4. Servicio de gobierno con propuestas y autorización.
+5. Detección de abuso y retención de decisiones.
 
 El motor puro ya rechaza acciones privilegiadas (`admin.*`, `ledger.*`,
 `policy.*`, `treasury.*`, `grant.*`) y no depende de ningún LLM. Un adaptador

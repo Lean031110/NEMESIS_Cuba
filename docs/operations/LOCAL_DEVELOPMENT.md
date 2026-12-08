@@ -24,7 +24,7 @@ npm run migrate
 ```
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0006`, registra checksums y falla si una migración cambió.
+`db/migrations/0001..0007`, registra checksums y falla si una migración cambió.
 
 Comprobación rápida:
 
@@ -50,6 +50,33 @@ curl -s http://localhost:3000/ready
 `/ready` devuelve 503 si faltan migraciones o la base no responde. No
 expone credenciales.
 
+### 3.1. Administración
+
+Sin `ADMIN_TOKEN`, los endpoints `/worlds/:worldId/admin/*` y los de economía
+administrativa responden 403. Para habilitarlos en local, define un token de
+32-256 caracteres en `.env` (nunca lo confirmes):
+
+```bash
+ADMIN_TOKEN='local-admin-token-de-32-caracteres'
+```
+
+```bash
+curl -s -H "Authorization: Bearer $ADMIN_TOKEN" \
+  http://localhost:3000/worlds/nemesis-cuba/admin/audit
+```
+
+### 3.2. Vida, siesta e inventario
+
+```bash
+curl -s -b cookies.txt http://localhost:3000/worlds/nemesis-cuba/players/me/life
+curl -s -b cookies.txt -X POST -H "X-CSRF-Token: $CSRF" \
+  http://localhost:3000/worlds/nemesis-cuba/players/me/rest
+curl -s -b cookies.txt http://localhost:3000/worlds/nemesis-cuba/players/me/inventory
+```
+
+La siesta dura 30 s; durante esa ventana `worldTimeMs` no avanza para el
+personaje. Repetir `rest` mientras está activa no duplica la recuperación.
+
 ## 4. Demostración reproducible
 
 ```bash
@@ -64,7 +91,7 @@ comprobar la persistencia. No usa mocks.
 Salida esperada (resumen):
 
 ```text
-[demo] migraciones aplicadas: 6
+[demo] migraciones aplicadas: 10
 [demo] economía inicializada (bootstrap atómico)
 [demo] saldo inicial CUP: 5000
 [demo] ajuste auditado: +10000 CUP, diario ...
@@ -96,6 +123,7 @@ el pool.
 ## 5. Pruebas
 
 ```bash
+npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 

@@ -114,7 +114,115 @@ Content-Type: application/json
 Los importes son enteros en unidades menores. El frontend solo formatea; no
 calcula impuestos ni saldos.
 
-## 5. Errores
+## 5. Vida, reloj e inventario
+
+```http
+GET  /worlds/:worldId/world-clock
+GET  /worlds/:worldId/players/me/life
+POST /worlds/:worldId/players/me/rest
+GET  /worlds/:worldId/players/me/inventory
+```
+
+`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
+`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
+personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
+activa devuelve la misma ventana sin duplicar la recuperación.
+
+```json
+{
+  "worldId": "nemesis-cuba",
+  "characterId": "...",
+  "energy": 65,
+  "hunger": 92,
+  "mood": "bien",
+  "siesta": {"startedAtMs": 1796737000000, "endsAtMs": 1796737030000},
+  "version": 3,
+  "worldTimeMs": 1796737000000
+}
+```
+
+El inventario devuelve solo unidades del personaje autenticado:
+
+```json
+{
+  "worldId": "nemesis-cuba",
+  "characterId": "...",
+  "items": [
+    {"productId": "pan", "displayName": "Pan (unidad)", "category": "alimentos", "unit": "u", "units": 2, "version": 1}
+  ]
+}
+```
+
+Administración (requiere `ADMIN_TOKEN`; sin él responde 403):
+
+```http
+GET  /worlds/:worldId/admin/audit?limit=50&offset=0
+POST /worlds/:worldId/admin/world-clock/pause   {"reason":"evento"}
+POST /worlds/:worldId/admin/world-clock/resume
+Authorization: Bearer <ADMIN_TOKEN>
+```
+
+## 6. NPC
+
+```http
+GET  /worlds/:worldId/npcs
+GET  /worlds/:worldId/npcs/:npcId
+PUT  /worlds/:worldId/admin/npcs/:npcId
+POST /worlds/:worldId/admin/npcs/:npcId/decide
+POST /worlds/:worldId/admin/npcs/:npcId/apply
+GET  /worlds/:worldId/admin/npcs/:npcId/decisions?limit=20
+```
+
+Los dos primeros exigen sesión de jugador. Los cuatro de administración exigen
+`Authorization: Bearer <ADMIN_TOKEN>`. El cuerpo de creación incluye
+`displayName` y `state` (forma de `NpcState` de `@nemesis/npc`). `decide` recibe
+`perception` y **no ejecuta** la acción; `apply` valida y aplica una acción
+permitida con bloqueo optimista. Las decisiones quedan en `npc_decision_log`.
+
+## 7. Misiones
+
+```http
+GET  /worlds/:worldId/players/me/missions
+POST /worlds/:worldId/players/me/missions/:missionId/claim
+GET  /worlds/:worldId/admin/missions
+PUT  /worlds/:worldId/admin/missions/:missionId
+```
+
+El jugador ve `current`, `target`, `completed`, `claimStatus` y `journalId`. El
+reclamo solo se concede si el servidor verifica la condición contra hechos
+persistidos. Repetirlo devuelve el mismo diario y no duplica la recompensa. La
+recompensa se congela en `game_mission_claim`; cambiar la definición después no
+altera reclamos históricos. La administración exige `ADMIN_TOKEN`.
+
+Condiciones soportadas: `purchase_count`, `siesta_count`, `movement_count` e
+`inventory_units` (con `productId`). `rewardCupMinor` es configurable; `0`
+significa misión sin pago y no crea asiento.
+
+## 8. Eventos
+
+```http
+GET /worlds/:worldId/events?limit=50
+```
+
+Devuelve el log durable y encadenado de `runtime_events` en orden descendente.
+Cada elemento incluye `sequence`, `type`, `version`, `producer`, `subject`,
+`tick`, `payload`, `hash` y `recordedAt`. Es de solo lectura: el cliente no
+emite eventos de dominio. Requiere sesión y mundo autorizado.
+
+## 9. Social
+
+```http
+GET    /worlds/:worldId/players/me/relationships
+PUT    /worlds/:worldId/players/me/relationships/:targetId   {"kind":"friend"}
+DELETE /worlds/:worldId/players/me/relationships/:targetId?kind=friend
+```
+
+Las relaciones son unidireccionales y explícitas. `kind` admite `friend`,
+`neighbor` y `blocked`. No se puede crear una relación con uno mismo. Repetir el
+`PUT` incrementa la versión y no duplica la fila. Crear y eliminar dejan
+auditoría. La amistad mutua requiere dos filas, una por cada personaje.
+
+## 10. Errores
 
 Formato estable:
 
@@ -133,20 +241,22 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 6. Dominios aún sin contrato
+## 11. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
-- metabolismo, hambre, energía y siesta persistida;
-- NPC, misiones, eventos, social;
+- alimentación y enfermedades (la vida y la siesta ya tienen contrato);
+- reputación, visitas, grupos y juegos sociales;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
 - pagos reales (desactivados por diseño).
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 7. OpenAPI
+## 12. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts` son la referencia ejecutable. Cualquier nuevo
+de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` son la
+referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.

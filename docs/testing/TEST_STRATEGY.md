@@ -1,6 +1,6 @@
 # Estrategia de pruebas
 
-**Fecha de corte:** 2026-12-07.
+**Fecha de corte:** 2026-12-08.
 **Comando único:** `npm run test:all`.
 
 ## 1. Niveles
@@ -25,7 +25,8 @@ npm run test:pg-p1       # fundación runtime
 npm run test:pg-p2       # movimiento autoritativo
 npm run test:auth        # identidad y sesiones
 npm run test:ledger      # invariantes contables (0006)
-npm run test:economy-core# economía completa
+npm run test:economy-core # economía completa
+npm run test:game        # reloj, vida, siesta, inventario y auditoría
 npm run test:e2e         # navegador
 npm run test:all         # todo lo anterior en orden
 ```
@@ -58,7 +59,8 @@ no un porcentaje aislado.
 ## 5. Limitaciones declaradas
 
 - No hay pruebas de carga multiusuario a escala.
-- No hay servicio de NPC, misiones, social ni producción que probar.
+- No hay servicio de NPC persistido, misiones, social ni producción que probar.
+- La cobertura porcentual global sigue sin reporte; la evidencia es funcional.
 - Cloudflare/Neon no se probaron contra recursos reales por falta de credenciales.
 - La auditoría de dependencias de desarrollo conserva avisos moderados de
   `vitest`/`glob`; producción quedó en 0 vulnerabilidades.

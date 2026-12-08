@@ -57,6 +57,8 @@ Nunca escribas el token en `wrangler.toml`, en el repositorio ni en logs.
 
 1. Aprovisiona PostgreSQL (Neon u otro) y guarda `DATABASE_URL` y
    `DATABASE_URL_DIRECT` como secretos del entorno del backend.
+   Opcionalmente define `ADMIN_TOKEN` (32-256 caracteres) como secreto; sin él
+   los endpoints administrativos responden 403.
 2. Ejecuta `npm run migrate` con la URL directa.
 3. Arranca la API y el worker con `NODE_ENV=production` y una regla
    `APPROVED`. `ECONOMY_RULE_SET_ALLOW_TEST_ONLY` está prohibida en producción.

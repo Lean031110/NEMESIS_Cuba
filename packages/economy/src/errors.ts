@@ -16,6 +16,7 @@ export type EconomyErrorCode =
   | 'invalid_amount'
   | 'invalid_units'
   | 'invalid_price'
+  | 'invalid_idempotency_key'
   | 'idempotency_conflict'
   | 'transfer_to_self'
   | 'transfer_limit_exceeded'

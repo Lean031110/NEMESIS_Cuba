@@ -75,6 +75,9 @@ jobs:
       - name: Endurecimiento del ledger (0006)
         run: npm run test:ledger
 
+      - name: 'Núcleo lúdico: reloj, vida, siesta, inventario y auditoría'
+        run: npm run test:game
+
       - name: Demo backend (flujo vertical + reinicio)
         run: npm run demo
 

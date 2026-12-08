@@ -15,6 +15,7 @@
     "@nemesis/domain": "*",
     "@nemesis/economy": "*",
     "@nemesis/economy-store": "*",
+    "@nemesis/game-store": "*",
     "@nemesis/runtime": "*",
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.0.0",

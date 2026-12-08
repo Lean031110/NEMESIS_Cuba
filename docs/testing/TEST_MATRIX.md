@@ -1,13 +1,13 @@
 # Matriz de pruebas y resultados
 
-**Ejecución:** 2026-12-07, PostgreSQL 17.12 embebido, Node 24.
+**Ejecución:** 2026-12-08, PostgreSQL 17.12 embebido, Node 24.
 **Comando:** `npm run test:all` → **EXIT 0**.
 
 ## 1. Resumen
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 235 | PASS |
+| Workspaces (`npm test`) | 267 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -15,9 +15,10 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos + social (game lab) | 21 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **351**.
+Total de pruebas de workspace + laboratorios: **404**.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -29,7 +30,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 9 | causal lab | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, salud) | 37 | auth + P2 | sesión, CSRF, rate limit | PASS |
+| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, admin, salud) | 62 | auth + P2 + game | sesión, CSRF, rate limit, admin token | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social) | 8 | game lab 21 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 16 | E2E | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
@@ -59,6 +61,47 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - ajuste administrativo auditado;
 - reinicio y persistencia.
 
+### Núcleo lúdico
+
+- reloj avanza, pausa y reanuda sin perder tiempo;
+- siesta de 30 s, sin desgaste durante la ventana y recuperación única;
+- dos inicios concurrentes no duplican la siesta;
+- inventario refleja la compra estatal;
+- auditoría registra y pagina acciones;
+- `ADMIN_TOKEN` deny-by-default y validación de motivo;
+- estado sobrevive a un pool nuevo.
+
+### NPC
+
+- estado persistido y versión optimista;
+- decisión determinista registrada con percepción;
+- acción permitida aplicada;
+- acción privilegiada `admin.*` rechazada;
+- API de administración deny-by-default.
+
+### Misiones
+
+- condición verificada en servidor;
+- recompensa contabilizada como faucet con contrapartida;
+- reclamo repetido devuelve el mismo diario;
+- dos reclamos concurrentes no duplican el pago;
+- misión incompleta rechazada;
+- recompensa 0 no crea asiento.
+
+### Eventos
+
+- lectura autenticada y autorizada por mundo;
+- límite validado;
+- orden descendente y hash encadenado del runtime.
+
+### Social
+
+- autenticación y autorización por mundo;
+- autorrelación rechazada;
+- tipos válidos (`friend`, `neighbor`, `blocked`);
+- `PUT` idempotente y con versión creciente;
+- eliminación auditada.
+
 ### Seguridad
 
 - acceso sin token → 401;
@@ -73,8 +116,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 | Brecha | Motivo | Siguiente acción |
 |---|---|---|
-| NPC, misiones, social, producción | no implementados | fases 6–7 |
-| Siesta persistida | solo regla pura | migración 0007+ y tick |
+| NPC persistido, misiones, social, producción | no implementados | fases 6–7 |
+| Siesta persistida | implementada y probada | falta tick automático del worker |
 | Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
 | Carga multiusuario | sin entorno de carga | benchmark dedicado |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |

@@ -847,6 +847,71 @@ export class EconomyStore implements EconomyService {
     });
   }
 
+  /**
+   * Acredita una recompensa desde la emisión. Es una faucet explícita y
+   * auditada: el asiento siempre tiene contrapartida en SYSTEM_CUP_ISSUER.
+   * La clave de idempotencia la decide el dominio que otorga la recompensa.
+   */
+  async grantReward(request: {
+    worldId: string;
+    characterId: string;
+    amountMinor: number;
+    idempotencyKey: string;
+    reason: string;
+  }): Promise<{
+    journalId: string;
+    amountMinor: number;
+    balances: { CUP: number; NEM: number; 'CUP-R': number };
+    replayed: boolean;
+  }> {
+    const { worldId, characterId, amountMinor, idempotencyKey, reason } = request;
+    if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) {
+      throw new EconomyError('invalid_amount', 'la recompensa debe ser un entero positivo');
+    }
+    if (idempotencyKey.length === 0 || idempotencyKey.length > 160) {
+      throw new EconomyError('invalid_idempotency_key', 'clave de idempotencia inválida');
+    }
+    return this.#withTransaction(async (client) => {
+      await this.#lockActors(client, worldId, [characterId]);
+      const idem = await this.#checkIdempotency<{
+        journalId: string;
+        amountMinor: number;
+        balances: { CUP: number; NEM: number; 'CUP-R': number };
+        replayed: boolean;
+      }>(client, worldId, characterId, idempotencyKey, 'economy.reward', {
+        amountMinor,
+        reason,
+      });
+      if (idem.replay !== null) {
+        return idem.replay;
+      }
+      await this.#ensureCharacterTx(client, worldId, characterId);
+      const issuer = await this.#findSystemAccount(client, worldId, 'SYSTEM_CUP_ISSUER');
+      const wallet = await this.#findAccount(client, worldId, 'character', characterId, 'CUP');
+      const locked = await this.#lockAccounts(client, worldId, [issuer.id, wallet.id]);
+      const journalId = await this.#postValidatedJournal(
+        client,
+        worldId,
+        {
+          operation: 'economy.reward',
+          ruleSet: this.#rules.ruleSet,
+          actorId: characterId,
+          idempotencyKey: `${idempotencyKey}:journal`,
+          memo: `recompensa: ${reason}`,
+          lines: [
+            { accountId: issuer.id, amountMinor: -amountMinor },
+            { accountId: wallet.id, amountMinor },
+          ],
+        },
+        locked,
+      );
+      const balances = await this.#walletBalances(client, worldId, characterId);
+      const view = { journalId, amountMinor, balances, replayed: false };
+      await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, view);
+      return view;
+    });
+  }
+
   async getCadecaRate(worldId: string): Promise<CadecaRatePublic> {
     const client = await this.#pool.connect();
     try {

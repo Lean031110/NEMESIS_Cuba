@@ -11,6 +11,8 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { GameStore } from '@nemesis/game-store';
+import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
   createPgPool,
@@ -79,6 +81,12 @@ const economyStore = new EconomyStore({
   allowTestOnly: env.economyRuleSetAllowTestOnly,
 });
 
+const gameStore = new GameStore({ pool });
+const adminResolver =
+  env.adminToken === null
+    ? new DenyAllAdminResolver()
+    : new BearerTokenAdminResolver(env.adminToken);
+
 const identity = new IdentityStore(pool);
 const auth = {
   store: identity,
@@ -109,8 +117,34 @@ const app = buildApp({
     // autenticada es la única fuente de identidad económica.
     service: economyStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
-    // Sin proveedor administrativo seguro, los endpoints de administración
-    // responden 403 (deny-by-default, doc 45 §6).
+    // Sin ADMIN_TOKEN, los endpoints de administración responden 403.
+    admins: adminResolver,
+  },
+  game: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+  },
+  npc: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    audit: gameStore,
+  },
+  missions: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    audit: gameStore,
+  },
+  events: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+  },
+  social: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    audit: gameStore,
   },
 });
 
