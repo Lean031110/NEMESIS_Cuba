@@ -282,6 +282,20 @@ async function main() {
         assert.equal(after.balances.CUP, before.balances.CUP + 100);
       });
 
+      await test('las relaciones sociales son unidireccionales e idempotentes', async () => {
+        const first = await game.upsertRelationship(WORLD, characterId, 'luis', 'friend');
+        assert.equal(first.kind, 'friend');
+        const second = await game.upsertRelationship(WORLD, characterId, 'luis', 'friend');
+        assert.equal(second.version, first.version + 1);
+        await assert.rejects(
+          () => game.upsertRelationship(WORLD, characterId, characterId, 'friend'),
+          /consigo mismo/,
+        );
+        const listed = await game.listRelationships(WORLD, characterId);
+        assert.ok(listed.some((item) => item.targetId === 'luis'));
+        assert.equal(await game.removeRelationship(WORLD, characterId, 'luis', 'friend'), true);
+      });
+
       await test('rechaza una misión incompleta y no duplica recompensas concurrentes', async () => {
         await game.upsertMission({
           worldId: WORLD,
@@ -338,6 +352,13 @@ async function main() {
           principals: createStaticTokenPrincipalResolver({
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
+        },
+        social: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+          }),
+          audit: game,
         },
       });
 
@@ -455,6 +476,28 @@ async function main() {
         });
         assert.equal(response.statusCode, 200);
         assert.ok(Array.isArray(response.json().items));
+      });
+
+      await test('la API social crea, lista y elimina relaciones', async () => {
+        const created = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/players/me/relationships/luis`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { kind: 'friend' },
+        });
+        assert.equal(created.statusCode, 200);
+        const list = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/relationships`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.ok(list.json().items.some((item) => item.targetId === 'luis'));
+        const removed = await app.inject({
+          method: 'DELETE',
+          url: `/worlds/${WORLD}/players/me/relationships/luis?kind=friend`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(removed.json().removed, true);
       });
 
       await test('la administración exige token y lista auditoría', async () => {

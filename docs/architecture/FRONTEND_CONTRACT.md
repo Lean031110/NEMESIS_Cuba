@@ -209,7 +209,20 @@ Cada elemento incluye `sequence`, `type`, `version`, `producer`, `subject`,
 `tick`, `payload`, `hash` y `recordedAt`. Es de solo lectura: el cliente no
 emite eventos de dominio. Requiere sesión y mundo autorizado.
 
-## 9. Errores
+## 9. Social
+
+```http
+GET    /worlds/:worldId/players/me/relationships
+PUT    /worlds/:worldId/players/me/relationships/:targetId   {"kind":"friend"}
+DELETE /worlds/:worldId/players/me/relationships/:targetId?kind=friend
+```
+
+Las relaciones son unidireccionales y explícitas. `kind` admite `friend`,
+`neighbor` y `blocked`. No se puede crear una relación con uno mismo. Repetir el
+`PUT` incrementa la versión y no duplica la fila. Crear y eliminar dejan
+auditoría. La amistad mutua requiere dos filas, una por cada personaje.
+
+## 10. Errores
 
 Formato estable:
 
@@ -228,22 +241,22 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 10. Dominios aún sin contrato
+## 11. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
 - alimentación y enfermedades (la vida y la siesta ya tienen contrato);
-- social;
+- reputación, visitas, grupos y juegos sociales;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
 - pagos reales (desactivados por diseño).
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 11. OpenAPI
+## 12. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
 de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` son la
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.

@@ -19,7 +19,8 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | NPC (estado, decisión, acciones) | `packages/npc`, `packages/game-store/src/npc.ts` | `npc_agent`, `npc_decision_log` | 7 engine + 5 API + game lab |
 | Misiones y recompensas | `packages/game-store/src/mission.ts` | `game_mission`, `game_mission_claim`, ledger | 5 API + 3 game lab |
 | Eventos del mundo (lectura) | `packages/game-store/src/events.ts`, `services/api/src/events.ts` | `runtime_events` | 2 API + game lab |
-| API HTTP | `services/api` | PostgreSQL | 58 |
+| Social (relaciones) | `packages/game-store/src/social.ts`, `services/api/src/social.ts` | `game_relationship` | 4 API + 2 game lab |
+| API HTTP | `services/api` | PostgreSQL | 62 |
 | Worker de simulación | `services/worker` | PostgreSQL | 11 |
 | Web y admin (shell) | `apps/web`, `apps/admin` | API | 16 + 74 |
 
@@ -36,6 +37,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | NPC | estado persistido, decisión determinista, aplicación validada y log | rutinas, percepción desde el mundo y simulación por lotes |
 | Misiones | definiciones administrables, progreso por hechos, reclamo idempotente y recompensa contabilizada | catálogo de contenido y expiraciones |
 | Eventos | lectura autenticada del log durable y encadenado del runtime | emisión de eventos de dominio y suscripciones |
+| Social | relaciones unidireccionales, idempotentes y auditadas | reputación, visitas, grupos y juegos sociales |
 | Cloudflare | Worker, gateway `/api`, assets y backend temporal | hosting duradero y preview permanente |
 
 ## 3. Servicios no implementados
@@ -43,6 +45,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 - IA de gobierno y decisiones auditadas.
 - Rutinas NPC y percepción automática desde PostgreSQL.
 - Catálogo de misiones, emisión de eventos de dominio y expiraciones.
+- Reputación, visitas, grupos y juegos sociales.
 - Misiones, eventos, encuestas, tutoriales y recompensas.
 - Social (relaciones, visitas, reputación, juegos sociales).
 - Producción, empresas, nómina y quiebras.

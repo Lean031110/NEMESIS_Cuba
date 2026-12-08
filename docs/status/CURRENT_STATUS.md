@@ -9,10 +9,10 @@
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0009 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0010 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
-- `npm run test:all` termina en 0: build, 263 pruebas de workspace, 135 pruebas de
+- `npm run test:all` termina en 0: build, 267 pruebas de workspace, 137 pruebas de
   laboratorios PostgreSQL, E2E de navegador y demo.
 - El backend está integrado en `main`; CI de `main` ejecuta la misma batería.
 
@@ -28,6 +28,7 @@
 | NPC persistido, decisión y acción | PASS (7 engine + 5 API + game lab) |
 | Misiones y recompensas idempotentes | PASS (5 API + 3 game lab) |
 | Eventos del mundo (lectura) | PASS (2 API + game lab) |
+| Relaciones sociales | PASS (4 API + 2 game lab) |
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
 | Migraciones y bootstrap atómico | PASS |
@@ -42,6 +43,7 @@
 - NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
 - Eventos: lectura del log durable; falta emisión de eventos de dominio.
+- Social: relaciones unidireccionales; faltan reputación, visitas y juegos.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
 - Cloudflare: Worker `nemesis-cuba-edge` desplegado; assets 200 y `/api/health` 200 contra la API de esta sesión. El backend no tiene hosting duradero.
 - Neon: proyecto `crimson-mode-01412023` verificado con PostgreSQL 17.12, migraciones y escrituras reales.
@@ -49,8 +51,8 @@
 ## 4. Bloqueos
 
 1. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión, sin hosting duradero.
-2. Neon: base verificada hasta 0006; faltan 0007–0009, backups y hosting duradero.
-3. Fases 6–7 requieren servicios nuevos (rutinas NPC, emisión de eventos, social, producción).
+2. Neon: base verificada hasta 0006; faltan 0007–0010, backups y hosting duradero.
+3. Fases 6–7 requieren servicios nuevos (rutinas NPC, emisión de eventos, producción, reputación).
 
 ## 5. Comandos
 

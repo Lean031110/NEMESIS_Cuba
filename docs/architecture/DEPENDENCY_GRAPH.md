@@ -47,6 +47,7 @@ erDiagram
   CHARACTER ||--|| GAME_CHARACTER_LIFE : life
   WORLD ||--o{ GAME_AUDIT_LOG : audit
   WORLD ||--o{ RUNTIME_EVENTS : emits
+  WORLD ||--o{ GAME_RELATIONSHIP : hosts
 ```
 
 Las claves foráneas y los triggers mantienen la coherencia. El saldo es una

@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { EventStore, type WorldEventView } from './events.js';
+import { SocialStore, type RelationshipKind, type RelationshipView } from './social.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import { LifeStore, type LifeView } from './life.js';
@@ -22,6 +23,8 @@ import {
 
 export { AuditStore } from './audit.js';
 export { EventStore } from './events.js';
+export { SocialStore, SocialError } from './social.js';
+export type { RelationshipKind, RelationshipView } from './social.js';
 export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
 export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './clock.js';
@@ -62,6 +65,7 @@ export class GameStore {
   readonly npc: NpcStore;
   readonly missions: MissionStore;
   readonly events: EventStore;
+  readonly social: SocialStore;
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
@@ -69,6 +73,7 @@ export class GameStore {
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
+    this.social = new SocialStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
@@ -179,5 +184,27 @@ export class GameStore {
 
   async listEvents(worldId: string, limit: number): Promise<WorldEventView[]> {
     return this.events.list(worldId, limit);
+  }
+
+  async listRelationships(worldId: string, ownerId: string): Promise<RelationshipView[]> {
+    return this.social.list(worldId, ownerId);
+  }
+
+  async upsertRelationship(
+    worldId: string,
+    ownerId: string,
+    targetId: string,
+    kind: RelationshipKind,
+  ): Promise<RelationshipView> {
+    return this.social.upsert(worldId, ownerId, targetId, kind);
+  }
+
+  async removeRelationship(
+    worldId: string,
+    ownerId: string,
+    targetId: string,
+    kind: RelationshipKind,
+  ): Promise<boolean> {
+    return this.social.remove(worldId, ownerId, targetId, kind);
   }
 }
