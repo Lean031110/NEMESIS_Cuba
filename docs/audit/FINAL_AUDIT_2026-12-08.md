@@ -97,7 +97,7 @@ contiene credenciales.
    write` (o un PAT con `repo`). No se declara PR creada ni rama remota.
 
    Para transportar el trabajo sin escritura remota se generaron
-   `artifacts/transport/two-player-43071e5.bundle` (bundle incremental desde
+   `artifacts/transport/two-player.bundle` (bundle incremental desde
    `main`) y `artifacts/transport/patches/` (11 parches). El bundle y los
    parches están ignorados por Git y no se publican automáticamente.
 
