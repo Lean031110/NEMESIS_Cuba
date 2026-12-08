@@ -1,6 +1,6 @@
 # Estado real del repositorio — 2026-12-08
 
-**Rama auditada:** `main` (PR #23 y PR #25 fusionados)
+**Rama auditada:** `main` (PR #23, #25 y #27 fusionados)
 **Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
 **Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
 **parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
@@ -11,7 +11,8 @@ un documento.
 - `main` histórico era **solo documentación**. El backend se construyó en la
   rama de integración y se fusionó mediante el **PR #23** (squash
   `00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`) y el **PR #25** (squash
-  `8ec606c`, núcleo lúdico, NPC, misiones, eventos y social).
+  `8ec606c`, núcleo lúdico, NPC, misiones, eventos y social) y el **PR #27**
+  (squash `3dde162`, motor de políticas).
 - `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0011`, el
   demo, los laboratorios y la documentación operativa.
 - El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara

@@ -19,7 +19,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 7 | Eventos, misiones, social, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones y políticas; faltan emisión de dominio y reputación |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
-| 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23 y #25) | `main` = `8ec606c`; cierre de ramas históricas pendiente de autorización |
+| 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23, #25 y #27) | `main` = `3dde162`; cierre de ramas históricas pendiente de autorización |
 
 ## 2. Criterios de aceptación por fase
 
