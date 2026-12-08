@@ -1,6 +1,6 @@
 /**
- * Verifica la migración 0017 sobre una base que ya contiene 0001–0016 y datos
- * de chat, además de comprobar la reejecución/checksum del historial.
+ * Verifica las migraciones 0017 y 0018 sobre una base que ya contiene 0001–0016
+ * y datos de chat, además de comprobar la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
 import assert from 'node:assert/strict';
@@ -109,11 +109,32 @@ async function main() {
       /chat_message_admin_shape_check/,
     );
 
+    const notificationTables = await client.query(
+      `SELECT to_regclass('public.notification') AS notification,
+              to_regclass('public.notification_event') AS event,
+              to_regclass('public.notification_preference') AS preference`,
+    );
+    assert.equal(notificationTables.rows[0].notification, 'notification');
+    assert.equal(notificationTables.rows[0].event, 'notification_event');
+    assert.equal(notificationTables.rows[0].preference, 'notification_preference');
+    const notification = await client.query(
+      `INSERT INTO notification
+         (world_id, character_id, category, topic, kind, title, body, origin_type,
+          origin_id, dedupe_key, expires_at)
+       SELECT $1, character_id, 'chat', 'chat_private', 'migration_check',
+              'Migración 0018', 'fila de prueba', 'chat_message', 'migration-message',
+              'migration-0018', now() + interval '24 hours'
+         FROM character WHERE world_id = $1 LIMIT 1
+       RETURNING notification_id`,
+      [worldId],
+    );
+    assert.ok(notification.rows[0].notification_id);
+
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0017, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0018, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

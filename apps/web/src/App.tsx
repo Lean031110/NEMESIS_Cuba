@@ -3,6 +3,7 @@ import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { GameView } from './game/GameView';
 import { HttpMovementApi } from './game/httpMovementApi';
+import { NotificationProvider } from './notifications/NotificationCenter';
 
 type SessionState = AuthSession | null | undefined;
 
@@ -62,42 +63,49 @@ export default function App() {
   }
 
   return (
-    <main className="app">
-      <header>
-        <h1>NÉMESIS CUBA</h1>
-        <p className="subtitle">
-          Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de
-          producción)
-        </p>
-      </header>
+    <NotificationProvider>
+      <main className="app">
+        <header>
+          <h1>NÉMESIS CUBA</h1>
+          <p className="subtitle">
+            Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de
+            producción)
+          </p>
+        </header>
 
-      {session === undefined && <p className="loading">Recuperando sesión…</p>}
+        {session === undefined && <p className="loading">Recuperando sesión…</p>}
 
-      {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
+        {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
 
-      {session !== null && session !== undefined && api !== null && (
-        <>
-          <div className="session-bar">
-            <span data-testid="session-user">
-              {session.account.username} · personaje {session.character.name}
-            </span>
-            <button type="button" onClick={() => void signOut()} data-testid="logout-button">
-              Cerrar sesión
-            </button>
-          </div>
-          <GameView key={session.character.characterId} api={api} onUnauthorized={signedOut} />
-        </>
-      )}
+        {session !== null && session !== undefined && api !== null && (
+          <>
+            <div className="session-bar">
+              <span data-testid="session-user">
+                {session.account.username} · personaje {session.character.name}
+              </span>
+              <button type="button" onClick={() => void signOut()} data-testid="logout-button">
+                Cerrar sesión
+              </button>
+            </div>
+            <GameView
+              key={session.character.characterId}
+              api={api}
+              worldId={session.character.worldId}
+              onUnauthorized={signedOut}
+            />
+          </>
+        )}
 
-      <aside className="notes">
-        <h2>Qué decide el servidor</h2>
-        <ul>
-          <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-          <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-          <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-          <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
-        </ul>
-      </aside>
-    </main>
+        <aside className="notes">
+          <h2>Qué decide el servidor</h2>
+          <ul>
+            <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
+            <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
+            <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
+            <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
+          </ul>
+        </aside>
+      </main>
+    </NotificationProvider>
   );
 }

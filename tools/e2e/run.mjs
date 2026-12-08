@@ -28,6 +28,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -212,7 +213,7 @@ async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   );
 }
 
-async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
+async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSession) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
@@ -393,6 +394,66 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
     });
 
+    await step('notificacion-social', async () => {
+      const target = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return { world: session.character.worldId, characterId: session.character.characterId };
+      });
+      const created = await fetch(
+        `http://127.0.0.1:${API_PORT}/worlds/${target.world}/players/me/friend-requests`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: `__Host-nemesis_session=${senderSession.token}; __Host-nemesis_csrf=${senderSession.csrfToken}`,
+            'x-csrf-token': senderSession.csrfToken,
+            origin: WEB_ORIGIN,
+          },
+          body: JSON.stringify({
+            targetId: target.characterId,
+            message: 'Solicitud E2E de notificaciones',
+          }),
+        },
+      );
+      assert.equal(
+        created.status,
+        201,
+        `la solicitud debe crearse: ${created.status} ${await created.text()}`,
+      );
+
+      await page.getByTestId('notification-badge').waitFor({ timeout: 30_000 });
+      const badge = await page.getByTestId('notification-badge').textContent();
+      assert.ok(Number(badge) >= 1, 'el badge debe mostrar no leídas');
+      await page.getByTestId('phone-bell').click();
+      await page.getByText('Nueva solicitud de amistad').waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /No leída: Nueva solicitud de amistad/ }).click();
+      await page.getByRole('link', { name: 'Abrir elemento de origen' }).waitFor();
+      await page.getByRole('button', { name: '← Volver a la bandeja' }).click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="notification-badge"]') === null,
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByRole('button', { name: 'Cerrar teléfono' }).click();
+
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.locator('[data-testid="notification-badge"]').count(),
+        0,
+        'la lectura persiste tras recargar',
+      );
+      await page.getByTestId('phone-bell').click();
+      await page.getByText('Nueva solicitud de amistad').waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
+      await page.waitForFunction(
+        () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByRole('button', { name: 'Cerrar teléfono' }).click();
+    });
+
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
       await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
@@ -473,6 +534,24 @@ async function main() {
   } finally {
     client.release();
   }
+  const identity = new IdentityStore(pool);
+  const sender = await identity.register(
+    {
+      username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
+      email: `e2e_sender_${RUN_ID}@example.test`,
+      password: await hashPassword(PASSWORD),
+      worldId: 'nemesis-cuba',
+    },
+    new Date(),
+  );
+  assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
+  const senderSession = await identity.createSession(
+    sender.account.accountId,
+    sender.character.characterId,
+    new Date(),
+    60 * 60 * 1_000,
+    null,
+  );
   await pool.end();
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
@@ -498,6 +577,34 @@ async function main() {
     apiOutput += String(chunk);
   });
 
+  const workerLog = path.join(ARTIFACTS, 'worker.log');
+  const worker = spawn('node', ['services/worker/dist/main.js'], {
+    cwd: REPO_ROOT,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: databaseUrl,
+      WORLD_ID: 'nemesis-cuba',
+      WORKER_OWNER: `e2e-worker-${RUN_ID}`,
+      NOTIFICATIONS_ENABLED: 'true',
+      TICK_MS: '1000',
+      WORKER_POLL_MS: '1000',
+      WORKER_HEARTBEAT_MS: '1000',
+      WORKER_MAX_CATCHUP_TICKS: '1',
+      WORKER_MAX_MESSAGES: '20',
+      WORKER_MAX_JOBS_PER_ITERATION: '20',
+      SHUTDOWN_TIMEOUT_MS: '3000',
+    },
+  });
+  let workerOutput = '';
+  worker.stdout.on('data', (chunk) => {
+    workerOutput += String(chunk);
+  });
+  worker.stderr.on('data', (chunk) => {
+    workerOutput += String(chunk);
+  });
+
   let web = null;
   let browser = null;
   try {
@@ -520,7 +627,7 @@ async function main() {
     browser = await launchBrowser();
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
-      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN, senderSession);
     }
 
     writeFileSync(
@@ -531,6 +638,24 @@ async function main() {
     console.log('RESULTADO: E2E OK');
     process.exitCode = 0;
   } catch (error) {
+    try {
+      const probe = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      const events = await probe.query(
+        `SELECT world_id, event_type, status, attempts, last_error, dedupe_key, payload
+           FROM notification_event ORDER BY created_at DESC LIMIT 10`,
+      );
+      const notifications = await probe.query(
+        `SELECT character_id, category, kind, title, read_at, archived_at
+           FROM notification ORDER BY created_at DESC LIMIT 10`,
+      );
+      writeFileSync(
+        path.join(ARTIFACTS, 'notification-probe.json'),
+        JSON.stringify({ events: events.rows, notifications: notifications.rows }, null, 2),
+      );
+      await probe.end();
+    } catch (probeError) {
+      writeFileSync(path.join(ARTIFACTS, 'notification-probe.json'), String(probeError));
+    }
     writeFileSync(apiLog, apiOutput);
     console.error(`\nRESULTADO: E2E FALLÓ — ${error.message}`);
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
@@ -541,6 +666,13 @@ async function main() {
     }
     if (web !== null) {
       await new Promise((resolve) => web.close(resolve));
+    }
+    writeFileSync(workerLog, workerOutput);
+    if (worker.exitCode === null) {
+      const workerExited = new Promise((resolve) => worker.once('exit', resolve));
+      worker.kill('SIGTERM');
+      await Promise.race([workerExited, sleep(5_000)]);
+      if (worker.exitCode === null) worker.kill('SIGKILL');
     }
     if (api.exitCode === null) {
       const exited = new Promise((resolve) => api.once('exit', resolve));

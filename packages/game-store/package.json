@@ -16,11 +16,12 @@
   },
   "dependencies": {
     "@nemesis/domain": "*",
-    "@nemesis/npc": "*",
-    "pg": "^8.13.0",
-    "@nemesis/policy": "*",
     "@nemesis/economy": "*",
-    "@nemesis/economy-store": "*"
+    "@nemesis/economy-store": "*",
+    "@nemesis/notifications": "*",
+    "@nemesis/npc": "*",
+    "@nemesis/policy": "*",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

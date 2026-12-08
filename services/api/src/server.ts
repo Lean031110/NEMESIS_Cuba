@@ -15,6 +15,7 @@ import { PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
+import { NotificationEventPublisher, NotificationStore } from '@nemesis/notifications';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -78,18 +79,22 @@ const pool = createPgPool({
 });
 
 const policyStore = new PolicyStore({ pool });
+const notificationEvents = new NotificationEventPublisher();
+const notificationStore = new NotificationStore({ pool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
   nodeEnv: env.nodeEnv,
   allowTestOnly: env.economyRuleSetAllowTestOnly,
   policyGate: new PolicyGate(policyStore),
+  notifications: notificationEvents,
 });
 
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
   policies: policyStore,
+  notifications: notificationEvents,
 });
 const adminResolver =
   env.adminToken === null
@@ -230,6 +235,15 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    now: () => Date.now(),
+  },
+  notifications: {
+    service: notificationStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    enabled: env.notificationsEnabled,
+    consumeRateLimit: (scope, limit, windowMs, nowMs) =>
+      identity.consumeRateLimit(scope, limit, windowMs, new Date(nowMs)),
     now: () => Date.now(),
   },
   chat: {

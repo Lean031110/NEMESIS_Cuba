@@ -7,9 +7,11 @@ import {
   type MovementDirection,
 } from './movementClient';
 import { TestZoneScene } from './TestZoneScene';
+import { PhoneShell } from '../phone/PhoneShell';
 
 export interface GameViewProps {
   readonly api: MovementApi;
+  readonly worldId: string;
   /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
   readonly onUnauthorized?: () => void;
 }
@@ -21,7 +23,7 @@ const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
   { direction: 'east', label: '▶' },
 ];
 
-export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
+export function GameView({ api, worldId, onUnauthorized }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
@@ -118,6 +120,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
           </button>
         ))}
       </div>
+      <PhoneShell worldId={worldId} />
     </section>
   );
 }

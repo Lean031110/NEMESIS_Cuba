@@ -18,6 +18,7 @@ export interface ApiEnv {
   /** Chat: interruptores de producto, límites y moderación. */
   chatEnabled: boolean;
   chatPrivateEnabled: boolean;
+  notificationsEnabled: boolean;
   chatNationalWriteEnabled: boolean;
   chatAllowLinks: boolean;
   chatMaxMessageLength: number;
@@ -52,6 +53,7 @@ export interface EnvIssue {
     | 'KERNEL_RECOVERY_INTERVAL_MS'
     | 'CHAT_ENABLED'
     | 'CHAT_PRIVATE_ENABLED'
+    | 'NOTIFICATIONS_ENABLED'
     | 'CHAT_NATIONAL_WRITE_ENABLED'
     | 'CHAT_ALLOW_LINKS'
     | 'CHAT_MAX_MESSAGE_LENGTH'
@@ -222,6 +224,11 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     return value === 'true';
   };
   const chatEnabled = parseBool('CHAT_ENABLED', source['CHAT_ENABLED'], !isProductionLike);
+  const notificationsEnabled = parseBool(
+    'NOTIFICATIONS_ENABLED',
+    source['NOTIFICATIONS_ENABLED'],
+    true,
+  );
   const chatPrivateEnabled = parseBool(
     'CHAT_PRIVATE_ENABLED',
     source['CHAT_PRIVATE_ENABLED'],
@@ -399,6 +406,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       kernelRetryMaxDelayMs,
       kernelRecoveryIntervalMs,
       chatEnabled,
+      notificationsEnabled,
       chatPrivateEnabled,
       chatNationalWriteEnabled,
       chatAllowLinks,
