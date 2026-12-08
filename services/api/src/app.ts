@@ -14,6 +14,7 @@ import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
 import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 import { registerEventRoutes, type EventRouteOptions } from './events.js';
 import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
+import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -76,6 +77,8 @@ export interface BuildAppOptions {
   readonly events?: EventRouteOptions;
   /** Relaciones sociales unidireccionales. */
   readonly social?: SocialRouteOptions;
+  /** Políticas versionadas y evaluación explicable. */
+  readonly policies?: PolicyRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -238,6 +241,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.social !== undefined) {
     registerSocialRoutes(app, options.social);
+  }
+
+  if (options.policies !== undefined) {
+    registerPolicyRoutes(app, options.policies);
   }
 
   app.setNotFoundHandler(async (_request, reply) => {

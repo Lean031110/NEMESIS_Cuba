@@ -282,6 +282,46 @@ async function main() {
         assert.equal(after.balances.CUP, before.balances.CUP + 100);
       });
 
+      await test('las políticas se versionan, activan y evalúan de forma explicable', async () => {
+        const first = await game.createPolicy({
+          worldId: WORLD,
+          policyId: 'limite-transferencia',
+          scope: 'economy.transfer',
+          priority: 10,
+          conditions: { field: 'amountMinor', op: 'gt', value: 100000 },
+          actions: [{ type: 'deny', reason: 'límite' }],
+          createdBy: 'test',
+        });
+        assert.equal(first.status, 'draft');
+        assert.equal(
+          (await game.evaluatePolicy(WORLD, 'economy.transfer', { amountMinor: 1 })).length,
+          0,
+        );
+        await game.activatePolicy(WORLD, 'limite-transferencia', first.version);
+        const denied = await game.evaluatePolicy(WORLD, 'economy.transfer', {
+          amountMinor: 200000,
+        });
+        assert.equal(denied[0]?.decision, 'deny');
+        const allowed = await game.evaluatePolicy(WORLD, 'economy.transfer', {
+          amountMinor: 50000,
+        });
+        assert.equal(allowed[0]?.matched, false);
+        const second = await game.createPolicy({
+          worldId: WORLD,
+          policyId: 'limite-transferencia',
+          scope: 'economy.transfer',
+          priority: 20,
+          conditions: { field: 'amountMinor', op: 'gt', value: 500000 },
+          actions: [{ type: 'deny', reason: 'límite alto' }],
+          createdBy: 'test',
+        });
+        assert.equal(second.version, first.version + 1);
+        await game.activatePolicy(WORLD, 'limite-transferencia', second.version);
+        const active = await game.listPolicies(WORLD, 'active');
+        assert.equal(active.filter((item) => item.policyId === 'limite-transferencia').length, 1);
+        assert.equal(active[0]?.version, second.version);
+      });
+
       await test('las relaciones sociales son unidireccionales e idempotentes', async () => {
         const first = await game.upsertRelationship(WORLD, characterId, 'luis', 'friend');
         assert.equal(first.kind, 'friend');
@@ -358,6 +398,11 @@ async function main() {
           principals: createStaticTokenPrincipalResolver({
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
+          audit: game,
+        },
+        policies: {
+          service: game,
+          admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
           audit: game,
         },
       });
@@ -498,6 +543,36 @@ async function main() {
           headers: { authorization: 'Bearer token-game' },
         });
         assert.equal(removed.json().removed, true);
+      });
+
+      await test('la API de políticas crea, activa y evalúa', async () => {
+        const created = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/admin/policies/api-limit`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            scope: 'economy.transfer',
+            priority: 10,
+            conditions: { field: 'amountMinor', op: 'gt', value: 100000 },
+            actions: [{ type: 'deny', reason: 'límite' }],
+          },
+        });
+        assert.equal(created.statusCode, 201);
+        const version = created.json().version;
+        const activated = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/admin/policies/api-limit/${version}/activate`,
+          headers: { authorization: 'Bearer admin-token' },
+        });
+        assert.equal(activated.statusCode, 200);
+        const evaluated = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/admin/policies/evaluate`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: { scope: 'economy.transfer', context: { amountMinor: 200000 } },
+        });
+        assert.equal(evaluated.statusCode, 200);
+        assert.ok(evaluated.json().trace.some((item) => item.decision === 'deny'));
       });
 
       await test('la administración exige token y lista auditoría', async () => {

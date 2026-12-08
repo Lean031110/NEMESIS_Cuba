@@ -222,7 +222,22 @@ Las relaciones son unidireccionales y explícitas. `kind` admite `friend`,
 `PUT` incrementa la versión y no duplica la fila. Crear y eliminar dejan
 auditoría. La amistad mutua requiere dos filas, una por cada personaje.
 
-## 10. Errores
+## 10. Políticas (solo administración)
+
+```http
+GET  /worlds/:worldId/admin/policies?status=active
+POST /worlds/:worldId/admin/policies/:policyId
+POST /worlds/:worldId/admin/policies/:policyId/:version/activate
+POST /worlds/:worldId/admin/policies/evaluate
+```
+
+Crear una política genera una versión `draft`; activarla retira la anterior. La
+evaluación devuelve una traza con `policyId`, `version`, `priority`, `matched`,
+`decision` (`allow`/`deny`/`abstain`), `assignments` y `reason`. Es una
+herramienta de administración: no ejecuta pagos ni cambios de estado por sí
+sola. Todas las rutas exigen `ADMIN_TOKEN`.
+
+## 11. Errores
 
 Formato estable:
 
@@ -241,7 +256,7 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 11. Dominios aún sin contrato
+## 12. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
 - alimentación y enfermedades (la vida y la siesta ya tienen contrato);
@@ -252,11 +267,11 @@ Formato estable:
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 12. OpenAPI
+## 13. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
 de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` son la
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` y `services/api/src/policies.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.

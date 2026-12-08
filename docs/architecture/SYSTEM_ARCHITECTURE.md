@@ -38,7 +38,7 @@ NEMESIS_Cuba/
 ├── services/
 │   ├── api/                 # Fastify: auth, movimiento, economía, vida, admin, salud
 │   └── worker/              # bucle de simulación, outbox, ciclos económicos
-├── db/migrations/           # 0001..0010
+├── db/migrations/           # 0001..0011
 ├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
 ├── docs/                    # arquitectura, auditoría, operaciones, pruebas
 ├── .github/workflows/       # CI y laboratorios
@@ -97,6 +97,7 @@ Migraciones actuales:
 | 0008 | NPC: estado persistente y registro inmutable de decisiones |
 | 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 | 0010 | social: relaciones unidireccionales y auditadas |
+| 0011 | políticas: versiones, prioridad, condiciones y traza |
 
 ## 6. Comunicación
 

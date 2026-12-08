@@ -3,7 +3,7 @@
 **Motor:** PostgreSQL 17/18.
 **Fuente de verdad:** PostgreSQL. El saldo de una cuenta es una proyección; los
 asientos son la verdad contable.
-**Migraciones:** `db/migrations/0001..0010`, reproducibles desde una base vacía.
+**Migraciones:** `db/migrations/0001..0011`, reproducibles desde una base vacía.
 
 ## 1. Migraciones
 
@@ -19,6 +19,7 @@ asientos son la verdad contable.
 | 0008 | `0008_npc_core.sql` | estado persistente de NPC y registro inmutable de decisiones |
 | 0009 | `0009_missions_core.sql` | definiciones de misión y reclamos idempotentes con recompensa congelada |
 | 0010 | `0010_social_core.sql` | relaciones sociales unidireccionales (`friend`, `neighbor`, `blocked`) |
+| 0011 | `0011_policy_engine.sql` | políticas versionadas con una sola versión activa por identificador |
 
 `runMigrations` registra versión, nombre y checksum en `schema_migrations`; una
 migración ya aplicada no se reejecuta y un checksum distinto se rechaza.
@@ -64,6 +65,7 @@ Tablas principales:
 | `game_mission` | definición, condición, recompensa y estado administrable |
 | `game_mission_claim` | reclamo por personaje, recompensa congelada, estado y diario |
 | `game_relationship` | relación explícita por dueño, objetivo y tipo; sin amistad inferida |
+| `game_policy` | versión, estado, prioridad, ámbito, condiciones, acciones y autor |
 
 El reloj no avanza mientras `paused_at_ms` no es nulo. La siesta se modela como
 una ventana de 30 s y la vista de tiempo del personaje la excluye; no detiene el

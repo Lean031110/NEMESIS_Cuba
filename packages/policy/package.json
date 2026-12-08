@@ -1,0 +1,21 @@
+{
+  "name": "@nemesis/policy",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Motor puro de políticas versionadas: condiciones, acciones y decisión explicable. Sin efectos de servidor ni LLM.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

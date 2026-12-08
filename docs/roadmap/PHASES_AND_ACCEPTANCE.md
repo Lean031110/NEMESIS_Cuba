@@ -9,14 +9,14 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | Fase | Alcance | Estado | Evidencia / límite |
 |---|---|---|---|
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
-| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0010) | build, migraciones desde vacío, labs |
+| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0011) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 9 pruebas; integración incremental |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 21; reloj, vida, NPC, misiones, eventos y social; falta mapa nacional |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 23; reloj, vida, NPC, misiones, eventos, social y políticas; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
-| 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos; falta motor genérico |
+| 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
-| 7 | Eventos, misiones, social, integración global | PARCIAL | outbox, misiones, recompensas, eventos y relaciones; faltan emisión de dominio y reputación |
+| 7 | Eventos, misiones, social, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones y políticas; faltan emisión de dominio y reputación |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
 | 10 | Integración en `main` y cierre de ramas | COMPLETA (PR #23 y #25) | `main` = `8ec606c`; cierre de ramas históricas pendiente de autorización |
