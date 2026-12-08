@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "kind": "assets",
+  "id": "camaguey-demo-assets",
+  "name": "Camagüey demo — registro de recursos",
+  "description": "Registro de identificadores de recursos gráficos y sonoros. Ningún binario vive en este paquete, ningún recurso está aprobado y ninguno proviene de la PR #2. Los roles apuntan a marcadores de posición que un artista o el propietario deberá revisar.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "synthetic",
+  "assets": [
+    {
+      "id": "asset-icono-casa",
+      "kind": "icon",
+      "status": "pending",
+      "description": "Marcador de posición para el icono de vivienda. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    },
+    {
+      "id": "asset-tileset-escuela",
+      "kind": "tileset",
+      "status": "pending",
+      "description": "Marcador de posición para el tileset del interior escolar. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    },
+    {
+      "id": "asset-icono-salud",
+      "kind": "icon",
+      "status": "pending",
+      "description": "Marcador de posición para el icono del consultorio médico. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    },
+    {
+      "id": "asset-icono-bodega",
+      "kind": "icon",
+      "status": "pending",
+      "description": "Marcador de posición para el icono de comercio. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    },
+    {
+      "id": "asset-icono-plaza",
+      "kind": "icon",
+      "status": "pending",
+      "description": "Marcador de posición para el icono de plaza. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    },
+    {
+      "id": "asset-icono-mercado",
+      "kind": "icon",
+      "status": "pending",
+      "description": "Marcador de posición para el icono de mercado. No existe archivo todavía.",
+      "contentVersion": "0.1.0",
+      "dataProvenance": "synthetic"
+    }
+  ]
+}

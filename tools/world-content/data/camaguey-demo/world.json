@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "kind": "world",
+  "id": "camaguey-demo-world",
+  "name": "Camagüey demo — definición del mundo",
+  "description": "Sistema de coordenadas abstracto y fuentes administrativas de referencia para la zona de demostración.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "synthetic",
+  "provenanceNotes": "Los nombres de provincia y municipio provienen de la División Político-Administrativa cubana publicada por la ONEI (código de territorio 30). No se copió ninguna coordenada, límite municipal ni geometría oficial; la trama de la demo es inventada.",
+  "sources": [
+    {
+      "id": "src-onei-dpa",
+      "title": "Cuba. División Político-Administrativa (DPA)",
+      "publisher": "Oficina Nacional de Estadística e Información (ONEI), República de Cuba",
+      "url": "https://redatam.onei.gob.cu/redatam/ONEI/DPA.PDF",
+      "accessDate": "2026-12-08",
+      "claim": "La provincia 30 es Camagüey y comprende 13 municipios codificados del 01 al 13: Carlos M. de Céspedes, Esmeralda, Sierra de Cubitas, Minas, Nuevitas, Guáimaro, Sibanicú, Camagüey, Florida, Vertientes, Jimaguayú, Najasa y Santa Cruz del Sur."
+    },
+    {
+      "id": "src-ley-110",
+      "title": "Ley No. 110 «Modificativa de la Ley No. 1304 de 3 de julio de 1976 de la División Político-Administrativa» (Gaceta Oficial No. 023/2010)",
+      "publisher": "Asamblea Nacional del Poder Popular de la República de Cuba",
+      "url": "http://juriscuba.com/wp-content/uploads/2015/10/Ley-No.-110-De-la-Division-Politica-Administrativa.pdf",
+      "accessDate": "2026-12-08",
+      "claim": "El territorio nacional se divide en quince provincias y ciento sesenta y ocho municipios, incluido el municipio especial Isla de la Juventud; Camagüey figura entre las quince provincias."
+    },
+    {
+      "id": "src-onei-anuario-camaguey-2023",
+      "title": "Anuario Estadístico de Camagüey 2023",
+      "publisher": "Oficina Nacional de Estadística e Información de Camagüey (ONEI)",
+      "url": "http://www.onei.gob.cu/sites/default/files/publicaciones/2024-12/anuario-estadistico-provincial-2023-camaguey.pdf",
+      "accessDate": "2026-12-08",
+      "claim": "Recoge la división político-administrativa vigente y las estadísticas provinciales por municipio; se usa solo como referencia de nomenclatura administrativa, no como fuente de geometría."
+    },
+    {
+      "id": "src-decreto-ley-269",
+      "title": "Decreto-Ley No. 269 «Modificativo de la Ley No. 1304» (límites territoriales, 2010)",
+      "publisher": "Consejo de Estado de la República de Cuba",
+      "url": "https://www.fgr.gob.cu/sites/default/files/2021-04/Decreto%20Ley%20269.pdf",
+      "accessDate": "2026-12-08",
+      "claim": "Documenta cesiones y modificaciones de límites entre municipios de Camagüey (Esmeralda, Sierra de Cubitas, Minas, Sibanicú, Guáimaro), lo que confirma que los límites administrativos cambian por ley y no deben codificarse como constantes del juego."
+    },
+    {
+      "id": "src-ecured-camaguey",
+      "title": "Camagüey — Portal Camagüey (EcuRed, enciclopedia colaborativa cubana)",
+      "publisher": "EcuRed",
+      "url": "https://www.ecured.cu/Portal:Camag%C3%BCey",
+      "accessDate": "2026-12-08",
+      "claim": "Fuente secundaria, no oficial: indica que la ciudad de Camagüey es cabecera provincial, se divide en cuatro distritos y enumera consejos populares. Se cita como pista de nomenclatura, no como dato verificado."
+    }
+  ],
+  "worlds": [
+    {
+      "id": "camaguey-demo",
+      "name": "Camagüey demo (abstracto)",
+      "description": "Mundo plano de 1200 x 800 unidades abstractas que contiene tres escenas de demostración: un barrio residencial, un centro comercial y el interior de una escuela primaria. La trama es ficticia y no reproduce ninguna ciudad real.",
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "synthetic",
+      "coordinateSystem": {
+        "units": "world-unit",
+        "pixelsPerUnit": 16,
+        "origin": "top-left",
+        "bounds": {
+          "width": 1200,
+          "height": 800
+        },
+        "notes": "1 unidad de mundo = 1 metro abstracto de la demo (escala documentada, no medida). Eje X hacia el este, eje Y hacia el sur, origen en la esquina superior izquierda del mundo. Las escenas declaran su rectángulo en unidades de mundo: las coordenadas de escena son world - scene.bounds.(x,y). Las celdas de rejilla son floor(local / scene.cells.size). pixelsPerUnit solo lo usa un renderizador; nunca se almacena geometría en píxeles."
+      },
+      "tags": ["demo", "synthetic", "abstract-world"]
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+{
+  "schemaVersion": 1,
+  "kind": "routes",
+  "id": "camaguey-demo-routes",
+  "name": "Camagüey demo — red de rutas",
+  "description": "Grafo de rutas entre localizaciones jugables y portales entre escenas. Las distancias son unidades abstractas de mundo; no representan metros reales, tiempos de viaje, combustible ni precios.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "illustrative",
+  "connections": [
+    {
+      "id": "ruta-casa-familia-casa-vecino",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-casa-familia"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-casa-vecino"
+      },
+      "bidirectional": true,
+      "distance": 40,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-casa-vecino-bodega",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-casa-vecino"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-bodega"
+      },
+      "bidirectional": true,
+      "distance": 40,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-bodega-panaderia",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-bodega"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-panaderia"
+      },
+      "bidirectional": true,
+      "distance": 30,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-panaderia-consultorio",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-panaderia"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-consultorio"
+      },
+      "bidirectional": true,
+      "distance": 40,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-consultorio-taller",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-consultorio"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-taller"
+      },
+      "bidirectional": true,
+      "distance": 70,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-taller-escuela",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-taller"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-escuela-primaria"
+      },
+      "bidirectional": true,
+      "distance": 60,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-bodega-mostrador",
+      "type": "service-corridor",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-bodega"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-mostrador-bodega"
+      },
+      "bidirectional": true,
+      "distance": 10,
+      "status": "open",
+      "restrictions": [
+        {
+          "kind": "requires-flag",
+          "value": "inside-bodega"
+        }
+      ]
+    },
+    {
+      "id": "ruta-consultorio-puerta",
+      "type": "service-corridor",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-consultorio"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-puerta-consultorio"
+      },
+      "bidirectional": true,
+      "distance": 10,
+      "status": "open"
+    },
+    {
+      "id": "ruta-escuela-puerta",
+      "type": "service-corridor",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-escuela-primaria"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-puerta-escuela"
+      },
+      "bidirectional": true,
+      "distance": 15,
+      "status": "open"
+    },
+    {
+      "id": "ruta-mercado-puerta",
+      "type": "service-corridor",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-mercado"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-puerta-mercado"
+      },
+      "bidirectional": true,
+      "distance": 12,
+      "status": "open"
+    },
+    {
+      "id": "ruta-plaza-mercado",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-plaza"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-mercado"
+      },
+      "bidirectional": true,
+      "distance": 90,
+      "direction": "east",
+      "status": "open"
+    },
+    {
+      "id": "ruta-plaza-casa-cultura",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-plaza"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-casa-cultura"
+      },
+      "bidirectional": true,
+      "distance": 80,
+      "direction": "west",
+      "status": "open"
+    },
+    {
+      "id": "ruta-plaza-banco",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-plaza"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-banco-plaza"
+      },
+      "bidirectional": true,
+      "distance": 10,
+      "status": "open"
+    },
+    {
+      "id": "ruta-aula-pizarra",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-escuela-primaria"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-pizarra-aula"
+      },
+      "bidirectional": true,
+      "distance": 25,
+      "status": "open"
+    },
+    {
+      "id": "portal-barrio-centro",
+      "type": "portal",
+      "from": {
+        "nodeType": "scene",
+        "id": "demo-escena-barrio"
+      },
+      "to": {
+        "nodeType": "scene",
+        "id": "demo-escena-centro"
+      },
+      "bidirectional": true,
+      "distance": 1,
+      "direction": "east",
+      "status": "open",
+      "metadata": {
+        "portalId": "portal-barrio-centro",
+        "fromGatewayId": "barrio-salida-este",
+        "toGatewayId": "centro-entrada-oeste"
+      }
+    },
+    {
+      "id": "portal-escuela",
+      "type": "portal",
+      "from": {
+        "nodeType": "scene",
+        "id": "demo-escena-barrio"
+      },
+      "to": {
+        "nodeType": "scene",
+        "id": "demo-escena-escuela"
+      },
+      "bidirectional": true,
+      "distance": 1,
+      "direction": "north",
+      "status": "open",
+      "metadata": {
+        "portalId": "portal-escuela",
+        "fromGatewayId": "barrio-puerta-escuela",
+        "toGatewayId": "escuela-puerta-patio"
+      }
+    },
+    {
+      "id": "ruta-barrio-almendros-escena",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-barrio-almendros"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-escena-barrio"
+      },
+      "bidirectional": true,
+      "distance": 5,
+      "status": "open"
+    },
+    {
+      "id": "ruta-barrio-centro-escena",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-barrio-centro"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-escena-centro"
+      },
+      "bidirectional": true,
+      "distance": 5,
+      "status": "open"
+    },
+    {
+      "id": "ruta-reparto-escena",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-reparto-almendros"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-escena-barrio"
+      },
+      "bidirectional": true,
+      "distance": 5,
+      "status": "open"
+    },
+    {
+      "id": "ruta-casa-cultura-taller",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-casa-cultura"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-taller"
+      },
+      "bidirectional": true,
+      "distance": 120,
+      "status": "planned",
+      "direction": "east",
+      "metadata": {
+        "note": "Enlace planificado; permanece no transitable hasta que exista la escena de calle."
+      }
+    },
+    {
+      "id": "ruta-casa-familia-reparto",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-casa-familia"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-reparto-almendros"
+      },
+      "bidirectional": true,
+      "distance": 30,
+      "direction": "west",
+      "status": "open"
+    },
+    {
+      "id": "ruta-barrio-centro-plaza",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "demo-barrio-centro"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "demo-plaza"
+      },
+      "bidirectional": true,
+      "distance": 25,
+      "direction": "south",
+      "status": "open"
+    }
+  ]
+}

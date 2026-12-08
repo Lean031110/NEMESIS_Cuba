@@ -1,0 +1,168 @@
+# Fuentes cubanas reales y su efecto en el modelo
+
+Fecha de consulta de todas las fuentes: **2026-12-08**. Este documento separa lo
+que está verificado en una fuente oficial cubana, lo que es secundario y lo que
+**no** se ha podido verificar. El catálogo jugable `camaguey-demo` es sintético:
+estas fuentes se usaron para la **nomenclatura y la estructura administrativa**,
+no para geometría ni para coordenadas.
+
+## 1. División político-administrativa vigente
+
+### 1.1 Ley No. 110 de 2010
+
+- **Título:** Ley No. 110 «Modificativa de la Ley No. 1304 de 3 de julio de 1976
+  de la División Político-Administrativa».
+- **Publicación:** Gaceta Oficial No. 023/2010, págs. 139-140 (extracto
+  consultado en un repositorio jurídico, no en el sitio de la Gaceta).
+- **URL consultada:** http://juriscuba.com/wp-content/uploads/2015/10/Ley-No.-110-De-la-Division-Politica-Administrativa.pdf
+- **Afirmación que sostiene:** el territorio nacional se divide en **quince
+  provincias y ciento sesenta y ocho municipios**, incluido el municipio especial
+  Isla de la Juventud, y Camagüey figura entre las quince provincias.
+- **Límite de la evidencia:** del extracto leído solo constan literalmente los
+  artículos 1 a 4 (lista de provincias y los municipios de Pinar del Río y La
+  Habana). **No** se ha leído el artículo con la lista de municipios de Camagüey
+  en el texto de la ley; esa lista se toma de la ONEI (1.2). El PDF es un espejo
+  no oficial: para uso jurídico hay que citar la Gaceta Oficial.
+
+### 1.2 División Político-Administrativa (DPA) de la ONEI
+
+- **Título:** «Cuba. División Político-Administrativa».
+- **Editor:** Oficina Nacional de Estadística e Información (ONEI), República de
+  Cuba.
+- **URL:** https://redatam.onei.gob.cu/redatam/ONEI/DPA.PDF
+- **Afirmación que sostiene:** la clave de territorio **30** corresponde a
+  **Camagüey**, con **13 municipios** codificados del 01 al 13:
+
+  | Código | Municipio |
+  | --- | --- |
+  | 3001 | Carlos M. de Céspedes |
+  | 3002 | Esmeralda |
+  | 3003 | Sierra de Cubitas |
+  | 3004 | Minas |
+  | 3005 | Nuevitas |
+  | 3006 | Guáimaro |
+  | 3007 | Sibanicú |
+  | 3008 | Camagüey |
+  | 3009 | Florida |
+  | 3010 | Vertientes |
+  | 3011 | Jimaguayú |
+  | 3012 | Najasa |
+  | 3013 | Santa Cruz del Sur |
+
+- **Uso en el catálogo:** los nodos de referencia `cu-camaguey` y
+  `cu-camaguey-camaguey` guardan `metadata.administrativeCode` (`30` y `3008`) y
+  el nombre oficial, sin geometría.
+
+### 1.3 Anuario Estadístico de Camagüey 2023
+
+- **Título:** «Anuario Estadístico de Camagüey 2023».
+- **Editor:** Oficina Nacional de Estadística e Información de Camagüey.
+- **URL:** http://www.onei.gob.cu/sites/default/files/publicaciones/2024-12/anuario-estadistico-provincial-2023-camaguey.pdf
+- **Afirmación que sostiene:** Cuba pasó de 14 provincias y 169 municipios (Ley
+  1304, 3 de julio de 1976) a **15 provincias y 168 municipios** con la nueva
+  división establecida a partir de 2011; la publicación recoge indicadores por
+  municipio de Camagüey.
+- **Uso:** confirma que la DPA cambia por ley y que el catálogo no puede tratar
+  provincias y municipios como constantes inmutables.
+
+### 1.4 Decreto-Ley No. 269 de 2010 (límites)
+
+- **Título:** Decreto-Ley No. 269, modificativo de la Ley No. 1304, sobre límites
+  territoriales.
+- **Editor:** Consejo de Estado de la República de Cuba.
+- **URL:** https://www.fgr.gob.cu/sites/default/files/2021-04/Decreto%20Ley%20269.pdf
+- **Afirmación que sostiene:** el artículo 10 describe cesiones de territorio
+  entre municipios de Camagüey (por ejemplo, Esmeralda cede a Sierra de Cubitas
+  parte del asentamiento Banao; Minas cede a Sierra de Cubitas el área de la loma
+  Las Guásimas; Sibanicú cede a Minas la zona norte y asentamientos aledaños;
+  Guáimaro cede a Minas el área norte de la UBPC La Prudenciana).
+- **Uso:** prueba documental de que los límites municipales son móviles. Por eso
+  el modelo no incrusta polígonos oficiales ni deduce pertenencia territorial de
+  coordenadas: la pertenencia se declara con `parentId`.
+
+## 2. Ciudad de Camagüey (nivel sub-municipal)
+
+### 2.1 Portal Camagüey de EcuRed (fuente secundaria, no oficial)
+
+- **Título:** «Portal:Camagüey», EcuRed (enciclopedia colaborativa cubana).
+- **URL:** https://www.ecured.cu/Portal:Camag%C3%BCey
+- **Afirmación que sostiene:** la ciudad de Camagüey es la cabecera provincial y
+  está dividida en **cuatro distritos**; el portal enumera consejos populares
+  (Previsora, La Esperanza, San Blas Oeste, Edén-Juruquey, Puerto Príncipe,
+  Lenin-Albaisa, Garrido-La Caridad, Jayamá, Julio Antonio Mella, Vista Hermosa,
+  La Belén, Agramonte-Simoni, Vigía-Florat, Centro, San Juan de Dios, América
+  Latina, Buenos Aires-Bella Vista, entre otros).
+- **Límite de la evidencia:** EcuRed **no es una fuente oficial** y la lista del
+  portal no es estable ni exhaustiva; en el extracto consultado aparecen más
+  nombres de los que un recuento cerrado permitiría afirmar. **No** se ha
+  verificado el número exacto de consejos populares ni sus códigos.
+- **Uso:** solo como pista de nomenclatura para el nivel `neighborhood`. El
+  catálogo demo **no** reutiliza esos nombres: usa barrios ficticios
+  (`demo-barrio-almendros`, `demo-barrio-centro`) para no sugerir que reproduce
+  la ciudad real.
+
+### 2.2 Informe de rendición de cuenta del Gobierno Provincial de Camagüey (2025)
+
+- **Título:** «Informe de rendición de cuenta del Gobierno Provincial de Camagüey
+  a la Asamblea Nacional del Poder Popular».
+- **Editor:** Asamblea Nacional del Poder Popular / Gobierno Provincial de
+  Camagüey.
+- **URL:** https://www.parlamentocubano.gob.cu/sites/default/files/documento/2025-07/informe-de-rendicion-de-cuenta-de-la-provincia-camaguey-ante-la-anpp-20.6.25-vf.pdf
+- **Afirmación que sostiene:** la provincia registra **93 barrios precarios, 25
+  focos y 9 degradados**, con 45 665 habitantes y 14 726 viviendas, concentrados
+  sobre todo en los municipios de Camagüey (37), Florida (22) y Nuevitas (13),
+  que representan el 61 % de los barrios y focos.
+- **Uso:** confirma que la unidad «barrio» es una unidad real de política pública
+  y que el nivel `neighborhood` del modelo tiene sentido operativo. **No** se usa
+  para ubicar barrios reales ni para caracterizar a sus habitantes; el catálogo
+  demo no representa barrios reales.
+
+## 3. Cifras que se citan con cautela
+
+- La portada de **onei.gob.cu** muestra para Camagüey una superficie de
+  15 283,16 km² y una población de 758 856, mientras el **Anuario Demográfico
+  2024** de la misma ONEI da 653 203 habitantes para 2024. Son cifras de años y
+  criterios distintos. En este trabajo **no se usan como dato duro** ni se
+  incorporan al catálogo; se dejan registradas para que un trabajo posterior las
+  concilie con su año de referencia.
+
+## 4. Búsquedas que no dieron resultado utilizable
+
+- **Geometrías oficiales descargables** (shapefiles/GeoJSON de municipios o
+  consejos populares de Camagüey) publicadas por la ONEI, GEOCUBA u otra entidad
+  cubana: no se encontró un servicio público y licenciado en esta sesión.
+- **Lista oficial codificada de consejos populares** de la ciudad de Camagüey:
+  no encontrada; solo listas secundarias.
+- **Texto completo de la Ley 110** con el articulado de Camagüey: no verificado
+  (solo extracto).
+- **Cartografía de barrios precarios**: el informe parlamentario da cifras, no
+  geometría.
+
+## 5. Decisiones de diseño que se derivan de estas fuentes
+
+1. **La jerarquía es declarativa, no derivada de coordenadas.** Como los límites
+   cambian por ley (Decreto-Ley 269) y no hay geometría oficial licenciada, la
+   pertenencia se expresa con `parentId` + `relationToParent`, y las coordenadas
+   son del mundo de juego.
+2. **Tipos extensibles.** La DPA cubana se reorganizó en 2011 (Ley 110) y puede
+   volver a hacerlo. Un `enum` cerrado de provincias y municipios habría quedado
+   obsoleto; el esquema valida la forma y las relaciones, no una lista política.
+3. **Códigos administrativos en `metadata`, nunca en el `id`.** Si un código
+   cambia, los ids estables del juego no se rompen.
+4. **Nombre visible + `localization`.** Se guarda el nombre en español de Cuba
+   (`es-CU`) con nombres alternativos y notas, sin imponer un único idioma.
+5. **El catálogo jugable es sintético.** Los nodos de referencia solo repiten
+   nombre y código; no hay coordenadas, áreas ni distancias oficiales. Cualquier
+   afirmación geográfica real queda fuera del catálogo y se cita aquí.
+6. **Paquete de referencia separado en el futuro.** Si se consiguen datos
+   oficiales con licencia, deben ir a un paquete de solo lectura con su cita y su
+   fecha de vigencia, no mezclarse con el contenido jugable.
+
+## 6. Advertencias de integridad
+
+- Las URLs de PDF de la ONEI y del Parlamento pueden cambiar; se citan con fecha
+  de consulta y título exacto.
+- Ninguna cifra de este documento se ha inventado. Donde no hubo verificación se
+  dice explícitamente «no verificado».
+- Este documento no convierte el proyecto en una fuente cartográfica ni
+  geográfica oficial.

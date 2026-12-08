@@ -1,0 +1,157 @@
+{
+  "generatedBy": "fixtures/generate-fixtures.mjs",
+  "note": "Cada fixture contiene un defecto deliberado. Los códigos esperados los comprueba tests/fixtures.test.mjs.",
+  "fixtures": [
+    {
+      "name": "valid-minimal",
+      "expect": [],
+      "severity": "error",
+      "file": "fixtures/valid-minimal.json"
+    },
+    {
+      "name": "duplicate-location-id",
+      "expect": [
+        "DUPLICATE_LOCATION_ID"
+      ],
+      "severity": "error",
+      "file": "fixtures/duplicate-location-id.json"
+    },
+    {
+      "name": "missing-parent",
+      "expect": [
+        "MISSING_PARENT"
+      ],
+      "severity": "error",
+      "file": "fixtures/missing-parent.json"
+    },
+    {
+      "name": "circular-hierarchy",
+      "expect": [
+        "HIERARCHY_CYCLE"
+      ],
+      "severity": "error",
+      "file": "fixtures/circular-hierarchy.json"
+    },
+    {
+      "name": "invalid-parent-type",
+      "expect": [
+        "INVALID_PARENT_TYPE"
+      ],
+      "severity": "error",
+      "file": "fixtures/invalid-parent-type.json"
+    },
+    {
+      "name": "out-of-bounds-coordinates",
+      "expect": [
+        "COORDINATES_OUTSIDE_SCENE"
+      ],
+      "severity": "error",
+      "file": "fixtures/out-of-bounds-coordinates.json"
+    },
+    {
+      "name": "bounds-outside-scene",
+      "expect": [
+        "BOUNDS_OUTSIDE_SCENE"
+      ],
+      "severity": "error",
+      "file": "fixtures/bounds-outside-scene.json"
+    },
+    {
+      "name": "negative-dimensions",
+      "expect": [
+        "NON_POSITIVE_DIMENSION"
+      ],
+      "severity": "error",
+      "file": "fixtures/negative-dimensions.json"
+    },
+    {
+      "name": "route-missing-target",
+      "expect": [
+        "ROUTE_MISSING_ENDPOINT"
+      ],
+      "severity": "error",
+      "file": "fixtures/route-missing-target.json"
+    },
+    {
+      "name": "disconnected-graph",
+      "expect": [
+        "ISOLATED_LOCATION",
+        "DISCONNECTED_GRAPH"
+      ],
+      "severity": "error",
+      "file": "fixtures/disconnected-graph.json"
+    },
+    {
+      "name": "unpaired-portal",
+      "expect": [
+        "UNPAIRED_PORTAL"
+      ],
+      "severity": "error",
+      "file": "fixtures/unpaired-portal.json"
+    },
+    {
+      "name": "portal-missing-pair",
+      "expect": [
+        "PORTAL_MISSING_PAIR"
+      ],
+      "severity": "error",
+      "file": "fixtures/portal-missing-pair.json"
+    },
+    {
+      "name": "cycle-not-allowed",
+      "expect": [
+        "CYCLE_NOT_ALLOWED"
+      ],
+      "severity": "error",
+      "file": "fixtures/cycle-not-allowed.json"
+    },
+    {
+      "name": "missing-asset",
+      "expect": [
+        "MISSING_ASSET"
+      ],
+      "severity": "error",
+      "file": "fixtures/missing-asset.json"
+    },
+    {
+      "name": "rejected-asset",
+      "expect": [
+        "ASSET_REJECTED"
+      ],
+      "severity": "error",
+      "file": "fixtures/rejected-asset.json"
+    },
+    {
+      "name": "malformed-content",
+      "expect": [
+        "SCHEMA"
+      ],
+      "severity": "error",
+      "file": "fixtures/malformed-content.json"
+    },
+    {
+      "name": "duplicate-connection-id",
+      "expect": [
+        "DUPLICATE_CONNECTION_ID"
+      ],
+      "severity": "error",
+      "file": "fixtures/duplicate-connection-id.json"
+    },
+    {
+      "name": "route-to-retired",
+      "expect": [
+        "ROUTE_TO_RETIRED"
+      ],
+      "severity": "error",
+      "file": "fixtures/route-to-retired.json"
+    },
+    {
+      "name": "official-reference-in-playable-catalog",
+      "expect": [
+        "OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG"
+      ],
+      "severity": "warning",
+      "file": "fixtures/official-reference-in-playable-catalog.json"
+    }
+  ]
+}

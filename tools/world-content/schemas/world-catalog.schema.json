@@ -1,0 +1,1037 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nemesis-cuba.local/schemas/world-catalog.schema.json",
+  "title": "NÉMESIS CUBA — World Catalog",
+  "description": "A self-contained catalog file. One file = one scope (a world-pack of locations) or one routes file (the route graph). Schema version 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "id",
+    "name",
+    "contentVersion",
+    "status",
+    "dataProvenance"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "$ref": "#/$defs/schemaVersion"
+    },
+    "kind": {
+      "enum": [
+        "world",
+        "locations",
+        "scenes",
+        "assets",
+        "routes"
+      ]
+    },
+    "id": {
+      "$ref": "#/$defs/id"
+    },
+    "name": {
+      "$ref": "#/$defs/text"
+    },
+    "description": {
+      "$ref": "#/$defs/text"
+    },
+    "contentVersion": {
+      "$ref": "#/$defs/contentVersion"
+    },
+    "status": {
+      "$ref": "#/$defs/publishStatus"
+    },
+    "dataProvenance": {
+      "enum": [
+        "synthetic",
+        "illustrative",
+        "official-reference"
+      ]
+    },
+    "provenanceNotes": {
+      "$ref": "#/$defs/text"
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/source"
+      },
+      "uniqueItems": false
+    },
+    "worlds": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/world"
+      }
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/location"
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scene"
+      }
+    },
+    "connections": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/connection"
+      }
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "world"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "worlds"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "locations"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "locations"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "scenes"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "scenes"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "routes"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "connections"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "assets"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "required": [
+          "assets"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "contentVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "minLength": 2,
+      "maxLength": 96
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 48
+      },
+      "maxItems": 32,
+      "uniqueItems": true
+    },
+    "publishStatus": {
+      "enum": [
+        "draft",
+        "review",
+        "published",
+        "retired"
+      ]
+    },
+    "locationType": {
+      "enum": [
+        "country",
+        "province",
+        "municipality",
+        "settlement",
+        "district",
+        "neighborhood",
+        "locality",
+        "building",
+        "business",
+        "interaction-point",
+        "landmark",
+        "service",
+        "other"
+      ]
+    },
+    "relationToParent": {
+      "enum": [
+        "contains",
+        "located-in",
+        "part-of",
+        "entrance-of",
+        "operates-in"
+      ]
+    },
+    "point": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      }
+    },
+    "aabb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "localizedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lang",
+        "text"
+      ],
+      "properties": {
+        "lang": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][A-Za-z0-9]{1,7})*$"
+        },
+        "text": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "localization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contentLang"
+      ],
+      "properties": {
+        "contentLang": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][A-Za-z0-9]{1,7})*$"
+        },
+        "displayLang": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z][A-Za-z0-9]{1,7})*$"
+        },
+        "alternateNames": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/localizedText"
+          }
+        },
+        "dialectNotes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/localizedText"
+          }
+        }
+      }
+    },
+    "assetRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assetId",
+        "role"
+      ],
+      "properties": {
+        "assetId": {
+          "$ref": "#/$defs/id"
+        },
+        "role": {
+          "enum": [
+            "map-background",
+            "icon",
+            "portrait",
+            "tileset",
+            "ambient-sound",
+            "illustration",
+            "other"
+          ]
+        },
+        "reviewStatus": {
+          "enum": [
+            "unreviewed",
+            "pending",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "publisher",
+        "url",
+        "accessDate",
+        "claim"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "$ref": "#/$defs/text"
+        },
+        "publisher": {
+          "$ref": "#/$defs/text"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https?://"
+        },
+        "accessDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "doi": {
+          "type": "string"
+        },
+        "claim": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "world": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "contentVersion",
+        "coordinateSystem",
+        "dataProvenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "contentVersion": {
+          "$ref": "#/$defs/contentVersion"
+        },
+        "status": {
+          "$ref": "#/$defs/publishStatus"
+        },
+        "dataProvenance": {
+          "enum": [
+            "synthetic",
+            "illustrative",
+            "official-reference"
+          ]
+        },
+        "coordinateSystem": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "units",
+            "pixelsPerUnit",
+            "origin",
+            "bounds"
+          ],
+          "properties": {
+            "units": {
+              "const": "world-unit"
+            },
+            "pixelsPerUnit": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "origin": {
+              "const": "top-left"
+            },
+            "bounds": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "width",
+                "height"
+              ],
+              "properties": {
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            },
+            "notes": {
+              "$ref": "#/$defs/text"
+            }
+          }
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "worldId",
+        "name",
+        "description",
+        "contentVersion",
+        "status",
+        "dataProvenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "$ref": "#/$defs/locationType"
+        },
+        "worldId": {
+          "$ref": "#/$defs/id"
+        },
+        "parentId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "relationToParent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/relationToParent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sceneId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "bounds": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/aabb"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "status": {
+          "$ref": "#/$defs/publishStatus"
+        },
+        "contentVersion": {
+          "$ref": "#/$defs/contentVersion"
+        },
+        "dataProvenance": {
+          "enum": [
+            "synthetic",
+            "illustrative",
+            "official-reference"
+          ]
+        },
+        "localization": {
+          "$ref": "#/$defs/localization"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetRef"
+          },
+          "maxItems": 16
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "worldId",
+        "name",
+        "bounds",
+        "cells",
+        "layers",
+        "contentVersion",
+        "status",
+        "dataProvenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "worldId": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "bounds": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "x",
+            "y",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "y": {
+              "type": "number"
+            },
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "background": {
+          "enum": [
+            "transparent",
+            "flat"
+          ]
+        },
+        "cells": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "origin",
+            "size"
+          ],
+          "properties": {
+            "origin": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "x",
+                "y"
+              ],
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "y": {
+                  "type": "number"
+                }
+              }
+            },
+            "size": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "width",
+                "height"
+              ],
+              "properties": {
+                "width": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              }
+            }
+          }
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/layer"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "contentVersion": {
+          "$ref": "#/$defs/contentVersion"
+        },
+        "status": {
+          "$ref": "#/$defs/publishStatus"
+        },
+        "dataProvenance": {
+          "enum": [
+            "synthetic",
+            "illustrative",
+            "official-reference"
+          ]
+        },
+        "localization": {
+          "$ref": "#/$defs/localization"
+        },
+        "assets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetRef"
+          },
+          "maxItems": 16
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "z",
+        "features"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "walkable",
+            "blocked",
+            "building",
+            "street",
+            "gateway",
+            "interaction-point",
+            "landmark",
+            "decoration"
+          ]
+        },
+        "z": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/feature"
+          },
+          "maxItems": 50000
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "shape"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "rect",
+            "area",
+            "line",
+            "gateway",
+            "interaction-point",
+            "landmark"
+          ]
+        },
+        "shape": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/aabb"
+            },
+            {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/point"
+              },
+              "minItems": 2
+            }
+          ]
+        },
+        "linkedLocationId": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gatewayRole": {
+          "enum": [
+            "entrance",
+            "exit",
+            "both"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "north",
+            "south",
+            "east",
+            "west",
+            "northeast",
+            "northwest",
+            "southeast",
+            "southwest"
+          ]
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "bidirectional",
+        "distance",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "pedestrian",
+            "street",
+            "alley",
+            "path",
+            "portal",
+            "stair",
+            "service-corridor"
+          ]
+        },
+        "from": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nodeType",
+            "id"
+          ],
+          "properties": {
+            "nodeType": {
+              "enum": [
+                "location",
+                "scene"
+              ]
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "to": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "nodeType",
+            "id"
+          ],
+          "properties": {
+            "nodeType": {
+              "enum": [
+                "location",
+                "scene"
+              ]
+            },
+            "id": {
+              "$ref": "#/$defs/id"
+            }
+          }
+        },
+        "bidirectional": {
+          "type": "boolean"
+        },
+        "distance": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "direction": {
+          "enum": [
+            "north",
+            "south",
+            "east",
+            "west",
+            "northeast",
+            "northwest",
+            "southeast",
+            "southwest"
+          ]
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "value"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "requires-flag",
+                  "forbids-flag",
+                  "time-window",
+                  "requires-item",
+                  "max-load",
+                  "other"
+                ]
+              },
+              "value": {
+                "$ref": "#/$defs/text"
+              }
+            }
+          }
+        },
+        "allowCycles": {
+          "type": "boolean",
+          "default": false
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed",
+            "seasonal",
+            "planned"
+          ]
+        },
+        "tags": {
+          "$ref": "#/$defs/tags"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "status",
+        "contentVersion",
+        "dataProvenance"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": [
+            "tileset",
+            "icon",
+            "portrait",
+            "map-background",
+            "ambient-sound",
+            "illustration",
+            "font",
+            "other"
+          ]
+        },
+        "status": {
+          "enum": [
+            "unreviewed",
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "description": {
+          "$ref": "#/$defs/text"
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "license": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "contentVersion": {
+          "$ref": "#/$defs/contentVersion"
+        },
+        "dataProvenance": {
+          "enum": [
+            "synthetic",
+            "illustrative",
+            "official-reference",
+            "imported"
+          ]
+        }
+      }
+    }
+  }
+}

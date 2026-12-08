@@ -1,0 +1,29 @@
+{
+  "name": "@nemesis/world-content",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "NÉMESIS CUBA — World Content Registry. Versioned, deterministic catalog of territorial hierarchy, 2D scenes and route graph. Engine-independent; not yet wired into the game.",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./contracts": "./src/contracts.mjs",
+    "./schema": "./schemas/world-catalog.schema.json"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "validate": "node src/cli.mjs validate",
+    "list": "node src/cli.mjs list",
+    "inspect": "node src/cli.mjs inspect",
+    "graph": "node src/cli.mjs graph",
+    "hash": "node src/cli.mjs hash",
+    "export-summary": "node src/cli.mjs export-summary",
+    "export": "node src/cli.mjs export",
+    "benchmark": "node src/benchmark.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

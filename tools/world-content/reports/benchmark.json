@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-08T17:27:11.124Z",
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux-x64",
+    "cpus": 2,
+    "cpuModel": "unknown",
+    "totalMemoryMb": 4096,
+    "argv": [
+      "--locations",
+      "10000",
+      "--scenes",
+      "25"
+    ]
+  },
+  "input": {
+    "requestedLocations": 10000,
+    "requestedScenes": 25,
+    "seed": 20261208,
+    "locations": 10000,
+    "scenes": 25,
+    "connections": 10022,
+    "worlds": 1,
+    "assets": 1,
+    "canonicalBytes": 7359313,
+    "canonicalMb": 7.02
+  },
+  "timingsMs": {
+    "generate": 40.19,
+    "contentHash": 235.25,
+    "contentHashRepeat": 270.22,
+    "schemaValidation": 519.31,
+    "indexCatalogs": 7.73,
+    "graphBuild": 3.63,
+    "fullValidation": 614.18,
+    "graphFindings": 0.03,
+    "shortestPath": 26.41
+  },
+  "determinism": {
+    "sameHashTwice": true,
+    "contentHash": "028fed87b84ba0f11bc6ba443195a840acf69d417e4577be1e77a09efbfc24a0"
+  },
+  "validation": {
+    "valid": true,
+    "errors": 0,
+    "warnings": 2375,
+    "pending": 1,
+    "locations": 10000,
+    "scenes": 25,
+    "connections": 10022,
+    "graphComponents": 3,
+    "pathReachable": true,
+    "pathDistance": 796
+  },
+  "memory": {
+    "rssMb": 363.79,
+    "heapUsedMb": 124.57,
+    "heapTotalMb": 200.27,
+    "externalMb": 2.18,
+    "arrayBuffersMb": 0.14
+  }
+}

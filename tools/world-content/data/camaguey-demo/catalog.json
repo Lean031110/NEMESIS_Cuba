@@ -1,0 +1,18 @@
+{
+  "bundleFormat": "nemesis.world-bundle/1",
+  "schemaVersion": 1,
+  "id": "camaguey-demo",
+  "name": "Camagüey demo — mundo abstracto de demostración",
+  "description": "Zona de demostración sintética para probar la jerarquía territorial, las escenas 2D y el grafo de rutas del World Content Registry. No es cartografía, no es geografía oficial y no contiene recursos artísticos aprobados.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "synthetic",
+  "provenanceNotes": "Todo el contenido jugable de este catálogo es sintético. Los nodos 'Cuba', 'Camagüey (provincia)' y 'Camagüey (municipio)' son referencias ilustrativas: solo repiten nombres y códigos de la División Político-Administrativa pública para probar la jerarquía. Ninguna coordenada, dimensión ni distancia de este catálogo representa un lugar real; las coordenadas son unidades abstractas del mundo de juego inventadas para la demo.",
+  "files": [
+    "world.json",
+    "locations.json",
+    "scenes.json",
+    "assets.json",
+    "routes.json"
+  ]
+}

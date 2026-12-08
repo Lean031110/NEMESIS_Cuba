@@ -1,0 +1,764 @@
+{
+  "schemaVersion": 1,
+  "kind": "scenes",
+  "id": "camaguey-demo-scenes",
+  "name": "Camagüey demo — escenas",
+  "description": "Tres escenas abstractas: barrio residencial, centro comercial y interior de la escuela. Toda la geometría está en unidades de mundo; no hay píxeles, imágenes ni sprites.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "illustrative",
+  "scenes": [
+    {
+      "id": "demo-escena-barrio",
+      "worldId": "camaguey-demo",
+      "name": "Barrio Los Almendros (ficticio)",
+      "description": "Escena del barrio: una calle horizontal, aceras transitables, viviendas al norte, comercios y consultorio al centro, y la escuela al este.",
+      "bounds": {
+        "x": 40,
+        "y": 40,
+        "width": 420,
+        "height": 300
+      },
+      "background": "flat",
+      "cells": {
+        "origin": {
+          "x": 40,
+          "y": 40
+        },
+        "size": {
+          "width": 4,
+          "height": 4
+        }
+      },
+      "tags": [
+        "synthetic",
+        "outdoor",
+        "residential"
+      ],
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "layers": [
+        {
+          "id": "barrio-suelo",
+          "kind": "walkable",
+          "z": 0,
+          "features": [
+            {
+              "id": "barrio-acera-norte",
+              "kind": "area",
+              "shape": {
+                "x": 60,
+                "y": 180,
+                "width": 380,
+                "height": 15
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "barrio-calle",
+              "kind": "area",
+              "shape": {
+                "x": 60,
+                "y": 195,
+                "width": 380,
+                "height": 20
+              },
+              "linkedLocationId": null,
+              "tags": [
+                "street"
+              ]
+            },
+            {
+              "id": "barrio-acera-sur",
+              "kind": "area",
+              "shape": {
+                "x": 60,
+                "y": 215,
+                "width": 380,
+                "height": 15
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "barrio-acceso-escuela",
+              "kind": "area",
+              "shape": {
+                "x": 360,
+                "y": 226,
+                "width": 90,
+                "height": 100
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "barrio-lineas",
+          "kind": "street",
+          "z": 1,
+          "features": [
+            {
+              "id": "barrio-eje-calle",
+              "kind": "line",
+              "shape": [
+                {
+                  "x": 60,
+                  "y": 205
+                },
+                {
+                  "x": 440,
+                  "y": 205
+                }
+              ],
+              "linkedLocationId": null
+            },
+            {
+              "id": "barrio-eje-acceso",
+              "kind": "line",
+              "shape": [
+                {
+                  "x": 400,
+                  "y": 205
+                },
+                {
+                  "x": 400,
+                  "y": 326
+                }
+              ],
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "barrio-solido",
+          "kind": "blocked",
+          "z": 2,
+          "features": [
+            {
+              "id": "barrio-zona-verde",
+              "kind": "area",
+              "shape": {
+                "x": 60,
+                "y": 250,
+                "width": 290,
+                "height": 80
+              },
+              "linkedLocationId": null,
+              "tags": [
+                "green-area"
+              ]
+            },
+            {
+              "id": "barrio-borde-este",
+              "kind": "area",
+              "shape": {
+                "x": 450,
+                "y": 40,
+                "width": 10,
+                "height": 286
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "barrio-edificios",
+          "kind": "building",
+          "z": 3,
+          "features": [
+            {
+              "id": "edif-casa-familia",
+              "kind": "rect",
+              "shape": {
+                "x": 80,
+                "y": 190,
+                "width": 30,
+                "height": 25
+              },
+              "linkedLocationId": "demo-casa-familia"
+            },
+            {
+              "id": "edif-casa-vecino",
+              "kind": "rect",
+              "shape": {
+                "x": 120,
+                "y": 190,
+                "width": 30,
+                "height": 25
+              },
+              "linkedLocationId": "demo-casa-vecino"
+            },
+            {
+              "id": "edif-bodega",
+              "kind": "rect",
+              "shape": {
+                "x": 160,
+                "y": 190,
+                "width": 26,
+                "height": 25
+              },
+              "linkedLocationId": "demo-bodega"
+            },
+            {
+              "id": "edif-panaderia",
+              "kind": "rect",
+              "shape": {
+                "x": 190,
+                "y": 190,
+                "width": 26,
+                "height": 25
+              },
+              "linkedLocationId": "demo-panaderia"
+            },
+            {
+              "id": "edif-consultorio",
+              "kind": "rect",
+              "shape": {
+                "x": 230,
+                "y": 190,
+                "width": 28,
+                "height": 25
+              },
+              "linkedLocationId": "demo-consultorio"
+            },
+            {
+              "id": "edif-taller",
+              "kind": "rect",
+              "shape": {
+                "x": 300,
+                "y": 190,
+                "width": 30,
+                "height": 25
+              },
+              "linkedLocationId": "demo-taller"
+            },
+            {
+              "id": "edif-escuela",
+              "kind": "rect",
+              "shape": {
+                "x": 360,
+                "y": 230,
+                "width": 40,
+                "height": 30
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "barrio-puertas",
+          "kind": "gateway",
+          "z": 4,
+          "features": [
+            {
+              "id": "barrio-puerta-consultorio",
+              "kind": "gateway",
+              "shape": {
+                "x": 240,
+                "y": 215,
+                "width": 8,
+                "height": 4
+              },
+              "gatewayRole": "entrance",
+              "direction": "north",
+              "linkedLocationId": "demo-consultorio"
+            },
+            {
+              "id": "barrio-puerta-escuela",
+              "kind": "gateway",
+              "shape": {
+                "x": 374,
+                "y": 226,
+                "width": 12,
+                "height": 4
+              },
+              "gatewayRole": "entrance",
+              "direction": "north",
+              "linkedLocationId": "demo-puerta-escuela",
+              "metadata": {
+                "portalId": "portal-escuela",
+                "targetSceneId": "demo-escena-escuela"
+              }
+            },
+            {
+              "id": "barrio-salida-este",
+              "kind": "gateway",
+              "shape": {
+                "x": 436,
+                "y": 195,
+                "width": 4,
+                "height": 20
+              },
+              "gatewayRole": "exit",
+              "direction": "east",
+              "linkedLocationId": null,
+              "metadata": {
+                "portalId": "portal-barrio-centro",
+                "targetSceneId": "demo-escena-centro"
+              }
+            }
+          ]
+        },
+        {
+          "id": "barrio-interaccion",
+          "kind": "interaction-point",
+          "z": 5,
+          "features": [
+            {
+              "id": "ip-mostrador-bodega",
+              "kind": "interaction-point",
+              "shape": {
+                "x": 166,
+                "y": 213,
+                "width": 10,
+                "height": 4
+              },
+              "linkedLocationId": "demo-mostrador-bodega"
+            },
+            {
+              "id": "ip-puerta-consultorio",
+              "kind": "interaction-point",
+              "shape": {
+                "x": 238,
+                "y": 213,
+                "width": 10,
+                "height": 4
+              },
+              "linkedLocationId": "demo-puerta-consultorio"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-escena-centro",
+      "worldId": "camaguey-demo",
+      "name": "Centro del barrio (ficticio)",
+      "description": "Escena comercial: plaza abierta con banco, mercado al este, casa de cultura al oeste y calle peatonal que la une con el barrio.",
+      "bounds": {
+        "x": 480,
+        "y": 40,
+        "width": 380,
+        "height": 300
+      },
+      "background": "flat",
+      "cells": {
+        "origin": {
+          "x": 480,
+          "y": 40
+        },
+        "size": {
+          "width": 4,
+          "height": 4
+        }
+      },
+      "tags": [
+        "synthetic",
+        "outdoor",
+        "commercial"
+      ],
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "layers": [
+        {
+          "id": "centro-suelo",
+          "kind": "walkable",
+          "z": 0,
+          "features": [
+            {
+              "id": "centro-acera-sur",
+              "kind": "area",
+              "shape": {
+                "x": 500,
+                "y": 200,
+                "width": 340,
+                "height": 25
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "centro-plaza",
+              "kind": "area",
+              "shape": {
+                "x": 560,
+                "y": 120,
+                "width": 120,
+                "height": 95
+              },
+              "linkedLocationId": "demo-plaza"
+            },
+            {
+              "id": "centro-acceso-mercado",
+              "kind": "area",
+              "shape": {
+                "x": 690,
+                "y": 200,
+                "width": 80,
+                "height": 15
+              },
+              "linkedLocationId": "demo-mercado"
+            }
+          ]
+        },
+        {
+          "id": "centro-lineas",
+          "kind": "street",
+          "z": 1,
+          "features": [
+            {
+              "id": "centro-eje-acera",
+              "kind": "line",
+              "shape": [
+                {
+                  "x": 500,
+                  "y": 212
+                },
+                {
+                  "x": 840,
+                  "y": 212
+                }
+              ],
+              "linkedLocationId": null
+            },
+            {
+              "id": "centro-eje-plaza",
+              "kind": "line",
+              "shape": [
+                {
+                  "x": 620,
+                  "y": 120
+                },
+                {
+                  "x": 620,
+                  "y": 200
+                }
+              ],
+              "linkedLocationId": "demo-plaza"
+            }
+          ]
+        },
+        {
+          "id": "centro-solido",
+          "kind": "blocked",
+          "z": 2,
+          "features": [
+            {
+              "id": "centro-fuente",
+              "kind": "area",
+              "shape": {
+                "x": 600,
+                "y": 150,
+                "width": 30,
+                "height": 25
+              },
+              "linkedLocationId": null,
+              "tags": [
+                "fountain"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "centro-edificios",
+          "kind": "building",
+          "z": 3,
+          "features": [
+            {
+              "id": "edif-mercado",
+              "kind": "rect",
+              "shape": {
+                "x": 700,
+                "y": 150,
+                "width": 60,
+                "height": 50
+              },
+              "linkedLocationId": "demo-mercado"
+            },
+            {
+              "id": "edif-casa-cultura",
+              "kind": "rect",
+              "shape": {
+                "x": 490,
+                "y": 150,
+                "width": 50,
+                "height": 45
+              },
+              "linkedLocationId": "demo-casa-cultura"
+            }
+          ]
+        },
+        {
+          "id": "centro-puertas",
+          "kind": "gateway",
+          "z": 4,
+          "features": [
+            {
+              "id": "centro-puerta-mercado",
+              "kind": "gateway",
+              "shape": {
+                "x": 712,
+                "y": 200,
+                "width": 10,
+                "height": 4
+              },
+              "gatewayRole": "both",
+              "direction": "north",
+              "linkedLocationId": "demo-puerta-mercado"
+            },
+            {
+              "id": "centro-entrada-oeste",
+              "kind": "gateway",
+              "shape": {
+                "x": 494,
+                "y": 200,
+                "width": 6,
+                "height": 25
+              },
+              "gatewayRole": "entrance",
+              "direction": "west",
+              "linkedLocationId": null,
+              "metadata": {
+                "portalId": "portal-barrio-centro",
+                "targetSceneId": "demo-escena-barrio"
+              }
+            }
+          ]
+        },
+        {
+          "id": "centro-interaccion",
+          "kind": "interaction-point",
+          "z": 5,
+          "features": [
+            {
+              "id": "ip-banco-plaza",
+              "kind": "interaction-point",
+              "shape": {
+                "x": 596,
+                "y": 140,
+                "width": 10,
+                "height": 4
+              },
+              "linkedLocationId": "demo-banco-plaza"
+            },
+            {
+              "id": "ip-puerta-mercado",
+              "kind": "interaction-point",
+              "shape": {
+                "x": 714,
+                "y": 196,
+                "width": 10,
+                "height": 4
+              },
+              "linkedLocationId": "demo-puerta-mercado"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "demo-escena-escuela",
+      "worldId": "camaguey-demo",
+      "name": "Interior de la escuela (ficticio)",
+      "description": "Escena interior de la escuela: vestíbulo, pasillo, aula, patio y dirección. Entra por el patio (portal del barrio) y sale por el mismo punto.",
+      "bounds": {
+        "x": 40,
+        "y": 400,
+        "width": 300,
+        "height": 240
+      },
+      "background": "flat",
+      "cells": {
+        "origin": {
+          "x": 40,
+          "y": 400
+        },
+        "size": {
+          "width": 4,
+          "height": 4
+        }
+      },
+      "tags": [
+        "synthetic",
+        "indoor",
+        "school"
+      ],
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "layers": [
+        {
+          "id": "escuela-suelo",
+          "kind": "walkable",
+          "z": 0,
+          "features": [
+            {
+              "id": "escuela-patio",
+              "kind": "area",
+              "shape": {
+                "x": 60,
+                "y": 560,
+                "width": 260,
+                "height": 60
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "escuela-vestibulo",
+              "kind": "area",
+              "shape": {
+                "x": 100,
+                "y": 500,
+                "width": 60,
+                "height": 60
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "escuela-pasillo",
+              "kind": "area",
+              "shape": {
+                "x": 100,
+                "y": 470,
+                "width": 180,
+                "height": 30
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "escuela-aula",
+              "kind": "area",
+              "shape": {
+                "x": 100,
+                "y": 430,
+                "width": 100,
+                "height": 40
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "escuela-lineas",
+          "kind": "street",
+          "z": 1,
+          "features": [
+            {
+              "id": "escuela-eje-pasillo",
+              "kind": "line",
+              "shape": [
+                {
+                  "x": 110,
+                  "y": 485
+                },
+                {
+                  "x": 270,
+                  "y": 485
+                }
+              ],
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "escuela-muros",
+          "kind": "blocked",
+          "z": 2,
+          "features": [
+            {
+              "id": "escuela-muro-aula-oeste",
+              "kind": "area",
+              "shape": {
+                "x": 200,
+                "y": 430,
+                "width": 20,
+                "height": 40
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "escuela-muro-direccion",
+              "kind": "area",
+              "shape": {
+                "x": 240,
+                "y": 430,
+                "width": 40,
+                "height": 30
+              },
+              "linkedLocationId": null
+            },
+            {
+              "id": "escuela-muro-este",
+              "kind": "area",
+              "shape": {
+                "x": 290,
+                "y": 430,
+                "width": 40,
+                "height": 190
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "escuela-puertas",
+          "kind": "gateway",
+          "z": 4,
+          "features": [
+            {
+              "id": "escuela-puerta-patio",
+              "kind": "gateway",
+              "shape": {
+                "x": 120,
+                "y": 556,
+                "width": 10,
+                "height": 4
+              },
+              "gatewayRole": "both",
+              "direction": "south",
+              "linkedLocationId": "demo-escuela-primaria",
+              "metadata": {
+                "portalId": "portal-escuela",
+                "targetSceneId": "demo-escena-barrio"
+              }
+            }
+          ]
+        },
+        {
+          "id": "escuela-interaccion",
+          "kind": "interaction-point",
+          "z": 5,
+          "features": [
+            {
+              "id": "ip-pizarra-aula",
+              "kind": "interaction-point",
+              "shape": {
+                "x": 110,
+                "y": 434,
+                "width": 30,
+                "height": 4
+              },
+              "linkedLocationId": "demo-pizarra-aula"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

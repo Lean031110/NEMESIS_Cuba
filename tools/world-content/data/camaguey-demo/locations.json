@@ -1,0 +1,817 @@
+{
+  "schemaVersion": 1,
+  "kind": "locations",
+  "id": "camaguey-demo-locations",
+  "name": "Camagüey demo — localizaciones",
+  "description": "Jerarquía territorial de referencia (Cuba > Camagüey > municipio Camagüey) y zona ficticia de demostración construida debajo de ella. Cada registro lleva dataProvenance 'illustrative' y metadata.synthetic=true: el contenido es inventado y no representa lugares reales.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "illustrative",
+  "locations": [
+    {
+      "id": "cu",
+      "type": "country",
+      "worldId": "camaguey-demo",
+      "parentId": null,
+      "relationToParent": null,
+      "sceneId": null,
+      "name": "Cuba",
+      "description": "Nodo raíz ilustrativo. Solo aporta el nivel superior de la jerarquía; no contiene geometría.",
+      "position": null,
+      "bounds": null,
+      "tags": [
+        "reference",
+        "administrative"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU",
+        "alternateNames": [
+          {
+            "lang": "en",
+            "text": "Cuba"
+          }
+        ]
+      },
+      "assets": [],
+      "metadata": {
+        "administrativeCode": "CU",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "cu-camaguey",
+      "type": "province",
+      "worldId": "camaguey-demo",
+      "parentId": "cu",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Camagüey (provincia, referencia)",
+      "description": "Provincia de referencia tomada de la División Político-Administrativa cubana (territorio 30). Sin límites ni geometría oficial en este catálogo.",
+      "position": null,
+      "bounds": null,
+      "tags": [
+        "reference",
+        "administrative",
+        "province"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "administrativeCode": "30",
+        "officialName": "Camagüey",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "cu-camaguey-camaguey",
+      "type": "municipality",
+      "worldId": "camaguey-demo",
+      "parentId": "cu-camaguey",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Camagüey (municipio, referencia)",
+      "description": "Municipio de referencia (código 3008 en la DPA de la ONEI). La zona jugable que cuelga de él es ficticia.",
+      "position": null,
+      "bounds": null,
+      "tags": [
+        "reference",
+        "administrative",
+        "municipality"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "administrativeCode": "3008",
+        "officialName": "Camagüey",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-distrito-norte",
+      "type": "district",
+      "worldId": "camaguey-demo",
+      "parentId": "cu-camaguey-camaguey",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Distrito Norte (ficticio)",
+      "description": "Distrito inventado para la demo. Agrupa dos barrios y no corresponde a ningún distrito real.",
+      "position": null,
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "district"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-barrio-almendros",
+      "type": "neighborhood",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-distrito-norte",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Barrio Los Almendros (ficticio)",
+      "description": "Barrio residencial de la demo. Su rectángulo coincide con la escena del barrio.",
+      "position": null,
+      "bounds": {
+        "x": 40,
+        "y": 40,
+        "width": 420,
+        "height": 300
+      },
+      "tags": [
+        "synthetic",
+        "residential"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-barrio-centro",
+      "type": "neighborhood",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-distrito-norte",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-centro",
+      "name": "Barrio Centro (ficticio)",
+      "description": "Barrio comercial de la demo con plaza, mercado y casa de cultura.",
+      "position": null,
+      "bounds": {
+        "x": 480,
+        "y": 40,
+        "width": 380,
+        "height": 300
+      },
+      "tags": [
+        "synthetic",
+        "commercial"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-reparto-almendros",
+      "type": "locality",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Reparto Los Almendros (ficticio)",
+      "description": "Conjunto residencial dentro del barrio; contiene las casas, la bodega, la panadería y el consultorio.",
+      "position": null,
+      "bounds": {
+        "x": 40,
+        "y": 40,
+        "width": 220,
+        "height": 300
+      },
+      "tags": [
+        "synthetic",
+        "residential",
+        "reparto"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-casa-familia",
+      "type": "building",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-reparto-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Casa de la familia Rivero (ficticia)",
+      "description": "Vivienda de una familia de la demo. Sin interior jugable todavía.",
+      "position": null,
+      "bounds": {
+        "x": 80,
+        "y": 190,
+        "width": 30,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "home",
+        "residential"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU",
+        "dialectNotes": [
+          {
+            "lang": "es-CU",
+            "text": "Contenido sintético; no describe ninguna vivienda real."
+          }
+        ]
+      },
+      "assets": [
+        {
+          "assetId": "asset-icono-casa",
+          "role": "icon",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "occupants": 4,
+        "floors": 1,
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-casa-vecino",
+      "type": "building",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-reparto-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Casa del vecino (ficticia)",
+      "description": "Segunda vivienda residencial usada para probar vecindad y rutas cortas.",
+      "position": null,
+      "bounds": {
+        "x": 120,
+        "y": 190,
+        "width": 30,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "home",
+        "residential"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "occupants": 2,
+        "floors": 1,
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-escuela-primaria",
+      "type": "building",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-escuela",
+      "name": "Escuela primaria Los Almendros (ficticia)",
+      "description": "Escuela de la demo. Su fachada está en la escena del barrio y su interior es la escena de la escuela.",
+      "position": {
+        "x": 200,
+        "y": 520
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "school",
+        "education"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU",
+        "alternateNames": [
+          {
+            "lang": "es-CU",
+            "text": "La escuela del barrio"
+          }
+        ]
+      },
+      "assets": [
+        {
+          "assetId": "asset-tileset-escuela",
+          "role": "tileset",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "grades": "1-6",
+        "classrooms": 3,
+        "interiorSceneId": "demo-escena-escuela",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-consultorio",
+      "type": "service",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-reparto-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Consultorio médico (ficticio)",
+      "description": "Consultorio de la demo para probar la jerarquía de servicios y un punto interactivo de atención.",
+      "position": null,
+      "bounds": {
+        "x": 230,
+        "y": 190,
+        "width": 28,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "health",
+        "service"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [
+        {
+          "assetId": "asset-icono-salud",
+          "role": "icon",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "serviceKind": "primary-care",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-bodega",
+      "type": "business",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-reparto-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Bodega La Esquina (ficticia)",
+      "description": "Comercio de productos básicos de la demo. La venta, el inventario y los precios no se modelan aquí.",
+      "position": null,
+      "bounds": {
+        "x": 160,
+        "y": 190,
+        "width": 26,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "shop",
+        "food"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [
+        {
+          "assetId": "asset-icono-bodega",
+          "role": "icon",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "businessKind": "grocery",
+        "synthetic": true,
+        "contentDependency": "economy-module-owns-prices"
+      }
+    },
+    {
+      "id": "demo-panaderia",
+      "type": "business",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-reparto-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Panadería El Trigal (ficticia)",
+      "description": "Panadería de la demo. Sirve para probar varios comercios del mismo tipo en un barrio.",
+      "position": null,
+      "bounds": {
+        "x": 190,
+        "y": 190,
+        "width": 26,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "shop",
+        "food"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "businessKind": "bakery",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-taller",
+      "type": "business",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-almendros",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-barrio",
+      "name": "Taller de reparaciones (ficticio)",
+      "description": "Taller de la demo situado en el extremo este del barrio.",
+      "position": null,
+      "bounds": {
+        "x": 300,
+        "y": 190,
+        "width": 30,
+        "height": 25
+      },
+      "tags": [
+        "synthetic",
+        "shop",
+        "repair"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "businessKind": "repair",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-plaza",
+      "type": "landmark",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-centro",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-centro",
+      "name": "Plaza del Barrio (ficticia)",
+      "description": "Plaza abierta de la demo, con un banco como punto de interacción social.",
+      "position": null,
+      "bounds": {
+        "x": 560,
+        "y": 120,
+        "width": 120,
+        "height": 95
+      },
+      "tags": [
+        "synthetic",
+        "public-space",
+        "plaza"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [
+        {
+          "assetId": "asset-icono-plaza",
+          "role": "icon",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "capacity": 60,
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-mercado",
+      "type": "business",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-centro",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-centro",
+      "name": "Mercado del Centro (ficticio)",
+      "description": "Mercado de la demo. Los turnos, precios y existencias pertenecen al módulo de economía, no a este catálogo.",
+      "position": null,
+      "bounds": {
+        "x": 700,
+        "y": 150,
+        "width": 60,
+        "height": 50
+      },
+      "tags": [
+        "synthetic",
+        "shop",
+        "market"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [
+        {
+          "assetId": "asset-icono-mercado",
+          "role": "icon",
+          "reviewStatus": "pending"
+        }
+      ],
+      "metadata": {
+        "businessKind": "market",
+        "synthetic": true,
+        "contentDependency": "economy-module-owns-prices"
+      }
+    },
+    {
+      "id": "demo-casa-cultura",
+      "type": "service",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-barrio-centro",
+      "relationToParent": "contains",
+      "sceneId": "demo-escena-centro",
+      "name": "Casa de Cultura (ficticia)",
+      "description": "Centro cultural de la demo para probar servicios y actividades pendientes de contenido.",
+      "position": null,
+      "bounds": {
+        "x": 490,
+        "y": 150,
+        "width": 50,
+        "height": 45
+      },
+      "tags": [
+        "synthetic",
+        "culture",
+        "service"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "serviceKind": "culture",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-puerta-escuela",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-escuela-primaria",
+      "relationToParent": "entrance-of",
+      "sceneId": "demo-escena-barrio",
+      "name": "Puerta de la escuela (ficticia)",
+      "description": "Punto de interacción en la puerta de la escuela; enlaza la calle con el interior de la escena escolar.",
+      "position": {
+        "x": 378,
+        "y": 226
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "door",
+        "transition"
+      ],
+      "status": "review",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "enter-scene",
+        "targetSceneId": "demo-escena-escuela",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-mostrador-bodega",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-bodega",
+      "relationToParent": "entrance-of",
+      "sceneId": "demo-escena-barrio",
+      "name": "Mostrador de la bodega (ficticio)",
+      "description": "Punto de interacción para comprar en la bodega. La lógica de compra no vive aquí.",
+      "position": {
+        "x": 171,
+        "y": 222
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "counter",
+        "shop"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "trade",
+        "synthetic": true,
+        "contentDependency": "economy-module-owns-prices"
+      }
+    },
+    {
+      "id": "demo-puerta-consultorio",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-consultorio",
+      "relationToParent": "entrance-of",
+      "sceneId": "demo-escena-barrio",
+      "name": "Puerta del consultorio (ficticia)",
+      "description": "Punto de interacción del consultorio médico de la demo.",
+      "position": {
+        "x": 258,
+        "y": 222
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "door",
+        "health"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "health-check",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-banco-plaza",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-plaza",
+      "relationToParent": "part-of",
+      "sceneId": "demo-escena-centro",
+      "name": "Banco de la plaza (ficticio)",
+      "description": "Punto de interacción social de la demo, sin lógica social implementada.",
+      "position": {
+        "x": 600,
+        "y": 145
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "bench",
+        "social"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "social",
+        "synthetic": true,
+        "contentDependency": "social-module-owns-interactions"
+      }
+    },
+    {
+      "id": "demo-puerta-mercado",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-mercado",
+      "relationToParent": "entrance-of",
+      "sceneId": "demo-escena-centro",
+      "name": "Puerta del mercado (ficticia)",
+      "description": "Punto de interacción de entrada del mercado de la demo.",
+      "position": {
+        "x": 722,
+        "y": 210
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "door",
+        "market"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "trade",
+        "synthetic": true
+      }
+    },
+    {
+      "id": "demo-pizarra-aula",
+      "type": "interaction-point",
+      "worldId": "camaguey-demo",
+      "parentId": "demo-escuela-primaria",
+      "relationToParent": "part-of",
+      "sceneId": "demo-escena-escuela",
+      "name": "Pizarra del aula (ficticia)",
+      "description": "Punto de interacción dentro del aula de la demo.",
+      "position": {
+        "x": 120,
+        "y": 448
+      },
+      "bounds": null,
+      "tags": [
+        "synthetic",
+        "school",
+        "interaction"
+      ],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "illustrative",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "interaction": "observe",
+        "synthetic": true
+      }
+    }
+  ]
+}
