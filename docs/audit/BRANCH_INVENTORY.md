@@ -237,6 +237,6 @@ verificado.
 workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
 **Pendiente antes de fusionar:** publicar la rama, abrir PR, CI del repositorio y revisión independiente.
-**Bloqueo externo comprobado (2026-12-08):** `git push` devuelve `403 Permission ... denied` y la API `POST /git/refs` devuelve `403 Resource not accessible by integration`. El token disponible permite lectura/API, pero no escritura de contenido ni Pull Requests. Se requiere un token con `Contents: Read and write` y `Pull requests: Read and write` (o un PAT con `repo`).
+**Bloqueo externo comprobado (2026-12-08):** `git push` devuelve `403 Permission ... denied` y la API `POST /git/refs` devuelve `403 Resource not accessible by integration`. El token disponible permite lectura/API, pero no escritura de contenido ni Pull Requests. Se requiere un token con `Contents: Read and write` y `Pull requests: Read and write` (o un PAT con `repo`). Transporte local: `artifacts/transport/two-player-43071e5.bundle` y `artifacts/transport/patches/`.
 **No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
 rama incluye este documento además del commit de código.
