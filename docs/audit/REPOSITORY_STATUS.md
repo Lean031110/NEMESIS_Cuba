@@ -28,7 +28,7 @@ un documento.
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones (0007–0009) | `npm run test:game` | **18/18 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos (0007–0009) | `npm run test:game` | **19/19 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -83,11 +83,12 @@ ejecutan aparte y también terminaron en 0.
 | Motor de reglas | PARCIAL | `economy-v0` versionada y TEST_ONLY; no hay motor genérico |
 | NPC AI | PARCIAL | Motor determinista, estado/decisiones persistidos y API admin; faltan percepción automática y rutinas por lotes |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
-| Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan eventos del mundo y expiraciones |
-| Eventos y social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
+| Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
+| Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
+| Social | NO IMPLEMENTADO | Sin tablas, servicios ni endpoints |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
-| API | PARCIAL | Auth, movimiento, economía, vida, NPC y misiones; faltan social y producción |
+| API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones y eventos; faltan social y producción |
 | Base de datos | VERIFIED (0001–0009) | Desde vacío, upgrade, reejecución, checksum y rollback |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0009 |
@@ -114,11 +115,12 @@ ejecutan aparte y también terminaron en 0.
 - Auditoría: administrativa, no general.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
 - API: faltan contratos de social y producción.
+- Eventos: lectura lista; falta emisión de eventos de dominio.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
 - IA de gobierno.
-- Eventos del mundo, social y producción.
+- Social y producción.
 - Producción/empresas/nómina.
 - Frontend visual del juego.
 
@@ -128,8 +130,8 @@ ejecutan aparte y también terminaron en 0.
    hosting duradero del backend para un staging permanente.
 2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
    comprobados y promoción a producción.
-3. **Alcance restante:** eventos del mundo, social, producción, alimentación y
-   rutinas NPC requieren migraciones y contratos nuevos.
+3. **Alcance restante:** emisión de eventos de dominio, social, producción,
+   alimentación y rutinas NPC requieren contratos nuevos.
 
 ## 8. Siguiente orden de trabajo
 

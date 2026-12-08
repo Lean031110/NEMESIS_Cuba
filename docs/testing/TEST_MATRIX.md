@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 261 | PASS |
+| Workspaces (`npm test`) | 263 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -15,10 +15,10 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones (game lab) | 18 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos (game lab) | 19 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **395**.
+Total de pruebas de workspace + laboratorios: **398**.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -30,8 +30,8 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 9 | causal lab | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, NPC, misiones, admin, salud) | 56 | auth + P2 + game | sesión, CSRF, rate limit, admin token | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones) | 8 | game lab 18 | concurrencia, pausa, NPC, recompensa idempotente | PASS |
+| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, admin, salud) | 58 | auth + P2 + game | sesión, CSRF, rate limit, admin token | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos) | 8 | game lab 19 | concurrencia, pausa, NPC, recompensa idempotente, eventos | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 16 | E2E | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
@@ -87,6 +87,12 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - dos reclamos concurrentes no duplican el pago;
 - misión incompleta rechazada;
 - recompensa 0 no crea asiento.
+
+### Eventos
+
+- lectura autenticada y autorizada por mundo;
+- límite validado;
+- orden descendente y hash encadenado del runtime.
 
 ### Seguridad
 

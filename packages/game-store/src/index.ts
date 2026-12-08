@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
+import { EventStore, type WorldEventView } from './events.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import { LifeStore, type LifeView } from './life.js';
@@ -20,6 +21,8 @@ import {
 } from './mission.js';
 
 export { AuditStore } from './audit.js';
+export { EventStore } from './events.js';
+export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
 export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './clock.js';
 export type { ClockRow, ClockView } from './clock.js';
@@ -58,12 +61,14 @@ export class GameStore {
   readonly audit: AuditStore;
   readonly npc: NpcStore;
   readonly missions: MissionStore;
+  readonly events: EventStore;
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
     this.life = new LifeStore({ pool: options.pool });
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
+    this.events = new EventStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
@@ -170,5 +175,9 @@ export class GameStore {
     characterId: string,
   ): Promise<Awaited<ReturnType<MissionStore['claims']>>> {
     return this.missions.claims(worldId, characterId);
+  }
+
+  async listEvents(worldId: string, limit: number): Promise<WorldEventView[]> {
+    return this.events.list(worldId, limit);
   }
 }

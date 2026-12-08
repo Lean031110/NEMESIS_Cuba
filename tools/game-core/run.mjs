@@ -333,6 +333,12 @@ async function main() {
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
           audit: game,
         },
+        events: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+          }),
+        },
       });
 
       await test('vida, inventario y reloj responden por HTTP', async () => {
@@ -439,6 +445,16 @@ async function main() {
         });
         assert.equal(claimed.statusCode, 200);
         assert.equal(claimed.json().status, 'paid');
+      });
+
+      await test('la API de eventos responde autenticada', async () => {
+        const response = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/events?limit=5`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(response.statusCode, 200);
+        assert.ok(Array.isArray(response.json().items));
       });
 
       await test('la administración exige token y lista auditoría', async () => {

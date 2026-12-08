@@ -198,7 +198,18 @@ Condiciones soportadas: `purchase_count`, `siesta_count`, `movement_count` e
 `inventory_units` (con `productId`). `rewardCupMinor` es configurable; `0`
 significa misión sin pago y no crea asiento.
 
-## 8. Errores
+## 8. Eventos
+
+```http
+GET /worlds/:worldId/events?limit=50
+```
+
+Devuelve el log durable y encadenado de `runtime_events` en orden descendente.
+Cada elemento incluye `sequence`, `type`, `version`, `producer`, `subject`,
+`tick`, `payload`, `hash` y `recordedAt`. Es de solo lectura: el cliente no
+emite eventos de dominio. Requiere sesión y mundo autorizado.
+
+## 9. Errores
 
 Formato estable:
 
@@ -217,22 +228,22 @@ Formato estable:
 | 429 | `rate_limited` | esperar |
 | 503 | `world_not_bootstrapped` | reintentar tras arranque |
 
-## 9. Dominios aún sin contrato
+## 10. Dominios aún sin contrato
 
 - personajes múltiples y editor visual;
 - alimentación y enfermedades (la vida y la siesta ya tienen contrato);
-- eventos del mundo, social;
+- social;
 - producción, empresas y nómina;
 - gobierno y motor de políticas;
 - pagos reales (desactivados por diseño).
 
 El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
-## 10. OpenAPI
+## 11. OpenAPI
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
 de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` son la
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` son la
 referencia ejecutable. Cualquier nuevo
 endpoint debe añadir su prueba y actualizar esta tabla.
