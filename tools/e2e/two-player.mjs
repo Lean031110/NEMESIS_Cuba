@@ -334,6 +334,109 @@ export async function runTwoPlayer(browser, options) {
     await shot(pageA, 'A-04-conversacion');
     await shot(pageB, 'B-06-conversacion');
 
+    const conversationList = await conversationsOf(pageA, worldId);
+    const nationalId = conversationList.body.items.find(
+      (item) => item.kind === 'country',
+    )?.conversationId;
+    assert.ok(nationalId, 'A debe tener el canal nacional');
+
+    for (let index = 0; index < 55; index += 1) {
+      const body = `Historial ${index.toString().padStart(3, '0')} ${suffix}`;
+      const sent = await directSend(pageB, worldId, conversationId, body);
+      assert.equal(sent.status, 201, `B debe poder sembrar historial (${index})`);
+    }
+    await pageA.getByTestId(`conversation-${nationalId}`).click();
+    await pageA.getByTestId(`conversation-${conversationId}`).click();
+    const olderButton = pageA.getByRole('button', { name: 'Cargar anteriores' });
+    await olderButton.waitFor({ timeout: 20_000 });
+
+    let releaseOlder = () => {};
+    const olderGate = new Promise((resolve) => {
+      releaseOlder = resolve;
+    });
+    let olderIntercepted = false;
+    await pageA.route('**/chat/conversations/*/messages?*', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (request.method() === 'GET' && url.searchParams.has('beforeSeq')) {
+        olderIntercepted = true;
+        await olderGate;
+      }
+      await route.continue();
+    });
+    await olderButton.click();
+    for (let attempt = 0; attempt < 100 && !olderIntercepted; attempt += 1) await sleep(20);
+    assert.ok(olderIntercepted, 'la carga de mensajes anteriores debe quedar retenida');
+    await pageA.getByTestId(`conversation-${nationalId}`).click();
+    releaseOlder();
+    await sleep(500);
+    assert.equal(
+      await pageA
+        .getByTestId('chat-messages')
+        .getByText(`Historial 000 ${suffix}`, { exact: true })
+        .count(),
+      0,
+      'la página anterior del privado no puede aparecer en el canal nacional',
+    );
+    await pageA.getByTestId(`conversation-${conversationId}`).click();
+    await pageA
+      .getByTestId('chat-messages')
+      .getByText(`Historial 000 ${suffix}`, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    await pageA.unroute('**/chat/conversations/*/messages?*');
+
+    const delayedBody = `Envío lento de A ${suffix}`;
+    const whileAwayBody = `Mensaje de B mientras A está fuera ${suffix}`;
+    let releaseDelayed = () => {};
+    const delayedGate = new Promise((resolve) => {
+      releaseDelayed = resolve;
+    });
+    let intercepted = false;
+    await pageA.route('**/chat/conversations/*/messages', async (route) => {
+      const request = route.request();
+      if (request.method() === 'POST' && (request.postData() ?? '').includes(delayedBody)) {
+        intercepted = true;
+        await delayedGate;
+      }
+      await route.continue();
+    });
+    await pageA.getByTestId('chat-input').fill(delayedBody);
+    await pageA.getByTestId('chat-send').click();
+    for (let attempt = 0; attempt < 100 && !intercepted; attempt += 1) await sleep(20);
+    assert.ok(intercepted, 'el envío de A debe quedar retenido');
+    await pageA.getByTestId(`conversation-${nationalId}`).click();
+    await pageA.getByTestId('chat-thread-title').waitFor({ timeout: 10_000 });
+    assert.equal(await pageA.getByTestId('chat-thread-title').textContent(), 'Avisos nacionales');
+    releaseDelayed();
+    await pageB.getByTestId('chat-input').fill(whileAwayBody);
+    await pageB.getByTestId('chat-send').click();
+    await pageB
+      .getByTestId('chat-messages')
+      .getByText(whileAwayBody, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    await sleep(500);
+    assert.equal(
+      await pageA.getByTestId('chat-messages').getByText(delayedBody, { exact: true }).count(),
+      0,
+      'la respuesta tardía de A no puede aparecer en el canal nacional',
+    );
+    assert.equal(
+      await pageA.getByTestId('chat-messages').getByText(whileAwayBody, { exact: true }).count(),
+      0,
+      'un mensaje del privado no puede aparecer en el canal nacional',
+    );
+    await pageA.getByTestId(`conversation-${conversationId}`).click();
+    await pageA
+      .getByTestId('chat-messages')
+      .getByText(delayedBody, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    await pageA
+      .getByTestId('chat-messages')
+      .getByText(whileAwayBody, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    await pageA.unroute('**/chat/conversations/*/messages');
+    await shot(pageA, 'A-04b-cambio-rapido');
+
     const historyA = await historyOf(pageA, worldId, conversationId);
     const historyB = await historyOf(pageB, worldId, conversationId);
     assert.equal(historyA.status, 200);
@@ -495,6 +598,20 @@ export async function runTwoPlayer(browser, options) {
     }
     assert.equal(limited, 1, 'la búsqueda debe limitar el ritmo por jugador');
 
+    await pageA.evaluate(async () => {
+      const csrf = document.cookie
+        .split('; ')
+        .find((part) => part.startsWith('__Host-nemesis_csrf='))
+        ?.split('=')[1];
+      await fetch('/auth/logout', {
+        method: 'POST',
+        headers: { 'x-csrf-token': csrf ?? '' },
+      });
+    });
+    await pageA.getByTestId('nav-economy').click();
+    await pageA.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+    assert.equal(await pageA.getByTestId('session-user').count(), 0);
+
     writeFileSync(
       path.join(dir, 'summary.json'),
       JSON.stringify(
@@ -511,6 +628,9 @@ export async function runTwoPlayer(browser, options) {
           wsFramesB: diagnostics.wsFramesB.length,
           blockedSend,
           searchRateLimited: limited === 1,
+          rapidSwitchIsolated: true,
+          olderPageIsolated: true,
+          sessionRevocationRedirected: true,
         },
         null,
         2,

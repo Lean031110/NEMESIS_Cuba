@@ -561,6 +561,8 @@ async function main() {
         MAIL_TRANSPORT: 'capture',
         MIGRATIONS_DIR: migrationsDir,
         SESSION_TTL_MS: String(60 * 60 * 1_000),
+        // El escenario siembra >50 mensajes para probar la paginación.
+        CHAT_RATE_LIMIT_PER_MINUTE: '120',
       },
     });
     api.stdout.on('data', (chunk) => {

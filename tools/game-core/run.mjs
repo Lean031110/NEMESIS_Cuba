@@ -659,6 +659,28 @@ async function main() {
         assert.equal(hidden.visibility.bio, false);
         const hiddenView = await game.publicProfile(WORLD, targetCharacterId, characterId);
         assert.equal(hiddenView.bio, undefined);
+        const hiddenOccupation = await game.updateProfile(WORLD, characterId, {
+          occupation: 'no debe salir',
+          avatarKey: 'avatar-privado',
+          showOccupation: false,
+          showAvatar: false,
+        });
+        assert.equal(hiddenOccupation.visibility.occupation, false);
+        assert.equal(hiddenOccupation.visibility.avatar, false);
+        const hiddenOccupationView = await game.publicProfile(
+          WORLD,
+          targetCharacterId,
+          characterId,
+        );
+        assert.equal(hiddenOccupationView.occupation, undefined);
+        assert.equal(hiddenOccupationView.avatarKey, undefined);
+        assert.equal('email' in hiddenOccupationView, false);
+        assert.equal('phone' in hiddenOccupationView, false);
+        await assert.rejects(
+          () =>
+            game.publicProfile(WORLD, targetCharacterId, '00000000-0000-4000-8000-000000000000'),
+          /no existe/,
+        );
       });
 
       await test('la búsqueda de personas filtra por mundo y no expone correo', async () => {
@@ -853,6 +875,16 @@ async function main() {
         await assert.rejects(
           () => game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_100),
           /no está disponible/,
+        );
+        await assert.rejects(
+          () => game.publicProfile(WORLD, characterId, targetCharacterId),
+          /no está disponible/,
+          'el perfil se oculta en el sentido bloqueador -> bloqueado',
+        );
+        await assert.rejects(
+          () => game.publicProfile(WORLD, targetCharacterId, characterId),
+          /no está disponible/,
+          'el perfil se oculta en el sentido bloqueado -> bloqueador',
         );
         const hiddenFromBlocked = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
         assert.equal(
@@ -2268,6 +2300,21 @@ async function main() {
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
         assert.ok(events.some((event) => event.type === 'subscribed'));
+        const subscribedBefore = events.filter((event) => event.type === 'subscribed').length;
+        ws.send(JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }));
+        for (
+          let i = 0;
+          i < 50 &&
+          events.filter((event) => event.type === 'subscribed').length <= subscribedBefore;
+          i += 1
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assert.equal(
+          chatHub.connectionCount(conversation.conversationId),
+          1,
+          'reenviar subscribe no debe duplicar el suscriptor en el hub',
+        );
         const live = await app.inject({
           method: 'POST',
           url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
@@ -2351,6 +2398,74 @@ async function main() {
         const anonymous = await app.injectWS(`/ws/chat?worldId=${WORLD}`);
         const closeCode = await new Promise((resolve) => anonymous.on('close', resolve));
         assert.equal(closeCode, 1008);
+      });
+
+      await test('recupera más de 100 mensajes de backlog sin huecos ni duplicados', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const bulkBodies = [];
+        for (let index = 0; index < 120; index += 1) {
+          const body = `backlog-${index.toString().padStart(3, '0')}`;
+          bulkBodies.push(body);
+          const sent = await app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
+            headers: {
+              authorization: index % 2 === 0 ? 'Bearer token-game' : 'Bearer token-target',
+              'idempotency-key': `chat-backlog-${index}`,
+            },
+            payload: { body },
+          });
+          assert.equal(sent.statusCode, 201, `falló el mensaje ${index}`);
+        }
+        const events = [];
+        const socket = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (ws) => {
+              ws.on('message', (raw) => {
+                const event = JSON.parse(String(raw));
+                events.push(event);
+                if (event.type === 'subscribed' && event.hasMore === true) {
+                  const last = event.messages.at(-1)?.seq ?? 0;
+                  ws.send(
+                    JSON.stringify({
+                      type: 'subscribe',
+                      conversationId: conversation.conversationId,
+                      afterSeq: last,
+                    }),
+                  );
+                }
+              });
+            },
+          },
+        );
+        socket.send(
+          JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+        );
+        for (let attempt = 0; attempt < 200; attempt += 1) {
+          const received = events
+            .filter((event) => event.type === 'subscribed')
+            .flatMap((event) => event.messages ?? [])
+            .filter((message) => bulkBodies.includes(message.body));
+          if (received.length >= 120) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        const pages = events.filter((event) => event.type === 'subscribed');
+        const received = pages
+          .flatMap((event) => event.messages ?? [])
+          .filter((message) => bulkBodies.includes(message.body));
+        const sequences = received.map((message) => message.seq).sort((a, b) => a - b);
+        assert.equal(received.length, 120, 'deben recuperarse los 120 mensajes');
+        assert.equal(new Set(sequences).size, 120, 'no puede haber duplicados');
+        assert.deepEqual(
+          sequences,
+          Array.from({ length: 120 }, (_, index) => sequences[0] + index),
+          'las secuencias deben ser contiguas',
+        );
+        assert.equal(pages.at(-1)?.hasMore, false, 'la última página no debe indicar hasMore');
+        assert.equal(new Set(pages.map((page) => page.conversationId)).size, 1);
+        socket.close();
       });
 
       await test('bloquear cierra el WebSocket del privado y deniega el historial', async () => {

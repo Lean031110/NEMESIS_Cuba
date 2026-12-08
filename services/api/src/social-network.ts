@@ -17,6 +17,7 @@ import type { AdminResolver } from './admin.js';
 import { GAME_WORLD_ID_PATTERN } from './game.js';
 import type { PlayerPrincipalResolver } from './identity.js';
 import type { SocialAuditPort } from './social.js';
+import { SearchWindowLimiter } from './searchLimiter.js';
 
 export interface SocialNetworkService {
   getProfile(worldId: string, characterId: string): Promise<ProfileView>;
@@ -187,23 +188,7 @@ export function registerSocialNetworkRoutes(
 ): void {
   const now = options.now ?? (() => Date.now());
   const admins = options.admins;
-  const searchWindows = new Map<string, number[]>();
-  const searchAllowed = (playerId: string): boolean => {
-    const at = now();
-    const recent = (searchWindows.get(playerId) ?? []).filter((stamp) => at - stamp < 60_000);
-    if (recent.length >= 30) {
-      searchWindows.set(playerId, recent);
-      return false;
-    }
-    recent.push(at);
-    searchWindows.set(playerId, recent);
-    if (searchWindows.size > 5_000) {
-      for (const [key, stamps] of searchWindows) {
-        if (stamps.every((stamp) => at - stamp >= 60_000)) searchWindows.delete(key);
-      }
-    }
-    return true;
-  };
+  const searchLimiter = new SearchWindowLimiter({ now });
 
   app.get<{ Params: { worldId: string } }>(
     '/worlds/:worldId/players/me/profile',
@@ -253,16 +238,21 @@ export function registerSocialNetworkRoutes(
     }
     const auth = await authorize(request, options.principals, worldId);
     if (!auth.ok) return authFailure(reply, auth.status);
-    if (!searchAllowed(auth.playerId)) {
-      return reply.code(429).send({ error: 'rate_limited' });
+    const rawQuery = request.query.q;
+    const rawLimit = request.query.limit;
+    if (typeof rawQuery !== 'string' || (rawLimit !== undefined && typeof rawLimit !== 'string')) {
+      return reply.code(400).send({ error: 'invalid_request' });
     }
-    const query = request.query.q?.trim() ?? '';
+    const query = rawQuery.trim();
     if (query.length < 2 || query.length > 40) {
       return reply.code(400).send({ error: 'invalid_request' });
     }
-    const limit = request.query.limit === undefined ? 20 : Number(request.query.limit);
+    const limit = rawLimit === undefined ? 20 : Number(rawLimit);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 20) {
       return reply.code(400).send({ error: 'invalid_request' });
+    }
+    if (!searchLimiter.consume(auth.playerId)) {
+      return reply.code(429).send({ error: 'rate_limited' });
     }
     try {
       return {

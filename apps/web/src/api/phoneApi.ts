@@ -1,4 +1,4 @@
-import { apiRequest, newIdempotencyKey } from './client';
+import { ApiError, apiRequest, newIdempotencyKey } from './client';
 import type {
   CadecaConversionView,
   CadecaQuoteView,
@@ -33,47 +33,62 @@ function world(worldId: string, path: string): string {
 export interface PhoneApiOptions {
   readonly worldId: string;
   readonly characterId: string;
+  /** Se invoca una sola vez si cualquier llamada devuelve 401. */
+  readonly onUnauthorized?: () => void;
 }
 
 export class PhoneApi {
   readonly worldId: string;
   readonly characterId: string;
+  readonly #onUnauthorized?: () => void;
+  #unauthorizedNotified = false;
 
   constructor(options: PhoneApiOptions) {
     this.worldId = options.worldId;
     this.characterId = options.characterId;
+    this.#onUnauthorized = options.onUnauthorized;
+  }
+
+  #call<T>(path: string, init: RequestInit = {}, idempotencyKey?: string): Promise<T> {
+    return apiRequest<T>(path, init, idempotencyKey).catch((error: unknown) => {
+      if (error instanceof ApiError && error.status === 401 && !this.#unauthorizedNotified) {
+        this.#unauthorizedNotified = true;
+        this.#onUnauthorized?.();
+      }
+      throw error;
+    });
   }
 
   clock(): Promise<ClockView> {
-    return apiRequest(world(this.worldId, '/world-clock'));
+    return this.#call(world(this.worldId, '/world-clock'));
   }
 
   life(): Promise<LifeSnapshot> {
-    return apiRequest(world(this.worldId, '/players/me/life'));
+    return this.#call(world(this.worldId, '/players/me/life'));
   }
 
   rest(): Promise<LifeSnapshot> {
-    return apiRequest(world(this.worldId, '/players/me/rest'), { method: 'POST' });
+    return this.#call(world(this.worldId, '/players/me/rest'), { method: 'POST' });
   }
 
   position(): Promise<PlayerStateView> {
-    return apiRequest(world(this.worldId, '/players/me/position'));
+    return this.#call(world(this.worldId, '/players/me/position'));
   }
 
   inventory(): Promise<{ items: InventoryItem[] }> {
-    return apiRequest(world(this.worldId, '/players/me/inventory'));
+    return this.#call(world(this.worldId, '/players/me/inventory'));
   }
 
   wallet(): Promise<EconomyWalletView> {
-    return apiRequest(world(this.worldId, '/economy/me'));
+    return this.#call(world(this.worldId, '/economy/me'));
   }
 
   products(): Promise<StateProductView[]> {
-    return apiRequest(world(this.worldId, '/economy/state-market/products'));
+    return this.#call(world(this.worldId, '/economy/state-market/products'));
   }
 
   buyProduct(productId: string, units: number): Promise<StatePurchaseView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, '/economy/state-market/purchases'),
       { method: 'POST', body: JSON.stringify({ productId, units }) },
       newIdempotencyKey(),
@@ -81,18 +96,18 @@ export class PhoneApi {
   }
 
   cadecaRate(): Promise<CadecaRatePublic> {
-    return apiRequest(world(this.worldId, '/economy/cadeca/rate'));
+    return this.#call(world(this.worldId, '/economy/cadeca/rate'));
   }
 
   cadecaQuote(nem: number): Promise<CadecaQuoteView> {
-    return apiRequest(world(this.worldId, '/economy/cadeca/quotes'), {
+    return this.#call(world(this.worldId, '/economy/cadeca/quotes'), {
       method: 'POST',
       body: JSON.stringify({ nem }),
     });
   }
 
   convertCadeca(nem: number): Promise<CadecaConversionView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, '/economy/cadeca/conversions'),
       { method: 'POST', body: JSON.stringify({ nem }) },
       newIdempotencyKey(),
@@ -100,11 +115,11 @@ export class PhoneApi {
   }
 
   revolicoListings(): Promise<RevolicoListingView[]> {
-    return apiRequest(world(this.worldId, '/economy/revolico/listings'));
+    return this.#call(world(this.worldId, '/economy/revolico/listings'));
   }
 
   buyRevolico(listingId: string, units: number): Promise<RevolicoSaleView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/economy/revolico/listings/${encodeURIComponent(listingId)}/purchases`),
       { method: 'POST', body: JSON.stringify({ units }) },
       newIdempotencyKey(),
@@ -116,7 +131,7 @@ export class PhoneApi {
     units: number,
     unitPriceMinor: number,
   ): Promise<RevolicoListingView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, '/economy/revolico/listings'),
       { method: 'POST', body: JSON.stringify({ productId, units, unitPriceMinor }) },
       newIdempotencyKey(),
@@ -124,11 +139,11 @@ export class PhoneApi {
   }
 
   missions(): Promise<{ items: MissionProgressView[] }> {
-    return apiRequest(world(this.worldId, '/players/me/missions'));
+    return this.#call(world(this.worldId, '/players/me/missions'));
   }
 
   claimMission(missionId: string): Promise<MissionClaimView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/players/me/missions/${encodeURIComponent(missionId)}/claim`),
       {
         method: 'POST',
@@ -137,67 +152,67 @@ export class PhoneApi {
   }
 
   events(limit = 20): Promise<{ items: WorldEventView[] }> {
-    return apiRequest(world(this.worldId, `/events?limit=${limit}`));
+    return this.#call(world(this.worldId, `/events?limit=${limit}`));
   }
 
   profile(): Promise<ProfileView> {
-    return apiRequest(world(this.worldId, '/players/me/profile'));
+    return this.#call(world(this.worldId, '/players/me/profile'));
   }
 
   updateProfile(input: Record<string, unknown>): Promise<ProfileView> {
-    return apiRequest(world(this.worldId, '/players/me/profile'), {
+    return this.#call(world(this.worldId, '/players/me/profile'), {
       method: 'PUT',
       body: JSON.stringify(input),
     });
   }
 
   publicProfile(targetId: string): Promise<PublicProfileView> {
-    return apiRequest(world(this.worldId, `/players/${encodeURIComponent(targetId)}/profile`));
+    return this.#call(world(this.worldId, `/players/${encodeURIComponent(targetId)}/profile`));
   }
 
   friends(): Promise<{ items: RelationshipView[] }> {
-    return apiRequest(world(this.worldId, '/players/me/friends'));
+    return this.#call(world(this.worldId, '/players/me/friends'));
   }
 
   searchPlayers(query: string): Promise<{ items: PlayerSearchResult[] }> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/players/search?q=${encodeURIComponent(query)}&limit=20`),
     );
   }
 
   friendRequests(direction: 'incoming' | 'outgoing'): Promise<{ items: FriendRequestView[] }> {
-    return apiRequest(world(this.worldId, `/players/me/friend-requests?direction=${direction}`));
+    return this.#call(world(this.worldId, `/players/me/friend-requests?direction=${direction}`));
   }
 
   sendFriendRequest(targetId: string, message?: string): Promise<FriendRequestView> {
-    return apiRequest(world(this.worldId, '/players/me/friend-requests'), {
+    return this.#call(world(this.worldId, '/players/me/friend-requests'), {
       method: 'POST',
       body: JSON.stringify({ targetId, ...(message === undefined ? {} : { message }) }),
     });
   }
 
   respondFriendRequest(requestId: string, action: 'accept' | 'reject'): Promise<FriendRequestView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/players/me/friend-requests/${encodeURIComponent(requestId)}/${action}`),
       { method: 'POST' },
     );
   }
 
   cancelFriendRequest(requestId: string): Promise<FriendRequestView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/players/me/friend-requests/${encodeURIComponent(requestId)}/cancel`),
       { method: 'POST' },
     );
   }
 
   visit(targetId: string): Promise<{ visited: boolean; visitsReceived: number }> {
-    return apiRequest(world(this.worldId, `/players/${encodeURIComponent(targetId)}/visit`), {
+    return this.#call(world(this.worldId, `/players/${encodeURIComponent(targetId)}/visit`), {
       method: 'POST',
     });
   }
 
   setRelationship(targetId: string, kind: 'friend' | 'neighbor' | 'blocked'): Promise<unknown> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/players/me/relationships/${encodeURIComponent(targetId)}`),
       {
         method: 'PUT',
@@ -210,7 +225,7 @@ export class PhoneApi {
     targetId: string,
     kind: 'friend' | 'neighbor' | 'blocked',
   ): Promise<{ removed: boolean }> {
-    return apiRequest(
+    return this.#call(
       world(
         this.worldId,
         `/players/me/relationships/${encodeURIComponent(targetId)}?kind=${encodeURIComponent(kind)}`,
@@ -220,15 +235,15 @@ export class PhoneApi {
   }
 
   socialSummary(): Promise<SocialSummary> {
-    return apiRequest(world(this.worldId, '/players/me/social-summary'));
+    return this.#call(world(this.worldId, '/players/me/social-summary'));
   }
 
   conversations(): Promise<{ items: ChatConversationView[] }> {
-    return apiRequest(world(this.worldId, '/chat/conversations'));
+    return this.#call(world(this.worldId, '/chat/conversations'));
   }
 
   openPrivateChat(targetId: string): Promise<ChatConversationView> {
-    return apiRequest(world(this.worldId, '/chat/private'), {
+    return this.#call(world(this.worldId, '/chat/private'), {
       method: 'POST',
       body: JSON.stringify({ targetId }),
     });
@@ -242,7 +257,7 @@ export class PhoneApi {
     if (options.afterSeq !== undefined) params.set('afterSeq', String(options.afterSeq));
     if (options.beforeSeq !== undefined) params.set('beforeSeq', String(options.beforeSeq));
     params.set('limit', String(options.limit ?? 50));
-    return apiRequest(
+    return this.#call(
       world(
         this.worldId,
         `/chat/conversations/${encodeURIComponent(conversationId)}/messages?${params.toString()}`,
@@ -255,7 +270,7 @@ export class PhoneApi {
     body: string,
     idempotencyKey = newIdempotencyKey(),
   ): Promise<ChatMessageView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/chat/conversations/${encodeURIComponent(conversationId)}/messages`),
       { method: 'POST', body: JSON.stringify({ body }) },
       idempotencyKey,
@@ -263,7 +278,7 @@ export class PhoneApi {
   }
 
   markRead(conversationId: string, seq: number): Promise<ChatConversationView> {
-    return apiRequest(
+    return this.#call(
       world(this.worldId, `/chat/conversations/${encodeURIComponent(conversationId)}/read`),
       { method: 'POST', body: JSON.stringify({ seq }) },
     );

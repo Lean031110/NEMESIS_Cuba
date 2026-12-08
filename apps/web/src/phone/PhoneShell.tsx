@@ -47,8 +47,9 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
+        onUnauthorized: onSignOut,
       }),
-    [session.character.characterId, session.character.worldId],
+    [onSignOut, session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
   const [worldMounted, setWorldMounted] = useState(false);

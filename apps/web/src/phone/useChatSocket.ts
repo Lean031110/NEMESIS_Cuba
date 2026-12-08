@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { ChatMessageView } from '../api/types';
-import { subscribedMessages } from './chatMessages';
+import { subscribedHasMore, subscribedMessages } from './chatMessages';
 
 export type ChatSocketStatus = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
@@ -11,6 +11,8 @@ export interface UseChatSocketOptions {
   /** Lote del backlog que llega dentro de `subscribed`, para no perder mensajes. */
   readonly onMessages?: (messages: readonly ChatMessageView[]) => void;
   readonly onStatus: (status: ChatSocketStatus) => void;
+  /** El servidor indicó más backlog del que se puede recuperar con seguridad. */
+  readonly onBacklogError?: (code: string) => void;
   /** Sesión revocada por el servidor (cierre 1008): exige autenticarse de nuevo. */
   readonly onRevoked?: () => void;
   /** Última secuencia conocida para reanudar sin reenviar todo el historial. */
@@ -32,17 +34,20 @@ export function useChatSocket({
   onMessage,
   onMessages,
   onStatus,
+  onBacklogError,
   onRevoked,
   afterSeq = 0,
 }: UseChatSocketOptions): void {
   const messageRef = useRef(onMessage);
   const messagesRef = useRef(onMessages);
   const statusRef = useRef(onStatus);
+  const backlogErrorRef = useRef(onBacklogError);
   const revokedRef = useRef(onRevoked);
   const initialSeqRef = useRef(afterSeq);
   messageRef.current = onMessage;
   messagesRef.current = onMessages;
   statusRef.current = onStatus;
+  backlogErrorRef.current = onBacklogError;
   revokedRef.current = onRevoked;
   initialSeqRef.current = afterSeq;
 
@@ -56,16 +61,21 @@ export function useChatSocket({
     let retry: ReturnType<typeof setTimeout> | null = null;
     let attempt = 0;
     let lastSeq = initialSeqRef.current;
+    let backlogCursor = lastSeq;
+    let backlogPages = 0;
+    const maxBacklogPages = 100;
 
     const connect = (): void => {
       if (closed) return;
       statusRef.current(attempt === 0 ? 'connecting' : 'reconnecting');
-      socket = new WebSocket(socketUrl(worldId));
-      socket.onopen = () => {
-        if (closed || socket === null) return;
-        socket.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
+      const ws = new WebSocket(socketUrl(worldId));
+      socket = ws;
+      ws.onopen = () => {
+        if (closed || socket !== ws) return;
+        ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
       };
-      socket.onmessage = (event) => {
+      ws.onmessage = (event) => {
+        if (closed || socket !== ws) return;
         if (typeof event.data !== 'string') return;
         let payload: unknown;
         try {
@@ -76,9 +86,14 @@ export function useChatSocket({
         if (typeof payload !== 'object' || payload === null) return;
         const record = payload as Record<string, unknown>;
         if (record['type'] === 'subscribed') {
-          const messages = subscribedMessages(record);
+          if (record['conversationId'] !== conversationId) return;
+          const messages = subscribedMessages(record, conversationId);
+          const pageMax = messages.reduce(
+            (max, message) => Math.max(max, message.seq),
+            backlogCursor,
+          );
           if (messages.length > 0) {
-            lastSeq = Math.max(lastSeq, ...messages.map((message) => message.seq));
+            lastSeq = Math.max(lastSeq, pageMax);
             if (messagesRef.current !== undefined) {
               messagesRef.current(messages);
             } else {
@@ -87,6 +102,18 @@ export function useChatSocket({
           }
           attempt = 0;
           statusRef.current('live');
+          if (!subscribedHasMore(record)) {
+            backlogPages = 0;
+            backlogCursor = pageMax;
+            return;
+          }
+          if (pageMax <= backlogCursor || backlogPages >= maxBacklogPages) {
+            backlogErrorRef.current?.('backlog_not_advanced');
+            return;
+          }
+          backlogPages += 1;
+          backlogCursor = pageMax;
+          ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: backlogCursor }));
           return;
         }
         if (record['type'] === 'error') {
@@ -94,15 +121,17 @@ export function useChatSocket({
           return;
         }
         if (record['type'] === 'message') {
-          const message = record['message'] as ChatMessageView | undefined;
-          if (message !== undefined) {
+          const candidate = record['message'];
+          if (typeof candidate !== 'object' || candidate === null) return;
+          const message = candidate as ChatMessageView;
+          if (message.conversationId === conversationId && Number.isSafeInteger(message.seq)) {
             lastSeq = Math.max(lastSeq, message.seq);
             messageRef.current(message);
           }
         }
       };
-      socket.onclose = (event) => {
-        if (closed) return;
+      ws.onclose = (event) => {
+        if (closed || socket !== ws) return;
         if (event.code === 1008) {
           statusRef.current('offline');
           if (
@@ -119,8 +148,8 @@ export function useChatSocket({
         const delay = Math.min(10_000, 500 * 2 ** Math.min(attempt, 4));
         retry = setTimeout(connect, delay);
       };
-      socket.onerror = () => {
-        socket?.close();
+      ws.onerror = () => {
+        ws.close();
       };
     };
 

@@ -74,6 +74,46 @@ describe('services/api — red social', () => {
     await app.close();
   });
 
+  it('no consume cuota con solicitudes inválidas', async () => {
+    const service = fakeService();
+    const app = appWith(service);
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const invalid = await app.inject({
+        method: 'GET',
+        url: '/worlds/cuba/players/search?q=x',
+        headers: { authorization: 'Bearer token-ana' },
+      });
+      expect(invalid.statusCode).toBe(400);
+    }
+    const valid = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/players/search?q=lu',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(valid.statusCode).toBe(200);
+    expect(service.searchPlayers).toHaveBeenCalledTimes(1);
+    await app.close();
+  });
+
+  it('rechaza parámetros de búsqueda no textuales sin romper', async () => {
+    const service = fakeService();
+    const app = appWith(service);
+    const duplicated = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/players/search?q=lu&q=is',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(duplicated.statusCode).toBe(400);
+    const badLimit = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/players/search?q=lu&limit=abc',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(badLimit.statusCode).toBe(400);
+    expect(service.searchPlayers).not.toHaveBeenCalled();
+    await app.close();
+  });
+
   it('limita la búsqueda por jugador', async () => {
     const service = fakeService();
     const app = appWith(service);
