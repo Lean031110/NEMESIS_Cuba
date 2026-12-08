@@ -12,7 +12,7 @@
 - Migraciones 0001–0006 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
-- `npm run test:all` termina en 0: build, 227 pruebas de workspace, 116 pruebas de
+- `npm run test:all` termina en 0: build, 234 pruebas de workspace, 116 pruebas de
   laboratorios PostgreSQL, E2E de navegador y demo.
 
 ## 2. Verificado
@@ -36,13 +36,13 @@
 - Metabolismo: reglas puras; falta estado persistido.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC, IA de gobierno, misiones, social, producción/empresas: **no implementados**.
-- Cloudflare: plantilla y gateway; **no desplegado**.
+- Cloudflare: Worker `nemesis-cuba-edge` desplegado en staging; assets 200 y `/api/*` 503 hasta desplegar backend.
 - Neon: recursos declarados históricamente; **no verificados en esta sesión**.
 
 ## 4. Bloqueos
 
 1. Push a `main`: 403 por permisos de la integración. El trabajo queda en rama.
-2. Cloudflare: sin token ni GitHub App autorizada.
+2. Cloudflare: backend/Neon sin desplegar; el Worker de assets sí está publicado.
 3. Neon: sin credenciales en esta sesión.
 4. Fases 6–7 requieren migraciones y servicios nuevos.
 

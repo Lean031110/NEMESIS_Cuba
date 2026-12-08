@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 227 | PASS |
+| Workspaces (`npm test`) | 234 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -17,7 +17,7 @@
 | Economía core | 46 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **343**.
+Total de pruebas de workspace + laboratorios: **350**.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -35,6 +35,7 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
+| `packages/npc` | 7 | — | acciones privilegiadas | PASS |
 
 ## 3. Casos críticos cubiertos
 

@@ -82,7 +82,7 @@ Salida esperada (resumen):
 npm run test:all
 ```
 
-Incluye build, 227 pruebas de workspace, escáner de secretos, laboratorios
+Incluye build, 234 pruebas de workspace, escáner de secretos, laboratorios
 PostgreSQL (P1, P2, auth, ledger, economía), E2E de navegador y `npm run demo`.
 
 Laboratorios individuales:

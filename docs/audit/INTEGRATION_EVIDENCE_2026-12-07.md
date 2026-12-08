@@ -82,7 +82,7 @@ Los laboratorios PostgreSQL requieren el binario embebido de
 | Comprobación | Comando | Resultado |
 |---|---|---|
 | Build | `npm run build` | PASS |
-| Workspaces | `npm test` | **227/227** |
+| Workspaces | `npm test` | **234/234** |
 | P1 | `npm run test:pg-p1` | **19/19** |
 | P2 | `npm run test:pg-p2` | **18/18** |
 | Auth | `npm run test:auth` | **16/16** |

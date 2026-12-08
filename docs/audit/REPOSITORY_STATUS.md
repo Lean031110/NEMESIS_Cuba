@@ -23,7 +23,7 @@ un documento.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **227/227 PASS** |
+| Pruebas de workspace | `npm test` | **234/234 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
@@ -35,7 +35,7 @@ un documento.
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 422 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 343.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 350.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0.
 
 ## 3. Correcciones P0 de esta sesión
@@ -87,7 +87,7 @@ ejecutan aparte y también terminaron en 0.
 | Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
 | API | PARCIAL | Auth, movimiento y economía; faltan NPC, misiones, social y vida |
 | Base de datos | VERIFIED (0001–0006) | Desde vacío, upgrade, reejecución, checksum y rollback |
-| Cloudflare | PREPARADO, NO DESPLEGADO | Plantilla y gateway; sin token ni preview verificada |
+| Cloudflare | ASSETS/GATEWAY DESPLEGADO EN STAGING | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/*` 503 hasta desplegar backend |
 | Neon | PROVISIONADO HISTÓRICO, NO VERIFICADO AQUÍ | Doc 40 declara recursos; no hay credenciales en esta sesión |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
 
@@ -108,7 +108,7 @@ ejecutan aparte y también terminaron en 0.
 - Gobierno/reglas: base económica, no motor de políticas.
 - Auditoría: administrativa, no general.
 - API: falta contrato de dominios no implementados.
-- Cloudflare: plantilla, sin despliegue.
+- Cloudflare: assets y gateway desplegados en `workers.dev`; backend pendiente de hosting.
 
 **No implementado**
 - NPC AI y IA de gobierno.
@@ -120,7 +120,7 @@ ejecutan aparte y también terminaron en 0.
 
 1. **Push a `main`:** 403 por permisos de la integración. El trabajo queda en
    rama y PR; no se auto-fusiona.
-2. **Cloudflare:** sin `CLOUDFLARE_API_TOKEN` ni GitHub App autorizada. No se
+2. **Cloudflare:** token verificado y Worker desplegado; no hay backend/Neon
    inventó despliegue.
 3. **Neon:** el documento 40 declara recursos creados, pero esta sesión no tuvo
    credenciales para verificarlos. No se afirma conexión remota.

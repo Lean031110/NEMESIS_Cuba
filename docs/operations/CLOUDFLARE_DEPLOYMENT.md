@@ -67,7 +67,8 @@ Nunca escribas el token en `wrangler.toml`, en el repositorio ni en logs.
 
 ```bash
 npm run build -w @nemesis/web
-npx wrangler deploy --env staging
+# Copiar wrangler.toml.example a wrangler.toml y ajustar BACKEND_ORIGIN.
+npx wrangler deploy --config wrangler.toml
 ```
 
 Verificación obligatoria:
@@ -89,7 +90,8 @@ Criterios:
 Solo con aprobación del propietario:
 
 ```bash
-npx wrangler deploy --env production
+# Producción solo con BACKEND_ORIGIN real y aprobación del propietario.
+npx wrangler deploy --config wrangler.toml --env production
 ```
 
 Antes:
