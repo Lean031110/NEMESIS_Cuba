@@ -17,7 +17,7 @@
     "format:check": "node tools/ci/format-check.mjs",
     "format:check:all": "prettier --check .",
     "lint": "eslint .",
-    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/game-store && npm run typecheck --if-present --workspaces",
+    "typecheck": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/game-store && npm run build -w @nemesis/kernel && npm run typecheck --if-present --workspaces",
     "test": "npm run test --if-present --workspaces",
     "test:tools": "node --test tools/security/scan-secrets.test.mjs",
     "build": "npm run build -w @nemesis/runtime && npm run build -w @nemesis/domain && npm run build -w @nemesis/economy && npm run build -w @nemesis/economy-store && npm run build -w @nemesis/policy && npm run build -w @nemesis/npc && npm run build -w @nemesis/game-store && npm run build --if-present --workspaces",
