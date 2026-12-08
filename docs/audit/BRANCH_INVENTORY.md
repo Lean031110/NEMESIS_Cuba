@@ -236,7 +236,7 @@ verificado.
 **Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de
 workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
-**Pendiente antes de fusionar:** publicar la rama, abrir PR, CI del repositorio y revisión independiente.
-**Bloqueo externo comprobado (2026-12-08):** `git push` devuelve `403 Permission ... denied` y la API `POST /git/refs` devuelve `403 Resource not accessible by integration`. El token disponible permite lectura/API, pero no escritura de contenido ni Pull Requests. Se requiere un token con `Contents: Read and write` y `Pull requests: Read and write` (o un PAT con `repo`). Transporte local: `artifacts/transport/two-player.bundle` y `artifacts/transport/patches/`.
+**Publicación:** rama remota `feature/two-player-phone-experience` publicada y PR **#38** abierta en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38
+**Pendiente antes de fusionar:** CI del repositorio y revisión independiente. No fusionar todavía.
 **No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
 rama incluye este documento además del commit de código.

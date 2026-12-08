@@ -119,10 +119,9 @@ Artefactos de la última ejecución completa:
 - El mapa sigue siendo una zona de prueba (`TEST_ONLY`), no el mapa nacional.
 - No hay despliegue de producción ni credenciales de Cloudflare/Neon usadas en
   esta continuación.
-- La entrega está en la rama local; no se ha fusionado en `main`. La
-  publicación remota está bloqueada por permisos del token: `git push` y
-  `POST /git/refs` responden 403. Falta `Contents: Read and write` y
-  `Pull requests: Read and write`; no se declara PR creada.
+- La entrega está publicada en la rama y tiene la PR **#38** en Draft:
+  https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No se ha fusionado en
+  `main`; falta CI y revisión independiente.
 
 ## 6. Cómo reproducir
 

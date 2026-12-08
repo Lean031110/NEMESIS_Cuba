@@ -89,17 +89,12 @@ contiene credenciales.
    nacional.
 5. **Sin despliegue nuevo.** No se usaron credenciales de Cloudflare/Neon en
    esta ronda; la integración previa no se revalida aquí.
-6. **Publicación bloqueada por permisos.** La rama está confirmada en local
-   (`HEAD` local (ver `git log -1`)), pero `git push` devuelve `403 Permission ... denied` y la API
-   `POST /git/refs` devuelve `403 Resource not accessible by integration`. El
-   token disponible no tiene escritura de contenido ni de Pull Requests. Hace
-   falta un token con `Contents: Read and write` y `Pull requests: Read and
-   write` (o un PAT con `repo`). No se declara PR creada ni rama remota.
-
-   Para transportar el trabajo sin escritura remota se generaron
-   `artifacts/transport/two-player.bundle` (bundle incremental desde
-   `main`) y `artifacts/transport/patches/` (parches). El bundle y los
-   parches están ignorados por Git y no se publican automáticamente.
+6. **PR abierta, pendiente de CI y revisión.** La rama remota
+   `feature/two-player-phone-experience` y la PR **#38** en Draft existen:
+   https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No se ha fusionado en
+   `main`; hay que esperar CI y revisión independiente. Los artefactos de
+   transporte local (`artifacts/transport/two-player.bundle` y
+   `artifacts/transport/patches/`) siguen disponibles como respaldo.
 
 ## 6. Conclusión
 

@@ -21,9 +21,9 @@ y validada en la rama; **no está fusionada en `main`**.
   pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
-  del teléfono y del WebSocket. El HEAD local es `HEAD` local (ver `git log -1`); la publicación
-  remota está bloqueada: `git push` y `POST /git/refs` responden 403 con el
-  token disponible. Falta un token con escritura de contenido y PRs.
+  del teléfono y del WebSocket. Está publicada y tiene la PR **#38** en Draft:
+  https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI
+  y la revisión estén en verde.
 
 ## 2. Verificado
 

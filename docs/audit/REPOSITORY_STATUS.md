@@ -70,7 +70,7 @@ Suite completa del 2026-12-08: `npm run test:all` → **EXIT 0**, **316**
 pruebas de workspace + **177** de laboratorios, migraciones `0016 → 0017`,
 E2E de tres viewports y dos jugadores, y demo. Evidencia:
 `artifacts/e2e/mxfa7vjr_dmb8/`. El detalle está en
-`docs/audit/FINAL_AUDIT_2026-12-08.md`.
+`docs/audit/FINAL_AUDIT_2026-12-08.md`. Rama remota publicada y PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38.
 
 ## 2. Evidencia ejecutada en esta rama
 
