@@ -1,7 +1,7 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `3ab2f1a` (docs) / `3dde162` (último squash de código)
+**Base de integración:** `main` @ `022c0aa` (PR #28) / `3dde162` (último squash de código)
 **Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
 `feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
 **Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
@@ -12,7 +12,7 @@
 
 | Rama | Base | Trabajo | Estado |
 |---|---|---|---|
-| `feature/p0-rewards-clock-integrity` | `3ab2f1a` | recompensas de misión cableadas, offset de siesta persistido, recuperación de reclamo, validación social, `PolicyGate` + `game_policy_decision`, Dockerfile, `/health/live` y `/health/ready` | ABIERTA; pendiente PR/CI/fusión |
+| `feature/p0-rewards-clock-integrity` | `3ab2f1a` | recompensas de misión cableadas, offset de siesta persistido, recuperación de reclamo, validación social, `PolicyGate` + `game_policy_decision`, Dockerfile, `/health/live` y `/health/ready` | MERGED vía PR #28 (`022c0aa`); rama remota eliminada |
 
 No se ha borrado ninguna rama histórica. Las ramas con commits exclusivos
 siguen documentadas abajo y no se cierran hasta integrar o justificar su
@@ -31,6 +31,7 @@ siguen auditadas abajo; su cierre requiere autorización del propietario.
 
 | PR | Rama | Estado | Decisión |
 |---|---|---|---|
+| #28 | `feature/p0-rewards-clock-integrity` | MERGED (`022c0aa`) | recompensas, siesta, social, gate y Docker |
 | #23 | `integration/verified-backend-foundation` | MERGED (`00a8872`) | base backend integrada |
 | #24 | `docs/final-status-2026-12-08` | MERGED | documentación |
 | #25 | `feature/game-core-life-admin` | MERGED (`8ec606c`) | vida, NPC, misiones, eventos y social |
