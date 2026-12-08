@@ -291,7 +291,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const diagnostic = await page.evaluate(async () => {
         let probe;
         try {
-          const response = await fetch('/worlds/test-zone-01/players/me/position');
+          const world = (await (await fetch('/auth/session')).json()).character.worldId;
+          const response = await fetch(`/worlds/${world}/players/me/position`);
           probe = { status: response.status, body: await response.text() };
         } catch (error) {
           probe = { error: String(error) };
