@@ -28,22 +28,22 @@ un documento.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **283/283 PASS** |
+| Pruebas de workspace | `npm test` | **289/289 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + políticas + gate (0007–0013) | `npm run test:game` | **31/31 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + políticas + gate (0007–0014) | `npm run test:game` | **38/38 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
-| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 422 archivos** |
+| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
 
-**Total de pruebas de workspace + laboratorios: 430.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 443.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 283 pruebas de workspace, escáner de
+exit 0 el 2026-12-08; incluye build, 289 pruebas de workspace, escáner de
 secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
 
 
@@ -113,11 +113,11 @@ test de heartbeat; también pasó CI completo.
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
 | Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
-| Social | PARCIAL | Relaciones unidireccionales, idempotentes, auditadas y con destinatario real del mismo mundo; faltan reputación, visitas y juegos |
+| Social | FUNCIONAL | Perfiles con privacidad por campo, solicitudes bilaterales, amistad atómica, bloqueo, visitas y administración; faltan feed, grupos y chat |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
-| Kernel | PARCIAL | Registro, buses, orquestador, health y laboratorio causal; buses en memoria |
+| Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida, health y laboratorio causal; el servidor arranca y detiene módulos con el kernel |
 | API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos y social; falta producción |
-| Base de datos | VERIFIED (0001–0013) | Desde vacío, upgrade, reejecución, checksum y rollback; 13/13 en `/health/ready` |
+| Base de datos | VERIFIED (0001–0014) | Desde vacío, upgrade, reejecución, checksum y rollback; 14/14 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
 | Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
@@ -146,7 +146,7 @@ test de heartbeat; también pasó CI completo.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
 - API: falta contrato de producción.
 - Eventos: lectura lista; falta emisión de eventos de dominio.
-- Social: relaciones listas; faltan reputación, visitas y juegos.
+- Social: perfiles, solicitudes, amistad y visitas listos; faltan feed, grupos, chat, fiestas y juegos.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**

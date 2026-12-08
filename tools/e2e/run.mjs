@@ -502,6 +502,16 @@ async function main() {
   let browser = null;
   try {
     await waitForHttp(`http://127.0.0.1:${API_PORT}/health`);
+    const kernel = await fetch(`http://127.0.0.1:${API_PORT}/health/kernel`).then((response) =>
+      response.json(),
+    );
+    if (kernel.state !== 'READY') {
+      throw new Error(`kernel no listo: ${JSON.stringify(kernel)}`);
+    }
+    const notReady = kernel.modules.filter((module) => module.status !== 'READY');
+    if (notReady.length > 0) {
+      throw new Error(`módulos no listos: ${JSON.stringify(notReady)}`);
+    }
     // El servidor estático debe arrancar después de la API para poder proxear.
     web = await serveStaticWithApi(path.join(REPO_ROOT, 'apps', 'web', 'dist'), API_PORT, WEB_PORT);
     await waitForHttp(`${WEB_ORIGIN}/`);

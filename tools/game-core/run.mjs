@@ -106,6 +106,17 @@ async function main() {
     );
     assert.equal(neighbor.ok, true, 'el vecino de prueba debe crearse');
     const targetCharacterId = neighbor.character.characterId;
+    const apiFriend = await identity.register(
+      {
+        username: 'game_api_friend',
+        email: 'api-friend@example.invalid',
+        password: await hashPassword('Game-Password-2026!'),
+        worldId: WORLD,
+      },
+      NOW,
+    );
+    assert.equal(apiFriend.ok, true, 'el tercer personaje de prueba debe crearse');
+    const apiFriendId = apiFriend.character.characterId;
     const foreign = await identity.register(
       {
         username: 'foreign_player',
@@ -594,6 +605,105 @@ async function main() {
       });
     });
 
+    await group('red social', async () => {
+      await test('perfil propio y proyección pública con privacidad por campo', async () => {
+        const initial = await game.getProfile(WORLD, characterId);
+        assert.equal(initial.characterId, characterId);
+        assert.equal(initial.version, 0);
+        const updated = await game.updateProfile(WORLD, characterId, {
+          bio: 'Mecánico del barrio',
+          city: 'La Habana',
+          province: 'La Habana',
+          occupation: 'mecánico',
+          showCity: false,
+        });
+        assert.equal(updated.version, 1);
+        assert.equal(updated.visibility.city, false);
+        const publicView = await game.publicProfile(WORLD, targetCharacterId, characterId);
+        assert.equal(publicView.name, initial.name);
+        assert.equal(publicView.bio, 'Mecánico del barrio');
+        assert.equal(publicView.city, undefined);
+        assert.equal(publicView.province, undefined);
+        const hidden = await game.updateProfile(WORLD, characterId, { showBio: false });
+        assert.equal(hidden.visibility.bio, false);
+        const hiddenView = await game.publicProfile(WORLD, targetCharacterId, characterId);
+        assert.equal(hiddenView.bio, undefined);
+      });
+
+      await test('solicitud de amistad idempotente y aceptación bilateral atómica', async () => {
+        const request = await game.sendFriendRequest(
+          WORLD,
+          characterId,
+          targetCharacterId,
+          '¿Nos agregamos?',
+        );
+        assert.equal(request.status, 'pending');
+        const repeated = await game.sendFriendRequest(
+          WORLD,
+          characterId,
+          targetCharacterId,
+          '¿Nos agregamos?',
+        );
+        assert.equal(repeated.requestId, request.requestId);
+        const incoming = await game.listFriendRequests(WORLD, targetCharacterId, 'incoming');
+        assert.equal(incoming[0]?.requestId, request.requestId);
+        await assert.rejects(
+          () => game.respondFriendRequest(WORLD, characterId, request.requestId, 'accept'),
+          /solo el destinatario/,
+        );
+        const accepted = await game.respondFriendRequest(
+          WORLD,
+          targetCharacterId,
+          request.requestId,
+          'accept',
+        );
+        assert.equal(accepted.status, 'accepted');
+        const friends = await game.listFriends(WORLD, characterId);
+        assert.ok(friends.some((item) => item.targetId === targetCharacterId));
+        await assert.rejects(
+          () => game.sendFriendRequest(WORLD, characterId, targetCharacterId),
+          /ya son amigos/,
+        );
+      });
+
+      await test('visitas únicas por día y resumen social verificable', async () => {
+        const first = await game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_000);
+        assert.equal(first.visited, true);
+        assert.equal(first.visitsReceived, 1);
+        const repeated = await game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_001);
+        assert.equal(repeated.visited, false);
+        assert.equal(repeated.visitsReceived, 1);
+        const summary = await game.socialSummary(WORLD, targetCharacterId, 5_000_000);
+        assert.equal(summary.friendCount, 1);
+        assert.equal(summary.visitsReceived30d, 1);
+        assert.equal(summary.distinctVisitors30d, 1);
+      });
+
+      await test('un bloqueo impide solicitudes y visitas', async () => {
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'blocked');
+        await assert.rejects(
+          () => game.sendFriendRequest(WORLD, characterId, targetCharacterId),
+          /bloqueo/,
+        );
+        await assert.rejects(
+          () => game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_100),
+          /no está disponible/,
+        );
+        await game.removeRelationship(WORLD, targetCharacterId, characterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
+      });
+
+      await test('la administración social agrega métricas sin exponer datos privados', async () => {
+        const overview = await game.socialAdminOverview(WORLD, 5_000_000);
+        assert.ok(overview.profiles >= 1);
+        assert.ok(overview.friends >= 2);
+        assert.ok(overview.visitsLast24h >= 1);
+        const text = JSON.stringify(overview);
+        assert.ok(!text.includes('@example.invalid'));
+      });
+    });
+
     await group('API HTTP', async () => {
       const app = buildApp({
         pool,
@@ -637,6 +747,17 @@ async function main() {
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
           audit: game,
+        },
+        socialNetwork: {
+          service: game,
+          principals: createStaticTokenPrincipalResolver({
+            'token-game': { playerId: characterId, worldIds: [WORLD] },
+            'token-target': { playerId: targetCharacterId, worldIds: [WORLD] },
+            'token-api-friend': { playerId: apiFriendId, worldIds: [WORLD] },
+          }),
+          admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          audit: game,
+          now: () => 5_100_000,
         },
         policies: {
           service: game,
@@ -850,6 +971,100 @@ async function main() {
           url: `/worlds/${WORLD}/players/me/relationships/${targetCharacterId}?kind=friend`,
           headers: { authorization: 'Bearer token-game' },
         });
+        assert.equal(removed.json().removed, true);
+      });
+
+      await test('la API social expone perfil, solicitud, amistad, visita y resumen', async () => {
+        const profile = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/profile`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(profile.statusCode, 200);
+        const updated = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/players/me/profile`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { bio: 'Perfil API', city: 'La Habana', showBio: true, showCity: false },
+        });
+        assert.equal(updated.statusCode, 200);
+        assert.equal(updated.json().visibility.city, false);
+        const publicProfile = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/${characterId}/profile`,
+          headers: { authorization: 'Bearer token-target' },
+        });
+        assert.equal(publicProfile.statusCode, 200);
+        assert.equal(publicProfile.json().bio, 'Perfil API');
+        assert.equal(publicProfile.json().city, undefined);
+        const sent = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/friend-requests`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { targetId: apiFriendId, message: 'Hola' },
+        });
+        assert.equal(sent.statusCode, 201);
+        const requestId = sent.json().requestId;
+        const outgoing = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/friend-requests?direction=outgoing`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.ok(outgoing.json().items.some((item) => item.requestId === requestId));
+        const accepted = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/friend-requests/${requestId}/accept`,
+          headers: { authorization: 'Bearer token-api-friend' },
+        });
+        assert.equal(accepted.statusCode, 200);
+        assert.equal(accepted.json().status, 'accepted');
+        const friends = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/friends`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.ok(friends.json().items.some((item) => item.targetId === apiFriendId));
+        const visited = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/${targetCharacterId}/visit`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(visited.statusCode, 200);
+        const summary = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/social-summary`,
+          headers: { authorization: 'Bearer token-target' },
+        });
+        assert.equal(summary.statusCode, 200);
+        assert.ok(summary.json().visitsReceived30d >= 1);
+      });
+
+      await test('la administración social exige token y agrega métricas', async () => {
+        const denied = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/admin/social/overview`,
+        });
+        assert.equal(denied.statusCode, 403);
+        const overview = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/admin/social/overview`,
+          headers: { authorization: 'Bearer admin-token' },
+        });
+        assert.equal(overview.statusCode, 200);
+        assert.ok(overview.json().friends >= 2, JSON.stringify(overview.json()));
+        const player = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/admin/players/${characterId}/social`,
+          headers: { authorization: 'Bearer admin-token' },
+        });
+        assert.equal(player.statusCode, 200);
+        assert.equal(player.json().profile.characterId, characterId);
+        const removed = await app.inject({
+          method: 'DELETE',
+          url: `/worlds/${WORLD}/admin/social/relationships/${characterId}/${apiFriendId}/friend`,
+          headers: { authorization: 'Bearer admin-token' },
+        });
+        assert.equal(removed.statusCode, 200);
         assert.equal(removed.json().removed, true);
       });
 

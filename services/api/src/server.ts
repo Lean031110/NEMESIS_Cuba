@@ -14,6 +14,7 @@ import { EconomyStore } from '@nemesis/economy-store';
 import { PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
+import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
   createPgPool,
@@ -109,10 +110,85 @@ const auth = {
   },
 };
 
+const kernel = new Kernel();
+kernel.register({
+  manifest: { id: 'database', name: 'PostgreSQL', owner: 'infrastructure', version: '1.0.0' },
+  start: async () => {
+    const probe = await waitForDatabase(pool, { attempts: 1, delayMs: 0 });
+    if (probe === null) throw new Error('la base de datos no está disponible');
+  },
+  health: async () => {
+    await pool.query('SELECT 1');
+    return { state: 'READY' };
+  },
+});
+kernel.register({
+  manifest: {
+    id: 'identity',
+    name: 'Identidad y sesiones',
+    owner: 'identity',
+    version: '1.0.0',
+    dependencies: [{ id: 'database', version: '1.0.0' }],
+  },
+});
+kernel.register({
+  manifest: {
+    id: 'economy',
+    name: 'Economía y ledger',
+    owner: 'economy',
+    version: '1.0.0',
+    dependencies: [{ id: 'database', version: '1.0.0' }],
+  },
+  start: () => economyStore.bootstrap(env.worldId),
+});
+kernel.register({
+  manifest: {
+    id: 'game',
+    name: 'Núcleo lúdico',
+    owner: 'game',
+    version: '1.0.0',
+    dependencies: [{ id: 'economy', version: '1.0.0' }],
+  },
+});
+kernel.register({
+  manifest: {
+    id: 'policies',
+    name: 'Políticas y gobierno',
+    owner: 'governance',
+    version: '1.0.0',
+    dependencies: [{ id: 'database', version: '1.0.0' }],
+  },
+});
+kernel.register({
+  manifest: {
+    id: 'social',
+    name: 'Red social',
+    owner: 'social',
+    version: '1.0.0',
+    dependencies: [{ id: 'identity', version: '1.0.0' }],
+  },
+});
+for (const [id, name] of [
+  ['npc', 'NPC'],
+  ['missions', 'Misiones'],
+  ['events', 'Eventos'],
+] as const) {
+  kernel.register({
+    manifest: {
+      id,
+      name,
+      owner: 'game',
+      version: '1.0.0',
+      dependencies: [{ id: 'game', version: '1.0.0' }],
+    },
+  });
+}
+
 const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
   expectedMigrations,
+  kernel,
   auth,
   movement: {
     service: new PlayerStateStore({ pool }),
@@ -153,6 +229,13 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     audit: gameStore,
   },
+  socialNetwork: {
+    service: gameStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    audit: gameStore,
+    now: () => Date.now(),
+  },
   policies: {
     service: gameStore,
     admins: adminResolver,
@@ -178,7 +261,9 @@ async function shutdown(signal: string): Promise<void> {
   try {
     // 1) Deja de aceptar conexiones y espera a las peticiones en vuelo.
     await app.close();
-    // 2) Cierra el pool: ninguna conexión queda viva tras el apagado.
+    // 2) Detiene los módulos en orden inverso al arranque.
+    await kernel.stop();
+    // 3) Cierra el pool: ninguna conexión queda viva tras el apagado.
     await pool.end();
     app.log.info({ event: 'shutdown.done', signal });
     clearTimeout(forceExit);
@@ -200,34 +285,30 @@ process.on('unhandledRejection', (reason) => {
 });
 
 try {
-  // El proceso arranca aunque la base tarde: `/health` responde y `/ready`
-  // informa del estado real. Así un orquestador puede distinguir «vivo» de
-  // «listo para tráfico».
-  const probe = await waitForDatabase(pool, { attempts: 1, delayMs: 0 }).catch(() => null);
-  if (probe === null) {
-    app.log.warn({
-      event: 'database.not_ready',
-      target: redactConnectionString(env.databaseUrl),
-    });
-  } else {
+  // El proceso arranca aunque la base tarde: `/health` responde, `/health/kernel`
+  // publica el estado de cada módulo y `/ready` informa del estado real. Así un
+  // orquestador puede distinguir «vivo» de «listo para tráfico».
+  try {
+    const snapshot = await kernel.start();
     app.log.info({
-      event: 'database.connected',
+      event: 'kernel.started',
+      state: snapshot.state,
+      modules: snapshot.modules.map((module) => ({
+        id: module.id,
+        status: module.status,
+      })),
       target: redactConnectionString(env.databaseUrl),
-      database: probe.database,
-      server: probe.serverVersion,
+      worldId: env.worldId,
+      ruleSet: economyRuleSet.ruleSet,
+      ruleVersion: economyRuleSet.version,
+      ruleStatus: economyRuleSet.status,
     });
-    try {
-      await economyStore.bootstrap(env.worldId);
-      app.log.info({
-        event: 'economy.bootstrapped',
-        worldId: env.worldId,
-        ruleSet: economyRuleSet.ruleSet,
-        ruleVersion: economyRuleSet.version,
-        ruleStatus: economyRuleSet.status,
-      });
-    } catch (error) {
-      app.log.error({ event: 'economy.bootstrap_failed', error: String(error) });
-    }
+  } catch (error) {
+    app.log.error({
+      event: 'kernel.start_failed',
+      error: String(error),
+      snapshot: kernel.snapshot(),
+    });
   }
 
   const address = await app.listen({ port: env.port, host: '0.0.0.0' });

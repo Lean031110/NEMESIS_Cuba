@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
+import type { KernelSnapshot } from '@nemesis/kernel';
 import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
 import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
@@ -14,6 +15,7 @@ import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
 import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 import { registerEventRoutes, type EventRouteOptions } from './events.js';
 import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
+import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './social-network.js';
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
@@ -38,7 +40,8 @@ export type NotReadyReason =
   | 'migrations_pending'
   | 'migrations_unknown'
   | 'migrations_incoherent'
-  | 'migrations_not_configured';
+  | 'migrations_not_configured'
+  | 'kernel_failed';
 
 export interface NotReadyResponse {
   status: 'not_ready';
@@ -61,6 +64,8 @@ export interface BuildAppOptions {
    * lista manual duplicada.
    */
   readonly expectedMigrations: readonly MigrationIdentity[];
+  /** Kernel de servicios; si está presente, `/ready` y `/health/kernel` lo reflejan. */
+  readonly kernel?: { snapshot(): KernelSnapshot };
   /** Si se omite, la API no expone rutas de movimiento. */
   readonly movement?: MovementOptions;
   /** Identidad propia (registro, sesión, verificación y recuperación). */
@@ -77,6 +82,8 @@ export interface BuildAppOptions {
   readonly events?: EventRouteOptions;
   /** Relaciones sociales unidireccionales. */
   readonly social?: SocialRouteOptions;
+  /** Perfiles, solicitudes bilaterales, visitas y administración social. */
+  readonly socialNetwork?: SocialNetworkRouteOptions;
   /** Políticas versionadas y evaluación explicable. */
   readonly policies?: PolicyRouteOptions;
   readonly version?: string;
@@ -204,10 +211,16 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
+    const kernel = options.kernel?.snapshot();
+    if (kernel?.state === 'FAILED') {
+      return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
+    }
+
     return reply.send({
       status: 'ready',
       database: 'ok',
       migrations: { applied: applied.length, expected: expected.length },
+      ...(kernel === undefined ? {} : { kernel: kernel.state }),
     });
   };
 
@@ -215,6 +228,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   app.get<{ Reply: HealthResponse }>('/health/live', liveness);
   app.get('/ready', readiness);
   app.get('/health/ready', readiness);
+  app.get('/health/kernel', async (_request, reply) => {
+    if (options.kernel === undefined) {
+      return reply.code(404).send({ error: 'kernel_not_configured' });
+    }
+    return options.kernel.snapshot();
+  });
 
   if (options.auth !== undefined) {
     registerAuthRoutes(app, options.auth);
@@ -246,6 +265,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.social !== undefined) {
     registerSocialRoutes(app, options.social);
+  }
+
+  if (options.socialNetwork !== undefined) {
+    registerSocialNetworkRoutes(app, options.socialNetwork);
   }
 
   if (options.policies !== undefined) {

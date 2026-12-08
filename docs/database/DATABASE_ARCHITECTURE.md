@@ -66,6 +66,9 @@ Tablas principales:
 | `game_mission_claim` | reclamo por personaje, recompensa congelada, estado y diario |
 | `game_relationship` | relación explícita por dueño, objetivo y tipo; sin amistad inferida |
 | `game_policy` | versión, estado, prioridad, ámbito, condiciones, acciones y autor |
+| `game_profile` | perfil público editable y visibilidad por campo |
+| `game_friend_request` | solicitud pendiente/aceptada/rechazada/cancelada, una por pareja |
+| `game_profile_visit` | visita única por visitante, anfitrión y día UTC |
 
 El reloj no avanza mientras `paused_at_ms` no es nulo. La siesta se modela como
 una ventana de 30 s y la vista de tiempo del personaje la excluye; no detiene el
@@ -132,6 +135,23 @@ prueban desde vacío, upgrade, reejecución y rollback.
   aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,
   decisión, contexto, actor, operación, correlación y tick.
 
-`/health/ready` exige que las 13 migraciones coincidan por versión, nombre y
+## 8. Migración 0014
+
+`0014_social_network.sql` añade:
+
+- `game_profile`: biografía, ciudad, provincia, ocupación, avatar y cuatro
+  permisos de visibilidad. Los campos privados de la cuenta siguen en
+  `account_private_profile`.
+- `game_friend_request`: estados `pending`, `accepted`, `rejected` y
+  `cancelled`; índice único de una solicitud pendiente por pareja en cualquier
+  dirección.
+- `game_profile_visit`: visita única por `(world_id, visitor_id, host_id,
+  visited_on)`; repetir el mismo día no infla métricas.
+
+La amistad se representa con dos filas de `game_relationship` creadas en la
+misma transacción al aceptar una solicitud. El perfil público se proyecta desde
+`game_profile` y nunca lee `account`, `account_private_profile` ni saldos.
+
+`/health/ready` exige que las 14 migraciones coincidan por versión, nombre y
 checksum. El 2026-12-08 se aplicaron desde vacío en PostgreSQL 17.12 y se
 verificó el reinicio de la API con los datos persistidos.
