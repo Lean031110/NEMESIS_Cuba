@@ -55,6 +55,12 @@ async function main() {
     maxConnections: 8,
     applicationName: 'game-lab',
   });
+  let shuttingDown = false;
+  // PostgreSQL 18 puede emitir el cierre de una conexión ociosa durante el
+  // apagado; fuera de esa ventana un error de pool sí debe ser visible.
+  pool.on('error', (error) => {
+    if (!shuttingDown) console.error('[game-lab] error de pool:', error.message);
+  });
 
   let passed = 0;
   let failed = 0;
@@ -2302,7 +2308,9 @@ async function main() {
     console.log(`\nRESULTADO: ${passed} PASS, ${failed} FAIL`);
     if (failed > 0) process.exitCode = 1;
   } finally {
+    shuttingDown = true;
     await pool.end().catch(() => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 100));
     await server.stop();
   }
 }
