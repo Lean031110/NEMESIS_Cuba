@@ -230,11 +230,12 @@ verificado.
 
 | Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `feature/two-player-phone-experience` | activa, no fusionada | `241bc1a` | 2 commits sobre `main` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
+| `feature/two-player-phone-experience` | activa, no fusionada | `4159e6f` (código) | 2 commits sobre `main` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
 
 **Base:** `main` @ `38f53d2` (PR #36).
 **Verificado en la rama:** build, typecheck, lint, formato, 313 pruebas de
 workspace, 176 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
 **Pendiente antes de fusionar:** PR, CI del repositorio y revisión independiente.
-**No se borró ni se hizo `force-push` en ninguna rama.**
+**No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
+rama incluye este documento además del commit de código.
