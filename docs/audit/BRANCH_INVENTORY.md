@@ -230,7 +230,7 @@ verificado.
 
 | Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `feature/two-player-phone-experience` | activa, no fusionada | `4159e6f`, `ab57c36` (código/pruebas) | 4 commits sobre `main` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
+| `feature/two-player-phone-experience` | activa, no fusionada | `4159e6f`, `ab57c36` (código/pruebas) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores y correcciones de bloqueo/no leídos | A/B | commit, PR y revisión; no fusionar sin CI |
 
 **Base:** `main` @ `38f53d2` (PR #36).
 **Verificado en la rama:** build, typecheck, lint, formato, 313 pruebas de
