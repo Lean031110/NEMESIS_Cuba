@@ -279,3 +279,59 @@ export interface PlayerStateView {
   readonly sequence: number;
   readonly updatedAtMs: number;
 }
+
+export interface BarrioLocationView {
+  readonly id: string;
+  readonly name: string;
+  readonly kind:
+    'arrival' | 'plaza' | 'home' | 'shop' | 'market' | 'park' | 'cadeca' | 'government';
+  readonly description: string;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+}
+
+export interface BarrioView {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly testOnly: true;
+  readonly sourceStatus: 'PENDING_SOURCE_VALIDATION';
+  readonly width: number;
+  readonly height: number;
+  readonly spawn: { readonly x: number; readonly y: number };
+  readonly obstacles: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }[];
+  readonly locations: readonly BarrioLocationView[];
+}
+
+export interface BarrioVisitView {
+  readonly visitId: string;
+  readonly worldId: string;
+  readonly playerId: string;
+  readonly barrioId: string;
+  readonly locationId: string;
+  readonly locationName: string;
+  readonly distanceMilli: number;
+  readonly x: number;
+  readonly y: number;
+  readonly visitedAtMs: number;
+  readonly replayed: boolean;
+}
+
+export interface BarrioSnapshotView {
+  readonly worldId: string;
+  readonly barrio: BarrioView;
+  readonly player: {
+    readonly x: number;
+    readonly y: number;
+    readonly facing: string;
+    readonly version: number;
+  };
+  readonly currentLocation: BarrioLocationView | null;
+  readonly recentVisits: readonly BarrioVisitView[];
+}

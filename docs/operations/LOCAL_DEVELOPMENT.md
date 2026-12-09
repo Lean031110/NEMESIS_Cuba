@@ -190,6 +190,7 @@ operación falla, muestra el código del servidor y no inventa un resultado.
 
 ```bash
 npm run test:game       # reloj, vida, siesta, inventario y auditoría
+npm run test:barrio     # barrio, visitas idempotentes y API contra PostgreSQL
 npm run test:all
 ```
 
@@ -203,6 +204,7 @@ Laboratorios individuales:
 npm run test:pg-p1
 npm run test:pg-p2
 npm run test:auth
+npm run test:barrio
 npm run test:ledger
 npm run test:economy-core
 npm run test:e2e

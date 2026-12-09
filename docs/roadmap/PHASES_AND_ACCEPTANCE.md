@@ -11,7 +11,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
 | 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0016) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 23 pruebas; integración incremental y `/health/kernel` |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 53; reloj, vida, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 53; identidad privada, barrio prototipo con visita validada; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
@@ -71,7 +71,9 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Carga selectiva y límites de recursos.
 - LLM opcional, nunca autoridad.
 - Gobierno con propuestas y autorización.
-- **No iniciada.**
+- Base implementada: motor, persistencia, API y decisión determinista; faltan
+  percepción automática, rutinas y gobierno con IA. No confundir esta base con
+  la fase cerrada.
 
 ### Fase 7 — Integración
 

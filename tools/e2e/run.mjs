@@ -384,6 +384,43 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
     });
 
+    await step('identidad-privada', async () => {
+      await page.getByTestId('nav-settings').click();
+      await page.getByTestId('private-profile').waitFor({ timeout: 10_000 });
+      const email = await page.getByTestId('private-email').inputValue();
+      assert.ok(email.includes('@'), 'el correo privado se muestra solo al dueño');
+      await page.getByTestId('private-full-name').fill('Ana María Pérez');
+      await page.getByTestId('private-phone').fill('+53 5555 1234');
+      await page.getByRole('button', { name: 'Guardar datos privados' }).click();
+      await page.getByText('Datos privados guardados').waitFor({ timeout: 10_000 });
+      const saved = await page.evaluate(async () => {
+        const profile = await (await fetch('/auth/account/private')).json();
+        const session = await (await fetch('/auth/session')).json();
+        return { profile, session };
+      });
+      assert.equal(saved.profile.fullName, 'Ana María Pérez');
+      assert.equal(saved.profile.phone, '+53 5555 1234');
+      assert.equal(
+        Object.hasOwn(saved.session.account, 'phone'),
+        false,
+        'la sesión no expone el teléfono privado',
+      );
+    });
+
+    await step('barrio-visita', async () => {
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('barrio-panel').waitFor({ timeout: 20_000 });
+      await page.getByText('Estás en Punto de llegada.').waitFor({ timeout: 20_000 });
+      await page.getByTestId('barrio-locations').getByRole('button', { name: 'Visitar' }).click();
+      await page.getByText('Visitaste Punto de llegada.').waitFor({ timeout: 20_000 });
+      const visits = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return (await fetch(`/worlds/${world}/barrio/visits?limit=10`)).json();
+      });
+      assert.ok(visits.items.length >= 1, 'la visita queda registrada en el servidor');
+      assert.equal(visits.items[0].locationId, 'punto-de-llegada');
+    });
+
     await step('escena-phaser', async () => {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });

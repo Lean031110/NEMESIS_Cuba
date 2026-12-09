@@ -1,5 +1,7 @@
 import { ApiError, apiRequest, newIdempotencyKey } from './client';
 import type {
+  BarrioSnapshotView,
+  BarrioVisitView,
   CadecaConversionView,
   CadecaQuoteView,
   CadecaRatePublic,
@@ -73,6 +75,22 @@ export class PhoneApi {
 
   position(): Promise<PlayerStateView> {
     return this.#call(world(this.worldId, '/players/me/position'));
+  }
+
+  barrio(): Promise<BarrioSnapshotView> {
+    return this.#call(world(this.worldId, '/barrio'));
+  }
+
+  visitBarrio(locationId: string): Promise<BarrioVisitView> {
+    return this.#call(
+      world(this.worldId, '/barrio/visits'),
+      { method: 'POST', body: JSON.stringify({ locationId }) },
+      newIdempotencyKey(),
+    );
+  }
+
+  barrioVisits(limit = 10): Promise<{ worldId: string; items: BarrioVisitView[] }> {
+    return this.#call(world(this.worldId, `/barrio/visits?limit=${limit}`));
   }
 
   inventory(): Promise<{ items: InventoryItem[] }> {

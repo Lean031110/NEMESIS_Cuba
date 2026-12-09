@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
-import type { AuthSession } from '../auth/authApi';
+import { getPrivateProfile, updatePrivateProfile } from '../auth/authApi';
+import type { AuthSession, PrivateProfile } from '../auth/authApi';
 import { ApiError } from '../api/client';
 import { PhoneApi } from '../api/phoneApi';
 import type { SocialSummary } from '../api/types';
@@ -75,6 +76,12 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
   const [summary, setSummary] = useState<SocialSummary | null>(null);
   const [unread, setUnread] = useState(0);
   const [notificationUnread, setNotificationUnread] = useState(0);
+  const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [clock, setClock] = useState(() => havanaTime());
   const mountedRef = useRef(true);
@@ -177,6 +184,59 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
   const consumeTarget = useCallback((): void => {
     setChatTarget(null);
   }, []);
+
+  useEffect(() => {
+    if (app !== 'settings') return undefined;
+    let cancelled = false;
+    setProfileError(null);
+    void getPrivateProfile()
+      .then((result) => {
+        if (cancelled) return;
+        if (!result.ok) {
+          if (result.status === 401) onSignOut();
+          else setProfileError('No se pudieron cargar tus datos privados.');
+          return;
+        }
+        setPrivateProfile(result.data);
+        setFullName(result.data.fullName ?? '');
+        setPhone(result.data.phone ?? '');
+      })
+      .catch(() => {
+        if (!cancelled) setProfileError('No se pudieron cargar tus datos privados.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [app, onSignOut]);
+
+  async function savePrivateProfile(): Promise<void> {
+    setProfileBusy(true);
+    setProfileError(null);
+    setProfileNotice(null);
+    try {
+      const result = await updatePrivateProfile({
+        fullName: fullName.trim() === '' ? null : fullName.trim(),
+        phone: phone.trim() === '' ? null : phone.trim(),
+      });
+      if (!result.ok) {
+        setProfileError(
+          result.status === 401
+            ? 'Tu sesión caducó.'
+            : result.error === 'invalid_request'
+              ? 'Revisa el nombre y el teléfono.'
+              : 'No se pudieron guardar los datos privados.',
+        );
+        if (result.status === 401) onSignOut();
+        return;
+      }
+      setPrivateProfile(result.data);
+      setProfileNotice('Datos privados guardados. Solo tú los ves.');
+    } catch {
+      setProfileError('No se pudieron guardar los datos privados.');
+    } finally {
+      setProfileBusy(false);
+    }
+  }
 
   useEffect(() => {
     const refreshUnread = (): void => {
@@ -313,6 +373,57 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
                 <p className="muted small">
                   Mundo {session.character.worldId} · ID {session.character.characterId}
                 </p>
+                <section className="private-profile" data-testid="private-profile">
+                  <h3>Identidad privada</h3>
+                  <p className="muted tiny">
+                    Tu nombre de usuario y tu personaje son públicos. El correo, el nombre completo
+                    y el teléfono solo los ves tú y no aparecen en el perfil público.
+                  </p>
+                  {profileError !== null && <p className="inline-error">{profileError}</p>}
+                  {profileNotice !== null && <p className="inline-notice">{profileNotice}</p>}
+                  <label>
+                    Correo
+                    <input
+                      value={privateProfile?.email ?? session.account.email}
+                      readOnly
+                      data-testid="private-email"
+                    />
+                  </label>
+                  <p className="tiny muted">
+                    {privateProfile?.emailVerified === true
+                      ? 'Correo verificado.'
+                      : 'Correo pendiente de verificación.'}
+                  </p>
+                  <label>
+                    Nombre completo (opcional)
+                    <input
+                      value={fullName}
+                      maxLength={120}
+                      autoComplete="name"
+                      data-testid="private-full-name"
+                      onChange={(event) => setFullName(event.target.value)}
+                    />
+                  </label>
+                  <label>
+                    Teléfono (opcional)
+                    <input
+                      value={phone}
+                      maxLength={32}
+                      autoComplete="tel"
+                      inputMode="tel"
+                      data-testid="private-phone"
+                      onChange={(event) => setPhone(event.target.value)}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="primary small"
+                    disabled={profileBusy}
+                    onClick={() => void savePrivateProfile()}
+                  >
+                    {profileBusy ? 'Guardando…' : 'Guardar datos privados'}
+                  </button>
+                </section>
                 <div className="side-actions">
                   <button
                     type="button"

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import type { BarrioView } from '../api/types';
 import {
   AuthoritativeMovementClient,
   type AuthoritativeState,
@@ -10,10 +11,14 @@ import { TestZoneScene } from './TestZoneScene';
 
 export interface GameViewProps {
   readonly api: MovementApi;
+  /** Geometría del barrio servida por el backend; si falta se usa TEST_ZONE. */
+  readonly barrio?: BarrioView;
   /** El teléfono está mostrando otra app: la escena sigue viva pero no acepta input. */
   readonly active?: boolean;
   /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
   readonly onUnauthorized?: () => void;
+  /** Última posición confirmada, para que el HUD del barrio se actualice. */
+  readonly onPosition?: (state: AuthoritativeState) => void;
 }
 
 const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
@@ -23,10 +28,21 @@ const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
   { direction: 'east', label: '▶' },
 ];
 
-export function GameView({ api, active = true, onUnauthorized }: GameViewProps): JSX.Element {
+export function GameView({
+  api,
+  barrio,
+  active = true,
+  onUnauthorized,
+  onPosition,
+}: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const onPositionRef = useRef(onPosition);
+  onPositionRef.current = onPosition;
+  const barrioRef = useRef(barrio);
+  barrioRef.current = barrio;
+  const barrioId = barrio?.id;
   const activeRef = useRef(active);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
@@ -41,6 +57,7 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
         setState(next);
+        onPositionRef.current?.(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
@@ -68,6 +85,8 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
             ? current
             : 'sin posición confirmada por el servidor',
         );
+      } else {
+        onPositionRef.current?.(synced);
       }
     });
 
@@ -85,7 +104,7 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new TestZoneScene(client, () => activeRef.current)],
+      scene: [new TestZoneScene(client, () => activeRef.current, barrioRef.current)],
     });
 
     return () => {
@@ -93,7 +112,9 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
       client.dispose();
       clientRef.current = null;
     };
-  }, [api]);
+    // La geometría del barrio solo cambia si cambia su id; el resto del
+    // snapshot se refresca sin reconstruir la escena ni el cliente.
+  }, [api, barrioId]);
 
   return (
     <section className="game-shell">
@@ -106,7 +127,7 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
-      <div ref={hostRef} className="game-canvas" aria-label="Zona de prueba de movimiento" />
+      <div ref={hostRef} className="game-canvas" aria-label="Barrio jugable" />
       <div className="touch-controls" role="group" aria-label="Controles táctiles">
         {CONTROLS.map(({ direction, label }) => (
           <button

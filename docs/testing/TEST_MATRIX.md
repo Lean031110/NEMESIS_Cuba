@@ -206,3 +206,27 @@ API).
 - Salidas de laboratorio en la conversación de integración.
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` §1.2 y
   `docs/audit/FINAL_AUDIT_2026-12-08.md` §7.
+
+
+## 4. Actualización 2026-12-08 — identidad privada y barrio
+
+| Suite | Pruebas | Resultado |
+|---|---:|---|
+| Workspaces (`npm test`) | 398 | PASS |
+| Dominio (incluye barrio) | 30 | PASS |
+| Barrio contra PostgreSQL real (`npm run test:barrio`) | 6 | PASS |
+| Notificaciones (`npm run test:notifications`) | 19 | PASS |
+| Migraciones 0016→0019 | 1 escenario | PASS |
+| E2E 360×640 | recorrido completo | PASS |
+| E2E 768×1024 | recorrido completo | PASS |
+| Demo vertical con perfil, barrio y dos eventos | 1 escenario | PASS |
+
+Casos nuevos:
+
+- identidad privada: nombre normalizado, teléfono validado, campos omitidos,
+  sesión sin teléfono, CSRF y lectura solo del dueño;
+- barrio: spawn en el punto de llegada, radio de interacción, visita lejana
+  rechazada sin escribir, ubicación inexistente, replay idempotente, aislamiento
+  por mundo, 401/403 y persistencia tras reiniciar API y pool;
+- E2E: guardar identidad privada y comprobar que no viaja en `/auth/session`;
+  visitar el punto de llegada y leer la visita desde la API.

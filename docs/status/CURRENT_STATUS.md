@@ -7,7 +7,31 @@ de PR #39. Ninguna se fusiona en `main` todavía.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
-## 0. Entrega de notificaciones (2026-12-08)
+## 0. Entrega de identidad privada y primer barrio jugable (2026-12-08)
+
+- Identidad de usuario con separación explícita entre dato público y privado:
+  `GET/PUT /auth/account/private` permite al dueño consultar y editar nombre
+  completo y teléfono opcionales; el correo solo se muestra en su propia
+  sesión. La sesión (`GET /auth/session`) no incluye teléfono ni nombre legal.
+  Mutaciones con CSRF, límite de 20/hora por cuenta y validación de servidor.
+- Primer barrio jugable de prototipo: `GET /worlds/:worldId/barrio`,
+  `GET/POST /worlds/:worldId/barrio/visits`. La geometría y los ocho puntos de
+  interés se sirven desde el backend; el servidor valida radio de interacción,
+  no acepta coordenadas del cliente y hace idempotente cada visita con
+  `Idempotency-Key`.
+- Migración `0019_barrio_visits.sql`; prueba de actualización 0016→0019.
+  El contenido sigue marcado `testOnly: true` y `PENDING_SOURCE_VALIDATION`:
+  es andamiaje para el recorrido vertical, no geografía canónica de La Habana.
+- El teléfono muestra la identidad privada en Ajustes, elimina el correo del
+  perfil público, dibuja los puntos del barrio en Phaser y permite visitar el
+  punto actual. La bandeja de notificaciones reintenta al montar si llegó vacía
+  mientras el worker aún procesaba el evento.
+- Evidencia nueva: `npm run test:barrio` (6 pruebas PostgreSQL),
+  398 pruebas de workspace, E2E 360×640 y 768×1024 (incluye identidad privada,
+  visita al barrio, notificaciones y dos jugadores), migraciones 0016→0019 y
+  demo con perfil privado + visita + dos eventos persistentes.
+
+## 0.1. Entrega de notificaciones (2026-12-08)
 
 - Centro de notificaciones persistente NC-022 implementado en
   `db/migrations/0018_notifications.sql` y `packages/notifications`.
@@ -26,15 +50,17 @@ de PR #39. Ninguna se fusiona en `main` todavía.
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0017 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0019 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **333 pruebas de workspace**, **180
-  pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
-  jugadores) y demo.
+- `npm run test:all` cubre build, **398 pruebas de workspace**, laboratorios
+  PostgreSQL (auth, P1/P2, ledger, economía, juego, barrio, notificaciones),
+  migraciones, E2E de navegador (3 viewports + dos jugadores) y demo. La última
+  ejecución de esta rama dejó en verde workspace, 360×640, 768×1024, barrio,
+  notificaciones, migraciones y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
   backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR **#38** en Draft:
@@ -46,6 +72,8 @@ de PR #39. Ninguna se fusiona en `main` todavía.
 | Área | Estado |
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
+| Identidad privada (nombre/teléfono, sin exponerlos en sesión) | PASS (2 unit + E2E) |
+| Primer barrio jugable y visitas idempotentes | PASS (5 domain + 6 barrio lab + E2E) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
 | Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
@@ -64,7 +92,8 @@ de PR #39. Ninguna se fusiona en `main` todavía.
 
 ## 3. Parcial o pendiente
 
-- Mundo: zona de prueba, sin mapa nacional.
+- Mundo: barrio prototipo de ocho puntos con visita validada por servidor; sin
+  mapa nacional ni contenido canónico. `GEO-001` sigue pendiente.
 - Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
@@ -103,6 +132,8 @@ npm run test:all
 Guías:
 
 - `docs/operations/LOCAL_DEVELOPMENT.md`
+- `docs/world/FIRST_PLAYABLE_BARRIO.md`
+- `docs/api/BARRIO_IDENTITY_OPENAPI.yaml`
 - `docs/architecture/FRONTEND_CONTRACT.md`
 - `docs/testing/TEST_MATRIX.md`
 - `docs/roadmap/PHASES_AND_ACCEPTANCE.md`

@@ -84,7 +84,7 @@ export function NotificationInboxApp({
   useEffect(() => {
     void store.load();
     void store.loadPreferences();
-    const interval = window.setInterval(() => void store.syncNew(), 15_000);
+    const interval = window.setInterval(() => void store.syncNew(), 5_000);
     const onOnline = () => void store.syncNew();
     const onVisible = () => {
       if (document.visibilityState === 'visible') void store.syncNew();
@@ -102,6 +102,15 @@ export function NotificationInboxApp({
   useEffect(() => {
     onUnread?.(state.unreadCount);
   }, [onUnread, state.unreadCount]);
+
+  useEffect(() => {
+    // El worker puede confirmar la notificación justo después de que la
+    // bandeja haya pedido la primera página. Si llegó vacía, reintenta una vez
+    // en vez de esperar al siguiente sondeo.
+    if (state.loading || state.items.length > 0) return undefined;
+    const timer = window.setTimeout(() => void store.syncNew(), 1_500);
+    return () => window.clearTimeout(timer);
+  }, [state.loading, state.items.length, store]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setClock(Date.now()), 30_000);

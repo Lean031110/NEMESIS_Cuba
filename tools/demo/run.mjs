@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { EventLog, loadMigrations, runMigrations } from '../../packages/runtime/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
+import { PlayerStateStore } from '../../services/api/dist/player-store.js';
+import { BarrioStore } from '../../services/api/dist/barrio.js';
 import { asSqlClient, startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -141,6 +143,36 @@ async function main() {
       `[demo] sesión emitida (token de ${session.token.length} caracteres, no se imprime)`,
     );
 
+    const privateProfile = await identity.updatePrivateProfile(registered.account.accountId, {
+      fullName: 'Persona de Demostración',
+      phone: '+53 5555 1234',
+    });
+    if (privateProfile === null) throw new Error('no se pudo guardar el perfil privado');
+    console.log('[demo] perfil privado guardado (no se imprime el teléfono)');
+
+    const movement = new PlayerStateStore({ pool });
+    const barrio = new BarrioStore({ pool, movement });
+    const position = await movement.getState(
+      WORLD,
+      registered.character.characterId,
+      NOW.getTime(),
+    );
+    const snapshot = await barrio.snapshot(WORLD, registered.character.characterId, NOW.getTime());
+    console.log(
+      `[demo] personaje en el mundo: (${position.x}, ${position.y}) · ${snapshot.currentLocation?.name ?? 'calle'}`,
+    );
+    const visit = await barrio.visit({
+      worldId: WORLD,
+      playerId: registered.character.characterId,
+      locationId: 'punto-de-llegada',
+      idempotencyKey: 'demo-visit-1',
+      nowMs: NOW.getTime(),
+    });
+    if (visit.kind !== 'visited') throw new Error(`visita falló: ${visit.kind}`);
+    console.log(
+      `[demo] interacción registrada: ${visit.visit.locationName} (${visit.visit.visitId})`,
+    );
+
     const before = await economy.getWallet(WORLD, registered.character.characterId);
     console.log(`[demo] saldo inicial CUP: ${before.balances.CUP ?? 0}`);
 
@@ -195,6 +227,18 @@ async function main() {
     }
 
     const log = new EventLog(WORLD);
+    const visitEvent = log.append({
+      type: 'world.demo.barrio_visit',
+      version: 1,
+      producer: 'demo',
+      subject: registered.character.characterId,
+      tick: 0,
+      payload: { locationId: visit.visit.locationId, visitId: visit.visit.visitId },
+      idempotencyKey: 'demo-event-visit',
+    });
+    await persistEvent(pool, visitEvent.record);
+    console.log(`[demo] evento del barrio persistido: ${visitEvent.record.type}`);
+
     const appended = log.append({
       type: 'world.demo.purchase',
       version: 1,
@@ -214,6 +258,18 @@ async function main() {
 
     const reloaded = new EconomyStore({ pool, worldId: WORLD, nodeEnv: 'development' });
     const persisted = await reloaded.getWallet(WORLD, registered.character.characterId);
+    const reloadedProfile = await new IdentityStore(pool).getPrivateProfile(
+      registered.account.accountId,
+    );
+    const reloadedBarrio = new BarrioStore({
+      pool,
+      movement: new PlayerStateStore({ pool }),
+    });
+    const persistedVisits = await reloadedBarrio.listVisits(
+      WORLD,
+      registered.character.characterId,
+      10,
+    );
     const events = await loadEvents(pool);
     const replay = new EventLog(WORLD);
     replay.load(events);
@@ -225,9 +281,18 @@ async function main() {
     if ((persisted.balances.CUP ?? 0) !== (after.balances.CUP ?? 0)) {
       throw new Error('el saldo no sobrevivió al reinicio');
     }
-    if (replay.length !== 1) {
-      throw new Error('el evento no sobrevivió al reinicio');
+    if (replay.length !== 2) {
+      throw new Error('los eventos no sobrevivieron al reinicio');
     }
+    if (reloadedProfile?.fullName !== 'Persona de Demostración') {
+      throw new Error('el perfil privado no sobrevivió al reinicio');
+    }
+    if (persistedVisits.length !== 1 || persistedVisits[0]?.locationId !== 'punto-de-llegada') {
+      throw new Error('la visita al barrio no sobrevivió al reinicio');
+    }
+    console.log(
+      `[demo] perfil privado y ${persistedVisits.length} visita(s) recuperados tras reiniciar`,
+    );
 
     console.log('[demo] OK: flujo vertical completo y persistente');
   } finally {

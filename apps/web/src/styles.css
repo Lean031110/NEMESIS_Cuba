@@ -212,6 +212,80 @@ h3 {
   background:
     radial-gradient(600px 300px at 80% 0%, rgba(255, 180, 84, 0.08), transparent 60%), #090d15;
 }
+.barrio-panel {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.barrio-locations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.barrio-locations li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.18);
+}
+.barrio-locations li.is-current {
+  border-color: rgba(255, 180, 84, 0.65);
+  background: rgba(255, 180, 84, 0.08);
+}
+.barrio-locations li div {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.barrio-locations strong {
+  font-size: 0.78rem;
+}
+.barrio-locations small {
+  color: var(--muted);
+  font-size: 0.64rem;
+  line-height: 1.25;
+}
+.private-profile {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.private-profile h3 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.private-profile label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+.private-profile input {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #070d18;
+  color: var(--text);
+  font: inherit;
+}
+.private-profile input:read-only {
+  color: var(--muted);
+}
 .notification-inbox {
   display: flex;
   flex-direction: column;

@@ -34,7 +34,18 @@ permisos ni precios: el servidor los deriva de la sesión y de las reglas.
 POST /auth/verify-email   {"token":"..."}
 GET  /auth/session
 POST /auth/logout
+GET  /auth/account/private
+PUT  /auth/account/private
+Content-Type: application/json
+
+{"fullName":"Ana María Pérez","phone":"+53 5555 1234"}
 ```
+
+`GET/PUT /auth/account/private` devuelve `username`, `email`, `emailVerified`,
+`fullName` y `phone`. El correo es visible para el dueño de la sesión; nombre
+completo y teléfono son opcionales (`null` para borrarlos) y **nunca** se
+incluyen en `GET /auth/session` ni en perfiles públicos. `PUT` exige CSRF y
+tiene límite de 20 cambios por cuenta y hora.
 
 En desarrollo con `MAIL_TRANSPORT=capture`, el token se lee de
 `GET /auth/test/mailbox` (solo fuera de producción). El registro no inicia
@@ -67,6 +78,29 @@ Reglas:
 - El servidor valida tiempo, distancia, colisión, versión y secuencia.
 - Respuesta: `worldId`, `playerId`, `x`, `y`, `facing`, `version`,
   `sequence`, `updatedAtMs`; el `ETag` es `"<version>"`.
+
+### 3.1. Barrio jugable (prototipo)
+
+```http
+GET  /worlds/:worldId/barrio
+GET  /worlds/:worldId/barrio/visits?limit=20
+POST /worlds/:worldId/barrio/visits
+Idempotency-Key: <8-128 caracteres>
+
+{"locationId":"punto-de-llegada"}
+```
+
+El snapshot devuelve `barrio` (id, nombre, descripción, `testOnly`,
+`sourceStatus`, tamaño, spawn, obstáculos y `locations`), la posición
+autoritativa del personaje (`player`), `currentLocation` y `recentVisits`.
+El cliente no envía coordenadas. `POST` valida que el personaje esté dentro del
+radio de la ubicación; responde `201` al crear, `200` con
+`Idempotency-Replayed: true` al repetir, `409 out_of_range`, `404
+location_not_found`, `400 invalid_request` sin clave o cuerpo inválido.
+
+El contenido actual está marcado `testOnly: true` y
+`sourceStatus: "PENDING_SOURCE_VALIDATION"`. No es el mapa nacional ni una
+representación aprobada de La Habana.
 
 ## 4. Economía
 
@@ -532,6 +566,7 @@ chat privado, badge de no leídos, lectura, mensajes en vivo por WebSocket,
 recarga, logout/login, reinicio de API, bloqueo, desbloqueo y límite de
 búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`,
 `nav-chat`, `logout-button`, `movement-status`, `hud-metrics`, `social-app`,
+`barrio-panel`, `barrio-locations`, `private-profile`,
 `chat-app`, `chat-socket-status`, `conversation-<id>`, `search-result-<id>`,
 `friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
 pública.

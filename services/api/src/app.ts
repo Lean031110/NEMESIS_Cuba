@@ -20,6 +20,7 @@ import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './s
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
 import { registerNotificationRoutes, type NotificationRouteOptions } from './notifications.js';
+import { registerBarrioRoutes, type BarrioRouteOptions } from './barrio.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -94,6 +95,8 @@ export interface BuildAppOptions {
   readonly chat?: ChatRouteOptions;
   /** Bandeja persistente, preferencias y sincronización (NC-022). */
   readonly notifications?: NotificationRouteOptions;
+  /** Primer barrio jugable: geometría de prototipo y visitas idempotentes. */
+  readonly barrio?: BarrioRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -305,6 +308,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.notifications !== undefined) {
     registerNotificationRoutes(app, options.notifications);
+  }
+
+  if (options.barrio !== undefined) {
+    registerBarrioRoutes(app, options.barrio);
   }
 
   if (options.chat !== undefined) {

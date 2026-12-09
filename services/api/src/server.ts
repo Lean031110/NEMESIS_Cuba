@@ -10,6 +10,7 @@ import {
   type EmailTransport,
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
+import { BarrioStore } from './barrio.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
@@ -185,6 +186,8 @@ for (const [id, name, owner, dependency] of kernelServices) {
   });
 }
 
+const movementStore = new PlayerStateStore({ pool });
+
 const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
@@ -192,7 +195,7 @@ const app = buildApp({
   kernel,
   auth,
   movement: {
-    service: new PlayerStateStore({ pool }),
+    service: movementStore,
     // El personaje de la sesión autenticada es la única fuente del playerId.
     principals: new SessionPrincipalResolver(identity, () => new Date()),
   },
@@ -238,6 +241,10 @@ const app = buildApp({
     admins: adminResolver,
     audit: gameStore,
     now: () => Date.now(),
+  },
+  barrio: {
+    service: new BarrioStore({ pool, movement: movementStore }),
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
   },
   notifications: {
     service: notificationStore,

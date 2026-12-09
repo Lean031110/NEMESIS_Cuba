@@ -1,0 +1,223 @@
+openapi: 3.1.0
+info:
+  title: NÉMESIS CUBA — identidad privada y barrio prototipo
+  version: 0.1.0
+  description: |
+    Contrato de los endpoints añadidos para la identidad privada y el primer
+    barrio jugable. La sesión viaja en cookie HttpOnly; toda mutación exige
+    `X-CSRF-Token`. El barrio es contenido de prototipo
+    (`testOnly: true`, `PENDING_SOURCE_VALIDATION`).
+servers:
+  - url: http://localhost:3000
+paths:
+  /auth/account/private:
+    get:
+      summary: Datos privados de la cuenta autenticada
+      responses:
+        '200':
+          description: Perfil privado del dueño de la sesión
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateProfile'
+        '401':
+          description: Sin sesión válida
+    put:
+      summary: Actualiza nombre completo y teléfono opcionales
+      description: Campos omitidos o `null` borran el dato. Límite 20/hora por cuenta.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                fullName:
+                  type: [string, 'null']
+                  minLength: 2
+                  maxLength: 120
+                  example: Ana María Pérez
+                phone:
+                  type: [string, 'null']
+                  minLength: 7
+                  maxLength: 32
+                  example: '+53 5555 1234'
+      responses:
+        '200':
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateProfile'
+        '400':
+          description: Datos inválidos
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: CSRF inválido
+        '429':
+          description: Límite de cambios alcanzado
+  /worlds/{worldId}/barrio:
+    get:
+      summary: Snapshot del barrio y posición autoritativa
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+      responses:
+        '200':
+          description: Barrio, jugador, ubicación actual y visitas recientes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarrioSnapshot'
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: El mundo no pertenece al principal
+  /worlds/{worldId}/barrio/visits:
+    get:
+      summary: Visitas recientes del personaje
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Lista de visitas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [worldId, items]
+                properties:
+                  worldId: { type: string }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/BarrioVisit' }
+    post:
+      summary: Registra una visita si el personaje está dentro del radio
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 8, maxLength: 128 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [locationId]
+              properties:
+                locationId:
+                  type: string
+                  pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
+                  example: punto-de-llegada
+      responses:
+        '201':
+          description: Visita creada
+          headers:
+            Idempotency-Replayed:
+              schema: { type: string, enum: ['false', 'true'] }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BarrioVisit' }
+        '200':
+          description: Reintento idempotente de la misma visita
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BarrioVisit' }
+        '400':
+          description: Falta la clave o el cuerpo es inválido
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: Mundo ajeno
+        '404':
+          description: Ubicación inexistente
+        '409':
+          description: Fuera del radio de interacción
+components:
+  parameters:
+    WorldId:
+      name: worldId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[a-z0-9][a-z0-9-]{0,63}$' }
+  schemas:
+    PrivateProfile:
+      type: object
+      required: [username, email, emailVerified, fullName, phone]
+      properties:
+        username: { type: string }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        fullName: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+    BarrioLocation:
+      type: object
+      required: [id, name, kind, description, x, y, radius]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        kind:
+          type: string
+          enum: [arrival, plaza, home, shop, market, park, cadeca, government]
+        description: { type: string }
+        x: { type: integer }
+        y: { type: integer }
+        radius: { type: integer }
+    BarrioVisit:
+      type: object
+      required: [visitId, worldId, playerId, barrioId, locationId, locationName, distanceMilli, visitedAtMs, replayed]
+      properties:
+        visitId: { type: string, format: uuid }
+        worldId: { type: string }
+        playerId: { type: string, format: uuid }
+        barrioId: { type: string }
+        locationId: { type: string }
+        locationName: { type: string }
+        distanceMilli: { type: integer }
+        x: { type: integer }
+        y: { type: integer }
+        visitedAtMs: { type: integer }
+        replayed: { type: boolean }
+    BarrioSnapshot:
+      type: object
+      required: [worldId, barrio, player, currentLocation, recentVisits]
+      properties:
+        worldId: { type: string }
+        barrio:
+          type: object
+          required: [id, name, testOnly, sourceStatus, width, height, spawn, locations]
+          properties:
+            id: { type: string }
+            name: { type: string }
+            description: { type: string }
+            testOnly: { type: boolean, const: true }
+            sourceStatus: { type: string, const: PENDING_SOURCE_VALIDATION }
+            width: { type: integer }
+            height: { type: integer }
+            spawn:
+              type: object
+              properties: { x: { type: integer }, y: { type: integer } }
+            locations:
+              type: array
+              items: { $ref: '#/components/schemas/BarrioLocation' }
+        player:
+          type: object
+          properties:
+            x: { type: integer }
+            y: { type: integer }
+            facing: { type: string }
+            version: { type: integer }
+        currentLocation:
+          oneOf:
+            - $ref: '#/components/schemas/BarrioLocation'
+            - type: 'null'
+        recentVisits:
+          type: array
+          items: { $ref: '#/components/schemas/BarrioVisit' }

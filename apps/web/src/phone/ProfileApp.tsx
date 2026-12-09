@@ -68,7 +68,9 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
         <div>
           <p className="eyebrow">Cuenta {session.account.username}</p>
           <h2>{profile?.name ?? session.character.name}</h2>
-          <p className="muted small">{session.account.email}</p>
+          <p className="muted small">
+            {session.account.emailVerified ? 'Cuenta verificada' : 'Verificación pendiente'}
+          </p>
         </div>
       </section>
 

@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017 y 0018 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017–0019 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -130,11 +130,40 @@ async function main() {
     );
     assert.ok(notification.rows[0].notification_id);
 
+    const barrioTables = await client.query(
+      `SELECT to_regclass('public.world_location_visit') AS visit`,
+    );
+    assert.equal(barrioTables.rows[0].visit, 'world_location_visit');
+    const visit = await client.query(
+      `INSERT INTO world_location_visit
+         (visit_id, world_id, player_id, barrio_id, location_id, idempotency_key,
+          distance_milli, player_x_milli, player_y_milli, visited_at_ms)
+       SELECT gen_random_uuid(), $1, character_id, 'barrio-prototipo-01',
+              'punto-de-llegada', 'migration-0019', 0, 2000, 2000, 0
+         FROM character WHERE world_id = $1 LIMIT 1
+       RETURNING visit_id`,
+      [worldId],
+    );
+    assert.ok(visit.rows[0].visit_id);
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO world_location_visit
+             (visit_id, world_id, player_id, barrio_id, location_id, idempotency_key,
+              distance_milli, player_x_milli, player_y_milli, visited_at_ms)
+           SELECT gen_random_uuid(), $1, character_id, 'barrio-prototipo-01',
+                  'punto-de-llegada', 'migration-0019', 0, 2000, 2000, 0
+             FROM character WHERE world_id = $1 LIMIT 1`,
+          [worldId],
+        ),
+      /world_location_visit_idempotency_key/,
+    );
+
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0018, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0019, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

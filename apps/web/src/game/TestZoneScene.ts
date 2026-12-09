@@ -8,6 +8,7 @@
  */
 import Phaser from 'phaser';
 import { TEST_ZONE } from '@nemesis/domain';
+import type { BarrioView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 
 /** Escala de presentación: 1 px = 25 miliunidades. */
@@ -17,20 +18,27 @@ const INTENT_INTERVAL_MS = 180;
 export class TestZoneScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
   readonly #isActive: () => boolean;
+  readonly #barrio?: BarrioView;
   #player?: Phaser.GameObjects.Arc;
   #status?: Phaser.GameObjects.Text;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
   #lastIntent = 0;
 
-  constructor(client: AuthoritativeMovementClient, isActive: () => boolean = () => true) {
+  constructor(
+    client: AuthoritativeMovementClient,
+    isActive: () => boolean = () => true,
+    barrio?: BarrioView,
+  ) {
     super('TestZone');
     this.#client = client;
     this.#isActive = isActive;
+    this.#barrio = barrio;
   }
 
   create(): void {
-    const width = TEST_ZONE.width * SCALE;
-    const height = TEST_ZONE.height * SCALE;
+    const zone = this.#barrio ?? TEST_ZONE;
+    const width = zone.width * SCALE;
+    const height = zone.height * SCALE;
 
     const grid = this.add.graphics();
     grid.lineStyle(1, 0x1f2a3a, 1);
@@ -43,7 +51,7 @@ export class TestZoneScene extends Phaser.Scene {
 
     const walls = this.add.graphics();
     walls.fillStyle(0x39465c, 1);
-    for (const obstacle of TEST_ZONE.obstacles) {
+    for (const obstacle of zone.obstacles) {
       walls.fillRect(
         obstacle.x * SCALE,
         obstacle.y * SCALE,
@@ -52,12 +60,50 @@ export class TestZoneScene extends Phaser.Scene {
       );
     }
 
+    if (this.#barrio !== undefined) {
+      const locationColors: Record<string, number> = {
+        arrival: 0x38bdf8,
+        plaza: 0xfbbf24,
+        home: 0xf472b6,
+        shop: 0xa3e635,
+        market: 0xfb923c,
+        park: 0x4ade80,
+        cadeca: 0xc084fc,
+        government: 0x94a3b8,
+      };
+      for (const location of this.#barrio.locations) {
+        const marker = this.add.circle(
+          location.x * SCALE,
+          location.y * SCALE,
+          Math.max(6, location.radius * SCALE * 0.35),
+          locationColors[location.kind] ?? 0x38bdf8,
+        );
+        marker.setStrokeStyle(2, 0xf8fafc);
+        marker.setDepth(4);
+        this.add
+          .text(location.x * SCALE + 8, location.y * SCALE - 6, location.name, {
+            fontFamily: 'monospace',
+            fontSize: '11px',
+            color: '#e2e8f0',
+            backgroundColor: '#0b0f16cc',
+            padding: { x: 3, y: 1 },
+          })
+          .setDepth(6);
+      }
+    }
     this.add
-      .text(8, 8, 'ZONA DE PRUEBA · TEST_ONLY', {
-        fontFamily: 'monospace',
-        fontSize: '12px',
-        color: '#7dd3fc',
-      })
+      .text(
+        8,
+        8,
+        this.#barrio === undefined
+          ? 'ZONA DE PRUEBA · TEST_ONLY'
+          : `${this.#barrio.name} · PROTOTIPO`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '12px',
+          color: '#7dd3fc',
+        },
+      )
       .setDepth(10);
 
     this.#status = this.add
@@ -68,12 +114,7 @@ export class TestZoneScene extends Phaser.Scene {
       })
       .setDepth(10);
 
-    this.#player = this.add.circle(
-      TEST_ZONE.spawn.x * SCALE,
-      TEST_ZONE.spawn.y * SCALE,
-      12,
-      0xf97316,
-    );
+    this.#player = this.add.circle(zone.spawn.x * SCALE, zone.spawn.y * SCALE, 12, 0xf97316);
     this.#player.setStrokeStyle(3, 0xffedd5);
     this.#player.setDepth(5);
 
