@@ -99,6 +99,14 @@ Cada ciudad tendrá un punto visible de servicio eléctrico y una subestación/n
 
 La lista exacta de localidades jugables se cerrará con el inventario geográfico de municipios. La cobertura mínima se valida por cada cabecera municipal y por los asentamientos que se incluyan como ciudades jugables.
 
+### 5.1 Identidad visual compartida de establecimientos
+
+Los establecimientos del mismo arquetipo usan el mismo prefab exterior en todas las provincias y municipios. La sucursal de Némesis Bank de Camagüey debe verse igual que una sucursal equivalente de La Habana; la misma regla se aplica a CADECA, bodegas, mercados, correos, salud, educación, oficinas y demás estructuras equivalentes.
+
+La escala urbana determina qué servicios existen y con qué capacidad, no una fachada provincial alternativa. Horarios, personal, colas, inventario, presupuesto, precios, disponibilidad y otros comportamientos pueden cambiar por localidad mediante datos del servidor. El entorno puede ser `INLAND` o `COASTAL`; únicamente el perfil costero incorpora mar, litoral, playa o instalaciones marítimas cuando sean geográficamente pertinentes.
+
+La referencia obligatoria para arte, catálogo y aceptación es [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+
 ## 6. Búsqueda y directorio
 
 El teléfono tendrá un buscador común para personas, negocios, productos, empleos, instituciones, eventos, rutas y manuales. Los filtros principales serán provincia, ciudad, categoría, precio, horario, distancia, requisitos y disponibilidad. Nunca se revela la dirección privada exacta de una vivienda.
