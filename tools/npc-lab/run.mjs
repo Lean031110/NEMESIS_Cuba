@@ -18,7 +18,8 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { NpcAutonomyStore } from '../../packages/game-store/dist/index.js';
+import { NpcAutonomyStore, NpcEconomyStore } from '../../packages/game-store/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { FIRST_NEIGHBORHOOD_NPCS } from '../../packages/npc/dist/index.js';
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
@@ -27,6 +28,7 @@ const DATABASE = `npc_${RUN_ID}`;
 const WORLD = 'npc-lab';
 const OTHER_WORLD = 'npc-lab-other';
 const NOW = Date.parse('2026-12-08T17:00:00.000Z');
+const NOW_CYCLE = `sim:${Math.floor(NOW / 60_000)}`;
 
 let passed = 0;
 let failed = 0;
@@ -60,6 +62,10 @@ async function main() {
     files.some((file) => file.version.startsWith('0021')),
     `falta 0021_npc_lease_fencing.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
   );
+  assert.ok(
+    files.some((file) => file.version.startsWith('0022')),
+    `falta 0022_npc_needs_economy_institutions.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
+  );
   const server = await startPostgres({ database: DATABASE });
   const pool = createPgPool({
     connectionString: connectionString(server, DATABASE),
@@ -92,12 +98,18 @@ async function main() {
   await createWorld(WORLD);
   await createWorld(OTHER_WORLD);
 
+  const economy = new EconomyStore({ pool, nodeEnv: 'test', allowTestOnly: true });
+  await economy.bootstrap(WORLD);
+  await economy.bootstrap(OTHER_WORLD);
+  const npcEconomy = new NpcEconomyStore({ pool });
+
   const workerA = new NpcAutonomyStore({
     pool,
     owner: 'worker-a',
     leaseMs: 5_000,
     batchSize: 20,
     cycleMs: 60_000,
+    economy: npcEconomy,
   });
   const workerB = new NpcAutonomyStore({
     pool,
@@ -105,6 +117,7 @@ async function main() {
     leaseMs: 5_000,
     batchSize: 20,
     cycleMs: 60_000,
+    economy: npcEconomy,
   });
 
   try {
@@ -131,6 +144,102 @@ async function main() {
         [WORLD],
       );
       assert.equal(routines.rows[0].count, 6);
+      const institutions = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM institution WHERE world_id = $1',
+        [WORLD],
+      );
+      assert.equal(institutions.rows[0].count, 7);
+      const memberships = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM institution_member WHERE world_id = $1',
+        [WORLD],
+      );
+      assert.ok(memberships.rows[0].count >= 6);
+      const wallets = await pool.query(
+        `SELECT COUNT(*)::int AS count, MIN(balance_minor)::int AS min_balance
+           FROM economy_account
+          WHERE world_id = $1 AND owner_kind = 'npc' AND kind = 'wallet'`,
+        [WORLD],
+      );
+      assert.equal(wallets.rows[0].count, 6);
+      assert.equal(wallets.rows[0].min_balance, 5_000);
+      const profiles = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM npc_economy_profile WHERE world_id = $1',
+        [WORLD],
+      );
+      assert.equal(profiles.rows[0].count, 6);
+    });
+
+    await test('el decaimiento de necesidades se persiste y no se reinicia desde epoch', async () => {
+      const victim = 'npc-marta-bodega';
+      await pool.query(
+        `UPDATE npc_agent
+            SET needs_updated_at_ms = $3,
+                state = jsonb_set(state, '{needs}',
+                  (SELECT jsonb_agg(jsonb_build_object('key', n->>'key',
+                     'value', CASE WHEN n->>'key' = 'hunger' THEN 100 ELSE 100 END,
+                     'weight', n->'weight'))
+                     FROM jsonb_array_elements(state->'needs') n), false)
+          WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, victim, NOW - 10 * 3_600_000],
+      );
+      await workerA.scheduleDue(WORLD, NOW + 2_000_000);
+      await workerA.processDue(WORLD, NOW + 2_001_000);
+      const row = await pool.query(
+        `SELECT state, needs_updated_at_ms FROM npc_agent
+          WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, victim],
+      );
+      const hunger = row.rows[0].state.needs.find((need) => need.key === 'hunger').value;
+      assert.ok(hunger <= 100, `el hambre no puede crecer: ${hunger}`);
+      assert.ok(hunger < 100, `el hambre debe bajar con el tiempo: ${hunger}`);
+      assert.ok(Number(row.rows[0].needs_updated_at_ms) > NOW);
+    });
+
+    await test('paga salario diario una vez y compra provisiones con asiento balanceado', async () => {
+      const day = '2026-12-09';
+      const first = await npcEconomy.payDailyWages(WORLD, day);
+      assert.equal(first.length, 6);
+      const second = await npcEconomy.payDailyWages(WORLD, day);
+      assert.equal(second.length, 0, 'el salario es idempotente por día');
+      const wallet = await npcEconomy.getWallet(WORLD, 'npc-marta-bodega');
+      assert.equal(wallet.balanceMinor, 8_000);
+
+      await pool.query(
+        `UPDATE npc_provision SET units = 0 WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, 'npc-marta-bodega'],
+      );
+      const purchases = await npcEconomy.buyProvisionsForWorld(WORLD, 'sim:test-buy');
+      assert.ok(purchases.length >= 1);
+      const purchase = purchases.find((item) => item.npcId === 'npc-marta-bodega');
+      assert.ok(purchase);
+      assert.equal(purchase.totalMinor, purchase.unitPriceMinor);
+      const provision = await pool.query(
+        `SELECT units FROM npc_provision WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, 'npc-marta-bodega'],
+      );
+      assert.ok(provision.rows.some((row) => Number(row.units) > 0));
+      const journal = await pool.query(
+        `SELECT SUM(amount_minor)::int AS total FROM economy_posting
+          WHERE world_id = $1 AND journal_id = $2`,
+        [WORLD, purchase.journalId],
+      );
+      assert.equal(journal.rows[0].total, 0, 'el asiento debe cuadrar');
+      const negative = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM economy_account
+          WHERE world_id = $1 AND balance_minor < 0 AND NOT allow_negative`,
+        [WORLD],
+      );
+      assert.equal(negative.rows[0].count, 0);
+    });
+
+    await test('instituciones y membresías están aisladas por mundo', async () => {
+      const list = await workerA.listInstitutions(WORLD);
+      assert.equal(list.length, 7);
+      const bodega = await workerA.getInstitution(WORLD, 'bodega-la-esquina');
+      assert.ok(bodega.members.some((member) => member.npcId === 'npc-marta-bodega'));
+      assert.ok(bodega.members.some((member) => member.role === 'dependienta'));
+      const other = await workerA.listInstitutions(OTHER_WORLD);
+      assert.equal(other.length, 0, 'otro mundo aún no fue poblado');
     });
 
     await test('programa una sola vez el mismo ciclo por NPC', async () => {
@@ -139,21 +248,26 @@ async function main() {
       assert.equal(first, 6);
       assert.equal(second, 0);
       const runs = await pool.query(
-        'SELECT COUNT(*)::int AS count FROM npc_simulation_run WHERE world_id = $1',
-        [WORLD],
+        `SELECT COUNT(*)::int AS count FROM npc_simulation_run
+          WHERE world_id = $1 AND cycle_key = $2`,
+        [WORLD, NOW_CYCLE],
       );
       assert.equal(runs.rows[0].count, 6);
     });
 
     await test('ejecuta decisiones autónomas y deja traza, evento y outbox', async () => {
+      const decisionsBefore = await pool.query(
+        'SELECT COUNT(*)::int AS count FROM npc_decision_log WHERE world_id = $1',
+        [WORLD],
+      );
       const report = await workerA.processDue(WORLD, NOW + 2_000);
       assert.equal(report.claimed, 6);
       assert.equal(report.completed, 6);
       assert.equal(report.dead, 0);
       const runs = await pool.query(
         `SELECT status, COUNT(*)::int AS count FROM npc_simulation_run
-          WHERE world_id = $1 GROUP BY status`,
-        [WORLD],
+          WHERE world_id = $1 AND cycle_key = $2 GROUP BY status`,
+        [WORLD, NOW_CYCLE],
       );
       assert.equal(runs.rows.find((row) => row.status === 'done')?.count, 6);
       const agents = await pool.query(
@@ -175,17 +289,23 @@ async function main() {
         'SELECT COUNT(*)::int AS count FROM npc_decision_log WHERE world_id = $1',
         [WORLD],
       );
-      assert.equal(decisions.rows[0].count, 6);
+      assert.equal(
+        decisions.rows[0].count - decisionsBefore.rows[0].count,
+        6,
+        'cada ejecución deja una decisión',
+      );
       const events = await pool.query(
         `SELECT COUNT(*)::int AS count FROM npc_activity_event
-          WHERE world_id = $1 AND event_type = 'npc.activity.executed'`,
-        [WORLD],
+          WHERE world_id = $1 AND cycle_key = $2
+            AND event_type = 'npc.activity.executed'`,
+        [WORLD, NOW_CYCLE],
       );
       assert.equal(events.rows[0].count, 6);
       const outbox = await pool.query(
         `SELECT COUNT(*)::int AS count FROM runtime_outbox
-          WHERE world_id = $1 AND topic = 'npc.activity'`,
-        [WORLD],
+          WHERE world_id = $1 AND topic = 'npc.activity'
+            AND payload->>'cycleKey' = $2`,
+        [WORLD, NOW_CYCLE],
       );
       assert.equal(outbox.rows[0].count, 6);
     });
@@ -231,6 +351,7 @@ async function main() {
         leaseMs: 1_000,
         batchSize: 1,
         cycleMs: 60_000,
+        economy: npcEconomy,
         hooks: {
           beforeExecute: async () => {
             signalEntered();
@@ -339,6 +460,7 @@ async function main() {
         leaseMs: 5_000,
         batchSize: 20,
         cycleMs: 60_000,
+        economy: npcEconomy,
       });
       const stats = await restarted.queueStats(WORLD);
       assert.equal(stats.processing, 0);
@@ -429,11 +551,13 @@ async function main() {
       );
     });
 
-    await test('la simulación no toca saldos, ledger ni inventario económico', async () => {
+    await test('la simulación NPC no toca carteras de jugador ni inventario ajeno', async () => {
       const before = await pool.query(
         `SELECT
-           (SELECT COUNT(*)::int FROM economy_journal WHERE world_id = $1) AS journals,
-           (SELECT COUNT(*)::int FROM economy_account WHERE world_id = $1) AS accounts,
+           (SELECT COUNT(*)::int FROM economy_account
+             WHERE world_id = $1 AND owner_kind = 'character') AS player_accounts,
+           (SELECT COALESCE(SUM(balance_minor), 0)::bigint FROM economy_account
+             WHERE world_id = $1 AND owner_kind = 'character') AS player_balance,
            (SELECT COUNT(*)::int FROM economy_inventory WHERE world_id = $1) AS inventory`,
         [WORLD],
       );
@@ -441,12 +565,20 @@ async function main() {
       await workerA.processDue(WORLD, NOW + 301_000);
       const after = await pool.query(
         `SELECT
-           (SELECT COUNT(*)::int FROM economy_journal WHERE world_id = $1) AS journals,
-           (SELECT COUNT(*)::int FROM economy_account WHERE world_id = $1) AS accounts,
+           (SELECT COUNT(*)::int FROM economy_account
+             WHERE world_id = $1 AND owner_kind = 'character') AS player_accounts,
+           (SELECT COALESCE(SUM(balance_minor), 0)::bigint FROM economy_account
+             WHERE world_id = $1 AND owner_kind = 'character') AS player_balance,
            (SELECT COUNT(*)::int FROM economy_inventory WHERE world_id = $1) AS inventory`,
         [WORLD],
       );
       assert.deepEqual(after.rows[0], before.rows[0]);
+      const npcJournals = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM economy_journal
+          WHERE world_id = $1 AND operation IN ('npc.wage', 'npc.provision_buy', 'npc.stipend')`,
+        [WORLD],
+      );
+      assert.ok(npcJournals.rows[0].count > 0);
     });
 
     await test('benchmark reproducible con 24 NPC cercanos', async () => {
@@ -466,8 +598,8 @@ async function main() {
           `INSERT INTO npc_agent
              (world_id, npc_id, display_name, location_id, state, policy_version,
               position_x, position_y, activity_kind, activity_label, routine_id,
-              routine_version, simulation_level, visible, metadata)
-           VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', 2000, 2000, 'idle', 'En lote', $6, 1, 'batch', false, '{}'::jsonb)
+              routine_version, simulation_level, visible, metadata, needs_updated_at_ms)
+           VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', 2000, 2000, 'idle', 'En lote', $6, 1, 'batch', false, '{}'::jsonb, $7)
            ON CONFLICT (world_id, npc_id) DO NOTHING`,
           [
             WORLD,
@@ -476,6 +608,7 @@ async function main() {
             base.initialPlaceId,
             JSON.stringify(state),
             base.routine.routineId,
+            NOW + 600_000,
           ],
         );
         await pool.query(
@@ -533,8 +666,8 @@ async function main() {
           `INSERT INTO npc_agent
              (world_id, npc_id, display_name, location_id, state, policy_version,
               position_x, position_y, activity_kind, activity_label, routine_id,
-              routine_version, simulation_level, visible, metadata)
-           VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', 2000, 2000, 'idle', 'En lote', $6, 1, 'batch', false, '{}'::jsonb)
+              routine_version, simulation_level, visible, metadata, needs_updated_at_ms)
+           VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', 2000, 2000, 'idle', 'En lote', $6, 1, 'batch', false, '{}'::jsonb, $7)
            ON CONFLICT (world_id, npc_id) DO NOTHING`,
           [
             WORLD,
@@ -543,6 +676,7 @@ async function main() {
             base.initialPlaceId,
             JSON.stringify(state),
             base.routine.routineId,
+            NOW + 900_000,
           ],
         );
         await pool.query(

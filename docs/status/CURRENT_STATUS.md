@@ -2,7 +2,8 @@
 
 **Fecha de corte:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
-@ `38f53d2`. Integra la experiencia de dos jugadores de la PR #38, las
+@ `38f53d2`. `main` avanzó después a `5a71004` con nueve commits de
+documentación; la rama no se rebasó y no modifica `main`. Integra la experiencia de dos jugadores de la PR #38, las
 correcciones de notificaciones NC-022 y la autonomía NPC del primer barrio.
 Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
@@ -67,7 +68,7 @@ Ninguna de esas ramas está fusionada en `main`.
   (`Comiendo`, `Descansando`, `Yendo a …`), no la ranura horaria.
 - Teléfono: corregida la carrera que cerraba un privado recién creado al
   llegar una lista anterior.
-- Evidencia: `npm run test:npc` (13 pruebas PostgreSQL, incluidas dos de
+- Evidencia: `npm run test:npc` (16 pruebas PostgreSQL, incluidas dos de
   cercado de leases), benchmark 24/50 NPC y E2E `npc-autonomia` en 360×640,
   768×1024 y 1280×720.
 - Guía: `docs/world/NPC_AUTONOMY.md`.
@@ -88,37 +89,61 @@ sesiones/CSRF, movimiento, chat, notificaciones, outbox/worker, economía,
 migraciones y aislamiento entre mundos se revisaron y se validaron con sus
 suites; no apareció un defecto reproducible adicional en esta pasada.
 
+## 0.4. Necesidades, economía NPC e instituciones (2026-12-09)
+
+- Migración aditiva `0022_npc_needs_economy_institutions.sql`: reloj de
+  necesidades por NPC (`needs_updated_at_ms`), cartera económica NPC,
+  `npc_economy_profile`, `npc_purchase`, `institution` e `institution_member`.
+  No edita migraciones históricas.
+- `packages/npc/src/needs.ts`: decaimiento puro y determinista. La satisfacción
+  (100 = cubierta) baja con el tiempo activo; nunca sube por el mero paso del
+  tiempo y queda acotada a 0–100. `NpcAutonomyStore` persiste el reloj y aplica
+  el decaimiento en la misma transacción que la acción, sin reiniciar desde
+  epoch tras un reinicio.
+- `packages/game-store/src/npc-economy.ts`: salario diario idempotente por
+  NPC/día, estipendio inicial `TEST_ONLY`, compra de provisiones por ciclo y
+  asientos de doble partida contra tesorería y mercado estatal. Las compras se
+  serializan por cartera para que dos workers no dupliquen el mismo ciclo.
+- `NpcAutonomyStore` ejecuta nómina y compra de provisiones antes de reclamar
+  la cola. La simulación no toca carteras de jugador ni inventario ajeno.
+- API autenticada: `GET /worlds/:worldId/institutions` y
+  `GET /worlds/:worldId/institutions/:institutionId`, con aislamiento por
+  mundo y 503 si el puerto no está configurado.
+- Evidencia: `npm run test:npc` (16 pruebas PostgreSQL reales), `npm test`
+  (443 pruebas de workspace), migraciones `0016 → 0022` con actualización desde
+  0021 y datos NPC preservados, E2E en 360×640, 768×1024 y 1280×720.
+
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0021 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0022 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **435 pruebas Vitest de workspace**,
-  **8 pruebas del escáner de secretos**, **219 pruebas de laboratorio
-  PostgreSQL**, migraciones `0016 → 0021`, E2E de navegador (3 viewports + dos
-  jugadores + barrio + NPC) y demo con reinicio.
+- `npm run test:all` termina en 0: build, **443 pruebas Vitest de workspace**,
+  **8 pruebas del escáner de secretos**, **222 pruebas de laboratorio
+  PostgreSQL**, migraciones `0016 → 0022`, E2E de navegador (3 viewports + dos
+  jugadores + barrio + NPC) y demo con reinicio (22 migraciones).
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
   backlog, cierre centralizado de sesión ante 401 y la autonomía NPC. Está
   publicada en `feature/notification-system-completion`, con la PR
   **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
 - Verificación final del 2026-12-09 (`npm run test:all` → EXIT 0): build,
-  formato, lint, tipos, 435 pruebas Vitest de workspace, 8 del escáner de
-  secretos, 219 de laboratorio PostgreSQL, migraciones `0016 → 0021` y E2E
+  formato, lint, tipos, 443 pruebas Vitest de workspace, 8 del escáner de
+  secretos, 222 de laboratorio PostgreSQL, migraciones `0016 → 0022` y E2E
   completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
   `npc-autonomia` y el recorrido de dos jugadores.
-  Artefacto: `artifacts/e2e/mxg8ge9n_e22t/`.
+  Artefacto: `artifacts/e2e/mxgg9p97_fe90/`.
 - CI de `b6badeb`: **12/12 checks PASS** (histórico: Node 22, Chromium 3
   viewports, P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18,
   secretos y contenedor/Compose). El HEAD de esta auditoría debe pasar los
   mismos 12 checks más cualquier check nuevo; no se declara verde hasta que
   GitHub los ejecute sobre el commit publicado.
-- La PR #39 sigue en Draft y `main` no contiene esta entrega. No se fusiona ni
+- La PR #39 sigue en Draft y `main` (`5a71004`) no contiene esta entrega. No se fusiona ni
   se despliega desde esta sesión.
 
 ## 2. Verificado
@@ -127,7 +152,7 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
 | Identidad privada (nombre/teléfono) | PASS (9 unit API + E2E) |
-| Autonomía NPC, rutinas, cola, fencing y aislamiento | PASS (13 lab + E2E + benchmark) |
+| Autonomía NPC, rutinas, cola, fencing y aislamiento | PASS (16 lab + E2E + benchmark) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
 | Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
@@ -139,6 +164,7 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 | Políticas versionadas y evaluables | PASS (10 engine + 5 API + 2 game lab) |
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
+| Necesidades NPC, nómina, provisiones e instituciones | PASS (16 lab NPC + 8 API + migración 0022) |
 | Migraciones y bootstrap atómico | PASS |
 | E2E web (3 viewports) | PASS |
 | E2E dos jugadores | PASS (amistad, chat WS, no leídos, bloqueo, reinicio) |
@@ -149,11 +175,13 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 - Mundo: primer barrio jugable ficticio con seis NPC visibles; sin mapa
   nacional ni interiores.
 - Metabolismo: energía y saciedad (`hunger`, 100 = saciado) persistidas; la
-  saciedad decae con el tiempo activo y la siesta no la consume. Falta
-  alimentación y tick del worker.
+  saciedad decae con el tiempo activo y la siesta no la consume. La decisión
+  `eat` ya consume provisiones, pero falta un tick de metabolismo independiente
+  del ciclo de rutina.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
-- NPC: rutinas detalladas, percepción, cola durable, API y escena implementados.
-  Faltan simulación agregada de NPC lejanos, economía NPC y más barrios.
+- NPC: rutinas detalladas, percepción, cola durable, necesidades, economía,
+  instituciones, API y escena implementados. Faltan simulación agregada de NPC
+  lejanos, producción/empresas NPC y más barrios.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
 - Eventos: lectura del log durable. Social, chat, economía y misiones ya emiten
   eventos durables de notificación; faltan eventos de mundo y difusión
@@ -166,8 +194,8 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   tardías por conversación.
 - Notificaciones: bandeja persistente, outbox, worker, API y teléfono
   integrados y verificados. El E2E de dos jugadores y la recuperación tras
-  reinicio están cubiertos. Quedan pendientes la caché PWA offline y las
-  instituciones sociales, que no existen como dominio.
+  reinicio están cubiertos. Quedan pendientes la caché PWA offline y las instituciones sociales avanzadas;
+  el dominio base de instituciones y membresías ya existe (migración 0022).
 - Phaser: una sola instancia conservada entre apps; el barrio y sus NPC siguen
   siendo contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.

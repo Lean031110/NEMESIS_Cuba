@@ -37,12 +37,18 @@ export interface NpcAutonomyPort {
   recentRuns(worldId: string, limit?: number): Promise<unknown[]>;
 }
 
+export interface InstitutionPort {
+  listInstitutions(worldId: string): Promise<unknown[]>;
+  getInstitution(worldId: string, institutionId: string): Promise<unknown>;
+}
+
 export interface NpcRouteOptions {
   readonly service: NpcService;
   readonly principals: PlayerPrincipalResolver;
   readonly admins?: AdminResolver;
   readonly audit?: NpcAuditPort;
   readonly autonomy?: NpcAutonomyPort;
+  readonly institutions?: InstitutionPort;
   readonly now?: () => number;
 }
 
@@ -103,6 +109,50 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
         return await options.service.getPublic(worldId, npcId);
       } catch {
         return reply.code(404).send({ error: 'npc_not_found' });
+      }
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/institutions',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorizePlayer(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.institutions === undefined) {
+        return reply.code(503).send({ error: 'institutions_unavailable' });
+      }
+      return { worldId, items: await options.institutions.listInstitutions(worldId) };
+    },
+  );
+
+  app.get<{ Params: { worldId: string; institutionId: string } }>(
+    '/worlds/:worldId/institutions/:institutionId',
+    async (request, reply) => {
+      const { worldId, institutionId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !NPC_ID_PATTERN.test(institutionId)) {
+        return reply.code(404).send({ error: 'institution_not_found' });
+      }
+      const auth = await authorizePlayer(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.institutions === undefined) {
+        return reply.code(503).send({ error: 'institutions_unavailable' });
+      }
+      try {
+        return await options.institutions.getInstitution(worldId, institutionId);
+      } catch {
+        return reply.code(404).send({ error: 'institution_not_found' });
       }
     },
   );

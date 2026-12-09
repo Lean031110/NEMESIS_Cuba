@@ -90,6 +90,13 @@ export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
+export { NpcEconomyStore } from './npc-economy.js';
+export type {
+  NpcEconomyOptions,
+  NpcPurchaseView,
+  NpcWageView,
+  NpcWalletView,
+} from './npc-economy.js';
 export { MissionStore, MissionError } from './mission.js';
 export type {
   MissionClaimView,
@@ -107,6 +114,8 @@ export type {
   NpcUpsertInput,
 } from './npc.js';
 export type {
+  InstitutionMemberView,
+  InstitutionView,
   NpcAutonomyOptions,
   NpcQueueStats,
   NpcSimulationReport,

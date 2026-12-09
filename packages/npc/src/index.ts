@@ -41,3 +41,5 @@ export type {
 } from './routine.js';
 export { FIRST_NEIGHBORHOOD_NPCS } from './first-neighborhood.js';
 export type { NeighborhoodNpcSeed } from './first-neighborhood.js';
+export { NPC_NEED_DECAY_PER_HOUR, decayNeeds } from './needs.js';
+export type { NpcNeedDecayRates } from './needs.js';

@@ -11,7 +11,7 @@ import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './econom
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
-import { NpcAutonomyStore } from '@nemesis/game-store';
+import { NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -58,6 +58,7 @@ const notificationDispatcher = new NotificationDispatcher({
   maxNotificationsPerMinute: env.notificationMaxPerMinute,
   logger: log,
 });
+const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
   owner: env.owner,
@@ -65,6 +66,7 @@ const npcAutonomy = new NpcAutonomyStore({
   batchSize: env.npcSimulationBatch,
   cycleMs: env.npcSimulationCycleMs,
   tickMs: env.tickMs,
+  economy: npcEconomy,
 });
 const economyStore = new EconomyStore({
   pool,
