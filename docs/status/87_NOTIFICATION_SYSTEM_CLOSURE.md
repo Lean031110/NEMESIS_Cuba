@@ -83,8 +83,9 @@ No se modificó ninguna migración histórica. El sistema usa:
 - `db/migrations/0019_notification_retention_and_chat_mute.sql`: archivado de
   eventos, revisión de dead-letter, `notify_muted_until` y archivo histórico.
 
-No fue necesaria una migración nueva: el modelo cubre el alcance y el número
-siguiente libre se reserva para el dominio que todavía no existe.
+No fue necesaria una migración nueva para notificaciones: el modelo cubre el
+alcance. La migración `0021_npc_lease_fencing.sql` pertenece a la autonomía NPC
+(cercado de leases) y no modifica el esquema de notificaciones.
 
 ## 4. Eventos integrados
 
@@ -161,8 +162,11 @@ administrativas exigen el resolver de administración. Contrato:
 | Typecheck | `npm run typecheck` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato | `npm run format:check` | PASS |
-| Workspaces | `npm test` | **416/416 PASS** |
+| Workspaces | `npm test` | **435/435 PASS** |
+| Escáner de secretos | `npm run test:tools` | **8/8 PASS** |
 | Laboratorio de notificaciones | `npm run test:notifications` | **26/26 PASS** |
+| Laboratorio NPC (fencing) | `npm run test:npc` | **13/13 PASS** |
+| Migraciones | `npm run test:migrations` | **0016 → 0021 PASS** |
 | E2E navegador | `npm run test:e2e` | PASS |
 | PostgreSQL real | laboratorio y E2E | PASS |
 
@@ -181,10 +185,11 @@ El E2E de dos jugadores añade:
 - La notificación leída sigue en PostgreSQL después de reiniciar la API.
 - El socket de B se cierra al bloquear y la conversación desaparece para ambos.
 
-Artefactos de la ejecución completa: `artifacts/e2e/mxfiqv53_dxs8/`
+Artefactos de la ejecución completa: `artifacts/e2e/mxg823me_2cc6/`
 (tres viewports y `two-player/summary.json`).
 La validación final se ejecutó con los tres tamaños y el escenario de dos
-jugadores en la misma corrida (`npm run test:all`).
+jugadores en la misma corrida (`npm run test:all` → EXIT 0), junto con las
+correcciones de saciedad y cercado de leases NPC de la auditoría final.
 
 ## 8. Seguridad revisada
 

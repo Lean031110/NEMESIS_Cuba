@@ -3,8 +3,9 @@
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
 **Rama:** `feature/notification-system-completion`
 **Base:** `main` @ `38f53d2`
-**Evidencia:** `tools/npc-lab/run.mjs`, `tools/e2e/run.mjs`,
-`artifacts/e2e/` de la ejecución final.
+**Evidencia:** `tools/npc-lab/run.mjs` (13 pruebas PostgreSQL, incluidas
+fencing y dead-letter), `tools/e2e/run.mjs` y
+`artifacts/e2e/mxg823me_2cc6/` de la ejecución final.
 
 Este documento describe la simulación autónoma del primer barrio. No promete
 población nacional ni economía NPC: esas capas siguen PLANNED. El cliente
@@ -33,7 +34,8 @@ para no exponer población de relleno.
 
 ## 3. Modelo de datos
 
-Migración aditiva `db/migrations/0020_npc_autonomy.sql`:
+Migraciones aditivas `db/migrations/0020_npc_autonomy.sql` y
+`db/migrations/0021_npc_lease_fencing.sql`:
 
 | Tabla/columna | Función |
 |---|---|
@@ -44,6 +46,7 @@ Migración aditiva `db/migrations/0020_npc_autonomy.sql`:
 | `npc_routine` | Definición versionada de la agenda por mundo/NPC. |
 | `npc_provision` | Alimento disponible para la decisión de hambre. No es ledger económico. |
 | `npc_simulation_run` | Cola durable, idempotente y auditable por `(world_id, npc_id, cycle_key)`. |
+| `npc_simulation_run.lease_token` | Identidad única de cada reclamación; impide que un worker con lease vencido confirme o sobrescriba el trabajo de otro. |
 | `npc_activity_event` | Evento de dominio durable con clave única por ciclo. No altera `runtime_events`. |
 | `npc_decision_log` | Decisión y percepción resumida ya existente; se sigue usando. |
 
@@ -81,16 +84,35 @@ Flujo real:
 
 1. El worker programa `npc_simulation_run` para cada NPC activo y ciclo.
 2. Dos workers reclaman con `FOR UPDATE SKIP LOCKED`.
-3. El lease evita ejecuciones simultáneas; al vencer, `recoverExpired` devuelve
-   el ciclo a la cola.
-4. La transacción bloquea el NPC (`FOR UPDATE`), calcula percepción, decide,
+3. Cada reclamación escribe `lease_owner` y un `lease_token` único. Ese par es
+   la identidad verificable del intento.
+4. La transacción de ejecución bloquea el run (`FOR UPDATE`) y exige que sigan
+   siendo el dueño y el token actuales antes de bloquear o modificar el NPC. Si
+   el lease venció y otro worker recuperó el ciclo, el worker viejo queda
+   `fenced` y no aplica nada.
+5. `#finishRun` y `#markFailure` incluyen `lease_owner` y `lease_token` en el
+   `WHERE`; un worker antiguo no puede confirmar, fallar ni sobrescribir el
+   trabajo del nuevo.
+6. La transacción bloquea el NPC (`FOR UPDATE`), calcula percepción, decide,
    aplica, registra decisión, evento y outbox. Todo o nada.
-5. `UNIQUE (world_id, npc_id, cycle_key)` y las claves de evento impiden
+7. `UNIQUE (world_id, npc_id, cycle_key)` y las claves de evento impiden
    duplicados ante reintentos.
-6. Fallo transitorio → `failed` con backoff exponencial acotado.
-7. Fallo tras `max_attempts` → `dead` con error y sin decisión de éxito.
+8. Fallo transitorio → `failed` con backoff exponencial acotado.
+9. Fallo tras `max_attempts` → `dead` con error y sin decisión de éxito. Un
+   lease vencido en el último intento también pasa a `dead`, de modo que el
+   ciclo no queda eternamente en `failed`.
 
 Estados: `pending`, `processing`, `done`, `failed`, `dead`.
+
+### Cercado de leases (migración 0021)
+
+La cola usa un token por reclamación, no solo el nombre del worker. El nombre
+puede repetirse entre procesos o tras un reinicio; el token no. La prueba
+`un worker con lease vencido no confirma ni sobrescribe el trabajo de otro`
+fuerza la expiración mientras el primer worker sigue ejecutando y comprueba que
+su intento de finalizar devuelve `fenced`, que el NPC conserva el estado del
+worker nuevo y que la cola no duplica el ciclo. `un lease vencido en el último
+intento pasa a dead, no queda en failed eterno` cubre la recuperación final.
 
 ## 6. Integración con eventos y dominios
 

@@ -51,10 +51,14 @@ Ninguna de esas ramas está fusionada en `main`.
 - Migración `0020_npc_autonomy.sql`: agenda, percepción y cola durable
   `npc_simulation_run`; el evento NPC se guarda en `npc_activity_event` y no
   contamina la cadena de checkpoints de `runtime_events`.
+- Migración aditiva `0021_npc_lease_fencing.sql`: token único por reclamación y
+  cercado de ejecución, finalización y registro de fallos. Un worker con lease
+  vencido no puede confirmar ni sobrescribir el trabajo que otro ya reclamó.
 - Rutinas por franjas en `America/Havana`, necesidades, decisión pura y
   pathfinding validado por el servidor. Dos workers compiten con lease sin
   duplicar ni pisar ciclos; los fallos van a dead-letter y se reintentan con
-  backoff.
+  backoff. Un lease vencido en el último intento pasa a `dead`, no queda
+  eternamente en `failed`.
 - API: lista pública sin estado interno, ficha pública individual y métricas
   administrativas de la cola. La simulación no mueve saldos, ledger ni
   inventario económico.
@@ -63,36 +67,57 @@ Ninguna de esas ramas está fusionada en `main`.
   (`Comiendo`, `Descansando`, `Yendo a …`), no la ranura horaria.
 - Teléfono: corregida la carrera que cerraba un privado recién creado al
   llegar una lista anterior.
-- Evidencia: `npm run test:npc` (11 pruebas PostgreSQL), benchmark 24/50 NPC y
-  E2E `npc-autonomia` en 360×640, 768×1024 y 1280×720.
+- Evidencia: `npm run test:npc` (13 pruebas PostgreSQL, incluidas dos de
+  cercado de leases), benchmark 24/50 NPC y E2E `npc-autonomia` en 360×640,
+  768×1024 y 1280×720.
 - Guía: `docs/world/NPC_AUTONOMY.md`.
+
+## 0.3. Auditoría final y correcciones (2026-12-09)
+
+Auditoría directa del árbol, no de informes previos. Se encontraron y
+corrigieron dos defectos funcionales y una inconsistencia de etiqueta:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| `applyPassiveDecay()` sumaba hambre aunque el contrato define 100 = saciado; un personaje podía quedar saciado indefinidamente | La saciedad ahora decrece de forma proporcional y determinista con el tiempo activo (`satietyDecayPerHour`), limitada a 0–100. La siesta sigue sin consumir vida y mantiene la recuperación de 25 puntos | `packages/domain/src/life.test.ts` y `packages/game-store/tests/life.test.ts` incluyen regresiones que fallan con la lógica anterior; `npm run test:game` verifica la persistencia |
+| La cola NPC reclamaba con `FOR UPDATE SKIP LOCKED` pero ejecución y finalización no comprobaban propietario ni token; un worker viejo podía confirmar o sobrescribir el trabajo recuperado por otro | Migración `0021`: `lease_token` por reclamación. La transacción de ejecución bloquea y verifica el run; finalización y fallo exigen dueño y token. El lease vencido se recupera y, en el último intento, pasa a `dead` | `npm run test:npc` — prueba real de expiración mientras el primer worker sigue ejecutando; el worker viejo queda `fenced` y el NPC no cambia |
+| El HUD etiquetaba como «Hambre» un valor donde 100 significa saciedad completa | Etiqueta «Saciedad» en `GameView`; contrato de frontend actualizado | `apps/web/src/game/GameView.tsx`, `docs/architecture/FRONTEND_CONTRACT.md` |
+
+No se reescribieron módulos que ya funcionaban. Las áreas de identidad,
+sesiones/CSRF, movimiento, chat, notificaciones, outbox/worker, economía,
+migraciones y aislamiento entre mundos se revisaron y se validaron con sus
+suites; no apareció un defecto reproducible adicional en esta pasada.
 
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0020 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0021 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **432 pruebas de workspace**,
-  **171 pruebas de laboratorio PostgreSQL**, migraciones `0016 → 0020`, E2E de
-  navegador (3 viewports + dos jugadores + barrio + NPC) y demo con reinicio.
+- `npm run test:all` termina en 0: build, **435 pruebas Vitest de workspace**,
+  **8 pruebas del escáner de secretos**, **219 pruebas de laboratorio
+  PostgreSQL**, migraciones `0016 → 0021`, E2E de navegador (3 viewports + dos
+  jugadores + barrio + NPC) y demo con reinicio.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
   backlog, cierre centralizado de sesión ante 401 y la autonomía NPC. Está
   publicada en `feature/notification-system-completion`, con la PR
   **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
 - Verificación final del 2026-12-09 (`npm run test:all` → EXIT 0): build,
-  formato, lint, tipos, 432 pruebas de workspace, 171 de laboratorio,
-  migraciones y E2E completo en 360×640, 768×1024 y 1280×720, incluidos
-  `identidad-privada`, `npc-autonomia` y el recorrido de dos jugadores.
-  Artefacto: `artifacts/e2e/mxflfloe_d12v/`.
-- CI de `b6badeb`: **12/12 checks PASS** (Node 22, Chromium 3 viewports,
-  P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18, secretos y
-  contenedor/Compose).
+  formato, lint, tipos, 435 pruebas Vitest de workspace, 8 del escáner de
+  secretos, 219 de laboratorio PostgreSQL, migraciones `0016 → 0021` y E2E
+  completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
+  `npc-autonomia` y el recorrido de dos jugadores.
+  Artefacto: `artifacts/e2e/mxg823me_2cc6/`.
+- CI de `b6badeb`: **12/12 checks PASS** (histórico: Node 22, Chromium 3
+  viewports, P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18,
+  secretos y contenedor/Compose). El HEAD de esta auditoría debe pasar los
+  mismos 12 checks más cualquier check nuevo; no se declara verde hasta que
+  GitHub los ejecute sobre el commit publicado.
 - La PR #39 sigue en Draft y `main` no contiene esta entrega. No se fusiona ni
   se despliega desde esta sesión.
 
@@ -102,7 +127,7 @@ Ninguna de esas ramas está fusionada en `main`.
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
 | Identidad privada (nombre/teléfono) | PASS (9 unit API + E2E) |
-| Autonomía NPC, rutinas, cola y aislamiento | PASS (11 lab + E2E + benchmark) |
+| Autonomía NPC, rutinas, cola, fencing y aislamiento | PASS (13 lab + E2E + benchmark) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
 | Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
@@ -123,7 +148,9 @@ Ninguna de esas ramas está fusionada en `main`.
 
 - Mundo: primer barrio jugable ficticio con seis NPC visibles; sin mapa
   nacional ni interiores.
-- Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
+- Metabolismo: energía y saciedad (`hunger`, 100 = saciado) persistidas; la
+  saciedad decae con el tiempo activo y la siesta no la consume. Falta
+  alimentación y tick del worker.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: rutinas detalladas, percepción, cola durable, API y escena implementados.
   Faltan simulación agregada de NPC lejanos, economía NPC y más barrios.

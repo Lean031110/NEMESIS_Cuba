@@ -134,10 +134,12 @@ POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
 ```
 
-`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
-`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
-personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
-activa devuelve la misma ventana sin duplicar la recuperación.
+`GET .../life` devuelve energía, saciedad (`hunger`, donde 100 = completamente
+saciado y 0 = hambre extrema), ánimo, la ventana de siesta y `worldTimeMs` del
+personaje. El tiempo activo reduce la saciedad; la siesta no la consume. Durante
+la siesta, `worldTimeMs` no avanza para ese personaje. `POST .../rest` inicia una
+siesta de 30 s; repetirlo mientras está activa devuelve la misma ventana sin
+duplicar la recuperación.
 
 ```json
 {

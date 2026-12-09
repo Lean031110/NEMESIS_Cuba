@@ -86,7 +86,8 @@ final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime
 | Motor puro de necesidades, memoria, rutinas y cooldown | IMPLEMENTED + VERIFIED | `packages/npc/src/{engine,routine,first-neighborhood}.ts`, 15 pruebas unitarias |
 | Agenda persistente por mundo/NPC, zona `America/Havana`, ranuras que cruzan medianoche | IMPLEMENTED + VERIFIED | migración `0020`, `tools/npc-lab/run.mjs` |
 | Percepción desde PostgreSQL y decisión determinista | IMPLEMENTED + VERIFIED | `NpcAutonomyStore`, laboratorio NPC |
-| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 11 pruebas PostgreSQL reales |
+| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 13 pruebas PostgreSQL reales |
+| Cercado de leases: token único, verificación antes de tocar el NPC y finalización/fallo condicionados | IMPLEMENTED + VERIFIED | migración `0021_npc_lease_fencing.sql`; `tools/npc-lab/run.mjs` reproduce expiración con el primer worker aún ejecutando |
 | Idempotencia por `(world_id, npc_id, cycle_key)` y evento de actividad | IMPLEMENTED + VERIFIED | dos workers concurrentes; sin duplicados |
 | Aislamiento entre mundos y tras reinicio | IMPLEMENTED + VERIFIED | laboratorio NPC |
 | Fallo entre decisión y aplicación | IMPLEMENTED + VERIFIED | `dead` con error; no éxito |
@@ -98,11 +99,29 @@ final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime
 | Población nacional agregada, clima, interiores y canales de institución | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
 
 Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**):
-**432** pruebas de workspace, **171** de laboratorios PostgreSQL, migraciones
-`0016 → 0020`, E2E de tres viewports y dos jugadores, y demo con reinicio. El
-E2E comprueba lista, API, ficha, HUD y píxeles de la escena. Artefacto:
-`artifacts/e2e/mxflfloe_d12v/`. El HEAD y el estado de CI quedan registrados en
-la PR #39.
+**435** pruebas Vitest de workspace, **8** del escáner de secretos, **219** de
+laboratorios PostgreSQL, migraciones `0016 → 0021`, E2E de tres viewports y dos
+jugadores, y demo con reinicio. El E2E comprueba lista, API, ficha, HUD y píxeles
+de la escena. Artefacto: `artifacts/e2e/mxg823me_2cc6/`. El HEAD y el estado de
+CI quedan registrados en la PR #39; la CI histórica de `b6badeb` fue 12/12 y el
+HEAD de esta auditoría no se declara verde hasta que GitHub ejecute los checks
+sobre el commit publicado.
+
+## 1.3. Auditoría final de la rama candidata (2026-12-09)
+
+Se auditó el árbol real de `feature/notification-system-completion` sobre
+`main` `38f53d2`, con la PR #38 (`516330d`) ya integrada mediante el merge
+`fdffe12`. No se restauraron commits ni se reescribió historia.
+
+| Defecto | Corrección | Regresión |
+|---|---|---|
+| La saciedad (`hunger`, 100 = saciado) aumentaba con el tiempo activo, dejando al personaje saciado indefinidamente | `applyPassiveDecay` resta `satietyDecayPerHour`; la siesta sigue sin desgastar y recupera 25 de energía | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs` |
+| La cola NPC no verificaba dueño/token al ejecutar, finalizar o marcar fallo; un worker con lease vencido podía sobrescribir el trabajo reclamado por otro | `0021_npc_lease_fencing.sql` + `#assertLease`, `#finishRun` y `#markFailure` condicionados por `lease_owner` y `lease_token`; el último intento vencido pasa a `dead` | `tools/npc-lab/run.mjs` (13 pruebas PostgreSQL, incluidas expiración con worker viejo y dead-letter) |
+| El HUD mostraba «Hambre» con semántica de saciedad | Etiqueta «Saciedad» | `apps/web/src/game/GameView.tsx` |
+
+El resto de áreas revisadas (identidad, sesiones/CSRF, movimiento, chat,
+notificaciones, outbox/worker, economía, migraciones y aislamiento entre mundos)
+pasaron sus suites sin un defecto reproducible adicional en esta pasada.
 
 ## 2. Evidencia ejecutada en esta rama
 
@@ -111,23 +130,29 @@ la PR #39.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **333/333 PASS** |
+| Pruebas de workspace | `npm test` | **435/435 PASS** |
+| Escáner de secretos | `npm run test:tools` | **8/8 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
+| Laboratorio de notificaciones | `npm run test:notifications` | **26/26 PASS** |
+| Laboratorio NPC (incluye fencing) | `npm run test:npc` | **13/13 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
 | Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **64/64 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
-| E2E navegador | `npm run test:e2e` | **PASS** |
-| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
+| Migraciones desde vacío y upgrade | `npm run test:migrations` | **0016 → 0021 PASS**, datos preservados |
+| E2E navegador | `npm run test:e2e` | **PASS** (3 viewports + dos jugadores) |
+| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio, 21 migraciones) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **sin secretos en el árbol actual** |
 
-**Total de pruebas de workspace + laboratorios: 511.** El E2E y la demo se
-ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 333 pruebas de workspace, escáner de
-secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
+**Total de pruebas de workspace + laboratorios: 654** (435 Vitest + 219
+PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan aparte
+y también terminaron en 0. `npm run test:all` terminó con exit 0 el 2026-12-09;
+incluye build, 435 pruebas de workspace, escáner de secretos, laboratorios
+P1/P2/auth/notificaciones/NPC/ledger/economía/juego, migraciones `0016 → 0021`,
+E2E y demo. Artefacto E2E: `artifacts/e2e/mxg823me_2cc6/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)
