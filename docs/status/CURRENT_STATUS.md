@@ -8,7 +8,24 @@ en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
-## 0. Entrega de notificaciones (2026-12-08)
+## 0. Entrega de identidad privada (2026-12-09)
+
+- `GET/PUT /auth/account/private`: el dueño de la sesión consulta y actualiza
+  nombre completo y teléfono opcionales. El correo solo se muestra en esa
+  vista privada; `GET /auth/session` no incluye `fullName` ni `phone`.
+- Validación de servidor: nombre de 2–120 letras con espacios normalizados;
+  teléfono de 7–32 caracteres; cuerpo con campos desconocidos rechazado.
+- `PUT` exige CSRF, origen permitido y límite de 20 cambios por cuenta/hora.
+- El perfil del teléfono separa la identidad pública de la privada y ya no
+  muestra el correo en la cabecera pública.
+- Corregida la carrera de la bandeja: si la primera carga llega vacía porque el
+  worker aún no confirmó el evento, se reintenta una vez a los 1,5 s sin reducir
+  el intervalo normal de sondeo.
+- Evidencia: 9 pruebas de `services/api/src/auth.test.ts`, typecheck completo,
+  build web y E2E con el paso `identidad-privada` (360×640, 768×1024,
+  1280×720). Contrato: `docs/api/IDENTITY_PRIVATE_OPENAPI.yaml`.
+
+## 0.1. Entrega de notificaciones (2026-12-08)
 
 - Centro de notificaciones persistente NC-022 implementado en
   `db/migrations/0018_notifications.sql`,
@@ -39,13 +56,15 @@ en `main`.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **416 pruebas de workspace**, **206
+- `npm run test:all` termina en 0: build, **418 pruebas de workspace** en 54 archivos, **206
   pruebas de laboratorio PostgreSQL**, E2E de navegador (3 viewports + dos
-  jugadores + barrio) y demo.
+  jugadores + barrio) y demo. La identidad privada añade 2 pruebas API y un paso
+  E2E en tres viewports.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
-  backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR **#38** en Draft:
-  https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI
+  backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR
+  **#39** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/39. No
+  fusionar hasta que CI
   y la revisión estén en verde.
 
 ## 2. Verificado
@@ -53,6 +72,7 @@ en `main`.
 | Área | Estado |
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
+| Identidad privada (nombre/teléfono) | PASS (9 unit API + E2E) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
 | Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |

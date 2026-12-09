@@ -34,7 +34,16 @@ permisos ni precios: el servidor los deriva de la sesión y de las reglas.
 POST /auth/verify-email   {"token":"..."}
 GET  /auth/session
 POST /auth/logout
+GET  /auth/account/private
+PUT  /auth/account/private
+
+{"fullName":"Ana María Pérez","phone":"+53 5555 1234"}
 ```
+
+`GET/PUT /auth/account/private` devuelve `username`, `email`, `emailVerified`,
+`fullName` y `phone`. Nombre y teléfono son opcionales (`null` los borra) y
+nunca se incluyen en `/auth/session` ni en perfiles públicos. `PUT` exige CSRF
+y permite 20 cambios por cuenta y hora.
 
 En desarrollo con `MAIL_TRANSPORT=capture`, el token se lee de
 `GET /auth/test/mailbox` (solo fuera de producción). El registro no inicia

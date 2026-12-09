@@ -1,5 +1,10 @@
 import { useEffect, useState, type FormEvent, type JSX } from 'react';
-import type { AuthSession } from '../auth/authApi';
+import {
+  getPrivateProfile,
+  updatePrivateProfile,
+  type AuthSession,
+  type PrivateProfile,
+} from '../auth/authApi';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ProfileView } from '../api/types';
@@ -12,9 +17,13 @@ export interface ProfileAppProps {
 
 export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Element {
   const [profile, setProfile] = useState<ProfileView | null>(null);
+  const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
   const [busy, setBusy] = useState(false);
+  const [privateBusy, setPrivateBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [privateError, setPrivateError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -26,6 +35,11 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
       .catch((caught) => {
         if (active) setError(errorLabel(caught));
       });
+    void getPrivateProfile().then((result) => {
+      if (!active) return;
+      if (result.ok) setPrivateProfile(result.data);
+      else setPrivateError(result.error);
+    });
     return () => {
       active = false;
     };
@@ -59,6 +73,30 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
     }
   }
 
+  async function savePrivate(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    setPrivateBusy(true);
+    setPrivateError(null);
+    setPrivateNotice(null);
+    try {
+      const result = await updatePrivateProfile({
+        fullName: String(data.get('fullName') ?? '').trim() || null,
+        phone: String(data.get('phone') ?? '').trim() || null,
+      });
+      if (!result.ok) {
+        setPrivateError(result.error);
+        return;
+      }
+      setPrivateProfile(result.data);
+      setPrivateNotice('Datos privados guardados.');
+    } catch (caught) {
+      setPrivateError(errorLabel(caught));
+    } finally {
+      setPrivateBusy(false);
+    }
+  }
+
   return (
     <div className="app-scroll profile-app" data-testid="profile-app">
       <section className="profile-hero">
@@ -68,7 +106,9 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
         <div>
           <p className="eyebrow">Cuenta {session.account.username}</p>
           <h2>{profile?.name ?? session.character.name}</h2>
-          <p className="muted small">{session.account.email}</p>
+          <p className="muted small">
+            {privateProfile?.emailVerified === false ? 'Correo pendiente' : 'Correo verificado'}
+          </p>
         </div>
       </section>
 
@@ -141,6 +181,55 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
           </p>
         </form>
       )}
+
+      <section className="private-profile" data-testid="private-profile">
+        <h3>Datos privados</h3>
+        <p className="muted small">
+          Solo tú los ves. El correo se usa para la cuenta; el nombre completo y el teléfono son
+          opcionales y no aparecen en tu perfil público.
+        </p>
+        {privateProfile === null ? (
+          <p className="muted small">Cargando datos privados…</p>
+        ) : (
+          <form
+            className="profile-form"
+            key={`${privateProfile.fullName ?? ''}-${privateProfile.phone ?? ''}`}
+            onSubmit={(event) => void savePrivate(event)}
+          >
+            <p className="muted small">
+              Correo: <strong>{privateProfile.email}</strong>
+            </p>
+            <label>
+              Nombre completo
+              <input
+                name="fullName"
+                data-testid="private-full-name"
+                defaultValue={privateProfile.fullName ?? ''}
+                maxLength={120}
+                autoComplete="name"
+                placeholder="Opcional"
+              />
+            </label>
+            <label>
+              Teléfono
+              <input
+                name="phone"
+                data-testid="private-phone"
+                defaultValue={privateProfile.phone ?? ''}
+                maxLength={32}
+                autoComplete="tel"
+                inputMode="tel"
+                placeholder="Opcional"
+              />
+            </label>
+            <button type="submit" className="primary" disabled={privateBusy}>
+              {privateBusy ? 'Guardando…' : 'Guardar datos privados'}
+            </button>
+            {privateError !== null && <p className="inline-error">{privateError}</p>}
+            {privateNotice !== null && <p className="inline-notice">{privateNotice}</p>}
+          </form>
+        )}
+      </section>
     </div>
   );
 }

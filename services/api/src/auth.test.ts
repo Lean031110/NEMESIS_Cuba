@@ -9,6 +9,8 @@ import {
   readCookie,
   registrationWorldId,
   testMailboxEnabled,
+  validateFullName,
+  validatePhone,
   validateEmail,
   validatePassword,
   validateUsername,
@@ -37,6 +39,24 @@ describe('services/api — contraseñas', () => {
     expect(validatePassword('corta')).toBeNull();
     expect(validatePassword('a'.repeat(129))).toBeNull();
     expect(validatePassword('a'.repeat(12))).toBe('a'.repeat(12));
+  });
+});
+
+describe('services/api — identidad privada', () => {
+  it('acepta nombres completos razonables y normaliza espacios', () => {
+    expect(validateFullName('  Ana   María  Pérez ')).toBe('Ana María Pérez');
+    expect(validateFullName("O'Neil Díaz")).toBe("O'Neil Díaz");
+    expect(validateFullName('A')).toBeNull();
+    expect(validateFullName('Ana123')).toBeNull();
+    expect(validateFullName(undefined)).toBeNull();
+  });
+
+  it('valida teléfonos sin convertirlos en identidad pública', () => {
+    expect(validatePhone('+53 5555 1234')).toBe('+53 5555 1234');
+    expect(validatePhone('5555-1234')).toBe('5555-1234');
+    expect(validatePhone('123')).toBeNull();
+    expect(validatePhone('llama al 5555')).toBeNull();
+    expect(validatePhone(undefined)).toBeNull();
   });
 });
 

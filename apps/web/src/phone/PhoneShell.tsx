@@ -154,6 +154,14 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   }, [inbox]);
 
   useEffect(() => {
+    // El worker puede confirmar una notificación justo después de la primera
+    // carga. Reintenta una vez si la bandeja llegó vacía.
+    if (!inboxState.hydrated || inboxState.loading || inboxState.items.length > 0) return undefined;
+    const retry = window.setTimeout(() => void inbox.syncNew(), 1_500);
+    return () => window.clearTimeout(retry);
+  }, [inbox, inboxState.hydrated, inboxState.items.length, inboxState.loading]);
+
+  useEffect(() => {
     if (!inboxState.hydrated) return;
     if (seenNotifications.current === null) {
       seenNotifications.current = new Set(

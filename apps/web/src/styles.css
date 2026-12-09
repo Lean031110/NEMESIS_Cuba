@@ -1444,3 +1444,18 @@ button.link {
   color: var(--muted);
   font-size: 0.68rem;
 }
+
+.private-profile {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line, rgba(255, 255, 255, 0.12));
+}
+
+.private-profile h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.private-profile .profile-form {
+  margin-top: 0.75rem;
+}

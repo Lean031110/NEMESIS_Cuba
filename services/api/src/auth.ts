@@ -79,6 +79,21 @@ export function validatePassword(value: unknown): string | null {
   return value;
 }
 
+export function validateFullName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().replace(/\s+/g, ' ');
+  if (trimmed.length < 2 || trimmed.length > 120) return null;
+  return /^[\p{L}\p{M} .'-]+$/u.test(trimmed) ? trimmed : null;
+}
+
+export function validatePhone(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length < 7 || trimmed.length > 32) return null;
+  if (!/^\+?[0-9][0-9 ()-]{5,30}$/.test(trimmed)) return null;
+  return trimmed.replace(/[ ()-]/g, '').length >= 7 ? trimmed : null;
+}
+
 export async function hashPassword(password: string): Promise<string> {
   return argonHash(password, ARGON2_OPTIONS);
 }
@@ -221,6 +236,14 @@ export interface AccountView {
   readonly username: string;
   readonly email: string;
   readonly emailVerified: boolean;
+}
+
+export interface PrivateProfileView {
+  readonly username: string;
+  readonly email: string;
+  readonly emailVerified: boolean;
+  readonly fullName: string | null;
+  readonly phone: string | null;
 }
 
 export interface CharacterView {
@@ -514,6 +537,50 @@ export class IdentityStore {
         worldId: row.world_id,
       },
     };
+  }
+
+  async getPrivateProfile(accountId: string): Promise<PrivateProfileView | null> {
+    const result = await this.#pool.query<{
+      username: string;
+      email: string;
+      email_verified: boolean;
+      full_name: string | null;
+      phone: string | null;
+    }>(
+      `SELECT a.username, a.email,
+              a.email_verified_at IS NOT NULL AS email_verified,
+              p.full_name, p.phone
+         FROM account a
+         LEFT JOIN account_private_profile p ON p.account_id = a.account_id
+        WHERE a.account_id = $1`,
+      [accountId],
+    );
+    const row = result.rows[0];
+    if (row === undefined) return null;
+    return {
+      username: row.username,
+      email: row.email,
+      emailVerified: row.email_verified,
+      fullName: row.full_name,
+      phone: row.phone,
+    };
+  }
+
+  async updatePrivateProfile(
+    accountId: string,
+    input: { fullName: string | null; phone: string | null },
+  ): Promise<PrivateProfileView | null> {
+    const result = await this.#pool.query<{ account_id: string }>(
+      `INSERT INTO account_private_profile (account_id, full_name, phone, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (account_id) DO UPDATE
+          SET full_name = EXCLUDED.full_name,
+              phone = EXCLUDED.phone,
+              updated_at = now()
+       RETURNING account_id`,
+      [accountId, input.fullName, input.phone],
+    );
+    return result.rowCount === 0 ? null : this.getPrivateProfile(accountId);
   }
 
   async revokeSession(token: string, now: Date): Promise<boolean> {
@@ -977,6 +1044,54 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       character: session.character,
       expiresAt: session.expiresAt.toISOString(),
     });
+  });
+
+  app.get('/auth/account/private', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const profile = await store.getPrivateProfile(session.account.accountId);
+    if (profile === null) return reply.code(404).send({ error: 'account_not_found' });
+    return reply.send(profile);
+  });
+
+  app.put<{ Body: unknown }>('/auth/account/private', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    if (!csrfHeaderMatches(request, session.csrfTokenHash)) {
+      return reply.code(403).send({ error: 'invalid_csrf' });
+    }
+    if (
+      !(await store.consumeRateLimit(
+        `profile:account:${session.account.accountId}`,
+        20,
+        60 * 60 * 1_000,
+        now(),
+      ))
+    ) {
+      return reply.code(429).send({ error: 'rate_limited' });
+    }
+    const body = exactBody(request.body, ['fullName', 'phone']);
+    if (body === null) return reply.code(400).send({ error: 'invalid_request' });
+    const rawFullName = body['fullName'] ?? null;
+    const rawPhone = body['phone'] ?? null;
+    const fullName = rawFullName === null ? null : validateFullName(rawFullName);
+    const phone = rawPhone === null ? null : validatePhone(rawPhone);
+    if ((rawFullName !== null && fullName === null) || (rawPhone !== null && phone === null)) {
+      return reply.code(400).send({
+        error: 'invalid_request',
+        reason: 'nombre completo (2-120 letras) y teléfono (7-32 caracteres) opcionales',
+      });
+    }
+    const profile = await store.updatePrivateProfile(session.account.accountId, {
+      fullName,
+      phone,
+    });
+    if (profile === null) return reply.code(404).send({ error: 'account_not_found' });
+    return reply.send(profile);
   });
 
   app.post('/auth/logout', async (request, reply) => {

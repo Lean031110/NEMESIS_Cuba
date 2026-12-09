@@ -398,6 +398,33 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
     });
 
+    await step('identidad-privada', async () => {
+      await page.getByTestId('nav-profile').click();
+      await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });
+      await page.getByTestId('private-full-name').fill('Ana María Pérez');
+      await page.getByTestId('private-phone').fill('+53 5555 1234');
+      await page.getByRole('button', { name: 'Guardar datos privados' }).click();
+      await page.getByText('Datos privados guardados.').waitFor({ timeout: 20_000 });
+      const stored = await page.evaluate(async () => {
+        const [privateResponse, sessionResponse] = await Promise.all([
+          fetch('/auth/account/private'),
+          fetch('/auth/session'),
+        ]);
+        return {
+          privateStatus: privateResponse.status,
+          private: await privateResponse.json(),
+          session: await sessionResponse.json(),
+        };
+      });
+      assert.equal(stored.privateStatus, 200);
+      assert.equal(stored.private.fullName, 'Ana María Pérez');
+      assert.equal(stored.private.phone, '+53 5555 1234');
+      assert.equal(Object.hasOwn(stored.session.account, 'phone'), false);
+      assert.equal(Object.hasOwn(stored.session.account, 'fullName'), false);
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ timeout: 20_000 });
+    });
+
     await step('escena-phaser', async () => {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
