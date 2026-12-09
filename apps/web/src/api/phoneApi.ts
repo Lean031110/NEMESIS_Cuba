@@ -14,6 +14,7 @@ import type {
   MissionClaimView,
   MissionProgressView,
   NeighborhoodView,
+  NpcView,
   PlayerSearchResult,
   PlayerStateView,
   ProfileView,
@@ -81,7 +82,11 @@ export class PhoneApi {
   }
 
   neighborhood(): Promise<NeighborhoodView> {
-    return apiRequest(world(this.worldId, '/neighborhood'));
+    return this.#call(world(this.worldId, '/neighborhood'));
+  }
+
+  npcs(): Promise<{ worldId: string; items: NpcView[] }> {
+    return this.#call(world(this.worldId, '/npcs'));
   }
 
   wallet(): Promise<EconomyWalletView> {

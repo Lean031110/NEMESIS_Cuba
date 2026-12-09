@@ -72,6 +72,38 @@ E2E de tres viewports y dos jugadores, y demo. Evidencia:
 `artifacts/e2e/mxfcvvst_hk92/`. El detalle está en
 `docs/audit/FINAL_AUDIT_2026-12-08.md`. Rama remota publicada y PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38.
 
+
+## 1.2. Autonomía NPC, rutinas y renovación visual del barrio (2026-12-09)
+
+Auditoría de la rama `feature/notification-system-completion` sobre `main`
+`38f53d2`. Se encontró y corrigió un defecto crítico: la primera versión de la
+simulación NPC insertaba en `runtime_events`, lo que rompía el checkpoint de
+`runtime_world` (`el checkpoint no concuerda con el log de eventos`). La versión
+final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Motor puro de necesidades, memoria, rutinas y cooldown | IMPLEMENTED + VERIFIED | `packages/npc/src/{engine,routine,first-neighborhood}.ts`, 15 pruebas unitarias |
+| Agenda persistente por mundo/NPC, zona `America/Havana`, ranuras que cruzan medianoche | IMPLEMENTED + VERIFIED | migración `0020`, `tools/npc-lab/run.mjs` |
+| Percepción desde PostgreSQL y decisión determinista | IMPLEMENTED + VERIFIED | `NpcAutonomyStore`, laboratorio NPC |
+| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 11 pruebas PostgreSQL reales |
+| Idempotencia por `(world_id, npc_id, cycle_key)` y evento de actividad | IMPLEMENTED + VERIFIED | dos workers concurrentes; sin duplicados |
+| Aislamiento entre mundos y tras reinicio | IMPLEMENTED + VERIFIED | laboratorio NPC |
+| Fallo entre decisión y aplicación | IMPLEMENTED + VERIFIED | `dead` con error; no éxito |
+| Camino transitable sin atravesar edificios | IMPLEMENTED + VERIFIED | `findPath` + pruebas de dominio; fallo `npc_path_blocked` |
+| Benchmarks 24 y 50 NPC | IMPLEMENTED + VERIFIED | ~3 ms por decisión en laboratorio; no es garantía de producción |
+| API pública de NPC visibles y métricas administrativas | IMPLEMENTED + VERIFIED | `/worlds/:worldId/npcs`, `/admin/npcs/simulation` |
+| Barrio Phaser renovado, HUD, selección y lista de vecinos | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
+| Economía NPC (compras, salarios, inventario) | PLANNED | no existe cuenta económica NPC; no se inventó |
+| Población nacional agregada, clima, interiores y canales de institución | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
+
+Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**):
+**432** pruebas de workspace, **171** de laboratorios PostgreSQL, migraciones
+`0016 → 0020`, E2E de tres viewports y dos jugadores, y demo con reinicio. El
+E2E comprueba lista, API, ficha, HUD y píxeles de la escena. Artefacto:
+`artifacts/e2e/mxfkyzgt_8rjr/`. El HEAD y el estado de CI quedan registrados en
+la PR #39.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |

@@ -60,6 +60,39 @@ function eventHash(record: Omit<EventRecord, 'hash'>): string {
   return hashJson(body);
 }
 
+/**
+ * Construye un registro encadenado con una secuencia y hash previo ya
+ * verificados. Lo usan el log del motor y los productores de dominio que
+ * necesitan añadir eventos dentro de su propia transacción PostgreSQL.
+ */
+export function buildEventRecord(
+  draft: EventDraft,
+  sequence: number,
+  previousHash: string,
+  scope = 'global',
+): EventRecord {
+  assertDraft(draft);
+  if (!Number.isSafeInteger(sequence) || sequence < 1) {
+    throw new EventError(`secuencia inválida: ${sequence}`);
+  }
+  if (!/^[0-9a-f]{64}$/.test(previousHash)) {
+    throw new EventError('hash previo inválido');
+  }
+  const base: Omit<EventRecord, 'hash'> = {
+    sequence,
+    id: eventIdFor(draft.idempotencyKey, scope),
+    type: draft.type,
+    version: draft.version,
+    producer: draft.producer,
+    tick: draft.tick,
+    payload: draft.payload,
+    idempotencyKey: draft.idempotencyKey,
+    previousHash,
+    ...(draft.subject === undefined ? {} : { subject: draft.subject }),
+  };
+  return Object.freeze({ ...base, hash: eventHash(base) });
+}
+
 function assertDraft(draft: EventDraft): void {
   if (draft.type.trim().length === 0) {
     throw new EventError('el tipo de evento no puede estar vacío');
@@ -153,21 +186,7 @@ export class EventLog {
       return { record: existing, duplicate: true };
     }
 
-    const sequence = this.lastSequence + 1;
-    const base: Omit<EventRecord, 'hash'> = {
-      sequence,
-      id: eventIdFor(draft.idempotencyKey, this.#scope),
-      type: draft.type,
-      version: draft.version,
-      producer: draft.producer,
-      tick: draft.tick,
-      payload: draft.payload,
-      idempotencyKey: draft.idempotencyKey,
-      previousHash: this.headHash,
-      ...(draft.subject === undefined ? {} : { subject: draft.subject }),
-    };
-
-    const record: EventRecord = Object.freeze({ ...base, hash: eventHash(base) });
+    const record = buildEventRecord(draft, this.lastSequence + 1, this.headHash, this.#scope);
     this.#records.push(record);
     this.#byKey.set(record.idempotencyKey, record);
     return { record, duplicate: false };

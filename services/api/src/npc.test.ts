@@ -4,7 +4,24 @@ import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
 import type { NpcService } from './npc.js';
-import type { NpcAgentView } from '@nemesis/game-store';
+import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
+
+const PUBLIC: NpcPublicView = {
+  npcId: 'npc-1',
+  displayName: 'Vecino',
+  locationId: 'havana-centro',
+  positionX: 2_000,
+  positionY: 2_000,
+  activityKind: 'resting',
+  activityLabel: 'Descansando',
+  activityStartedMs: 1_000,
+  activityEndsMs: 2_000,
+  routineId: 'routine-v1',
+  routineVersion: 1,
+  simulationLevel: 'detailed',
+  visible: true,
+  updatedAtMs: 1_000,
+};
 
 const AGENT: NpcAgentView = {
   worldId: 'cuba',
@@ -32,7 +49,9 @@ const AGENT: NpcAgentView = {
 function fakeService(): NpcService {
   return {
     listNpcs: vi.fn(async () => [AGENT]),
+    listPublic: vi.fn(async () => [PUBLIC]),
     getNpc: vi.fn(async () => AGENT),
+    getPublic: vi.fn(async () => PUBLIC),
     upsertNpc: vi.fn(async () => AGENT),
     decideNpc: vi.fn(async () => ({
       decision: {
@@ -85,6 +104,28 @@ describe('services/api — NPC', () => {
     });
     expect(one.statusCode).toBe(200);
     expect(one.json().displayName).toBe('Vecino');
+    await app.close();
+  });
+
+  it('la lista pública no expone estado interno ni objetivos', async () => {
+    const app = appWith(fakeService());
+    const list = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().items[0]).toMatchObject({ npcId: 'npc-1', activityLabel: 'Descansando' });
+    expect(list.json().items[0].state).toBeUndefined();
+    expect(list.body).not.toContain('goals');
+    const one = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npcs/npc-1',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(one.statusCode).toBe(200);
+    expect(one.json().state).toBeUndefined();
+    expect(one.body).not.toContain('goals');
     await app.close();
   });
 

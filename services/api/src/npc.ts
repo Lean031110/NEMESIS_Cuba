@@ -4,6 +4,7 @@ import type {
   NpcAgentView,
   NpcDecisionLog,
   NpcDecisionView,
+  NpcPublicView,
   NpcUpsertInput,
 } from '@nemesis/game-store';
 import type { NpcAction, NpcPerception } from '@nemesis/npc';
@@ -13,7 +14,9 @@ import { GAME_WORLD_ID_PATTERN } from './game.js';
 
 export interface NpcService {
   listNpcs(worldId: string): Promise<NpcAgentView[]>;
+  listPublic?(worldId: string): Promise<NpcPublicView[]>;
   getNpc(worldId: string, npcId: string): Promise<NpcAgentView>;
+  getPublic?(worldId: string, npcId: string): Promise<NpcPublicView>;
   upsertNpc(input: NpcUpsertInput): Promise<NpcAgentView>;
   decideNpc(worldId: string, npcId: string, perception: NpcPerception): Promise<NpcDecisionView>;
   applyNpcAction(
@@ -29,11 +32,17 @@ export interface NpcAuditPort {
   appendAudit(input: AppendAuditInput): Promise<unknown>;
 }
 
+export interface NpcAutonomyPort {
+  queueStats(worldId: string): Promise<unknown>;
+  recentRuns(worldId: string, limit?: number): Promise<unknown[]>;
+}
+
 export interface NpcRouteOptions {
   readonly service: NpcService;
   readonly principals: PlayerPrincipalResolver;
   readonly admins?: AdminResolver;
   readonly audit?: NpcAuditPort;
+  readonly autonomy?: NpcAutonomyPort;
   readonly now?: () => number;
 }
 
@@ -73,7 +82,9 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
         .code(auth.status)
         .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
     }
-    return { worldId, items: await options.service.listNpcs(worldId) };
+    const items = await (options.service.listPublic?.(worldId) ??
+      options.service.listNpcs(worldId));
+    return { worldId, items };
   });
 
   app.get<{ Params: { worldId: string; npcId: string } }>(
@@ -90,10 +101,33 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
       try {
-        return await options.service.getNpc(worldId, npcId);
+        return await (options.service.getPublic?.(worldId, npcId) ??
+          options.service.getNpc(worldId, npcId));
       } catch {
         return reply.code(404).send({ error: 'npc_not_found' });
       }
+    },
+  );
+
+  app.get<{ Params: { worldId: string }; Querystring: { limit?: string } }>(
+    '/worlds/:worldId/admin/npcs/simulation',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.autonomy === undefined) {
+        return reply.code(503).send({ error: 'simulation_unavailable' });
+      }
+      const limit = parseLimit(request.query.limit);
+      if (limit === null) return reply.code(400).send({ error: 'invalid_request' });
+      return {
+        worldId,
+        queue: await options.autonomy.queueStats(worldId),
+        runs: await options.autonomy.recentRuns(worldId, limit),
+      };
     },
   );
 

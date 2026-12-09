@@ -1459,3 +1459,146 @@ button.link {
 .private-profile .profile-form {
   margin-top: 0.75rem;
 }
+
+/* HUD del barrio, NPC visibles y controles táctiles de 44×44 CSS. */
+.hud-identity,
+.hud-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.hud-identity strong {
+  color: #fff1d2;
+}
+.hud-identity small {
+  color: var(--muted);
+  font-size: 0.56rem;
+}
+.hud-chips span,
+.hud-phone {
+  border: 1px solid rgba(255, 231, 191, 0.2);
+  background: rgba(27, 18, 9, 0.72);
+  color: #ffe7bf;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.58rem;
+}
+.hud-phone {
+  cursor: pointer;
+  min-height: 28px;
+}
+.hud-phone:hover {
+  border-color: var(--amber);
+}
+.hud-vitals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  font-family: ui-monospace, monospace;
+  font-size: 0.56rem;
+  color: var(--muted);
+}
+.hud-vitals div {
+  display: grid;
+  gap: 2px;
+}
+.hud-vitals progress {
+  width: 100%;
+  height: 7px;
+  accent-color: var(--amber);
+}
+.npc-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-left: 3px solid var(--amber);
+  border-radius: 7px;
+  background: rgba(255, 180, 84, 0.09);
+  font-size: 0.64rem;
+}
+.npc-selection span {
+  color: var(--muted);
+}
+.npc-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.npc-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #111827;
+  color: var(--ink);
+}
+.npc-row.selected {
+  border-color: var(--amber);
+  background: rgba(255, 180, 84, 0.1);
+}
+.npc-row strong,
+.npc-row small {
+  display: block;
+}
+.npc-row small {
+  color: var(--muted);
+  font-size: 0.6rem;
+}
+.npc-avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #e06b4f, #7b3f2d);
+  color: #fff4df;
+  font-weight: 700;
+}
+.npc-detail {
+  margin-top: 9px;
+  padding: 9px;
+  border: 1px dashed rgba(255, 231, 191, 0.25);
+  border-radius: 9px;
+  background: rgba(27, 18, 9, 0.55);
+}
+.npc-detail p {
+  margin: 4px 0;
+  color: #ffe7bf;
+}
+.npc-detail small {
+  color: var(--muted);
+  font-size: 0.56rem;
+  overflow-wrap: anywhere;
+}
+.touch-controls button {
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+@media (max-width: 420px) {
+  .hud-chips {
+    gap: 4px;
+  }
+  .hud-chips span,
+  .hud-phone {
+    font-size: 0.54rem;
+    padding: 3px 6px;
+  }
+  .game-canvas {
+    aspect-ratio: 4 / 3;
+  }
+}
+.hud-status {
+  color: var(--teal);
+  font-size: 0.56rem;
+}

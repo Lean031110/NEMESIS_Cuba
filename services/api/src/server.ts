@@ -11,7 +11,7 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { NpcAutonomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -90,6 +90,13 @@ const economyStore = new EconomyStore({
   notifications: notificationEvents,
 });
 
+const npcAutonomy = new NpcAutonomyStore({
+  pool,
+  owner: 'api-seed',
+  leaseMs: 30_000,
+  batchSize: 20,
+  cycleMs: 60_000,
+});
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
@@ -158,6 +165,7 @@ kernel.register({
   start: async () => {
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
+    await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   },
   health: databaseHealth,
 });
@@ -214,6 +222,7 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    autonomy: npcAutonomy,
   },
   missions: {
     service: gameStore,

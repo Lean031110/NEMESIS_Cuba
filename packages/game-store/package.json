@@ -21,6 +21,7 @@
     "@nemesis/notifications": "*",
     "@nemesis/npc": "*",
     "@nemesis/policy": "*",
+    "@nemesis/runtime": "*",
     "pg": "^8.13.0"
   },
   "devDependencies": {

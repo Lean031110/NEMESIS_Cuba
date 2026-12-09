@@ -241,6 +241,9 @@ export function ChatApp({
         if (cancelled || requestId !== targetRequestRef.current) return;
         applyConversation(conversation);
         setActiveId(conversation.conversationId);
+        // Una lista anterior al POST puede llegar tarde y borrar el privado
+        // recién creado. Esta petición posterior la reemplaza con una más nueva.
+        void loadConversations().catch(() => undefined);
         onTargetConsumed();
       })
       .catch((caught) => {

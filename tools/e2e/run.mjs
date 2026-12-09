@@ -273,7 +273,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       consoleErrors.push(message.text());
     }
   });
-  page.on('pageerror', (error) => consoleErrors.push(String(error)));
+  page.on('pageerror', (error) => consoleErrors.push(error.stack ?? String(error)));
 
   const suffix = `${viewport.width}`;
   const username = `e2e_${suffix}_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
@@ -433,6 +433,47 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
+    });
+
+    await step('npc-autonomia', async () => {
+      await page.getByTestId('npcs-panel').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('[data-testid="npcs-count"]')?.textContent ?? '0';
+          return Number(text) >= 5;
+        },
+        undefined,
+        { timeout: 20_000 },
+      );
+      const npcState = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        const response = await fetch(`/worlds/${world}/npcs`);
+        return { status: response.status, body: await response.json() };
+      });
+      assert.equal(npcState.status, 200);
+      assert.ok(npcState.body.items.length >= 5, 'el barrio debe tener al menos cinco NPC');
+      for (const npc of npcState.body.items) {
+        assert.ok(npc.displayName.length > 0);
+        assert.ok(npc.activityLabel.length > 0);
+        assert.ok(npc.positionX > 0 && npc.positionY > 0);
+        assert.ok(npc.routineId.length > 0);
+      }
+      const first = npcState.body.items[0];
+      await page.getByTestId(`npc-${first.npcId}`).click();
+      await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
+      assert.ok(
+        (await page.getByTestId('npc-detail').textContent())?.includes(first.displayName),
+        'la selección debe mostrar el NPC elegido',
+      );
+      await page.getByTestId('hud-player').waitFor({ timeout: 10_000 });
+      await page.getByTestId('hud-havana').waitFor({ timeout: 10_000 });
+      await page.getByTestId('hud-location').waitFor({ timeout: 10_000 });
+      const canvas = page.locator('.game-canvas canvas');
+      await sleep(800);
+      const shot = await canvas.screenshot();
+      const stats = pixels(shot);
+      assert.ok(stats.colors > 12, `la escena debe mostrar el barrio (${stats.colors} colores)`);
+      await page.screenshot({ path: path.join(ARTIFACTS, `${viewport.name}-barrio.png`) });
     });
 
     const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
@@ -732,6 +773,8 @@ async function main() {
       WORKER_MAX_MESSAGES: '20',
       WORKER_MAX_JOBS_PER_ITERATION: '20',
       SHUTDOWN_TIMEOUT_MS: '3000',
+      NPC_SIMULATION_CYCLE_MS: '5000',
+      NPC_SIMULATION_BATCH: '50',
     },
   });
   let workerOutput = '';

@@ -311,3 +311,20 @@ export interface NeighborhoodView {
   }[];
   readonly places: readonly NeighborhoodPlaceView[];
 }
+
+export interface NpcView {
+  readonly npcId: string;
+  readonly displayName: string;
+  readonly locationId: string;
+  readonly positionX: number;
+  readonly positionY: number;
+  readonly activityKind: string;
+  readonly activityLabel: string;
+  readonly activityStartedMs: number | null;
+  readonly activityEndsMs: number | null;
+  readonly routineId: string | null;
+  readonly routineVersion: number | null;
+  readonly simulationLevel?: string;
+  readonly visible?: boolean;
+  readonly updatedAtMs: number;
+}

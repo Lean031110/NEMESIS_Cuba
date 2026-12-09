@@ -88,6 +88,7 @@ export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife } from './life.js';
 export { NpcStore } from './npc.js';
+export { NpcAutonomyStore } from './npc-autonomy.js';
 export { MissionStore, MissionError } from './mission.js';
 export type {
   MissionClaimView,
@@ -97,7 +98,19 @@ export type {
   MissionRewardPort,
   MissionUpsertInput,
 } from './mission.js';
-export type { NpcAgentView, NpcDecisionLog, NpcDecisionView, NpcUpsertInput } from './npc.js';
+export type {
+  NpcAgentView,
+  NpcDecisionLog,
+  NpcDecisionView,
+  NpcPublicView,
+  NpcUpsertInput,
+} from './npc.js';
+export type {
+  NpcAutonomyOptions,
+  NpcQueueStats,
+  NpcSimulationReport,
+  NpcSimulationRunView,
+} from './npc-autonomy.js';
 export type { LifeView } from './life.js';
 
 export interface LifeSnapshot extends LifeView {

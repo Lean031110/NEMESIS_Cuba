@@ -11,6 +11,7 @@ import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './econom
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
+import { NpcAutonomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -56,6 +57,14 @@ const notificationDispatcher = new NotificationDispatcher({
   batchSize: env.notificationBatch,
   maxNotificationsPerMinute: env.notificationMaxPerMinute,
   logger: log,
+});
+const npcAutonomy = new NpcAutonomyStore({
+  pool,
+  owner: env.owner,
+  leaseMs: env.npcSimulationLeaseMs,
+  batchSize: env.npcSimulationBatch,
+  cycleMs: env.npcSimulationCycleMs,
+  tickMs: env.tickMs,
 });
 const economyStore = new EconomyStore({
   pool,
@@ -104,6 +113,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
+  await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -133,6 +143,17 @@ try {
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
       await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      if (env.npcSimulationEnabled) {
+        try {
+          await npcAutonomy.scheduleDue(env.worldId, Date.now());
+          const report = await npcAutonomy.processDue(env.worldId, Date.now());
+          if (report.claimed > 0 || report.recovered > 0) {
+            log.info({ event: 'npc.simulation', ...report });
+          }
+        } catch (error) {
+          log.error({ event: 'npc.simulation_failed', error: String(error) });
+        }
+      }
       if (env.notificationsEnabled) {
         try {
           const report = await notificationDispatcher.dispatchOnce();

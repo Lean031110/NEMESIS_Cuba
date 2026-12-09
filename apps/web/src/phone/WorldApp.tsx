@@ -6,6 +6,7 @@ import type {
   ClockView,
   LifeSnapshot,
   NeighborhoodView,
+  NpcView,
   PlayerStateView,
   WorldEventView,
 } from '../api/types';
@@ -21,7 +22,9 @@ export interface WorldAppProps {
   readonly session: AuthSession;
   readonly active: boolean;
   readonly onUnauthorized: () => void;
-  readonly onNavigate: (app: 'social' | 'chat' | 'economy' | 'missions' | 'profile') => void;
+  readonly onNavigate: (
+    app: 'home' | 'social' | 'chat' | 'economy' | 'missions' | 'profile',
+  ) => void;
 }
 
 export function WorldApp({
@@ -36,6 +39,8 @@ export function WorldApp({
   const [position, setPosition] = useState<PlayerStateView | null>(null);
   const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
+  const [npcs, setNpcs] = useState<NpcView[]>([]);
+  const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -51,18 +56,26 @@ export function WorldApp({
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents] = await Promise.all([
-        api.clock(),
-        api.life(),
-        api.position(),
-        api.neighborhood(),
-        api.events(12),
-      ]);
+      const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
+        await Promise.all([
+          api.clock(),
+          api.life(),
+          api.position(),
+          api.neighborhood(),
+          api.events(12),
+          api.npcs(),
+        ]);
       setClock(nextClock);
       setLife(nextLife);
       setPosition(nextPosition);
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
+      setNpcs(nextNpcs.items);
+      setSelectedNpc((current) =>
+        current === null
+          ? null
+          : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
+      );
     } catch (caught) {
       setError(errorLabel(caught));
     }
@@ -71,6 +84,24 @@ export function WorldApp({
   useEffect(() => {
     if (active) void load();
   }, [active, load]);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = setInterval(() => {
+      void api
+        .npcs()
+        .then((next) => {
+          setNpcs(next.items);
+          setSelectedNpc((current) =>
+            current === null
+              ? null
+              : (next.items.find((npc) => npc.npcId === current.npcId) ?? null),
+          );
+        })
+        .catch(() => undefined);
+    }, 5_000);
+    return () => clearInterval(timer);
+  }, [active, api]);
 
   const siestaActive =
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
@@ -95,6 +126,15 @@ export function WorldApp({
       setBusy(false);
     }
   }
+
+  const currentPlace =
+    position === null || neighborhood === null
+      ? null
+      : (neighborhood.places.find((place) => {
+          const dx = place.x - position.x;
+          const dy = place.y - position.y;
+          return Math.sqrt(dx * dx + dy * dy) <= place.radius;
+        }) ?? null);
 
   const siestaSeconds =
     siestaActive && life?.siesta !== null && life?.siesta !== undefined
@@ -187,9 +227,64 @@ export function WorldApp({
       )}
 
       <section className="game-panel">
-        <Suspense fallback={<p className="muted small game-loading">Cargando zona de prueba…</p>}>
-          <GameView api={movement} active={active} onUnauthorized={onUnauthorized} />
+        <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
+          <GameView
+            api={movement}
+            active={active}
+            onUnauthorized={onUnauthorized}
+            npcs={npcs}
+            playerName={session.character.name}
+            clockMs={clock?.worldTimeMs ?? null}
+            locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
+            life={life}
+            selectedNpc={selectedNpc}
+            onSelectNpc={setSelectedNpc}
+            onOpenPhone={() => onNavigate('home')}
+          />
         </Suspense>
+      </section>
+
+      <section className="panel npc-panel" data-testid="npcs-panel">
+        <div className="panel-heading">
+          <h3>Vecinos en el barrio</h3>
+          <span className="tag" data-testid="npcs-count">
+            {npcs.length}
+          </span>
+        </div>
+        <p className="muted small">
+          La posición y la actividad las decide el servidor. Toca un vecino para seleccionarlo.
+        </p>
+        <ul className="npc-list">
+          {npcs.map((npc) => (
+            <li key={npc.npcId}>
+              <button
+                type="button"
+                className={`npc-row ${selectedNpc?.npcId === npc.npcId ? 'selected' : ''}`}
+                data-testid={`npc-${npc.npcId}`}
+                onClick={() => setSelectedNpc(npc)}
+              >
+                <span className="npc-avatar" aria-hidden="true">
+                  {npc.displayName.slice(0, 1)}
+                </span>
+                <span>
+                  <strong>{npc.displayName}</strong>
+                  <small>{npc.activityLabel}</small>
+                </span>
+                <span className="tag">{npc.simulationLevel ?? 'detailed'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {selectedNpc !== null && (
+          <article className="npc-detail" data-testid="npc-detail">
+            <strong>{selectedNpc.displayName}</strong>
+            <p>{selectedNpc.activityLabel}</p>
+            <small>
+              {selectedNpc.locationId} · rutina {selectedNpc.routineId ?? '—'} v
+              {selectedNpc.routineVersion ?? '—'} · semilla {selectedNpc.npcId}
+            </small>
+          </article>
+        )}
       </section>
 
       <section className="panel">

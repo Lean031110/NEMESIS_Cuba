@@ -24,6 +24,11 @@ export interface WorkerEnv {
   notificationDoneRetentionDays: number;
   notificationDeadRetentionDays: number;
   notificationArchiveIntervalMs: number;
+  /** Simulación autónoma de NPC. */
+  npcSimulationEnabled: boolean;
+  npcSimulationCycleMs: number;
+  npcSimulationBatch: number;
+  npcSimulationLeaseMs: number;
 }
 
 export interface WorkerEnvIssue {
@@ -123,6 +128,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     }
   }
 
+  const rawNpcSimulation = source['NPC_SIMULATION_ENABLED']?.trim().toLowerCase();
+  let npcSimulationEnabled = true;
+  if (rawNpcSimulation !== undefined && rawNpcSimulation !== '') {
+    if (rawNpcSimulation !== 'true' && rawNpcSimulation !== 'false') {
+      issues.push({
+        field: 'NPC_SIMULATION_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawNpcSimulation}`,
+      });
+    } else {
+      npcSimulationEnabled = rawNpcSimulation === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -169,6 +187,24 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       21_600_000,
       60_000,
       86_400_000,
+      issues,
+    ),
+    npcSimulationEnabled,
+    npcSimulationCycleMs: integer(
+      source,
+      'NPC_SIMULATION_CYCLE_MS',
+      60_000,
+      1_000,
+      86_400_000,
+      issues,
+    ),
+    npcSimulationBatch: integer(source, 'NPC_SIMULATION_BATCH', 20, 1, 500, issues),
+    npcSimulationLeaseMs: integer(
+      source,
+      'NPC_SIMULATION_LEASE_MS',
+      30_000,
+      1_000,
+      600_000,
       issues,
     ),
   };

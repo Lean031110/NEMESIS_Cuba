@@ -30,6 +30,75 @@ describe('PhoneApi — sesión', () => {
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
   });
 
+  it('un 401 del barrio activa onUnauthorized y conserva el error original', async () => {
+    const onUnauthorized = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response(401, { error: 'unauthenticated' })),
+    );
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'character-1',
+      onUnauthorized,
+    });
+
+    await expect(api.neighborhood()).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 401,
+      code: 'unauthenticated',
+    });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('varias solicitudes en vuelo con 401 notifican una sola vez', async () => {
+    const onUnauthorized = vi.fn();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response(401, { error: 'unauthenticated' })),
+    );
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'character-1',
+      onUnauthorized,
+    });
+
+    const results = await Promise.allSettled([
+      api.neighborhood(),
+      api.clock(),
+      api.wallet(),
+      api.conversations(),
+    ]);
+    expect(results.every((result) => result.status === 'rejected')).toBe(true);
+    for (const result of results) {
+      expect(result).toMatchObject({
+        status: 'rejected',
+        reason: { status: 401, code: 'unauthenticated' },
+      });
+    }
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('un 401 posterior no vuelve a cerrar una sesión ya invalidada', async () => {
+    const onUnauthorized = vi.fn();
+    let status = 401;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => response(status, { error: status === 401 ? 'unauthenticated' : 'ok' })),
+    );
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'character-1',
+      onUnauthorized,
+    });
+
+    await expect(api.neighborhood()).rejects.toMatchObject({ status: 401 });
+    status = 200;
+    await expect(api.clock()).resolves.toEqual({ error: 'ok' });
+    status = 401;
+    await expect(api.life()).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
   it('no cierra la sesión ante 403, 409, 429 ni errores de red', async () => {
     const onUnauthorized = vi.fn();
     const statuses = [403, 409, 429];
@@ -44,6 +113,7 @@ describe('PhoneApi — sesión', () => {
         onUnauthorized,
       });
       await expect(api.inventory()).rejects.toMatchObject({ status });
+      await expect(api.neighborhood()).rejects.toMatchObject({ status });
     }
     vi.stubGlobal(
       'fetch',
