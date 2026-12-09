@@ -6,10 +6,10 @@
 documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
 resolvió `docs/DECISION_LOG.md` y no modifica `main`.
 
-**HEAD remoto publicado:** `e9168ed` (2026-12-09). Integra la experiencia de
-dos jugadores de la PR #38, las correcciones de notificaciones NC-022, la
-autonomía NPC del primer barrio y la persistencia de necesidades/economía.
-La PR #39 está en Draft y `main` no contiene esta entrega.
+**HEAD remoto de código verificado:** `62ec930` (2026-12-09), con CI 12/12.
+Integra la experiencia de dos jugadores de la PR #38, las correcciones de
+notificaciones NC-022, la autonomía NPC del primer barrio y la persistencia de
+necesidades/economía. La PR #39 está en Draft y `main` no contiene esta entrega.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -143,7 +143,7 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   `npc-autonomia` y el recorrido de dos jugadores.
   Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en
   `artifacts/e2e/mxghb0r6_3ppn/`.
-- CI de `e9168ed`: **12/12 checks PASS** (Node 22, secretos, contenedor,
+- CI de `62ec930`: **12/12 checks PASS** (Node 22, secretos, contenedor,
   Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio PG17/PG18 y Chromium con
   tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`
   había quedado en 11/12 por el timeout de `chat-unread`, corregido en
