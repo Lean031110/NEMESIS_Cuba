@@ -110,3 +110,12 @@ La asignación de parcelas del apartado 5 se interpreta junto con NC-039 y el do
 Los establecimientos mínimos por localidad, municipio y capital provincial se especifican en el documento 28. Cada nodo municipal tendrá servicios esenciales representados; los asentamientos pequeños pueden usar edificios compactos o agencias, mientras los hospitales de referencia, universidades y aeropuertos se concentran por escala. La generación eléctrica es regional y las ciudades tienen distribución/subestación y servicio, no una central térmica completa obligatoria en cada una.
 
 El inventario de nombres municipales, límites, geometrías, barrios y puntos de servicio aún debe verificarse con datos oficiales y licencia geográfica antes de cargar el mapa productivo. Que un municipio aparezca como nodo no significa que todas sus calles o edificios estén modelados.
+
+
+## 10. Perfil ambiental visual por localidad
+
+Cada asentamiento o zona jugable debe declarar `environment_profile=INLAND` o `environment_profile=COASTAL`. La clasificación se basa en la geometría y la relación real con el litoral, no únicamente en la provincia o el municipio al que pertenece. Un mismo municipio puede contener chunks costeros e interiores.
+
+Las zonas `COASTAL` cargan los assets marítimos pertinentes (mar, costa, arena/playa, malecón, muelle o puerto cuando corresponda). Las zonas `INLAND` usan el entorno terrestre común y no reciben playas o mar artificiales. Ambas reutilizan los mismos prefabs de edificios, servicios, comercios, bancos y viviendas.
+
+La provincia determina datos regionales y simulación; no selecciona una versión visual provincial de un edificio equivalente. La regla completa, incluidos los IDs de catálogo y las pruebas, está en [VIS-001 — Sistema visual compartido](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).

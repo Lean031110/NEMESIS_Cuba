@@ -1,7 +1,7 @@
 # Cierre del sistema integral de notificaciones — 2026-12-09
 
 **Rama:** `feature/notification-system-completion` (PR #39, Draft).
-**Base:** `main` @ `38f53d2`.
+**Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`.
 **Integración:** HEAD de la PR #38 @ `516330d` (`feature/two-player-phone-experience`).
 **Estado global:** NC-022 IMPLEMENTED / VERIFIED en su alcance de servidor,
 PostgreSQL, API, worker, teléfono y E2E. La caché PWA offline sigue PARTIAL.
@@ -192,8 +192,8 @@ El E2E de dos jugadores añade:
 - La notificación leída sigue en PostgreSQL después de reiniciar la API.
 - El socket de B se cierra al bloquear y la conversación desaparece para ambos.
 
-Artefactos: `test:all` en `artifacts/e2e/mxgg9p97_fe90/`; E2E final en
-`artifacts/e2e/mxggk47x_guil/`
+Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/`; E2E final en
+`artifacts/e2e/mxghb0r6_3ppn/`
 (tres viewports y `two-player/summary.json`).
 La validación final se ejecutó con los tres tamaños y el escenario de dos
 jugadores en la misma corrida (`npm run test:all` → EXIT 0), junto con las

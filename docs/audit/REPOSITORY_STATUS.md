@@ -103,7 +103,7 @@ Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**)
 laboratorios PostgreSQL, migraciones `0016 → 0022`, E2E de tres viewports y dos
 jugadores, y demo con reinicio (22 migraciones). El E2E comprueba lista, API,
 ficha, HUD y píxeles de la escena. Artefactos: `test:all` en
-`artifacts/e2e/mxgg9p97_fe90/` y E2E final en `artifacts/e2e/mxggk47x_guil/`.
+`artifacts/e2e/mxghb0r6_3ppn/` y E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
 El HEAD y el estado de CI quedan registrados en la PR #39. La CI histórica de
 `b6badeb` fue 12/12; `8002175` obtuvo 11/12 porque Chromium agotó un timeout de
 12 s frente a un sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s
@@ -128,12 +128,14 @@ pasaron sus suites sin un defecto reproducible adicional en esta pasada.
 
 ## 1.4. Necesidades, economía NPC e instituciones (2026-12-09)
 
-`main` avanzó de `38f53d2` a `5a71004` con nueve commits de documentación
-(reglas visuales de mundo y vivienda). La rama candidata no se rebasó: no hay
-conflicto de código y `main` no contiene esta entrega.
+`main` avanzó de `38f53d2` a `cf2d85c` con trece commits de documentación
+(reglas visuales de mundo y vivienda, VIS-001). La rama candidata integró
+`cf2d85c` con un merge que solo resolvió `docs/DECISION_LOG.md`; `main` no
+contiene esta entrega.
 
-El remoto publicado sigue en `8002175`; hay dos commits locales posteriores
-sin publicar porque la credencial disponible no tiene `Contents: write`.
+El remoto publicado sigue en `8002175`; hay dos commits locales y un merge de
+`main` `cf2d85c` sin publicar porque la credencial disponible no tiene
+`Contents: write`.
 
 | Área | Estado | Evidencia |
 |---|---|---|
@@ -178,8 +180,8 @@ PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan apart
 y también terminaron en 0. `npm run test:all` terminó con exit 0 el 2026-12-09;
 incluye build, 443 pruebas de workspace, escáner de secretos, laboratorios
 P1/P2/auth/notificaciones/NPC/ledger/economía/juego, migraciones `0016 → 0022`,
-E2E y demo. Artefactos: `test:all` en `artifacts/e2e/mxgg9p97_fe90/` y
-E2E final en `artifacts/e2e/mxggk47x_guil/`.
+E2E y demo. Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y
+E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)

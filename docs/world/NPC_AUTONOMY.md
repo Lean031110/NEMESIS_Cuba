@@ -2,11 +2,11 @@
 
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
 **Rama:** `feature/notification-system-completion`
-**Base:** `main` @ `38f53d2`
+**Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`
 **Evidencia:** `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas
 fencing, dead-letter, necesidades, economía e instituciones), `tools/e2e/run.mjs`
-y `artifacts/e2e/mxgg9p97_fe90/` de `test:all`; E2E final en
-`artifacts/e2e/mxggk47x_guil/`.
+y `artifacts/e2e/mxghb0r6_3ppn/` de `test:all`; E2E final en
+`artifacts/e2e/mxghb0r6_3ppn/`.
 
 Este documento describe la simulación autónoma del primer barrio. La economía
 NPC y las instituciones base ya existen; la población nacional agregada sigue
@@ -225,8 +225,8 @@ La medición incluye transacción, decisión, actualización y outbox.
 
 E2E: `npc-autonomia` se ejecuta en los tres viewports y comprueba lista, API,
 ficha seleccionada, HUD y píxeles de la escena. La suite de dos jugadores sigue
-pasando. Artefactos: `test:all` en `artifacts/e2e/mxgg9p97_fe90/` y E2E
-final en `artifacts/e2e/mxggk47x_guil/`.
+pasando. Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E
+final en `artifacts/e2e/mxghb0r6_3ppn/`.
 
 La etiqueta visible coincide con la acción elegida (`Comiendo`, `Descansando`,
 `Yendo a …`), no con el nombre de la ranura horaria. El laboratorio verifica esa

@@ -37,7 +37,7 @@ No amplíes arbitrariamente el alcance: completa la fase asignada y sus dependen
 - No conectes entornos de producción desde una PR, un laboratorio o una preview.
 - No despliegues, contrates servicios, compres infraestructura, habilites proveedores ni realices pagos sin autorización explícita.
 
-La ubicación o visibilidad real del repositorio se verifica en GitHub; no se debe confiar en textos históricos que contradigan el estado actual.
+La ubicación o visibilidad real del repositorio se verifica en GitHub; no se debe confiar en textos históricos que contradigan el estado actual. En la comprobación de 2026-12-09, NEMESIS_Cuba aparece como público y usa `main` como rama predeterminada.
 
 ## 3. Fuentes de verdad y lectura inicial
 
@@ -54,6 +54,7 @@ Fuentes generales especialmente importantes:
 
 - Documento 03: arquitectura técnica.
 - Documento 27: decisión Phaser 4 y benchmark de aceptación.
+- VIS-001: biblioteca visual compartida, perfiles costeros/interiores y categorías de fachada/interior de viviendas.
 - Documento 42: checklist de preparación.
 - Documento 44: registro de parámetros y gates.
 - Documento 45: contrato de módulos e integración.
@@ -157,6 +158,18 @@ Los mocks y proveedores falsos solo se permiten en tests y demos aisladas. Nunca
 - Nunca uses un offset UTC fijo para representar la hora de Cuba.
 - El reloj mundial no puede acelerarse por frecuencia de polling, renderizado ni cantidad de workers.
 - Una operación repetida no debe duplicar efectos económicos ni de dominio.
+
+### Mundo visual, estructuras y vivienda
+
+Antes de crear o modificar mapas, ciudades, edificios, instituciones, assets o viviendas, lee `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001) junto con 05, 14, 21, 24, 28 y 30.
+
+Reglas que no se pueden reinterpretar:
+- El mismo arquetipo de estructura reutiliza el mismo prefab y assets en todas las provincias; Camagüey y La Habana no tienen versiones gráficas provinciales distintas del mismo banco.
+- La zona jugable declara `INLAND` o `COASTAL` según su geografía. El mar/playa/malecón se incorpora solo donde corresponda; el perfil ambiental no cambia el prefab de bancos, servicios ni viviendas.
+- Las fachadas de viviendas se comparten por categoría económica (económica, estándar, familiar, alta y lujo). Todas las propiedades del mismo nivel mantienen el mismo diseño exterior y huella; no se personalizan por dueño.
+- El interior sí se personaliza por unidad, con plantilla, superficie, habitaciones, slots y prestaciones limitadas por el tipo/categoría de inmueble.
+- Las diferencias provinciales se expresan en datos y simulación (servicios, capacidad, horarios, inventarios, empleo, precios, eventos, NPC, clima y oferta), no duplicando sprites o estructuras.
+- No inventes precios, umbrales, coordenadas ni clasificación costera. Registra las fuentes y parámetros; conserva las licencias de los assets.
 
 ## 7. Contrato obligatorio de cada módulo
 

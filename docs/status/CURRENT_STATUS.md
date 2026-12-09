@@ -2,12 +2,13 @@
 
 **Fecha de corte:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
-@ `38f53d2`. `main` avanzó después a `5a71004` con nueve commits de
-documentación; la rama no se rebasó y no modifica `main`.
+@ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de
+documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
+resolvió `docs/DECISION_LOG.md` y no modifica `main`.
 
-**HEAD remoto publicado:** `8002175`. Hay dos commits locales posteriores
-(`3640a08` y la corrección E2E) sin publicar porque la credencial GitHub
-disponible no tiene `Contents: write`. Integra la experiencia de dos jugadores de la PR #38, las
+**HEAD remoto publicado:** `8002175`. Hay dos commits locales (`3640a08` y la
+corrección E2E) más un merge de `main` `cf2d85c`, sin publicar porque la
+credencial GitHub disponible no tiene `Contents: write`. Integra la experiencia de dos jugadores de la PR #38, las
 correcciones de notificaciones NC-022 y la autonomía NPC del primer barrio.
 Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
@@ -141,15 +142,15 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   secretos, 222 de laboratorio PostgreSQL, migraciones `0016 → 0022` y E2E
   completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
   `npc-autonomia` y el recorrido de dos jugadores.
-  Artefactos: `test:all` en `artifacts/e2e/mxgg9p97_fe90/` y E2E final en
-  `artifacts/e2e/mxggk47x_guil/`.
+  Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en
+  `artifacts/e2e/mxghb0r6_3ppn/`.
 - CI histórica de `b6badeb`: **12/12 checks PASS**. CI de `8002175`:
   **11/12 PASS**; Chromium falló en `chat-unread` porque su timeout de 12 s
   era menor que el sondeo de 15 s del badge. Se corrigió el timeout a 25 s en
   `tools/e2e/two-player.mjs` (commit local pendiente de publicar). El HEAD
   final no se declara verde hasta que GitHub ejecute los 12 checks sobre el
   commit publicado.
-- La PR #39 sigue en Draft y `main` (`5a71004`) no contiene esta entrega. No se fusiona ni
+- La PR #39 sigue en Draft y `main` (`cf2d85c`) no contiene esta entrega. No se fusiona ni
   se despliega desde esta sesión.
 
 ## 2. Verificado
