@@ -146,6 +146,8 @@ interface ChatSubscriber {
   readonly characterId: string;
   readonly worldId: string;
   readonly conversationId: string;
+  /** `scope_id` de la conversación; permite cerrar solo el privado de una pareja. */
+  scopeId?: string;
   send(data: string): void;
   close(code?: number, reason?: string): void;
 }
@@ -185,6 +187,35 @@ export class ChatHub {
 
   connectionCount(conversationId: string): number {
     return this.#subscriptions.get(conversationId)?.size ?? 0;
+  }
+
+  /**
+   * Cierra las suscripciones del privado de una pareja. Se usa al bloquear:
+   * el historial y los envíos ya se deniegan en la base, y el socket abierto
+   * deja de recibir notificaciones sin esperar a la reválida periódica.
+   */
+  closePair(worldId: string, firstId: string, secondId: string, reason = 'chat_blocked'): number {
+    const pair = [firstId, secondId].sort().join(':');
+    let closed = 0;
+    for (const [conversationId, subscribers] of [...this.#subscriptions]) {
+      for (const subscriber of [...subscribers]) {
+        if (
+          subscriber.worldId === worldId &&
+          subscriber.scopeId === pair &&
+          (subscriber.characterId === firstId || subscriber.characterId === secondId)
+        ) {
+          try {
+            subscriber.close(1008, reason);
+          } catch {
+            // El socket ya estaba cerrado; la suscripción se elimina igual.
+          }
+          subscribers.delete(subscriber);
+          closed += 1;
+        }
+      }
+      if (subscribers.size === 0) this.#subscriptions.delete(conversationId);
+    }
+    return closed;
   }
 }
 
@@ -737,6 +768,17 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         socket.close(1008, 'chat_disabled');
         return;
       }
+      // El cliente puede enviar `subscribe` antes de que termine la consulta de
+      // sesión. Se guarda para no perder el primer mensaje del socket.
+      const earlyMessages: unknown[] = [];
+      const bufferEarly = (raw: unknown): void => {
+        if (earlyMessages.length >= 8) {
+          socket.close(1009, 'too_many_early_messages');
+          return;
+        }
+        earlyMessages.push(raw);
+      };
+      socket.on('message', bufferEarly);
       const origin = request.headers.origin;
       if (typeof origin !== 'string' || !options.allowedOrigins.includes(origin)) {
         socket.close(1008, 'origin_forbidden');
@@ -799,7 +841,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         clearInterval(sessionTimer);
         cleanup();
       });
-      socket.on('message', (raw: unknown) => {
+      const handleMessage = (raw: unknown): void => {
         void (async () => {
           let message: Record<string, unknown>;
           try {
@@ -895,6 +937,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               conversationId,
               options.includeTestOnly,
             );
+            subscriber.scopeId = conversation.scopeId;
             const backlog = await options.service.listChatMessagePage(
               worldId,
               auth.playerId,
@@ -941,7 +984,11 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         })().catch(() => {
           // El socket ya se cerró; la limpieza la hace el evento close.
         });
-      });
+      };
+      socket.off('message', bufferEarly);
+      for (const raw of earlyMessages) handleMessage(raw);
+      earlyMessages.length = 0;
+      socket.on('message', handleMessage);
     },
   );
 }

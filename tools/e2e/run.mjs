@@ -17,6 +17,7 @@ import { spawn, spawnSync } from 'node:child_process';
 /* global document */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
@@ -29,6 +30,7 @@ import {
 } from '../../packages/runtime/dist/index.js';
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
+import { runTwoPlayer } from './two-player.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -161,6 +163,25 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     });
     createReadStream(file).pipe(response);
   });
+  server.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    if (url.pathname !== '/ws/chat') {
+      socket.destroy();
+      return;
+    }
+    const upstream = net.connect(apiPort, '127.0.0.1', () => {
+      const lines = [`${request.method ?? 'GET'} ${request.url ?? '/'} HTTP/1.1`];
+      for (let index = 0; index < request.rawHeaders.length; index += 2) {
+        lines.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
+      }
+      upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
+      if (head.length > 0) upstream.write(head);
+      upstream.pipe(socket);
+      socket.pipe(upstream);
+    });
+    upstream.on('error', () => socket.destroy());
+    socket.on('error', () => upstream.destroy());
+  });
   return new Promise((resolve) => {
     server.listen(webPort, '127.0.0.1', () => resolve(server));
   });
@@ -279,6 +300,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       const session = await page.evaluate(async () => ({
         status: (await fetch('/auth/session')).status,
         cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
@@ -312,6 +334,53 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
             ?.textContent?.includes('conectado'),
         undefined,
         { timeout: 20_000 },
+      );
+    });
+
+    await step('apps', async () => {
+      const canvas = page.locator('.game-canvas canvas').first();
+      await canvas.evaluate((element) => {
+        element.setAttribute('data-e2e-engine', 'same');
+      });
+      const apps = [
+        ['nav-social', 'social-app'],
+        ['nav-economy', 'economy-app'],
+        ['nav-profile', 'profile-app'],
+      ];
+      for (const [nav, panel] of apps) {
+        await page.getByTestId(nav).click();
+        await page.getByTestId(panel).waitFor({ state: 'visible', timeout: 20_000 });
+      }
+      const worldFrom = network.length;
+      await page.getByTestId('nav-social').click();
+      await page.getByTestId('social-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.keyboard.press('d');
+      await sleep(700);
+      assert.equal(
+        network.slice(worldFrom).some((entry) => entry.url.includes('/movement')),
+        false,
+        'la escena oculta no debe aceptar movimiento del teclado',
+      );
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('quick-missions').click();
+      await page.getByTestId('missions-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(
+        await page.locator('.game-canvas canvas').count(),
+        1,
+        'debe existir una sola instancia de Phaser',
+      );
+      assert.equal(
+        await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
+        'same',
+        'la escena debe conservarse al cambiar de aplicación',
       );
     });
 
@@ -375,6 +444,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     await step('recarga-y-persistencia', async () => {
       await page.reload();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       await page.waitForFunction(
         () =>
           document
@@ -425,16 +495,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const badge = await page.getByTestId('notification-badge').textContent();
       assert.ok(Number(badge) >= 1, 'el badge debe mostrar no leídas');
       await page.getByTestId('phone-bell').click();
-      await page.getByText('Nueva solicitud de amistad').waitFor({ timeout: 10_000 });
+      await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
+      await page
+        .getByRole('button', { name: /No leída: Nueva solicitud de amistad/ })
+        .waitFor({ timeout: 10_000 });
       await page.getByRole('button', { name: /No leída: Nueva solicitud de amistad/ }).click();
-      await page.getByRole('link', { name: 'Abrir elemento de origen' }).waitFor();
-      await page.getByRole('button', { name: '← Volver a la bandeja' }).click();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).waitFor();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).click();
+      await page.getByTestId('social-tab-solicitudes').waitFor({ timeout: 10_000 });
+      await page.getByTestId('phone-bell').click();
       await page.waitForFunction(
         () => document.querySelector('[data-testid="notification-badge"]') === null,
         undefined,
         { timeout: 10_000 },
       );
-      await page.getByRole('button', { name: 'Cerrar teléfono' }).click();
+      await page.getByTestId('nav-home').click();
 
       await page.reload();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
@@ -444,14 +519,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         'la lectura persiste tras recargar',
       );
       await page.getByTestId('phone-bell').click();
-      await page.getByText('Nueva solicitud de amistad').waitFor({ timeout: 10_000 });
+      await page
+        .locator('[data-testid="notification-list"]')
+        .getByText('Nueva solicitud de amistad')
+        .waitFor({ timeout: 10_000 });
       await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
       await page.waitForFunction(
         () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
         undefined,
         { timeout: 10_000 },
       );
-      await page.getByRole('button', { name: 'Cerrar teléfono' }).click();
+      await page.getByTestId('nav-home').click();
     });
 
     await step('logout', async () => {
@@ -555,27 +633,43 @@ async function main() {
   await pool.end();
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
-  const api = spawn('node', ['services/api/dist/server.js'], {
-    cwd: REPO_ROOT,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      PORT: String(API_PORT),
-      DATABASE_URL: databaseUrl,
-      APP_ORIGIN: WEB_ORIGIN,
-      MAIL_TRANSPORT: 'capture',
-      MIGRATIONS_DIR: migrationsDir,
-      SESSION_TTL_MS: String(60 * 60 * 1_000),
-    },
-  });
+  let api = null;
   let apiOutput = '';
-  api.stdout.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
-  api.stderr.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
+  const startApi = () => {
+    api = spawn('node', ['services/api/dist/server.js'], {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        PORT: String(API_PORT),
+        DATABASE_URL: databaseUrl,
+        APP_ORIGIN: WEB_ORIGIN,
+        MAIL_TRANSPORT: 'capture',
+        MIGRATIONS_DIR: migrationsDir,
+        SESSION_TTL_MS: String(60 * 60 * 1_000),
+      },
+    });
+    api.stdout.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+    api.stderr.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+  };
+  const stopApi = async () => {
+    if (api === null || api.exitCode !== null) return;
+    const exited = new Promise((resolve) => api.once('exit', resolve));
+    api.kill('SIGTERM');
+    await Promise.race([exited, sleep(5_000)]);
+    if (api.exitCode === null) api.kill('SIGKILL');
+  };
+  const restartApi = async () => {
+    await stopApi();
+    startApi();
+    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`, 120, 250);
+  };
+  startApi();
 
   const workerLog = path.join(ARTIFACTS, 'worker.log');
   const worker = spawn('node', ['services/worker/dist/main.js'], {
@@ -629,6 +723,13 @@ async function main() {
       console.log(`\n▶ ${viewport.name}`);
       await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN, senderSession);
     }
+    console.log('\n▶ dos jugadores');
+    await runTwoPlayer(browser, {
+      webOrigin: WEB_ORIGIN,
+      artifacts: ARTIFACTS,
+      restartApi,
+      password: PASSWORD,
+    });
 
     writeFileSync(
       path.join(ARTIFACTS, 'summary.json'),
@@ -674,14 +775,7 @@ async function main() {
       await Promise.race([workerExited, sleep(5_000)]);
       if (worker.exitCode === null) worker.kill('SIGKILL');
     }
-    if (api.exitCode === null) {
-      const exited = new Promise((resolve) => api.once('exit', resolve));
-      api.kill('SIGTERM');
-      await Promise.race([exited, sleep(5_000)]);
-      if (api.exitCode === null) {
-        api.kill('SIGKILL');
-      }
-    }
+    await stopApi();
     if (server !== null) {
       await server.stop().catch(() => undefined);
     }

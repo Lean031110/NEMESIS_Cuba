@@ -40,6 +40,12 @@ export type AuthError =
   | 'unauthenticated'
   | 'transport';
 
+export interface DevMailboxMessage {
+  readonly to: string;
+  readonly subject: string;
+  readonly text: string;
+}
+
 export type AuthResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly status: number; readonly error: AuthError };
@@ -139,6 +145,10 @@ export function resetPassword(
     method: 'POST',
     body: JSON.stringify({ token, password }),
   });
+}
+
+export function fetchDevMailbox(): Promise<AuthResult<{ messages: DevMailboxMessage[] }>> {
+  return call<{ messages: DevMailboxMessage[] }>('/auth/test/mailbox');
 }
 
 export function logout(): Promise<AuthResult<void>> {

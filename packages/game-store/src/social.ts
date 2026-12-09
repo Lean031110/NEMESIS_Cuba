@@ -61,6 +61,18 @@ export interface PublicProfileView {
   readonly relationship: RelationshipKind | null;
 }
 
+export interface PlayerSearchResult {
+  readonly characterId: string;
+  readonly name: string;
+  readonly username: string;
+  readonly bio?: string;
+  readonly city?: string;
+  /** `friend`/`blocked` si ya existe una relación del observador. */
+  readonly relationship: RelationshipKind | null;
+  /** Hay una solicitud de amistad pendiente en cualquier sentido. */
+  readonly requestPending: boolean;
+}
+
 export interface ProfileUpdateInput {
   readonly bio?: string | null;
   readonly city?: string | null;
@@ -820,6 +832,73 @@ export class SocialStore {
       [worldId, characterId],
     );
     return result.rows.map(toView);
+  }
+
+  async searchPlayers(
+    worldId: string,
+    viewerId: string,
+    query: string,
+    limit = 20,
+  ): Promise<PlayerSearchResult[]> {
+    const trimmed = query.trim();
+    if (trimmed.length < 2 || trimmed.length > 40 || limit < 1 || limit > 20) {
+      throw new SocialError('invalid_search', 'búsqueda inválida');
+    }
+    const escaped = trimmed.replace(/[\\%_]/g, '\\$&');
+    const result = await this.#pool.query<{
+      character_id: string;
+      name: string;
+      username: string;
+      bio: string | null;
+      city: string | null;
+      show_bio: boolean | null;
+      show_city: boolean | null;
+      relationship: RelationshipKind | null;
+      request_pending: boolean;
+    }>(
+      `SELECT c.character_id, c.name, a.username, p.bio, p.city,
+              p.show_bio, p.show_city,
+              (SELECT r.kind FROM game_relationship r
+                WHERE r.world_id = c.world_id AND r.owner_id = $2
+                  AND r.target_id = c.character_id::text
+                  AND r.kind IN ('friend', 'blocked')
+                ORDER BY CASE r.kind WHEN 'blocked' THEN 0 ELSE 1 END
+                LIMIT 1) AS relationship,
+              EXISTS (
+                SELECT 1 FROM game_friend_request fr
+                 WHERE fr.world_id = c.world_id AND fr.status = 'pending'
+                   AND ((fr.from_id = $2::uuid AND fr.to_id = c.character_id)
+                     OR (fr.to_id = $2::uuid AND fr.from_id = c.character_id))
+              ) AS request_pending
+         FROM character c
+         JOIN account a ON a.account_id = c.account_id
+         LEFT JOIN game_profile p
+           ON p.world_id = c.world_id AND p.character_id = c.character_id
+        WHERE c.world_id = $1 AND c.character_id <> $2::uuid
+          AND (c.name ILIKE $3 ESCAPE '\\' OR a.username ILIKE $3 ESCAPE '\\')
+          AND NOT EXISTS (
+            SELECT 1 FROM game_relationship blocked_by_target
+             WHERE blocked_by_target.world_id = c.world_id
+               AND blocked_by_target.owner_id = c.character_id::text
+               AND blocked_by_target.target_id = $2::text
+               AND blocked_by_target.kind = 'blocked'
+          )
+        ORDER BY lower(c.name), c.character_id
+        LIMIT $4`,
+      [worldId, viewerId, `%${escaped}%`, limit],
+    );
+    return result.rows.map((row) => {
+      const blocked = row.relationship === 'blocked';
+      return {
+        characterId: row.character_id,
+        name: row.name,
+        username: row.username,
+        ...(row.bio !== null && row.show_bio === true && !blocked ? { bio: row.bio } : {}),
+        ...(row.city !== null && row.show_city === true && !blocked ? { city: row.city } : {}),
+        relationship: row.relationship,
+        requestPending: row.request_pending,
+      };
+    });
   }
 
   async visitProfile(

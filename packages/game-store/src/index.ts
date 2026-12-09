@@ -69,6 +69,7 @@ export type {
   FriendRequestDirection,
   FriendRequestStatus,
   FriendRequestView,
+  PlayerSearchResult,
   ProfileUpdateInput,
   ProfileView,
   PublicProfileView,
@@ -188,6 +189,10 @@ export class GameStore {
 
   async listFriends(worldId: string, characterId: string) {
     return this.social.listFriends(worldId, characterId);
+  }
+
+  async searchPlayers(worldId: string, viewerId: string, query: string, limit = 20) {
+    return this.social.searchPlayers(worldId, viewerId, query, limit);
   }
 
   async sendFriendRequest(

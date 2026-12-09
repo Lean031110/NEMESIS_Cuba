@@ -46,7 +46,7 @@ La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica
 que el PR #34 contuviera solo el chat; GitHub eliminó esa rama tras el squash.
 La rama antigua `feat/multilevel-chat` conserva el mismo trabajo más el commit
 de #33 y queda como **integrada por equivalencia de parche**, pendiente de
-cierre manual. La evidencia es `npm run test:all` con 474 pruebas de
+cierre manual. La evidencia es `npm run test:all` con 493 pruebas de
 workspace/laboratorio, E2E y demo, y auditoría de producción con 0
 vulnerabilidades.
 
@@ -225,3 +225,18 @@ verificado.
 - No se declaró integrada una rama sin ancestría o contenido.
 - Las ramas con commits exclusivos (`governance/nc-reconciliation`,
   `art/...`, `docs/...`) se conservan.
+
+## 8. Actualización 2026-12-08 — rama de experiencia de dos jugadores
+
+| Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
+|---|---|---|---|---|---|---|
+| `feature/two-player-phone-experience` | activa, no fusionada, **solo local** | `HEAD` local (ver `git log -1`) (HEAD; código `804a910`) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad y correcciones de backlog | A/B | publicación bloqueada por permisos del token; PR pendiente |
+
+**Base:** `main` @ `38f53d2` (PR #36).
+**Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de
+workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
+E2E Chromium en tres viewports más dos jugadores.
+**Publicación:** rama remota `feature/two-player-phone-experience` publicada y PR **#38** abierta en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38
+**Pendiente antes de fusionar:** CI del repositorio y revisión independiente. No fusionar todavía.
+**No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
+rama incluye este documento además del commit de código.

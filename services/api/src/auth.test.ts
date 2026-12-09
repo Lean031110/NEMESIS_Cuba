@@ -8,6 +8,7 @@ import {
   originAllowed,
   readCookie,
   registrationWorldId,
+  testMailboxEnabled,
   validateEmail,
   validatePassword,
   validateUsername,
@@ -47,6 +48,20 @@ describe('services/api — normalización', () => {
     expect(validateEmail(' Uno@Example.com ')).toBe('Uno@Example.com');
     expect(normalizeEmail(' Uno@Example.com ')).toBe('uno@example.com');
     expect(validateEmail('sin-arroba')).toBeNull();
+  });
+});
+
+describe('services/api — buzón de pruebas', () => {
+  const capture = { kind: 'capture' as const, async send() {} };
+
+  it('solo se habilita en desarrollo y pruebas', () => {
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'development' })).toBe(true);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'test' })).toBe(true);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'staging' })).toBe(false);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'production' })).toBe(false);
+    expect(
+      testMailboxEnabled({ mail: { kind: 'disabled', async send() {} }, nodeEnv: 'test' }),
+    ).toBe(false);
   });
 });
 

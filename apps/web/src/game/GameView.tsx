@@ -7,11 +7,11 @@ import {
   type MovementDirection,
 } from './movementClient';
 import { TestZoneScene } from './TestZoneScene';
-import { PhoneShell } from '../phone/PhoneShell';
 
 export interface GameViewProps {
   readonly api: MovementApi;
-  readonly worldId: string;
+  /** El teléfono está mostrando otra app: la escena sigue viva pero no acepta input. */
+  readonly active?: boolean;
   /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
   readonly onUnauthorized?: () => void;
 }
@@ -23,11 +23,13 @@ const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
   { direction: 'east', label: '▶' },
 ];
 
-export function GameView({ api, worldId, onUnauthorized }: GameViewProps): JSX.Element {
+export function GameView({ api, active = true, onUnauthorized }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const activeRef = useRef(active);
   unauthorizedRef.current = onUnauthorized;
+  activeRef.current = active;
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [status, setStatus] = useState('sincronizando…');
 
@@ -83,7 +85,7 @@ export function GameView({ api, worldId, onUnauthorized }: GameViewProps): JSX.E
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new TestZoneScene(client)],
+      scene: [new TestZoneScene(client, () => activeRef.current)],
     });
 
     return () => {
@@ -120,7 +122,6 @@ export function GameView({ api, worldId, onUnauthorized }: GameViewProps): JSX.E
           </button>
         ))}
       </div>
-      <PhoneShell worldId={worldId} onUnauthorized={onUnauthorized} />
     </section>
   );
 }

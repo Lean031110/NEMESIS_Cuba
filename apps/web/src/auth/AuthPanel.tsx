@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type JSX } from 'react';
 import {
   errorMessage,
+  fetchDevMailbox,
   forgotPassword,
   login,
   register,
@@ -26,6 +27,8 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
     token?.kind === 'verify' ? 'Verificando tu correo…' : null,
   );
   const [lastEmail, setLastEmail] = useState('');
+  const [devKind, setDevKind] = useState<'verify' | 'reset' | null>(null);
+  const devMailbox = import.meta.env.DEV;
 
   async function wrap(action: () => Promise<void>): Promise<void> {
     setBusy(true);
@@ -62,6 +65,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
       const result = await register({ username, email, password });
       if (result.ok) {
         setLastEmail(email);
+        setDevKind('verify');
         setMode('sent');
         setNotice('Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.');
       } else {
@@ -78,6 +82,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
       const result = await forgotPassword(email);
       if (result.ok) {
         setLastEmail(email);
+        setDevKind('reset');
         setMode('sent');
         setNotice('Si el correo existe, recibirás un enlace para restablecer la contraseña.');
       } else {
@@ -102,6 +107,42 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
       const result = await resetPassword(token.value, password);
       if (result.ok) {
         setNotice('Contraseña actualizada. Entra con la nueva contraseña.');
+        setMode('login');
+      } else {
+        setError(errorMessage(result.error));
+      }
+    });
+  }
+
+  function handleDevVerify(): void {
+    if (devKind !== 'verify' || lastEmail === '') {
+      return;
+    }
+    void wrap(async () => {
+      const mailbox = await fetchDevMailbox();
+      if (!mailbox.ok) {
+        setError('La bandeja local no está disponible en este entorno.');
+        return;
+      }
+      const message = mailbox.data.messages
+        .filter(
+          (candidate) =>
+            candidate.to.toLowerCase() === lastEmail.toLowerCase() &&
+            candidate.text.includes('verify='),
+        )
+        .at(-1);
+      if (message === undefined) {
+        setError('No encuentro el correo de verificación en la bandeja local.');
+        return;
+      }
+      const match = /[?&]verify=([^&\s]+)/.exec(message.text);
+      if (match === null) {
+        setError('El correo no contiene un enlace de verificación válido.');
+        return;
+      }
+      const result = await verifyEmail(decodeURIComponent(match[1]!));
+      if (result.ok) {
+        setNotice('Correo verificado. Entra con tu contraseña.');
         setMode('login');
       } else {
         setError(errorMessage(result.error));
@@ -165,6 +206,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   name="identifier"
                   autoComplete="username"
                   required
+                  defaultValue={lastEmail}
                   data-testid="identifier"
                 />
               </label>
@@ -302,9 +344,19 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'sent' && (
           <div className="auth-form">
             <p>
-              Revisa <strong>{lastEmail}</strong>. En este entorno de pruebas el correo se captura
-              en el servidor.
+              Revisa <strong>{lastEmail}</strong>.
+              {devMailbox ? ' En este entorno local el correo se captura en el servidor.' : ''}
             </p>
+            {devMailbox && devKind === 'verify' && (
+              <button
+                type="button"
+                disabled={busy}
+                data-testid="dev-verify-button"
+                onClick={handleDevVerify}
+              >
+                Verificar automáticamente (bandeja local)
+              </button>
+            )}
             <button
               type="button"
               disabled={busy}

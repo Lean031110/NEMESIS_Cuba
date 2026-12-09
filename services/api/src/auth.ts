@@ -791,6 +791,14 @@ function resetEmail(config: AuthConfig, to: string, token: string): EmailMessage
   };
 }
 
+/** Buzón de captura: solo existe en desarrollo y pruebas, nunca en staging ni producción. */
+export function testMailboxEnabled(config: Pick<AuthConfig, 'mail' | 'nodeEnv'>): boolean {
+  return (
+    config.mail.kind === 'capture' &&
+    (config.nodeEnv === 'development' || config.nodeEnv === 'test')
+  );
+}
+
 export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptions): void {
   const { store, config } = options;
   const now = (): Date => config.now();
@@ -1047,7 +1055,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     return reply.send({ reset: true });
   });
 
-  if (config.mail.kind === 'capture' && config.nodeEnv !== 'production') {
+  if (testMailboxEnabled(config)) {
     app.get('/auth/test/mailbox', async (request, reply) => {
       if (!isLoopback(request)) {
         return reply.code(404).send({ error: 'not_found' });

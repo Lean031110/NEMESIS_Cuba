@@ -25,6 +25,17 @@ const notification = {
   expiresAt: '2026-12-09T12:00:00.000Z',
 };
 
+const session = {
+  account: {
+    accountId: 'account-1',
+    username: 'jugador',
+    email: 'jugador@example.invalid',
+    emailVerified: true,
+  },
+  character: { characterId: 'character-1', name: 'Jugador', worldId: 'world' },
+  expiresAt: '2026-12-09T12:00:00.000Z',
+};
+
 const preferences = [
   { topic: 'social', enabled: true, popup: true, mode: 'all', mutedUntil: null, mandatory: false },
   { topic: 'official', enabled: true, popup: true, mode: 'all', mutedUntil: null, mandatory: true },
@@ -36,7 +47,37 @@ function installFetch(): void {
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       let body: unknown = {};
-      if (url.includes('/notifications/unread-count'))
+      if (url.includes('/economy/me')) {
+        body = { worldId: 'world', characterId: 'character-1', balances: { CUP: 0, NEM: 0, 'CUP-R': 0 } };
+      } else if (url.includes('/players/me/social-summary')) {
+        body = {
+          characterId: 'character-1',
+          friendCount: 0,
+          pendingIncoming: 0,
+          pendingOutgoing: 0,
+          visitsReceived30d: 0,
+          distinctVisitors30d: 0,
+          blockedCount: 0,
+        };
+      } else if (url.includes('/chat/conversations')) {
+        body = { items: [] };
+      } else if (url.endsWith('/clock')) {
+        body = { worldId: 'world', worldTimeMs: Date.now() };
+      } else if (url.endsWith('/life')) {
+        body = {
+          worldId: 'world',
+          characterId: 'character-1',
+          energy: 100,
+          hunger: 100,
+          mood: 'neutral',
+          siesta: null,
+          timeOffsetMs: 0,
+          siestaWorldStartMs: null,
+          version: 1,
+          updatedAtMs: Date.now(),
+          worldTimeMs: Date.now(),
+        };
+      } else if (url.includes('/notifications/unread-count'))
         body = { count: 1, byCategory: { social: 1 } };
       else if (url.includes('/notifications/preferences')) body = { items: preferences };
       else if (url.includes('/notifications/read-all')) body = { updated: 1, unreadCount: 0 };
@@ -74,7 +115,7 @@ describe('PhoneShell', () => {
   it('muestra el badge de no leídas y abre la bandeja persistente', async () => {
     render(
       <NotificationProvider>
-        <PhoneShell worldId="world" />
+        <PhoneShell session={session} onSignOut={() => undefined} />
       </NotificationProvider>,
     );
 
@@ -87,7 +128,7 @@ describe('PhoneShell', () => {
   it('marca todas como leídas y elimina el badge', async () => {
     render(
       <NotificationProvider>
-        <PhoneShell worldId="world" />
+        <PhoneShell session={session} onSignOut={() => undefined} />
       </NotificationProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));
@@ -99,20 +140,21 @@ describe('PhoneShell', () => {
   it('abre el detalle y enlaza con el origen', async () => {
     render(
       <NotificationProvider>
-        <PhoneShell worldId="world" />
+        <PhoneShell session={session} onSignOut={() => undefined} />
       </NotificationProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));
     fireEvent.click(screen.getByTestId('phone-bell'));
     fireEvent.click(await screen.findByRole('button', { name: /No leída: Nueva solicitud/ }));
-    const link = await screen.findByRole('link', { name: 'Abrir elemento de origen' });
-    expect(link.getAttribute('href')).toBe('/phone/social?tab=requests');
+    const open = await screen.findByRole('button', { name: 'Abrir elemento de origen' });
+    fireEvent.click(open);
+    expect(await screen.findByTestId('social-tab-solicitudes')).toBeTruthy();
   });
 
   it('las preferencias obligatorias no se pueden desactivar', async () => {
     render(
       <NotificationProvider>
-        <PhoneShell worldId="world" />
+        <PhoneShell session={session} onSignOut={() => undefined} />
       </NotificationProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));

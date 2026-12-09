@@ -52,6 +52,26 @@ laboratorio de juego, migración `0016 → 0017`, E2E de navegador y demo con
 reinicio. El chat WS sigue siendo de una sola instancia; el bus distribuido
 sigue pendiente de escala.
 
+## 1.1. Auditoría final de la experiencia de dos jugadores (2026-12-08)
+
+Se revisaron de nuevo el WebSocket, la privacidad de la búsqueda y el bloqueo.
+Los defectos encontrados se corrigieron y tienen regresión:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| El backlog de `subscribed` se ignoraba al reconectar | `useChatSocket` procesa el lote con `subscribedMessages`; `ChatApp` lo fusiona y marca leído una vez | `apps/web/src/phone/chatMessages.test.ts` + `npm run test:game` |
+| Un socket abierto seguía suscrito tras un bloqueo | `ChatHub.closePair()` cierra el privado de la pareja con `1008 chat_blocked` | `npm run test:game` + E2E de dos jugadores |
+| Un bloqueado podía ver `bio`/`city` o encontrar a quien lo bloqueó | La búsqueda excluye bloqueos entrantes y oculta campos si el consultante bloqueó | `npm run test:game` |
+| Una respuesta vieja de `loadActive` podía pisar otra conversación | token de petición + comprobación de la conversación activa | typecheck + E2E |
+| Un `401` HTTP no cerraba la sesión del teléfono | `PhoneShell` llama a `onSignOut` ante `401` | typecheck + E2E |
+| Búfer temprano de WebSocket sin límite | máximo 8; exceso cierra con `1009` | `npm run test:game` |
+
+Suite completa del 2026-12-08: `npm run test:all` → **EXIT 0**, **316**
+pruebas de workspace + **177** de laboratorios, migraciones `0016 → 0017`,
+E2E de tres viewports y dos jugadores, y demo. Evidencia:
+`artifacts/e2e/mxfa7vjr_dmb8/`. El detalle está en
+`docs/audit/FINAL_AUDIT_2026-12-08.md`. Rama remota publicada y PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |
@@ -59,22 +79,22 @@ sigue pendiente de escala.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **305/305 PASS** |
+| Pruebas de workspace | `npm test` | **316/316 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0016) | `npm run test:game` | **53/53 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **61/61 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
-| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
+| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **sin secretos en el árbol actual** |
 
-**Total de pruebas de workspace + laboratorios: 474.** El E2E y la demo se
+**Total de pruebas de workspace + laboratorios: 493.** El E2E y la demo se
 ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 305 pruebas de workspace, escáner de
+exit 0 el 2026-12-08; incluye build, 316 pruebas de workspace, escáner de
 secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
 
 
@@ -149,10 +169,10 @@ test de heartbeat; también pasó CI completo.
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
 | API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
-| Base de datos | VERIFIED (0001–0016) | Desde vacío, upgrade, reejecución, checksum y rollback; 16/16 en `/health/ready` |
+| Base de datos | VERIFIED (0001–0017) | Desde vacío, upgrade, reejecución, checksum y rollback; 17/17 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
-| Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
+| Frontend | FUNCIONAL (experiencia web) | Teléfono React 19 con inicio, gente, chat, mundo, economía, inventario, misiones y perfil; dos jugadores, verificación local, WebSocket y E2E Chromium; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
 
@@ -166,7 +186,7 @@ test de heartbeat; también pasó CI completo.
 - Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
 - Relaciones sociales unidireccionales, idempotentes y auditadas.
 - Políticas versionadas, activables y evaluables con traza explicable.
-- Migraciones 0001–0011 reproducibles.
+- Migraciones 0001–0017 reproducibles.
 - Kernel como paquete con contratos y pruebas.
 - Worker con ciclos persistentes y demo vertical reproducible.
 
@@ -177,8 +197,10 @@ test de heartbeat; también pasó CI completo.
 - Auditoría: administrativa, no general.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
 - API: falta contrato de producción.
+- Frontend: experiencia web jugable para dos personas; falta el mundo visual
+  definitivo, mapas, arte, animaciones y editor de personaje.
 - Eventos: lectura lista; falta emisión de eventos de dominio.
-- Social: perfiles, solicitudes, amistad y visitas listos; faltan feed, grupos, chat, fiestas y juegos.
+- Social: perfiles, búsqueda de personas, solicitudes, amistad, visitas y chat listos; faltan feed, grupos, fiestas y juegos.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
@@ -205,3 +227,35 @@ test de heartbeat; también pasó CI completo.
 5. Producción/empresas/nómina sobre el ledger.
 6. Aplicar 0007–0011 en Neon y verificar `/ready`.
 7. Cloudflare/Neon: hosting duradero y promoción a producción.
+
+## 2.2. Continuación 2026-12-08 — experiencia de dos jugadores
+
+**Rama:** `feature/two-player-phone-experience`, base `main` @ `38f53d2`
+(PR #36). **No fusionada**; no se abrió PR desde esta sesión.
+
+La entrega inicial `f0115c0` conectó el teléfono React 19 con Phaser 4, la API
+Fastify, PostgreSQL y el WebSocket. La revisión de dos contextos reales encontró
+defectos de integración que se corrigieron en esta continuación:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| Solicitud de amistad sin mensaje devolvía 400 | `message` opcional; solo se valida si viene | `social-network.test.ts` + E2E |
+| El primer `subscribe` del WebSocket se perdía si llegaba antes de autenticar | búfer de mensajes tempranos en `services/api/src/chat.ts` | E2E dos jugadores |
+| La amistad aceptada no aparecía hasta recargar | recarga de `SocialApp` al cambiar de pestaña y cada 15 s | E2E |
+| La búsqueda seguía ofreciendo “Agregar” tras enviar | se refresca la búsqueda tras la acción | E2E |
+| B seguía viendo el privado tras el bloqueo de A | sondeo de conversaciones y descarte de la activa no autorizada | E2E |
+| El badge de no leídos no bajaba al leer | recarga de conversaciones tras `markRead` y sondeo de 5 s | E2E |
+| Phaser se destruía al cambiar de app | `WorldApp` permanece montado; escena oculta e input pausado | E2E: un canvas, mismo motor, sin POST oculto |
+| Chat sin recuperación si el WebSocket no estaba `live` | fallback HTTP por `afterSeq`, visibilidad y evento `online` | E2E |
+| Buzón de captura disponible en staging | `testMailboxEnabled()` exige `development`/`test` | `auth.test.ts` |
+| Búsqueda sin límite de ritmo | 30/minuto por jugador, `429 rate_limited` | `social-network.test.ts` + E2E |
+
+**Pruebas ejecutadas:** build, typecheck, lint, formato, **316/316** workspace,
+**177/177** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
+reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
+**E2E:** PASS; evidencia en `artifacts/e2e/mxfa7vjr_dmb8/`.
+
+**Límites:** el hub WebSocket es de una instancia; el límite de búsqueda es en
+memoria por proceso; el mapa sigue siendo `TEST_ONLY`; no hay despliegue de
+producción. El detalle está en
+`docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`.

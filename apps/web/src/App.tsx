@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
-import { GameView } from './game/GameView';
-import { HttpMovementApi } from './game/httpMovementApi';
 import { NotificationProvider } from './notifications/NotificationCenter';
+import { PhoneShell } from './phone/PhoneShell';
 
 type SessionState = AuthSession | null | undefined;
 
@@ -20,11 +19,6 @@ function readToken(): { kind: 'verify' | 'reset'; value: string } | null {
   return null;
 }
 
-/**
- * Recorrido completo del jugador: registro, verificación, sesión, mundo y
- * cierre de sesión. La sesión es una cookie HttpOnly; al recargar se recupera
- * con `GET /auth/session` y la posición viene de PostgreSQL.
- */
 export default function App() {
   const [session, setSession] = useState<SessionState>(undefined);
   const [token, setToken] = useState(() => readToken());
@@ -34,16 +28,6 @@ export default function App() {
       setSession(result.ok ? result.data : null);
     });
   }, []);
-
-  const api = useMemo(() => {
-    if (session === undefined || session === null) {
-      return null;
-    }
-    return new HttpMovementApi({
-      baseUrl: import.meta.env['VITE_API_URL'] ?? '',
-      worldId: session.character.worldId,
-    });
-  }, [session]);
 
   function authenticated(next: AuthSession): void {
     setSession(next);
@@ -64,47 +48,17 @@ export default function App() {
 
   return (
     <NotificationProvider>
-      <main className="app">
-        <header>
-          <h1>NÉMESIS CUBA</h1>
-          <p className="subtitle">
-            Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de
-            producción)
-          </p>
-        </header>
-
+      <main className="app app--portal">
         {session === undefined && <p className="loading">Recuperando sesión…</p>}
-
         {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
-
-        {session !== null && session !== undefined && api !== null && (
-          <>
-            <div className="session-bar">
-              <span data-testid="session-user">
-                {session.account.username} · personaje {session.character.name}
-              </span>
-              <button type="button" onClick={() => void signOut()} data-testid="logout-button">
-                Cerrar sesión
-              </button>
-            </div>
-            <GameView
-              key={session.character.characterId}
-              api={api}
-              worldId={session.character.worldId}
-              onUnauthorized={signedOut}
-            />
-          </>
+        {session !== null && session !== undefined && (
+          <PhoneShell
+            key={session.character.characterId}
+            session={session}
+            onSignOut={() => void signOut()}
+            onUnauthorized={signedOut}
+          />
         )}
-
-        <aside className="notes">
-          <h2>Qué decide el servidor</h2>
-          <ul>
-            <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-            <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-            <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-            <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
-          </ul>
-        </aside>
       </main>
     </NotificationProvider>
   );

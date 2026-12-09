@@ -151,6 +151,41 @@ Verificado el 2026-12-08 contra el proyecto Neon `crimson-mode-01412023`:
 migraciones 6/6, compra, diario balanceado, evento y persistencia tras reiniciar
 el pool.
 
+## 4.2. Experiencia web de dos personas
+
+La web está en `apps/web` (React 19 + Vite + Phaser 4). Con la API y
+PostgreSQL arriba:
+
+```bash
+npm run dev -w @nemesis/web
+```
+
+Abre `http://localhost:5173`. Vite reenvía `/auth`, `/worlds`, `/health`,
+`/ready` y `/ws` al API de `http://localhost:3000`; el WebSocket usa
+`ws: true`.
+
+Prueba con dos personas:
+
+1. Abre la web en dos navegadores distintos (o una ventana normal y otra
+   privada). Cada sesión tiene su propia cookie.
+2. Crea una cuenta en cada navegador. El registro crea el personaje; no hay
+   editor visual todavía.
+3. En desarrollo (`MAIL_TRANSPORT=capture`) el botón **“Verificar
+   automáticamente (bandeja local)”** lee `GET /auth/test/mailbox` y activa la
+   cuenta. Ese endpoint solo responde desde loopback y fuera de producción.
+4. Inicia sesión, entra en **Gente** y busca por nombre de personaje o usuario.
+   El buscador no devuelve correo ni datos privados.
+5. Envía la solicitud desde una sesión y acéptala en la otra. Después abre el
+   chat privado desde la ficha de amistad.
+6. El canal nacional es solo lectura. Los privados exigen amistad bilateral y
+   el servidor vuelve a comprobarla en cada lectura y envío.
+
+Si usas otro puerto para Vite, `APP_ORIGIN` del API debe coincidir exactamente
+con el origen del navegador; si no, el WebSocket y las mutaciones se rechazan.
+
+La UI no calcula saldos, precios, impuestos, permisos ni secuencias. Si una
+operación falla, muestra el código del servidor y no inventa un resultado.
+
 ## 5. Pruebas
 
 ```bash
@@ -158,9 +193,9 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 283 pruebas de workspace, escáner de secretos, laboratorios
-PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador y
-`npm run demo`.
+Incluye build, 316 pruebas de workspace, escáner de secretos, laboratorios
+PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador en tres
+viewports, E2E de dos jugadores y `npm run demo`.
 
 Laboratorios individuales:
 
@@ -171,6 +206,8 @@ npm run test:auth
 npm run test:ledger
 npm run test:economy-core
 npm run test:e2e
+# solo dos jugadores (más rápido, un viewport):
+E2E_VIEWPORTS=360x640 npm run test:e2e
 ```
 
 Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
