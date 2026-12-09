@@ -9,7 +9,8 @@ resolvió `docs/DECISION_LOG.md` y no modifica `main`.
 **HEAD remoto de código verificado:** `62ec930` (2026-12-09), con CI 12/12.
 Integra la experiencia de dos jugadores de la PR #38, las correcciones de
 notificaciones NC-022, la autonomía NPC del primer barrio y la persistencia de
-necesidades/economía. La PR #39 está en Draft y `main` no contiene esta entrega.
+necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
+`main` no contiene esta entrega.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -148,8 +149,8 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`
   había quedado en 11/12 por el timeout de `chat-unread`, corregido en
   `79308bc`.
-- La PR #39 sigue en Draft y `main` (`cf2d85c`) no contiene esta entrega. No se fusiona ni
-  se despliega desde esta sesión.
+- La PR #39 está en **Ready for review** y `main` (`cf2d85c`) no contiene esta
+  entrega. No se fusiona ni se despliega desde esta sesión.
 
 ## 2. Verificado
 

@@ -1,6 +1,6 @@
 # Cierre del sistema integral de notificaciones — 2026-12-09
 
-**Rama:** `feature/notification-system-completion` (PR #39, Draft).
+**Rama:** `feature/notification-system-completion` (PR #39, Ready for review).
 **Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`.
 **Integración:** HEAD de la PR #38 @ `516330d` (`feature/two-player-phone-experience`).
 **Estado global:** NC-022 IMPLEMENTED / VERIFIED en su alcance de servidor,
@@ -229,7 +229,7 @@ correcciones de saciedad y cercado de leases NPC de la auditoría final.
 ## 10. Publicación
 
 - Rama publicada: `feature/notification-system-completion`.
-- PR #39 permanece en **Draft** contra `main`.
+- PR #39 está en **Ready for review** contra `main`; no fusionada.
 - No se hizo merge, no se desplegó y `main` no se modificó.
 - PR #1, #11, #14 y #38 permanecen abiertas y sin reescritura de historial.
 - El estado de GitHub Actions se corrige hasta que la CI de la PR quede en
