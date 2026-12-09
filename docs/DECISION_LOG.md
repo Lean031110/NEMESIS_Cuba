@@ -176,3 +176,10 @@ explícita, sin renumerar unilateralmente ninguna decisión aprobada:
 
 La reconciliación definitiva de identificadores corresponde al propietario; ver la rama
 `governance/nc-reconciliation` y el doc 67. Este merge no elimina ninguna de las dos.
+
+
+## Decisión VIS-001 — Sistema visual compartido por territorio y niveles residenciales (2026-12-09)
+
+| ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
+|---|---|---|---|---|
+| VIS-001 | 2026-12-09 | Todas las provincias y municipios reutilizan los mismos prefabs para estructuras del mismo arquetipo. El entorno se clasifica como interior o costero; el costero incorpora mar, litoral y playas donde la geografía lo respalde. Las viviendas usan cinco categorías visuales comunes (económica, estándar, familiar, alta y lujo): la fachada y huella son iguales para todas las propiedades de una categoría, mientras el interior se personaliza dentro de los límites de esa vivienda. | **Aprobada expresamente por el propietario — SPECIFIED; implementación y verificación pendientes** | Fuente canónica: `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md`. Se armonizan los documentos 05, 14, 21, 24, 28, 30, 48, MASTER_PROMPT y AGENT_GUIDE. No se fijan precios ni umbrales económicos en esta decisión. |
