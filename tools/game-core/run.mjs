@@ -18,6 +18,7 @@ import {
 import {
   ChatStore,
   GameStore,
+  LifeStore,
   PolicyGate,
   PolicyStore,
 } from '../../packages/game-store/dist/index.js';
@@ -207,7 +208,8 @@ async function main() {
         assert.equal(initial.energy, 100);
         const later = await game.getLife(WORLD, characterId, 181_000 + 3_600_000);
         assert.equal(later.energy, 97);
-        assert.equal(later.hunger, 100);
+        // Contrato: 100 = saciado; el hambre ganada se resta de la saciedad.
+        assert.equal(later.hunger, 96);
       });
 
       await test('la siesta dura 30 s y no consume vida', async () => {
@@ -259,6 +261,303 @@ async function main() {
         const page = await game.listAudit(WORLD, { limit: 10, offset: 0 });
         assert.ok(page.total >= 1);
         assert.ok(page.items.some((item) => item.id === entry.id));
+      });
+    });
+
+    await group('metabolismo y alimentación (PostgreSQL)', async () => {
+      const METAB = 'metabolism-lab';
+      const OTHER = 'metabolism-other';
+      const T = 50_000_000;
+      const HOUR = 3_600_000;
+
+      const registerCharacter = async (username, worldId) => {
+        const result = await identity.register(
+          {
+            username,
+            email: `${username}@example.invalid`,
+            password: await hashPassword('Game-Password-2026!'),
+            worldId,
+          },
+          NOW,
+        );
+        assert.equal(result.ok, true, `no se pudo registrar ${username}`);
+        return result.character.characterId;
+      };
+
+      const seedInventory = async (worldId, characterId, productId, units) => {
+        await pool.query(
+          `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+           VALUES ($1, 'character', $2, $3, $4)
+           ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+           DO UPDATE SET units = $4, version = economy_inventory.version + 1, updated_at = now()`,
+          [worldId, characterId, productId, units],
+        );
+      };
+
+      const setLife = async (worldId, characterId, energy, hunger, lastAppliedMs) => {
+        await pool.query(
+          `UPDATE game_character_life
+              SET energy = $3, hunger = $4, last_applied_ms = $5
+            WHERE world_id = $1 AND character_id = $2`,
+          [worldId, characterId, energy, hunger, lastAppliedMs],
+        );
+      };
+
+      const inventoryUnits = async (worldId, characterId, productId) => {
+        const items = await game.listInventory(worldId, characterId);
+        return items.find((item) => item.productId === productId)?.units ?? 0;
+      };
+
+      await economy.bootstrap(METAB);
+      await economy.bootstrap(OTHER);
+      await game.ensureFoodCatalog(METAB);
+      await game.ensureFoodCatalog(OTHER);
+
+      await test('el catálogo alimenticio distingue alimentos de no alimentos', async () => {
+        const id = await registerCharacter('metab_catalog', METAB);
+        await seedInventory(METAB, id, 'pan', 1);
+        await seedInventory(METAB, id, 'jabon', 1);
+        const items = await game.listInventory(METAB, id);
+        const pan = items.find((item) => item.productId === 'pan');
+        const jabon = items.find((item) => item.productId === 'jabon');
+        assert.equal(pan.edible, true);
+        assert.equal(pan.satietyPerUnit, 12);
+        assert.equal(pan.energyPerUnit, 2);
+        assert.equal(jabon.edible, false);
+        assert.equal(jabon.satietyPerUnit, null);
+      });
+
+      await test('consume un alimento real y actualiza saciedad, energía e inventario', async () => {
+        const id = await registerCharacter('metab_eat', METAB);
+        await seedInventory(METAB, id, 'pan', 3);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 50, 50, T);
+        const result = await game.eat(
+          METAB,
+          id,
+          { productId: 'pan', units: 1 },
+          'metab-eat-key-1',
+          T,
+        );
+        assert.equal(result.life.hunger, 62);
+        assert.equal(result.life.energy, 52);
+        assert.equal(result.consumed.satietyDelta, 12);
+        assert.equal(result.consumed.energyDelta, 2);
+        assert.equal(await inventoryUnits(METAB, id, 'pan'), 2);
+        const audit = await game.listAudit(METAB, { limit: 200 });
+        assert.ok(
+          audit.items.some((entry) => entry.action === 'game.life.eat' && entry.subject === 'pan'),
+        );
+        const stored = await pool.query(
+          `SELECT status FROM game_food_consumption
+            WHERE world_id = $1 AND character_id = $2 AND idempotency_key = $3`,
+          [METAB, id, 'metab-eat-key-1'],
+        );
+        assert.equal(stored.rows[0].status, 'committed');
+      });
+
+      await test('inventario insuficiente no modifica vida ni inventario', async () => {
+        const id = await registerCharacter('metab_insuf', METAB);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 60, 60, T);
+        await assert.rejects(
+          () => game.eat(METAB, id, { productId: 'arroz', units: 1 }, 'metab-insuf-1', T),
+          /suficientes|inventory_insufficient/,
+        );
+        const life = await game.getLife(METAB, id, T);
+        assert.equal(life.hunger, 60);
+        assert.equal(life.energy, 60);
+        const consumed = await pool.query(
+          `SELECT count(*)::int AS n FROM game_food_consumption WHERE world_id = $1 AND character_id = $2`,
+          [METAB, id],
+        );
+        assert.equal(consumed.rows[0].n, 0, 'la transacción debe revertirse por completo');
+      });
+
+      await test('un producto no comestible no se consume y revierte la transacción', async () => {
+        const id = await registerCharacter('metab_jabon', METAB);
+        await seedInventory(METAB, id, 'jabon', 2);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 60, 60, T);
+        await assert.rejects(
+          () => game.eat(METAB, id, { productId: 'jabon', units: 1 }, 'metab-jabon-1', T),
+          /alimenticias|edible/,
+        );
+        assert.equal(await inventoryUnits(METAB, id, 'jabon'), 2);
+        const life = await game.getLife(METAB, id, T);
+        assert.equal(life.hunger, 60);
+      });
+
+      await test('dos consumos simultáneos del mismo producto aplican uno solo', async () => {
+        const id = await registerCharacter('metab_race', METAB);
+        await seedInventory(METAB, id, 'pan', 1);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 50, 50, T);
+        const outcomes = await Promise.allSettled([
+          game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-race-a', T),
+          game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-race-b', T),
+        ]);
+        const fulfilled = outcomes.filter((outcome) => outcome.status === 'fulfilled');
+        assert.equal(fulfilled.length, 1, 'solo una petición puede consumir la última unidad');
+        assert.equal(await inventoryUnits(METAB, id, 'pan'), 0);
+        const life = await game.getLife(METAB, id, T);
+        assert.equal(life.hunger, 62, 'el efecto se aplica exactamente una vez');
+      });
+
+      await test('la misma clave de idempotencia no duplica el consumo', async () => {
+        const id = await registerCharacter('metab_idem', METAB);
+        await seedInventory(METAB, id, 'pan', 3);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 50, 50, T);
+        const first = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
+        const second = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
+        assert.equal(first.consumed.replayed, false);
+        assert.equal(second.consumed.replayed, true);
+        assert.equal(second.life.hunger, first.life.hunger);
+        assert.equal(await inventoryUnits(METAB, id, 'pan'), 2);
+
+        const concurrent = await registerCharacter('metab_idem2', METAB);
+        await seedInventory(METAB, concurrent, 'pan', 3);
+        await game.getLife(METAB, concurrent, T);
+        await setLife(METAB, concurrent, 50, 50, T);
+        const [a, b] = await Promise.all([
+          game.eat(METAB, concurrent, { productId: 'pan' }, 'metab-idem-2', T),
+          game.eat(METAB, concurrent, { productId: 'pan' }, 'metab-idem-2', T),
+        ]);
+        assert.equal([a.consumed.replayed, b.consumed.replayed].filter(Boolean).length, 1);
+        assert.equal(await inventoryUnits(METAB, concurrent, 'pan'), 2);
+      });
+
+      await test('el estado y el inventario persisten tras reiniciar el proceso', async () => {
+        const id = await registerCharacter('metab_persist', METAB);
+        await seedInventory(METAB, id, 'pan', 2);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 50, 50, T);
+        const result = await game.eat(METAB, id, { productId: 'pan' }, 'metab-persist-1', T);
+        const restartedPool = createPgPool({
+          connectionString: pool.options.connectionString,
+          maxConnections: 2,
+          applicationName: 'metab-restart',
+        });
+        try {
+          const restarted = new GameStore({ pool: restartedPool });
+          const life = await restarted.getLife(METAB, id, T);
+          assert.equal(life.hunger, result.life.hunger);
+          const items = await restarted.listInventory(METAB, id);
+          assert.equal(items.find((item) => item.productId === 'pan').units, 1);
+        } finally {
+          await restartedPool.end();
+        }
+      });
+
+      await test('dos trabajadores no aplican dos veces el mismo intervalo', async () => {
+        const id = await registerCharacter('metab_workers', METAB);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 100, 100, T - HOUR);
+        const secondPool = createPgPool({
+          connectionString: pool.options.connectionString,
+          maxConnections: 4,
+          applicationName: 'metab-worker-2',
+        });
+        try {
+          const secondWorker = new LifeStore({ pool: secondPool });
+          const [r1, r2] = await Promise.all([
+            game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 }),
+            secondWorker.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 }),
+          ]);
+          const life = await game.getLife(METAB, id, T);
+          assert.equal(life.energy, 97, 'una hora de desgaste, no dos');
+          assert.equal(life.hunger, 96);
+          assert.ok(r1.processed + r2.processed >= 1);
+        } finally {
+          await secondPool.end();
+        }
+      });
+
+      await test('recupera el tiempo de una interrupción sin saltos ni duplicados', async () => {
+        const id = await registerCharacter('metab_recover', METAB);
+        await game.getLife(METAB, id, T);
+        await setLife(METAB, id, 100, 100, T - 2 * HOUR);
+        await game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 });
+        const life = await game.getLife(METAB, id, T);
+        assert.equal(life.energy, 94);
+        assert.equal(life.hunger, 92);
+        await game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 });
+        const repeated = await game.getLife(METAB, id, T);
+        assert.equal(repeated.energy, 94, 'no debe volver a aplicar el mismo intervalo');
+      });
+
+      await test('procesa a un jugador desconectado sin que abra la app', async () => {
+        const id = await registerCharacter('metab_offline', METAB);
+        await game.getLife(METAB, id, T);
+        // No hay más lecturas de este personaje: solo el trabajador por lotes.
+        await game.processMetabolism(METAB, T + HOUR, { batchSize: 500, minAgeMs: 0 });
+        const life = await game.getLife(METAB, id, T + HOUR);
+        assert.equal(life.energy, 97);
+        assert.equal(life.hunger, 96);
+      });
+
+      await test('ensureLifeRows crea la vida de quien nunca abrió la app', async () => {
+        const id = await registerCharacter('metab_newborn', METAB);
+        const inserted = await game.ensureLifeRows(METAB, T);
+        assert.ok(inserted >= 1);
+        const row = await pool.query(
+          `SELECT last_applied_ms FROM game_character_life WHERE world_id = $1 AND character_id = $2`,
+          [METAB, id],
+        );
+        assert.equal(Number(row.rows[0].last_applied_ms), T);
+      });
+
+      await test('la siesta no consume vida ni duplica la recuperación en el lote', async () => {
+        const id = await registerCharacter('metab_siesta', METAB);
+        const tS = T + 5_000_000;
+        await game.getLife(METAB, id, tS);
+        await setLife(METAB, id, 40, 70, tS);
+        const started = await game.startSiesta(METAB, id, tS);
+        assert.equal(started.siesta.endsAtMs - started.siesta.startedAtMs, 30_000);
+        const baseOffset = started.timeOffsetMs;
+
+        await game.processMetabolism(METAB, tS + 10_000, { batchSize: 500, minAgeMs: 0 });
+        const during = await game.getLife(METAB, id, tS + 10_000);
+        assert.equal(during.energy, 40, 'durante la siesta no hay desgaste');
+        assert.ok(during.siesta !== null);
+
+        await game.processMetabolism(METAB, tS + 30_000, { batchSize: 500, minAgeMs: 0 });
+        const completed = await game.getLife(METAB, id, tS + 30_000);
+        assert.equal(completed.siesta, null);
+        assert.equal(completed.energy, 65, 'recupera 25 puntos una sola vez');
+        assert.equal(completed.timeOffsetMs, baseOffset + 30_000);
+
+        await game.processMetabolism(METAB, tS + 31_000, { batchSize: 500, minAgeMs: 0 });
+        const repeated = await game.getLife(METAB, id, tS + 31_000);
+        assert.ok(repeated.energy < 65 && repeated.energy > 64, 'no se duplica la recuperación');
+      });
+
+      await test('aísla inventario y vida entre jugadores y entre mundos', async () => {
+        const a = await registerCharacter('metab_iso_a', METAB);
+        const b = await registerCharacter('metab_iso_b', METAB);
+        await seedInventory(METAB, a, 'pan', 2);
+        await seedInventory(METAB, b, 'pan', 2);
+        await game.getLife(METAB, a, T);
+        await game.getLife(METAB, b, T);
+        await setLife(METAB, a, 50, 50, T);
+        await setLife(METAB, b, 50, 50, T);
+        await game.eat(METAB, a, { productId: 'pan' }, 'metab-iso-a', T);
+        assert.equal(await inventoryUnits(METAB, b, 'pan'), 2, 'B conserva su inventario');
+        assert.equal((await game.getLife(METAB, b, T)).hunger, 50, 'B conserva su vida');
+
+        const otherId = await registerCharacter('metab_iso_other', OTHER);
+        await seedInventory(OTHER, otherId, 'pan', 2);
+        await game.getLife(OTHER, otherId, T);
+        await setLife(OTHER, otherId, 50, 50, T);
+        await assert.rejects(
+          () => game.eat(METAB, otherId, { productId: 'pan' }, 'metab-iso-x', T),
+          /suficientes/,
+          'el inventario de otro mundo no es visible en este mundo',
+        );
+        const own = await game.eat(OTHER, otherId, { productId: 'pan' }, 'metab-iso-y', T);
+        assert.equal(own.life.hunger, 62);
+        assert.equal(await inventoryUnits(OTHER, otherId, 'pan'), 1);
       });
     });
 
@@ -1781,6 +2080,116 @@ async function main() {
         });
         assert.equal(rest.statusCode, 200);
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
+      });
+
+      await test('la API de alimentación consume, actualiza y es idempotente', async () => {
+        await game.ensureFoodCatalog(WORLD);
+        await pool.query(
+          `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+           VALUES ($1, 'character', $2, 'pan', 5)
+           ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+           DO UPDATE SET units = 5, version = economy_inventory.version + 1, updated_at = now()`,
+          [WORLD, characterId],
+        );
+        await pool.query(
+          `UPDATE game_character_life SET energy = 50, hunger = 50
+            WHERE world_id = $1 AND character_id = $2`,
+          [WORLD, characterId],
+        );
+        const before = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/inventory`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        const panBefore = before.json().items.find((item) => item.productId === 'pan').units;
+
+        const eat = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-1' },
+          payload: { productId: 'pan', units: 1 },
+        });
+        assert.equal(eat.statusCode, 200);
+        assert.equal(eat.json().consumed.productId, 'pan');
+        assert.equal(eat.json().consumed.replayed, false);
+        assert.equal(eat.json().consumed.satietyDelta, 12);
+        assert.equal(eat.json().life.hunger, 62);
+        assert.equal(
+          eat.json().inventory.find((item) => item.productId === 'pan').units,
+          panBefore - 1,
+          'la respuesta devuelve el inventario ya actualizado',
+        );
+
+        const replay = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-1' },
+          payload: { productId: 'pan', units: 1 },
+        });
+        assert.equal(replay.statusCode, 200);
+        assert.equal(replay.json().consumed.replayed, true);
+        const after = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/inventory`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(
+          after.json().items.find((item) => item.productId === 'pan').units,
+          panBefore - 1,
+          'repetir la clave no descuenta dos veces',
+        );
+      });
+
+      await test('la API de alimentación rechaza campos prohibidos, producto ajeno y no comestible', async () => {
+        const bad = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-2' },
+          payload: { productId: 'pan', characterId: 'otro' },
+        });
+        assert.equal(bad.statusCode, 400);
+
+        const recovery = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-3' },
+          payload: { productId: 'pan', satietyDelta: 100 },
+        });
+        assert.equal(recovery.statusCode, 400);
+
+        const jabon = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-4' },
+          payload: { productId: 'jabon' },
+        });
+        assert.equal(jabon.statusCode, 409);
+        assert.equal(jabon.json().error, 'product_not_edible');
+
+        const notOwned = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-5' },
+          payload: { productId: 'aceite' },
+        });
+        assert.equal(notOwned.statusCode, 409);
+        assert.equal(notOwned.json().error, 'inventory_insufficient');
+
+        const forbidden = await app.inject({
+          method: 'POST',
+          url: `/worlds/other-world/players/me/eat`,
+          headers: { authorization: 'Bearer token-game', 'idempotency-key': 'api-eat-key-6' },
+          payload: { productId: 'pan' },
+        });
+        assert.equal(forbidden.statusCode, 403);
+
+        const anonymous = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/eat`,
+          headers: { 'idempotency-key': 'api-eat-key-7' },
+          payload: { productId: 'pan' },
+        });
+        assert.equal(anonymous.statusCode, 401);
       });
 
       await test('la siesta conserva el desplazamiento al completarse y tras reiniciar', async () => {

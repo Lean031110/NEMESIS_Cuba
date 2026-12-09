@@ -11,7 +11,7 @@ import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './econom
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
-import { NpcAutonomyStore } from '@nemesis/game-store';
+import { LifeStore, NpcAutonomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -47,6 +47,15 @@ const pool = createPgPool({
   applicationName: 'nemesis-worker',
 });
 
+// El metabolismo usa su propio pool para no competir por las dos conexiones
+// del motor de mundo, la economía y los NPC. Así un lote lento no bloquea el
+// resto del trabajador.
+const metabolismPool = createPgPool({
+  connectionString: env.databaseUrl,
+  maxConnections: 2,
+  applicationName: 'nemesis-worker-metabolism',
+});
+
 // El worker necesita una conexión dedicada: sus operaciones abren transacción
 // y el handler se ejecuta dentro de ella.
 const notificationStore = new NotificationStore({ pool });
@@ -66,6 +75,7 @@ const npcAutonomy = new NpcAutonomyStore({
   cycleMs: env.npcSimulationCycleMs,
   tickMs: env.tickMs,
 });
+const lifeStore = new LifeStore({ pool: metabolismPool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
@@ -86,6 +96,8 @@ const controller = new AbortController();
 let finishing = false;
 let lastNotificationPurgeMs = 0;
 let lastNotificationArchiveMs = 0;
+let lastMetabolismMs = 0;
+let lastMetabolismSeedMs = 0;
 let forceExit: NodeJS.Timeout | null = null;
 
 async function stop(signal: string): Promise<void> {
@@ -114,6 +126,8 @@ try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
+  await lifeStore.ensureFoodCatalog(env.worldId);
+  await lifeStore.ensureLifeRows(env.worldId, Date.now());
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -180,6 +194,34 @@ try {
           log.error({ event: 'notification.dispatch_failed', error: String(error) });
         }
       }
+      if (env.metabolismEnabled) {
+        const nowMs = Date.now();
+        try {
+          if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
+            lastMetabolismSeedMs = nowMs;
+            const seeded = await lifeStore.ensureLifeRows(env.worldId, nowMs);
+            if (seeded > 0) {
+              log.info({ event: 'metabolism.life_rows_seeded', seeded });
+            }
+          }
+          if (nowMs - lastMetabolismMs >= env.metabolismIntervalMs) {
+            lastMetabolismMs = nowMs;
+            const metabolism = await lifeStore.processMetabolism(env.worldId, nowMs, {
+              batchSize: env.metabolismBatch,
+              minAgeMs: env.metabolismMinAgeMs,
+              rates: {
+                energyDecayPerHour: env.metabolismEnergyDecayPerHour,
+                hungerGainPerHour: env.metabolismHungerGainPerHour,
+              },
+            });
+            if (metabolism.scanned > 0 || metabolism.errors > 0) {
+              log.info({ event: 'metabolism.batch', ...metabolism });
+            }
+          }
+        } catch (error) {
+          log.error({ event: 'metabolism.batch_failed', error: String(error) });
+        }
+      }
     },
     log,
   });
@@ -187,12 +229,14 @@ try {
   log.info({ event: 'worker.stopped', ...report });
   if (forceExit !== null) clearTimeout(forceExit);
   client.release();
+  await metabolismPool.end().catch(() => undefined);
   await pool.end();
   process.exit(0);
 } catch (error) {
   log.error({ event: 'worker.fatal', error: String(error) });
   if (forceExit !== null) clearTimeout(forceExit);
   client.release();
+  await metabolismPool.end().catch(() => undefined);
   await pool.end().catch(() => undefined);
   process.exit(1);
 }

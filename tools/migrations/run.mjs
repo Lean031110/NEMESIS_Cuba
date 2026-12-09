@@ -31,11 +31,13 @@ async function main() {
   const notifications = files.filter((file) => file.version === '0018');
   const retention = files.filter((file) => file.version === '0019');
   const npcAutonomy = files.filter((file) => file.version === '0020');
+  const metabolism = files.filter((file) => file.version === '0021');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
   assert.equal(retention.length, 1, 'debe existir 0019');
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
+  assert.equal(metabolism.length, 1, 'debe existir 0021');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -170,11 +172,18 @@ async function main() {
     );
     assert.equal(npcColumns.rows.length, 4, 'columnas aditivas de 0020 presentes');
 
+    const metabolismTables = await client.query(
+      `SELECT to_regclass('public.game_food_effect') AS effect,
+              to_regclass('public.game_food_consumption') AS consumption`,
+    );
+    assert.equal(metabolismTables.rows[0].effect, 'game_food_effect');
+    assert.equal(metabolismTables.rows[0].consumption, 'game_food_consumption');
+
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0020, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0021, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

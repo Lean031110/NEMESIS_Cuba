@@ -132,12 +132,16 @@ GET  /worlds/:worldId/world-clock
 GET  /worlds/:worldId/players/me/life
 POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
+POST /worlds/:worldId/players/me/eat        Idempotency-Key: <8-128 chars>
 ```
 
-`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
-`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
-personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
-activa devuelve la misma ventana sin duplicar la recuperación.
+`hunger` es **saciedad**: `100` significa saciado y el valor disminuye con el
+tiempo activo. `GET .../life` avanza el metabolismo con el reloj del servidor y
+devuelve energía, saciedad, ánimo, la ventana de siesta, el tiempo real
+excluido del mundo y la versión de la fila. Durante la siesta no avanza el
+reloj del mundo ni hay desgaste. `POST .../rest` inicia una siesta de 30 s;
+repetirlo mientras está activa devuelve la misma ventana sin duplicar la
+recuperación.
 
 ```json
 {
@@ -147,22 +151,42 @@ activa devuelve la misma ventana sin duplicar la recuperación.
   "hunger": 92,
   "mood": "bien",
   "siesta": {"startedAtMs": 1796737000000, "endsAtMs": 1796737030000},
+  "timeOffsetMs": 30000,
+  "siestaWorldStartMs": 1796737000000,
   "version": 3,
-  "worldTimeMs": 1796737000000
+  "updatedAtMs": 1796737000000
 }
 ```
 
-El inventario devuelve solo unidades del personaje autenticado:
+El inventario devuelve solo unidades del personaje autenticado. `edible` es
+`true` únicamente si el catálogo define un efecto alimenticio:
 
 ```json
 {
   "worldId": "nemesis-cuba",
   "characterId": "...",
   "items": [
-    {"productId": "pan", "displayName": "Pan (unidad)", "category": "alimentos", "unit": "u", "units": 2, "version": 1}
+    {
+      "productId": "pan",
+      "displayName": "Pan (unidad)",
+      "category": "alimentos",
+      "unit": "u",
+      "units": 2,
+      "version": 1,
+      "edible": true,
+      "satietyPerUnit": 12,
+      "energyPerUnit": 2
+    }
   ]
 }
 ```
+
+`POST .../eat` recibe `{"productId":"pan","units":1}`. No acepta
+`characterId`, cantidades de recuperación, tasas ni saldos. Descuenta el
+inventario, aplica el efecto, audita y responde con la vida y el inventario
+actualizados; repetir la misma `Idempotency-Key` devuelve el recibo con
+`consumed.replayed: true` sin descontar dos veces. Contrato completo:
+`docs/api/METABOLISM_OPENAPI.yaml`.
 
 Administración (requiere `ADMIN_TOKEN`; sin él responde 403):
 

@@ -172,12 +172,20 @@ export function WorldApp({
           </strong>
           <small>versión {position?.version ?? '—'}</small>
         </article>
-        <article>
+        <article
+          className={
+            life !== null && (life.energy <= 25 || life.hunger <= 25) ? 'is-low' : undefined
+          }
+          data-testid="world-vitals"
+        >
           <span>Energía / saciedad</span>
           <strong>
             {life === null ? '—' : `${Math.round(life.energy)} / ${Math.round(life.hunger)}`}
           </strong>
-          <small>ánimo {life?.mood ?? '—'}</small>
+          <small>
+            ánimo {life?.mood ?? '—'}
+            {life !== null && (life.energy <= 25 || life.hunger <= 25) ? ' · ¡atención!' : ''}
+          </small>
         </article>
       </section>
 

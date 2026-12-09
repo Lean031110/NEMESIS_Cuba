@@ -1,12 +1,19 @@
 /**
- * Reglas puras de vida del personaje (energía, hambre y siesta).
+ * Reglas puras de vida del personaje (energía, saciedad, estado general y siesta).
  *
- * Regla de producto obligatoria: la siesta dura 30 segundos y recupera
- * parcialmente la energía. Durante la siesta no avanza el reloj del mundo.
- * Este módulo implementa el cálculo; la persistencia y la API lo consumen.
+ * Contrato de producto:
+ * - El indicador persistido `hunger` representa **saciedad**: 100 = saciado.
+ *   Con el tiempo activo el personaje se va saciando menos, así que el valor
+ *   **disminuye**. El ritmo se expresa como «hambre ganada por hora», por eso
+ *   la tasa `hungerGainPerHour` se resta de la saciedad.
+ * - La energía también disminuye con el tiempo activo.
+ * - La siesta dura 30 segundos reales, recupera energía parcialmente y su
+ *   ventana no cuenta como tiempo activo (no avanza el tiempo del personaje).
+ * - El estado general (`mood`) es una proyección de energía y saciedad.
  *
  * Nada aquí lee `Date.now()` ni escribe en base de datos: recibe instantes
- * explícitos para que el resultado sea reproducible y comprobable.
+ * explícitos para que el resultado sea reproducible y comprobable. Las tasas
+ * son configurables pero acotadas: no se aceptan velocidades arbitrarias.
  */
 
 export const SIESTA_DURATION_MS = 30_000;
@@ -16,10 +23,17 @@ export const DEFAULT_HUNGER_GAIN_PER_HOUR = 4;
 export const MIN_STAT = 0;
 export const MAX_STAT = 100;
 
+/** Límites documentados de las tasas configurables (por hora). */
+export const MAX_ENERGY_DECAY_PER_HOUR = 20;
+export const MAX_HUNGER_GAIN_PER_HOUR = 20;
+
+/** Umbral por debajo del cual un indicador se considera bajo. */
+export const LOW_STAT_THRESHOLD = 25;
+
 export interface LifeState {
   /** Energía disponible, 0-100. */
   readonly energy: number;
-  /** Hambre acumulada, 0-100 (100 = saciado). */
+  /** Saciedad acumulada, 0-100 (100 = saciado). Disminuye con el tiempo. */
   readonly hunger: number;
 }
 
@@ -29,9 +43,59 @@ export interface Siesta {
 }
 
 export interface LifeRates {
+  /** Energía perdida por hora de tiempo activo. */
   energyDecayPerHour: number;
+  /** Saciedad perdida por hora de tiempo activo (hambre ganada). */
   hungerGainPerHour: number;
 }
+
+export interface FoodEffect {
+  /** Puntos de saciedad que aporta el alimento (se suma, acotado a 100). */
+  readonly satietyDelta: number;
+  /** Puntos de energía que aporta el alimento (puede ser negativo). */
+  readonly energyDelta: number;
+}
+
+/**
+ * Efecto alimenticio por unidad. Valores **TEST_ONLY** explícitos: no son
+ * nutrición real, solo datos de prueba para el primer barrio jugable. Un
+ * producto sin entrada aquí no es consumible como alimento.
+ */
+export interface FoodDefinition {
+  readonly productId: string;
+  readonly satietyPerUnit: number;
+  readonly energyPerUnit: number;
+  readonly description: string;
+}
+
+export const TEST_FOOD_CATALOG: readonly FoodDefinition[] = Object.freeze([
+  {
+    productId: 'pan',
+    satietyPerUnit: 12,
+    energyPerUnit: 2,
+    description: 'TEST_ONLY: pan de la bodega, sacia poco y da energía ligera.',
+  },
+  {
+    productId: 'arroz',
+    satietyPerUnit: 30,
+    energyPerUnit: 6,
+    description: 'TEST_ONLY: libra de arroz, sacia bastante.',
+  },
+  {
+    productId: 'frijol',
+    satietyPerUnit: 28,
+    energyPerUnit: 5,
+    description: 'TEST_ONLY: libra de frijol negro, sacia y aporta energía.',
+  },
+  {
+    productId: 'aceite',
+    satietyPerUnit: 20,
+    energyPerUnit: 15,
+    description: 'TEST_ONLY: litro de aceite, alta densidad energética.',
+  },
+]);
+
+export type LifeMood = 'neutral' | 'bien' | 'cansado' | 'hambriento' | 'mal';
 
 export class LifeRuleError extends Error {
   override readonly name = 'LifeRuleError';
@@ -49,6 +113,13 @@ function assertFinite(value: number, label: string): void {
 function assertNonNegative(value: number, label: string): void {
   assertFinite(value, label);
   if (value < 0) throw new LifeRuleError(`${label} no puede ser negativo`);
+}
+
+function assertRate(value: number, max: number, label: string): void {
+  assertNonNegative(value, label);
+  if (value > max) {
+    throw new LifeRuleError(`${label} no puede superar ${max} por hora`);
+  }
 }
 
 function round(value: number): number {
@@ -77,6 +148,12 @@ export function isSiestaDue(siesta: Siesta, nowMs: number): boolean {
   return nowMs >= siesta.endsAtMs;
 }
 
+/** Una siesta está activa si existe y todavía no ha vencido. */
+export function isSiestaActive(siesta: Siesta | null, nowMs: number): boolean {
+  assertNonNegative(nowMs, 'nowMs');
+  return siesta !== null && nowMs < siesta.endsAtMs;
+}
+
 /**
  * Aplica el desgaste de un intervalo **activo** (sin siestas). El llamador debe
  * pasar tiempo activo, no tiempo de pared, para que la siesta no consuma vida.
@@ -89,13 +166,58 @@ export function applyPassiveDecay(
   assertNonNegative(activeElapsedMs, 'activeElapsedMs');
   const energyRate = rates.energyDecayPerHour ?? DEFAULT_RATES.energyDecayPerHour;
   const hungerRate = rates.hungerGainPerHour ?? DEFAULT_RATES.hungerGainPerHour;
-  assertNonNegative(energyRate, 'energyDecayPerHour');
-  assertNonNegative(hungerRate, 'hungerGainPerHour');
+  assertRate(energyRate, MAX_ENERGY_DECAY_PER_HOUR, 'energyDecayPerHour');
+  assertRate(hungerRate, MAX_HUNGER_GAIN_PER_HOUR, 'hungerGainPerHour');
   const hours = activeElapsedMs / 3_600_000;
   return {
     energy: clampStat(state.energy - energyRate * hours),
-    hunger: clampStat(state.hunger + hungerRate * hours),
+    hunger: clampStat(state.hunger - hungerRate * hours),
   };
+}
+
+/**
+ * Aplica el efecto de un alimento. La saciedad sube (nunca baja por comer) y
+ * la energía se ajusta; ambos quedan acotados a 0-100.
+ */
+export function applyFoodEffect(state: LifeState, effect: FoodEffect): LifeState {
+  assertFinite(effect.satietyDelta, 'satietyDelta');
+  assertFinite(effect.energyDelta, 'energyDelta');
+  return {
+    energy: clampStat(state.energy + effect.energyDelta),
+    hunger: clampStat(state.hunger + effect.satietyDelta),
+  };
+}
+
+/** Efecto agregado de consumir `units` unidades de un alimento definido. */
+export function foodEffectForUnits(
+  definition: Pick<FoodDefinition, 'satietyPerUnit' | 'energyPerUnit'>,
+  units: number,
+): FoodEffect {
+  assertFinite(units, 'units');
+  if (!Number.isInteger(units) || units < 1) {
+    throw new LifeRuleError('units debe ser un entero >= 1');
+  }
+  return {
+    satietyDelta: definition.satietyPerUnit * units,
+    energyDelta: definition.energyPerUnit * units,
+  };
+}
+
+/** Estado general derivado de energía y saciedad. */
+export function deriveMood(state: LifeState): LifeMood {
+  if (state.hunger <= LOW_STAT_THRESHOLD) return 'hambriento';
+  if (state.energy <= LOW_STAT_THRESHOLD) return 'cansado';
+  if (state.energy >= 70 && state.hunger >= 70) return 'bien';
+  if (state.energy < 40 || state.hunger < 40) return 'mal';
+  return 'neutral';
+}
+
+export function isLowEnergy(state: LifeState, threshold = LOW_STAT_THRESHOLD): boolean {
+  return state.energy <= threshold;
+}
+
+export function isLowSatiety(state: LifeState, threshold = LOW_STAT_THRESHOLD): boolean {
+  return state.hunger <= threshold;
 }
 
 export interface SiestaCompletion {
