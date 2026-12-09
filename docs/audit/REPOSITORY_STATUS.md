@@ -115,7 +115,8 @@ notificaciones ni con la autonomía NPC.
 | Dominio puro de energía, saciedad y siesta | IMPLEMENTED + VERIFIED | `packages/domain/src/life.ts`, 17 pruebas |
 | Tasas configurables y acotadas (3/h, 4/h, máx. 20/h) | IMPLEMENTED + VERIFIED | límites 0–100 y pruebas de determinismo |
 | Autoridad temporal del servidor y reloj del mundo | IMPLEMENTED + VERIFIED | `characterWorldTimeAt`; el cliente no envía su reloj |
-| Migración aditiva `0021` (`game_food_effect`, `game_food_consumption`, índice) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0021 |
+| Migración aditiva `0021` (`game_food_effect`, `game_food_consumption`, índice) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0022 |
+| Migración aditiva `0022` (catálogo alimenticio base) | IMPLEMENTED + VERIFIED | `test_only=false` para pan, arroz, frijol y aceite |
 | Consumo atómico con inventario real y auditoría | IMPLEMENTED + VERIFIED | transacción única; rollback probado |
 | Idempotencia por `Idempotency-Key` | IMPLEMENTED + VERIFIED | dos peticiones iguales → un solo descuento |
 | API autenticada con CSRF, origen y aislamiento | IMPLEMENTED + VERIFIED | `/players/me/{life,inventory,eat,rest}` |
@@ -123,10 +124,11 @@ notificaciones ni con la autonomía NPC.
 | Métricas de lote (`scanned`, `processed`, `skipped`, `errors`, `lagMs`) | IMPLEMENTED + VERIFIED | evento `metabolism.batch` |
 | Teléfono (Inicio/Inventario) y HUD del barrio | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
 | Benchmark 100/1.000/10.000 personajes | MEASURED | `npm run bench:metabolism`; no es prueba de usuarios concurrentes |
-| Nutrición real, recetas y enfermedades | PLANNED | catálogo `TEST_ONLY`; fuera de esta misión |
+| Catálogo alimenticio base (pan, arroz, frijol, aceite) | IMPLEMENTED + VERIFIED | `0022`; valores de diseño, no nutrición clínica |
+| Nutrición real, recetas y enfermedades | PLANNED | ampliar productos exige versión nueva de la regla económica |
 
 Resultados reales (2026-12-09): `test:game` **79 PASS / 0 FAIL**,
-`test:migrations` **0016 → 0021**, `test:tools` OK, `test:pg-p1` 19,
+`test:migrations` **0016 → 0022**, `test:tools` OK, `test:pg-p1` 19,
 `test:pg-p2` 18, `test:auth` 16, `test:notifications` 26, `test:npc` 11,
 `test:ledger` 17, `test:economy-core` 46, E2E de tres viewports y dos jugadores
 **E2E OK**. Detalle de tasas, contrato y rendimiento en

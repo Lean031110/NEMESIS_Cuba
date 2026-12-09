@@ -325,6 +325,13 @@ async function main() {
         assert.equal(pan.energyPerUnit, 2);
         assert.equal(jabon.edible, false);
         assert.equal(jabon.satietyPerUnit, null);
+        const effect = await pool.query(
+          `SELECT test_only, description FROM game_food_effect
+            WHERE world_id = $1 AND product_id = 'pan'`,
+          [METAB],
+        );
+        assert.equal(effect.rows[0].test_only, false, 'el catálogo base no es TEST_ONLY');
+        assert.ok(!effect.rows[0].description.includes('TEST_ONLY'));
       });
 
       await test('consume un alimento real y actualiza saciedad, energía e inventario', async () => {

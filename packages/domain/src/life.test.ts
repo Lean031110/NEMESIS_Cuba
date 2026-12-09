@@ -20,7 +20,7 @@ import {
   SIESTA_DURATION_MS,
   SIESTA_ENERGY_RECOVERY,
   startSiesta,
-  TEST_FOOD_CATALOG,
+  BASE_FOOD_CATALOG,
   worldTimeAfter,
 } from './life.js';
 
@@ -171,14 +171,15 @@ describe('efecto de los alimentos', () => {
     );
   });
 
-  it('el catálogo de prueba solo define alimentos válidos', () => {
-    expect(TEST_FOOD_CATALOG.length).toBeGreaterThan(0);
-    for (const food of TEST_FOOD_CATALOG) {
+  it('el catálogo base solo define alimentos válidos', () => {
+    expect(BASE_FOOD_CATALOG.length).toBeGreaterThan(0);
+    for (const food of BASE_FOOD_CATALOG) {
       expect(food.satietyPerUnit).toBeGreaterThan(0);
       expect(food.satietyPerUnit).toBeLessThanOrEqual(100);
       expect(Number.isFinite(food.energyPerUnit)).toBe(true);
     }
-    expect(TEST_FOOD_CATALOG.some((food) => food.productId === 'jabon')).toBe(false);
+    expect(BASE_FOOD_CATALOG.some((food) => food.productId === 'jabon')).toBe(false);
+    expect(BASE_FOOD_CATALOG.every((food) => !food.description.includes('TEST_ONLY'))).toBe(true);
   });
 });
 

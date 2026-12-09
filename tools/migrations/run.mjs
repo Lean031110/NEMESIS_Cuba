@@ -32,12 +32,14 @@ async function main() {
   const retention = files.filter((file) => file.version === '0019');
   const npcAutonomy = files.filter((file) => file.version === '0020');
   const metabolism = files.filter((file) => file.version === '0021');
+  const foodCatalog = files.filter((file) => file.version === '0022');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
   assert.equal(retention.length, 1, 'debe existir 0019');
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
   assert.equal(metabolism.length, 1, 'debe existir 0021');
+  assert.equal(foodCatalog.length, 1, 'debe existir 0022');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -183,7 +185,7 @@ async function main() {
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0021, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0022, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

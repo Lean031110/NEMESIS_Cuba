@@ -11,8 +11,10 @@ Ninguna de esas ramas está fusionada en `main`.
 ## 0.3. Metabolismo, alimentación y trabajador (2026-12-09)
 
 - Migración aditiva `0021_metabolism_food.sql`: `game_food_effect` (efecto
-  alimenticio **TEST_ONLY** por producto), `game_food_consumption` (recibo
-  idempotente y auditable) e índice `game_character_life_due_idx`. No altera
+  alimenticio por producto), `game_food_consumption` (recibo idempotente y
+  auditable) e índice `game_character_life_due_idx`. La migración
+  `0022_food_catalog_base.sql` convierte en catálogo base documentado los cuatro
+  alimentos existentes (pan, arroz, frijol, aceite). No altera
   `economy_state_product` ni migraciones históricas.
 - Dominio puro en `packages/domain/src/life.ts`: energía 3/h y hambre 4/h
   (saciedad; 100 = saciado), límites 0–100, tasas acotadas (máx. 20/h), siesta
@@ -153,7 +155,8 @@ Ninguna de esas ramas está fusionada en `main`.
   nacional ni interiores.
 - Metabolismo: energía y saciedad persistentes, alimentación transaccional,
   siesta y tick por lotes en el trabajador implementados. Faltan nutrición real,
-  enfermedades y tratamientos; el catálogo de alimentos es `TEST_ONLY`.
+  enfermedades y tratamientos; el catálogo base tiene cuatro alimentos y
+  ampliarlo exige una versión nueva de la regla económica.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: rutinas detalladas, percepción, cola durable, API y escena implementados.
   Faltan simulación agregada de NPC lejanos, economía NPC y más barrios.

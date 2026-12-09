@@ -3,7 +3,7 @@ import type { Pool, PoolClient } from 'pg';
 import {
   MAX_STAT,
   SIESTA_DURATION_MS,
-  TEST_FOOD_CATALOG,
+  BASE_FOOD_CATALOG,
   applyFoodEffect,
   applyPassiveDecay,
   clampStat,
@@ -509,16 +509,16 @@ export class LifeStore {
   }
 
   /**
-   * Siembra el catálogo alimenticio TEST_ONLY del mundo. Solo inserta efectos
-   * para productos que ya existan en el catálogo estatal; es idempotente.
+   * Siembra el catálogo alimenticio base del mundo. Solo inserta efectos para
+   * productos que ya existan en el catálogo estatal; es idempotente.
    */
   async ensureFoodCatalog(worldId: string): Promise<number> {
     let inserted = 0;
-    for (const food of TEST_FOOD_CATALOG) {
+    for (const food of BASE_FOOD_CATALOG) {
       const result = await this.#pool.query(
         `INSERT INTO game_food_effect
            (world_id, product_id, satiety_per_unit, energy_per_unit, description, test_only)
-         SELECT $1, $2, $3, $4, $5, true
+         SELECT $1, $2, $3, $4, $5, false
           WHERE EXISTS (
             SELECT 1 FROM economy_state_product WHERE world_id = $1 AND product_id = $2
           )

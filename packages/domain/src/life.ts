@@ -57,9 +57,12 @@ export interface FoodEffect {
 }
 
 /**
- * Efecto alimenticio por unidad. Valores **TEST_ONLY** explícitos: no son
- * nutrición real, solo datos de prueba para el primer barrio jugable. Un
- * producto sin entrada aquí no es consumible como alimento.
+ * Efecto alimenticio por unidad del catálogo base del primer barrio.
+ *
+ * Los valores son **puntos de diseño** (saciedad y energía por unidad), no
+ * nutrición clínica: hacen el metabolismo jugable y verificable. Se declaran
+ * aquí para que cualquier ajuste quede revisable en código. Un producto sin
+ * entrada en este catálogo no es consumible como alimento.
  */
 export interface FoodDefinition {
   readonly productId: string;
@@ -68,30 +71,30 @@ export interface FoodDefinition {
   readonly description: string;
 }
 
-export const TEST_FOOD_CATALOG: readonly FoodDefinition[] = Object.freeze([
+export const BASE_FOOD_CATALOG: readonly FoodDefinition[] = Object.freeze([
   {
     productId: 'pan',
     satietyPerUnit: 12,
     energyPerUnit: 2,
-    description: 'TEST_ONLY: pan de la bodega, sacia poco y da energía ligera.',
+    description: 'Pan de la bodega (una unidad): saciedad moderada y energía ligera.',
   },
   {
     productId: 'arroz',
     satietyPerUnit: 30,
     energyPerUnit: 6,
-    description: 'TEST_ONLY: libra de arroz, sacia bastante.',
+    description: 'Libra de arroz: alta saciedad por porción cocinada.',
   },
   {
     productId: 'frijol',
     satietyPerUnit: 28,
     energyPerUnit: 5,
-    description: 'TEST_ONLY: libra de frijol negro, sacia y aporta energía.',
+    description: 'Libra de frijol negro: saciedad alta y energía sostenida.',
   },
   {
     productId: 'aceite',
     satietyPerUnit: 20,
     energyPerUnit: 15,
-    description: 'TEST_ONLY: litro de aceite, alta densidad energética.',
+    description: 'Litro de aceite: muy denso en energía, sacia poco por unidad.',
   },
 ]);
 

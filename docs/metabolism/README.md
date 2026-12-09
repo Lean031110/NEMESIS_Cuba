@@ -56,10 +56,12 @@ La siesta mantiene su regla actual:
 
 Tablas nuevas de la migración aditiva `db/migrations/0021_metabolism_food.sql`:
 
-- `game_food_effect (world_id, product_id)` — efecto **TEST_ONLY** por unidad.
-  Se siembra desde `TEST_FOOD_CATALOG` en `@nemesis/domain` con
+- `game_food_effect (world_id, product_id)` — efecto del **catálogo base** por
+  unidad. Se siembra desde `BASE_FOOD_CATALOG` en `@nemesis/domain` con
   `LifeStore.ensureFoodCatalog`, y solo para productos que ya existen en
   `economy_state_product`. Un producto sin fila aquí **no es comestible**.
+  La migración `0022_food_catalog_base.sql` marca como base (`test_only =
+  false`) los cuatro alimentos ya sembrados: pan, arroz, frijol y aceite.
 - `game_food_consumption` — recibo idempotente y auditable. La clave primaria
   `(world_id, character_id, idempotency_key)` serializa dos peticiones iguales;
   `request_hash` detecta la reutilización de una clave con otro contenido.
@@ -150,9 +152,11 @@ contenedor de CI.
   idempotencia, reinicio, trabajadores competidores, recuperación y
   aislamiento); pruebas de API; E2E en 360×640, 768×1024 y 1280×720; y el
   benchmark anterior.
-- **Parcial:** el catálogo alimenticio es `TEST_ONLY`; no hay nutrición real ni
-  recetas. El HUD y las apps muestran los indicadores, pero no hay animaciones
-  de hambre.
+- **Parcial:** el catálogo base cubre los cuatro alimentos que ya existen en el
+  catálogo estatal (pan, arroz, frijol, aceite); no hay nutrición clínica ni
+  recetas. Ampliarlo con productos nuevos exige una versión nueva de la regla
+  económica y su migración, porque `economy_world_bootstrap` fija el checksum.
+  El HUD y las apps muestran los indicadores, pero no hay animaciones de hambre.
 - **Pendiente (fuera de esta misión):** enfermedades, hospitales, instituciones,
   economía NPC, producción empresarial, mapa nacional, multitud de barrios, IA
   generativa, bus WebSocket distribuido y monetización.
