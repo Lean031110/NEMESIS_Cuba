@@ -5,7 +5,8 @@ describe('vida y siesta', () => {
   it('aplica desgaste fuera de la siesta', () => {
     const result = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
     expect(result.state.energy).toBe(97);
-    expect(result.state.hunger).toBe(100);
+    // 100 = saciado; el hambre ganada por hora se resta de la saciedad.
+    expect(result.state.hunger).toBe(96);
   });
 
   it('no consume vida durante la siesta', () => {

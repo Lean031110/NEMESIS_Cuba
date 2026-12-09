@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info:
+  title: NÉMESIS CUBA — metabolismo, inventario y alimentación
+  version: 0.1.0
+  description: |
+    Estado de vida del personaje autenticado, inventario real y consumo de
+    alimentos. La sesión viaja en cookie HttpOnly y el personaje se deriva del
+    principal autenticado: **nunca** se acepta `characterId` en el cuerpo. Las
+    rutas de escritura exigen `X-CSRF-Token` y origen permitido.
+
+    Contrato de saciedad: el campo `hunger` representa **saciedad**; `100`
+    significa saciado y el valor disminuye con el tiempo activo.
+servers:
+  - url: http://localhost:3000
+paths:
+  /worlds/{worldId}/players/me/life:
+    get:
+      summary: Consulta las necesidades actuales del personaje
+      description: |
+        Avanza el metabolismo con el tiempo autoritativo del servidor y el reloj
+        persistente del mundo, y devuelve el estado resultante. Es idempotente
+        por instante: dos lecturas no duplican el desgaste.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+      responses:
+        '200':
+          description: Estado de vida actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LifeView' }
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: El principal no pertenece al mundo
+        '404':
+          description: Mundo inválido
+  /worlds/{worldId}/players/me/rest:
+    post:
+      summary: Inicia una siesta de 30 segundos reales
+      description: |
+        Durante la siesta no avanza el reloj del mundo ni se aplica desgaste.
+        Al completarse recupera energía parcialmente una sola vez, incluso tras
+        reiniciar la API o el trabajador.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Estado con la siesta iniciada o ya activa
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LifeView' }
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: CSRF u origen inválido
+        '404':
+          description: Mundo inválido
+  /worlds/{worldId}/players/me/inventory:
+    get:
+      summary: Lista el inventario real con el efecto alimenticio
+      description: |
+        Cada artículo indica si es comestible y, si lo es, los puntos de
+        saciedad y energía por unidad definidos en el catálogo. Un producto sin
+        efecto alimenticio devuelve `edible: false` y no puede consumirse.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+      responses:
+        '200':
+          description: Inventario del personaje
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InventoryResponse' }
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: El principal no pertenece al mundo
+        '404':
+          description: Mundo inválido
+  /worlds/{worldId}/players/me/eat:
+    post:
+      summary: Consume unidades de un alimento del inventario
+      description: |
+        Operación atómica: valida el producto y el efecto alimenticio, verifica
+        las unidades poseídas, aplica el efecto, descuenta el inventario,
+        actualiza la vida y registra la auditoría en una sola transacción. Si
+        algo falla no se descuenta alimento ni se modifica la vida. La clave de
+        idempotencia evita aplicar dos veces el mismo consumo.
+      parameters:
+        - $ref: '#/components/parameters/WorldId'
+        - $ref: '#/components/parameters/CsrfToken'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: 8–128 caracteres `[A-Za-z0-9._:-]`.
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 128
+            example: eat-0001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId]
+              properties:
+                productId:
+                  type: string
+                  pattern: '^[a-z0-9][a-z0-9_-]{1,63}$'
+                  example: pan
+                units:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                  default: 1
+      responses:
+        '200':
+          description: Consumo aplicado o reproducido de forma idempotente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EatResult' }
+        '400':
+          description: Cuerpo inválido, campo no permitido o clave de idempotencia inválida
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: CSRF u origen inválido
+        '404':
+          description: Mundo o producto inexistente
+        '409':
+          description: Producto no comestible, inactivo o inventario insuficiente
+        '422':
+          description: La clave de idempotencia se reutilizó con otro contenido
+components:
+  parameters:
+    WorldId:
+      name: worldId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{1,63}$'
+        example: nemesis-cuba
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string }
+  schemas:
+    LifeView:
+      type: object
+      additionalProperties: false
+      required:
+        [worldId, characterId, energy, hunger, mood, siesta, timeOffsetMs, version, updatedAtMs]
+      properties:
+        worldId: { type: string }
+        characterId: { type: string, format: uuid }
+        energy:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Energía disponible.
+        hunger:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Saciedad; 100 = saciado. Disminuye con el tiempo activo.
+        mood:
+          type: string
+          description: Estado general derivado de energía y saciedad.
+        siesta:
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [startedAtMs, endsAtMs]
+              properties:
+                startedAtMs: { type: integer }
+                endsAtMs: { type: integer }
+        timeOffsetMs:
+          type: integer
+          description: Tiempo real excluido del mundo por siestas.
+        siestaWorldStartMs:
+          type: [integer, 'null']
+        version: { type: integer, minimum: 1 }
+        updatedAtMs: { type: integer }
+    InventoryItem:
+      type: object
+      additionalProperties: false
+      required:
+        [productId, displayName, category, unit, units, version, edible, satietyPerUnit, energyPerUnit]
+      properties:
+        productId: { type: string }
+        displayName: { type: string }
+        category: { type: string }
+        unit: { type: string, example: u }
+        units: { type: integer, minimum: 0 }
+        version: { type: integer }
+        edible:
+          type: boolean
+          description: `true` solo si el catálogo define un efecto alimenticio.
+        satietyPerUnit:
+          type: [number, 'null']
+        energyPerUnit:
+          type: [number, 'null']
+    InventoryResponse:
+      type: object
+      additionalProperties: false
+      required: [worldId, characterId, items]
+      properties:
+        worldId: { type: string }
+        characterId: { type: string, format: uuid }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/InventoryItem' }
+    EatResult:
+      type: object
+      additionalProperties: false
+      required: [life, worldTimeMs, inventory, consumed]
+      properties:
+        life: { $ref: '#/components/schemas/LifeView' }
+        worldTimeMs: { type: integer }
+        inventory:
+          type: array
+          items: { $ref: '#/components/schemas/InventoryItem' }
+        consumed:
+          type: object
+          additionalProperties: false
+          required: [productId, units, satietyDelta, energyDelta, replayed]
+          properties:
+            productId: { type: string }
+            units: { type: integer, minimum: 1 }
+            satietyDelta:
+              type: number
+              description: Saciedad realmente aplicada (acotada a 100).
+            energyDelta:
+              type: number
+              description: Energía realmente aplicada (acotada a 0–100).
+            replayed:
+              type: boolean
+              description: `true` si se devolvió el resultado de una petición previa.

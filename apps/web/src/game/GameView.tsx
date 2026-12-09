@@ -158,7 +158,14 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">{locationName}</span>
-          <span data-testid="hud-life">
+          <span
+            data-testid="hud-life"
+            className={
+              (energy !== null && energy <= 25) || (hunger !== null && hunger <= 25)
+                ? 'is-low'
+                : undefined
+            }
+          >
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
           </span>
@@ -174,12 +181,12 @@ export function GameView({
       </div>
       <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
-        <div>
+        <div className={energy !== null && energy <= 25 ? 'is-low' : undefined}>
           <span>Energía</span>
           <progress max={100} value={energy ?? 0} />
         </div>
-        <div>
-          <span>Hambre</span>
+        <div className={hunger !== null && hunger <= 25 ? 'is-low' : undefined}>
+          <span>Saciedad</span>
           <progress max={100} value={hunger ?? 0} />
         </div>
       </div>

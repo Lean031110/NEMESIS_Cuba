@@ -234,6 +234,33 @@ async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   );
 }
 
+async function seedFoodForCharacter(databaseUrl, worldId, characterId, productId, units) {
+  const pool = createPgPool({
+    connectionString: databaseUrl,
+    maxConnections: 1,
+    applicationName: 'e2e-food-seed',
+  });
+  try {
+    await pool.query(
+      `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+       VALUES ($1, 'character', $2, $3, $4)
+       ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+       DO UPDATE SET units = $4, version = economy_inventory.version + 1, updated_at = now()`,
+      [worldId, characterId, productId, units],
+    );
+    // Deja la saciedad a la mitad para observar el efecto del alimento.
+    await pool.query(
+      `INSERT INTO game_character_life (world_id, character_id, energy, hunger, last_applied_ms)
+       VALUES ($1, $2, 50, 50, $3)
+       ON CONFLICT (world_id, character_id)
+       DO UPDATE SET energy = 50, hunger = 50, last_applied_ms = $3`,
+      [worldId, characterId, Date.now()],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
 async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSession) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
@@ -395,6 +422,66 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
         'same',
         'la escena debe conservarse al cambiar de aplicación',
+      );
+    });
+
+    await step('alimentacion', async () => {
+      const readPercent = async (testId) => {
+        await page.waitForFunction(
+          (id) => /^\d+%$/.test(document.querySelector(`[data-testid="${id}"]`)?.textContent ?? ''),
+          testId,
+          { timeout: 20_000 },
+        );
+        const text = (await page.getByTestId(testId).textContent()) ?? '';
+        return Number(text.replace('%', ''));
+      };
+
+      const session = await page.evaluate(async () => (await fetch('/auth/session')).json());
+      const worldId = session.character.worldId;
+      const characterId = session.character.characterId;
+      await seedFoodForCharacter(databaseUrl, worldId, characterId, 'pan', 3);
+
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const homeSatiety = await readPercent('home-satiety');
+      assert.ok(Number.isFinite(homeSatiety), 'el HUD debe mostrar la saciedad');
+
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const item = page.getByTestId('inventory-item-pan');
+      await item.waitFor({ state: 'visible', timeout: 20_000 });
+      const itemText = (await item.textContent()) ?? '';
+      assert.match(itemText, /\+12 saciedad/, 'debe explicar el efecto del alimento');
+      assert.match(itemText, /3 u/, 'debe mostrar las unidades poseídas');
+
+      await page.getByTestId('eat-pan').click();
+      await page.getByTestId('inventory-notice').waitFor({ state: 'visible', timeout: 20_000 });
+      const notice = (await page.getByTestId('inventory-notice').textContent()) ?? '';
+      assert.match(notice, /Comiste/, 'debe confirmar el consumo');
+      assert.match(notice, /\+12 saciedad/, 'la saciedad sube según el catálogo');
+      const satietyAfter = await readPercent('inventory-satiety');
+      assert.ok(
+        satietyAfter > homeSatiety,
+        `la saciedad debe subir (${homeSatiety}→${satietyAfter})`,
+      );
+      const remaining = (await item.textContent()) ?? '';
+      assert.match(remaining, /2 u/, 'el inventario baja exactamente una unidad');
+
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const homeAfter = await readPercent('home-satiety');
+      assert.ok(
+        homeAfter >= satietyAfter - 1,
+        `el HUD del barrio refleja el estado actualizado (${satietyAfter}→${homeAfter})`,
+      );
+      assert.ok(
+        network.some(
+          (entry) =>
+            entry.method === 'POST' &&
+            entry.url.includes('/players/me/eat') &&
+            entry.status === 200,
+        ),
+        'el teléfono debe llamar a la API real de alimentación',
       );
     });
 

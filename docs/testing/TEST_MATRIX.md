@@ -7,43 +7,48 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 333 | PASS |
-| Runtime | 74 | PASS |
-| Economía pura | 39 | PASS |
+| Workspaces (`npm test`, 14 archivos) | 444 | PASS |
+| Runtime (incluido en workspaces) | 74 | PASS |
+| Economía pura (incluida en workspaces) | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
 | P1 fundación | 19 | PASS |
 | P2 movimiento | 18 | PASS |
+| Notificaciones | 26 | PASS |
+| Autonomía NPC | 11 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 64 | PASS |
-| E2E navegador | 4 escenarios | PASS |
+| Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 79 | PASS |
+| Benchmark metabolismo 100/1.000/10.000 | 3 poblaciones | MEDIDO |
+| E2E navegador | 4 escenarios × 3 viewports | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **513**.
-El E2E se ejecuta aparte. Valida registro, verificación, login, apertura de las
-apps (Inicio, Gente, Cartera, Perfil, Misiones, Inventario), movimiento por
-teclado y táctil, pausa de input con la escena oculta, una sola instancia de
-Phaser, persistencia tras recarga, logout y el recorrido completo de dos
-jugadores (amistad, chat en vivo, no leídos, bloqueo, desbloqueo y reinicio de
-API).
+Total de pruebas de workspace + laboratorios: **676** (444 + 232 de laboratorios).
+El E2E y el benchmark se ejecutan aparte. El E2E valida registro, verificación,
+login, apertura de las apps (Inicio, Gente, Cartera, Perfil, Misiones,
+Inventario), consulta de necesidades, consumo de un alimento con confirmación y
+valores actualizados, movimiento por teclado y táctil, pausa de input con la
+escena oculta, una sola instancia de Phaser, persistencia tras recarga, logout
+y el recorrido completo de dos jugadores (amistad, chat en vivo, no leídos,
+bloqueo, desbloqueo y reinicio de API) en 360×640, 768×1024 y 1280×720.
 
 ## 2. Matriz por módulo
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|
-| `packages/domain` (vida/siesta) | 25 | — | — | PASS |
+| `packages/domain` (vida, saciedad, siesta) | 17 | — | — | PASS |
 | `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 79 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 64 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
-| `services/worker` | 11 | economy | ciclos, dedupe | PASS |
-| `apps/web` | 23 | E2E 3 viewports + dos jugadores | — | PASS |
+| `services/api` (auth, movimiento, economía, vida, alimentación, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 95 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo | PASS |
+| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 79 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `services/worker` | 11 | economy + metabolismo | ciclos, dedupe, lote y reinicio | PASS |
+| `apps/web` | 101 | E2E 3 viewports + dos jugadores | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
-| `packages/npc` | 7 | — | acciones privilegiadas | PASS |
+| `packages/npc` | 15 | — | acciones privilegiadas | PASS |
+| `packages/notifications` | 12 | notifications lab | persistencia y reintentos | PASS |
 
 ## 3. Casos críticos cubiertos
 
@@ -97,6 +102,27 @@ API).
 - auditoría registra y pagina acciones;
 - `ADMIN_TOKEN` deny-by-default y validación de motivo;
 - estado sobrevive a un pool nuevo.
+
+### Metabolismo y alimentación
+
+- desgaste tras una hora y proporcionalidad de energía/saciedad;
+- límites 0–100 y tasas acotadas;
+- determinismo e instantes inválidos;
+- siesta normal, solapada y recuperación única;
+- consumo correcto, inventario insuficiente y producto no comestible;
+- dos consumos simultáneos del mismo producto: descuenta una sola vez;
+- dos peticiones con la misma `Idempotency-Key`: un solo descuento y recibo
+  reproducido;
+- rollback ante error de auditoría o de efecto;
+- persistencia tras reiniciar API y trabajador;
+- dos trabajadores compitiendo por el mismo personaje;
+- recuperación tras interrumpir el trabajador, sin saltos ni duplicados;
+- procesamiento de personajes desconectados;
+- aislamiento entre jugadores y mundos;
+- jugador A no modifica vida ni inventario de B;
+- no se aceptan cantidades de recuperación ni `characterId` del cliente;
+- E2E: consulta de necesidades, inventario, efecto, consumo, confirmación y
+  valores actualizados en 360×640, 768×1024 y 1280×720.
 
 ### NPC
 
@@ -189,7 +215,7 @@ API).
 | Brecha | Motivo | Siguiente acción |
 |---|---|---|
 | Producción/empresas/nómina | no implementado | fase 4/7 |
-| Tick automático de metabolismo | pendiente | worker debe aplicar vida por lotes |
+| Tick automático de metabolismo | implementado y probado por lotes | nutrición real y recetas siguen pendientes |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 | WebSocket en varias instancias | hub en memoria, sin bus distribuido | decidir bus o sticky routing al escalar |
 | Límite de búsqueda | ventana en memoria por proceso | almacén compartido si hay varias instancias |

@@ -1,18 +1,39 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
-import type { InventoryItem } from '../api/types';
+import type { InventoryItem, LifeSnapshot } from '../api/types';
+
+const LOW_THRESHOLD = 25;
+
+function lowClass(value: number | null): string {
+  return value !== null && value <= LOW_THRESHOLD ? ' is-low' : '';
+}
 
 export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const [inventory, nextLife] = await Promise.all([api.inventory(), api.life()]);
+      setItems(inventory.items);
+      setLife(nextLife);
+      setError(null);
+    } catch (caught) {
+      setError(errorLabel(caught));
+    }
+  }, [api]);
 
   useEffect(() => {
     let active = true;
-    void api
-      .inventory()
-      .then((response) => {
-        if (active) setItems(response.items);
+    void Promise.all([api.inventory(), api.life()])
+      .then(([inventory, nextLife]) => {
+        if (!active) return;
+        setItems(inventory.items);
+        setLife(nextLife);
       })
       .catch((caught) => {
         if (active) setError(errorLabel(caught));
@@ -21,6 +42,27 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
       active = false;
     };
   }, [api]);
+
+  async function eat(item: InventoryItem): Promise<void> {
+    setBusyId(item.productId);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api.eat(item.productId, 1);
+      setLife(result.life);
+      setItems(result.inventory);
+      const suffix = result.consumed.replayed ? ' (ya registrado)' : '';
+      setNotice(
+        `Comiste ${item.displayName}: +${result.consumed.satietyDelta} saciedad, ` +
+          `+${result.consumed.energyDelta} energía${suffix}.`,
+      );
+    } catch (caught) {
+      setError(errorLabel(caught));
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   return (
     <div className="app-scroll" data-testid="inventory-app">
@@ -32,21 +74,72 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
           no se editan desde aquí.
         </p>
       </section>
+
+      <section className="vitals vitals--inventory" data-testid="inventory-vitals">
+        <article className={`vital vital--energy${lowClass(life?.energy ?? null)}`}>
+          <span>Energía</span>
+          <strong data-testid="inventory-energy">
+            {life === null ? '—' : Math.round(life.energy)}%
+          </strong>
+          <div className="meter">
+            <i style={{ width: `${life?.energy ?? 0}%` }} />
+          </div>
+        </article>
+        <article className={`vital vital--hunger${lowClass(life?.hunger ?? null)}`}>
+          <span>Saciedad</span>
+          <strong data-testid="inventory-satiety">
+            {life === null ? '—' : Math.round(life.hunger)}%
+          </strong>
+          <div className="meter">
+            <i style={{ width: `${life?.hunger ?? 0}%` }} />
+          </div>
+        </article>
+      </section>
+
       {error !== null && <p className="inline-error">{error}</p>}
+      {notice !== null && (
+        <p className="inline-notice" data-testid="inventory-notice" role="status">
+          {notice}
+        </p>
+      )}
+
       {items.length === 0 && error === null && (
         <div className="empty-state">
           <strong>La mochila está vacía.</strong>
           <p>Compra en la bodega o recibe un objeto de otra persona.</p>
         </div>
       )}
+
       <section className="inventory-grid">
         {items.map((item) => (
-          <article key={item.productId} className="inventory-item">
-            <span className="inventory-item__icon">▧</span>
+          <article
+            key={item.productId}
+            className={`inventory-item${item.edible ? ' inventory-item--food' : ''}`}
+            data-testid={`inventory-item-${item.productId}`}
+          >
+            <span className="inventory-item__icon">{item.edible ? '🍽' : '▧'}</span>
             <strong>{item.displayName}</strong>
             <span>
               {item.units} {item.unit}
             </span>
+            {item.edible ? (
+              <>
+                <small className="inventory-item__effect">
+                  +{item.satietyPerUnit ?? 0} saciedad · +{item.energyPerUnit ?? 0} energía
+                </small>
+                <button
+                  type="button"
+                  className="primary small inventory-item__eat"
+                  data-testid={`eat-${item.productId}`}
+                  disabled={busyId !== null}
+                  onClick={() => void eat(item)}
+                >
+                  {busyId === item.productId ? 'Comiendo…' : 'Comer'}
+                </button>
+              </>
+            ) : (
+              <small className="inventory-item__effect muted">No es un alimento.</small>
+            )}
           </article>
         ))}
       </section>

@@ -11,8 +11,8 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
 | 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0016) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 23 pruebas; integración incremental y `/health/kernel` |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 53; reloj, vida, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
-| 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 79; reloj, vida, metabolismo, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
+| 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | metabolismo por lotes, alimentación real, siesta y teléfono probados; falta vivienda lógica y nutrición real |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
@@ -45,8 +45,12 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Un personaje por cuenta en el alcance actual.
 - Movimiento autoritativo con `If-Match` e idempotencia.
 - Reloj recuperable tras reinicio.
-- Siesta de 30 s probada; persistencia pendiente.
-- Metabolismo persistido pendiente.
+- Siesta de 30 s probada y persistente: no avanza el reloj del mundo, no hay
+  desgaste y la recuperación no se duplica tras reiniciar.
+- Metabolismo persistido y automático por lotes; probado con personajes
+  desconectados, dos trabajadores competidores y recuperación de interrupciones.
+- Alimentación desde el inventario real: consumo atómico, idempotente y
+  auditado; un producto sin efecto alimenticio no se consume.
 
 ### Fase 4 — Economía y contabilidad
 

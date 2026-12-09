@@ -1602,3 +1602,45 @@ button.link {
   color: var(--teal);
   font-size: 0.56rem;
 }
+
+/* Metabolismo y alimentación (misión 2) */
+.vital.is-low,
+.world-stats article.is-low,
+.hud-vitals div.is-low {
+  border-color: #d9534f;
+  background: rgba(217, 83, 79, 0.12);
+}
+.vital.is-low strong,
+.world-stats article.is-low strong,
+.hud-vitals div.is-low span {
+  color: #ff9b8f;
+}
+.vital.is-low .meter i {
+  background: linear-gradient(90deg, #d9534f, #ff9b8f);
+}
+.hud-chips .is-low {
+  color: #ff9b8f;
+  border-color: rgba(217, 83, 79, 0.5);
+}
+.vital__warning {
+  color: #ff9b8f;
+  font-size: 0.58rem;
+}
+.vitals--inventory {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 10px;
+}
+.inventory-item--food {
+  border-color: rgba(255, 180, 84, 0.4);
+}
+.inventory-item__effect {
+  color: var(--amber);
+  font-size: 0.62rem;
+}
+.inventory-item__effect.muted {
+  color: var(--muted);
+}
+.inventory-item__eat {
+  margin-top: 4px;
+  justify-self: start;
+}

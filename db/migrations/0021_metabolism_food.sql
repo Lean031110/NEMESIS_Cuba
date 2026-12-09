@@ -1,0 +1,61 @@
+-- 0021_metabolism_food.sql
+--
+-- Metabolismo y alimentación. Migración **aditiva**: no altera
+-- `economy_state_product` ni su checksum de reglas, y no reescribe las
+-- migraciones históricas.
+--
+-- Origen y significado de los datos:
+-- - `game_food_effect` declara, por mundo y producto del catálogo estatal, el
+--   efecto alimenticio **TEST_ONLY** por unidad (saciedad y energía). No es
+--   nutrición real. Un producto sin fila aquí NO es consumible como alimento
+--   (por ejemplo `jabon` o `papel-higienico`). Las filas las siembra el
+--   servicio (`LifeStore.ensureFoodCatalog`) a partir de `TEST_FOOD_CATALOG`
+--   en `@nemesis/domain`, de modo que el origen queda en código revisable.
+-- - `game_food_consumption` es el registro idempotente y auditable de cada
+--   consumo: la clave única (mundo, personaje, idempotency_key) serializa dos
+--   peticiones iguales y permite reproducir el recibo sin descontar dos veces.
+-- - El índice `game_character_life_due_idx` permite al trabajador recorrer por
+--   lotes solo los personajes atrasados (los más antiguos primero) sin barrer
+--   toda la tabla en cada iteración.
+--
+-- Sin BEGIN/COMMIT: la transacción y el checksum los controla runMigrations().
+
+CREATE TABLE IF NOT EXISTS game_food_effect (
+  world_id         text        NOT NULL CHECK (length(world_id) BETWEEN 1 AND 64),
+  product_id       text        NOT NULL CHECK (product_id ~ '^[a-z0-9][a-z0-9_-]{1,63}$'),
+  satiety_per_unit integer     NOT NULL CHECK (satiety_per_unit BETWEEN 0 AND 100),
+  energy_per_unit  integer     NOT NULL CHECK (energy_per_unit BETWEEN -100 AND 100),
+  description      text        NOT NULL DEFAULT '' CHECK (length(description) <= 280),
+  test_only        boolean     NOT NULL DEFAULT true,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  updated_at       timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (world_id, product_id),
+  FOREIGN KEY (world_id, product_id)
+    REFERENCES economy_state_product (world_id, product_id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS game_food_consumption (
+  world_id         text        NOT NULL CHECK (length(world_id) BETWEEN 1 AND 64),
+  character_id     uuid        NOT NULL REFERENCES character (character_id) ON DELETE CASCADE,
+  idempotency_key  text        NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 128),
+  request_hash     char(64)    NOT NULL,
+  product_id       text        NOT NULL,
+  units            integer     NOT NULL CHECK (units >= 1 AND units <= 20),
+  status           text        NOT NULL DEFAULT 'pending'
+                     CHECK (status IN ('pending', 'committed')),
+  satiety_before   numeric(6,3),
+  satiety_after    numeric(6,3),
+  energy_before    numeric(6,3),
+  energy_after     numeric(6,3),
+  result           jsonb,
+  created_at       timestamptz NOT NULL DEFAULT now(),
+  committed_at     timestamptz,
+  PRIMARY KEY (world_id, character_id, idempotency_key),
+  CHECK (status <> 'committed' OR (result IS NOT NULL AND committed_at IS NOT NULL))
+);
+
+CREATE INDEX IF NOT EXISTS game_food_consumption_recent_idx
+  ON game_food_consumption (world_id, character_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS game_character_life_due_idx
+  ON game_character_life (world_id, last_applied_ms);

@@ -8,6 +8,34 @@ Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
+## 0.3. Metabolismo, alimentación y trabajador (2026-12-09)
+
+- Migración aditiva `0021_metabolism_food.sql`: `game_food_effect` (efecto
+  alimenticio **TEST_ONLY** por producto), `game_food_consumption` (recibo
+  idempotente y auditable) e índice `game_character_life_due_idx`. No altera
+  `economy_state_product` ni migraciones históricas.
+- Dominio puro en `packages/domain/src/life.ts`: energía 3/h y hambre 4/h
+  (saciedad; 100 = saciado), límites 0–100, tasas acotadas (máx. 20/h), siesta
+  de 30 s con +25 de energía y `advanceLife` determinista.
+- `LifeStore` en `packages/game-store/src/life.ts`: avance con el reloj del
+  servidor/mundo, consumo atómico con `FOR UPDATE`, inventario real, clave de
+  idempotencia y recibo reutilizable; `InventoryStore` en `inventory.ts`.
+- API autenticada: `GET /players/me/life`, `GET /players/me/inventory`,
+  `POST /players/me/eat` (CSRF, origen, `Idempotency-Key`, sin `characterId`
+  ni cantidades del cliente) y `POST /players/me/rest`. Contrato en
+  `docs/api/METABOLISM_OPENAPI.yaml`.
+- Trabajador por lotes con pool separado (2 conexiones), `FOR UPDATE SKIP
+  LOCKED`, `last_applied_ms` como punto de control y métricas
+  `metabolism.batch`. Procesa personajes desconectados y recupera el tiempo de
+  una interrupción sin duplicar.
+- Teléfono: app Inventario con efecto por alimento y consumo; Inicio y HUD del
+  barrio con energía/saciedad y estados bajos. E2E en 360×640, 768×1024 y
+  1280×720.
+- Evidencia: 17 pruebas de dominio, 79 pruebas PostgreSQL en
+  `tools/game-core/run.mjs`, API, E2E de tres viewports y
+  `npm run bench:metabolism` (100/1.000/10.000 personajes). Detalle y
+  limitaciones: `docs/metabolism/README.md`.
+
 ## 0. Entrega de identidad privada (2026-12-09)
 
 - `GET/PUT /auth/account/private`: el dueño de la sesión consulta y actualiza
@@ -123,7 +151,9 @@ Ninguna de esas ramas está fusionada en `main`.
 
 - Mundo: primer barrio jugable ficticio con seis NPC visibles; sin mapa
   nacional ni interiores.
-- Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
+- Metabolismo: energía y saciedad persistentes, alimentación transaccional,
+  siesta y tick por lotes en el trabajador implementados. Faltan nutrición real,
+  enfermedades y tratamientos; el catálogo de alimentos es `TEST_ONLY`.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: rutinas detalladas, percepción, cola durable, API y escena implementados.
   Faltan simulación agregada de NPC lejanos, economía NPC y más barrios.

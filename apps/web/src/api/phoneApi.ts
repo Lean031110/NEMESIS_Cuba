@@ -7,6 +7,7 @@ import type {
   ChatMessagePage,
   ChatMessageView,
   ClockView,
+  EatResult,
   EconomyWalletView,
   FriendRequestView,
   InventoryItem,
@@ -79,6 +80,14 @@ export class PhoneApi {
 
   inventory(): Promise<{ items: InventoryItem[] }> {
     return this.#call(world(this.worldId, '/players/me/inventory'));
+  }
+
+  eat(productId: string, units = 1, idempotencyKey = newIdempotencyKey()): Promise<EatResult> {
+    return this.#call(
+      world(this.worldId, '/players/me/eat'),
+      { method: 'POST', body: JSON.stringify({ productId, units }) },
+      idempotencyKey,
+    );
   }
 
   neighborhood(): Promise<NeighborhoodView> {

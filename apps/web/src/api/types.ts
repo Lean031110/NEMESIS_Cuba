@@ -39,6 +39,25 @@ export interface InventoryItem {
   readonly unit: string;
   readonly units: number;
   readonly version: number;
+  /** `true` solo si el producto tiene un efecto alimenticio definido. */
+  readonly edible: boolean;
+  readonly satietyPerUnit: number | null;
+  readonly energyPerUnit: number | null;
+}
+
+export interface EatConsumed {
+  readonly productId: string;
+  readonly units: number;
+  readonly satietyDelta: number;
+  readonly energyDelta: number;
+  readonly replayed: boolean;
+}
+
+export interface EatResult {
+  readonly life: LifeSnapshot;
+  readonly worldTimeMs: number;
+  readonly inventory: InventoryItem[];
+  readonly consumed: EatConsumed;
 }
 
 export interface ProfileView {
