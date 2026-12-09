@@ -62,10 +62,23 @@ en `main`.
   E2E en tres viewports.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
-  backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR
-  **#39** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/39. No
-  fusionar hasta que CI
-  y la revisión estén en verde.
+  backlog y cierre centralizado de sesión ante 401. Está publicada en
+  `feature/notification-system-completion` @ `1fc2e7a`, con la PR
+  **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
+- Verificación final del 2026-12-09: tras el rebase se reconstruyó todo el
+  workspace; el E2E completo en 360×640, 768×1024 y 1280×720 termina en 0,
+  incluido el paso `identidad-privada` y el recorrido de dos jugadores. La
+  ejecución anterior había usado un bundle web obsoleto y no representaba el
+  código actual.
+- CI de `1fc2e7a`: **12/12 checks PASS** (Node 22, Chromium 3 viewports,
+  P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18, secretos y
+  contenedor/Compose).
+- **Bloqueo externo:** la credencial de GitHub disponible permite leer y hacer
+  push a la rama, pero no actualizar la PR, marcarla lista ni fusionarla
+  (`Resource not accessible by integration` en `PATCH /pulls/39` y
+  `mergePullRequest`). La PR #39 sigue en Draft y `main` no contiene aún esta
+  entrega. Se requiere un token con permiso de escritura de Pull Requests o la
+  fusión manual del titular.
 
 ## 2. Verificado
 
