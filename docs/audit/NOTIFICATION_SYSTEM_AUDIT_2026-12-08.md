@@ -48,14 +48,21 @@ complementa. No se cierran ni se reescriben.
   no mezclar semánticas ni bloquear el outbox general.
 - Worker: consume `notification_event` con lease, backoff y dead-letter.
 - Eventos reales encontrados y conectados: amistad (solicitud/aceptación),
-  mensajes de chat, moderación, transferencia, compra y `mission.claimed`.
-- Eventos sin publicador real todavía: venta, conversión, reembolso, avisos
-  oficiales, instituciones y eventos del mundo. Se documentan como pendientes.
+  mensajes de chat privados y de canal, menciones, moderación, transferencia,
+  compra estatal, venta Revolico, conversión CADECA, anuncio nacional y
+  `mission.claimed`.
+- Sin publicador real todavía: reembolso, rechazo, instituciones sociales con
+  membresías, canales territoriales y eventos del mundo. Se documentan como
+  pendientes o bloqueados; no se inventaron entidades.
+- Revisión 2026-12-09: la rama integra el HEAD de la PR #38 (`516330d`) y el
+  laboratorio ampliado verifica 26 casos, incluidos compra, venta, conversión y
+  TTL por defecto de 24 h.
 
 ## Decisión de integración
 
 Rama de trabajo: `feature/notification-system-completion`, creada desde
-`main` (`38f53d2`). No se modificó `main`, no se hizo merge y no se desplegó.
+`main` (`38f53d2`) e integrada después con el HEAD de la PR #38 (`516330d`).
+No se modificó `main`, no se fusionó ninguna PR en GitHub y no se desplegó.
 
 La PR de esta rama debe abrirse como **Draft** contra `main`. No depende de #1,
 #11 ni #14 para compilar o probar, porque el trabajo visual se portó al árbol

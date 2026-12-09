@@ -38,8 +38,9 @@ Tablas:
   `read_at`, `archived_at`, `expires_at`.
 - `notification_preference`: una fila por `(world_id, character_id, topic)`.
   `enabled`, `popup`, `mode` (`all|mentions|none`), `muted_until`.
-- `chat_notification_mute`: silencio por conversación sin borrar mensajes,
-  historial ni pertenencia.
+- `chat_conversation_member.notify_muted_until`: silencio de notificaciones por
+  conversación sin borrar mensajes, historial ni pertenencia. Es independiente
+  de `muted_until`, que impide escribir.
 - `notification_event_archive`: eventos `done` y `dead` ya revisados, con
   retención configurable; `reviewed_at`/`reviewed_by` distinguen un dead
   revisado de uno pendiente de triage.
@@ -86,15 +87,28 @@ El archivado nunca toca `pending`, `processing` ni `dead` sin revisar.
 | Social | `social.friend_request.accepted` | `friend_request_accepted` | IMPLEMENTED / VERIFIED |
 | Chat | `chat.message.created` (privado, canal, mención) | `chat_message` / `chat_mention` | IMPLEMENTED / VERIFIED |
 | Chat | `chat.moderation.applied` | `chat_moderation_*` | IMPLEMENTED / VERIFIED |
-| Economía | `economy.transfer.posted` | `economy_transfer` | IMPLEMENTED / VERIFIED en laboratorio |
-| Economía | `economy.purchase.confirmed`, `economy.sale.confirmed`, `economy.conversion.confirmed` | `economy_purchase` / `economy_sale` / `economy_conversion` | IMPLEMENTED; falta prueba de integración dedicada |
-| Misiones | `mission.claimed` | `mission_reward` | IMPLEMENTED / VERIFIED |
-| Admin | avisos oficiales y mantenimiento | `official_notice` | PLANNED: no existe todavía el publicador administrativo |
+| Economía | `economy.transfer.posted` | `transfer_received` | IMPLEMENTED / VERIFIED |
+| Economía | `economy.purchase.confirmed` | `purchase_confirmed` | IMPLEMENTED / VERIFIED (estado y Revolico) |
+| Economía | `economy.sale.confirmed` | `sale_confirmed` | IMPLEMENTED / VERIFIED (Revolico) |
+| Economía | `economy.conversion.confirmed` | `conversion_confirmed` | IMPLEMENTED / VERIFIED (CADECA) |
+| Misiones | `mission.claimed` | `mission_completed` | IMPLEMENTED / VERIFIED |
+| Chat nacional | `chat.message.created` con `sender_kind=admin` | `official_notice` | IMPLEMENTED / VERIFIED: el aviso oficial enlaza al mensaje y llega a todos los personajes del mundo |
+| Admin | mantenimiento o aviso administrativo fuera del canal nacional | — | PLANNED: no existe una operación de difusión administrativa separada |
 
 Pendientes de dominio futuro (no se inventan): recompensas de misión
-completas, eventos del mundo, instituciones con membresías, canales
-territoriales y publicación oficial desde administración. Se documentan como
-PLANNED hasta que exista la operación real.
+completas fuera del reclamo, eventos del mundo, instituciones con membresías,
+canales territoriales y difusión administrativa fuera del canal nacional. Se
+documentan como PLANNED hasta que exista la operación real.
+
+### Instituciones: estado real
+
+El repositorio solo modela `economy_institution` (banco central, banco
+comercial y tesorería) para contabilidad. No existe una entidad de
+instituciones sociales, empresas, escuelas u hospitales con membresías y roles.
+Por eso no se crean canales institucionales ni tablas contradictorias: la
+categoría `institution`, el tema `institutions` y las preferencias ya están
+preparados de forma aditiva, pero la entrega a miembros queda **BLOCKED** hasta
+que exista el modelo de dominio y su operación de publicación.
 
 ## API
 
@@ -115,10 +129,10 @@ sync). Orden estable por `sequence DESC`. Errores normalizados:
 | POST | `/notifications/:notificationId/archive` | Archivar/descartar sin tocar el origen |
 | GET | `/notifications/preferences` | Preferencias por tema |
 | PUT | `/notifications/preferences` | Modificar preferencias (`items[]`) |
-| GET | `/admin/notifications/overview` | Métricas administrativas (token admin) |
-| GET | `/admin/notification-events` | Cola por estado, incluida dead-letter |
-| POST | `/admin/notification-events/:eventId/retry` | Reactiva un dead con motivo auditado |
-| POST | `/admin/notification-events/archive` | Archiva done y dead revisados según retención |
+| GET | `/worlds/:worldId/admin/notifications/overview` | Métricas administrativas (token admin) |
+| GET | `/worlds/:worldId/admin/notification-events` | Cola por estado, incluida dead-letter |
+| POST | `/worlds/:worldId/admin/notification-events/:eventId/retry` | Reactiva un dead con motivo auditado |
+| POST | `/worlds/:worldId/admin/notification-events/archive` | Archiva done y dead revisados según retención |
 
 Contrato OpenAPI: `docs/api/NOTIFICATIONS_OPENAPI.yaml`.
 
@@ -182,14 +196,20 @@ para no perder ni duplicar avisos.
 
 - Unitarias: `packages/notifications/tests/text.test.ts` (saneado, URLs,
   formato, catálogo).
-- Integración PostgreSQL real: `tools/notifications-lab/run.mjs` — 23 pruebas:
+
+- Integración PostgreSQL real: `tools/notifications-lab/run.mjs` — 26 pruebas:
   dos jugadores, amistad, chat privado, bloqueo, menciones, moderación,
-  economía, misiones, preferencias, aislamiento, TTL, concurrencia, API,
-  archivado/reintento y persistencia tras reinicio.
+  transferencia, compra estatal, venta Revolico, conversión CADECA, misiones,
+  preferencias, aislamiento, TTL de 24 h, concurrencia, API, archivado,
+  dead-letter y persistencia tras reinicio con pool nuevo.
 - E2E navegador: `tools/e2e/run.mjs` — tres tamaños; un segundo jugador real
   envía una solicitud por HTTP; el worker la despacha; la campana muestra el
-  badge; se lee, se abre el origen social, se recarga y se archiva. Incluye el
-  flujo de dos jugadores y el primer barrio jugable.
+  badge; se lee, se abre el origen social, se recarga y se archiva.
+- E2E de dos jugadores con chat: B recibe el aviso persistente del mensaje de A,
+  lo abre desde la bandeja y vuelve al mensaje original; A no recibe una copia
+  de su propio mensaje. Tras reiniciar el proceso de API, la notificación leída
+  sigue en PostgreSQL. El contador del chat y el badge de la bandeja se
+  comprueban por separado.
 - Worker: el E2E mantiene el proceso vivo más de 8 s y verifica que no se
   autodestruye (regresión del temporizador de apagado).
 
@@ -216,19 +236,23 @@ npm run test:e2e
 | Integración social y chat | IMPLEMENTED / VERIFIED |
 | Retención, archivado y reintento dead-letter | IMPLEMENTED / VERIFIED |
 | API administrativa de cola y métricas | IMPLEMENTED / VERIFIED |
-| Integración económica | PARTIAL: transferencia, compra, venta y conversión publican; reembolso y rechazo no |
-| Instituciones y canales | PLANNED: no existe todavía el modelo de membresías; el diseño aditivo está documentado y no se inventan tablas |
-| Misiones | IMPLEMENTED en dispatcher y publicador; pendiente de prueba de integración dedicada |
-| Eventos del mundo, canales territoriales y avisos oficiales | PLANNED: no hay publicador administrativo ni membresías |
+| Integración económica | IMPLEMENTED / VERIFIED para transferencia, compra estatal, venta Revolico y conversión CADECA. PARTIAL: reembolso y rechazo no existen como operaciones |
+| Instituciones y canales | BLOCKED: no existe el modelo de instituciones sociales ni membresías. El esquema y las preferencias son aditivos y no se inventaron tablas |
+| Misiones | IMPLEMENTED / VERIFIED |
+| Canales territoriales | PLANNED: no se habilitan canales `test_only`; faltan comunidades y membresías reales |
+| Avisos oficiales nacionales | IMPLEMENTED / VERIFIED mediante `chat.message.created` administrativo |
+| Eventos del mundo y difusión administrativa general | PLANNED: falta el publicador de dominio correspondiente |
 | WebSocket dedicado de notificaciones | PLANNED: se usa HTTP + hub de chat |
 | PWA offline de lectura | PARTIAL: estado local de presentación; sin acciones sensibles offline |
 
 ## Relación con PR #38, #11 y #14
 
 La PR #38 (`feature/two-player-phone-experience`) aporta el teléfono completo y
-la experiencia de dos jugadores. Esta rama la integra como base y añade la
-campana, la app Avisos y los enlaces contextuales; no reemplaza sus apps ni su
-contrato de chat. La PR #38 permanece abierta y no se reescribe.
+la experiencia de dos jugadores. Esta rama integra el HEAD de la PR #38 como base
+para el teléfono y añade la campana, la app Avisos y los enlaces contextuales;
+no reemplaza sus apps ni su contrato de chat. La PR #38 permanece abierta y no
+se reescribe. Si la PR #38 recibe cambios nuevos, esta rama debe rebasarse o
+volver a integrarse antes de fusionar.
 
 ## Relación con PR #11 y #14
 

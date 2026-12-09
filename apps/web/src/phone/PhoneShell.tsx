@@ -215,11 +215,17 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
     setSummary(next);
   }, []);
 
-  const navigate = useCallback((next: AppId): void => {
-    if (next === 'world') setWorldMounted(true);
-    if (next === 'notifications') setNotificationTab('inbox');
-    setApp(next);
-  }, []);
+  const navigate = useCallback(
+    (next: AppId): void => {
+      if (next === 'world') setWorldMounted(true);
+      if (next === 'notifications') {
+        setNotificationTab('inbox');
+        void inbox.syncNew();
+      }
+      setApp(next);
+    },
+    [inbox],
+  );
 
   const consumeTarget = useCallback((): void => {
     setChatTarget(null);

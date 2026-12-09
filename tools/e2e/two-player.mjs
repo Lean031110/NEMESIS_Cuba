@@ -308,6 +308,39 @@ export async function runTwoPlayer(browser, options) {
     assert.equal(await pageB.getByTestId('chat-unread').textContent(), '1');
     await shot(pageB, 'B-04-no-leido');
 
+    // El centro de notificaciones es persistente e independiente del contador
+    // del chat. B debe ver el aviso aunque el mensaje ya exista en el hilo.
+    await pageB.getByTestId('phone-bell').click();
+    await pageB.getByTestId('notifications-app').waitFor({ timeout: 20_000 });
+    const chatNotification = pageB
+      .locator('[data-testid="notification-list"]')
+      .getByText(firstBody, { exact: true })
+      .first();
+    await chatNotification.waitFor({ timeout: 30_000 });
+    const senderInbox = await pageA.evaluate(async (world) => {
+      const response = await fetch(`/worlds/${world}/notifications?limit=100`);
+      return { status: response.status, body: await response.json() };
+    }, worldId);
+    assert.equal(senderInbox.status, 200);
+    assert.equal(
+      JSON.stringify(senderInbox.body).includes(firstBody),
+      false,
+      'A no debe recibir una copia de su propio mensaje',
+    );
+    diagnostics.notificationChatPersisted = true;
+    diagnostics.senderInboxHasNoSelfNotification = true;
+    await chatNotification.click();
+    await pageB.getByRole('button', { name: 'Abrir elemento de origen' }).waitFor({
+      timeout: 10_000,
+    });
+    await pageB.getByRole('button', { name: 'Abrir elemento de origen' }).click();
+    await pageB.getByTestId('chat-app').waitFor({ timeout: 20_000 });
+    await pageB
+      .getByTestId('chat-messages')
+      .getByText(firstBody, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    await shot(pageB, 'B-04b-notificacion-chat');
+
     await pageB.getByTestId('nav-chat').click();
     await pageB.getByTestId('chat-app').waitFor({ timeout: 20_000 });
     await pageB.getByTestId(`conversation-${conversationId}`).click();
@@ -520,6 +553,19 @@ export async function runTwoPlayer(browser, options) {
     await shot(pageA, 'A-07-tras-reinicio-api');
     await shot(pageB, 'B-08-tras-reinicio-api');
 
+    // La notificación ya leída sobrevive al reinicio real de la API.
+    await pageB.getByTestId('phone-bell').click();
+    await pageB.getByTestId('notifications-app').waitFor({ timeout: 20_000 });
+    await pageB
+      .locator('[data-testid="notification-list"]')
+      .getByText(firstBody, { exact: true })
+      .waitFor({ timeout: 20_000 });
+    diagnostics.notificationPersistedAfterRestart = true;
+    await shot(pageB, 'B-08b-notificacion-persistida');
+    await pageB.getByTestId('nav-chat').click();
+    await pageB.getByTestId(`conversation-${conversationId}`).click();
+    await waitForChatStatus(pageB, 'live', 30_000);
+
     const closesBeforeBlock = diagnostics.wsEvents.filter(
       (event) => event.player === 'B' && event.type === 'close',
     ).length;
@@ -634,6 +680,9 @@ export async function runTwoPlayer(browser, options) {
           wsFramesB: diagnostics.wsFramesB.length,
           blockedSend,
           searchRateLimited: limited === 1,
+          notificationChatPersisted: diagnostics.notificationChatPersisted === true,
+          senderInboxHasNoSelfNotification: diagnostics.senderInboxHasNoSelfNotification === true,
+          notificationPersistedAfterRestart: diagnostics.notificationPersistedAfterRestart === true,
           rapidSwitchIsolated: true,
           olderPageIsolated: true,
           sessionRevocationRedirected: true,

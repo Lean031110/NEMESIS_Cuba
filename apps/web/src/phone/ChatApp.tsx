@@ -261,7 +261,7 @@ export function ChatApp({
       .then((items) => {
         if (!active) return;
         if (!items.some((item) => item.conversationId === conversationTarget.conversationId)) {
-          setError('La conversación de origen ya no está disponible para este personaje.');
+          setListError('La conversación de origen ya no está disponible para este personaje.');
           onConversationConsumed();
           return;
         }
@@ -269,7 +269,7 @@ export function ChatApp({
         onConversationConsumed();
       })
       .catch((caught) => {
-        if (active) setError(errorLabel(caught));
+        if (active) setListError(errorLabel(caught));
       });
     return () => {
       active = false;

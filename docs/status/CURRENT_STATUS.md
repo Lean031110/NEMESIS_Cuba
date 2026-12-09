@@ -20,9 +20,11 @@ en `main`.
   los pocos segundos.
 - Teléfono con campana, badge, bandeja, detalle, filtros, preferencias y
   estados de carga/error/desconexión en 360×640, 768×1024 y 1280×720.
-- Evidencia: pruebas de workspace, 23 pruebas de laboratorio PostgreSQL
+- Evidencia: pruebas de workspace, 26 pruebas de laboratorio PostgreSQL
   (`npm run test:notifications`) y E2E de navegador con dos jugadores reales y
-  tres viewports (`npm run test:e2e`).
+  tres viewports (`npm run test:e2e`). El E2E de dos jugadores verifica el aviso
+  persistente de un mensaje de chat, su origen, el aislamiento del emisor y la
+  persistencia tras reiniciar la API.
 - Primer barrio jugable: geometría autoritativa, siete lugares y escena Phaser
   (`docs/world/FIRST_NEIGHBORHOOD.md`). Es contenido ficticio `TEST_ONLY`.
 - Estado detallado y limitaciones: `docs/notifications/README.md`.
@@ -37,7 +39,7 @@ en `main`.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **388 pruebas de workspace**, **200
+- `npm run test:all` termina en 0: build, **416 pruebas de workspace**, **206
   pruebas de laboratorio PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores + barrio) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
@@ -75,15 +77,19 @@ en `main`.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
-- Eventos: lectura del log durable; falta emisión de eventos de dominio.
+- Eventos: lectura del log durable. Social, chat, economía y misiones ya emiten
+  eventos durables de notificación; faltan eventos de mundo y difusión
+  administrativa general.
 - Social: perfiles, amistad bilateral, visitas y bloqueo implementados; faltan
   reputación y juegos sociales.
 - Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
   instancia y el límite de búsqueda es en memoria por proceso. El backlog se
   pagina por `afterSeq` y el cliente aísla mensajes, borradores y respuestas
   tardías por conversación.
-- Notificaciones: bandeja persistente y outbox integrados en esta rama; falta
-  completar el E2E de dos jugadores y la recuperación tras reinicio.
+- Notificaciones: bandeja persistente, outbox, worker, API y teléfono
+  integrados y verificados. El E2E de dos jugadores y la recuperación tras
+  reinicio están cubiertos. Quedan pendientes la caché PWA offline y las
+  instituciones sociales, que no existen como dominio.
 - Phaser: una sola instancia conservada entre apps; el barrio sigue siendo
   contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.

@@ -20,6 +20,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import {
+  DEFAULT_NOTIFICATION_TTL_MS,
   NotificationDispatcher,
   NotificationEventPublisher,
   NotificationStore,
@@ -129,6 +130,7 @@ async function main() {
     const alice = await register('notif_alice');
     const bob = await register('notif_bob');
     const carol = await register('notif_carol');
+    const dave = await register('notif_dave');
     const outsider = await register('notif_outsider', OTHER_WORLD);
 
     console.log('\n▶ Social');
@@ -478,6 +480,131 @@ async function main() {
       assert.deepEqual(balancesAfter, balancesBefore, 'la notificación no mueve saldos');
     });
 
+    await test('compra estatal y conversión CADECA publican avisos confirmados', async () => {
+      await economy.adminAdjust({
+        worldId: WORLD,
+        adminActor: 'admin-lab',
+        targetCharacterId: alice,
+        currency: 'CUP',
+        deltaMinor: 50_000,
+        reason: 'compras del laboratorio',
+        category: 'lab',
+        idempotencyKey: `notif-purchase-fund-${RUN_ID}`,
+      });
+      const beforePurchase = new Set(
+        (await store.list(WORLD, alice, { category: 'economy', limit: 100 })).items.map(
+          (item) => item.notificationId,
+        ),
+      );
+      await economy.buyStateProduct({
+        worldId: WORLD,
+        characterId: alice,
+        productId: 'pan',
+        units: 2,
+        idempotencyKey: `notif-purchase-${RUN_ID}`,
+      });
+      await dispatcher.dispatchOnce();
+      const afterPurchase = await store.list(WORLD, alice, { category: 'economy' });
+      const purchaseNotice = afterPurchase.items.find(
+        (item) => item.kind === 'purchase_confirmed' && !beforePurchase.has(item.notificationId),
+      );
+      assert.ok(purchaseNotice, 'Alice recibe su compra confirmada');
+
+      await economy.adminAdjust({
+        worldId: WORLD,
+        adminActor: 'admin-lab',
+        targetCharacterId: alice,
+        currency: 'NEM',
+        deltaMinor: 1_000,
+        reason: 'conversión del laboratorio',
+        category: 'lab',
+        idempotencyKey: `notif-convert-fund-${RUN_ID}`,
+      });
+      const conversion = await economy.convertCadeca(
+        {
+          worldId: WORLD,
+          characterId: alice,
+          nem: 100,
+          idempotencyKey: `notif-convert-${RUN_ID}`,
+        },
+        Date.now(),
+      );
+      await dispatcher.dispatchOnce();
+      const afterConversion = await store.list(WORLD, alice, { category: 'economy' });
+      const conversionNotice = afterConversion.items.find(
+        (item) => item.origin.id === conversion.conversionId,
+      );
+      assert.ok(conversionNotice, 'Alice recibe su conversión confirmada');
+      assert.equal(conversionNotice.kind, 'conversion_confirmed');
+    });
+
+    await test('venta Revolico notifica al vendedor y al comprador sin copiar el origen', async () => {
+      await economy.adminAdjust({
+        worldId: WORLD,
+        adminActor: 'admin-lab',
+        targetCharacterId: carol,
+        currency: 'CUP',
+        deltaMinor: 100_000,
+        reason: 'inventario del laboratorio',
+        category: 'lab',
+        idempotencyKey: `notif-seller-fund-${RUN_ID}`,
+      });
+      await economy.buyStateProduct({
+        worldId: WORLD,
+        characterId: carol,
+        productId: 'arroz',
+        units: 2,
+        idempotencyKey: `notif-seller-buy-${RUN_ID}`,
+      });
+      const beforeSeller = new Set(
+        (await store.list(WORLD, carol, { category: 'economy', limit: 100 })).items.map(
+          (item) => item.notificationId,
+        ),
+      );
+      const beforeBuyer = new Set(
+        (await store.list(WORLD, dave, { category: 'economy', limit: 100 })).items.map(
+          (item) => item.notificationId,
+        ),
+      );
+      const listing = await economy.createRevolicoListing({
+        worldId: WORLD,
+        sellerId: carol,
+        productId: 'arroz',
+        units: 1,
+        unitPriceMinor: 6_000,
+        idempotencyKey: `notif-listing-${RUN_ID}`,
+      });
+      await economy.adminAdjust({
+        worldId: WORLD,
+        adminActor: 'admin-lab',
+        targetCharacterId: dave,
+        currency: 'CUP',
+        deltaMinor: 50_000,
+        reason: 'compra del laboratorio',
+        category: 'lab',
+        idempotencyKey: `notif-buyer-fund-${RUN_ID}`,
+      });
+      await economy.buyRevolicoListing({
+        worldId: WORLD,
+        buyerId: dave,
+        listingId: listing.listingId,
+        units: 1,
+        idempotencyKey: `notif-buy-listing-${RUN_ID}`,
+      });
+      await dispatcher.dispatchOnce();
+      const sellerPage = await store.list(WORLD, carol, { category: 'economy' });
+      const buyerPage = await store.list(WORLD, dave, { category: 'economy' });
+      const sellerNotice = sellerPage.items.find(
+        (item) => item.kind === 'sale_confirmed' && !beforeSeller.has(item.notificationId),
+      );
+      const buyerNotice = buyerPage.items.find(
+        (item) => item.kind === 'purchase_confirmed' && !beforeBuyer.has(item.notificationId),
+      );
+      assert.ok(sellerNotice, 'Carol recibe la venta');
+      assert.ok(buyerNotice, 'Dave recibe la compra');
+      assert.notEqual(sellerNotice.notificationId, buyerNotice.notificationId);
+    });
+
     await test('misión reclamada genera aviso de misión completada', async () => {
       await pool.query(
         `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
@@ -624,6 +751,20 @@ async function main() {
       );
       const purged = await store.purgeExpired();
       assert.ok(purged >= 1, 'el barrido elimina filas expiradas');
+    });
+
+    await test('la retención por defecto de una notificación real es 24 horas', async () => {
+      const request = await game.social.sendFriendRequest(WORLD, alice, dave, 'TTL por defecto');
+      await dispatcher.dispatchOnce();
+      const page = await store.list(WORLD, dave, { limit: 100 });
+      const item = page.items.find((row) => row.origin.id === request.requestId);
+      assert.ok(item, 'la notificación debe existir');
+      assert.equal(
+        Date.parse(item.expiresAt) - Date.parse(item.createdAt),
+        DEFAULT_NOTIFICATION_TTL_MS,
+        'expires_at debe ser created_at + 24 h',
+      );
+      assert.equal(DEFAULT_NOTIFICATION_TTL_MS, 86_400_000);
     });
 
     console.log('\n▶ Idempotencia y concurrencia');
