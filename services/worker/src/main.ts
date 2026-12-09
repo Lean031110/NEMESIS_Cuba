@@ -10,6 +10,7 @@ import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -19,6 +20,8 @@ if (!env) {
   }
   process.exit(1);
 }
+
+const shutdownTimeoutMs = env.shutdownTimeoutMs;
 
 let economyRuleSet;
 try {
@@ -45,6 +48,15 @@ const pool = createPgPool({
 
 // El worker necesita una conexión dedicada: sus operaciones abren transacción
 // y el handler se ejecuta dentro de ella.
+const notificationStore = new NotificationStore({ pool });
+const notificationDispatcher = new NotificationDispatcher({
+  pool,
+  owner: env.owner,
+  leaseMs: env.notificationLeaseMs,
+  batchSize: env.notificationBatch,
+  maxNotificationsPerMinute: env.notificationMaxPerMinute,
+  logger: log,
+});
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
@@ -63,6 +75,8 @@ const worker = new DurableWorker({
 
 const controller = new AbortController();
 let finishing = false;
+let lastNotificationPurgeMs = 0;
+let forceExit: NodeJS.Timeout | null = null;
 
 async function stop(signal: string): Promise<void> {
   if (finishing) {
@@ -70,6 +84,13 @@ async function stop(signal: string): Promise<void> {
   }
   finishing = true;
   log.info({ event: 'worker.shutdown', signal });
+  // El límite de apagado solo se arma al recibir la señal; si se armara al
+  // arrancar, el worker se mataría a sí mismo durante operación normal.
+  forceExit = setTimeout(() => {
+    log.error({ event: 'worker.shutdown_timeout' });
+    process.exit(1);
+  }, shutdownTimeoutMs + 5_000);
+  forceExit.unref();
   controller.abort();
 }
 
@@ -78,12 +99,6 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     void stop(signal);
   });
 }
-
-const forceExit = setTimeout(() => {
-  log.error({ event: 'worker.shutdown_timeout' });
-  process.exit(1);
-}, env.shutdownTimeoutMs + 5_000);
-forceExit.unref();
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
@@ -117,18 +132,37 @@ try {
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
       await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      if (env.notificationsEnabled) {
+        try {
+          const report = await notificationDispatcher.dispatchOnce();
+          if (report.claimed > 0) {
+            log.info({ event: 'notification.dispatch', ...report });
+          }
+          if (Date.now() - lastNotificationPurgeMs >= 60_000) {
+            lastNotificationPurgeMs = Date.now();
+            const purged = await notificationStore.purgeExpired();
+            if (purged > 0) log.info({ event: 'notification.purged', purged });
+            const eventsPurged = await notificationStore.purgeEventLog();
+            if (eventsPurged > 0) {
+              log.info({ event: 'notification.events_purged', purged: eventsPurged });
+            }
+          }
+        } catch (error) {
+          log.error({ event: 'notification.dispatch_failed', error: String(error) });
+        }
+      }
     },
     log,
   });
 
   log.info({ event: 'worker.stopped', ...report });
-  clearTimeout(forceExit);
+  if (forceExit !== null) clearTimeout(forceExit);
   client.release();
   await pool.end();
   process.exit(0);
 } catch (error) {
   log.error({ event: 'worker.fatal', error: String(error) });
-  clearTimeout(forceExit);
+  if (forceExit !== null) clearTimeout(forceExit);
   client.release();
   await pool.end().catch(() => undefined);
   process.exit(1);

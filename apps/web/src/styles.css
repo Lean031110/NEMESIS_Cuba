@@ -212,6 +212,18 @@ h3 {
   background:
     radial-gradient(600px 300px at 80% 0%, rgba(255, 180, 84, 0.08), transparent 60%), #090d15;
 }
+.notification-inbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  padding: 12px 14px;
+}
+.notification-inbox .phone__content {
+  flex: 1;
+}
 .phone__dock {
   display: grid;
   grid-template-columns: repeat(6, 1fr);

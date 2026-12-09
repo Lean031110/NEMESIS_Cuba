@@ -1,11 +1,26 @@
 # Estado actual de NÉMESIS CUBA
 
 **Fecha de corte:** 2026-12-08.
-**Rama de trabajo:** `feature/two-player-phone-experience`, basada en `main`
-@ `38f53d2` (PR #36 fusionado). La entrega de dos jugadores está implementada
-y validada en la rama; **no está fusionada en `main`**.
+**Rama de trabajo:** `integration/notifications-phone`, basada en
+`feature/two-player-phone-experience` (PR #38) con la entrega de notificaciones
+de PR #39. Ninguna se fusiona en `main` todavía.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
+
+## 0. Entrega de notificaciones (2026-12-08)
+
+- Centro de notificaciones persistente NC-022 implementado en
+  `db/migrations/0018_notifications.sql` y `packages/notifications`.
+- API Fastify con bandeja, contador, sincronización, lectura, archivo y
+  preferencias; contrato en `docs/api/NOTIFICATIONS_OPENAPI.yaml`.
+- Worker durable con lease, backoff, dead-letter y purga de 24 h. Se corrigió
+  el temporizador de apagado que mataba el proceso a los pocos segundos.
+- Teléfono con campana, badge, bandeja, detalle, filtros, preferencias y
+  estados de carga/error/desconexión en 360×640, 768×1024 y 1280×720.
+- Evidencia: 360 pruebas de workspace, 16 pruebas de laboratorio PostgreSQL
+  (`npm run test:notifications`) y E2E de navegador con dos jugadores reales
+  (`npm run test:e2e`).
+- Estado detallado y limitaciones: `docs/notifications/README.md`.
 
 ## 1. Entrega actual
 

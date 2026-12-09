@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { EventStore, type WorldEventView } from './events.js';
 import { SocialStore, type RelationshipKind, type RelationshipView } from './social.js';
@@ -109,6 +110,8 @@ export interface GameStoreOptions {
   readonly tickMs?: number;
   readonly rewards?: MissionRewardPort;
   readonly policies?: PolicyStore;
+  /** Puerto durable de notificaciones compartido por chat, social y misiones. */
+  readonly notifications?: NotificationEventPort;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -130,13 +133,20 @@ export class GameStore {
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
-    this.social = new SocialStore({ pool: options.pool });
-    this.chat = new ChatStore({ pool: options.pool });
+    this.social = new SocialStore({
+      pool: options.pool,
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    });
+    this.chat = new ChatStore({
+      pool: options.pool,
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    });
     this.policies = options.policies ?? new PolicyStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
       ...(options.rewards === undefined ? {} : { rewards: options.rewards }),
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
     });
   }
 

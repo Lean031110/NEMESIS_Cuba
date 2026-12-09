@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import { insertAudit, type AppendAuditInput } from './audit.js';
 
 export type RelationshipKind = 'friend' | 'neighbor' | 'blocked';
@@ -236,11 +237,34 @@ export class SocialError extends Error {
   }
 }
 
+export interface SocialStoreOptions {
+  readonly pool: Pool;
+  /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
+  readonly notifications?: NotificationEventPort;
+}
+
 export class SocialStore {
   readonly #pool: Pool;
+  readonly #notifications: NotificationEventPort | undefined;
 
-  constructor(options: { pool: Pool }) {
+  constructor(options: SocialStoreOptions) {
     this.#pool = options.pool;
+    this.#notifications = options.notifications;
+  }
+
+  async #publishNotification(
+    client: PoolClient,
+    worldId: string,
+    draft: {
+      eventType: string;
+      actorId: string;
+      aggregateId: string;
+      dedupeKey: string;
+      payload: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    if (this.#notifications === undefined) return;
+    await this.#notifications.publish(client, { worldId, ...draft });
   }
 
   async #audit(
@@ -625,10 +649,17 @@ export class SocialStore {
                    created_at, updated_at, responded_at`,
         [worldId, fromId, toId, cleanMessage ?? null],
       );
-      await this.#audit(client, worldId, audit);
-      await client.query('COMMIT');
       const row = inserted.rows[0];
       if (row === undefined) throw new SocialError('request_not_saved', 'no se guardó');
+      await this.#publishNotification(client, worldId, {
+        eventType: 'social.friend_request.created',
+        actorId: fromId,
+        aggregateId: row.request_id,
+        dedupeKey: `friend-request:${row.request_id}`,
+        payload: { requestId: row.request_id, fromId: row.from_id, toId: row.to_id },
+      });
+      await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
       return toFriendRequestView(row);
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -718,10 +749,19 @@ export class SocialStore {
           );
         }
       }
-      await this.#audit(client, worldId, audit);
-      await client.query('COMMIT');
       const row = updated.rows[0];
       if (row === undefined) throw new SocialError('request_not_saved', 'no se guardó');
+      if (action === 'accept') {
+        await this.#publishNotification(client, worldId, {
+          eventType: 'social.friend_request.accepted',
+          actorId,
+          aggregateId: row.request_id,
+          dedupeKey: `friend-accepted:${row.request_id}`,
+          payload: { requestId: row.request_id, fromId: row.from_id, toId: row.to_id },
+        });
+      }
+      await this.#audit(client, worldId, audit);
+      await client.query('COMMIT');
       return toFriendRequestView(row);
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);

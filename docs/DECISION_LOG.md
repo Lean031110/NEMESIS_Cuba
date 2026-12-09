@@ -25,7 +25,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
 | NC-020 | 2026-12-02 | Red social textual con reels, publicaciones, interacción, promoción y recompensas a creadores | Requisito de diseño aprobado; monetización pendiente | Recompensas CUP presupuestadas por audiencia auténtica; no pagar por seguidores brutos ni alcance comprado con NEM |
 | NC-021 | 2026-12-02 | La Calle, casino, lotería y dominó forman parte del diseño de ocio/bajo mundo | Requisito conceptual aprobado; casino/lotería bloqueados | Priorizar dominó casual; juegos de azar requieren gate legal/edad/plataforma; jamás usar NEM ni premios reales |
-| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | Requisito de diseño aprobado | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline |
+| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | **IMPLEMENTED + VERIFIED (2026-12-08)** | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline. Evidencia: `db/migrations/0018_notifications.sql`, `packages/notifications`, `tools/notifications-lab/run.mjs` y `tools/e2e/run.mjs`; ver `docs/notifications/README.md` |
 | NC-023 | 2026-12-02 | Teléfono con carpetas reordenables, modo predefinido/personalizado y widgets configurables | Requisito de diseño aprobado | Apps esenciales accesibles; widgets solo muestran fuentes de datos implementadas |
 | NC-024 | 2026-12-02 | Panel de administración con estadísticas, auditoría y herramientas de decisión; anuncios y avisos de actualización explicados | Requisito de diseño aprobado | RBAC, doble control en acciones de alto riesgo y anuncios con límites de frecuencia |
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
@@ -162,6 +162,15 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 - **NC-095: reposición estatal acotada y pagada al sector exterior.** La
   Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
   el nivel de referencia del catálogo: no hay grifo infinito.
+- **NC-096: centro de notificaciones y chat son sistemas separados.** La bandeja
+  persistente es la fuente de verdad de los avisos; el chat conserva sus propios
+  contadores y mensajes. Una notificación solo referencia el origen
+  (`origin_type` + `origin_id` + `action_url`) y nunca duplica el mensaje. La
+  generación ocurre en el servidor desde el outbox durable, con deduplicación e
+  idempotencia; el destinatario se resuelve por sesión, no por un `characterId`
+  del cliente. Retención de 24 horas (NC-022), preferencias por tema y avisos
+  obligatorios `official`/`system`. Implementado y verificado en
+  `feature/notification-system-completion` (2026-12-08).
 
 ## Nota de integración (rama `integration/verified-backend-foundation`, 2026-12-07)
 

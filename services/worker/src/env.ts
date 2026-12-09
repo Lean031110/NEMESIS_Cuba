@@ -16,6 +16,11 @@ export interface WorkerEnv {
   maxJobsPerIteration: number;
   /** Staging: autorización explícita para reglas TEST_ONLY. Producción: false. */
   economyRuleSetAllowTestOnly: boolean;
+  /** Despacho de notificaciones (NC-022). */
+  notificationsEnabled: boolean;
+  notificationBatch: number;
+  notificationLeaseMs: number;
+  notificationMaxPerMinute: number;
 }
 
 export interface WorkerEnvIssue {
@@ -102,6 +107,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     issues.push({ field: 'WORKER_OWNER', message: 'no puede estar vacío' });
   }
 
+  const rawNotifications = source['NOTIFICATIONS_ENABLED']?.trim().toLowerCase();
+  let notificationsEnabled = true;
+  if (rawNotifications !== undefined && rawNotifications !== '') {
+    if (rawNotifications !== 'true' && rawNotifications !== 'false') {
+      issues.push({
+        field: 'NOTIFICATIONS_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawNotifications}`,
+      });
+    } else {
+      notificationsEnabled = rawNotifications === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -122,6 +140,10 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     maxCatchUpTicks: integer(source, 'WORKER_MAX_CATCHUP_TICKS', 1_440, 1, 1_000_000, issues),
     maxJobsPerIteration: integer(source, 'WORKER_MAX_JOBS_PER_ITERATION', 20, 1, 1_000, issues),
     economyRuleSetAllowTestOnly,
+    notificationsEnabled,
+    notificationBatch: integer(source, 'NOTIFICATION_DISPATCH_BATCH', 20, 1, 200, issues),
+    notificationLeaseMs: integer(source, 'NOTIFICATION_LEASE_MS', 30_000, 1_000, 600_000, issues),
+    notificationMaxPerMinute: integer(source, 'NOTIFICATION_MAX_PER_MINUTE', 30, 1, 1_000, issues),
   };
 
   return { env: issues.length === 0 ? env : null, issues };

@@ -19,6 +19,7 @@ import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
 import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './social-network.js';
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
+import { registerNotificationRoutes, type NotificationRouteOptions } from './notifications.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -91,6 +92,8 @@ export interface BuildAppOptions {
   readonly policies?: PolicyRouteOptions;
   /** Chat privado, canales y WebSocket. */
   readonly chat?: ChatRouteOptions;
+  /** Bandeja persistente, preferencias y sincronización (NC-022). */
+  readonly notifications?: NotificationRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -298,6 +301,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.policies !== undefined) {
     registerPolicyRoutes(app, options.policies);
+  }
+
+  if (options.notifications !== undefined) {
+    registerNotificationRoutes(app, options.notifications);
   }
 
   if (options.chat !== undefined) {

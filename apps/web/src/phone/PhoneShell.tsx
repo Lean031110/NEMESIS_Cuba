@@ -8,13 +8,23 @@ import { EconomyApp } from './EconomyApp';
 import { HomeApp } from './HomeApp';
 import { InventoryApp } from './InventoryApp';
 import { MissionsApp } from './MissionsApp';
+import { NotificationInboxApp } from './NotificationInboxApp';
 import { ProfileApp } from './ProfileApp';
 import { SocialApp } from './SocialApp';
 import { WorldApp } from './WorldApp';
 import { havanaTime } from './format';
 
 type AppId =
-  'home' | 'social' | 'chat' | 'world' | 'economy' | 'inventory' | 'missions' | 'profile';
+  | 'home'
+  | 'social'
+  | 'chat'
+  | 'world'
+  | 'economy'
+  | 'inventory'
+  | 'missions'
+  | 'profile'
+  | 'notifications'
+  | 'settings';
 
 const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
   { id: 'home', label: 'Inicio', icon: '⌂' },
@@ -22,7 +32,11 @@ const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
   { id: 'chat', label: 'Chat', icon: '✉' },
   { id: 'world', label: 'Mundo', icon: '⌖' },
   { id: 'economy', label: 'Cartera', icon: '$' },
+  { id: 'inventory', label: 'Inventario', icon: '▣' },
+  { id: 'missions', label: 'Misiones', icon: '★' },
   { id: 'profile', label: 'Perfil', icon: '☺' },
+  { id: 'notifications', label: 'Avisos', icon: '🔔' },
+  { id: 'settings', label: 'Ajustes', icon: '⚙' },
 ];
 
 const TITLES: Record<AppId, string> = {
@@ -34,6 +48,8 @@ const TITLES: Record<AppId, string> = {
   inventory: 'Inventario',
   missions: 'Misiones',
   profile: 'Perfil',
+  notifications: 'Avisos',
+  settings: 'Ajustes',
 };
 
 export interface PhoneShellProps {
@@ -58,6 +74,7 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
   const [chatTarget, setChatTarget] = useState<string | null>(null);
   const [summary, setSummary] = useState<SocialSummary | null>(null);
   const [unread, setUnread] = useState(0);
+  const [notificationUnread, setNotificationUnread] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [clock, setClock] = useState(() => havanaTime());
   const mountedRef = useRef(true);
@@ -118,6 +135,44 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
     if (next === 'world') setWorldMounted(true);
     setApp(next);
   }, []);
+
+  const openAction = useCallback(
+    (url: string): void => {
+      let parsed: URL;
+      try {
+        parsed = new URL(url, window.location.origin);
+      } catch {
+        setToast('No se pudo abrir el origen de la notificación.');
+        return;
+      }
+      const path = parsed.pathname.replace(/^\/phone\/?/, '').replace(/\/$/, '');
+      const conversation = parsed.searchParams.get('conversation');
+      if (path === 'chat' && conversation !== null) {
+        setChatTarget(conversation);
+        setApp('chat');
+        return;
+      }
+      const destinations: Record<string, AppId> = {
+        home: 'home',
+        social: 'social',
+        chat: 'chat',
+        world: 'world',
+        economy: 'economy',
+        inventory: 'inventory',
+        missions: 'missions',
+        profile: 'profile',
+        notifications: 'notifications',
+        settings: 'settings',
+      };
+      const destination = destinations[path];
+      if (destination !== undefined) {
+        navigate(destination);
+        return;
+      }
+      setToast('Este aviso no tiene una pantalla asociada todavía.');
+    },
+    [navigate],
+  );
 
   const consumeTarget = useCallback((): void => {
     setChatTarget(null);
@@ -240,6 +295,48 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
             {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
+            {app === 'notifications' && (
+              <NotificationInboxApp
+                worldId={session.character.worldId}
+                onUnauthorized={onSignOut}
+                onOpenAction={openAction}
+                onUnread={setNotificationUnread}
+              />
+            )}
+            {app === 'settings' && (
+              <div className="app-scroll settings-app" data-testid="settings-app">
+                <p className="eyebrow">Cuenta</p>
+                <h2>Ajustes</h2>
+                <p className="muted small">
+                  {session.account.username} · personaje {session.character.name}
+                </p>
+                <p className="muted small">
+                  Mundo {session.character.worldId} · ID {session.character.characterId}
+                </p>
+                <div className="side-actions">
+                  <button
+                    type="button"
+                    className="primary small"
+                    onClick={() => navigate('profile')}
+                  >
+                    Ver perfil
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    onClick={() => navigate('notifications')}
+                  >
+                    Preferencias de avisos
+                  </button>
+                  <button type="button" className="ghost small danger" onClick={onSignOut}>
+                    Cerrar sesión
+                  </button>
+                </div>
+                <p className="tiny muted">
+                  El correo y los datos privados no se muestran en la identidad pública.
+                </p>
+              </div>
+            )}
           </div>
 
           <nav className="phone__dock" aria-label="Aplicaciones">
@@ -262,6 +359,11 @@ export function PhoneShell({ session, onSignOut }: PhoneShellProps): JSX.Element
                 )}
                 {item.id === 'social' && (summary?.pendingIncoming ?? 0) > 0 && (
                   <i className="dock-badge">{summary?.pendingIncoming}</i>
+                )}
+                {item.id === 'notifications' && notificationUnread > 0 && (
+                  <i className="dock-badge" data-testid="notification-badge">
+                    {notificationUnread > 99 ? '99+' : notificationUnread}
+                  </i>
                 )}
               </button>
             ))}

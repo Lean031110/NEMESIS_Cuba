@@ -304,6 +304,9 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
 | `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
+| `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
+| `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
 | `economy/ACCOUNTING.md` | doble partida y reglas contables |

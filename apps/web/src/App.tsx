@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
+import { NotificationProvider } from './notifications/NotificationCenter';
 import { PhoneShell } from './phone/PhoneShell';
 
 type SessionState = AuthSession | null | undefined;
@@ -46,16 +47,18 @@ export default function App() {
   }
 
   return (
-    <main className="app app--portal">
-      {session === undefined && <p className="loading">Recuperando sesión…</p>}
-      {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
-      {session !== null && session !== undefined && (
-        <PhoneShell
-          key={session.character.characterId}
-          session={session}
-          onSignOut={() => void signOut()}
-        />
-      )}
-    </main>
+    <NotificationProvider>
+      <main className="app app--portal">
+        {session === undefined && <p className="loading">Recuperando sesión…</p>}
+        {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
+        {session !== null && session !== undefined && (
+          <PhoneShell
+            key={session.character.characterId}
+            session={session}
+            onSignOut={() => void signOut()}
+          />
+        )}
+      </main>
+    </NotificationProvider>
   );
 }
