@@ -1,7 +1,8 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión:** 2026-12-03 19:50 (America/Havana).
-**Estado del producto (fotografía 2026-12-06; no es una verificación en vivo):** `Lean031110/NEMESIS_Cuba` es **público**. PR #12 (P0) HEAD `362d3c9` y PR #15 (P1) HEAD `1dce582`, ambas Draft y sin fusionar; `main` no se ha tocado. Los workflows `CI`, `PostgreSQL 17/18` y `P1` existen y han corrido con éxito sobre `362d3c9`/`1dce582`. P1.1 (atomicidad, reloj 1:1 y readiness exacta) y P2 (movimiento autoritativo + Phaser 4) se publican en sus ramas; ver docs 69 y 70. Sigue sin haber preview Cloudflare, multijugador desplegado, identidad real ni pagos verificados. Consultar GitHub y el PR antes de usar este snapshot.
+**Última revisión documental:** 2026-12-09 (America/Havana).  
+**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El último commit inspeccionado antes de este lote documental fue `38f53d2` (2026-12-08, PR #36). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
+**Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
 
@@ -12,7 +13,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 | Si eres… | Lee en este orden |
 |---|---|
 | Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 12 → 24 → 25 → 28 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 05 → 14 → 21 → 24 → architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md → 25 → 28 → 30 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
@@ -53,6 +54,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 40 | GitHub, CI y web de pruebas | Staging y previews | CANÓNICO (operations/) |
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
+| VIS-001 | Sistema visual compartido del mundo y niveles de vivienda | Assets territoriales, estructuras comunes y fachadas/interiores residenciales | CANÓNICO (architecture/) |
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
@@ -147,14 +149,15 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Modelo de datos | 12 |
 | Monedas, NEM, CUP-R y mercados | 25; circuitos en 31 |
 | Banca, ahorro y préstamos | 37; instituciones en 04 |
-| Mapa, provincias y parcelas | 05 |
-| Vivienda, energía y descanso | 30; vida en 14 |
+| Mapa, provincias, perfiles costeros/interiores y parcelas | 05 + VIS-001 |
+| Vivienda, energía y descanso | 30; vida en 14; fachadas y niveles visuales en VIS-001 |
 | Transporte y viajes | 16 |
 | Empleo, negocios y producción | 02; cadena en 31 |
 | Misiones, eventos y elecciones | 29 |
 | Social, perfiles y fiestas | 36; creadores en 17 |
 | Teléfono, PWA y notificaciones | 18; apps en 28 |
 | Ayuda y tutoriales | 34 |
+| Assets y dirección visual | 21 y 24; reutilización territorial y categorías residenciales en VIS-001 |
 | Audio y radio | 38 |
 | Carga, errores y reconexión | 39 |
 | Staging, CI y previews | 40; base PostgreSQL de test en `operations/NEON_TEST_DATABASE.md` |
@@ -245,6 +248,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Cómo funciona el reloj y el descanso?** 07, 14 §9, NC-014 y NC-044.
 - **¿Qué pasa si el jugador se desconecta?** 07 §5, 14 §2, 39.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
+- **¿Qué assets comparten las ciudades y cómo se ven las viviendas?** VIS-001; implementación funcional de vivienda en 14 y 30.
 - **¿Qué está implementado hoy?** 44 y `status/42`.
 - **¿Qué falta antes de producción?** 42 y `status/CURRENT_STATUS.md`.
 - **¿Qué se reutiliza del prototipo?** 51.
@@ -310,3 +314,10 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |
 | `operations/CLOUDFLARE_DEPLOYMENT.md` | preparación de despliegue |
 | `roadmap/PHASES_AND_ACCEPTANCE.md` | fases y criterios |
+
+
+## 11. Novedad documental — 2026-12-09
+
+- Se incorpora `VIS-001`, fuente canónica para los assets comunes entre provincias/municipios, los perfiles ambientales `INLAND`/`COASTAL`, las estructuras equivalentes y las cinco categorías exteriores de vivienda.
+- Se armonizan las especificaciones 05, 14, 21, 24, 28, 30 y 48, además de las instrucciones de AGENT_GUIDE y MASTER_PROMPT.
+- VIS-001 está **SPECIFIED**, no IMPLEMENTED ni VERIFIED. Los precios, umbrales, geometrías, dimensiones finales y licencias concretas siguen sujetos a sus fuentes y gates correspondientes.
