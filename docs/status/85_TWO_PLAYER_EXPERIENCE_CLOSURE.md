@@ -42,9 +42,66 @@ La revisión final encontró y corrigió estos defectos adicionales:
 | Un `401` HTTP no sacaba al usuario | `PhoneShell` cierra sesión ante `401` | typecheck + E2E |
 | Búfer WebSocket temprano sin límite | máximo 8 mensajes; exceso cierra con `1009` | game lab |
 
-La suite completa terminó en 0 con **316** pruebas de workspace y **177** de
-laboratorios. Evidencia: `artifacts/e2e/mxfa7vjr_dmb8/` y
+La suite completa terminó en 0 con **333** pruebas de workspace y **180** de
+laboratorios. Evidencia: `artifacts/e2e/mxfcvvst_hk92/` y
 `docs/audit/FINAL_AUDIT_2026-12-08.md`.
+
+## 1.2. Continuación: aislamiento, concurrencia y recursos (2026-12-08)
+
+La auditoría posterior encontró defectos que no aparecían en el recorrido
+feliz. Todos se corrigieron y tienen una prueba real:
+
+| Defecto | Causa | Corrección | Prueba |
+|---|---|---|---|
+| Cambiar de conversación mientras una respuesta HTTP antigua estaba en vuelo podía mezclar mensajes o borradores | `ChatApp` guardaba los mensajes en un único estado y no comprobaba la conversación al resolver cada `await` | Caché por conversación (`threadsRef`), token de petición por carga y actualización solo del hilo solicitado; el borrador vive en el hilo | `chatMessages.test.ts` (promesas diferidas y mismo `seq` en A/B) + E2E de cambio rápido |
+| Un `subscribed` o mensaje en vivo de una conversación anterior podía entrar en la nueva | `useChatSocket` tenía un solo estado de sincronización y el servidor no invalidaba suscripciones antiguas | `syncStates` por conversación, `seen` por conversación, `pending` por conversación y `subscribe` con `afterSeq`; el servidor marca el suscriptor inactivo y no envía backlog tras un cierre | `services/api/src/chat.test.ts`, `chat-websocket.test.ts`, game lab y E2E |
+| El bloqueo podía competir con una suscripción en curso y entregar el backlog después del cierre | El servidor comprobaba la pertenencia antes de esperar el historial y no revalidaba antes de enviar | `subscriberActive` se invalida en `closePair()` y se comprueba antes de cada envío; el cierre 1008 gana la carrera | `chat-websocket.test.ts` (promesa diferida) |
+| El límite de búsqueda se podía eludir creando muchas identidades | El mapa de ventanas no tenía cota y expulsaba entradas activas | `SearchWindowLimiter` con máximo de claves; rechaza identidades nuevas si el mapa está lleno en vez de expulsar una activa | `searchLimiter.test.ts` (30/31, ventana y capacidad) |
+| Un `401` en una app del teléfono no cerraba la sesión | Cada app llamaba `fetch` directamente y solo algunas manejaban 401 | `PhoneApi` centraliza las llamadas, notifica una sola vez `onUnauthorized` y luego limpia el callback | `phoneApi.test.ts` + E2E de revocación de sesión |
+| Un mensaje duplicado se deduplicaba por `messageId`, no por conversación + secuencia | La identidad no incluía la conversación de forma explícita | `mergeMessages` usa `conversationId + seq`; los mensajes malformados se ignoran | `chatMessages.test.ts` (mismo `seq` en A/B) |
+| El backlog de `subscribed` podía superar 100 mensajes y quedarse en la primera página | El cliente no reenviaba `afterSeq` al recibir `hasMore` | `useChatSocket` pide páginas sucesivas con `afterSeq`; game lab verifica 120 mensajes contiguos sin duplicados | game lab “recupera más de 100 mensajes…” |
+| Un socket antiguo podía emitir `close`/`message` después de reconectar y alterar el estado del socket nuevo | Los manejadores usaban la variable mutable `socket` en vez de la instancia que los creó | `const ws` + comprobación `socket !== ws` en `open`, `message`, `close` y `error`; se ignoran mensajes con `seq` no entero | Typecheck + E2E de reconexión |
+
+También se añadieron al E2E dos escenarios de carrera:
+
+1. Un envío de A retenido por `page.route`; A cambia al canal nacional; el
+   envío se libera. El mensaje no aparece en el canal nacional y sí en el
+   privado al volver.
+2. Una carga de mensajes anteriores retenida; A cambia de conversación; la
+   página antigua no contamina la nueva y aparece al volver al privado.
+
+El escenario de dos jugadores se amplió con 55 mensajes de historial y una
+revocación de sesión seguida de una llamada a la cartera; el `401` lleva a la
+pantalla de autenticación. La tasa de chat del E2E se eleva a 120 solo en el
+proceso de prueba (`tools/e2e/run.mjs`); no cambia el valor de producción.
+
+### Verificación de esta continuación
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run test:all` | **EXIT 0** |
+| Workspaces | **333/333 PASS** |
+| P1 / P2 / auth / ledger | **19 / 18 / 16 / 17 PASS** |
+| Economía | **46/46 PASS** |
+| Núcleo lúdico, social, chat y API | **64/64 PASS** |
+| Migraciones | **PASS** (`0016 → 0017`) |
+| E2E navegador + dos jugadores | **PASS** |
+| Demo backend + reinicio | **PASS** |
+| `npm run lint` | **PASS** |
+| `npm run typecheck` | **PASS** |
+| `npm run format:check` | **PASS** |
+
+Artefacto: `artifacts/e2e/mxfcvvst_hk92/` (tres viewports y
+`two-player/summary.json` con `rapidSwitchIsolated`, `olderPageIsolated` y
+`sessionRevocationRedirected`).
+
+### Integración pendiente de PR #39
+
+La PR #39 (notificaciones) no se fusiona aquí. Su `PhoneShell` es una bandeja
+independiente y colisiona con el teléfono principal de #38. El plan file por
+file está en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`; la regla
+es conservar un solo teléfono y convertir la bandeja en una app dentro del
+dock.
 
 ## 2. Recorrido E2E verificado
 
@@ -76,7 +133,7 @@ laboratorios. Evidencia: `artifacts/e2e/mxfa7vjr_dmb8/` y
     no restaura la amistad.
 
 Artefactos de la última ejecución completa:
-`artifacts/e2e/mxfa7vjr_dmb8/two-player/` (capturas A/B, `summary.json` y
+`artifacts/e2e/mxfcvvst_hk92/two-player/` (capturas A/B, `summary.json` y
 `failure.json` solo cuando falla).
 
 ## 3. Pruebas ejecutadas
@@ -87,8 +144,8 @@ Artefactos de la última ejecución completa:
 | `npm run typecheck` | PASS |
 | `npm run lint` | PASS |
 | `npm run format:check` | PASS |
-| Workspaces (`npm test`) | **316/316 PASS** |
-| Laboratorios PostgreSQL (P1, P2, auth, ledger, economía, juego) | **177/177 PASS** |
+| Workspaces (`npm test`) | **333/333 PASS** |
+| Laboratorios PostgreSQL (P1, P2, auth, ledger, economía, juego) | **178/178 PASS** |
 | E2E Chromium (360×640, 768×1024, 1280×720) | PASS |
 | E2E dos jugadores | PASS |
 | Demo backend con reinicio | PASS |

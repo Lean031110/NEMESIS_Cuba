@@ -1,13 +1,13 @@
 # Matriz de pruebas y resultados
 
-**Ejecución:** 2026-12-08, PostgreSQL 17.12 embebido, Node 24.
+**Ejecución:** 2026-12-09, PostgreSQL 17.12 embebido, Node 22/24.
 **Comando:** `npm run test:all` → **EXIT 0**.
 
 ## 1. Resumen
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`) | 316 | PASS |
+| Workspaces (`npm test`) | 333 | PASS |
 | Runtime | 74 | PASS |
 | Economía pura | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -15,11 +15,11 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 61 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 64 | PASS |
 | E2E navegador | 4 escenarios | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **493**.
+Total de pruebas de workspace + laboratorios: **513**.
 El E2E se ejecuta aparte. Valida registro, verificación, login, apertura de las
 apps (Inicio, Gente, Cartera, Perfil, Misiones, Inventario), movimiento por
 teclado y táctil, pausa de input con la escena oculta, una sola instancia de
@@ -37,7 +37,7 @@ API).
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
 | `services/api` (auth, movimiento, economía, vida, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 79 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets | PASS |
-| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 61 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `packages/game-store` (reloj, vida, siesta, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 64 | concurrencia, pausa, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
 | `services/worker` | 11 | economy | ciclos, dedupe | PASS |
 | `apps/web` | 23 | E2E 3 viewports + dos jugadores | — | PASS |
 | `apps/admin` | 2 | — | — | PASS |
@@ -121,6 +121,25 @@ API).
 - límite validado;
 - orden descendente y hash encadenado del runtime.
 
+### Chat, aislamiento y concurrencia
+
+- mensajes con el mismo `seq` en dos conversaciones no se mezclan;
+- deduplicación por `(conversationId, seq)`, no solo por `messageId`;
+- `subscribed` de una conversación anterior no actualiza la activa;
+- cambio rápido de conversación con envío diferido no contamina ni borra el
+  borrador ajeno;
+- carga de mensajes anteriores diferida no se inserta en otra conversación;
+- backlog de más de 100 mensajes se pagina con `afterSeq` sin huecos ni
+  duplicados;
+- `closePair()` cierra solo la pareja bloqueada y no otros sockets;
+- bloqueo durante una suscripción en vuelo: no se entrega backlog después del
+  cierre 1008;
+- `SearchWindowLimiter`: 30 permitidas, 31 rechazada, ventana recuperada y
+  capacidad máxima sin expulsar identidades activas;
+- `PhoneApi`: un 401 notifica una sola vez y luego limpia el callback;
+- E2E: cambio rápido, carga anterior, revocación de sesión y redirección a
+  autenticación.
+
 ### Social
 
 - búsqueda con límite de 30 por jugador y minuto (`429`);
@@ -182,6 +201,8 @@ API).
 - `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md`
 - `docs/status/CURRENT_STATUS.md`
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
-- `artifacts/e2e/mxfa7vjr_dmb8/two-player/` (recorrido de dos jugadores)
+- `artifacts/e2e/mxfcvvst_hk92/two-player/` (recorrido de dos jugadores y carreras)
 - `artifacts/e2e/` (última ejecución)
 - Salidas de laboratorio en la conversación de integración.
+- `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` §1.2 y
+  `docs/audit/FINAL_AUDIT_2026-12-08.md` §7.

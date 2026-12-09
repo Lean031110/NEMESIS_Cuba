@@ -41,7 +41,8 @@ en `main`.
   pruebas de laboratorio PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores + barrio) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
-  del teléfono y del WebSocket. Está publicada y tiene la PR **#38** en Draft:
+  del teléfono y del WebSocket, aislamiento por conversación, paginación de
+  backlog y cierre centralizado de sesión ante 401. Está publicada y tiene la PR **#38** en Draft:
   https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI
   y la revisión estén en verde.
 
@@ -78,7 +79,11 @@ en `main`.
 - Social: perfiles, amistad bilateral, visitas y bloqueo implementados; faltan
   reputación y juegos sociales.
 - Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
-  instancia y el límite de búsqueda es en memoria por proceso.
+  instancia y el límite de búsqueda es en memoria por proceso. El backlog se
+  pagina por `afterSeq` y el cliente aísla mensajes, borradores y respuestas
+  tardías por conversación.
+- Notificaciones: bandeja persistente y outbox integrados en esta rama; falta
+  completar el E2E de dos jugadores y la recuperación tras reinicio.
 - Phaser: una sola instancia conservada entre apps; el barrio sigue siendo
   contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.

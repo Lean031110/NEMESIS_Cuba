@@ -77,10 +77,13 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
+        onUnauthorized: onSignOut,
       }),
-    [session.character.characterId, session.character.worldId],
+    [onSignOut, session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
+  const appRef = useRef<AppId>('home');
+  appRef.current = app;
   const [worldMounted, setWorldMounted] = useState(false);
   const [chatTarget, setChatTarget] = useState<string | null>(null);
   const [chatConversation, setChatConversation] = useState<{
@@ -104,10 +107,22 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
     [onUnauthorized, session.character.worldId],
   );
   const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
+  const mountedRef = useRef(true);
+  const summaryRequestRef = useRef(0);
+  const unreadRequestRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refreshSummary = useCallback(async (): Promise<void> => {
+    const requestId = ++summaryRequestRef.current;
     try {
-      setSummary(await api.socialSummary());
+      const next = await api.socialSummary();
+      if (mountedRef.current && requestId === summaryRequestRef.current) setSummary(next);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) onSignOut();
       // El resumen es una ayuda visual; las apps muestran su propio error.
@@ -188,8 +203,12 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   const copyId = useCallback((id: string): void => {
     void navigator.clipboard
       .writeText(id)
-      .then(() => setToast('ID copiado. Compártelo con la otra persona.'))
-      .catch(() => setToast('No se pudo copiar; selecciona el ID manualmente.'));
+      .then(() => {
+        if (mountedRef.current) setToast('ID copiado. Compártelo con la otra persona.');
+      })
+      .catch(() => {
+        if (mountedRef.current) setToast('No se pudo copiar; selecciona el ID manualmente.');
+      });
   }, []);
 
   const onSummary = useCallback((next: SocialSummary): void => {
@@ -242,16 +261,23 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
+    const refreshUnread = (): void => {
+      if (appRef.current === 'chat') return;
+      const requestId = ++unreadRequestRef.current;
       void api
         .conversations()
-        .then((response) =>
-          setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0)),
-        )
+        .then((response) => {
+          if (!mountedRef.current || requestId !== unreadRequestRef.current) return;
+          setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0));
+        })
         .catch((error: unknown) => {
           if (error instanceof ApiError && error.status === 401) onSignOut();
         });
-    }, 5_000);
+    };
+    // El chat abierto ya reporta el contador exacto; este sondeo mantiene el
+    // badge cuando otra app está visible y no compite cada pocos segundos.
+    refreshUnread();
+    const timer = setInterval(refreshUnread, 15_000);
     return () => clearInterval(timer);
   }, [api, onSignOut]);
 

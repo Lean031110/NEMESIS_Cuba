@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -48,8 +48,20 @@ export function SocialApp({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'amigos' | 'solicitudes' | 'buscar'>(initialTab);
+  const mountedRef = useRef(true);
+  const loadRequestRef = useRef(0);
+  const searchRequestRef = useRef(0);
+  const runRequestRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const load = useCallback(async (): Promise<void> => {
+    const requestId = ++loadRequestRef.current;
     setError(null);
     try {
       const [nextProfile, nextSummary, nextFriends, nextIncoming, nextOutgoing] = await Promise.all(
@@ -79,6 +91,7 @@ export function SocialApp({
           profile: await api.publicProfile(request.toId).catch(() => null),
         })),
       );
+      if (!mountedRef.current || requestId !== loadRequestRef.current) return;
       setProfile(nextProfile);
       setSummary(nextSummary);
       onSummary(nextSummary);
@@ -86,7 +99,9 @@ export function SocialApp({
       setIncoming(incomingRows);
       setOutgoing(outgoingRows);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (mountedRef.current && requestId === loadRequestRef.current) {
+        setError(errorLabel(caught));
+      }
     }
   }, [api, onSummary]);
 
@@ -101,38 +116,55 @@ export function SocialApp({
   }, [load, tab]);
 
   async function run(key: string, action: () => Promise<void>): Promise<void> {
+    const requestId = ++runRequestRef.current;
     setBusy(key);
     setError(null);
     try {
       await action();
+      if (!mountedRef.current || requestId !== runRequestRef.current) return;
       await load();
+      if (!mountedRef.current || requestId !== runRequestRef.current) return;
       if (tab === 'buscar' && query.trim().length >= 2) {
+        const searchId = ++searchRequestRef.current;
         const response = await api.searchPlayers(query.trim());
-        setResults(response.items);
+        if (
+          mountedRef.current &&
+          requestId === runRequestRef.current &&
+          searchId === searchRequestRef.current
+        ) {
+          setResults(response.items);
+        }
       }
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (mountedRef.current && requestId === runRequestRef.current) {
+        setError(errorLabel(caught));
+      }
     } finally {
-      setBusy(null);
+      if (mountedRef.current && requestId === runRequestRef.current) setBusy(null);
     }
   }
 
   async function search(): Promise<void> {
     const trimmed = query.trim();
     if (trimmed.length < 2) {
+      searchRequestRef.current += 1;
       setResults([]);
       return;
     }
+    const requestId = ++searchRequestRef.current;
     setBusy('search');
     setError(null);
     try {
       const response = await api.searchPlayers(trimmed);
+      if (!mountedRef.current || requestId !== searchRequestRef.current) return;
       setResults(response.items);
       setTab('buscar');
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (mountedRef.current && requestId === searchRequestRef.current) {
+        setError(errorLabel(caught));
+      }
     } finally {
-      setBusy(null);
+      if (mountedRef.current && requestId === searchRequestRef.current) setBusy(null);
     }
   }
 

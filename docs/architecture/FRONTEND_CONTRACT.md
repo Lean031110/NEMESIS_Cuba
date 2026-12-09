@@ -297,7 +297,9 @@ un `Origin` autorizado (`APP_ORIGIN`). El cliente envía
 `{"type":"subscribe","conversationId":"...","afterSeq":10}` y recibe
 `subscribed` con backlog, `hasMore` y luego `message` por cada mensaje
 confirmado. Los mensajes del backlog y los que lleguen durante la suscripción
-se deduplican por `seq`. El servidor guarda el `subscribe` que llegue mientras
+se deduplican por `(conversationId, seq)`. Si `hasMore` es `true`, el cliente
+reenvía `subscribe` con `afterSeq` de la última secuencia recibida hasta
+terminar el backlog. El servidor guarda el `subscribe` que llegue mientras
 termina de resolver la sesión, de modo que el primer mensaje del cliente no se
 pierde. Si se reconecta, repite `afterSeq`; el historial se puede recuperar por
 HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor cierra con
@@ -305,7 +307,10 @@ HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor cierra con
 
 El cliente de referencia (`useChatSocket`) reintenta con backoff y, mientras el
 socket no esté `live`, reconcilia por HTTP cada 4 s, al volver a la pestaña y al
-recuperar la red. La lista de conversaciones se refresca cada 10 s; si la
+recuperar la red. Mantiene estado, mensajes vistos y pendientes por
+conversación; una respuesta o `subscribed` de otra conversación no puede
+actualizar la activa. `ChatApp` conserva mensajes, borradores y estado de envío
+por hilo y descarta respuestas tardías. La lista de conversaciones se refresca cada 10 s; si la
 conversación activa deja de estar autorizada (bloqueo o pérdida de amistad), se
 descarta y se cierra el socket.
 
@@ -319,10 +324,20 @@ Reglas visibles para el frontend:
   mensajes de UI distintos.
 - `senderKind: "admin"` es un aviso oficial, no un personaje; mostrarlo con
   identidad administrativa y no permitir responder como si fuera un par.
+- Un `401` en cualquier llamada del teléfono debe cerrar la sesión local una
+  sola vez y volver a la pantalla de autenticación; no dejar la UI aparentando
+  estar autenticada.
 - El cliente nunca envía `senderId`, `worldId`, `seq` ni estado de moderación.
 - No hay chat global abierto: el canal nacional es de avisos y solo lectura.
 - El frontend no debe mostrar canales municipales/provinciales reales hasta
   que el backend los abra; hoy son `test_only`.
+
+### Notificaciones (PR #39, pendiente de integración)
+
+La PR #39 añade una bandeja persistente con outbox. No forma parte del
+contrato activo de esta rama. Cuando se integre, la bandeja será una app del
+teléfono (no un segundo `PhoneShell`) y conservará su propio endpoint. El plan
+file por file está en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`.
 
 Administración:
 

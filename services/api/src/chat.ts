@@ -282,6 +282,19 @@ function invalidInteger(value: unknown, minimum: number, maximum: number): boole
   return !Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum;
 }
 
+const TERMINAL_CHAT_ERRORS = new Set([
+  'invalid_json',
+  'unsupported',
+  'invalid_conversation',
+  'too_many_subscriptions',
+  'friendship_required',
+  'chat_blocked',
+  'conversation_not_found',
+  'conversation_disabled',
+  'forbidden',
+  'unauthenticated',
+]);
+
 export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptions): void {
   const now = options.now ?? (() => Date.now());
   const hub = options.hub ?? new ChatHub();
@@ -847,7 +860,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           try {
             message = JSON.parse(String(raw)) as Record<string, unknown>;
           } catch {
-            socket.send(JSON.stringify({ type: 'error', error: 'invalid_json' }));
+            socket.send(JSON.stringify({ type: 'error', error: 'invalid_json', terminal: true }));
             return;
           }
           if (message['type'] === 'ping') {
@@ -855,7 +868,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             return;
           }
           if (message['type'] !== 'subscribe') {
-            socket.send(JSON.stringify({ type: 'error', error: 'unsupported' }));
+            socket.send(JSON.stringify({ type: 'error', error: 'unsupported', terminal: true }));
             return;
           }
           const current = await options.principals.resolve(request);
@@ -868,7 +881,13 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           }
           const conversationId = message['conversationId'];
           if (typeof conversationId !== 'string' || !UUID_PATTERN.test(conversationId)) {
-            socket.send(JSON.stringify({ type: 'error', error: 'invalid_conversation' }));
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: 'invalid_conversation',
+                terminal: true,
+              }),
+            );
             return;
           }
           const afterSeq =
@@ -882,6 +901,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
                 type: 'error',
                 error: 'too_many_subscriptions',
                 conversationId,
+                terminal: true,
               }),
             );
             return;
@@ -897,11 +917,13 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             pending: new Map<number, ChatMessageView>(),
           };
           syncStates.set(conversationId, state);
+          let subscriberActive = true;
           const subscriber: ChatSubscriber = {
             characterId: auth.playerId,
             worldId,
             conversationId,
             send: (data) => {
+              if (!subscriberActive || closed) return;
               let payload: Record<string, unknown> | null = null;
               try {
                 payload = JSON.parse(data) as Record<string, unknown>;
@@ -924,13 +946,16 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
                 if (state.seen.has(view.seq)) return;
                 state.seen.add(view.seq);
               }
-              if (!closed) socket.send(data);
+              if (!closed && subscriberActive) socket.send(data);
             },
-            close: (code, reason) => socket.close(code, reason),
+            close: (code, reason) => {
+              subscriberActive = false;
+              socket.close(code, reason);
+            },
           };
-          subscriptions.set(conversationId, subscriber);
-          hub.subscribe(subscriber);
           try {
+            // La autorización se obtiene antes de publicar el socket en el hub.
+            // Así un bloqueo concurrente ve el `scopeId` y puede cerrarlo.
             const conversation = await options.service.getChatConversation(
               worldId,
               auth.playerId,
@@ -938,6 +963,16 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               options.includeTestOnly,
             );
             subscriber.scopeId = conversation.scopeId;
+            subscriptions.set(conversationId, subscriber);
+            hub.subscribe(subscriber);
+            // Revalidar después de suscribir cierra la ventana entre la
+            // comprobación de amistad y la entrada en el hub.
+            await options.service.getChatConversation(
+              worldId,
+              auth.playerId,
+              conversationId,
+              options.includeTestOnly,
+            );
             const backlog = await options.service.listChatMessagePage(
               worldId,
               auth.playerId,
@@ -950,7 +985,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             );
             for (const item of backlog.items) state.seen.add(item.seq);
             state.ready = true;
-            if (!closed) {
+            if (!closed && subscriberActive) {
               socket.send(
                 JSON.stringify({
                   type: 'subscribed',
@@ -966,18 +1001,25 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               .sort((a, b) => a.seq - b.seq);
             for (const item of pending) {
               state.seen.add(item.seq);
-              if (!closed) {
+              if (!closed && subscriberActive) {
                 socket.send(JSON.stringify({ type: 'message', message: item }));
               }
             }
             state.pending.clear();
           } catch (error) {
+            subscriberActive = false;
             hub.unsubscribe(subscriber);
             subscriptions.delete(conversationId);
             syncStates.delete(conversationId);
             if (!closed) {
+              const code = errorCode(error);
               socket.send(
-                JSON.stringify({ type: 'error', error: errorCode(error), conversationId }),
+                JSON.stringify({
+                  type: 'error',
+                  error: code,
+                  conversationId,
+                  terminal: TERMINAL_CHAT_ERRORS.has(code),
+                }),
               );
             }
           }

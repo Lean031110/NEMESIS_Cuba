@@ -46,7 +46,7 @@ La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica
 que el PR #34 contuviera solo el chat; GitHub eliminó esa rama tras el squash.
 La rama antigua `feat/multilevel-chat` conserva el mismo trabajo más el commit
 de #33 y queda como **integrada por equivalencia de parche**, pendiente de
-cierre manual. La evidencia es `npm run test:all` con 493 pruebas de
+cierre manual. La evidencia es `npm run test:all` con 511 pruebas de
 workspace/laboratorio, E2E y demo, y auditoría de producción con 0
 vulnerabilidades.
 
@@ -230,13 +230,13 @@ verificado.
 
 | Rama | Estado | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
 |---|---|---|---|---|---|---|
-| `feature/two-player-phone-experience` | activa, no fusionada, **solo local** | `HEAD` local (ver `git log -1`) (HEAD; código `804a910`) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad y correcciones de backlog | A/B | publicación bloqueada por permisos del token; PR pendiente |
+| `feature/two-player-phone-experience` | activa, no fusionada, publicada; PR #38 en Draft | `8964dd7` (código/pruebas) + `57fe139` (documentación) | commits de código/pruebas + documentación; ver `git log` | teléfono React/Phaser, Gente, Chat, WebSocket, E2E de dos jugadores, bloqueo, privacidad, aislamiento por conversación y correcciones de backlog | A (CI 12/12 PASS; pendiente revisión) | revisión independiente; no fusionar todavía |
 
 **Base:** `main` @ `38f53d2` (PR #36).
-**Verificado en la rama:** build, typecheck, lint, formato, 316 pruebas de
-workspace, 177 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
+**Verificado en la rama:** build, typecheck, lint, formato, 333 pruebas de
+workspace, 178 de laboratorios PostgreSQL, migraciones `0016 → 0017`, demo y
 E2E Chromium en tres viewports más dos jugadores.
 **Publicación:** rama remota `feature/two-player-phone-experience` publicada y PR **#38** abierta en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38
-**Pendiente antes de fusionar:** CI del repositorio y revisión independiente. No fusionar todavía.
+**CI del repositorio:** 12/12 checks PASS (Node 22, P1/P2 PG17/PG18, ledger PG17/PG18, economía PG17/PG18, Chromium, contenedor y secretos). **Pendiente antes de fusionar:** revisión independiente. No fusionar todavía.
 **No se borró ni se hizo `force-push` en ninguna rama.** El HEAD final de la
 rama incluye este documento además del commit de código.
