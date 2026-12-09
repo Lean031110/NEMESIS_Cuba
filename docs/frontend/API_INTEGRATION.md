@@ -15,12 +15,14 @@
 | Sesión | Cookie `__Host-…` HttpOnly; JavaScript no la lee |
 | CSRF | Cookie legible + cabecera `x-csrf-token` en POST/PUT/PATCH |
 | Idempotencia | `Idempotency-Key` opcional |
-| Versión optimista | `If-Match` opcional (movimiento) |
-| Cancelación | `AbortSignal` por consulta |
-| Error | `{ status, error, reason? }`; red caída = `status: 0` |
+| Versión optimista | `If-Match` (movimiento) o `expectedVersion` (perfil) |
+| Cancelación | `AbortSignal` por consulta; se propaga al `fetch` y se limpia al terminar |
+| Timeout | 15 s por defecto; `timeoutMs` permite ajustarlo o desactivarlo |
+| Error | `{ status, error, reason? }`; red caída = `status: 0`; timeout = `timeout`; cancelación = `cancelled` |
 | 2xx sin cuerpo JSON | `invalid_response`; nunca se usa como dato |
+| Validación runtime | `parse` por dominio; una forma inesperada devuelve `invalid_response` |
 
-`ApiClient` no valida esquemas completos todavía. Los tipos describen el contrato; una respuesta con forma inesperada se detecta en pruebas y en la UI cuando faltan campos. La validación runtime por esquema queda como deuda (ver `DEVELOPMENT_ROADMAP.md`).
+Los dominios de identidad, estado, perfil e inventario declaran un parser que valida campos y tipos antes de entregar el dato a la UI. No se usa `as T` para respuestas del servidor. La validación con esquemas externos (`zod`) sigue siendo deuda, pero ya existe una barrera runtime propia en `api/validation.ts`.
 
 ---
 
@@ -66,6 +68,22 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 
 **Saciedad:** el campo del backend se llama `hunger`, pero su escala es 100 = saciado. La UI lo etiqueta «Saciedad» para no invertir el significado.
 
+### 2.4 Perfil e inventario (`character/characterApi.ts`)
+
+| Método | Ruta | Cuerpo | Respuesta usada |
+|---|---|---|---|
+| `GET` | `/worlds/:worldId/players/me/profile` | — | `ProfileView` con visibilidad por campo y `version` |
+| `PUT` | `/worlds/:worldId/players/me/profile` | Campos opcionales + `expectedVersion` | `ProfileView` actualizado |
+| `GET` | `/worlds/:worldId/players/me/inventory` | — | `{ items: InventoryItem[] }` |
+
+**Perfil:** el `PUT` no usa `If-Match`; la versión optimista viaja en el cuerpo como `expectedVersion`. El servidor responde `409 profile_version_conflict` si no coincide. La UI conserva el formulario y muestra el mensaje «recárgalo»; no sobrescribe a ciegas ni reintenta automáticamente.
+
+**Campos editables:** `bio` (280), `city`/`province`/`occupation` (80), `avatarKey` (64). Los campos vacíos se envían como `null` para borrarlos. `avatarKey` es una clave del catálogo de avatares; no se sube ninguna imagen ni se acepta una URL arbitraria.
+
+**Visibilidad:** `showBio`, `showCity`, `showProvince`, `showOccupation`, `showAvatar`. Solo afecta lo que se muestra en el perfil público; el servidor sigue siendo la autoridad.
+
+**Inventario:** solo lectura. Cada item trae `productId`, `displayName`, `category`, `unit`, `units` y `version`. La UI no calcula existencias ni permite editar cantidades. El E2E inserta dos filas de fixture en `economy_inventory` para comprobar que se muestran los nombres y cantidades reales del servidor.
+
 ---
 
 ## 3. Endpoints disponibles y no usados aún
@@ -73,7 +91,8 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 | Dominio | Endpoints | Estado frontend |
 |---|---|---|
 | Vida | `POST .../players/me/rest` | No usado; la siesta se lee, no se inicia desde UI |
-| Inventario | `GET .../players/me/inventory` | PENDING |
+| Perfil | `GET/PUT .../players/me/profile` | COMPLETED (Entrega 2) |
+| Inventario | `GET .../players/me/inventory` | COMPLETED (Entrega 2), solo lectura |
 | Economía | CADECA, mercado estatal, Revolico, vivienda, transferencias | PENDING |
 | Social | Perfiles, amigos, solicitudes, visitas, resumen | PENDING |
 | Chat | Conversaciones, mensajes, WebSocket | PENDING |
@@ -87,12 +106,15 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 
 ## 4. Contratos comprobados en ejecución
 
-La suite E2E (`tools/e2e/run.mjs`) levanta PostgreSQL real, la API real y el frontend compilado. Comprueba:
+La suite E2E (`tools/e2e/run.mjs`) levanta PostgreSQL real, la API real y el frontend compilado en cinco viewports (360×640, 390×844, 768×1024, 1280×720, 1366×768). Comprueba:
 
 - Registro, verificación por correo de pruebas, login y cookie de sesión.
 - Posición autoritativa y movimiento por teclado y táctil.
 - Persistencia de posición tras recarga.
 - **Estado del jugador:** la energía y la saciedad mostradas coinciden con `life`; el saldo CUP coincide con `economy/me`; el reloj se muestra; «Actualizar» provoca una nueva petición.
+- **Perfil:** se edita biografía, ciudad, provincia, ocupación, avatar y visibilidad; `PUT profile` devuelve los valores; la ciudad oculta no aparece en la vista previa; el perfil persiste tras recargar.
+- **Inventario:** se insertan dos filas de fixture en `economy_inventory`; la UI muestra los dos tipos, sus nombres y cantidades reales.
+- **Layout:** cada paso comprueba `scrollWidth <= innerWidth + 1`; también se comprueba durante la edición del perfil.
 - Logout revoca la sesión (`GET /auth/session` → 401).
 - Sin errores de consola distintos de los 401 esperados.
 
@@ -110,6 +132,8 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 | Precios y compras | Contratos de economía existen, pero requieren flujo de confirmación | Entrega de economía |
 | Notificaciones en tiempo real | No hay contrato de notificaciones | Entrega social |
 | Administración | Falta autenticación administrativa y RBAC | `apps/admin` |
+| Inventario paginado | `GET inventory` devuelve la lista completa | Añadir contrato de paginación si crece |
+| Subida de avatar | Solo existe `avatarKey` del catálogo; no hay endpoint de archivos | No inventar una subida; mantener la clave |
 
 ---
 
@@ -119,5 +143,8 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 - El token CSRF se lee de cookie; no se persiste.
 - Los tokens de verificación/reset viajan en la URL y se limpian con `replaceState` al autenticar; no se registran en consola.
 - El frontend no decide saldos, precios, recompensas, propiedad ni permisos.
+- El perfil solo edita los campos permitidos; el servidor valida longitudes, visibilidad y versión.
+- El inventario es de solo lectura: la UI no envía cantidades ni productId para modificarlos.
+- `avatarKey` se valida contra el patrón del contrato; no se aceptan URLs ni HTML.
 - Los errores de UI no muestran trazas, SQL ni cadenas de conexión.
-- Los fixtures de prueba no se importan desde código de producción.
+- Los fixtures de prueba no se importan desde código de producción; el inventario E2E se inserta directamente en la base de pruebas.

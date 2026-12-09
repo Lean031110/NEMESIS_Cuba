@@ -118,13 +118,46 @@ Para ausencia real de datos. No se usa para disimular un error; para eso está `
 
 ### Icon
 
-Nombres disponibles: `coin`, `clock`, `refresh`, `bolt`, `food`, `heart`, `user`, `moon`, `wifi-off`, `alert`, `check`, `compass`.
+Nombres disponibles: `coin`, `clock`, `refresh`, `bolt`, `food`, `heart`, `user`, `moon`, `wifi-off`, `alert`, `check`, `compass`, `box`.
 
 ```tsx
 <Icon name="moon" />
 ```
 
 Es decorativo (`aria-hidden`). Si transmite información, el texto cercano debe decirla.
+
+---
+
+### Avatar
+
+```tsx
+<Avatar name={profile.name} avatarKey={profile.avatarKey} size="lg" />
+```
+
+| Prop | Tipo | Descripción |
+|---|---|---|
+| `name` | `string` | Nombre usado para iniciales y etiqueta accesible |
+| `avatarKey` | `string \| null` | Clave del contrato; se expone como `data-avatar-key` |
+| `size` | `'sm' \| 'md' \| 'lg'` | Tamaño visual |
+
+No carga imágenes externas. Si no hay ilustración para la clave, muestra iniciales; nunca inventa una URL.
+
+---
+
+### Toggle
+
+```tsx
+<Toggle
+  label="Mostrar ciudad"
+  checked={form.showCity}
+  onChange={(value) => update('showCity', value)}
+/>
+```
+
+- `role="switch"` con `aria-checked`.
+- Control de al menos 44 px; etiqueta dentro del botón.
+- `hint` opcional se asocia visualmente; el estado siempre se anuncia.
+- No se usa para acciones destructivas ni para enviar formularios.
 
 ---
 
@@ -141,6 +174,9 @@ Envuelve el chunk lazy de Phaser. Si el render falla, muestra un `StatusBanner` 
 | `AuthPanel` | `auth/AuthPanel.tsx` | Login, registro, verificación, recuperación y reset | carga, error, aviso, modos |
 | `GameView` | `game/GameView.tsx` | Canvas Phaser, HUD de movimiento, controles | conectando, conectado, error, reintento |
 | `PlayerStatusPanel` | `player/PlayerStatusPanel.tsx` | Necesidades, cartera y reloj desde el servidor | carga, error por sección, vacío, actualización |
+| `CharacterPage` | `character/CharacterPage.tsx` | Composición de perfil e inventario con pestañas | carga diferida, pestaña activa |
+| `ProfilePanel` | `character/ProfilePanel.tsx` | Perfil público y edición con visibilidad | carga, error, vacío, edición, guardando, conflicto |
+| `InventoryPanel` | `character/InventoryPanel.tsx` | Unidades confirmadas por el servidor | carga, error, vacío, actualización |
 
 ### PlayerStatusPanel
 
@@ -163,6 +199,38 @@ interface PlayerStatusPanelProps {
 
 Pruebas: `player/PlayerStatusPanel.test.tsx` (carga, éxito, error parcial, 401, fallo total).
 
+### CharacterPage
+
+- Se carga con `React.lazy`; `App` muestra `CharacterLoading` mientras llega el chunk.
+- Pestañas «Perfil» e «Inventario» con `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls` y navegación con flechas/Home/End.
+- Mantiene el perfil montado al cambiar de pestaña para no perder el formulario; el inventario se monta al activarse.
+- Recibe `worldId` y `onUnauthorized`.
+
+### ProfilePanel
+
+Props principales:
+
+```ts
+interface ProfilePanelProps {
+  worldId: string;
+  api?: ProfileApi;
+  onUnauthorized?: () => void;
+}
+```
+
+- Carga `GET profile` y muestra solo los campos visibles.
+- Edición con `PUT profile` y `expectedVersion`; envía el formulario completo y los campos no modificados conservan el valor cargado.
+- Un `409 profile_version_conflict` conserva el formulario y pide recargar; no pisa el servidor.
+- Vacío real: el perfil siempre existe si la sesión es válida; si el servidor no devuelve campos, se muestran textos neutros, no datos inventados.
+- Pruebas: `characterPanels.test.tsx` (carga, guardado, deduplicación de guardados, error, visibilidad).
+
+### InventoryPanel
+
+- Carga `GET inventory`; muestra `displayName`, `category`, `unit` y `units` confirmados.
+- Estados: carga, error con reintento, vacío con acción «Actualizar», éxito.
+- No permite editar cantidades ni productos.
+- Pruebas: `characterPanels.test.tsx` (carga, items, vacío, error, reintento).
+
 ---
 
 ## 3. Convenciones
@@ -180,8 +248,8 @@ Pruebas: `player/PlayerStatusPanel.test.tsx` (carga, éxito, error parcial, 401,
 
 | Componente | Motivo | Dependencia |
 |---|---|---|
-| `Modal` / `Dialog` | No hay aún una pantalla que lo necesite | Entrega de inventario o comercio |
+| `Modal` / `Dialog` | No hay aún una pantalla que lo necesite | Comercio o confirmación de compra |
 | `Select` estilizado | No hay formulario con selector real | Filtros de mercado |
-| `Tabs` | No hay superficie con pestañas | Panel de personaje |
 | `Toast` | Los avisos actuales son inline | Sistema de notificaciones |
 | `Table` | No hay listado administrativo | `apps/admin` |
+| `Pagination` | El inventario actual devuelve la lista completa | Contrato de paginación |

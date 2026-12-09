@@ -26,6 +26,9 @@ Los valores están en `styles.css`; los tokens en `ui/tokens.css`.
 - **Cifras:** monoespaciadas para evitar saltos de ancho.
 - **Canvas:** mantiene proporción; en móvil 4:3, en escritorio 3:2.
 - **Panel de estado:** en móvil va debajo del juego; en escritorio, a la derecha y sticky.
+- **Perfil:** el formulario usa `repeat(auto-fit, minmax(14rem, 1fr))`; pasa de una a varias columnas sin overflow.
+- **Inventario:** la cuadrícula usa `repeat(auto-fill, minmax(12rem, 1fr))`; los nombres largos se envuelven.
+- **Correos y textos sin espacios:** usan `overflow-wrap: anywhere` dentro del formulario de acceso.
 - **Imágenes/assets:** proporción preservada; no hay imágenes de mapa todavía.
 - **Modales:** no existen aún; cuando se añadan, deben caber en 360 px y bloquear el scroll de fondo.
 
@@ -37,23 +40,28 @@ Los valores están en `styles.css`; los tokens en `ui/tokens.css`.
 
 | Viewport | Resultado | Evidencia |
 |---|---|---|
-| 360×640 | Sin overflow; botones 44 px; tarjeta 336 px | `login-360x640.png`, E2E `360x640` |
-| 390×844 | Sin overflow; tarjeta 366 px | `login-390x844.png` |
-| 768×1024 | Sin overflow; tarjeta máx. 560 px centrada | `login-768x1024.png`, E2E `768x1024` |
-| 1366×768 | Dos columnas; panel lateral | `login-1366x768.png` |
-| 1280×720 | Juego + panel; E2E completo | `artifacts/e2e/.../1280x720/` |
+| 360×640 | Sin overflow; formulario de perfil a una columna; inventario a ancho completo | E2E `360x640` |
+| 390×844 | Sin overflow; correo largo envuelve sin ensanchar la tarjeta | E2E `390x844` |
+| 768×1024 | Sin overflow; tarjeta máx. 560 px centrada; perfil en 2 columnas | E2E `768x1024` |
+| 1280×720 | Juego + panel; perfil en 4 columnas; E2E completo | E2E `1280x720` |
+| 1366×768 | Sin overflow; shell centrado; inventario en tarjetas | E2E `1366x768` |
 
-La comprobación de overflow se hizo con:
+La comprobación de overflow se hace en cada paso E2E y también al abrir la edición del perfil:
 
 ```js
-document.documentElement.scrollWidth === window.innerWidth
+document.documentElement.scrollWidth <= window.innerWidth + 1
 ```
 
 ### Capturas revisadas
 
-- Entrada en 360, 390, 768 y 1366.
+- Registro y aviso de verificación en 360 y 390.
+- Perfil, edición e inventario en 360, 390, 768, 1280 y 1366.
 - Juego con HUD y panel de estado en 360 y 1280.
 - Movimiento por teclado y táctil en 360, 768 y 1280.
+
+### Corrección aplicada
+
+El aviso de registro incluye un correo largo sin espacios. En 360 px, el `min-content` del `<strong>` ensanchaba la tarjeta y provocaba 428 px de `scrollWidth`. Se corrigió con `min-width: 0` en `.auth-panel`, `.auth-card` y `.auth-form`, y `overflow-wrap: anywhere` en los párrafos del formulario. El E2E ahora detecta cualquier regresión de este tipo.
 
 ---
 

@@ -109,8 +109,12 @@ Todo control interactivo mide al menos 44 × 44 px. Los controles táctiles del 
 | `StatusBanner` | `info`, `success`, `warning`, `danger` | `role="alert"` en warning/danger; `status` en el resto |
 | `EmptyState` | — | Título y texto; no inventa acciones |
 | `Spinner` | etiqueta accesible | `role="status"` |
-| `Icon` | 12 nombres | SVG inline, `currentColor`, decorativo por defecto |
+| `Icon` | 13 nombres | SVG inline, `currentColor`, decorativo por defecto |
+| `Avatar` | `sm`, `md`, `lg` | Iniciales; `avatarKey` es una clave del contrato, no una URL |
+| `Toggle` | checked / unchecked, disabled | `role="switch"` y `aria-checked`; etiqueta dentro del control |
 | `ErrorBoundary` | — | Captura errores de render y ofrece recarga |
+
+Las pestañas de «Mi personaje» usan un patrón accesible (`role="tablist"`, `role="tab"`, `aria-selected`, flechas/Home/End) sin crear todavía una primitiva genérica: solo hay un consumidor real.
 
 ### Reglas de uso
 
@@ -125,13 +129,13 @@ Todo control interactivo mide al menos 44 × 44 px. Los controles táctiles del 
 
 | Rango | Comportamiento |
 |---|---|
-| < 640 px | Una columna; cabecera y sesión apiladas; canvas 4:3; controles táctiles de 60 px. |
+| < 640 px | Una columna; cabecera y sesión apiladas; canvas 4:3; controles táctiles de 60 px; pestañas de personaje a ancho completo. |
 | 640–899 px | Una columna centrada; tarjeta de acceso máx. 560 px; contenido alineado arriba. |
-| 900–1023 px | Acceso en dos columnas; juego aún en una columna. |
-| ≥ 1024 px | Juego con panel lateral de 360 px; panel `sticky`. |
+| 900–1023 px | Acceso en dos columnas; juego aún en una columna; formulario de perfil en 2 columnas. |
+| ≥ 1024 px | Juego con panel lateral de 360 px; panel `sticky`; perfil e inventario a ancho completo. |
 | ≥ 1280 px | Shell limitado a 1280 px, centrado. |
 
-No se permite desplazamiento horizontal. Las pruebas visuales comprueban `scrollWidth === innerWidth` a 360, 390, 768 y 1366 px.
+No se permite desplazamiento horizontal. El E2E comprueba `scrollWidth <= innerWidth + 1` en 360, 390, 768, 1280 y 1366 px, incluida la edición de perfil.
 
 ---
 

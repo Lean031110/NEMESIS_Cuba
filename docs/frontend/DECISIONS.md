@@ -97,3 +97,35 @@ Formato breve tipo ADR. Cada decisión indica contexto, decisión y consecuencia
 **Contexto:** la sesión vive en `App`; el estado del jugador se consulta por panel.
 **Decisión:** no añadir Redux/Zustand. Si la Etapa 2 necesita compartir inventario, perfil y economía, se evaluará un store por dominio.
 **Consecuencia:** menos complejidad ahora; se evita un store prematuro con un solo consumidor.
+
+---
+
+## ADR-013 — Cambio de vista local antes de introducir router
+
+**Contexto:** la Entrega 2 añade una segunda superficie real (perfil e inventario), pero el doc 47 todavía no fija una estructura de URL ni deep-linking.
+**Decisión:** `App` mantiene `view: 'world' | 'character'` y una barra «Mundo / Mi personaje». `CharacterPage` se carga con `React.lazy` y se conserva montada tras la primera visita.
+**Consecuencia:** se entrega la funcionalidad sin añadir una dependencia de routing prematura; recargar siempre vuelve al mundo y no hay enlaces profundos a una pestaña. Introducir el router exigirá definir rutas, migrar el estado de vista y ampliar el E2E.
+
+---
+
+## ADR-014 — Validación runtime en la capa API
+
+**Contexto:** los tipos de TypeScript no protegen contra una respuesta con campos ausentes o de otro tipo. El HUD y el perfil podían recibir datos incompletos y fallar al renderizar.
+**Decisión:** `ApiClient` acepta un `parse` por petición; cada dominio valida la forma con `api/validation.ts` antes de entregar el dato. Un fallo se convierte en `invalid_response`.
+**Consecuencia:** la UI nunca presenta una respuesta inválida como si fuera real. Se añade código de validación por dominio; los esquemas externos (`zod`) siguen siendo una mejora opcional, no un requisito para operar.
+
+---
+
+## ADR-015 — Perfil con `expectedVersion`, no con `If-Match`
+
+**Contexto:** el contrato de `PUT /players/me/profile` recibe la versión esperada en el cuerpo y responde `409 profile_version_conflict`.
+**Decisión:** el cliente envía `expectedVersion` solo cuando el usuario editó el perfil; conserva el formulario ante un 409 y muestra un mensaje que pide recargar. No reintenta ni sobrescribe.
+**Consecuencia:** se evita pisar cambios de otra sesión. El conflicto es visible y accionable; no se oculta con un valor por defecto.
+
+---
+
+## ADR-016 — Inventario de solo lectura
+
+**Contexto:** `GET /players/me/inventory` devuelve unidades confirmadas, pero no existe un contrato para editar cantidades o mover objetos desde esta pantalla.
+**Decisión:** mostrar `displayName`, `category`, `unit` y `units`; no ofrecer botones de edición ni simular movimientos. La acción disponible es volver a consultar.
+**Consecuencia:** el inventario es fiel al servidor y no promete acciones inexistentes. Cuando exista un contrato de uso, compra o transferencia, se añadirá con idempotencia y confirmación autoritativa.

@@ -19,38 +19,41 @@
 
 ---
 
-## Etapa 1 — Identidad completa (COMPLETED en lo esencial)
+## Etapa 1 — Identidad completa (COMPLETED)
 
 - Registro, verificación, login, recuperación y reset.
 - Sesión HttpOnly y CSRF.
 - Validaciones alineadas con el backend.
 - Estados de carga, error y aviso.
 - Logout y revocación.
+- Pruebas de componente de `AuthPanel` (9 casos) y de contrato de identidad.
 
-Pendiente menor: pruebas de componente de `AuthPanel` y mensajes de error por campo.
+Resultado: los flujos de cuenta se probaron con API real en E2E y con dobles inyectados en componentes. La verificación y el reset consumen el token una sola vez y limpian la URL al autenticar.
 
 ---
 
-## Etapa 2 — Perfil e inventario (PENDING)
+## Etapa 2 — Perfil e inventario (COMPLETED)
 
-**Objetivo:** que el jugador vea quién es y qué lleva.
+**Objetivo:** que el jugador vea quién es y qué lleva, sin editar datos que el servidor no autorice.
 
-Dependencias:
+Dependencias utilizadas:
 
-- `GET /worlds/:id/players/me/life` (ya usado).
-- `GET /worlds/:id/players/me/inventory` (disponible, no usado).
-- Datos de personaje: nombre, mundo, posición (sesión + posición).
-- Catálogo de objetos del dominio (`@nemesis/domain`).
+- `GET /worlds/:id/players/me/profile`.
+- `PUT /worlds/:id/players/me/profile` con `expectedVersion`.
+- `GET /worlds/:id/players/me/inventory`.
+- Datos de personaje de `GET /auth/session`.
 
-Entregables:
+Entregables completados:
 
-- Pantalla o panel de perfil.
-- Inventario con estados vacío/carga/error.
-- Reutilización de `Card`, `Badge`, `EmptyState`, `Meter`.
-- Pruebas de contrato y componente.
-- Actualización de `ROUTES_AND_SCREENS.md` y `API_INTEGRATION.md`.
+- Pantalla «Mi personaje» con pestañas Perfil e Inventario.
+- Perfil público con visibilidad por campo y edición optimista.
+- Inventario de solo lectura con categoría, unidad y cantidad confirmadas.
+- Navegación Mundo / Mi personaje dentro del shell.
+- Carga diferida de la pantalla y estados de carga, error y vacío.
+- Pruebas de contrato (`characterApi`, 6), componente (`characterPanels`, 12) y E2E.
+- `Avatar` y `Toggle` añadidos al Design System.
 
-Riesgo: el inventario puede tener muchos objetos; definir paginación o virtualización antes de renderizar listas largas.
+Riesgo abierto: el inventario no pagina. El contrato actual devuelve la lista completa; si crece, se añadirá paginación o virtualización con un contrato explícito, no con datos simulados.
 
 ---
 
@@ -131,9 +134,9 @@ No se comparte la sesión de jugador. Debe ser una superficie separada con su pr
 
 ## Prioridad recomendada
 
-1. **Etapa 2 (perfil + inventario):** contratos disponibles, valor visible, bajo riesgo.
-2. **Etapa 3 (economía):** mayor impacto de juego, pero requiere contratos y confirmaciones.
-3. **Etapa 4 (mundo):** bloqueada por datos; no forzar.
-4. **Etapa 7 (PWA):** después de tener más de una pantalla que cachear.
+1. **Etapa 3 (economía):** siguiente valor de juego; requiere contratos de operaciones, historial y confirmación idempotente.
+2. **Etapa 4 (mundo):** bloqueada por datos; no forzar.
+3. **Etapa 5 (social/misiones):** depende de contratos y WebSocket.
+4. **Etapa 7 (PWA):** después de estabilizar las superficies que se van a cachear.
 
-No se debe empezar la Etapa 4 antes de resolver el mapa; sería construir sobre datos inexistentes.
+No se debe empezar la Etapa 4 antes de resolver el mapa; sería construir sobre datos inexistentes. La Etapa 3 no debe mostrar compras o transferencias como confirmadas sin respuesta autoritativa del servidor.

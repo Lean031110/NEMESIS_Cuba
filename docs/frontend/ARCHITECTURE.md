@@ -1,6 +1,6 @@
 # Arquitectura del frontend — NÉMESIS CUBA
 
-**Estado:** vigente para la Entrega 1 (`feature/frontend-progressive-development`).
+**Estado:** vigente para la Entrega 2 (`feature/frontend-progressive-development`).
 **Stack:** React 19 + Vite 7 + TypeScript estricto + Phaser 4, dentro de un monorepo npm workspaces.
 
 ---
@@ -8,7 +8,7 @@
 ## 1. Principios
 
 1. **El servidor es la autoridad.** La interfaz presenta posición, saldos, energía, permisos e inventario que devuelve la API. Nunca los calcula ni los inventa.
-2. **Una capa HTTP, no veinte `fetch`.** Todo pasa por `src/api/client.ts`. Los módulos de dominio (`authApi`, `httpMovementApi`, `playerStatusApi`) solo declaran rutas y tipos.
+2. **Una capa HTTP, no veinte `fetch`.** Todo pasa por `src/api/client.ts`. Los módulos de dominio (`authApi`, `httpMovementApi`, `playerStatusApi`, `characterApi`) solo declaran rutas, tipos y validación de respuesta.
 3. **Presentación separada de datos.** `App` compone; los componentes de feature cargan; `ui/` no conoce la API.
 4. **Reutilizar antes de crear.** Toda pantalla nueva usa `src/ui/` o amplía un componente existente con una variante justificada.
 5. **Carga diferida de lo pesado.** Phaser vive en un chunk separado que solo se descarga tras autenticar.
@@ -21,15 +21,23 @@
 ```
 apps/web/src
 ├── main.tsx              Montaje React + orden de estilos
-├── App.tsx               Composición: sesión, shell, lazy GameView, panel de estado
+├── App.tsx               Sesión, shell, navegación world/character, lazy GameView
 ├── api/                  Infraestructura HTTP compartida
-│   ├── client.ts         ApiClient: URL, cabeceras, CSRF, JSON, errores, cancelación
+│   ├── client.ts         ApiClient: URL, cabeceras, CSRF, JSON, timeout, cancelación, parser
 │   ├── csrf.ts           Lectura de la cookie CSRF
 │   ├── defaultClient.ts  Instancia única para la app
-│   └── messages.ts       Errores de API → mensajes de UI
+│   ├── messages.ts       Errores de API → mensajes de UI
+│   └── validation.ts     Lectores runtime (string, number, array, boolean, nullable)
 ├── auth/                 Identidad
-│   ├── authApi.ts        Contratos de /auth/*
+│   ├── authApi.ts        Contratos de /auth/* + parsers
 │   └── AuthPanel.tsx     Login, registro, verificación, recuperación
+├── character/            Perfil e inventario
+│   ├── characterApi.ts   GET/PUT profile + GET inventory + parsers
+│   ├── CharacterPage.tsx Pestañas accesibles y carga de paneles
+│   ├── ProfilePanel.tsx  Perfil público y edición con expectedVersion
+│   ├── InventoryPanel.tsx Inventario confirmado, solo lectura
+│   ├── inventoryView.ts  Presentación de categorías/unidades
+│   └── character.css     Estilos de la pantalla
 ├── game/                 Mundo y movimiento
 │   ├── GameView.tsx      HUD + canvas + controles (carga diferida)
 │   ├── movementClient.ts Cola, idempotencia, reconciliación (sin cambios)
@@ -42,7 +50,7 @@ apps/web/src
 ├── ui/                   Design System
 │   ├── tokens.css        Variables visuales
 │   ├── ui.css            Estilos de primitivas
-│   └── *.tsx             Button, Card, Badge, Meter, Field, StatusBanner, …
+│   └── *.tsx             Button, Card, Badge, Meter, Field, StatusBanner, Avatar, Toggle, …
 ├── lib/version.ts        Identidad de fase
 └── styles.css            Composición del shell y del juego
 ```
@@ -51,13 +59,13 @@ apps/web/src
 
 | Desde | Puede importar | No puede importar |
 |---|---|---|
-| `ui/` | React, tokens, `ui.css` | `api/`, `auth/`, `game/`, `player/` |
+| `ui/` | React, tokens, `ui.css` | `api/`, `auth/`, `character/`, `game/`, `player/` |
 | `api/` | Dominio de navegador, `csrf` | `ui/`, features |
-| `auth/`, `player/` | `api/`, `ui/`, `@nemesis/domain` | `game/` |
+| `auth/`, `player/`, `character/` | `api/`, `ui/`, `@nemesis/domain` | `game/` |
 | `game/` | `api/`, `ui/`, Phaser, `@nemesis/domain` | `auth/` (recibe `onUnauthorized`) |
 | `App.tsx` | Todas las features | Lógica de negocio |
 
-`App` inyecta las dependencias: construye `HttpMovementApi` con el `worldId` de la sesión y pasa `PlayerStatusApi`. Las features no leen cookies de sesión ni conocen el `accountId`.
+`App` inyecta las dependencias: construye `HttpMovementApi` con el `worldId` de la sesión y pasa `PlayerStatusApi` y `CharacterPage`. Las features no leen cookies de sesión ni conocen el `accountId`. `CharacterPage` recibe `worldId`; `ProfilePanel` e `InventoryPanel` reciben `worldId` y `onUnauthorized`.
 
 ---
 
@@ -71,9 +79,10 @@ GET /auth/session
 
 1. Al montar, `App` consulta la sesión. Mientras responde muestra `SessionLoading`; no asume “sin sesión”.
 2. `AuthPanel` ejecuta login/registro/verificación y entrega `AuthSession` a `App`.
-3. `App` crea `HttpMovementApi` con `session.character.worldId` y renderiza `GameView` + `PlayerStatusPanel`.
-4. Cualquier `401` en una consulta de feature llama a `onUnauthorized` una sola vez; `App` limpia la sesión y vuelve a la entrada.
-5. Logout llama a `POST /auth/logout` y después limpia el estado local. La cookie la borra el servidor.
+3. `App` crea `HttpMovementApi` con `session.character.worldId` y renderiza la vista `world`: `GameView` + `PlayerStatusPanel`.
+4. La barra «Mundo / Mi personaje» cambia `view`; la primera visita a `character` carga el chunk lazy de `CharacterPage`. `characterVisited` evita desmontarla al volver al mundo.
+5. Cualquier `401` en una consulta de feature llama a `onUnauthorized` una sola vez; `App` limpia la sesión y vuelve a la entrada.
+6. Logout llama a `POST /auth/logout` y después limpia el estado local. La cookie la borra el servidor.
 
 La cookie de sesión es `__Host-` + `HttpOnly` + `SameSite`; JavaScript no la lee. El token CSRF se lee de una cookie legible y se envía en `x-csrf-token` en mutaciones.
 
@@ -88,12 +97,13 @@ La cookie de sesión es `__Host-` + `HttpOnly` + `SameSite`; JavaScript no la le
 - `accept: application/json` y `content-type` cuando hay cuerpo.
 - `x-csrf-token` en métodos mutantes.
 - `Idempotency-Key` e `If-Match` opcionales.
-- Cancelación con `AbortSignal`.
+- Cancelación con `AbortSignal` y timeout de 15 s configurable.
 - Lectura de JSON; si un 2xx no trae cuerpo válido, se devuelve `invalid_response`.
+- `parse` opcional por petición: valida la forma antes de entregar el dato; un fallo también es `invalid_response`.
 - Normalización de errores a `ApiFailure { status, error, reason? }`.
-- Transporte caído → `status: 0`, `error: 'transport'`; nunca se confunde con éxito.
+- Transporte caído → `status: 0`, `error: 'transport'`; timeout → `timeout`; cancelación → `cancelled`; nunca se confunden con éxito.
 
-Los dominios declaran sus contratos y traducen errores de UI. `authApi` mantiene su propia unión de errores porque el backend devuelve códigos específicos de identidad.
+Los dominios declaran sus contratos, sus parsers y traducen errores de UI. `authApi` mantiene su propia unión de errores porque el backend devuelve códigos específicos de identidad. `characterApi` valida perfil e inventario y conserva `profile_version_conflict` como conflicto accionable.
 
 ### Regla de seguridad
 
@@ -103,21 +113,24 @@ El frontend **no envía** `playerId`, saldos, precios, recompensas, permisos ni 
 
 ## 5. Carga y rendimiento
 
-- `GameView` se importa con `React.lazy` y `<Suspense>`; el chunk de Phaser no se descarga en la pantalla de entrada.
+- `GameView` y `CharacterPage` se importan con `React.lazy` y `<Suspense>`; ni Phaser ni el perfil se descargan en la pantalla de entrada.
 - `ErrorBoundary` cubre fallos de carga/render del mundo y ofrece recarga.
 - `PlayerStatusPanel` consulta tres endpoints en paralelo y tolera que falle una sección.
+- `ProfilePanel` e `InventoryPanel` cargan al activarse su pestaña; el perfil se mantiene montado para no perder el formulario.
 - La siesta solo activa un temporizador de 1 s cuando hay una siesta en curso; no hay `setInterval` permanente.
 - El panel no hace sondeo: se actualiza al entrar y con el botón «Actualizar».
 
-Presupuesto medido en la Entrega 1:
+Presupuesto medido en la Entrega 2:
 
 | Chunk | Tamaño | Gzip |
 |---|---|---|
-| Entrada (React + UI + API) | 251,65 kB | 78,60 kB |
+| Entrada (React + UI + API) | 259,98 kB | 80,76 kB |
 | `GameView` (Phaser) | 1 394,22 kB | 374,29 kB |
-| CSS | 14,78 kB | 3,36 kB |
+| `CharacterPage` | 13,33 kB | 4,30 kB |
+| CSS de entrada | 17,02 kB | 3,70 kB |
+| CSS de personaje | 5,02 kB | 1,14 kB |
 
-Antes de la Entrega 1 el bundle inicial era 1 631 kB (448 kB gzip). La separación redujo la carga inicial ~84 %.
+Antes de la Entrega 1 el bundle inicial era 1 631 kB (448 kB gzip). La separación redujo la carga inicial ~84 % y la pantalla de personaje añade solo su chunk bajo demanda.
 
 ---
 
@@ -129,7 +142,8 @@ Antes de la Entrega 1 el bundle inicial era 1 631 kB (448 kB gzip). La separaci�
 | 401 | Se notifica a `App`, que vuelve a la entrada. |
 | 403 | Mensaje de permiso insuficiente; no se reintenta en bucle. |
 | 404/409/503 | Mensaje específico por dominio; se conserva el código. |
-| Respuesta no JSON | `invalid_response`; no se presenta como dato. |
+| `409 profile_version_conflict` | Se conserva el formulario y se pide recargar; no se sobrescribe. |
+| Respuesta no JSON o forma inválida | `invalid_response`; no se presenta como dato. |
 | Sección aislada caída | El resto del panel sigue visible. |
 | Fallo de render | `ErrorBoundary` con recarga. |
 
@@ -139,10 +153,11 @@ No se usan datos de ejemplo en producción. Los fixtures viven en pruebas (`*.te
 
 ## 7. Decisiones pendientes
 
-- **Router:** no se introduce todavía. La URL solo transporta `?verify=` y `?reset=`. El doc 47 propone portal, juego y administración; se añadirá cuando exista la segunda superficie real.
-- **Estado global:** no se justifica aún. La sesión vive en `App`; el estado del jugador se consulta por panel. Si aparecen inventario, economía y misiones simultáneas, se evaluará un store por dominio.
+- **Router:** no se introduce todavía. La segunda superficie se resolvió con `view: 'world' | 'character'`; la URL solo transporta `?verify=` y `?reset=`. Se añadirá cuando el doc 47 fije rutas y deep-linking.
+- **Estado global:** no se justifica aún. La sesión y la vista viven en `App`; perfil e inventario cargan por panel. Si economía, misiones y social comparten estado, se evaluará un store por dominio.
 - **PWA:** manifest y service worker pendientes. La estrategia no debe cachear operaciones autoritativas.
 - **`apps/admin`:** no comparte esta base todavía; requiere autenticación administrativa y RBAC.
+- **Inventario paginado:** el contrato actual devuelve la lista completa; se añadirá paginación o virtualización cuando el volumen lo exija.
 
 ---
 

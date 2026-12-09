@@ -1,6 +1,6 @@
 # Rutas y pantallas — NÉMESIS CUBA
 
-**Estado:** no hay router todavía. La URL transporta la sesión implícita y dos tokens de identidad.
+**Estado:** no hay router todavía. La URL transporta la sesión implícita y dos tokens de identidad. Las superficies autenticadas se cambian con una vista local (`world` / `character`) sin recargar.
 
 ---
 
@@ -10,8 +10,13 @@
 |---|---|---|---|
 | Carga de sesión | `GET /auth/session` en curso | `SessionLoading` | `/` |
 | Entrada / identidad | Sin sesión | `AuthPanel` | `/`, `/?verify=…`, `/?reset=…` |
-| Juego | Sesión válida | `GameView` + `PlayerStatusPanel` | `/` |
-| Mundo (lazy) | Sesión válida | `GameView` (chunk Phaser) | `/` |
+| Juego | Sesión válida, vista `world` | `GameView` + `PlayerStatusPanel` | `/` |
+| Mundo (lazy) | Sesión válida, vista `world` | `GameView` (chunk Phaser) | `/` |
+| Mi personaje | Sesión válida, vista `character` | `CharacterPage` (lazy) | `/` |
+| Perfil | Pestaña `profile` | `ProfilePanel` | `/` |
+| Inventario | Pestaña `inventory` | `InventoryPanel` | `/` |
+
+La navegación «Mundo» / «Mi personaje» es estado de React (`App.view`), no una ruta. No hay deep-linking a perfil o inventario todavía. `characterVisited` conserva el montaje de la pantalla al volver al mundo para no repetir la carga en cada cambio.
 
 No existe una ruta de administración en `apps/web`. `apps/admin` es un esqueleto separado y no comparte esta sesión.
 
@@ -42,16 +47,26 @@ Al autenticar, `App` limpia la URL con `history.replaceState` para que el token 
           ▼                         ▼
    ┌──────────────┐          ┌──────────────┐
    │   in-game    │◄─────────│  auth panel  │
-   │ GameView +   │  login   │  (sin sesión)│
-   │ status panel │─────────►│              │
-   └──────┬───────┘  logout  └──────────────┘
-          │ 401 en cualquier consulta
-          └──────────────────────────────► auth panel
+   │ view=world   │  login   │  (sin sesión)│
+   │ GameView +   │─────────►│              │
+   │ status panel │  logout  └──────────────┘
+   └──────┬───────┘
+          │ nav-character
+          ▼
+   ┌────────────────────────────┐
+   │ view=character             │
+   │ CharacterPage (lazy)       │
+   │ ProfilePanel | Inventory   │
+   └──────┬─────────────────────┘
+          │ nav-world
+          └──────────────► view=world
 ```
 
 - `session === undefined` no significa “sin sesión”; significa “todavía no sé”.
 - Un error de red al recuperar la sesión se trata como sin sesión, pero no borra nada del servidor.
 - El `401` de una consulta de feature se propaga una vez; no se muestran datos de una sesión caducada.
+- `characterVisited` evita desmontar `CharacterPage` al volver al mundo; la primera visita sí carga el chunk lazy.
+- Cambiar de pestaña no cambia la URL ni recarga el perfil.
 
 ---
 
@@ -61,8 +76,8 @@ Al autenticar, `App` limpia la URL con `history.replaceState` para que el token 
 |---|---|---|
 | Entrada / registro / verificación | **COMPLETED** (Entrega 1) | — |
 | HUD de mundo + estado del jugador | **COMPLETED** (Entrega 1) | `life`, `economy/me`, `world-clock` |
-| Perfil del personaje | PENDING | `GET /players/me/life` + datos de personaje |
-| Inventario | PENDING | `GET /players/me/inventory` |
+| Perfil del personaje | **COMPLETED** (Entrega 2) | `GET/PUT /players/me/profile` |
+| Inventario | **COMPLETED** (Entrega 2), solo lectura | `GET /players/me/inventory` |
 | Economía / banco / comercios | PENDING | Contratos de economía y decisión de movimientos |
 | Vivienda | PENDING | Contratos de vivienda |
 | Transporte | PENDING | Contratos de vehículo/combustible |
@@ -75,12 +90,13 @@ Al autenticar, `App` limpia la URL con `history.replaceState` para que el token 
 
 ## 5. Cuándo introducir un router
 
-Se introducirá cuando exista al menos una segunda superficie real (por ejemplo, perfil o inventario) y se decida la estructura de URL del doc 47. Requisitos previos:
+Ya existe una segunda superficie (perfil/inventario), pero se resolvió con una vista local para no bloquear la entrega. El router se introducirá cuando se decida la estructura de URL del doc 47 y se necesite deep-linking. Requisitos previos:
 
-1. Definir rutas y deep-linking.
+1. Definir rutas (`/juego`, `/personaje`, `/personaje/inventario`, etc.) y deep-linking.
 2. Resolver la carga de sesión antes de renderizar rutas protegidas.
-3. Code-splitting por ruta.
-4. Actualizar el E2E para navegar entre superficies.
+3. Code-splitting por ruta y conservar el chunk de Phaser fuera de la entrada.
+4. Actualizar el E2E para navegar entre superficies y recargar una ruta profunda.
 5. Documentar rutas públicas, privadas y de administración.
+6. Decidir si el estado de pestaña viaja en la URL o se mantiene local.
 
-Hasta entonces, un router sería una dependencia sin uso real.
+Hasta entonces, un router sería una dependencia sin una estructura de URL aprobada. Ver `DECISIONS.md` ADR-013.

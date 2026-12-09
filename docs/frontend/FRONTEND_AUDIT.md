@@ -238,3 +238,36 @@ Antes de la Entrega 1 no existían Button, Card, Badge, Meter, Field, StatusBann
 - `AuthPanel` no tiene pruebas de componente propias.
 - La accesibilidad automática (axe) y el zoom 200 % no se han ejecutado.
 - `apps/admin` sigue sin compartir base visual.
+
+---
+
+## 12. Estado tras la Entrega 2 (2026-12-09)
+
+### 12.1 Problemas resueltos
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| FE-06 Segunda superficie | MITIGADO | `view: 'world' \| 'character'`; `CharacterPage` lazy; router sigue PENDING |
+| FE-09 Pruebas de identidad y personaje | RESUELTO | `AuthPanel.test.tsx` (9), `authApi.test.ts` (3), `characterPanels.test.tsx` (12) |
+| FE-11 Validación runtime | RESUELTO | `api/validation.ts` + `parse` en identidad, estado, perfil e inventario |
+| FE-12 Perfil sin UI | RESUELTO | `ProfilePanel` con `GET/PUT profile` y visibilidad |
+| FE-13 Inventario sin UI | RESUELTO | `InventoryPanel` de solo lectura con estados |
+| FE-14 Correo largo desborda en 360 px | RESUELTO | `min-width: 0` + `overflow-wrap: anywhere`; E2E lo verifica |
+
+### 12.2 Pendientes
+
+| ID | Estado | Motivo |
+|---|---|---|
+| FE-06 Router con URL profunda | PENDING | Falta estructura de URL aprobada; ver ADR-013 |
+| FE-08 PWA | PENDING | Etapa 7 |
+| FE-10 `apps/admin` | BLOCKED | RBAC/MFA y `ADMIN_TOKEN` |
+| FE-15 Inventario paginado | PENDING | El contrato devuelve la lista completa |
+| FE-16 Auditoría axe / lector de pantalla | PENDING | Fase de pulido |
+
+### 12.3 Verificación real
+
+- 83 pruebas de workspace PASS (12 archivos).
+- `tsc`, `eslint`, `prettier --check` y `vite build` PASS.
+- E2E PASS en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 con PostgreSQL 17.12 y API reales.
+- Revisión visual de registro, perfil, edición e inventario en los cinco viewports.
+- Cero overflow horizontal detectado por el E2E tras la corrección del correo largo.

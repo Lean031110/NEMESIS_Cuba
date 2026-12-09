@@ -8,13 +8,13 @@
 
 | Nivel | Herramienta | Qué cubre |
 |---|---|---|
-| Unitario | Vitest | Lógica de movimiento, cliente HTTP, formato de estado |
-| Componentes | Vitest + jsdom + Testing Library | Primitivas y `PlayerStatusPanel` |
-| Integración de contrato | Vitest + `fetch` simulado | Rutas, cabeceras, errores, parcialidad |
-| E2E | Playwright + API real + PostgreSQL real | Registro, login, mundo, estado, movimiento, persistencia, logout |
+| Unitario | Vitest | Lógica de movimiento, cliente HTTP, formato de estado, parsers |
+| Componentes | Vitest + jsdom + Testing Library | Primitivas, `PlayerStatusPanel`, `AuthPanel`, perfil e inventario |
+| Integración de contrato | Vitest + `fetch` simulado | Rutas, cabeceras, errores, parcialidad, perfiles e inventario |
+| E2E | Playwright + API real + PostgreSQL real | Registro, login, mundo, estado, perfil, inventario, movimiento, persistencia, logout |
 | Build | `vite build` + `tsc` | Tipos y artefactos de producción |
 
-No se usan mocks de la API en E2E. En unitarios/componentes se inyecta `fetch` o una implementación de `PlayerStatusApi`; se prueba el código real del cliente y del componente, no una copia.
+No se usan mocks de la API en E2E. En unitarios/componentes se inyecta `fetch` o una implementación de la interfaz de dominio (`PlayerStatusApi`, `AuthPanelApi`, `ProfileApi`, `InventoryApi`); se prueba el código real del cliente y del componente, no una copia.
 
 ---
 
@@ -37,48 +37,57 @@ npm run test:e2e
 | Archivo | Pruebas | Casos |
 |---|---|---|
 | `game/movementClient.test.ts` | 14 | Cola, secuencia, 409, idempotencia, cancelación |
-| `api/client.test.ts` | 7 | GET, POST+CSRF, error, 204, red, no-JSON, cancelación |
-| `api/messages.test.ts` | 4 | Conexión, sesión, permisos, códigos desconocidos |
-| `player/playerStatusApi.test.ts` | 3 | 3 endpoints, parcialidad, codificación de URL |
+| `api/client.test.ts` | 11 | GET, POST+CSRF, error, 204, red, no-JSON, cancelación, timeout, parser |
+| `api/messages.test.ts` | 6 | Conexión, sesión, permisos, códigos desconocidos, conflicto de perfil |
+| `auth/authApi.test.ts` | 3 | Login, registro, errores de identidad |
+| `auth/AuthPanel.test.tsx` | 9 | Login, error, doble envío, registro, verificación, reset, validación nativa |
+| `player/playerStatusApi.test.ts` | 4 | 3 endpoints, parcialidad, codificación de URL, parser |
 | `player/statusView.test.ts` | 4 | Ánimo, umbrales, siesta, formato |
 | `player/PlayerStatusPanel.test.tsx` | 4 | Carga, éxito, reintento, 401, fallo total |
-| `ui/primitives.test.tsx` | 6 | Button, Meter, Field, StatusBanner, Badge |
+| `character/characterApi.test.ts` | 6 | Perfil, actualización, inventario, validación runtime |
+| `character/characterPanels.test.tsx` | 12 | Perfil: carga, guardado, deduplicación, error, visibilidad; inventario: carga, vacío, error, reintento |
+| `ui/primitives.test.tsx` | 8 | Button, Meter, Field, StatusBanner, Badge, Avatar, Toggle |
 | `lib/version.test.ts` | 2 | Identidad de fase |
 
-**Total: 44 pruebas de workspace, 8 archivos.**
+**Total: 83 pruebas de workspace, 12 archivos.**
 
 ---
 
-## 4. Resultados de la Entrega 1
+## 4. Resultados de la Entrega 2
 
 | Comprobación | Resultado | Evidencia |
 |---|---|---|
 | `typecheck` | PASS | `tsc -p tsconfig.json` sin salida |
-| `test -w @nemesis/web` | PASS 44/44 | Vitest, 8 archivos |
+| `test -w @nemesis/web` | PASS 83/83 | Vitest, 12 archivos |
 | `eslint apps/web/src tools/e2e/run.mjs` | PASS | Sin errores |
-| `build` | PASS | 63 módulos; chunks separados |
-| `test:e2e` | PASS 3 viewports | PostgreSQL 17.12 real; 9 pasos por viewport |
-| Responsive | PASS | 360, 390, 768, 1366 sin overflow |
-| Revisión visual | PASS | Capturas revisadas manualmente |
+| `prettier --check` | PASS | Sin diferencias |
+| `build -w @nemesis/web` | PASS | 72 módulos; `CharacterPage` en chunk propio (~13,33 kB) |
+| `test:e2e` | PASS 5 viewports | PostgreSQL 17.12 real; 12 pasos por viewport |
+| Responsive | PASS | 360, 390, 768, 1280 y 1366 sin overflow horizontal |
+| Revisión visual | PASS | Capturas de registro, perfil, edición e inventario |
 | Accesibilidad automática (axe) | NO EJECUTADA | Pendiente |
 
 ---
 
 ## 5. Qué se comprueba en E2E
 
-Por cada viewport (360×640, 768×1024, 1280×720):
+Por cada viewport (360×640, 390×844, 768×1024, 1280×720, 1366×768):
 
 1. **registro** — formulario real, aviso de verificación.
 2. **verificacion** — token del buzón de pruebas.
 3. **login** — cookie de sesión y diagnóstico de posición.
 4. **estado-del-jugador** — energía/saciedad/saldo coinciden con la API; reloj visible; «Actualizar» consulta de nuevo.
-5. **escena-phaser** — canvas con colores reales y personaje naranja.
-6. **teclado-movimiento** — `POST movement` 200 y HUD actualizado.
-7. **tactil-movimiento** — botón táctil y HUD actualizado.
-8. **recarga-y-persistencia** — posición confirmada sobrevive a la recarga.
-9. **logout** — sesión revocada (401).
+5. **perfil-edicion** — abre el formulario y comprueba que no desborda horizontalmente.
+6. **mi-personaje** — guarda perfil, verifica `PUT` y la vista previa; comprueba dos tipos de inventario reales.
+7. **volver-al-mundo** — la navegación conserva la sesión y el HUD.
+8. **escena-phaser** — canvas con colores reales y personaje naranja.
+9. **teclado-movimiento** — `POST movement` 200 y HUD actualizado.
+10. **tactil-movimiento** — botón táctil y HUD actualizado.
+11. **recarga-y-persistencia** — posición y perfil confirmados sobreviven a la recarga.
+12. **perfil-persistente** — el perfil editado sigue en el servidor y en la UI.
+13. **logout** — sesión revocada (401).
 
-Además, se revisa que no haya errores de consola distintos de los 401 esperados.
+Además, se revisa que no haya errores de consola distintos de los 401 esperados. Cada paso ejecuta `scrollWidth <= innerWidth + 1`; la edición de perfil también se comprueba antes de guardar.
 
 ---
 
@@ -86,11 +95,11 @@ Además, se revisa que no haya errores de consola distintos de los 401 esperados
 
 | Falta | Prioridad | Cuándo |
 |---|---|---|
-| Pruebas de `AuthPanel` (modos, validación, error) | Alta | Entrega 2 |
-| Pruebas de contrato con `zod`/validador runtime | Media | Cuando se añada el segundo dominio |
 | `axe-core` en E2E | Media | Fase de pulido |
 | Pruebas de zoom 200 % y 320 px | Media | Fase de pulido |
 | Pruebas de PWA/offline | Baja | Cuando exista service worker |
 | Pruebas de carga/estrés del panel | Baja | Cuando haya sondeo o WebSocket |
+| Paginación/virtualización de inventario | Media | Cuando el contrato pagine o la lista crezca |
+| Pruebas de lector de pantalla real | Media | Fase de pulido |
 
 No se añaden pruebas que solo verifiquen “renderiza sin lanzar”. Las pruebas de primitivas comprueban ARIA, límites y clases; las de panel, estados y datos.
