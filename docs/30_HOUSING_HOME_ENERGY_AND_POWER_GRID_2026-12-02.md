@@ -114,3 +114,14 @@ Las necesidades del hogar se degradan despacio, con periodo de gracia por ausenc
 - La energía almacenada no puede quedar negativa ni producirse más de la capacidad posible.
 - La factura se reproduce a partir del consumo y la tarifa versionada.
 - El descanso no altera el reloj global ni permite recuperar por encima del máximo.
+
+
+## 13. Fachadas residenciales por categoría e interiores por propiedad
+
+Se mantiene una sola biblioteca nacional de fachadas residenciales. Cada vivienda recibe una categoría visual estable según el catálogo de valor/tamaño/prestaciones: `ECONOMY`, `STANDARD`, `FAMILY`, `UPPER` o `LUXURY`. Todas las propiedades de la misma categoría reutilizan el mismo prefab y la misma huella exterior, con una escala progresivamente mayor en las categorías superiores. No se generan fachadas únicas por jugador, por provincia ni por municipio.
+
+La categoría no fija aquí precios ni umbrales de CUP. Se asigna mediante un catálogo y parámetros económicos aprobados, considerando las características de la propiedad; no se deduce únicamente de una cifra improvisada por el cliente. Una futura revisión de categorías o prefabs debe actualizar VIS-001 y el catálogo correspondiente.
+
+Por dentro, cada unidad utiliza una plantilla de interior vinculada a su categoría y tipo de estructura. El dueño puede personalizar distribución permitida, muebles, colores, iluminación y decoración dentro de sus límites de habitaciones, superficie, puntos de colocación y colisiones. Una vivienda económica conserva una capacidad menor; las viviendas de mayor categoría permiten interiores más grandes y más opciones. La decoración no cambia la fachada ni eleva automáticamente la categoría del inmueble.
+
+El estado interior es privado por unidad y se comparte con invitados únicamente mediante permisos. El mapa exterior permanece común a todos. Esta sección desarrolla la política de vivienda de [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md) sin sustituir las reglas de asignación, propiedad, energía, privacidad y transacciones de este documento.
