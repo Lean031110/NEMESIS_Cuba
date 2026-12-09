@@ -7,6 +7,7 @@ import {
   type MovementDirection,
 } from './movementClient';
 import { TestZoneScene } from './TestZoneScene';
+import { Badge } from '../ui';
 
 export interface GameViewProps {
   readonly api: MovementApi;
@@ -94,7 +95,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
   return (
     <section className="game-shell">
       <div className="game-hud">
-        <span className="badge">HUD React</span>
+        <Badge tone="info">Servidor</Badge>
         <span data-testid="movement-status">{status}</span>
         <span className="hud-metrics" data-testid="hud-metrics">
           {state === null

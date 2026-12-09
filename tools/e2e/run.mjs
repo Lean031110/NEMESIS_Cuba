@@ -314,6 +314,66 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('estado-del-jugador', async () => {
+      await page.getByTestId('player-status-content').waitFor({ timeout: 20_000 });
+      const server = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        const [life, wallet] = await Promise.all([
+          fetch(`/worlds/${world}/players/me/life`).then((r) => r.json()),
+          fetch(`/worlds/${world}/economy/me`).then((r) => r.json()),
+        ]);
+        return {
+          life,
+          wallet,
+          expectedCup: `${new Intl.NumberFormat('es-ES', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          }).format(wallet.balances.CUP / 100)} CUP`,
+        };
+      });
+
+      const energy = Number(
+        await page
+          .getByTestId('meter-energy')
+          .locator('[role="progressbar"]')
+          .getAttribute('aria-valuenow'),
+      );
+      const hunger = Number(
+        await page
+          .getByTestId('meter-hunger')
+          .locator('[role="progressbar"]')
+          .getAttribute('aria-valuenow'),
+      );
+      assert.equal(
+        energy,
+        Math.round(server.life.energy),
+        'la energía mostrada debe ser la del servidor',
+      );
+      assert.equal(
+        hunger,
+        Math.round(server.life.hunger),
+        'la saciedad mostrada debe ser la del servidor',
+      );
+
+      const cup = await page.getByTestId('balance-cup').textContent();
+      assert.ok(
+        cup?.includes(server.expectedCup),
+        `la cartera debe mostrar el saldo del servidor (${JSON.stringify({ cup, expected: server.expectedCup })})`,
+      );
+      assert.ok(
+        (await page.getByTestId('world-clock').textContent())?.length > 0,
+        'el reloj del mundo debe mostrarse',
+      );
+
+      const [refresh] = await Promise.all([
+        page.waitForResponse(
+          (response) => response.url().includes('/players/me/life') && response.status() === 200,
+        ),
+        page.getByTestId('player-status-refresh').click(),
+      ]);
+      assert.equal(refresh.status(), 200, 'la actualización manual consulta al servidor');
+    });
+
     await step('escena-phaser', async () => {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });

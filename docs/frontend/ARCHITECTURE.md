@@ -1,0 +1,155 @@
+# Arquitectura del frontend — NÉMESIS CUBA
+
+**Estado:** vigente para la Entrega 1 (`feature/frontend-progressive-development`).
+**Stack:** React 19 + Vite 7 + TypeScript estricto + Phaser 4, dentro de un monorepo npm workspaces.
+
+---
+
+## 1. Principios
+
+1. **El servidor es la autoridad.** La interfaz presenta posición, saldos, energía, permisos e inventario que devuelve la API. Nunca los calcula ni los inventa.
+2. **Una capa HTTP, no veinte `fetch`.** Todo pasa por `src/api/client.ts`. Los módulos de dominio (`authApi`, `httpMovementApi`, `playerStatusApi`) solo declaran rutas y tipos.
+3. **Presentación separada de datos.** `App` compone; los componentes de feature cargan; `ui/` no conoce la API.
+4. **Reutilizar antes de crear.** Toda pantalla nueva usa `src/ui/` o amplía un componente existente con una variante justificada.
+5. **Carga diferida de lo pesado.** Phaser vive en un chunk separado que solo se descarga tras autenticar.
+6. **Estados explícitos.** Cada consulta tiene carga, error y vacío. No hay valores de reserva que oculten fallos.
+
+---
+
+## 2. Capas y límites
+
+```
+apps/web/src
+├── main.tsx              Montaje React + orden de estilos
+├── App.tsx               Composición: sesión, shell, lazy GameView, panel de estado
+├── api/                  Infraestructura HTTP compartida
+│   ├── client.ts         ApiClient: URL, cabeceras, CSRF, JSON, errores, cancelación
+│   ├── csrf.ts           Lectura de la cookie CSRF
+│   ├── defaultClient.ts  Instancia única para la app
+│   └── messages.ts       Errores de API → mensajes de UI
+├── auth/                 Identidad
+│   ├── authApi.ts        Contratos de /auth/*
+│   └── AuthPanel.tsx     Login, registro, verificación, recuperación
+├── game/                 Mundo y movimiento
+│   ├── GameView.tsx      HUD + canvas + controles (carga diferida)
+│   ├── movementClient.ts Cola, idempotencia, reconciliación (sin cambios)
+│   ├── httpMovementApi.ts Adaptador HTTP
+│   └── TestZoneScene.ts  Escena TEST_ONLY
+├── player/               Estado del jugador
+│   ├── playerStatusApi.ts Contratos de life, economy/me y world-clock
+│   ├── statusView.ts      Formato y umbrales de presentación
+│   └── PlayerStatusPanel.tsx Panel de necesidades, cartera y reloj
+├── ui/                   Design System
+│   ├── tokens.css        Variables visuales
+│   ├── ui.css            Estilos de primitivas
+│   └── *.tsx             Button, Card, Badge, Meter, Field, StatusBanner, …
+├── lib/version.ts        Identidad de fase
+└── styles.css            Composición del shell y del juego
+```
+
+### Reglas de dependencia
+
+| Desde | Puede importar | No puede importar |
+|---|---|---|
+| `ui/` | React, tokens, `ui.css` | `api/`, `auth/`, `game/`, `player/` |
+| `api/` | Dominio de navegador, `csrf` | `ui/`, features |
+| `auth/`, `player/` | `api/`, `ui/`, `@nemesis/domain` | `game/` |
+| `game/` | `api/`, `ui/`, Phaser, `@nemesis/domain` | `auth/` (recibe `onUnauthorized`) |
+| `App.tsx` | Todas las features | Lógica de negocio |
+
+`App` inyecta las dependencias: construye `HttpMovementApi` con el `worldId` de la sesión y pasa `PlayerStatusApi`. Las features no leen cookies de sesión ni conocen el `accountId`.
+
+---
+
+## 3. Flujo de sesión
+
+```
+GET /auth/session
+  ├── 200 → AuthSession { account, character, expiresAt }
+  └── 401 → null → AuthPanel
+```
+
+1. Al montar, `App` consulta la sesión. Mientras responde muestra `SessionLoading`; no asume “sin sesión”.
+2. `AuthPanel` ejecuta login/registro/verificación y entrega `AuthSession` a `App`.
+3. `App` crea `HttpMovementApi` con `session.character.worldId` y renderiza `GameView` + `PlayerStatusPanel`.
+4. Cualquier `401` en una consulta de feature llama a `onUnauthorized` una sola vez; `App` limpia la sesión y vuelve a la entrada.
+5. Logout llama a `POST /auth/logout` y después limpia el estado local. La cookie la borra el servidor.
+
+La cookie de sesión es `__Host-` + `HttpOnly` + `SameSite`; JavaScript no la lee. El token CSRF se lee de una cookie legible y se envía en `x-csrf-token` en mutaciones.
+
+---
+
+## 4. Capa HTTP
+
+`ApiClient` centraliza:
+
+- Base URL (`VITE_API_URL` o mismo origen).
+- `credentials: 'same-origin'`.
+- `accept: application/json` y `content-type` cuando hay cuerpo.
+- `x-csrf-token` en métodos mutantes.
+- `Idempotency-Key` e `If-Match` opcionales.
+- Cancelación con `AbortSignal`.
+- Lectura de JSON; si un 2xx no trae cuerpo válido, se devuelve `invalid_response`.
+- Normalización de errores a `ApiFailure { status, error, reason? }`.
+- Transporte caído → `status: 0`, `error: 'transport'`; nunca se confunde con éxito.
+
+Los dominios declaran sus contratos y traducen errores de UI. `authApi` mantiene su propia unión de errores porque el backend devuelve códigos específicos de identidad.
+
+### Regla de seguridad
+
+El frontend **no envía** `playerId`, saldos, precios, recompensas, permisos ni propiedad de objetos. Esos valores salen del principal autenticado en el servidor. `GameView` solo envía dirección, secuencia, versión e idempotencia.
+
+---
+
+## 5. Carga y rendimiento
+
+- `GameView` se importa con `React.lazy` y `<Suspense>`; el chunk de Phaser no se descarga en la pantalla de entrada.
+- `ErrorBoundary` cubre fallos de carga/render del mundo y ofrece recarga.
+- `PlayerStatusPanel` consulta tres endpoints en paralelo y tolera que falle una sección.
+- La siesta solo activa un temporizador de 1 s cuando hay una siesta en curso; no hay `setInterval` permanente.
+- El panel no hace sondeo: se actualiza al entrar y con el botón «Actualizar».
+
+Presupuesto medido en la Entrega 1:
+
+| Chunk | Tamaño | Gzip |
+|---|---|---|
+| Entrada (React + UI + API) | 251,65 kB | 78,60 kB |
+| `GameView` (Phaser) | 1 394,22 kB | 374,29 kB |
+| CSS | 14,78 kB | 3,36 kB |
+
+Antes de la Entrega 1 el bundle inicial era 1 631 kB (448 kB gzip). La separación redujo la carga inicial ~84 %.
+
+---
+
+## 6. Manejo de errores
+
+| Situación | Comportamiento |
+|---|---|
+| Red caída | `StatusBanner` danger con mensaje de conexión y reintento. |
+| 401 | Se notifica a `App`, que vuelve a la entrada. |
+| 403 | Mensaje de permiso insuficiente; no se reintenta en bucle. |
+| 404/409/503 | Mensaje específico por dominio; se conserva el código. |
+| Respuesta no JSON | `invalid_response`; no se presenta como dato. |
+| Sección aislada caída | El resto del panel sigue visible. |
+| Fallo de render | `ErrorBoundary` con recarga. |
+
+No se usan datos de ejemplo en producción. Los fixtures viven en pruebas (`*.test.ts(x)`) y nunca se importan desde código de app.
+
+---
+
+## 7. Decisiones pendientes
+
+- **Router:** no se introduce todavía. La URL solo transporta `?verify=` y `?reset=`. El doc 47 propone portal, juego y administración; se añadirá cuando exista la segunda superficie real.
+- **Estado global:** no se justifica aún. La sesión vive en `App`; el estado del jugador se consulta por panel. Si aparecen inventario, economía y misiones simultáneas, se evaluará un store por dominio.
+- **PWA:** manifest y service worker pendientes. La estrategia no debe cachear operaciones autoritativas.
+- **`apps/admin`:** no comparte esta base todavía; requiere autenticación administrativa y RBAC.
+
+---
+
+## 8. Referencias
+
+- `docs/architecture/FRONTEND_CONTRACT.md` — contratos HTTP.
+- `docs/frontend/API_INTEGRATION.md` — uso real por pantalla.
+- `docs/frontend/DESIGN_SYSTEM.md` — tokens y reglas visuales.
+- `docs/frontend/TESTING_STRATEGY.md` — pirámide y comandos.
+- Doc 47 (especificación UI) y doc 24 (dirección «Costumbrismo Pixel Caribeño»).

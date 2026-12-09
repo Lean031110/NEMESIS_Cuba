@@ -1,0 +1,85 @@
+/*
+ * Design tokens — Costumbrismo Pixel Caribeño (doc 24) aplicado a UI moderna.
+ * Un solo lugar para color, tipografía, espaciado, radios, sombras y movimiento.
+ * Ningún componente debe declarar colores o tamaños literales.
+ */
+:root {
+  color-scheme: dark;
+
+  /* Superficies */
+  --nc-bg: #08131a;
+  --nc-bg-glow: #0c2029;
+  --nc-surface: #10232d;
+  --nc-surface-raised: #17323e;
+  --nc-surface-sunken: #060f14;
+  --nc-border: #23414d;
+  --nc-border-strong: #37616f;
+
+  /* Texto */
+  --nc-text: #f3ead6;
+  --nc-text-muted: #a9bdb8;
+  --nc-text-faint: #7f9691;
+  --nc-text-inverse: #1a0d08;
+
+  /* Acentos semánticos */
+  --nc-primary: #e8764f;
+  --nc-primary-strong: #f28b64;
+  --nc-secondary: #3fb8a8;
+  --nc-gold: #d9a441;
+  --nc-success: #5cc98a;
+  --nc-warning: #e0a23c;
+  --nc-danger: #e05d5d;
+  --nc-focus: #8fe3d3;
+
+  /* Tipografía */
+  --nc-font-ui:
+    system-ui, -apple-system, 'Segoe UI', 'Noto Sans', 'Helvetica Neue', Arial, sans-serif;
+  --nc-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --nc-text-xs: 0.75rem;
+  --nc-text-sm: 0.875rem;
+  --nc-text-md: 1rem;
+  --nc-text-lg: 1.25rem;
+  --nc-text-xl: 1.75rem;
+  --nc-text-2xl: 2.5rem;
+  --nc-leading-tight: 1.2;
+  --nc-leading: 1.5;
+  --nc-tracking-wide: 0.06em;
+
+  /* Espaciado (escala 4) */
+  --nc-space-1: 0.25rem;
+  --nc-space-2: 0.5rem;
+  --nc-space-3: 0.75rem;
+  --nc-space-4: 1rem;
+  --nc-space-5: 1.25rem;
+  --nc-space-6: 1.5rem;
+  --nc-space-8: 2rem;
+  --nc-space-10: 2.5rem;
+  --nc-space-12: 3rem;
+
+  /* Radios y sombras */
+  --nc-radius-sm: 0.375rem;
+  --nc-radius-md: 0.625rem;
+  --nc-radius-lg: 0.875rem;
+  --nc-radius-xl: 1.25rem;
+  --nc-radius-pill: 999px;
+  --nc-shadow-sm: 0 1px 2px rgb(0 0 0 / 35%);
+  --nc-shadow-md: 0 8px 24px rgb(0 0 0 / 28%);
+  --nc-shadow-lg: 0 20px 48px rgb(0 0 0 / 36%);
+
+  /* Movimiento */
+  --nc-transition-fast: 120ms ease;
+  --nc-transition: 180ms ease;
+  --nc-focus-ring: 0 0 0 3px rgb(143 227 211 / 55%);
+
+  /* Layout y accesibilidad */
+  --nc-shell-max: 1280px;
+  --nc-touch: 44px;
+  --nc-touch-lg: 48px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --nc-transition-fast: 0ms;
+    --nc-transition: 0ms;
+  }
+}

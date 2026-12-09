@@ -1,10 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type JSX } from 'react';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
-import { GameView } from './game/GameView';
 import { HttpMovementApi } from './game/httpMovementApi';
+import { HttpPlayerStatusApi } from './player/playerStatusApi';
+import { PlayerStatusPanel } from './player/PlayerStatusPanel';
+import { Button, ErrorBoundary, Spinner } from './ui';
 
 type SessionState = AuthSession | null | undefined;
+
+// Phaser pesa más que toda la interfaz: se carga solo después de entrar.
+const GameView = lazy(async () => {
+  const module = await import('./game/GameView');
+  return { default: module.GameView };
+});
+
+const playerStatusApi = new HttpPlayerStatusApi();
 
 function readToken(): { kind: 'verify' | 'reset'; value: string } | null {
   const params = new URLSearchParams(window.location.search);
@@ -19,14 +29,33 @@ function readToken(): { kind: 'verify' | 'reset'; value: string } | null {
   return null;
 }
 
+function SessionLoading(): JSX.Element {
+  return (
+    <div className="session-loading" role="status" aria-live="polite">
+      <Spinner label="Recuperando sesión" />
+      <p>Recuperando tu sesión y tu personaje…</p>
+    </div>
+  );
+}
+
+function GameLoading(): JSX.Element {
+  return (
+    <div className="game-loading" role="status" aria-live="polite">
+      <Spinner label="Cargando el mundo" />
+      <p>Cargando la escena del mundo…</p>
+    </div>
+  );
+}
+
 /**
  * Recorrido completo del jugador: registro, verificación, sesión, mundo y
  * cierre de sesión. La sesión es una cookie HttpOnly; al recargar se recupera
  * con `GET /auth/session` y la posición viene de PostgreSQL.
  */
-export default function App() {
+export default function App(): JSX.Element {
   const [session, setSession] = useState<SessionState>(undefined);
   const [token, setToken] = useState(() => readToken());
+  const [signingOut, setSigningOut] = useState(false);
 
   useEffect(() => {
     void getSession().then((result) => {
@@ -57,47 +86,100 @@ export default function App() {
   }
 
   async function signOut(): Promise<void> {
-    await logout();
-    signedOut();
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      signedOut();
+      setSigningOut(false);
+    }
   }
 
+  const activeSession = session === undefined ? null : session;
+
   return (
-    <main className="app">
-      <header>
-        <h1>NÉMESIS CUBA</h1>
-        <p className="subtitle">
-          Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de
-          producción)
-        </p>
-      </header>
+    <div className="app-shell">
+      <a className="skip-link" href="#main-content">
+        Saltar al contenido
+      </a>
 
-      {session === undefined && <p className="loading">Recuperando sesión…</p>}
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand__mark" aria-hidden="true">
+            NC
+          </span>
+          <div className="brand__copy">
+            <h1 className="brand__title">NÉMESIS CUBA</h1>
+            <p className="brand__subtitle">Simulación de vida cubana · prototipo</p>
+          </div>
+        </div>
 
-      {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
-
-      {session !== null && session !== undefined && api !== null && (
-        <>
+        {activeSession !== null && (
           <div className="session-bar">
             <span data-testid="session-user">
-              {session.account.username} · personaje {session.character.name}
+              {activeSession.account.username} · personaje {activeSession.character.name}
             </span>
-            <button type="button" onClick={() => void signOut()} data-testid="logout-button">
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={signingOut}
+              onClick={() => void signOut()}
+              data-testid="logout-button"
+            >
               Cerrar sesión
-            </button>
+            </Button>
           </div>
-          <GameView key={session.character.characterId} api={api} onUnauthorized={signedOut} />
-        </>
-      )}
+        )}
+      </header>
 
-      <aside className="notes">
-        <h2>Qué decide el servidor</h2>
-        <ul>
-          <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-          <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-          <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-          <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
-        </ul>
-      </aside>
-    </main>
+      <main id="main-content" className="app-main">
+        {session === undefined && <SessionLoading />}
+
+        {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
+
+        {activeSession !== null && api !== null && (
+          <div className="game-layout">
+            <div className="game-layout__main">
+              <ErrorBoundary title="No se pudo cargar el mundo">
+                <Suspense fallback={<GameLoading />}>
+                  <GameView
+                    key={activeSession.character.characterId}
+                    api={api}
+                    onUnauthorized={signedOut}
+                  />
+                </Suspense>
+              </ErrorBoundary>
+            </div>
+
+            <aside className="game-layout__aside" aria-label="Panel del jugador">
+              <PlayerStatusPanel
+                api={playerStatusApi}
+                worldId={activeSession.character.worldId}
+                onUnauthorized={signedOut}
+              />
+
+              <details className="protocol-note">
+                <summary>Qué decide el servidor</summary>
+                <ul>
+                  <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
+                  <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
+                  <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
+                  <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
+                  <li>Saldos, precios, energía e inventario: la UI solo los presenta.</li>
+                </ul>
+              </details>
+            </aside>
+          </div>
+        )}
+      </main>
+
+      <footer className="app-footer">
+        <span>Fase A · prototipo</span>
+        <span>Zona TEST_ONLY, no es el mapa de Cuba</span>
+      </footer>
+    </div>
   );
 }

@@ -3,9 +3,12 @@
  *
  * La sesión viaja en una cookie `__Host-` HttpOnly: JavaScript nunca ve el
  * token. El token CSRF vive en una cookie legible del mismo origen y se envía
- * en `x-csrf-token` en cada mutación.
+ * en `x-csrf-token` en cada mutación (lo hace `ApiClient`).
  */
-export const CSRF_COOKIE = '__Host-nemesis_csrf';
+import { apiClient } from '../api/defaultClient';
+import type { ApiRequestOptions } from '../api/client';
+
+export { CSRF_COOKIE, readCsrfToken } from '../api/csrf';
 
 export interface AccountSummary {
   readonly accountId: string;
@@ -44,60 +47,30 @@ export type AuthResult<T> =
   | { readonly ok: true; readonly data: T }
   | { readonly ok: false; readonly status: number; readonly error: AuthError };
 
-function baseUrl(): string {
-  return (import.meta.env['VITE_API_URL'] ?? '').replace(/\/$/, '');
-}
+const AUTH_ERRORS: ReadonlySet<string> = new Set<AuthError>([
+  'invalid_credentials',
+  'email_not_verified',
+  'email_unavailable',
+  'username_taken',
+  'email_taken',
+  'invalid_token',
+  'invalid_csrf',
+  'forbidden_origin',
+  'rate_limited',
+  'invalid_request',
+  'unauthenticated',
+  'transport',
+]);
 
-export function readCsrfToken(): string | null {
-  if (typeof document === 'undefined') {
-    return null;
+async function call<T>(path: string, options: ApiRequestOptions = {}): Promise<AuthResult<T>> {
+  const result = await apiClient.request<T>(path, options);
+  if (result.ok) {
+    return { ok: true, data: result.data };
   }
-  for (const part of document.cookie.split(';')) {
-    const index = part.indexOf('=');
-    if (index > 0 && part.slice(0, index).trim() === CSRF_COOKIE) {
-      return decodeURIComponent(part.slice(index + 1).trim());
-    }
-  }
-  return null;
-}
-
-async function call<T>(path: string, init: RequestInit = {}): Promise<AuthResult<T>> {
-  const headers: Record<string, string> = { accept: 'application/json' };
-  if (init.body !== undefined) {
-    headers['content-type'] = 'application/json';
-  }
-  const csrf = readCsrfToken();
-  if (csrf !== null && init.method !== undefined && init.method !== 'GET') {
-    headers['x-csrf-token'] = csrf;
-  }
-  let response: Response;
-  try {
-    response = await fetch(`${baseUrl()}${path}`, {
-      ...init,
-      headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
-      credentials: 'same-origin',
-    });
-  } catch {
-    return { ok: false, status: 0, error: 'transport' };
-  }
-  if (response.status === 204) {
-    return { ok: true, data: undefined as T };
-  }
-  let body: unknown = null;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
-  }
-  if (response.ok) {
-    return { ok: true, data: body as T };
-  }
-  const error = (body as { error?: string } | null)?.error;
-  return {
-    ok: false,
-    status: response.status,
-    error: (error ?? 'transport') as AuthError,
-  };
+  const error: AuthError = AUTH_ERRORS.has(result.error)
+    ? (result.error as AuthError)
+    : 'transport';
+  return { ok: false, status: result.status, error };
 }
 
 export function getSession(): Promise<AuthResult<AuthSession>> {
@@ -107,7 +80,7 @@ export function getSession(): Promise<AuthResult<AuthSession>> {
 export function login(identifier: string, password: string): Promise<AuthResult<AuthSession>> {
   return call<AuthSession>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ identifier, password }),
+    body: { identifier, password },
   });
 }
 
@@ -116,29 +89,26 @@ export function register(input: {
   email: string;
   password: string;
 }): Promise<AuthResult<{ verification: { required: true } }>> {
-  return call('/auth/register', { method: 'POST', body: JSON.stringify(input) });
+  return call('/auth/register', { method: 'POST', body: input });
 }
 
 export function verifyEmail(token: string): Promise<AuthResult<{ verified: true }>> {
-  return call('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
+  return call('/auth/verify-email', { method: 'POST', body: { token } });
 }
 
 export function resendVerification(email: string): Promise<AuthResult<{ status: string }>> {
-  return call('/auth/resend-verification', { method: 'POST', body: JSON.stringify({ email }) });
+  return call('/auth/resend-verification', { method: 'POST', body: { email } });
 }
 
 export function forgotPassword(email: string): Promise<AuthResult<{ status: string }>> {
-  return call('/auth/password/forgot', { method: 'POST', body: JSON.stringify({ email }) });
+  return call('/auth/password/forgot', { method: 'POST', body: { email } });
 }
 
 export function resetPassword(
   token: string,
   password: string,
 ): Promise<AuthResult<{ reset: true }>> {
-  return call('/auth/password/reset', {
-    method: 'POST',
-    body: JSON.stringify({ token, password }),
-  });
+  return call('/auth/password/reset', { method: 'POST', body: { token, password } });
 }
 
 export function logout(): Promise<AuthResult<void>> {

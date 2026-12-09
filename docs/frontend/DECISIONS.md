@@ -1,0 +1,99 @@
+# Decisiones de frontend — NÉMESIS CUBA
+
+Formato breve tipo ADR. Cada decisión indica contexto, decisión y consecuencia.
+
+---
+
+## ADR-001 — No introducir router en la Entrega 1
+
+**Contexto:** solo existe una superficie real (entrada + juego). El doc 47 propone portal, juego y administración, pero no hay segunda pantalla implementada.
+**Decisión:** mantener una sola URL y usar `?verify=`/`?reset=` para tokens. Introducir router cuando exista una segunda superficie y una estructura de URL aprobada.
+**Consecuencia:** menos dependencias y menos estados que probar; las rutas profundas llegarán con la Etapa 2.
+
+---
+
+## ADR-002 — Design System propio en CSS, sin librería de componentes
+
+**Contexto:** el proyecto ya usa React y CSS global; no hay librería visual ni presupuesto para una.
+**Decisión:** tokens CSS + primitivas React propias (`Button`, `Card`, `Meter`, `Field`, etc.).
+**Consecuencia:** control total de la dirección «Costumbrismo Pixel Caribeño», sin dependencias extra; exige disciplina para no crear variantes ad hoc.
+
+---
+
+## ADR-003 — El cliente HTTP es compartido; los dominios solo declaran rutas
+
+**Contexto:** `authApi` y `httpMovementApi` duplicaban CSRF, credenciales, JSON y errores.
+**Decisión:** `ApiClient` centraliza la infraestructura; cada dominio declara rutas, tipos y traducción de errores.
+**Consecuencia:** una corrección de CSRF o cancelación se hace en un solo lugar. `authApi` conserva su unión de errores porque el backend devuelve códigos propios de identidad.
+
+---
+
+## ADR-004 — Phaser se carga con `React.lazy`
+
+**Contexto:** el bundle inicial era 1 631 kB y Phaser dominaba la descarga antes del login.
+**Decisión:** `GameView` se importa dinámicamente y se envuelve en `Suspense` + `ErrorBoundary`.
+**Consecuencia:** el bundle inicial baja a 251 kB (78,6 kB gzip); el chunk de juego se descarga solo al entrar. Si el chunk falla, el usuario ve un error con recarga.
+
+---
+
+## ADR-005 — El estado del jugador se consulta, no se simula
+
+**Contexto:** el backend expone `life`, `economy/me` y `world-clock`, pero el frontend no los usaba.
+**Decisión:** `PlayerStatusPanel` consulta los tres en paralelo y muestra solo lo confirmado. No hay valores por defecto si falla una sección.
+**Consecuencia:** el HUD es fiel al servidor; una sección caída no oculta las demás. No hay sondeo: se actualiza al entrar y con el botón.
+
+---
+
+## ADR-006 — `hunger` se presenta como «Saciedad»
+
+**Contexto:** el campo del backend se llama `hunger`, pero la escala es 100 = saciado (el ánimo `hambriento` aparece con valores bajos).
+**Decisión:** etiquetar «Saciedad» y explicar que 100 significa saciado.
+**Consecuencia:** se evita invertir el significado; el contrato no cambia. Se documenta en `API_INTEGRATION.md`.
+
+---
+
+## ADR-007 — Las monedas se formatean desde unidades menores
+
+**Contexto:** `economy/me` devuelve enteros en unidades menores.
+**Decisión:** usar `formatMinorUnits` de `@nemesis/domain`; nunca dividir a mano en cada componente.
+**Consecuencia:** un saldo de `12600` se muestra `126,00 CUP`. Evita el error de mostrar 100× el valor.
+
+---
+
+## ADR-008 — Un 401 de feature vuelve a la entrada
+
+**Contexto:** la sesión puede caducar mientras el jugador está en el mundo.
+**Decisión:** cada feature recibe `onUnauthorized`; `App` limpia la sesión y vuelve a `AuthPanel`. El panel notifica una sola vez por carga.
+**Consecuencia:** no se muestran datos de una sesión inválida ni se entra en bucles de reintento.
+
+---
+
+## ADR-009 — No cachear operaciones autoritativas en el cliente
+
+**Contexto:** el juego es PWA y podría tentar a guardar compras o transferencias offline.
+**Decisión:** el cliente no simula confirmaciones económicas. Cualquier operación pendiente deberá tener un contrato de servidor (outbox idempotente) antes de implementarse.
+**Consecuencia:** la PWA podrá cachear shell y assets, no la verdad del jugador. Se documenta como bloqueo en `API_INTEGRATION.md`.
+
+---
+
+## ADR-010 — Pruebas de componente con Testing Library, sin mocks de API en E2E
+
+**Contexto:** la UI solo estaba cubierta por E2E; el E2E usa backend real.
+**Decisión:** unitarios/componentes inyectan `fetch` o `PlayerStatusApi`; E2E levanta PostgreSQL y API reales.
+**Consecuencia:** se prueban rutas y estados reales sin depender de una copia. Los fixtures viven en pruebas y no se importan en producción.
+
+---
+
+## ADR-011 — No crear `apps/admin` todavía
+
+**Contexto:** `apps/admin` es un esqueleto sin autenticación ni RBAC.
+**Decisión:** no compartir la sesión de jugador ni inventar una administración insegura. Se pospone hasta tener `ADMIN_TOKEN`, roles y auditoría.
+**Consecuencia:** se evita una superficie privilegiada frágil; queda documentada como BLOCKED.
+
+---
+
+## ADR-012 — Sin estado global en la Entrega 1
+
+**Contexto:** la sesión vive en `App`; el estado del jugador se consulta por panel.
+**Decisión:** no añadir Redux/Zustand. Si la Etapa 2 necesita compartir inventario, perfil y economía, se evaluará un store por dominio.
+**Consecuencia:** menos complejidad ahora; se evita un store prematuro con un solo consumidor.
