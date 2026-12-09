@@ -90,8 +90,9 @@ Ninguna de esas ramas está fusionada en `main`.
   migraciones y E2E completo en 360×640, 768×1024 y 1280×720, incluidos
   `identidad-privada`, `npc-autonomia` y el recorrido de dos jugadores.
   Artefacto: `artifacts/e2e/mxflfloe_d12v/`.
-- CI anterior de `1fc2e7a`: **12/12 checks PASS**. El HEAD actual tiene CI en
-  curso; el resultado se registra en la PR #39.
+- CI de `b6badeb`: **12/12 checks PASS** (Node 22, Chromium 3 viewports,
+  P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18, secretos y
+  contenedor/Compose).
 - La PR #39 sigue en Draft y `main` no contiene esta entrega. No se fusiona ni
   se despliega desde esta sesión.
 
