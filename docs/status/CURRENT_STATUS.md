@@ -37,9 +37,9 @@ en `main`.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **316 pruebas de workspace**, **177
-  pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
-  jugadores) y demo.
+- `npm run test:all` termina en 0: build, **388 pruebas de workspace**, **200
+  pruebas de laboratorio PostgreSQL**, E2E de navegador (3 viewports + dos
+  jugadores + barrio) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket. Está publicada y tiene la PR **#38** en Draft:
   https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI
