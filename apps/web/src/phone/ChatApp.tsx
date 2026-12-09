@@ -3,6 +3,8 @@ import type { AuthSession } from '../auth/authApi';
 import { ApiError, errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ChatConversationView, ChatMessageView } from '../api/types';
+import { recoverChatBacklog } from './chatBacklog';
+import { applyIncomingToConversations } from './chatSync';
 import { mergeMessages } from './chatMessages';
 import { relativeTime } from './format';
 import { useChatSocket, type ChatSocketStatus } from './useChatSocket';
@@ -58,6 +60,7 @@ export function ChatApp({
   const [threads, setThreads] = useState<Record<string, ThreadState>>({});
   const [listError, setListError] = useState<string | null>(null);
   const [status, setStatus] = useState<ChatSocketStatus>('offline');
+  const [backlogEpoch, setBacklogEpoch] = useState(0);
   const activeRef = useRef<string | null>(null);
   activeRef.current = activeId;
   const mountedRef = useRef(true);
@@ -68,10 +71,11 @@ export function ChatApp({
   const statusRef = useRef<ChatSocketStatus>('offline');
   statusRef.current = status;
   const pendingSendsRef = useRef(new Map<string, { body: string; key: string }>());
-  const loadRequestRef = useRef(0);
+  const threadLoadSeqRef = useRef(new Map<string, number>());
   const conversationsRequestRef = useRef(0);
   const olderRequestRef = useRef(new Map<string, number>());
   const sendRequestRef = useRef(new Map<string, number>());
+  const backlogRecoveryRef = useRef(new Set<string>());
   const targetRequestRef = useRef(0);
 
   const active = useMemo(
@@ -102,6 +106,20 @@ export function ChatApp({
         return { ...current, [conversationId]: next };
       });
     },
+    [],
+  );
+
+  const beginThreadLoad = useCallback((conversationId: string): number => {
+    const next = (threadLoadSeqRef.current.get(conversationId) ?? 0) + 1;
+    threadLoadSeqRef.current.set(conversationId, next);
+    return next;
+  }, []);
+
+  const isThreadLoadCurrent = useCallback(
+    (conversationId: string, requestId: number): boolean =>
+      mountedRef.current &&
+      activeRef.current === conversationId &&
+      threadLoadSeqRef.current.get(conversationId) === requestId,
     [],
   );
 
@@ -163,14 +181,14 @@ export function ChatApp({
   const loadActive = useCallback(
     async (conversation: ChatConversationView): Promise<void> => {
       const conversationId = conversation.conversationId;
-      const requestId = ++loadRequestRef.current;
+      const requestId = beginThreadLoad(conversationId);
       updateThread(conversationId, (current) => ({ ...current, error: null }));
       try {
         const page = await api.messages(conversationId, {
           beforeSeq: conversation.lastSeq + 1,
           limit: 50,
         });
-        if (requestId !== loadRequestRef.current || activeRef.current !== conversationId) {
+        if (!isThreadLoadCurrent(conversationId, requestId)) {
           return;
         }
         const relevant = page.items.filter((message) => message.conversationId === conversationId);
@@ -185,12 +203,12 @@ export function ChatApp({
         if (last > conversation.lastReadSeq) {
           // Una sola lectura por carga; el servidor devuelve el contador exacto.
           await markRead(conversationId, last);
-          if (requestId !== loadRequestRef.current || activeRef.current !== conversationId) {
+          if (!isThreadLoadCurrent(conversationId, requestId)) {
             return;
           }
         }
       } catch (caught) {
-        if (requestId === loadRequestRef.current) {
+        if (isThreadLoadCurrent(conversationId, requestId)) {
           updateThread(conversationId, (current) => ({
             ...current,
             error: errorLabel(caught),
@@ -199,7 +217,7 @@ export function ChatApp({
         if (isUnauthorized(caught)) onSessionRevoked();
       }
     },
-    [api, markRead, onSessionRevoked, updateThread],
+    [api, beginThreadLoad, isThreadLoadCurrent, markRead, onSessionRevoked, updateThread],
   );
 
   useEffect(() => {
@@ -336,15 +354,27 @@ export function ChatApp({
           messages: mergeMessages(current.messages, batch),
         }));
       }
+      const known = new Set(conversationsRef.current.map((item) => item.conversationId));
+      const hasUnknown = [...byConversation.keys()].some((id) => !known.has(id));
+      if (mountedRef.current) {
+        setConversations((current) =>
+          applyIncomingToConversations(
+            current,
+            byConversation,
+            activeRef.current,
+            session.character.characterId,
+          ),
+        );
+      }
+      if (hasUnknown) void loadConversations().catch(() => undefined);
       const currentId = activeRef.current;
       const currentBatch = currentId === null ? undefined : byConversation.get(currentId);
       if (currentId !== null && currentBatch !== undefined) {
         const last = Math.max(...currentBatch.map((message) => message.seq));
         void markRead(currentId, last);
       }
-      // El lote actualiza el hilo y la lectura; no se recarga la lista entera.
     },
-    [loadConversations, markRead, updateThread],
+    [loadConversations, markRead, session.character.characterId, updateThread],
   );
   const liveMessage = useCallback(
     (message: ChatMessageView): void => applyIncoming([message]),
@@ -354,13 +384,78 @@ export function ChatApp({
     (messages: readonly ChatMessageView[]): void => applyIncoming(messages),
     [applyIncoming],
   );
+  const recoverBacklog = useCallback(
+    async (conversationId: string, afterSeq: number): Promise<void> => {
+      const key = `${conversationId}:${afterSeq}`;
+      if (backlogRecoveryRef.current.has(key)) return;
+      backlogRecoveryRef.current.add(key);
+      try {
+        const result = await recoverChatBacklog<ChatMessageView>({
+          afterSeq,
+          maxPages: 200,
+          fetchPage: (cursor, limit) => api.messages(conversationId, { afterSeq: cursor, limit }),
+          seqOf: (message) => message.seq,
+          onPage: (items) => {
+            if (!mountedRef.current || activeRef.current !== conversationId) return;
+            const relevant = items.filter((message) => message.conversationId === conversationId);
+            if (relevant.length === 0) return;
+            updateThread(conversationId, (current) => ({
+              ...current,
+              messages: mergeMessages(current.messages, relevant),
+            }));
+          },
+        });
+        if (result.exhaustion !== 'complete') {
+          throw new Error('El historial pendiente supera el límite de un ciclo.');
+        }
+        const conversation = conversationsRef.current.find(
+          (item) => item.conversationId === conversationId,
+        );
+        if (conversation !== undefined && result.cursor > conversation.lastReadSeq) {
+          await markRead(conversationId, result.cursor);
+        }
+        if (mountedRef.current && activeRef.current === conversationId) {
+          setBacklogEpoch((current) => current + 1);
+        }
+      } catch (caught) {
+        if (mountedRef.current && activeRef.current === conversationId) {
+          updateThread(conversationId, (current) => ({
+            ...current,
+            error: errorLabel(caught),
+          }));
+        }
+        if (isUnauthorized(caught)) onSessionRevoked();
+      } finally {
+        backlogRecoveryRef.current.delete(key);
+      }
+    },
+    [api, markRead, onSessionRevoked, updateThread],
+  );
+
   const onBacklogError = useCallback(
+    (code: string): void => {
+      const currentId = activeRef.current;
+      if (currentId === null) return;
+      const last = threadsRef.current[currentId]?.messages.at(-1)?.seq ?? 0;
+      if (code.startsWith('backlog_')) {
+        void recoverBacklog(currentId, last);
+        return;
+      }
+      updateThread(currentId, (current) => ({
+        ...current,
+        error: `No se pudo completar el historial (${code}).`,
+      }));
+    },
+    [recoverBacklog, updateThread],
+  );
+
+  const onSocketError = useCallback(
     (code: string): void => {
       const currentId = activeRef.current;
       if (currentId !== null) {
         updateThread(currentId, (current) => ({
           ...current,
-          error: `No se pudo completar el historial (${code}).`,
+          error: `La conexión del chat se detuvo (${code}).`,
         }));
       }
     },
@@ -375,8 +470,10 @@ export function ChatApp({
     onMessages: liveMessages,
     onStatus: setStatus,
     onBacklogError,
+    onFatalError: onSocketError,
     onRevoked: onSessionRevoked,
     afterSeq: messages.at(-1)?.seq ?? 0,
+    backlogEpoch,
   });
 
   async function send(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -404,10 +501,11 @@ export function ChatApp({
       }));
       if (mountedRef.current) {
         setConversations((current) =>
-          current.map((item) =>
-            item.conversationId === conversationId
-              ? { ...item, lastSeq: Math.max(item.lastSeq, sent.seq) }
-              : item,
+          applyIncomingToConversations(
+            current,
+            new Map([[conversationId, [sent]]]),
+            activeRef.current,
+            session.character.characterId,
           ),
         );
       }

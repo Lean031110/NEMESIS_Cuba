@@ -13,10 +13,14 @@ export interface UseChatSocketOptions {
   readonly onStatus: (status: ChatSocketStatus) => void;
   /** El servidor indicó más backlog del que se puede recuperar con seguridad. */
   readonly onBacklogError?: (code: string) => void;
+  /** Error terminal: no se reintenta para no generar bucles infinitos. */
+  readonly onFatalError?: (code: string) => void;
   /** Sesión revocada por el servidor (cierre 1008): exige autenticarse de nuevo. */
   readonly onRevoked?: () => void;
   /** Última secuencia conocida para reanudar sin reenviar todo el historial. */
   readonly afterSeq?: number;
+  /** Cambiar este valor reinicia el socket con el `afterSeq` más reciente. */
+  readonly backlogEpoch?: number;
 }
 
 function socketUrl(worldId: string): string {
@@ -35,19 +39,23 @@ export function useChatSocket({
   onMessages,
   onStatus,
   onBacklogError,
+  onFatalError,
   onRevoked,
   afterSeq = 0,
+  backlogEpoch = 0,
 }: UseChatSocketOptions): void {
   const messageRef = useRef(onMessage);
   const messagesRef = useRef(onMessages);
   const statusRef = useRef(onStatus);
   const backlogErrorRef = useRef(onBacklogError);
+  const fatalRef = useRef(onFatalError);
   const revokedRef = useRef(onRevoked);
   const initialSeqRef = useRef(afterSeq);
   messageRef.current = onMessage;
   messagesRef.current = onMessages;
   statusRef.current = onStatus;
   backlogErrorRef.current = onBacklogError;
+  fatalRef.current = onFatalError;
   revokedRef.current = onRevoked;
   initialSeqRef.current = afterSeq;
 
@@ -80,14 +88,28 @@ export function useChatSocket({
       };
       ws.onmessage = (event) => {
         if (closed || socket !== ws) return;
-        if (typeof event.data !== 'string') return;
+        const fail = (code: string): void => {
+          if (closed) return;
+          statusRef.current('offline');
+          fatalRef.current?.(code);
+          closed = true;
+          ws.close(1000, 'protocol_error');
+        };
+        if (typeof event.data !== 'string') {
+          fail('invalid_frame');
+          return;
+        }
         let payload: unknown;
         try {
           payload = JSON.parse(event.data);
         } catch {
+          fail('invalid_frame');
           return;
         }
-        if (typeof payload !== 'object' || payload === null) return;
+        if (typeof payload !== 'object' || payload === null) {
+          fail('invalid_frame');
+          return;
+        }
         const record = payload as Record<string, unknown>;
         if (record['type'] === 'subscribed') {
           if (record['conversationId'] !== conversationId) return;
@@ -111,12 +133,16 @@ export function useChatSocket({
             backlogCursor = pageMax;
             return;
           }
-          if (pageMax <= backlogCursor || backlogPages >= maxBacklogPages) {
+          if (pageMax <= backlogCursor) {
             backlogErrorRef.current?.('backlog_not_advanced');
             return;
           }
           backlogPages += 1;
           backlogCursor = pageMax;
+          if (backlogPages >= maxBacklogPages) {
+            backlogErrorRef.current?.('backlog_page_limit');
+            return;
+          }
           ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: backlogCursor }));
           return;
         }
@@ -137,6 +163,7 @@ export function useChatSocket({
           const terminal = record['terminal'] === true || terminalCodes.has(code);
           if (terminal) {
             statusRef.current('offline');
+            fatalRef.current?.(code);
             closed = true;
             ws.close(1008, 'protocol_error');
           } else {
@@ -147,7 +174,10 @@ export function useChatSocket({
         }
         if (record['type'] === 'message') {
           const candidate = record['message'];
-          if (typeof candidate !== 'object' || candidate === null) return;
+          if (typeof candidate !== 'object' || candidate === null) {
+            fail('invalid_frame');
+            return;
+          }
           const message = candidate as ChatMessageView;
           if (message.conversationId === conversationId && Number.isSafeInteger(message.seq)) {
             lastSeq = Math.max(lastSeq, message.seq);
@@ -165,6 +195,8 @@ export function useChatSocket({
             event.reason === 'forbidden'
           ) {
             revokedRef.current?.();
+          } else {
+            fatalRef.current?.(event.reason || 'connection_closed');
           }
           return;
         }
@@ -172,11 +204,12 @@ export function useChatSocket({
         attempt += 1;
         if (attempt > maxReconnectAttempts) {
           statusRef.current('offline');
-          backlogErrorRef.current?.('reconnect_exhausted');
+          fatalRef.current?.('reconnect_exhausted');
           closed = true;
           return;
         }
-        const delay = Math.min(10_000, 500 * 2 ** Math.min(attempt, 4));
+        const delay =
+          Math.min(30_000, 500 * 2 ** Math.min(attempt, 5)) + Math.floor(Math.random() * 250);
         retry = setTimeout(connect, delay);
       };
       ws.onerror = () => {
@@ -190,5 +223,5 @@ export function useChatSocket({
       if (retry !== null) clearTimeout(retry);
       socket?.close();
     };
-  }, [worldId, conversationId]);
+  }, [worldId, conversationId, backlogEpoch]);
 }
