@@ -102,7 +102,7 @@ Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**)
 **435** pruebas Vitest de workspace, **8** del escáner de secretos, **219** de
 laboratorios PostgreSQL, migraciones `0016 → 0021`, E2E de tres viewports y dos
 jugadores, y demo con reinicio. El E2E comprueba lista, API, ficha, HUD y píxeles
-de la escena. Artefacto: `artifacts/e2e/mxg823me_2cc6/`. El HEAD y el estado de
+de la escena. Artefacto: `artifacts/e2e/mxg8ge9n_e22t/`. El HEAD y el estado de
 CI quedan registrados en la PR #39; la CI histórica de `b6badeb` fue 12/12 y el
 HEAD de esta auditoría no se declara verde hasta que GitHub ejecute los checks
 sobre el commit publicado.
@@ -152,7 +152,7 @@ PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan apart
 y también terminaron en 0. `npm run test:all` terminó con exit 0 el 2026-12-09;
 incluye build, 435 pruebas de workspace, escáner de secretos, laboratorios
 P1/P2/auth/notificaciones/NPC/ledger/economía/juego, migraciones `0016 → 0021`,
-E2E y demo. Artefacto E2E: `artifacts/e2e/mxg823me_2cc6/`.
+E2E y demo. Artefacto E2E: `artifacts/e2e/mxg8ge9n_e22t/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)

@@ -185,7 +185,7 @@ El E2E de dos jugadores añade:
 - La notificación leída sigue en PostgreSQL después de reiniciar la API.
 - El socket de B se cierra al bloquear y la conversación desaparece para ambos.
 
-Artefactos de la ejecución completa: `artifacts/e2e/mxg823me_2cc6/`
+Artefactos de la ejecución completa: `artifacts/e2e/mxg8ge9n_e22t/`
 (tres viewports y `two-player/summary.json`).
 La validación final se ejecutó con los tres tamaños y el escenario de dos
 jugadores en la misma corrida (`npm run test:all` → EXIT 0), junto con las

@@ -5,7 +5,7 @@
 **Base:** `main` @ `38f53d2`
 **Evidencia:** `tools/npc-lab/run.mjs` (13 pruebas PostgreSQL, incluidas
 fencing y dead-letter), `tools/e2e/run.mjs` y
-`artifacts/e2e/mxg823me_2cc6/` de la ejecución final.
+`artifacts/e2e/mxg8ge9n_e22t/` de la ejecución final.
 
 Este documento describe la simulación autónoma del primer barrio. No promete
 población nacional ni economía NPC: esas capas siguen PLANNED. El cliente

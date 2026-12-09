@@ -112,7 +112,7 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   secretos, 219 de laboratorio PostgreSQL, migraciones `0016 → 0021` y E2E
   completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
   `npc-autonomia` y el recorrido de dos jugadores.
-  Artefacto: `artifacts/e2e/mxg823me_2cc6/`.
+  Artefacto: `artifacts/e2e/mxg8ge9n_e22t/`.
 - CI de `b6badeb`: **12/12 checks PASS** (histórico: Node 22, Chromium 3
   viewports, P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18,
   secretos y contenedor/Compose). El HEAD de esta auditoría debe pasar los
