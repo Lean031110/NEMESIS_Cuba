@@ -7,6 +7,7 @@
  */
 import { apiClient } from '../api/defaultClient';
 import type { ApiRequestOptions } from '../api/client';
+import { asRecord, readBoolean, readString, ResponseShapeError } from '../api/validation';
 
 export { CSRF_COOKIE, readCsrfToken } from '../api/csrf';
 
@@ -41,6 +42,9 @@ export type AuthError =
   | 'rate_limited'
   | 'invalid_request'
   | 'unauthenticated'
+  | 'invalid_response'
+  | 'timeout'
+  | 'cancelled'
   | 'transport';
 
 export type AuthResult<T> =
@@ -59,8 +63,61 @@ const AUTH_ERRORS: ReadonlySet<string> = new Set<AuthError>([
   'rate_limited',
   'invalid_request',
   'unauthenticated',
+  'invalid_response',
+  'timeout',
+  'cancelled',
   'transport',
 ]);
+
+function parseSession(body: unknown): AuthSession {
+  const source = asRecord(body, 'session');
+  const account = asRecord(source['account'], 'session.account');
+  const character = asRecord(source['character'], 'session.character');
+  return {
+    account: {
+      accountId: readString(account, 'accountId', 'session.account'),
+      username: readString(account, 'username', 'session.account'),
+      email: readString(account, 'email', 'session.account'),
+      emailVerified: readBoolean(account, 'emailVerified', 'session.account'),
+    },
+    character: {
+      characterId: readString(character, 'characterId', 'session.character'),
+      name: readString(character, 'name', 'session.character'),
+      worldId: readString(character, 'worldId', 'session.character'),
+    },
+    expiresAt: readString(source, 'expiresAt', 'session'),
+  };
+}
+
+function parseRegister(body: unknown): { verification: { required: true } } {
+  const source = asRecord(body, 'register');
+  const verification = asRecord(source['verification'], 'register.verification');
+  if (!readBoolean(verification, 'required', 'register.verification')) {
+    throw new ResponseShapeError('register.verification.required');
+  }
+  return { verification: { required: true } };
+}
+
+function parseVerified(body: unknown): { verified: true } {
+  const source = asRecord(body, 'verify');
+  if (!readBoolean(source, 'verified', 'verify')) {
+    throw new ResponseShapeError('verify.verified');
+  }
+  return { verified: true };
+}
+
+function parseStatus(body: unknown): { status: string } {
+  const source = asRecord(body, 'status');
+  return { status: readString(source, 'status', 'status') };
+}
+
+function parseReset(body: unknown): { reset: true } {
+  const source = asRecord(body, 'reset');
+  if (!readBoolean(source, 'reset', 'reset')) {
+    throw new ResponseShapeError('reset.reset');
+  }
+  return { reset: true };
+}
 
 async function call<T>(path: string, options: ApiRequestOptions = {}): Promise<AuthResult<T>> {
   const result = await apiClient.request<T>(path, options);
@@ -74,13 +131,14 @@ async function call<T>(path: string, options: ApiRequestOptions = {}): Promise<A
 }
 
 export function getSession(): Promise<AuthResult<AuthSession>> {
-  return call<AuthSession>('/auth/session');
+  return call<AuthSession>('/auth/session', { parse: parseSession });
 }
 
 export function login(identifier: string, password: string): Promise<AuthResult<AuthSession>> {
   return call<AuthSession>('/auth/login', {
     method: 'POST',
     body: { identifier, password },
+    parse: parseSession,
   });
 }
 
@@ -89,26 +147,30 @@ export function register(input: {
   email: string;
   password: string;
 }): Promise<AuthResult<{ verification: { required: true } }>> {
-  return call('/auth/register', { method: 'POST', body: input });
+  return call('/auth/register', { method: 'POST', body: input, parse: parseRegister });
 }
 
 export function verifyEmail(token: string): Promise<AuthResult<{ verified: true }>> {
-  return call('/auth/verify-email', { method: 'POST', body: { token } });
+  return call('/auth/verify-email', { method: 'POST', body: { token }, parse: parseVerified });
 }
 
 export function resendVerification(email: string): Promise<AuthResult<{ status: string }>> {
-  return call('/auth/resend-verification', { method: 'POST', body: { email } });
+  return call('/auth/resend-verification', { method: 'POST', body: { email }, parse: parseStatus });
 }
 
 export function forgotPassword(email: string): Promise<AuthResult<{ status: string }>> {
-  return call('/auth/password/forgot', { method: 'POST', body: { email } });
+  return call('/auth/password/forgot', { method: 'POST', body: { email }, parse: parseStatus });
 }
 
 export function resetPassword(
   token: string,
   password: string,
 ): Promise<AuthResult<{ reset: true }>> {
-  return call('/auth/password/reset', { method: 'POST', body: { token, password } });
+  return call('/auth/password/reset', {
+    method: 'POST',
+    body: { token, password },
+    parse: parseReset,
+  });
 }
 
 export function logout(): Promise<AuthResult<void>> {
@@ -138,7 +200,31 @@ export function errorMessage(error: AuthError): string {
       return 'Revisa los datos: usuario 3-32 caracteres, correo válido y contraseña de al menos 12.';
     case 'unauthenticated':
       return 'Tu sesión ha caducado. Entra de nuevo.';
+    case 'invalid_response':
+      return 'El servidor devolvió una respuesta inesperada.';
+    case 'timeout':
+      return 'El servidor tardó demasiado en responder. Inténtalo de nuevo.';
+    case 'cancelled':
+      return 'La petición se canceló.';
     case 'transport':
       return 'No se pudo contactar con el servidor.';
   }
 }
+
+export interface AuthPanelApi {
+  readonly login: typeof login;
+  readonly register: typeof register;
+  readonly verifyEmail: typeof verifyEmail;
+  readonly resendVerification: typeof resendVerification;
+  readonly forgotPassword: typeof forgotPassword;
+  readonly resetPassword: typeof resetPassword;
+}
+
+export const authPanelApi: AuthPanelApi = {
+  login,
+  register,
+  verifyEmail,
+  resendVerification,
+  forgotPassword,
+  resetPassword,
+};

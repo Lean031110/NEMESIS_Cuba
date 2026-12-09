@@ -22,6 +22,20 @@ describe('api — mensajes de error para la interfaz', () => {
     );
   });
 
+  it('explica el conflicto de versión del perfil y la validación', () => {
+    expect(apiErrorMessage({ ok: false, status: 409, error: 'profile_version_conflict' })).toMatch(
+      /rec[áa]rgalo/i,
+    );
+    expect(apiErrorMessage({ ok: false, status: 400, error: 'invalid_profile' })).toMatch(
+      /revisa los campos/i,
+    );
+  });
+
+  it('distingue un timeout de una caída de red', () => {
+    expect(apiErrorMessage({ ok: false, status: 0, error: 'timeout' })).toMatch(/tardó/i);
+    expect(apiErrorMessage({ ok: false, status: 0, error: 'cancelled' })).toMatch(/cancel/i);
+  });
+
   it('incluye el código desconocido para poder diagnosticarlo', () => {
     expect(apiErrorMessage({ ok: false, status: 500, error: 'algo_nuevo' })).toContain(
       'algo_nuevo',

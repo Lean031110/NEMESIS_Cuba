@@ -29,6 +29,10 @@ export interface ApiRequestOptions {
   readonly headers?: Readonly<Record<string, string>>;
   readonly idempotencyKey?: string;
   readonly ifMatch?: string;
+  /** Valida la forma de la respuesta antes de entregarla al dominio. */
+  readonly parse?: (body: unknown) => unknown;
+  /** Sobrescribe el timeout del cliente. `<= 0` lo desactiva. */
+  readonly timeoutMs?: number;
 }
 
 export interface ApiClientOptions {
@@ -36,7 +40,12 @@ export interface ApiClientOptions {
   readonly fetchImpl?: typeof fetch;
   /** Punto de inyección para pruebas; por defecto lee la cookie CSRF. */
   readonly csrfToken?: () => string | null;
+  /** Tiempo máximo por petición. `<= 0` lo desactiva. */
+  readonly timeoutMs?: number;
 }
+
+/** Suficiente para una API local o una red móvil lenta; evita cargas infinitas. */
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -46,6 +55,7 @@ export class ApiClient {
   readonly #baseUrl: string;
   readonly #fetch: typeof fetch;
   readonly #csrfToken: () => string | null;
+  readonly #timeoutMs: number;
 
   constructor(options: ApiClientOptions = {}) {
     this.#baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
@@ -53,6 +63,7 @@ export class ApiClient {
     // método lanza «Illegal invocation» en algunos navegadores.
     this.#fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
     this.#csrfToken = options.csrfToken ?? readCsrfToken;
+    this.#timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
   async request<T>(path: string, options: ApiRequestOptions = {}): Promise<ApiResult<T>> {
@@ -77,17 +88,46 @@ export class ApiClient {
       headers['if-match'] = options.ifMatch;
     }
 
+    const controller = new AbortController();
+    const callerSignal = options.signal;
+    let timedOut = false;
+    const forwardAbort = (): void => controller.abort();
+    if (callerSignal?.aborted === true) {
+      controller.abort();
+    } else {
+      callerSignal?.addEventListener('abort', forwardAbort, { once: true });
+    }
+    const timeoutMs = options.timeoutMs ?? this.#timeoutMs;
+    const timer =
+      timeoutMs > 0
+        ? setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, timeoutMs)
+        : null;
+
     let response: Response;
     try {
       response = await this.#fetch(`${this.#baseUrl}${path}`, {
         method,
         headers,
         credentials: 'same-origin',
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
+        signal: controller.signal,
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
     } catch {
+      if (timedOut) {
+        return { ok: false, status: 0, error: 'timeout' };
+      }
+      if (callerSignal?.aborted === true || controller.signal.aborted) {
+        return { ok: false, status: 0, error: 'cancelled' };
+      }
       return { ok: false, status: 0, error: 'transport' };
+    } finally {
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+      callerSignal?.removeEventListener('abort', forwardAbort);
     }
 
     if (response.status === 204) {
@@ -105,7 +145,14 @@ export class ApiClient {
       if (body === null) {
         return { ok: false, status: response.status, error: 'invalid_response' };
       }
-      return { ok: true, data: body as T };
+      if (options.parse === undefined) {
+        return { ok: true, data: body as T };
+      }
+      try {
+        return { ok: true, data: options.parse(body) as T };
+      } catch {
+        return { ok: false, status: response.status, error: 'invalid_response' };
+      }
     }
 
     const error = isRecord(body) && typeof body['error'] === 'string' ? body['error'] : null;

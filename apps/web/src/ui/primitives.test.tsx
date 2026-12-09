@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Badge, Button, Field, Meter, StatusBanner } from './index';
+import { Avatar, Badge, Button, Field, Meter, StatusBanner, Toggle } from './index';
 
 afterEach(cleanup);
 
@@ -79,5 +79,23 @@ describe('ui — primitivas compartidas', () => {
   it('Badge no añade modificador cuando el tono es neutral', () => {
     render(<Badge>neutral</Badge>);
     expect(screen.getByText('neutral').className).toBe('nc-badge');
+  });
+
+  it('Avatar usa iniciales y no finge una imagen que no existe', () => {
+    render(<Avatar name="Lean Pérez" avatarKey="avatar-mecanico" size="lg" />);
+    const avatar = screen.getByRole('img', { name: 'Avatar de Lean Pérez' });
+    expect(avatar.textContent).toBe('LP');
+    expect(avatar.getAttribute('data-avatar-key')).toBe('avatar-mecanico');
+    expect(avatar.querySelector('img')).toBeNull();
+  });
+
+  it('Toggle expone role switch y cambia con una sola acción', () => {
+    const onChange = vi.fn();
+    render(<Toggle label="Mostrar ciudad" checked={false} onChange={onChange} />);
+
+    const toggle = screen.getByRole('switch', { name: 'Mostrar ciudad' });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(toggle);
+    expect(onChange).toHaveBeenCalledWith(true);
   });
 });

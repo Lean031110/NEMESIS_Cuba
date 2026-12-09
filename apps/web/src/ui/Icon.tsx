@@ -12,7 +12,8 @@ export type IconName =
   | 'wifi-off'
   | 'alert'
   | 'check'
-  | 'compass';
+  | 'compass'
+  | 'box';
 
 const PATHS: Record<IconName, JSX.Element> = {
   coin: (
@@ -70,6 +71,12 @@ const PATHS: Record<IconName, JSX.Element> = {
     <>
       <circle cx="12" cy="12" r="8.5" />
       <path d="m15.5 8.5-2 5-5 2 2-5z" />
+    </>
+  ),
+  box: (
+    <>
+      <path d="m4 7.5 8-4 8 4-8 4z" />
+      <path d="M4 7.5v9l8 4 8-4v-9M12 11.5v9" />
     </>
   ),
 };

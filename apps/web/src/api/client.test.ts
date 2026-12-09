@@ -119,9 +119,73 @@ describe('api — cliente HTTP compartido', () => {
 
     const result = await client.request('/life', { signal: controller.signal });
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.status).toBe(0);
-    }
+    expect(result).toEqual({ ok: false, status: 0, error: 'cancelled' });
+  });
+
+  it('distingue un timeout de una cancelación voluntaria', async () => {
+    const pending: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        const signal = init?.signal;
+        if (signal?.aborted === true) {
+          reject(new DOMException('aborted', 'AbortError'));
+          return;
+        }
+        signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), {
+          once: true,
+        });
+      });
+    const client = new ApiClient({ fetchImpl: pending, timeoutMs: 5 });
+
+    const result = await client.request('/life');
+
+    expect(result).toEqual({ ok: false, status: 0, error: 'timeout' });
+  });
+
+  it('cancela una petición en curso al abortar la señal externa', async () => {
+    const controller = new AbortController();
+    const pending: typeof fetch = (_input, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener(
+          'abort',
+          () => reject(new DOMException('aborted', 'AbortError')),
+          { once: true },
+        );
+      });
+    const client = new ApiClient({ fetchImpl: pending, timeoutMs: 0 });
+
+    const request = client.request('/life', { signal: controller.signal });
+    controller.abort();
+    const result = await request;
+
+    expect(result).toEqual({ ok: false, status: 0, error: 'cancelled' });
+  });
+
+  it('un validador de respuesta convierte una forma inesperada en invalid_response', async () => {
+    const { client } = harness(() => jsonResponse({ worldId: 'w1' }));
+
+    const result = await client.request('/life', {
+      parse: (body) => {
+        const value = body as { energy?: unknown };
+        if (typeof value.energy !== 'number') {
+          throw new Error('falta energy');
+        }
+        return value;
+      },
+    });
+
+    expect(result).toEqual({ ok: false, status: 200, error: 'invalid_response' });
+  });
+
+  it('un validador correcto devuelve el dato tipado', async () => {
+    const { client } = harness(() => jsonResponse({ worldId: 'w1', energy: 80 }));
+
+    const result = await client.request<{ worldId: string; energy: number }>('/life', {
+      parse: (body) => {
+        const value = body as { worldId: string; energy: number };
+        return { worldId: value.worldId, energy: value.energy };
+      },
+    });
+
+    expect(result).toEqual({ ok: true, data: { worldId: 'w1', energy: 80 } });
   });
 });

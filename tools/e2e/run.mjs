@@ -53,8 +53,10 @@ async function freePort() {
 }
 const ALL_VIEWPORTS = [
   { name: '360x640', width: 360, height: 640 },
+  { name: '390x844', width: 390, height: 844 },
   { name: '768x1024', width: 768, height: 1024 },
   { name: '1280x720', width: 1280, height: 720 },
+  { name: '1366x768', width: 1366, height: 768 },
 ];
 const selected = (process.env['E2E_VIEWPORTS'] ?? '')
   .split(',')
@@ -165,6 +167,21 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
   });
 }
 
+async function seedInventory(databaseUrl, worldId, characterId) {
+  const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+  try {
+    await pool.query(
+      `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+       VALUES ($1, 'character', $2, 'pan', 2), ($1, 'character', $2, 'jabon', 1)
+       ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+       DO UPDATE SET units = EXCLUDED.units, version = economy_inventory.version + 1`,
+      [worldId, characterId],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
 async function mailboxToken(base, field) {
   const response = await fetch(`${base}/auth/test/mailbox`);
   const body = await response.json();
@@ -173,6 +190,17 @@ async function mailboxToken(base, field) {
   const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(messages.at(-1).text);
   assert.ok(match, `el correo debe contener ${field}`);
   return match[1];
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const layout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: document.documentElement.clientWidth,
+  }));
+  assert.ok(
+    layout.scrollWidth <= layout.innerWidth + 1,
+    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px`,
+  );
 }
 
 function pixels(buffer) {
@@ -251,6 +279,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const step = async (name, fn) => {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
+    await assertNoHorizontalOverflow(page, name);
     await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
   };
 
@@ -312,6 +341,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
+      const identity = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return session.character;
+      });
+      await seedInventory(databaseUrl, identity.worldId, identity.characterId);
     });
 
     await step('estado-del-jugador', async () => {
@@ -372,6 +406,77 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         page.getByTestId('player-status-refresh').click(),
       ]);
       assert.equal(refresh.status(), 200, 'la actualización manual consulta al servidor');
+    });
+
+    await step('perfil-edicion', async () => {
+      await page.getByTestId('nav-character').click();
+      await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
+      await page.getByTestId('profile-edit').click();
+      await assertNoHorizontalOverflow(page, 'editar-perfil');
+    });
+
+    await step('mi-personaje', async () => {
+      await page.getByTestId('profile-bio-input').fill(`Perfil E2E ${username}`);
+      await page.getByTestId('profile-city-input').fill('Santa Clara');
+      await page.getByTestId('profile-province-input').fill('Villa Clara');
+      await page.getByTestId('profile-occupation-input').fill('mecánico');
+      await page.getByTestId('profile-avatar-input').fill('mecanico');
+      const cityToggle = page.getByRole('switch', { name: 'Mostrar ciudad' });
+      if ((await cityToggle.getAttribute('aria-checked')) === 'true') {
+        await cityToggle.click();
+      }
+      await page.getByTestId('profile-save').click();
+      await page.getByTestId('profile-notice').waitFor({ timeout: 20_000 });
+
+      const profile = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return fetch(`/worlds/${world}/players/me/profile`).then((response) => response.json());
+      });
+      assert.equal(profile.bio, `Perfil E2E ${username}`);
+      assert.equal(profile.city, 'Santa Clara');
+      assert.equal(profile.province, 'Villa Clara');
+      assert.equal(profile.occupation, 'mecánico');
+      assert.equal(profile.avatarKey, 'mecanico');
+      assert.equal(profile.visibility.city, false, 'la ciudad oculta debe persistir');
+      assert.equal(profile.visibility.province, true);
+      assert.equal(await page.getByTestId('profile-bio').textContent(), `Perfil E2E ${username}`);
+      assert.equal(await page.getByTestId('profile-place').textContent(), 'Villa Clara');
+      assert.equal(await page.getByTestId('profile-occupation').textContent(), 'mecánico');
+
+      await page.getByTestId('character-tab-inventory').click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="inventory-content"]') !== null ||
+          document.querySelector('[data-testid="inventory-empty-refresh"]') !== null,
+        undefined,
+        { timeout: 20_000 },
+      );
+      const inventory = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return fetch(`/worlds/${world}/players/me/inventory`).then((response) => response.json());
+      });
+      assert.equal(inventory.items.length, 2, 'el fixture debe tener dos tipos de objeto');
+      assert.equal(
+        await page.getByTestId('inventory-item').count(),
+        inventory.items.length,
+        'la UI debe mostrar todos los objetos confirmados',
+      );
+      assert.ok(
+        (await page.getByTestId('inventory-content').textContent())?.includes('Pan'),
+        'el inventario debe mostrar el nombre real del producto',
+      );
+    });
+
+    await step('volver-al-mundo', async () => {
+      await page.getByTestId('nav-world').click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
     });
 
     await step('escena-phaser', async () => {
@@ -451,6 +556,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const hud = hudPosition(await page.getByTestId('hud-metrics').textContent());
       assert.deepEqual(hud, { x: authoritative.body.x, y: authoritative.body.y });
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
+    });
+
+    await step('perfil-persistente', async () => {
+      await page.getByTestId('nav-character').click();
+      await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('profile-bio').textContent(),
+        `Perfil E2E ${username}`,
+        'el perfil guardado sobrevive a la recarga',
+      );
+      assert.equal(await page.getByTestId('profile-place').textContent(), 'Villa Clara');
     });
 
     await step('logout', async () => {

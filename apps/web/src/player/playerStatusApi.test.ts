@@ -88,6 +88,20 @@ describe('player — carga del estado del jugador', () => {
     expect(result.clock.ok).toBe(true);
   });
 
+  it('una respuesta con forma inválida no se presenta como estado del jugador', async () => {
+    const api = clientFor((url) => {
+      if (url.endsWith('/life')) return json({ ...life, energy: 'alta' });
+      if (url.endsWith('/economy/me')) return json(wallet);
+      return json(clock);
+    });
+
+    const result = await api.load('nemesis-cuba', new AbortController().signal);
+
+    expect(result.life).toEqual({ ok: false, status: 200, error: 'invalid_response' });
+    expect(result.wallet.ok).toBe(true);
+    expect(result.clock.ok).toBe(true);
+  });
+
   it('codifica el identificador de mundo en la ruta', async () => {
     const calls: string[] = [];
     const api = clientFor(() => json(life), calls);

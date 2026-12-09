@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type JSX } from 'react';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
+import { characterApi } from './character/characterApi';
 import { HttpMovementApi } from './game/httpMovementApi';
 import { HttpPlayerStatusApi } from './player/playerStatusApi';
 import { PlayerStatusPanel } from './player/PlayerStatusPanel';
@@ -12,6 +13,11 @@ type SessionState = AuthSession | null | undefined;
 const GameView = lazy(async () => {
   const module = await import('./game/GameView');
   return { default: module.GameView };
+});
+
+const CharacterPage = lazy(async () => {
+  const module = await import('./character/CharacterPage');
+  return { default: module.CharacterPage };
 });
 
 const playerStatusApi = new HttpPlayerStatusApi();
@@ -47,6 +53,15 @@ function GameLoading(): JSX.Element {
   );
 }
 
+function CharacterLoading(): JSX.Element {
+  return (
+    <div className="game-loading" role="status" aria-live="polite">
+      <Spinner label="Cargando Mi personaje" />
+      <p>Cargando tu perfil e inventario…</p>
+    </div>
+  );
+}
+
 /**
  * Recorrido completo del jugador: registro, verificación, sesión, mundo y
  * cierre de sesión. La sesión es una cookie HttpOnly; al recargar se recupera
@@ -56,6 +71,8 @@ export default function App(): JSX.Element {
   const [session, setSession] = useState<SessionState>(undefined);
   const [token, setToken] = useState(() => readToken());
   const [signingOut, setSigningOut] = useState(false);
+  const [view, setView] = useState<'world' | 'character'>('world');
+  const [characterVisited, setCharacterVisited] = useState(false);
 
   useEffect(() => {
     void getSession().then((result) => {
@@ -76,13 +93,22 @@ export default function App(): JSX.Element {
   function authenticated(next: AuthSession): void {
     setSession(next);
     setToken(null);
+    setView('world');
+    setCharacterVisited(false);
     window.history.replaceState({}, '', '/');
   }
 
   function signedOut(): void {
     setSession(null);
     setToken(null);
+    setView('world');
+    setCharacterVisited(false);
     window.history.replaceState({}, '', '/');
+  }
+
+  function openCharacter(): void {
+    setCharacterVisited(true);
+    setView('character');
   }
 
   async function signOut(): Promise<void> {
@@ -141,38 +167,80 @@ export default function App(): JSX.Element {
         {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
 
         {activeSession !== null && api !== null && (
-          <div className="game-layout">
-            <div className="game-layout__main">
-              <ErrorBoundary title="No se pudo cargar el mundo">
-                <Suspense fallback={<GameLoading />}>
-                  <GameView
-                    key={activeSession.character.characterId}
-                    api={api}
+          <>
+            <nav className="app-nav" aria-label="Secciones del juego">
+              <Button
+                size="sm"
+                variant={view === 'world' ? 'secondary' : 'quiet'}
+                className="app-nav__button"
+                aria-current={view === 'world' ? 'page' : undefined}
+                onClick={() => setView('world')}
+                data-testid="nav-world"
+              >
+                Mundo
+              </Button>
+              <Button
+                size="sm"
+                variant={view === 'character' ? 'secondary' : 'quiet'}
+                className="app-nav__button"
+                aria-current={view === 'character' ? 'page' : undefined}
+                onClick={openCharacter}
+                data-testid="nav-character"
+              >
+                Mi personaje
+              </Button>
+            </nav>
+
+            <div className="app-view" hidden={view !== 'world'}>
+              <div className="game-layout">
+                <div className="game-layout__main">
+                  <ErrorBoundary title="No se pudo cargar el mundo">
+                    <Suspense fallback={<GameLoading />}>
+                      <GameView
+                        key={activeSession.character.characterId}
+                        api={api}
+                        onUnauthorized={signedOut}
+                      />
+                    </Suspense>
+                  </ErrorBoundary>
+                </div>
+
+                <aside className="game-layout__aside" aria-label="Panel del jugador">
+                  <PlayerStatusPanel
+                    api={playerStatusApi}
+                    worldId={activeSession.character.worldId}
                     onUnauthorized={signedOut}
                   />
-                </Suspense>
-              </ErrorBoundary>
+
+                  <details className="protocol-note">
+                    <summary>Qué decide el servidor</summary>
+                    <ul>
+                      <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
+                      <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
+                      <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
+                      <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
+                      <li>Saldos, precios, energía e inventario: la UI solo los presenta.</li>
+                    </ul>
+                  </details>
+                </aside>
+              </div>
             </div>
 
-            <aside className="game-layout__aside" aria-label="Panel del jugador">
-              <PlayerStatusPanel
-                api={playerStatusApi}
-                worldId={activeSession.character.worldId}
-                onUnauthorized={signedOut}
-              />
-
-              <details className="protocol-note">
-                <summary>Qué decide el servidor</summary>
-                <ul>
-                  <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-                  <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-                  <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-                  <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
-                  <li>Saldos, precios, energía e inventario: la UI solo los presenta.</li>
-                </ul>
-              </details>
-            </aside>
-          </div>
+            {characterVisited && (
+              <div className="app-view" hidden={view !== 'character'}>
+                <ErrorBoundary title="No se pudo cargar Mi personaje">
+                  <Suspense fallback={<CharacterLoading />}>
+                    <CharacterPage
+                      profileApi={characterApi}
+                      inventoryApi={characterApi}
+                      worldId={activeSession.character.worldId}
+                      onUnauthorized={signedOut}
+                    />
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
+            )}
+          </>
         )}
       </main>
 

@@ -1,14 +1,5 @@
-import { useState, type FormEvent, type JSX } from 'react';
-import {
-  errorMessage,
-  forgotPassword,
-  login,
-  register,
-  resendVerification,
-  resetPassword,
-  verifyEmail,
-  type AuthSession,
-} from './authApi';
+import { useEffect, useState, type FormEvent, type JSX } from 'react';
+import { authPanelApi, errorMessage, type AuthPanelApi, type AuthSession } from './authApi';
 import { Button, Card, Field, StatusBanner } from '../ui';
 
 type Mode = 'login' | 'register' | 'forgot' | 'sent' | 'reset';
@@ -16,9 +7,14 @@ type Mode = 'login' | 'register' | 'forgot' | 'sent' | 'reset';
 export interface AuthPanelProps {
   readonly token: { readonly kind: 'verify' | 'reset'; readonly value: string } | null;
   readonly onAuthenticated: (session: AuthSession) => void;
+  readonly api?: AuthPanelApi;
 }
 
-export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Element {
+export function AuthPanel({
+  token,
+  onAuthenticated,
+  api = authPanelApi,
+}: AuthPanelProps): JSX.Element {
   const [mode, setMode] = useState<Mode>(token?.kind === 'reset' ? 'reset' : 'login');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +23,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   );
   const [lastEmail, setLastEmail] = useState('');
   const [tokenConsumed, setTokenConsumed] = useState(false);
+
+  useEffect(() => {
+    setTokenConsumed(false);
+  }, [token]);
 
   async function wrap(action: () => Promise<void>): Promise<void> {
     setBusy(true);
@@ -38,13 +38,20 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
     }
   }
 
+  function goTo(next: Mode): void {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  }
+
   function handleLogin(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     const identifier = String(data.get('identifier') ?? '');
     const password = String(data.get('password') ?? '');
     void wrap(async () => {
-      const result = await login(identifier, password);
+      const result = await api.login(identifier, password);
       if (result.ok) {
         onAuthenticated(result.data);
       } else {
@@ -55,12 +62,13 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
 
   function handleRegister(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     const username = String(data.get('username') ?? '');
     const email = String(data.get('email') ?? '');
     const password = String(data.get('password') ?? '');
     void wrap(async () => {
-      const result = await register({ username, email, password });
+      const result = await api.register({ username, email, password });
       if (result.ok) {
         setLastEmail(email);
         setMode('sent');
@@ -73,10 +81,11 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
 
   function handleForgot(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (busy) return;
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email') ?? '');
     void wrap(async () => {
-      const result = await forgotPassword(email);
+      const result = await api.forgotPassword(email);
       if (result.ok) {
         setLastEmail(email);
         setMode('sent');
@@ -89,6 +98,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
 
   function handleReset(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
+    if (busy) return;
     if (token === null) {
       return;
     }
@@ -100,7 +110,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
       return;
     }
     void wrap(async () => {
-      const result = await resetPassword(token.value, password);
+      const result = await api.resetPassword(token.value, password);
       if (result.ok) {
         setNotice('Contraseña actualizada. Entra con la nueva contraseña.');
         setMode('login');
@@ -111,11 +121,12 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   }
 
   function handleVerify(): void {
+    if (busy) return;
     if (token === null) {
       return;
     }
     void wrap(async () => {
-      const result = await verifyEmail(token.value);
+      const result = await api.verifyEmail(token.value);
       if (result.ok) {
         setTokenConsumed(true);
         setNotice('Correo verificado. Ya puedes entrar.');
@@ -132,9 +143,11 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
       ? 'Crear cuenta'
       : mode === 'forgot'
         ? 'Recuperar contraseña'
-        : mode === 'reset'
-          ? 'Nueva contraseña'
-          : 'Entrar en NÉMESIS CUBA';
+        : mode === 'sent'
+          ? 'Revisa tu correo'
+          : mode === 'reset'
+            ? 'Nueva contraseña'
+            : 'Entrar en NÉMESIS CUBA';
 
   return (
     <section className="auth-panel" data-testid="auth-panel">
@@ -216,10 +229,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button variant="quiet" onClick={() => setMode('register')}>
+              <Button variant="quiet" onClick={() => goTo('register')}>
                 Crear una cuenta
               </Button>
-              <Button variant="quiet" onClick={() => setMode('forgot')}>
+              <Button variant="quiet" onClick={() => goTo('forgot')}>
                 ¿Olvidaste tu contraseña?
               </Button>
             </div>
@@ -284,7 +297,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button variant="quiet" onClick={() => setMode('login')}>
+              <Button variant="quiet" onClick={() => goTo('login')}>
                 Ya tengo cuenta
               </Button>
             </div>
@@ -317,7 +330,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button variant="quiet" onClick={() => setMode('login')}>
+              <Button variant="quiet" onClick={() => goTo('login')}>
                 Volver al inicio de sesión
               </Button>
             </div>
@@ -373,7 +386,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               data-testid="resend-button"
               onClick={() => {
                 void wrap(async () => {
-                  const result = await resendVerification(lastEmail);
+                  const result = await api.resendVerification(lastEmail);
                   setNotice(
                     result.ok
                       ? 'Reenviamos el enlace de verificación.'
@@ -384,7 +397,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             >
               Reenviar verificación
             </Button>
-            <Button variant="quiet" onClick={() => setMode('login')}>
+            <Button variant="quiet" onClick={() => goTo('login')}>
               Volver al inicio de sesión
             </Button>
           </div>
