@@ -13,7 +13,8 @@ mapa real, no usa geometrías oficiales y no representa producción.
 - Colisiones y movimiento siguen calculándose en el servidor con
   `moveWithinZone`; el cliente solo dibuja y envía intenciones.
 - Escena Phaser `apps/web/src/game/NeighborhoodScene.ts` con calles, edificios,
-  marcadores y etiquetas.
+  marcadores, etiquetas y seis NPC `TEST_ONLY` con nombre y actividad visible.
+- HUD con barrio, hora local, energía/hambre y posición autoritativa.
 - La app Mundo lista los lugares y abre la app correspondiente sin crear tablas
   de instituciones ni canales artificiales.
 
@@ -26,6 +27,10 @@ mapa real, no usa geometrías oficiales y no representa producción.
   obstáculos y lugares.
 - `Cache-Control: private, max-age=60`.
 - No acepta coordenadas del cliente.
+
+`GET /worlds/:worldId/npcs` devuelve solo la proyección pública de los NPC
+activos y visibles: nombre, lugar, posición, actividad y rutina. No expone
+estado interno, memoria, objetivos ni percepciones.
 
 ## Destinos de los lugares
 
@@ -41,7 +46,9 @@ mapa real, no usa geometrías oficiales y no representa producción.
 
 ## Límites explícitos
 
-- No hay interiores, NPC visibles, compra desde el mapa ni mapa nacional.
+- No hay interiores, compra desde el mapa ni mapa nacional.
+- Los NPC son simulados por el servidor; no hay economía, combate ni diálogo
+  libre con ellos todavía.
 - La delegación no publica avisos oficiales: falta el publicador administrativo
   y el modelo de membresías/instituciones.
 - Los lugares son contenido ficticio y `testOnly`; los parámetros geográficos
@@ -54,5 +61,8 @@ mapa real, no usa geometrías oficiales y no representa producción.
 - `packages/domain/src/neighborhood.test.ts`: aparición libre, lugares fuera de
   edificios y rutas peatonales.
 - `services/api/src/app.test.ts`: sesión obligatoria y contrato del barrio.
+- `tools/npc-lab/run.mjs`: seis NPC, rutinas, idempotencia, dos workers,
+  reinicio, aislamiento de mundos y dead-letter.
 - `tools/e2e/run.mjs`: en los tres tamaños se abre Mundo, se verifica la lista
-  de lugares y se entra a la bodega; además corre el flujo de dos jugadores.
+  de lugares, se selecciona un NPC y se comprueban HUD y píxeles de la escena;
+  además corre el flujo de dos jugadores.

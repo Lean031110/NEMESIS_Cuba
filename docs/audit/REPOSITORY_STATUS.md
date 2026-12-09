@@ -101,7 +101,7 @@ Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**)
 **432** pruebas de workspace, **171** de laboratorios PostgreSQL, migraciones
 `0016 → 0020`, E2E de tres viewports y dos jugadores, y demo con reinicio. El
 E2E comprueba lista, API, ficha, HUD y píxeles de la escena. Artefacto:
-`artifacts/e2e/mxfkyzgt_8rjr/`. El HEAD y el estado de CI quedan registrados en
+`artifacts/e2e/mxflfloe_d12v/`. El HEAD y el estado de CI quedan registrados en
 la PR #39.
 
 ## 2. Evidencia ejecutada en esta rama

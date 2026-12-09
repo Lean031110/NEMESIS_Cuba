@@ -14,9 +14,9 @@ import { GAME_WORLD_ID_PATTERN } from './game.js';
 
 export interface NpcService {
   listNpcs(worldId: string): Promise<NpcAgentView[]>;
-  listPublic?(worldId: string): Promise<NpcPublicView[]>;
+  listPublic(worldId: string): Promise<NpcPublicView[]>;
   getNpc(worldId: string, npcId: string): Promise<NpcAgentView>;
-  getPublic?(worldId: string, npcId: string): Promise<NpcPublicView>;
+  getPublic(worldId: string, npcId: string): Promise<NpcPublicView>;
   upsertNpc(input: NpcUpsertInput): Promise<NpcAgentView>;
   decideNpc(worldId: string, npcId: string, perception: NpcPerception): Promise<NpcDecisionView>;
   applyNpcAction(
@@ -82,8 +82,7 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
         .code(auth.status)
         .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
     }
-    const items = await (options.service.listPublic?.(worldId) ??
-      options.service.listNpcs(worldId));
+    const items = await options.service.listPublic(worldId);
     return { worldId, items };
   });
 
@@ -101,8 +100,7 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
       try {
-        return await (options.service.getPublic?.(worldId, npcId) ??
-          options.service.getNpc(worldId, npcId));
+        return await options.service.getPublic(worldId, npcId);
       } catch {
         return reply.code(404).send({ error: 'npc_not_found' });
       }

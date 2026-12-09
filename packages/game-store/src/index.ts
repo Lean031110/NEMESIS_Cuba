@@ -27,6 +27,7 @@ import {
   type NpcAgentView,
   type NpcDecisionLog,
   type NpcDecisionView,
+  type NpcPublicView,
   type NpcUpsertInput,
 } from './npc.js';
 import {
@@ -504,6 +505,14 @@ export class GameStore {
 
   async getNpc(worldId: string, npcId: string): Promise<NpcAgentView> {
     return this.npc.get(worldId, npcId);
+  }
+
+  async listPublic(worldId: string): Promise<NpcPublicView[]> {
+    return this.npc.listPublic(worldId);
+  }
+
+  async getPublic(worldId: string, npcId: string): Promise<NpcPublicView> {
+    return this.npc.getPublic(worldId, npcId);
   }
 
   async upsertNpc(input: NpcUpsertInput): Promise<NpcAgentView> {

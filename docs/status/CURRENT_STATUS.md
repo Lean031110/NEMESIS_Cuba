@@ -2,9 +2,9 @@
 
 **Fecha de corte:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
-@ `38f53d2`. Integra la experiencia de dos jugadores de la PR #38 y las
-correcciones de notificaciones NC-022. Ninguna de las dos ramas está fusionada
-en `main`.
+@ `38f53d2`. Integra la experiencia de dos jugadores de la PR #38, las
+correcciones de notificaciones NC-022 y la autonomía NPC del primer barrio.
+Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -46,39 +46,54 @@ en `main`.
   (`docs/world/FIRST_NEIGHBORHOOD.md`). Es contenido ficticio `TEST_ONLY`.
 - Estado detallado y limitaciones: `docs/notifications/README.md`.
 
+## 0.2. Autonomía NPC y renovación del barrio (2026-12-09)
+
+- Migración `0020_npc_autonomy.sql`: agenda, percepción y cola durable
+  `npc_simulation_run`; el evento NPC se guarda en `npc_activity_event` y no
+  contamina la cadena de checkpoints de `runtime_events`.
+- Rutinas por franjas en `America/Havana`, necesidades, decisión pura y
+  pathfinding validado por el servidor. Dos workers compiten con lease sin
+  duplicar ni pisar ciclos; los fallos van a dead-letter y se reintentan con
+  backoff.
+- API: lista pública sin estado interno, ficha pública individual y métricas
+  administrativas de la cola. La simulación no mueve saldos, ledger ni
+  inventario económico.
+- Escena Phaser renovada: HUD legible, edificios, NPC con nombre y actividad
+  visible, selección y lista de vecinos. La etiqueta muestra la acción real
+  (`Comiendo`, `Descansando`, `Yendo a …`), no la ranura horaria.
+- Teléfono: corregida la carrera que cerraba un privado recién creado al
+  llegar una lista anterior.
+- Evidencia: `npm run test:npc` (11 pruebas PostgreSQL), benchmark 24/50 NPC y
+  E2E `npc-autonomia` en 360×640, 768×1024 y 1280×720.
+- Guía: `docs/world/NPC_AUTONOMY.md`.
+
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0019 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0020 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **418 pruebas de workspace** en 54 archivos, **206
-  pruebas de laboratorio PostgreSQL**, E2E de navegador (3 viewports + dos
-  jugadores + barrio) y demo. La identidad privada añade 2 pruebas API y un paso
-  E2E en tres viewports.
+- `npm run test:all` termina en 0: build, **432 pruebas de workspace**,
+  **171 pruebas de laboratorio PostgreSQL**, migraciones `0016 → 0020`, E2E de
+  navegador (3 viewports + dos jugadores + barrio + NPC) y demo con reinicio.
 - El backend base está en `main`; esta rama añade correcciones de integración
   del teléfono y del WebSocket, aislamiento por conversación, paginación de
-  backlog y cierre centralizado de sesión ante 401. Está publicada en
-  `feature/notification-system-completion` @ `1fc2e7a`, con la PR
+  backlog, cierre centralizado de sesión ante 401 y la autonomía NPC. Está
+  publicada en `feature/notification-system-completion`, con la PR
   **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
-- Verificación final del 2026-12-09: tras el rebase se reconstruyó todo el
-  workspace; el E2E completo en 360×640, 768×1024 y 1280×720 termina en 0,
-  incluido el paso `identidad-privada` y el recorrido de dos jugadores. La
-  ejecución anterior había usado un bundle web obsoleto y no representaba el
-  código actual.
-- CI de `1fc2e7a`: **12/12 checks PASS** (Node 22, Chromium 3 viewports,
-  P1/P2 PG17/PG18, laboratorios PG17/PG18, economía PG17/PG18, secretos y
-  contenedor/Compose).
-- **Bloqueo externo:** la credencial de GitHub disponible permite leer y hacer
-  push a la rama, pero no actualizar la PR, marcarla lista ni fusionarla
-  (`Resource not accessible by integration` en `PATCH /pulls/39` y
-  `mergePullRequest`). La PR #39 sigue en Draft y `main` no contiene aún esta
-  entrega. Se requiere un token con permiso de escritura de Pull Requests o la
-  fusión manual del titular.
+- Verificación final del 2026-12-09 (`npm run test:all` → EXIT 0): build,
+  formato, lint, tipos, 432 pruebas de workspace, 171 de laboratorio,
+  migraciones y E2E completo en 360×640, 768×1024 y 1280×720, incluidos
+  `identidad-privada`, `npc-autonomia` y el recorrido de dos jugadores.
+  Artefacto: `artifacts/e2e/mxflfloe_d12v/`.
+- CI anterior de `1fc2e7a`: **12/12 checks PASS**. El HEAD actual tiene CI en
+  curso; el resultado se registra en la PR #39.
+- La PR #39 sigue en Draft y `main` no contiene esta entrega. No se fusiona ni
+  se despliega desde esta sesión.
 
 ## 2. Verificado
 
@@ -86,6 +101,7 @@ en `main`.
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
 | Identidad privada (nombre/teléfono) | PASS (9 unit API + E2E) |
+| Autonomía NPC, rutinas, cola y aislamiento | PASS (11 lab + E2E + benchmark) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
 | Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
@@ -104,11 +120,12 @@ en `main`.
 
 ## 3. Parcial o pendiente
 
-- Mundo: primer barrio jugable ficticio; sin mapa nacional, interiores ni NPC
-  visibles.
+- Mundo: primer barrio jugable ficticio con seis NPC visibles; sin mapa
+  nacional ni interiores.
 - Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
-- NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
+- NPC: rutinas detalladas, percepción, cola durable, API y escena implementados.
+  Faltan simulación agregada de NPC lejanos, economía NPC y más barrios.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
 - Eventos: lectura del log durable. Social, chat, economía y misiones ya emiten
   eventos durables de notificación; faltan eventos de mundo y difusión
@@ -123,8 +140,8 @@ en `main`.
   integrados y verificados. El E2E de dos jugadores y la recuperación tras
   reinicio están cubiertos. Quedan pendientes la caché PWA offline y las
   instituciones sociales, que no existen como dominio.
-- Phaser: una sola instancia conservada entre apps; el barrio sigue siendo
-  contenido `TEST_ONLY`, no el mapa nacional.
+- Phaser: una sola instancia conservada entre apps; el barrio y sus NPC siguen
+  siendo contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
 - Cloudflare: evidencia previa de Worker `nemesis-cuba-edge` y assets; no revalidado en esta rama. El backend no tiene hosting duradero.
@@ -134,7 +151,8 @@ en `main`.
 
 1. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión, sin hosting duradero.
 2. Neon: base verificada hasta 0006; faltan 0007–0011, backups y hosting duradero.
-3. Fases 6–7 requieren servicios nuevos (rutinas NPC, emisión de eventos, producción, reputación) y aplicar políticas.
+3. Fases 6–7 requieren servicios nuevos (simulación agregada, producción,
+   reputación) y aplicar políticas a los flujos económicos.
 
 ## 5. Comandos
 

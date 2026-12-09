@@ -168,7 +168,7 @@ La medición incluye transacción, decisión, actualización y outbox.
 
 E2E: `npc-autonomia` se ejecuta en los tres viewports y comprueba lista, API,
 ficha seleccionada, HUD y píxeles de la escena. La suite de dos jugadores sigue
-pasando. Artefacto final: `artifacts/e2e/mxfkyzgt_8rjr/`.
+pasando. Artefacto final: `artifacts/e2e/mxflfloe_d12v/`.
 
 La etiqueta visible coincide con la acción elegida (`Comiendo`, `Descansando`,
 `Yendo a …`), no con el nombre de la ranura horaria. El laboratorio verifica esa
