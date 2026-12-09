@@ -54,7 +54,7 @@ La explicación canónica del nombre, el acrónimo ficticio y su trasfondo se de
 
 ## Repositorio de trabajo
 
-Repositorio privado: `https://github.com/Lean031110/NEMESIS_Cuba`.
+Repositorio de trabajo independiente: `https://github.com/Lean031110/NEMESIS_Cuba` (público y con rama predeterminada `main` en la comprobación del 2026-12-09).
 
 El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba-foundation-2026-12-02` (commit `d0486920221bd44cf864a234fe33b253f5509dbd`). El registro de la migración y su alcance está en [`MIGRATION.md`](MIGRATION.md).
 
@@ -117,6 +117,12 @@ La puerta de entrada es **`docs/README.md`**: índice canónico de los documento
 53. docs/research/EXPANSION_RESEARCH_2026-12-02.md
 54. docs/implementation/54_PHASE_A_OWNER_AUDIT_2026-12-03.md
 
+**Regla visual transversal añadida:** [VIS-001 — Assets compartidos del mundo y niveles de vivienda](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+
+## Regla visual territorial y residencial
+
+La apariencia del mundo sigue VIS-001: las estructuras equivalentes (por ejemplo, bancos) comparten el mismo prefab entre Camagüey, La Habana y todas las provincias; las zonas costeras incorporan mar, playas y elementos litorales donde la geografía lo justifique; las viviendas tienen fachadas comunes por categoría económica y cada jugador personaliza el interior dentro de los límites de su casa. La fuente canónica es [docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md](docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+
 ## Motor de juego: estado de la decisión
 
 Decisión vigente NC-068: **Phaser 4 + TypeScript** para el mundo 2D web; **React + Vite** para portal, teléfono y paneles. El benchmark de aceptación en Android modesto y navegador móvil sigue pendiente. Godot 4 y Defold no se desarrollarán en paralelo. No se construirá un motor gráfico propio.
@@ -162,7 +168,7 @@ En la rama de origen `game/nemesis-cuba-foundation-2026-12-02` existe un prototi
 
 ## Estado del trabajo
 
-Diseño documentado y auditado, más un prototipo local jugable. **No existen** servidor, economía multijugador activa, pagos NEM, casino/lotería, red social, PWA publicada ni panel de administración. Las especificaciones 01–50 describen el producto, arquitectura y aceptación; el documento 46 registra exclusivamente el prototipo local. Los documentos 48–49 fijan la línea base de producción y el prompt del agente.
+El repositorio ya contiene código de backend y módulos integrados en `main`, además de documentación y laboratorios de validación; consulta `docs/status/CURRENT_STATUS.md` y las auditorías para distinguir qué está IMPLEMENTED, VERIFIED o pendiente. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
 
 
 ## Documentación ampliada 28–49
@@ -181,7 +187,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio privado independiente es la fuente de trabajo de NÉMESIS CUBA. El expediente documental se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
 La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.
