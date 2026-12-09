@@ -85,6 +85,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 29 | Misiones, eventos, encuestas y elecciones | Contenido vivo | CANÓNICO |
 | 30 | Vivienda, hogar y energía | Fachadas, unidades, red eléctrica | CANÓNICO |
 | 36 | Social, amistades, grupos y fiestas | Comunidad | CANÓNICO (social/) |
+| — | Instituciones y membresías | Organizaciones, roles e invitaciones | IMPLEMENTADO / VERIFIED (institutions/) |
 
 ### Economía, banca y monetización
 

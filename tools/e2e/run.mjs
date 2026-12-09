@@ -485,6 +485,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
     });
 
+    await step('instituciones', async () => {
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('quick-institutions').click();
+      await page.getByTestId('institutions-app').waitFor({ state: 'visible', timeout: 20_000 });
+
+      const name = `Inst ${viewport.name}`;
+      await page.getByTestId('institutions-create-toggle').click();
+      await page.getByTestId('institution-kind').selectOption('community');
+      await page.getByTestId('institution-name').fill(name);
+      await page.getByTestId('institution-submit').click();
+      await page.getByTestId('institution-detail').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('institution-members').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByText(name).first().waitFor({ timeout: 20_000 });
+
+      await page.getByTestId('institutions-tab-directory').click();
+      await page.getByTestId('institution-card').first().waitFor({ timeout: 20_000 });
+      assert.ok(
+        network.some(
+          (entry) =>
+            entry.method === 'POST' && entry.url.endsWith('/institutions') && entry.status === 201,
+        ),
+        'el teléfono debe fundar la institución contra la API real',
+      );
+
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+    });
+
     await step('identidad-privada', async () => {
       await page.getByTestId('nav-profile').click();
       await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });

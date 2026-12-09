@@ -73,6 +73,26 @@ export function errorLabel(error: unknown): string {
         return 'Este canal es de solo lectura.';
       case 'idempotency_conflict':
         return 'La operación ya se envió con otro contenido.';
+      case 'not_member':
+        return 'No perteneces a esa institución.';
+      case 'institution_archived':
+        return 'La institución está archivada.';
+      case 'invitation_expired':
+        return 'La invitación venció.';
+      case 'invitation_not_pending':
+        return 'La invitación ya fue respondida.';
+      case 'owner_cannot_leave':
+        return 'El fundador no puede salir; puede archivar la institución.';
+      case 'owner_immutable':
+        return 'El rol del fundador no se puede cambiar.';
+      case 'member_limit':
+        return 'La institución alcanzó su límite de miembros.';
+      case 'membership_limit':
+        return 'Ya perteneces al máximo de instituciones.';
+      case 'slug_taken':
+        return 'Ese nombre ya está en uso; prueba otro.';
+      case 'invalid_idempotency_key':
+        return 'La operación no tiene una clave válida; reintenta.';
       case 'transport':
         return 'No se pudo contactar con el servidor.';
       default:

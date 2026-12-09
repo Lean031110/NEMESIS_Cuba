@@ -14,7 +14,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 79; reloj, vida, metabolismo, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | metabolismo por lotes, alimentación real, siesta y teléfono probados; falta vivienda lógica y nutrición real |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
-| 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
+| 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos, motor de políticas versionado y fundación de instituciones/membresías; falta aplicar instituciones a hospitales, empresas y gobierno |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
 | 7 | Eventos, misiones, social, chat, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones, chat y políticas; faltan emisión de dominio, reputación y bus WS multi-instancia |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
@@ -68,6 +68,12 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Política de activación TEST_ONLY/APPROVED.
 - Gobierno separado de la IA.
 - Motor genérico de políticas pendiente.
+- Instituciones persistentes con tipos cerrados (hospital, empresa, gobierno,
+  comunidad), roles con rango y permisos, y membresías auditables.
+- Invitaciones idempotentes, con vencimiento y una sola pendiente por persona e
+  institución; aislamiento por mundo y bloqueo transaccional.
+- Aplicar las instituciones a tratamientos, nómina, producción, cargos públicos
+  y tesorería institucional: pendiente.
 
 ### Fase 6 — IA
 

@@ -1,10 +1,12 @@
 # Estado actual de NÉMESIS CUBA
 
 **Fecha de corte:** 2026-12-09.
-**Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
-@ `38f53d2`. Integra la experiencia de dos jugadores de la PR #38, las
-correcciones de notificaciones NC-022 y la autonomía NPC del primer barrio.
-Ninguna de esas ramas está fusionada en `main`.
+**Rama de trabajo:** `feature/metabolism-nutrition`, apilada sobre
+`feature/notification-system-completion` (PR #39) y publicada como PR #40.
+Integra la experiencia de dos jugadores de la PR #38, las correcciones de
+notificaciones NC-022, la autonomía NPC del primer barrio, el metabolismo con
+alimentación real y, en esta entrega, la fundación de instituciones y
+membresías. Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -37,6 +39,38 @@ Ninguna de esas ramas está fusionada en `main`.
   `tools/game-core/run.mjs`, API, E2E de tres viewports y
   `npm run bench:metabolism` (100/1.000/10.000 personajes). Detalle y
   limitaciones: `docs/metabolism/README.md`.
+
+## 0.4. Instituciones y membresías (2026-12-09)
+
+- Migración aditiva `0023_institutions.sql`: `institution`,
+  `institution_membership` e `institution_invitation`. No altera tablas,
+  columnas ni datos existentes. Índice parcial para una sola invitación
+  pendiente por institución/persona y claves únicas de idempotencia.
+- Dominio puro en `packages/domain/src/institution.ts`: catálogo cerrado de
+  cuatro tipos (hospital, empresa, gobierno, comunidad), roles con rango y
+  permisos, nombre 3–60, descripción 1–280, límite de 10 instituciones por
+  personaje, 200 miembros por institución e invitaciones de 7 días.
+- `InstitutionStore` en `packages/game-store/src/institution.ts`: creación,
+  directorio, detalle, edición, invitaciones, aceptación/rechazo, cambio de rol,
+  remoción, salida y archivo. Cada mutación es una transacción PostgreSQL con
+  bloqueo `FOR UPDATE`, verificación de rango y auditoría en la misma
+  transacción. Idempotencia en creación e invitación; aceptar dos veces no
+  duplica la membresía.
+- API autenticada en `services/api/src/institutions.ts`: 13 rutas bajo
+  `/worlds/:worldId/...`, CSRF y origen existentes, personaje derivado del
+  principal, aislamiento por mundo, validación estricta del cuerpo y
+  `Idempotency-Key` en creación e invitación. Contrato en
+  `docs/api/INSTITUTIONS_OPENAPI.yaml`.
+- Teléfono: app Instituciones con pestañas Mías, Directorio e Invitaciones,
+  fundación, padrón, invitación, cambio de rol, remoción, salida y archivo.
+  Integrada al teléfono existente; sin un segundo teléfono ni cambios a Phaser.
+- Evidencia: 14 pruebas de dominio, 11 de API, 4 de web, 35 del laboratorio
+  PostgreSQL (`npm run test:institutions`), migraciones 0016 → 0023 y E2E en
+  360×640, 768×1024 y 1280×720. Detalle, límites y rendimiento:
+  `docs/institutions/README.md`.
+- Pendiente: aplicar las instituciones a tratamientos hospitalarios, nómina,
+  producción, cargos públicos y tesorería institucional; empleo de NPC; prueba
+  de carga específica de directorio/padrón. No hay despliegue ni fusión.
 
 ## 0. Entrega de identidad privada (2026-12-09)
 

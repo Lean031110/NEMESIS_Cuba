@@ -134,6 +134,34 @@ Resultados reales (2026-12-09): `test:game` **79 PASS / 0 FAIL**,
 **E2E OK**. Detalle de tasas, contrato y rendimiento en
 `docs/metabolism/README.md` y `docs/api/METABOLISM_OPENAPI.yaml`.
 
+## 1.4. Instituciones y membresías (2026-12-09)
+
+Misma rama apilada `feature/metabolism-nutrition` (PR #40). No altera las
+correcciones de notificaciones, la autonomía NPC ni el metabolismo.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Migración aditiva `0023` (`institution`, `institution_membership`, `institution_invitation`) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0023 |
+| Catálogo cerrado de 4 tipos y roles con rango/permisos | IMPLEMENTED + VERIFIED | `packages/domain/src/institution.ts`, 14 pruebas |
+| Fundación, edición, archivo y límites (10 por personaje, 200 por institución) | IMPLEMENTED + VERIFIED | `test:institutions` 35 PASS |
+| Invitaciones con vencimiento y una sola pendiente | IMPLEMENTED + VERIFIED | índice parcial y pruebas de vencimiento |
+| Idempotencia de creación e invitación | IMPLEMENTED + VERIFIED | misma clave → mismo recurso; otra clave/contenido → 409 |
+| Aceptar dos veces no duplica la membresía | IMPLEMENTED + VERIFIED | `replayed: true` y una sola fila activa |
+| Rangos: nadie actúa sobre igual o superior; fundador inmutable | IMPLEMENTED + VERIFIED | pruebas de `owner_immutable`, `forbidden` |
+| Transacciones, `FOR UPDATE` y auditoría en la misma operación | IMPLEMENTED + VERIFIED | rollback y `game_audit_log` |
+| Aislamiento entre mundos y personas | IMPLEMENTED + VERIFIED | 404 entre mundos, 403 sin membresía |
+| API autenticada con CSRF, origen y `Idempotency-Key` | IMPLEMENTED + VERIFIED | 11 pruebas de `services/api` |
+| Teléfono (Mías, Directorio, Invitaciones) | IMPLEMENTED + VERIFIED | 4 pruebas web + E2E 3 viewports |
+| Aplicación a hospitales, empresas y gobierno | PLANNED | esta entrega solo crea la fundación |
+| Nómina, producción, tratamientos, cargos y tesorería institucional | PLANNED | fuera del alcance |
+| Prueba de carga de directorio/padrón | PENDING | no se afirma escala |
+
+Resultados reales (2026-12-09): `test:institutions` **35 PASS / 0 FAIL**,
+`test:migrations` **0016 → 0023**, `npm test` **473 PASS** en workspaces,
+`npm run test:e2e` **E2E OK** con el paso `instituciones` en 360×640, 768×1024
+y 1280×720. Detalle en `docs/institutions/README.md` y contrato en
+`docs/api/INSTITUTIONS_OPENAPI.yaml`.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |

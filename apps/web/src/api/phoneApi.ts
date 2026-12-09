@@ -10,6 +10,11 @@ import type {
   EatResult,
   EconomyWalletView,
   FriendRequestView,
+  InstitutionInvitationView,
+  InstitutionKind,
+  InstitutionMemberView,
+  InstitutionRespondResult,
+  InstitutionView,
   InventoryItem,
   LifeSnapshot,
   MissionClaimView,
@@ -300,6 +305,126 @@ export class PhoneApi {
     return this.#call(
       world(this.worldId, `/chat/conversations/${encodeURIComponent(conversationId)}/read`),
       { method: 'POST', body: JSON.stringify({ seq }) },
+    );
+  }
+
+  institutions(
+    options: {
+      kind?: InstitutionKind;
+      query?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ): Promise<{ items: InstitutionView[]; total: number }> {
+    const params = new URLSearchParams();
+    if (options.kind !== undefined) params.set('kind', options.kind);
+    if (options.query !== undefined && options.query.trim() !== '') params.set('q', options.query);
+    if (options.limit !== undefined) params.set('limit', String(options.limit));
+    if (options.offset !== undefined) params.set('offset', String(options.offset));
+    const suffix = params.toString();
+    return this.#call(world(this.worldId, `/institutions${suffix === '' ? '' : `?${suffix}`}`));
+  }
+
+  myInstitutions(): Promise<{ items: InstitutionView[] }> {
+    return this.#call(world(this.worldId, '/players/me/institutions'));
+  }
+
+  institution(institutionId: string): Promise<InstitutionView> {
+    return this.#call(world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}`));
+  }
+
+  createInstitution(
+    input: { kind: InstitutionKind; name: string; description?: string | null },
+    idempotencyKey = newIdempotencyKey(),
+  ): Promise<InstitutionView> {
+    return this.#call(
+      world(this.worldId, '/institutions'),
+      { method: 'POST', body: JSON.stringify(input) },
+      idempotencyKey,
+    );
+  }
+
+  updateInstitution(
+    institutionId: string,
+    input: { name?: string; description?: string | null },
+  ): Promise<InstitutionView> {
+    return this.#call(world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}`), {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    });
+  }
+
+  institutionMembers(institutionId: string): Promise<{ items: InstitutionMemberView[] }> {
+    return this.#call(
+      world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/members`),
+    );
+  }
+
+  inviteToInstitution(
+    institutionId: string,
+    inviteeCharacterId: string,
+    roleKey: string,
+    idempotencyKey = newIdempotencyKey(),
+  ): Promise<InstitutionInvitationView> {
+    return this.#call(
+      world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/invitations`),
+      { method: 'POST', body: JSON.stringify({ inviteeCharacterId, roleKey }) },
+      idempotencyKey,
+    );
+  }
+
+  myInvitations(): Promise<{ items: InstitutionInvitationView[] }> {
+    return this.#call(world(this.worldId, '/players/me/invitations'));
+  }
+
+  respondInvitation(
+    invitationId: string,
+    action: 'accept' | 'decline',
+  ): Promise<InstitutionRespondResult> {
+    return this.#call(
+      world(this.worldId, `/players/me/invitations/${encodeURIComponent(invitationId)}/${action}`),
+      { method: 'POST' },
+    );
+  }
+
+  changeInstitutionMemberRole(
+    institutionId: string,
+    characterId: string,
+    roleKey: string,
+  ): Promise<InstitutionMemberView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
+      ),
+      { method: 'PATCH', body: JSON.stringify({ roleKey }) },
+    );
+  }
+
+  removeInstitutionMember(
+    institutionId: string,
+    characterId: string,
+  ): Promise<{ removed: boolean }> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
+      ),
+      { method: 'DELETE' },
+    );
+  }
+
+  leaveInstitution(institutionId: string): Promise<{ left: boolean }> {
+    return this.#call(
+      world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/leave`),
+      { method: 'POST' },
+    );
+  }
+
+  archiveInstitution(institutionId: string): Promise<InstitutionView> {
+    return this.#call(
+      world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/archive`),
+      { method: 'POST' },
     );
   }
 }

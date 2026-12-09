@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import {
   MetabolismError,
   MAX_EAT_UNITS,
@@ -12,6 +12,8 @@ import {
 } from '@nemesis/game-store';
 import type { PlayerPrincipalResolver } from './identity.js';
 import type { AdminResolver } from './admin.js';
+import { WORLD_ID_PATTERN, authorizePlayer } from './authorize.js';
+import { parseIdempotencyKey } from './idempotency.js';
 
 export interface GameService {
   getClock(worldId: string, nowMs: number): Promise<ClockView>;
@@ -41,23 +43,7 @@ export interface GameRouteOptions {
   readonly now?: () => number;
 }
 
-export const GAME_WORLD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-type AuthOk = { ok: true; playerId: string };
-type AuthFail = { ok: false; status: 401 | 403 };
-
-async function authorizePlayer(
-  request: FastifyRequest,
-  principals: PlayerPrincipalResolver,
-  worldId: string,
-): Promise<AuthOk | AuthFail> {
-  const principal = await principals.resolve(request);
-  if (principal === null) return { ok: false, status: 401 };
-  if (principal.worldIds !== undefined && !principal.worldIds.includes(worldId)) {
-    return { ok: false, status: 403 };
-  }
-  return { ok: true, playerId: principal.playerId };
-}
+export const GAME_WORLD_ID_PATTERN = WORLD_ID_PATTERN;
 
 function parseLimit(value: unknown): number | null {
   if (value === undefined) return 50;
@@ -73,13 +59,10 @@ function parseOffset(value: unknown): number | null {
   return parsed <= 10_000 ? parsed : null;
 }
 
-const EAT_IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 const PRODUCT_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/;
 
 export function parseEatIdempotencyKey(value: string | string[] | undefined): string | null {
-  if (typeof value !== 'string') return null;
-  const trimmed = value.trim();
-  return EAT_IDEMPOTENCY_PATTERN.test(trimmed) ? trimmed : null;
+  return parseIdempotencyKey(value);
 }
 
 /**

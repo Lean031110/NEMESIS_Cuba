@@ -18,6 +18,7 @@ import { parseNotificationAction } from '../notifications/navigation';
 import { ChatApp } from './ChatApp';
 import { EconomyApp } from './EconomyApp';
 import { HomeApp } from './HomeApp';
+import { InstitutionsApp } from './InstitutionsApp';
 import { InventoryApp } from './InventoryApp';
 import { MissionsApp } from './MissionsApp';
 import { ProfileApp } from './ProfileApp';
@@ -34,6 +35,7 @@ type AppId =
   | 'economy'
   | 'inventory'
   | 'missions'
+  | 'institutions'
   | 'profile'
   | 'notifications';
 
@@ -54,6 +56,7 @@ const TITLES: Record<AppId, string> = {
   economy: 'Economía',
   inventory: 'Inventario',
   missions: 'Misiones',
+  institutions: 'Instituciones',
   profile: 'Perfil',
   notifications: 'Avisos',
 };
@@ -410,6 +413,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
             {app === 'missions' && (
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
+            {app === 'institutions' && <InstitutionsApp api={api} />}
             {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
             {app === 'notifications' && (
               <NotificationsApp
@@ -463,6 +467,13 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
               </button>
               <button type="button" className="ghost small" onClick={() => navigate('missions')}>
                 Misiones
+              </button>
+              <button
+                type="button"
+                className="ghost small"
+                onClick={() => navigate('institutions')}
+              >
+                Instituciones
               </button>
             </div>
           </section>

@@ -33,6 +33,7 @@ async function main() {
   const npcAutonomy = files.filter((file) => file.version === '0020');
   const metabolism = files.filter((file) => file.version === '0021');
   const foodCatalog = files.filter((file) => file.version === '0022');
+  const institutions = files.filter((file) => file.version === '0023');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -40,6 +41,7 @@ async function main() {
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
   assert.equal(metabolism.length, 1, 'debe existir 0021');
   assert.equal(foodCatalog.length, 1, 'debe existir 0022');
+  assert.equal(institutions.length, 1, 'debe existir 0023');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -181,11 +183,26 @@ async function main() {
     assert.equal(metabolismTables.rows[0].effect, 'game_food_effect');
     assert.equal(metabolismTables.rows[0].consumption, 'game_food_consumption');
 
+    const institutionTables = await client.query(
+      `SELECT to_regclass('public.institution') AS institution,
+              to_regclass('public.institution_membership') AS membership,
+              to_regclass('public.institution_invitation') AS invitation`,
+    );
+    assert.equal(institutionTables.rows[0].institution, 'institution');
+    assert.equal(institutionTables.rows[0].membership, 'institution_membership');
+    assert.equal(institutionTables.rows[0].invitation, 'institution_invitation');
+    const pendingIndex = await client.query(
+      `SELECT indexname FROM pg_indexes
+        WHERE schemaname = 'public' AND tablename = 'institution_invitation'
+          AND indexname = 'institution_invitation_pending_idx'`,
+    );
+    assert.equal(pendingIndex.rows.length, 1, 'existe el índice de una sola invitación pendiente');
+
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0022, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0023, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

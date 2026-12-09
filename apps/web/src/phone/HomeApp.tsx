@@ -15,7 +15,7 @@ export interface HomeAppProps {
   readonly session: AuthSession;
   readonly summary: SocialSummary | null;
   readonly onNavigate: (
-    app: 'social' | 'chat' | 'economy' | 'world' | 'inventory' | 'missions',
+    app: 'social' | 'chat' | 'economy' | 'world' | 'inventory' | 'missions' | 'institutions',
   ) => void;
   readonly onCopyId: (id: string) => void;
 }
@@ -181,6 +181,16 @@ export function HomeApp({
           <span className="quick-card__icon">▧</span>
           <strong>Inventario</strong>
           <small>lo que llevas</small>
+        </button>
+        <button
+          type="button"
+          className="quick-card quick-card--institutions"
+          data-testid="quick-institutions"
+          onClick={() => onNavigate('institutions')}
+        >
+          <span className="quick-card__icon">⌂</span>
+          <strong>Instituciones</strong>
+          <small>hospitales, empresas, gobierno</small>
         </button>
       </section>
 

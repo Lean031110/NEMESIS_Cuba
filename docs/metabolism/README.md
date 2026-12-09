@@ -132,13 +132,13 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 | Personajes | Lotes | Procesados | Tiempo | Personajes/s | Consultas | Consultas/personaje | RSS antes→después | Heap |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 2 | 100 | 176 ms | 569,3 | 406 | 4,06 | 72→76 MB | 10 MB |
-| 1.000 | 3 | 1.000 | 1.512 ms | 661,6 | 4.009 | 4,01 | 76→89 MB | 16 MB |
-| 10.000 | 21 | 10.000 | 14.814 ms | 675,1 | 40.063 | 4,01 | 89→108 MB | 16 MB |
+| 100 | 2 | 100 | 152 ms | 657,5 | 406 | 4,06 | 74→78 MB | 11 MB |
+| 1.000 | 3 | 1.000 | 1.229 ms | 813,5 | 4.009 | 4,01 | 78→91 MB | 14 MB |
+| 10.000 | 21 | 10.000 | 10.933 ms | 914,6 | 40.063 | 4,01 | 91→141 MB | 19 MB |
 
 `lagMs` reportado por el lote es la antigüedad del atraso sembrado (≈300 s),
-no la espera real de la cola. Con lote 500 y ≈675 personajes/s, el último de
-10.000 espera ≈15 s en drenarse. **Esto no demuestra 10.000 usuarios
+no la espera real de la cola. Con lote 500 y ≈915 personajes/s, el último de
+10.000 espera ≈11 s en drenarse. **Esto no demuestra 10.000 usuarios
 simultáneos**; mide el procesamiento por lotes de registros desconectados en el
 contenedor de CI.
 

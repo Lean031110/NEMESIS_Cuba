@@ -347,3 +347,62 @@ export interface NpcView {
   readonly visible?: boolean;
   readonly updatedAtMs: number;
 }
+
+export type InstitutionKind = 'hospital' | 'enterprise' | 'government' | 'community';
+
+export interface InstitutionRoleView {
+  readonly key: string;
+  readonly displayName: string;
+  readonly rank: number;
+  readonly permissions: readonly string[];
+}
+
+export interface InstitutionView {
+  readonly institutionId: string;
+  readonly worldId: string;
+  readonly kind: InstitutionKind;
+  readonly name: string;
+  readonly slug: string;
+  readonly description: string | null;
+  readonly status: 'active' | 'archived';
+  readonly ownerCharacterId: string;
+  readonly memberCount: number;
+  readonly myRole: InstitutionRoleView | null;
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface InstitutionMemberView {
+  readonly characterId: string;
+  readonly name: string;
+  readonly roleKey: string;
+  readonly roleDisplayName: string;
+  readonly rank: number;
+  readonly status: 'active' | 'removed';
+  readonly joinedAt: string;
+  readonly updatedAt: string;
+}
+
+export interface InstitutionInvitationView {
+  readonly invitationId: string;
+  readonly worldId: string;
+  readonly institutionId: string;
+  readonly institutionName: string;
+  readonly institutionKind: InstitutionKind;
+  readonly inviteeCharacterId: string;
+  readonly invitedByCharacterId: string;
+  readonly invitedByName: string;
+  readonly roleKey: string;
+  readonly roleDisplayName: string;
+  readonly status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked';
+  readonly expiresAt: string;
+  readonly createdAt: string;
+  readonly expired: boolean;
+}
+
+export interface InstitutionRespondResult {
+  readonly invitation: InstitutionInvitationView;
+  readonly membership: InstitutionMemberView | null;
+  readonly replayed: boolean;
+}

@@ -95,6 +95,21 @@ export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore, listInventoryWithFood } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife, MetabolismError, MAX_EAT_UNITS } from './life.js';
+export { InstitutionStore, InstitutionError } from './institution.js';
+export type {
+  InstitutionCreateInput,
+  InstitutionInvitationView,
+  InstitutionInviteInput,
+  InstitutionListOptions,
+  InstitutionMemberView,
+  InstitutionRespondResult,
+  InstitutionRoleView,
+  InstitutionStatus,
+  InstitutionUpdateInput,
+  InstitutionView,
+  InvitationStatus,
+  MembershipStatus,
+} from './institution.js';
 export type {
   EatConsumed,
   EatInput,

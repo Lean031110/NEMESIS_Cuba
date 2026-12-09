@@ -11,7 +11,7 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { NpcAutonomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { InstitutionStore, NpcAutonomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -109,6 +109,7 @@ const adminResolver =
     : new BearerTokenAdminResolver(env.adminToken);
 
 const identity = new IdentityStore(pool);
+const institutionStore = new InstitutionStore({ pool });
 const chatHub = new ChatHub();
 const auth = {
   store: identity,
@@ -179,6 +180,7 @@ const kernelServices = [
   ['npc', 'NPC', 'game', 'game'],
   ['missions', 'Misiones', 'game', 'game'],
   ['events', 'Eventos', 'game', 'game'],
+  ['institutions', 'Instituciones y membresías', 'game', 'game'],
 ] as const;
 for (const [id, name, owner, dependency] of kernelServices) {
   kernel.register({
@@ -218,6 +220,11 @@ const app = buildApp({
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
+  },
+  institutions: {
+    service: institutionStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    now: () => Date.now(),
   },
   npc: {
     service: gameStore,

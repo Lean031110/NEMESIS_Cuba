@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`, 14 archivos) | 444 | PASS |
+| Workspaces (`npm test`, 14 archivos) | 473 | PASS |
 | Runtime (incluido en workspaces) | 74 | PASS |
 | Economía pura (incluida en workspaces) | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -18,32 +18,34 @@
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
 | Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 79 | PASS |
+| Instituciones y membresías (PostgreSQL real) | 35 | PASS |
 | Benchmark metabolismo 100/1.000/10.000 | 3 poblaciones | MEDIDO |
-| E2E navegador | 4 escenarios × 3 viewports | PASS |
+| E2E navegador | 5 escenarios × 3 viewports | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **676** (444 + 232 de laboratorios).
+Total de pruebas de workspace + laboratorios: **740** (473 + 267 de laboratorios).
 El E2E y el benchmark se ejecutan aparte. El E2E valida registro, verificación,
 login, apertura de las apps (Inicio, Gente, Cartera, Perfil, Misiones,
-Inventario), consulta de necesidades, consumo de un alimento con confirmación y
-valores actualizados, movimiento por teclado y táctil, pausa de input con la
-escena oculta, una sola instancia de Phaser, persistencia tras recarga, logout
-y el recorrido completo de dos jugadores (amistad, chat en vivo, no leídos,
-bloqueo, desbloqueo y reinicio de API) en 360×640, 768×1024 y 1280×720.
+Inventario, Instituciones), consulta de necesidades, consumo de un alimento con
+confirmación y valores actualizados, fundación de una institución con su padrón,
+movimiento por teclado y táctil, pausa de input con la escena oculta, una sola
+instancia de Phaser, persistencia tras recarga, logout y el recorrido completo
+de dos jugadores (amistad, chat en vivo, no leídos, bloqueo, desbloqueo y
+reinicio de API) en 360×640, 768×1024 y 1280×720.
 
 ## 2. Matriz por módulo
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|
-| `packages/domain` (vida, saciedad, siesta) | 17 | — | — | PASS |
+| `packages/domain` (vida, saciedad, siesta, instituciones) | 53 | — | — | PASS |
 | `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, alimentación, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 95 | auth + P2 + game | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo | PASS |
-| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 79 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, auditoría transaccional, bloqueo, límite concurrente, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `services/api` (auth, movimiento, economía, vida, alimentación, instituciones, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 106 | auth + P2 + game + instituciones | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo, principal derivado, aislamiento por mundo | PASS |
+| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, instituciones, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 79 + instituciones 35 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, creación/invitación idempotente, rangos, bloqueo `FOR UPDATE`, auditoría transaccional, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
 | `services/worker` | 11 | economy + metabolismo | ciclos, dedupe, lote y reinicio | PASS |
-| `apps/web` | 101 | E2E 3 viewports + dos jugadores | — | PASS |
+| `apps/web` | 105 | E2E 3 viewports + dos jugadores | teléfono, instituciones, estados de error | PASS |
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
@@ -200,6 +202,36 @@ bloqueo, desbloqueo y reinicio de API) en 360×640, 768×1024 y 1280×720.
 - una política que permite no altera el asiento ni el saldo;
 - una política `deny` bloquea el mercado estatal sin mover el saldo.
 
+### Instituciones y membresías
+
+- fundar con clave idempotente; repetir devuelve la misma institución;
+- misma clave con otro contenido → `idempotency_conflict`;
+- nombre inválido y tipo inválido rechazados antes de escribir;
+- dos personajes pueden usar el mismo nombre con `slug` distinto;
+- límite de 10 instituciones por personaje;
+- invitar, listar y aceptar una membresía;
+- aceptar dos veces no duplica la membresía (`replayed: true`);
+- reinvitar con otra clave reutiliza la invitación pendiente;
+- rechazar y no poder aceptar después;
+- invitación vencida → 410 y estado `expired`;
+- no se invita a otro mundo ni a uno mismo;
+- un administrador invita miembros, pero no iguales ni superiores;
+- nadie cambia el rol ni remueve al fundador;
+- un no miembro no invita ni ve el padrón;
+- el fundador degrada a un miembro y este pierde permisos;
+- remover quita acceso y permite reintegrar;
+- el fundador no puede salir; un miembro sí;
+- archivar revoca membresías e invitaciones y es idempotente;
+- aislamiento entre mundos y personas;
+- dos aceptaciones simultáneas dejan una sola membresía;
+- dos invitaciones simultáneas dejan una sola pendiente;
+- dos creaciones simultáneas con la misma clave no duplican;
+- dos personajes crean el mismo nombre a la vez sin chocar;
+- el listado usa un número constante de consultas;
+- el estado sobrevive a un pool nuevo;
+- HTTP: 401 sin sesión, 403 en mundo ajeno, 400 sin clave o con `characterId`,
+  404 al aceptar una invitación ajena, 403 al ver el padrón sin membresía.
+
 ### Seguridad
 
 - acceso sin token → 401;
@@ -214,7 +246,9 @@ bloqueo, desbloqueo y reinicio de API) en 360×640, 768×1024 y 1280×720.
 
 | Brecha | Motivo | Siguiente acción |
 |---|---|---|
-| Producción/empresas/nómina | no implementado | fase 4/7 |
+| Producción/empresas/nómina | instituciones creadas, sin flujos económicos | conectar empresas, nómina y producción |
+| Aplicación de instituciones a hospitales/gobierno | solo fundación y membresías | tratamientos, cargos y tesorería institucional |
+| Carga de instituciones | sin prueba dedicada | benchmark de directorio y padrón |
 | Tick automático de metabolismo | implementado y probado por lotes | nutrición real y recetas siguen pendientes |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 | WebSocket en varias instancias | hub en memoria, sin bus distribuido | decidir bus o sticky routing al escalar |
