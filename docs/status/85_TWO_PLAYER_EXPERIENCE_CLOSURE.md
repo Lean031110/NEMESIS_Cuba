@@ -42,7 +42,7 @@ La revisión final encontró y corrigió estos defectos adicionales:
 | Un `401` HTTP no sacaba al usuario | `PhoneShell` cierra sesión ante `401` | typecheck + E2E |
 | Búfer WebSocket temprano sin límite | máximo 8 mensajes; exceso cierra con `1009` | game lab |
 
-La suite completa terminó en 0 con **333** pruebas de workspace y **178** de
+La suite completa terminó en 0 con **333** pruebas de workspace y **180** de
 laboratorios. Evidencia: `artifacts/e2e/mxfcvvst_hk92/` y
 `docs/audit/FINAL_AUDIT_2026-12-08.md`.
 
@@ -83,7 +83,7 @@ proceso de prueba (`tools/e2e/run.mjs`); no cambia el valor de producción.
 | Workspaces | **333/333 PASS** |
 | P1 / P2 / auth / ledger | **19 / 18 / 16 / 17 PASS** |
 | Economía | **46/46 PASS** |
-| Núcleo lúdico, social, chat y API | **62/62 PASS** |
+| Núcleo lúdico, social, chat y API | **64/64 PASS** |
 | Migraciones | **PASS** (`0016 → 0017`) |
 | E2E navegador + dos jugadores | **PASS** |
 | Demo backend + reinicio | **PASS** |

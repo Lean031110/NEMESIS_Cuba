@@ -67,7 +67,7 @@ Los defectos encontrados se corrigieron y tienen regresión:
 | Búfer temprano de WebSocket sin límite | máximo 8; exceso cierra con `1009` | `npm run test:game` |
 
 Suite completa del 2026-12-08: `npm run test:all` → **EXIT 0**, **333**
-pruebas de workspace + **178** de laboratorios, migraciones `0016 → 0017`,
+pruebas de workspace + **180** de laboratorios, migraciones `0016 → 0017`,
 E2E de tres viewports y dos jugadores, y demo. Evidencia:
 `artifacts/e2e/mxfcvvst_hk92/`. El detalle está en
 `docs/audit/FINAL_AUDIT_2026-12-08.md`. Rama remota publicada y PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38.
@@ -84,7 +84,7 @@ E2E de tres viewports y dos jugadores, y demo. Evidencia:
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **62/62 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **64/64 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
 | E2E navegador | `npm run test:e2e` | **PASS** |
 | Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
@@ -251,7 +251,7 @@ defectos de integración que se corrigieron en esta continuación:
 | Búsqueda sin límite de ritmo | 30/minuto por jugador, `429 rate_limited` | `social-network.test.ts` + E2E |
 
 **Pruebas ejecutadas:** build, typecheck, lint, formato, **333/333** workspace,
-**178/178** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
+**180/180** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
 reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
 **E2E:** PASS; evidencia en `artifacts/e2e/mxfcvvst_hk92/`.
 

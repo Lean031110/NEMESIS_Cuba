@@ -19,6 +19,8 @@ export interface ChatAppProps {
 interface ThreadState {
   readonly messages: ChatMessageView[];
   readonly hasMore: boolean;
+  /** La primera página HTTP ya llegó; hasta entonces no se abre el WebSocket. */
+  readonly loaded: boolean;
   readonly draft: string;
   readonly busy: boolean;
   readonly error: string | null;
@@ -27,6 +29,7 @@ interface ThreadState {
 const EMPTY_THREAD: ThreadState = {
   messages: [],
   hasMore: false,
+  loaded: false,
   draft: '',
   busy: false,
   error: null,
@@ -57,6 +60,7 @@ export function ChatApp({
   const [status, setStatus] = useState<ChatSocketStatus>('offline');
   const activeRef = useRef<string | null>(null);
   activeRef.current = activeId;
+  const mountedRef = useRef(true);
   const conversationsRef = useRef<ChatConversationView[]>([]);
   conversationsRef.current = conversations;
   const threadsRef = useRef<Record<string, ThreadState>>({});
@@ -65,6 +69,9 @@ export function ChatApp({
   statusRef.current = status;
   const pendingSendsRef = useRef(new Map<string, { body: string; key: string }>());
   const loadRequestRef = useRef(0);
+  const conversationsRequestRef = useRef(0);
+  const olderRequestRef = useRef(new Map<string, number>());
+  const sendRequestRef = useRef(new Map<string, number>());
   const targetRequestRef = useRef(0);
 
   const active = useMemo(
@@ -78,8 +85,16 @@ export function ChatApp({
   const busy = thread?.busy ?? false;
   const error = thread?.error ?? listError;
 
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
   const updateThread = useCallback(
     (conversationId: string, update: (current: ThreadState) => ThreadState): void => {
+      if (!mountedRef.current) return;
       setThreads((current) => {
         const previous = current[conversationId] ?? EMPTY_THREAD;
         const next = update(previous);
@@ -90,30 +105,60 @@ export function ChatApp({
     [],
   );
 
+  const applyConversation = useCallback((updated: ChatConversationView): void => {
+    if (!mountedRef.current) return;
+    setConversations((current) => {
+      const index = current.findIndex((item) => item.conversationId === updated.conversationId);
+      if (index === -1) return [...current, updated];
+      const previous = current[index]!;
+      const next = current.slice();
+      next[index] = {
+        ...updated,
+        lastSeq: Math.max(previous.lastSeq, updated.lastSeq),
+        lastReadSeq: Math.max(previous.lastReadSeq, updated.lastReadSeq),
+        unreadCount:
+          updated.lastSeq >= previous.lastSeq ? updated.unreadCount : previous.unreadCount,
+      };
+      return next;
+    });
+  }, []);
+
   const markRead = useCallback(
-    async (conversationId: string, seq: number): Promise<void> => {
+    async (conversationId: string, seq: number): Promise<ChatConversationView | null> => {
       try {
-        await api.markRead(conversationId, seq);
+        const updated = await api.markRead(conversationId, seq);
+        if (updated.conversationId === conversationId) applyConversation(updated);
+        return updated;
       } catch (caught) {
         if (isUnauthorized(caught)) onSessionRevoked();
+        return null;
       }
     },
-    [api, onSessionRevoked],
+    [api, applyConversation, onSessionRevoked],
   );
 
   const loadConversations = useCallback(async (): Promise<ChatConversationView[]> => {
+    const requestId = ++conversationsRequestRef.current;
     try {
       const response = await api.conversations();
-      setConversations(response.items);
-      onUnread(response.items.reduce((total, item) => total + item.unreadCount, 0));
-      setListError(null);
+      // Una respuesta vieja no puede reemplazar una lista más nueva.
+      if (mountedRef.current && requestId === conversationsRequestRef.current) {
+        setConversations(response.items);
+        setListError(null);
+      }
       return response.items;
     } catch (caught) {
       if (isUnauthorized(caught)) onSessionRevoked();
-      else setListError(errorLabel(caught));
+      else if (mountedRef.current && requestId === conversationsRequestRef.current) {
+        setListError(errorLabel(caught));
+      }
       throw caught;
     }
-  }, [api, onUnread, onSessionRevoked]);
+  }, [api, onSessionRevoked]);
+
+  useEffect(() => {
+    onUnread(conversations.reduce((total, item) => total + item.unreadCount, 0));
+  }, [conversations, onUnread]);
 
   const loadActive = useCallback(
     async (conversation: ChatConversationView): Promise<void> => {
@@ -133,22 +178,16 @@ export function ChatApp({
           ...current,
           messages: mergeMessages(current.messages, relevant),
           hasMore: page.hasMore,
+          loaded: true,
           error: null,
         }));
         const last = relevant.at(-1)?.seq ?? conversation.lastSeq;
         if (last > conversation.lastReadSeq) {
+          // Una sola lectura por carga; el servidor devuelve el contador exacto.
           await markRead(conversationId, last);
           if (requestId !== loadRequestRef.current || activeRef.current !== conversationId) {
             return;
           }
-          setConversations((current) =>
-            current.map((item) =>
-              item.conversationId === conversationId
-                ? { ...item, lastReadSeq: last, unreadCount: 0 }
-                : item,
-            ),
-          );
-          await loadConversations();
         }
       } catch (caught) {
         if (requestId === loadRequestRef.current) {
@@ -160,7 +199,7 @@ export function ChatApp({
         if (isUnauthorized(caught)) onSessionRevoked();
       }
     },
-    [api, loadConversations, markRead, onSessionRevoked, updateThread],
+    [api, markRead, onSessionRevoked, updateThread],
   );
 
   useEffect(() => {
@@ -173,10 +212,9 @@ export function ChatApp({
     let cancelled = false;
     void api
       .openPrivateChat(targetId)
-      .then(async (conversation) => {
+      .then((conversation) => {
         if (cancelled || requestId !== targetRequestRef.current) return;
-        await loadConversations();
-        if (cancelled || requestId !== targetRequestRef.current) return;
+        applyConversation(conversation);
         setActiveId(conversation.conversationId);
         onTargetConsumed();
       })
@@ -189,7 +227,7 @@ export function ChatApp({
       cancelled = true;
       targetRequestRef.current += 1;
     };
-  }, [api, loadConversations, onSessionRevoked, onTargetConsumed, targetId]);
+  }, [api, applyConversation, onSessionRevoked, onTargetConsumed, targetId]);
 
   useEffect(() => {
     const timer = setInterval(() => void loadConversations().catch(() => undefined), 10_000);
@@ -255,8 +293,6 @@ export function ChatApp({
         if (cursor > conversation.lastReadSeq) {
           await markRead(conversationId, cursor);
         }
-        if (cancelled || activeRef.current !== conversationId) return;
-        await loadConversations();
       } catch (caught) {
         if (isUnauthorized(caught)) onSessionRevoked();
       }
@@ -306,7 +342,7 @@ export function ChatApp({
         const last = Math.max(...currentBatch.map((message) => message.seq));
         void markRead(currentId, last);
       }
-      void loadConversations().catch(() => undefined);
+      // El lote actualiza el hilo y la lectura; no se recarga la lista entera.
     },
     [loadConversations, markRead, updateThread],
   );
@@ -331,9 +367,10 @@ export function ChatApp({
     [updateThread],
   );
 
+  const socketConversationId = activeId !== null && thread?.loaded === true ? activeId : null;
   useChatSocket({
     worldId: session.character.worldId,
-    conversationId: activeId,
+    conversationId: socketConversationId,
     onMessage: liveMessage,
     onMessages: liveMessages,
     onStatus: setStatus,
@@ -347,12 +384,15 @@ export function ChatApp({
     if (active === null || draft.trim() === '' || busy) return;
     const conversationId = active.conversationId;
     const body = draft.trim();
+    const requestId = (sendRequestRef.current.get(conversationId) ?? 0) + 1;
+    sendRequestRef.current.set(conversationId, requestId);
     const pending = pendingSendsRef.current.get(conversationId);
     const key = pending?.body === body ? pending.key : newIdempotencyKey();
     pendingSendsRef.current.set(conversationId, { body, key });
     updateThread(conversationId, (current) => ({ ...current, busy: true, error: null }));
     try {
       const sent = await api.sendMessage(conversationId, body, key);
+      if (sendRequestRef.current.get(conversationId) !== requestId) return;
       pendingSendsRef.current.delete(conversationId);
       if (sent.conversationId !== conversationId) {
         throw new Error('El servidor devolvió un mensaje de otra conversación.');
@@ -362,8 +402,17 @@ export function ChatApp({
         messages: mergeMessages(current.messages, [sent]),
         draft: '',
       }));
-      await loadConversations();
+      if (mountedRef.current) {
+        setConversations((current) =>
+          current.map((item) =>
+            item.conversationId === conversationId
+              ? { ...item, lastSeq: Math.max(item.lastSeq, sent.seq) }
+              : item,
+          ),
+        );
+      }
     } catch (caught) {
+      if (sendRequestRef.current.get(conversationId) !== requestId) return;
       if (!(caught instanceof ApiError) || caught.status !== 0) {
         pendingSendsRef.current.delete(conversationId);
       }
@@ -373,10 +422,12 @@ export function ChatApp({
       }));
       if (isUnauthorized(caught)) onSessionRevoked();
       if (caught instanceof ApiError && (caught.status === 403 || caught.status === 409)) {
-        await loadConversations().catch(() => undefined);
+        void loadConversations().catch(() => undefined);
       }
     } finally {
-      updateThread(conversationId, (current) => ({ ...current, busy: false }));
+      if (sendRequestRef.current.get(conversationId) === requestId) {
+        updateThread(conversationId, (current) => ({ ...current, busy: false }));
+      }
     }
   }
 
@@ -384,12 +435,15 @@ export function ChatApp({
     if (active === null || messages.length === 0 || busy) return;
     const conversationId = active.conversationId;
     const first = messages[0]!;
+    const requestId = (olderRequestRef.current.get(conversationId) ?? 0) + 1;
+    olderRequestRef.current.set(conversationId, requestId);
     updateThread(conversationId, (current) => ({ ...current, busy: true, error: null }));
     try {
       const page = await api.messages(conversationId, {
         beforeSeq: first.seq,
         limit: 50,
       });
+      if (olderRequestRef.current.get(conversationId) !== requestId) return;
       const relevant = page.items.filter((message) => message.conversationId === conversationId);
       updateThread(conversationId, (current) => ({
         ...current,
@@ -397,13 +451,16 @@ export function ChatApp({
         hasMore: page.hasMore,
       }));
     } catch (caught) {
+      if (olderRequestRef.current.get(conversationId) !== requestId) return;
       updateThread(conversationId, (current) => ({
         ...current,
         error: errorLabel(caught),
       }));
       if (isUnauthorized(caught)) onSessionRevoked();
     } finally {
-      updateThread(conversationId, (current) => ({ ...current, busy: false }));
+      if (olderRequestRef.current.get(conversationId) === requestId) {
+        updateThread(conversationId, (current) => ({ ...current, busy: false }));
+      }
     }
   }
 

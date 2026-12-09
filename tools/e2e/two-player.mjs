@@ -26,6 +26,18 @@ async function mailboxToken(base, email) {
   return match[1];
 }
 
+async function revealOlderMessage(page, text) {
+  const target = page.getByTestId('chat-messages').getByText(text, { exact: true });
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    if ((await target.count()) > 0 && (await target.first().isVisible())) return;
+    const older = page.getByRole('button', { name: 'Cargar anteriores' });
+    if (!(await older.isVisible().catch(() => false))) break;
+    await older.click();
+    await page.waitForTimeout(150);
+  }
+  await target.first().waitFor({ timeout: 20_000 });
+}
+
 async function sessionOf(page) {
   const response = await page.evaluate(async () => {
     const reply = await fetch('/auth/session');
@@ -457,18 +469,12 @@ export async function runTwoPlayer(browser, options) {
     await pageA.getByTestId('session-user').waitFor({ timeout: 20_000 });
     await pageA.getByTestId('nav-chat').click();
     await pageA.getByTestId(`conversation-${conversationId}`).click();
-    await pageA
-      .getByTestId('chat-messages')
-      .getByText(replyBody, { exact: true })
-      .waitFor({ timeout: 20_000 });
+    await revealOlderMessage(pageA, replyBody);
     await pageB.reload();
     await pageB.getByTestId('session-user').waitFor({ timeout: 20_000 });
     await pageB.getByTestId('nav-chat').click();
     await pageB.getByTestId(`conversation-${conversationId}`).click();
-    await pageB
-      .getByTestId('chat-messages')
-      .getByText(replyBody, { exact: true })
-      .waitFor({ timeout: 20_000 });
+    await revealOlderMessage(pageB, replyBody);
     await shot(pageA, 'A-05-tras-recarga');
     await shot(pageB, 'B-07-tras-recarga');
 

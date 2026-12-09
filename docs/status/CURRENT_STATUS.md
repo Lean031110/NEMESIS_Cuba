@@ -17,7 +17,7 @@ y validada en la rama; **no está fusionada en `main`**.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **333 pruebas de workspace**, **178
+- `npm run test:all` termina en 0: build, **333 pruebas de workspace**, **180
   pruebas de laboratorios PostgreSQL**, E2E de navegador (3 viewports + dos
   jugadores) y demo.
 - El backend base está en `main`; esta rama añade correcciones de integración

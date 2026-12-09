@@ -2468,6 +2468,141 @@ async function main() {
         socket.close();
       });
 
+      await test('10.500 mensajes se recuperan por HTTP sin huecos ni duplicados', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const total = 10_500;
+        await pool.query('DELETE FROM chat_message WHERE conversation_id = $1::uuid', [
+          conversation.conversationId,
+        ]);
+        await pool.query(
+          `INSERT INTO chat_message
+             (message_id, conversation_id, world_id, sender_id, seq, body, idempotency_key)
+           SELECT gen_random_uuid(), $1::uuid, $2, $3::uuid, g,
+                  'bulk-' || lpad(g::text, 5, '0'),
+                  'bulk-' || lpad(g::text, 5, '0')
+             FROM generate_series(1, $4::int) AS g`,
+          [conversation.conversationId, WORLD, characterId, total],
+        );
+        const collected = [];
+        let cursor = total + 1;
+        let pages = 0;
+        for (;;) {
+          const page = await game.listChatMessagePage(
+            WORLD,
+            characterId,
+            conversation.conversationId,
+            { beforeSeq: cursor, limit: 100 },
+          );
+          collected.push(...page.items);
+          pages += 1;
+          if (!page.hasMore) break;
+          const minimum = Math.min(...page.items.map((message) => message.seq));
+          assert.ok(minimum < cursor, 'el cursor HTTP debe avanzar');
+          cursor = minimum;
+          assert.ok(pages < 200, 'la paginación no debe entrar en bucle');
+        }
+        const sequences = collected.map((message) => message.seq).sort((a, b) => a - b);
+        assert.equal(collected.length, total, 'deben recuperarse los 10.500 mensajes');
+        assert.equal(new Set(sequences).size, total, 'no puede haber duplicados');
+        assert.equal(sequences[0], 1);
+        assert.equal(sequences.at(-1), total);
+        assert.deepEqual(
+          sequences,
+          Array.from({ length: total }, (_, index) => index + 1),
+          'las secuencias deben ser contiguas',
+        );
+        assert.equal(pages, Math.ceil(total / 100));
+      });
+
+      await test('25 jugadores concurrentes: mensajes, lectura y bloqueo', async () => {
+        const chatPolicy = {
+          maxMessageLength: 120,
+          rateLimitPerMinute: 1_000_000,
+          playerRateLimitPerMinute: 1_000_000,
+          allowLinks: false,
+          newAccountMinAgeMs: 0,
+          allowPublicWrite: false,
+        };
+        const password = await hashPassword('Load-Password-2026!');
+        const players = [];
+        for (let index = 0; index < 25; index += 1) {
+          const username = `load_${index.toString().padStart(2, '0')}`;
+          const registeredPlayer = await identity.register(
+            {
+              username,
+              email: `${username}@example.invalid`,
+              password,
+              worldId: WORLD,
+            },
+            NOW,
+          );
+          assert.equal(registeredPlayer.ok, true, `no se creó ${username}`);
+          const id = registeredPlayer.character.characterId;
+          players.push(id);
+          await game.upsertRelationship(WORLD, characterId, id, 'friend');
+          await game.upsertRelationship(WORLD, id, characterId, 'friend');
+        }
+        const beforeMemory = process.memoryUsage().heapUsed;
+        const startedAt = performance.now();
+        const results = await Promise.all(
+          players.map(async (otherId, index) => {
+            const conversation = await game.createPrivateChat(WORLD, characterId, otherId);
+            const sends = await Promise.all(
+              Array.from({ length: 4 }, (_, offset) =>
+                game.sendChatMessage(
+                  WORLD,
+                  offset % 2 === 0 ? characterId : otherId,
+                  conversation.conversationId,
+                  `load-${index}-${offset}`,
+                  `load-${index}-${offset}-key`,
+                  20_000 + index * 10 + offset,
+                  chatPolicy,
+                ),
+              ),
+            );
+            const persisted = await game.listChatMessages(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+            );
+            const sequences = persisted.map((message) => message.seq).sort((a, b) => a - b);
+            assert.equal(sequences.length, 4, 'deben persistir los 4 mensajes');
+            assert.equal(new Set(sequences).size, 4, 'las secuencias no se duplican');
+            assert.deepEqual(
+              sequences,
+              Array.from({ length: 4 }, (_, offset) => sequences[0] + offset),
+              'las secuencias concurrentes deben ser contiguas',
+            );
+            const maxSeq = sequences.at(-1);
+            const read = await game.markChatRead(
+              WORLD,
+              otherId,
+              conversation.conversationId,
+              maxSeq,
+            );
+            assert.equal(read.unreadCount, 0);
+            return { conversationId: conversation.conversationId, sends, otherId };
+          }),
+        );
+        const elapsedMs = performance.now() - startedAt;
+        const afterMemory = process.memoryUsage().heapUsed;
+        for (const result of results.slice(0, 3)) {
+          await game.upsertRelationship(WORLD, characterId, result.otherId, 'blocked');
+        }
+        const blockedConversation = results[0].conversationId;
+        await assert.rejects(
+          () => game.listChatMessages(WORLD, characterId, blockedConversation),
+          /bloqueo|no está disponible|denegado|bloquead/i,
+          'el bloqueo debe impedir el historial privado',
+        );
+        console.log(
+          `    25 jugadores · ${results.length * 4} mensajes · ${elapsedMs.toFixed(1)} ms ` +
+            `(${((results.length * 4 * 1000) / elapsedMs).toFixed(1)} msg/s) · ` +
+            `heap ${(afterMemory / 1024 / 1024).toFixed(1)} MB ` +
+            `(Δ ${((afterMemory - beforeMemory) / 1024 / 1024).toFixed(1)} MB)`,
+        );
+      });
+
       await test('bloquear cierra el WebSocket del privado y deniega el historial', async () => {
         await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');

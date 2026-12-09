@@ -275,6 +275,19 @@ function invalidInteger(value: unknown, minimum: number, maximum: number): boole
   return !Number.isSafeInteger(parsed) || parsed < minimum || parsed > maximum;
 }
 
+const TERMINAL_CHAT_ERRORS = new Set([
+  'invalid_json',
+  'unsupported',
+  'invalid_conversation',
+  'too_many_subscriptions',
+  'friendship_required',
+  'chat_blocked',
+  'conversation_not_found',
+  'conversation_disabled',
+  'forbidden',
+  'unauthenticated',
+]);
+
 export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptions): void {
   const now = options.now ?? (() => Date.now());
   const hub = options.hub ?? new ChatHub();
@@ -807,7 +820,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           try {
             message = JSON.parse(String(raw)) as Record<string, unknown>;
           } catch {
-            socket.send(JSON.stringify({ type: 'error', error: 'invalid_json' }));
+            socket.send(JSON.stringify({ type: 'error', error: 'invalid_json', terminal: true }));
             return;
           }
           if (message['type'] === 'ping') {
@@ -815,7 +828,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             return;
           }
           if (message['type'] !== 'subscribe') {
-            socket.send(JSON.stringify({ type: 'error', error: 'unsupported' }));
+            socket.send(JSON.stringify({ type: 'error', error: 'unsupported', terminal: true }));
             return;
           }
           const current = await options.principals.resolve(request);
@@ -828,7 +841,13 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           }
           const conversationId = message['conversationId'];
           if (typeof conversationId !== 'string' || !UUID_PATTERN.test(conversationId)) {
-            socket.send(JSON.stringify({ type: 'error', error: 'invalid_conversation' }));
+            socket.send(
+              JSON.stringify({
+                type: 'error',
+                error: 'invalid_conversation',
+                terminal: true,
+              }),
+            );
             return;
           }
           const afterSeq =
@@ -842,6 +861,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
                 type: 'error',
                 error: 'too_many_subscriptions',
                 conversationId,
+                terminal: true,
               }),
             );
             return;
@@ -952,8 +972,14 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             subscriptions.delete(conversationId);
             syncStates.delete(conversationId);
             if (!closed) {
+              const code = errorCode(error);
               socket.send(
-                JSON.stringify({ type: 'error', error: errorCode(error), conversationId }),
+                JSON.stringify({
+                  type: 'error',
+                  error: code,
+                  conversationId,
+                  terminal: TERMINAL_CHAT_ERRORS.has(code),
+                }),
               );
             }
           }

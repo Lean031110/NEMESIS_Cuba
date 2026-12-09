@@ -63,7 +63,11 @@ export function useChatSocket({
     let lastSeq = initialSeqRef.current;
     let backlogCursor = lastSeq;
     let backlogPages = 0;
-    const maxBacklogPages = 100;
+    // El WebSocket no debe reproducir miles de mensajes en un bucle. El
+    // historial largo se recupera por HTTP (`beforeSeq`); aquí solo se
+    // sincroniza una ventana acotada y se informa si quedó incompleta.
+    const maxBacklogPages = 20;
+    const maxReconnectAttempts = 8;
 
     const connect = (): void => {
       if (closed) return;
@@ -117,7 +121,28 @@ export function useChatSocket({
           return;
         }
         if (record['type'] === 'error') {
-          statusRef.current('offline');
+          const code = typeof record['error'] === 'string' ? record['error'] : 'server_error';
+          const terminalCodes = new Set([
+            'invalid_json',
+            'unsupported',
+            'invalid_conversation',
+            'too_many_subscriptions',
+            'friendship_required',
+            'chat_blocked',
+            'conversation_not_found',
+            'conversation_disabled',
+            'forbidden',
+            'unauthenticated',
+          ]);
+          const terminal = record['terminal'] === true || terminalCodes.has(code);
+          if (terminal) {
+            statusRef.current('offline');
+            closed = true;
+            ws.close(1008, 'protocol_error');
+          } else {
+            statusRef.current('reconnecting');
+            ws.close(1011, 'chat_error');
+          }
           return;
         }
         if (record['type'] === 'message') {
@@ -145,6 +170,12 @@ export function useChatSocket({
         }
         statusRef.current('reconnecting');
         attempt += 1;
+        if (attempt > maxReconnectAttempts) {
+          statusRef.current('offline');
+          backlogErrorRef.current?.('reconnect_exhausted');
+          closed = true;
+          return;
+        }
         const delay = Math.min(10_000, 500 * 2 ** Math.min(attempt, 4));
         retry = setTimeout(connect, delay);
       };
