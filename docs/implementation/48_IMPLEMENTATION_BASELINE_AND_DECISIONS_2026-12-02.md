@@ -8,7 +8,7 @@
 
 La documentación de producto, economía, social, audio, administración, interfaz y estados de conectividad ya permite iniciar una implementación por módulos. Se cierran aquí las decisiones técnicas que podían resolverse con la prioridad de producto existente. Los valores financieros, legales, geográficos y de capacidad que necesitan evidencia no se inventan: permanecen registrados como gates en el documento 44.
 
-**Estado de migración (2026-12-03):** el corpus documental ya está importado en el repositorio privado `Lean031110/NEMESIS_Cuba`, rama `main`. El repositorio padre `NEMESIS_MCA` conserva el expediente histórico. El código de producción debe desarrollarse únicamente en el repositorio privado; el prototipo original permanece en la rama fuente y no forma parte de esta migración documental.
+**Estado del repositorio (comprobado 2026-12-09):** el corpus y el desarrollo de NÉMESIS CUBA residen en el repositorio independiente `Lean031110/NEMESIS_Cuba`, público y con rama predeterminada `main`. La visibilidad y el HEAD deben verificarse de nuevo al iniciar cada tarea; no se debe obedecer la instrucción histórica de mantener este repositorio privado. `NEMESIS_MCA` queda como expediente de origen/histórico y el prototipo se reutiliza solo tras su auditoría.
 
 ## 2. Decisiones técnicas cerradas
 
@@ -63,17 +63,11 @@ Cloudflare recomienda Workers Builds para nuevas aplicaciones conectadas a Git. 
 
 ## 3. Repositorio y licencia
 
-El producto de producción reside en el repositorio GitHub **privado e independiente** `Lean031110/NEMESIS_Cuba` (verificado el 2026-12-03; rama predeterminada `main`). La propiedad intelectual del juego será reservada por el titular; no se publicará una licencia abierta por defecto. El repositorio privado no sustituye una decisión explícita de licencia, términos de usuario final ni asesoría jurídica.
+El repositorio de trabajo es `Lean031110/NEMESIS_Cuba`, independiente de `NEMESIS_MCA`. En la revisión del 2026-12-09 GitHub lo muestra como público y con rama predeterminada `main`; esta condición puede cambiar y se debe comprobar al iniciar cada sesión. La visibilidad pública obliga a tratar commits, artefactos, logs y bundles como información potencialmente pública.
 
-El agente debe:
-1. comprobar que el repositorio privado existe y tiene acceso;
-2. copiar el corpus documental canónico y el inventario de licencias;
-3. conservar este repositorio público como historial/documentación de referencia, sin añadir allí backend ni secretos;
-4. migrar el prototipo solo como referencia y auditar cada fragmento antes de reutilizarlo;
-5. iniciar el desarrollo en ramas feature del repositorio nuevo, con main protegida;
-6. abrir PRs y no fusionar ni publicar producción sin revisión.
+El titular conserva los derechos del producto. El repositorio público no equivale a una licencia abierta: no se concede permiso para reutilizar, redistribuir o explotar comercialmente el juego por el mero hecho de poder leer el código. Se respetan los avisos del repositorio y las licencias de dependencias y assets.
 
-Si el agente no puede acceder al repositorio privado `Lean031110/NEMESIS_Cuba`, no debe iniciar código de producción en el repositorio público. Debe informar el bloqueo de acceso y continuar solamente con tareas independientes no bloqueadas.
+El agente debe comprobar acceso, rama predeterminada, HEAD, permisos, protección de `main`, PR y CI antes de modificar el repositorio. El trabajo habitual de implementación se realiza en ramas feature y PR revisables. Solo se escribe directamente en `main` cuando el propietario lo autorice expresamente, como en una instrucción documental específica. Nunca se incluyen secretos, datos personales ni credenciales reales.
 
 ## 4. Límites entre cliente y servidor
 
@@ -123,7 +117,7 @@ Cada módulo debe entregar la ficha y contratos del documento 45, el manual asoc
 
 ## 6. Reglas funcionales que no se deben reinterpretar
 
-- Las fachadas exteriores son compartidas. La vivienda de cada usuario es una unidad existente con interior privado instanciado; visitas solo por permiso. No generar una fachada nueva por jugador.
+- Las fachadas residenciales son comunes por categoría de vivienda (`ECONOMY`, `STANDARD`, `FAMILY`, `UPPER`, `LUXURY`); el interior se instancia y personaliza por propiedad dentro de los límites de su plantilla. Las estructuras equivalentes usan el mismo prefab en todas las provincias. Los perfiles `INLAND`/`COASTAL` solo cambian el entorno geográfico. Aplicar VIS-001: [sistema visual compartido](../architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 - Cada ciudad debe tener los servicios esenciales definidos en 28. La densidad y catálogo se amplían por lotes, sin inventar inventarios geográficos oficiales.
 - Revolico solo publica clasificados informales. La negociación se cierra en un flujo P2P separado con escrow, entrega, disputa y recibo.
 - Mercado Estatal es compra formal del Estado: precio fijo visible, cupo/calidad, presupuesto finito y necesidad configurada. No compra infinitamente ni garantiza vender todo.
