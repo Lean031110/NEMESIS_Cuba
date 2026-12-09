@@ -8,7 +8,7 @@ Antes de modificar archivos:
 
 1. Confirma que el repositorio de trabajo es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es solo el expediente histórico y repositorio de referencia.
 2. Comprueba en GitHub la visibilidad, rama principal, permisos, estado de las PR y el HEAD real. No asumas que los textos históricos reflejan el estado actual.
-3. Lee `AGENT_GUIDE.md`, `docs/README.md`, este prompt y los documentos canónicos relacionados con la tarea.
+3. Lee `AGENT_GUIDE.md`, `docs/README.md`, este prompt y los documentos canónicos relacionados con la tarea. Si la tarea afecta al mapa, arte, estructuras o viviendas, lee obligatoriamente `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md` (VIS-001).
 4. Inspecciona `git status`, historial, ramas, PR padre, diff y workflows. Conserva el trabajo del propietario y de otros agentes.
 5. Identifica requisitos, dependencias, parámetros pendientes, riesgos y criterios de aceptación.
 6. Crea o utiliza una rama de trabajo independiente desde el HEAD validado de la base autorizada.
@@ -45,6 +45,7 @@ El mundo debe continuar cuando el jugador está desconectado. La primera versió
 8. **Mobile-first:** la experiencia debe funcionar con pantallas pequeñas, redes móviles lentas y reconexiones frecuentes.
 9. **Licencias y privacidad:** no copies assets ni código sin comprobar licencias. Protege datos personales y no hagas públicos nombre completo, teléfono o correo.
 10. **Equilibrio sin trampas:** evita inflación incontrolada, monopolios abusivos, bots y exploits; no uses confiscaciones arbitrarias ni límites ocultos de riqueza para forzar igualdad.
+11. **Mundo visual compartido:** las estructuras del mismo arquetipo usan el mismo prefab en todas las provincias; solo el entorno se clasifica como `INLAND` o `COASTAL`. Las viviendas comparten una fachada por categoría económica y personalizan su interior dentro de los límites de su plantilla. VIS-001 es obligatoria y prevalece sobre propuestas visuales contradictorias.
 
 ## D. Decisiones provisionales que debes investigar y validar
 
@@ -79,6 +80,8 @@ Ejecuta esta fase conforme a la autorización vigente del propietario y después
 ### Fase 2 — Mundo y geografía
 - Cargar las 15 provincias y el municipio especial Isla de la Juventud.
 - Incorporar sus municipios, ciudades y nodos de transporte con identificadores estables.
+- Clasificar cada localidad/zona jugable como `INLAND` o `COASTAL` según datos geográficos autorizados y aplicar el conjunto ambiental correspondiente.
+- Reutilizar el mismo prefab para estructuras equivalentes en todas las provincias; la variación regional se expresa en datos y simulación, no en fachadas provinciales.
 - Crear mapa general y primer distrito jugable por región priorizada.
 - Habilitar selección de provincia, aparición y viaje entre todas las regiones.
 - Validar licencias, atribución, límites geográficos y calidad de datos.
@@ -98,7 +101,8 @@ Ejecuta esta fase conforme a la autorización vigente del propietario y después
 ### Fase 5 — Vida, empleo y vivienda
 - Implementar necesidades, habilidades, formación, empleos, contratos, horarios y nómina.
 - Crear parcelas, catastro del juego, inmuebles, alquileres y propiedad exclusiva.
-- Crear instituciones por ciudad y servicios con capacidad/colas.
+- Implementar las cinco categorías exteriores de vivienda y sus huellas compartidas; el interior se instancia y personaliza dentro de la capacidad de cada categoría.
+- Crear instituciones por ciudad y servicios con capacidad/colas, reutilizando sus assets comunes entre provincias.
 - No permitir que dos jugadores posean la misma parcela o vivienda.
 
 ### Fase 6 — Negocios y mercados
