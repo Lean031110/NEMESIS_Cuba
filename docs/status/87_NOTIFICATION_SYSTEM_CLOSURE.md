@@ -1,11 +1,13 @@
 # Cierre del sistema integral de notificaciones — 2026-12-09
 
 **Rama:** `feature/notification-system-completion` (PR #39, Draft).
-**Base:** `main` @ `38f53d2`.
+**Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`.
 **Integración:** HEAD de la PR #38 @ `516330d` (`feature/two-player-phone-experience`).
 **Estado global:** NC-022 IMPLEMENTED / VERIFIED en su alcance de servidor,
-PostgreSQL, API, worker, teléfono y E2E. La caché PWA offline y las
-instituciones sociales siguen PARTIAL / BLOCKED y se declaran así.
+PostgreSQL, API, worker, teléfono y E2E. La caché PWA offline sigue PARTIAL.
+El dominio base de instituciones y membresías existe desde la migración 0022;
+los canales de institución y las instituciones sociales avanzadas siguen
+pendientes y se declaran así.
 
 Este documento es la evidencia de cierre. No describe funcionalidades que no
 existan en el árbol final. Las cifras se obtuvieron ejecutando las suites sobre
@@ -82,9 +84,13 @@ No se modificó ninguna migración histórica. El sistema usa:
   expiración, sincronización y deduplicación.
 - `db/migrations/0019_notification_retention_and_chat_mute.sql`: archivado de
   eventos, revisión de dead-letter, `notify_muted_until` y archivo histórico.
+- `db/migrations/0022_npc_needs_economy_institutions.sql`: necesidades y
+  economía NPC, más `institution` / `institution_member`. No modifica el esquema
+  de notificaciones ni crea canales de institución.
 
-No fue necesaria una migración nueva: el modelo cubre el alcance y el número
-siguiente libre se reserva para el dominio que todavía no existe.
+No fue necesaria una migración nueva para notificaciones: el modelo cubre el
+alcance. La migración `0021_npc_lease_fencing.sql` pertenece a la autonomía NPC
+(cercado de leases) y no modifica el esquema de notificaciones.
 
 ## 4. Eventos integrados
 
@@ -105,9 +111,11 @@ siguiente libre se reserva para el dominio que todavía no existe.
 Pendientes reales, sin publicador de dominio:
 
 - Reembolso y rechazo económicos: **PLANNED** (no existen como operaciones).
-- Instituciones sociales, empresas, escuelas y hospitales con membresías:
-  **BLOCKED** (no existe el modelo). Solo existe `economy_institution` para
-  contabilidad, que no tiene miembros ni canal.
+- Canales de institución y notificaciones internas de instituciones:
+  **PLANNED**. La migración 0022 ya aporta `institution` y
+  `institution_member` con roles; no hay publicador ni canal de institución.
+- Empresas, escuelas y hospitales como instituciones con presupuesto:
+  **PLANNED**. No se inventaron eventos ni destinatarios.
 - Canales territoriales: **PLANNED**; no se habilitan canales `test_only`.
 - Eventos del mundo y difusión administrativa general: **PLANNED**.
 
@@ -161,8 +169,11 @@ administrativas exigen el resolver de administración. Contrato:
 | Typecheck | `npm run typecheck` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato | `npm run format:check` | PASS |
-| Workspaces | `npm test` | **416/416 PASS** |
+| Workspaces | `npm test` | **443/443 PASS** |
+| Escáner de secretos | `npm run test:tools` | **8/8 PASS** |
 | Laboratorio de notificaciones | `npm run test:notifications` | **26/26 PASS** |
+| Laboratorio NPC (fencing, necesidades, economía, instituciones) | `npm run test:npc` | **16/16 PASS** |
+| Migraciones | `npm run test:migrations` | **0016 → 0022 PASS** |
 | E2E navegador | `npm run test:e2e` | PASS |
 | PostgreSQL real | laboratorio y E2E | PASS |
 
@@ -181,10 +192,12 @@ El E2E de dos jugadores añade:
 - La notificación leída sigue en PostgreSQL después de reiniciar la API.
 - El socket de B se cierra al bloquear y la conversación desaparece para ambos.
 
-Artefactos de la ejecución completa: `artifacts/e2e/mxfiqv53_dxs8/`
+Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/`; E2E final en
+`artifacts/e2e/mxghb0r6_3ppn/`
 (tres viewports y `two-player/summary.json`).
 La validación final se ejecutó con los tres tamaños y el escenario de dos
-jugadores en la misma corrida (`npm run test:all`).
+jugadores en la misma corrida (`npm run test:all` → EXIT 0), junto con las
+correcciones de saciedad y cercado de leases NPC de la auditoría final.
 
 ## 8. Seguridad revisada
 
@@ -200,8 +213,9 @@ jugadores en la misma corrida (`npm run test:all`).
 
 ## 9. Limitaciones y bloqueos
 
-1. **Instituciones sociales:** BLOCKED. No hay entidad, membresía ni roles. No
-   se crearon canales ni tablas para simularlas.
+1. **Instituciones sociales avanzadas:** PARTIAL. Existen `institution` y
+   `institution_member` con roles y API de lectura; no existen canales de
+   institución, gobierno interno ni presupuesto ejecutado.
 2. **Reembolsos y rechazos:** PLANNED. No existen como operaciones económicas.
 3. **Eventos del mundo y difusión administrativa general:** PLANNED.
 4. **Canales territoriales:** PLANNED. `test_only` no se habilita.
@@ -232,6 +246,8 @@ npm run lint
 npm run format:check
 npm test
 npm run test:notifications
+npm run test:npc
+npm run test:migrations
 E2E_VIEWPORTS=360x640 npm run test:e2e   # iteración rápida
 npm run test:e2e                         # tres tamaños + dos jugadores
 ```

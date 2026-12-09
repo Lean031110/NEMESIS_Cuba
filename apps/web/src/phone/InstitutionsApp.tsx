@@ -9,10 +9,10 @@ import {
 import { ApiError, errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type {
-  InstitutionInvitationView,
+  PlayerInstitutionInvitationView,
   InstitutionKind,
-  InstitutionMemberView,
-  InstitutionView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
 } from '../api/types';
 
 const KIND_LABELS: Record<InstitutionKind, string> = {
@@ -32,11 +32,11 @@ function dateLabel(iso: string): string {
 
 export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   const [tab, setTab] = useState<Tab>('mine');
-  const [mine, setMine] = useState<InstitutionView[]>([]);
-  const [directory, setDirectory] = useState<InstitutionView[]>([]);
-  const [invitations, setInvitations] = useState<InstitutionInvitationView[]>([]);
-  const [selected, setSelected] = useState<InstitutionView | null>(null);
-  const [members, setMembers] = useState<InstitutionMemberView[]>([]);
+  const [mine, setMine] = useState<PlayerInstitutionView[]>([]);
+  const [directory, setDirectory] = useState<PlayerInstitutionView[]>([]);
+  const [invitations, setInvitations] = useState<PlayerInstitutionInvitationView[]>([]);
+  const [selected, setSelected] = useState<PlayerInstitutionView | null>(null);
+  const [members, setMembers] = useState<PlayerInstitutionMemberView[]>([]);
   const [membersVisible, setMembersVisible] = useState(false);
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [showCreate, setShowCreate] = useState(false);
@@ -95,7 +95,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   }, [inviteRoles]);
 
   const open = useCallback(
-    async (institution: InstitutionView): Promise<void> => {
+    async (institution: PlayerInstitutionView): Promise<void> => {
       setSelected(institution);
       setMembers([]);
       setMembersVisible(false);
@@ -170,7 +170,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   }
 
   async function respond(
-    invitation: InstitutionInvitationView,
+    invitation: PlayerInstitutionInvitationView,
     action: 'accept' | 'decline',
   ): Promise<void> {
     setBusy(invitation.invitationId);
@@ -191,7 +191,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     }
   }
 
-  async function changeRole(member: InstitutionMemberView): Promise<void> {
+  async function changeRole(member: PlayerInstitutionMemberView): Promise<void> {
     if (selected === null) return;
     setBusy(`role-${member.characterId}`);
     setError(null);
@@ -212,7 +212,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     }
   }
 
-  async function remove(member: InstitutionMemberView): Promise<void> {
+  async function remove(member: PlayerInstitutionMemberView): Promise<void> {
     if (selected === null) return;
     setBusy(`remove-${member.characterId}`);
     setError(null);

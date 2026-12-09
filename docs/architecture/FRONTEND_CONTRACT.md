@@ -135,13 +135,13 @@ GET  /worlds/:worldId/players/me/inventory
 POST /worlds/:worldId/players/me/eat        Idempotency-Key: <8-128 chars>
 ```
 
-`hunger` es **saciedad**: `100` significa saciado y el valor disminuye con el
-tiempo activo. `GET .../life` avanza el metabolismo con el reloj del servidor y
-devuelve energía, saciedad, ánimo, la ventana de siesta, el tiempo real
-excluido del mundo y la versión de la fila. Durante la siesta no avanza el
-reloj del mundo ni hay desgaste. `POST .../rest` inicia una siesta de 30 s;
-repetirlo mientras está activa devuelve la misma ventana sin duplicar la
-recuperación.
+`hunger` es **saciedad**: `100` significa completamente saciado y `0` hambre
+extrema; el valor disminuye con el tiempo activo. `GET .../life` avanza el
+metabolismo con el reloj autoritativo del servidor y devuelve energía, saciedad,
+ánimo, la ventana de siesta, el tiempo real excluido del mundo y la versión de la
+fila. Durante la siesta no avanza el reloj del mundo ni hay desgaste. `POST
+.../rest` inicia una siesta de 30 s; repetirlo mientras está activa devuelve la
+misma ventana sin duplicar la recuperación.
 
 ```json
 {

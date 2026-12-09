@@ -1,4 +1,9 @@
-# Estado real del repositorio — 2026-12-08
+# Estado real del repositorio — 2026-12-09
+
+**Entrega en curso:** PR #40 `metabolism-nutrition`, apilada sobre la PR #39
+`feature/notification-system-completion`; no se desarrolló sobre `main`.
+Las secciones 1.5 y 1.6 resumen el metabolismo/alimentación y las instituciones
+de jugador. El resto del documento conserva el historial de auditorías previas.
 
 **Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32, #33 y #34 fusionados) @
 `5c16356` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
@@ -86,7 +91,8 @@ final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime
 | Motor puro de necesidades, memoria, rutinas y cooldown | IMPLEMENTED + VERIFIED | `packages/npc/src/{engine,routine,first-neighborhood}.ts`, 15 pruebas unitarias |
 | Agenda persistente por mundo/NPC, zona `America/Havana`, ranuras que cruzan medianoche | IMPLEMENTED + VERIFIED | migración `0020`, `tools/npc-lab/run.mjs` |
 | Percepción desde PostgreSQL y decisión determinista | IMPLEMENTED + VERIFIED | `NpcAutonomyStore`, laboratorio NPC |
-| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 11 pruebas PostgreSQL reales |
+| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 16 pruebas PostgreSQL reales |
+| Cercado de leases: token único, verificación antes de tocar el NPC y finalización/fallo condicionados | IMPLEMENTED + VERIFIED | migración `0021_npc_lease_fencing.sql`; `tools/npc-lab/run.mjs` reproduce expiración con el primer worker aún ejecutando |
 | Idempotencia por `(world_id, npc_id, cycle_key)` y evento de actividad | IMPLEMENTED + VERIFIED | dos workers concurrentes; sin duplicados |
 | Aislamiento entre mundos y tras reinicio | IMPLEMENTED + VERIFIED | laboratorio NPC |
 | Fallo entre decisión y aplicación | IMPLEMENTED + VERIFIED | `dead` con error; no éxito |
@@ -94,17 +100,63 @@ final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime
 | Benchmarks 24 y 50 NPC | IMPLEMENTED + VERIFIED | ~3 ms por decisión en laboratorio; no es garantía de producción |
 | API pública de NPC visibles y métricas administrativas | IMPLEMENTED + VERIFIED | `/worlds/:worldId/npcs`, `/admin/npcs/simulation` |
 | Barrio Phaser renovado, HUD, selección y lista de vecinos | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
-| Economía NPC (compras, salarios, inventario) | PLANNED | no existe cuenta económica NPC; no se inventó |
-| Población nacional agregada, clima, interiores y canales de institución | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
+| Economía NPC (compras, salarios, inventario) | IMPLEMENTED + VERIFIED | migración `0022`, `NpcEconomyStore`; 16 pruebas PostgreSQL NPC |
+| Población nacional agregada, clima e interiores | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
 
 Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**):
-**432** pruebas de workspace, **171** de laboratorios PostgreSQL, migraciones
-`0016 → 0020`, E2E de tres viewports y dos jugadores, y demo con reinicio. El
-E2E comprueba lista, API, ficha, HUD y píxeles de la escena. Artefacto:
-`artifacts/e2e/mxflfloe_d12v/`. El HEAD y el estado de CI quedan registrados en
-la PR #39.
+**443** pruebas Vitest de workspace, **8** del escáner de secretos, **222** de
+laboratorios PostgreSQL, migraciones `0016 → 0022`, E2E de tres viewports y dos
+jugadores, y demo con reinicio (22 migraciones). El E2E comprueba lista, API,
+ficha, HUD y píxeles de la escena. Artefactos: `test:all` en
+`artifacts/e2e/mxghb0r6_3ppn/` y E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
+El HEAD y el estado de CI quedan registrados en la PR #39. La CI histórica de
+`b6badeb` fue 12/12; `8002175` obtuvo 11/12 porque Chromium agotó un timeout de
+12 s frente a un sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s
+en un commit local pendiente de publicar. El HEAD final no se declara verde
+hasta que GitHub ejecute los checks sobre el commit publicado.
 
-## 1.3. Metabolismo, alimentación y trabajador (2026-12-09)
+## 1.3. Auditoría final de la rama candidata (2026-12-09)
+
+Se auditó el árbol real de `feature/notification-system-completion` sobre
+`main` `38f53d2`, con la PR #38 (`516330d`) ya integrada mediante el merge
+`fdffe12`. No se restauraron commits ni se reescribió historia.
+
+| Defecto | Corrección | Regresión |
+|---|---|---|
+| La saciedad (`hunger`, 100 = saciado) aumentaba con el tiempo activo, dejando al personaje saciado indefinidamente | `applyPassiveDecay` resta `satietyDecayPerHour`; la siesta sigue sin desgastar y recupera 25 de energía | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs` |
+| La cola NPC no verificaba dueño/token al ejecutar, finalizar o marcar fallo; un worker con lease vencido podía sobrescribir el trabajo reclamado por otro | `0021_npc_lease_fencing.sql` + `#assertLease`, `#finishRun` y `#markFailure` condicionados por `lease_owner` y `lease_token`; el último intento vencido pasa a `dead` | `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas expiración con worker viejo y dead-letter) |
+| El HUD mostraba «Hambre» con semántica de saciedad | Etiqueta «Saciedad» | `apps/web/src/game/GameView.tsx` |
+
+El resto de áreas revisadas (identidad, sesiones/CSRF, movimiento, chat,
+notificaciones, outbox/worker, economía, migraciones y aislamiento entre mundos)
+pasaron sus suites sin un defecto reproducible adicional en esta pasada.
+
+## 1.4. Necesidades, economía NPC e instituciones (2026-12-09)
+
+`main` avanzó de `38f53d2` a `cf2d85c` con trece commits de documentación
+(reglas visuales de mundo y vivienda, VIS-001). La rama candidata integró
+`cf2d85c` con un merge que solo resolvió `docs/DECISION_LOG.md`; `main` no
+contiene esta entrega.
+
+El remoto publicado sigue en `8002175`; hay dos commits locales y un merge de
+`main` `cf2d85c` sin publicar porque la credencial disponible no tiene
+`Contents: write`.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Decaimiento de necesidades NPC | IMPLEMENTED + VERIFIED | `packages/npc/src/needs.ts`; 6 pruebas unitarias; el laboratorio verifica persistencia de `needs_updated_at_ms` y que la saciedad no crece |
+| Cartera NPC y estipendio inicial | IMPLEMENTED + VERIFIED | migración `0022`; `NpcEconomyStore.ensureNpc`; asiento `npc.stipend` contra tesorería |
+| Salario diario idempotente | IMPLEMENTED + VERIFIED | `npc_economy_profile.last_wage_day` + lock `FOR UPDATE`; dos llamadas al mismo día pagan una vez |
+| Compra de provisiones por ciclo | IMPLEMENTED + VERIFIED | `npc_purchase` + asiento `npc.provision_buy`; lock de cartera antes de decidir; asiento suma 0 |
+| Instituciones y membresías | IMPLEMENTED + VERIFIED | `institution` / `institution_member`; siete instituciones sembradas; API autenticada con aislamiento por mundo |
+| Aislamiento económico | IMPLEMENTED + VERIFIED | el laboratorio compara carteras de jugador e inventario antes/después de simular |
+
+La migración `0022` es aditiva: no edita `0020` ni `0021`. Se probó desde una
+base con `0001–0016`, datos de chat y un NPC/provisión creados antes de `0022`;
+la actualización conservó el NPC, retroalimentó `needs_updated_at_ms` y convirtió
+el precio por defecto de `pan` a 1200. El checksum del historial se reutilizó.
+
+## 1.5. Metabolismo, alimentación y trabajador (2026-12-09)
 
 Rama apilada sobre `feature/notification-system-completion` (PR #39), que a su
 vez parte de `main` `38f53d2`. No se mezcló con las correcciones de
@@ -112,36 +164,38 @@ notificaciones ni con la autonomía NPC.
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Dominio puro de energía, saciedad y siesta | IMPLEMENTED + VERIFIED | `packages/domain/src/life.ts`, 17 pruebas |
+| Dominio puro de energía, saciedad y siesta | IMPLEMENTED + VERIFIED | `packages/domain/src/life.ts`, 19 pruebas |
 | Tasas configurables y acotadas (3/h, 4/h, máx. 20/h) | IMPLEMENTED + VERIFIED | límites 0–100 y pruebas de determinismo |
 | Autoridad temporal del servidor y reloj del mundo | IMPLEMENTED + VERIFIED | `characterWorldTimeAt`; el cliente no envía su reloj |
-| Migración aditiva `0021` (`game_food_effect`, `game_food_consumption`, índice) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0022 |
-| Migración aditiva `0022` (catálogo alimenticio base) | IMPLEMENTED + VERIFIED | `test_only=false` para pan, arroz, frijol y aceite |
+| Migración aditiva `0023` (`game_food_effect`, `game_food_consumption`, índice) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0025 |
+| Migración aditiva `0024` (catálogo alimenticio base) | IMPLEMENTED + VERIFIED | `test_only=false` para pan, arroz, frijol y aceite |
 | Consumo atómico con inventario real y auditoría | IMPLEMENTED + VERIFIED | transacción única; rollback probado |
 | Idempotencia por `Idempotency-Key` | IMPLEMENTED + VERIFIED | dos peticiones iguales → un solo descuento |
 | API autenticada con CSRF, origen y aislamiento | IMPLEMENTED + VERIFIED | `/players/me/{life,inventory,eat,rest}` |
 | Trabajador por lotes con `FOR UPDATE SKIP LOCKED` y pool separado | IMPLEMENTED + VERIFIED | dos workers competidores; reinicio; desconectados |
 | Métricas de lote (`scanned`, `processed`, `skipped`, `errors`, `lagMs`) | IMPLEMENTED + VERIFIED | evento `metabolism.batch` |
 | Teléfono (Inicio/Inventario) y HUD del barrio | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
-| Benchmark 100/1.000/10.000 personajes | MEASURED | `npm run bench:metabolism`; no es prueba de usuarios concurrentes |
-| Catálogo alimenticio base (pan, arroz, frijol, aceite) | IMPLEMENTED + VERIFIED | `0022`; valores de diseño, no nutrición clínica |
+| Reintento tras fallo de red con la misma clave | IMPLEMENTED + VERIFIED | `InventoryApp.test.tsx`; el segundo intento reutiliza la clave |
+| Benchmark 100/1.000/10.000 personajes | MEASURED | 10.000 en 6,1 s, 4,01 consultas/personaje; no es prueba de usuarios concurrentes |
+| Catálogo alimenticio base (pan, arroz, frijol, aceite) | IMPLEMENTED + VERIFIED | `0024`; valores de diseño, no nutrición clínica |
 | Nutrición real, recetas y enfermedades | PLANNED | ampliar productos exige versión nueva de la regla económica |
 
 Resultados reales (2026-12-09): `test:game` **79 PASS / 0 FAIL**,
-`test:migrations` **0016 → 0022**, `test:tools` OK, `test:pg-p1` 19,
-`test:pg-p2` 18, `test:auth` 16, `test:notifications` 26, `test:npc` 11,
-`test:ledger` 17, `test:economy-core` 46, E2E de tres viewports y dos jugadores
-**E2E OK**. Detalle de tasas, contrato y rendimiento en
-`docs/metabolism/README.md` y `docs/api/METABOLISM_OPENAPI.yaml`.
+`test:migrations` **0016 → 0025**, `test:tools` **8 PASS**, `test:pg-p1` 19,
+`test:pg-p2` 18, `test:auth` 16, `test:notifications` 26, `test:npc` 16,
+`test:ledger` 17, `test:economy-core` 46, `test:institutions` 35, E2E de tres
+viewports y dos jugadores **E2E OK**, y benchmark 100/1.000/10.000.
+Detalle de tasas, contrato y rendimiento en `docs/metabolism/README.md` y
+`docs/api/METABOLISM_OPENAPI.yaml`.
 
-## 1.4. Instituciones y membresías (2026-12-09)
+## 1.6. Instituciones y membresías (2026-12-09)
 
 Misma rama apilada `feature/metabolism-nutrition` (PR #40). No altera las
 correcciones de notificaciones, la autonomía NPC ni el metabolismo.
 
 | Área | Estado | Evidencia |
 |---|---|---|
-| Migración aditiva `0023` (`institution`, `institution_membership`, `institution_invitation`) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0023 |
+| Migración aditiva `0025` (`player_institution`, `player_institution_membership`, `player_institution_invitation`) | IMPLEMENTED + VERIFIED | `npm run test:migrations` 0016 → 0025 |
 | Catálogo cerrado de 4 tipos y roles con rango/permisos | IMPLEMENTED + VERIFIED | `packages/domain/src/institution.ts`, 14 pruebas |
 | Fundación, edición, archivo y límites (10 por personaje, 200 por institución) | IMPLEMENTED + VERIFIED | `test:institutions` 35 PASS |
 | Invitaciones con vencimiento y una sola pendiente | IMPLEMENTED + VERIFIED | índice parcial y pruebas de vencimiento |
@@ -157,10 +211,11 @@ correcciones de notificaciones, la autonomía NPC ni el metabolismo.
 | Prueba de carga de directorio/padrón | PENDING | no se afirma escala |
 
 Resultados reales (2026-12-09): `test:institutions` **35 PASS / 0 FAIL**,
-`test:migrations` **0016 → 0023**, `npm test` **473 PASS** en workspaces,
+`test:migrations` **0016 → 0025**, `npm test` **489 PASS** en workspaces,
 `npm run test:e2e` **E2E OK** con el paso `instituciones` en 360×640, 768×1024
 y 1280×720. Detalle en `docs/institutions/README.md` y contrato en
-`docs/api/INSTITUTIONS_OPENAPI.yaml`.
+`docs/api/INSTITUTIONS_OPENAPI.yaml`. Las tablas de jugador usan prefijo
+`player_` para no colisionar con `institution`/`institution_member` de NPC.
 
 ## 2. Evidencia ejecutada en esta rama
 
@@ -169,23 +224,31 @@ y 1280×720. Detalle en `docs/institutions/README.md` y contrato en
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **333/333 PASS** |
+| Pruebas de workspace | `npm test` | **489/489 PASS** |
+| Escáner de secretos | `npm run test:tools` | **8/8 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
+| Laboratorio de notificaciones | `npm run test:notifications` | **26/26 PASS** |
+| Laboratorio NPC (incluye fencing, necesidades, economía e instituciones) | `npm run test:npc` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **64/64 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate + vida (0007–0017) | `npm run test:game` | **80/80 PASS** |
+| Instituciones de jugador | `npm run test:institutions` | **35/35 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
-| E2E navegador | `npm run test:e2e` | **PASS** |
-| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
+| Migraciones desde vacío y upgrade | `npm run test:migrations` | **0016 → 0025 PASS**, actualización desde 0021 con datos NPC preservados |
+| E2E navegador | `npm run test:e2e` | **PASS** (3 viewports + dos jugadores) |
+| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio, 25 migraciones) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
 | Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **sin secretos en el árbol actual** |
 
-**Total de pruebas de workspace + laboratorios: 511.** El E2E y la demo se
-ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 333 pruebas de workspace, escáner de
-secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
+**Total de pruebas de workspace + laboratorios: 762** (489 Vitest + 273
+PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan aparte
+y también terminaron en 0. La verificación de esta entrega incluyó build,
+lint, formato, 489 pruebas de workspace, 8 del escáner, laboratorios
+P1/P2/auth/notificaciones/NPC/ledger/economía/juego/instituciones, migraciones
+`0016 → 0025`, E2E de tres viewports y benchmark 100/1.000/10.000. Artefactos
+E2E: `artifacts/e2e/mxgp3vtm_bpkl/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)
@@ -242,7 +305,7 @@ test de heartbeat; también pasó CI completo.
 | Mundo | PARCIAL | Zona de prueba, posiciones y reloj; no hay mapa nacional |
 | Reloj del mundo | VERIFIED | Epoch, tick, pausa/reanudación persistida y vista por personaje; 12 game lab |
 | Siesta de 30 s | VERIFIED | Persistida, API `rest`, sin desgaste ni avance de reloj; recuperación única |
-| Metabolismo | PARCIAL | Energía/hambre persistidos y desgaste; falta alimentación y tick del worker |
+| Metabolismo | VERIFIED | Energía/saciedad persistidas, desgaste, alimentación transaccional, idempotencia y tick por lotes; faltan nutrición clínica, enfermedades y tratamientos |
 | Economía y ledger | VERIFIED | Doble partida, inmutabilidad, idempotencia, concurrencia, reconciliación; 46 + 17 |
 | CUP / NEM / CADECA | VERIFIED (regla vigente) | CADECA NEM→CUP-R, banda, spread, tope, tasa histórica |
 | Mercado estatal y Revolico | VERIFIED | Precios, impuestos, comisión, escrow, anti-manipulación |
@@ -250,7 +313,7 @@ test de heartbeat; también pasó CI completo.
 | Empresas y producción | NO IMPLEMENTADO | Solo simulación de laboratorio |
 | Gobierno | PARCIAL | Instituciones, tesorería, impuestos; no hay presupuesto ejecutado ni políticas completas |
 | Motor de reglas | PARCIAL | `economy-v0` versionada y motor genérico de políticas con versiones y traza; falta aplicarlo en los flujos |
-| NPC AI | PARCIAL | Motor determinista, estado/decisiones persistidos y API admin; faltan percepción automática y rutinas por lotes |
+| NPC AI | PARCIAL | Motor determinista, rutinas, cola, necesidades, economía e instituciones; faltan simulación agregada y producción NPC |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
 | Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
@@ -258,8 +321,8 @@ test de heartbeat; también pasó CI completo.
 | Chat | FUNCIONAL | Privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada y WebSocket; falta bus multi-instancia |
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
-| API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
-| Base de datos | VERIFIED (0001–0017) | Desde vacío, upgrade, reejecución, checksum y rollback; 17/17 en `/health/ready` |
+| API | PARCIAL | Auth, movimiento, economía, vida, alimentación, NPC, misiones, eventos, social, chat e instituciones; falta producción |
+| Base de datos | VERIFIED (0001–0025) | Desde vacío, upgrade, reejecución, checksum y rollback; 17/17 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
 | Frontend | FUNCIONAL (experiencia web) | Teléfono React 19 con inicio, gente, chat, mundo, economía, inventario, misiones y perfil; dos jugadores, verificación local, WebSocket y E2E Chromium; no es el juego visual final |
@@ -271,21 +334,21 @@ test de heartbeat; también pasó CI completo.
 - Ledger de doble partida con inmutabilidad, idempotencia, concurrencia y
   reconciliación, reforzado por la migración 0006.
 - CADECA, mercado estatal, Revolico, impuestos, tesorería y vivienda.
-- Reloj, vida, siesta de 30 s, inventario y auditoría general.
+- Reloj, vida, siesta de 30 s, inventario, alimentación transaccional y auditoría general.
 - NPC persistido: estado, decisión registrada y acciones validadas.
 - Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
 - Relaciones sociales unidireccionales, idempotentes y auditadas.
 - Políticas versionadas, activables y evaluables con traza explicable.
-- Migraciones 0001–0017 reproducibles.
+- Migraciones 0001–0025 reproducibles.
 - Kernel como paquete con contratos y pruebas.
-- Worker con ciclos persistentes y demo vertical reproducible.
+- Worker con ciclos persistentes, metabolismo por lotes y demo vertical reproducible.
 
 **Parcial**
 - Mundo: sin mapa nacional ni localizaciones completas.
-- Metabolismo: sin alimentación ni tick automático.
+- Metabolismo: sin nutrición clínica, enfermedades, hospitales ni recetas.
 - Gobierno/reglas: base económica, no motor de políticas.
 - Auditoría: administrativa, no general.
-- NPC: persistencia y API listas; faltan percepción automática y rutinas.
+- NPC: persistencia, API, percepción y rutinas listas; falta simulación agregada de NPC lejanos y producción.
 - API: falta contrato de producción.
 - Frontend: experiencia web jugable para dos personas; falta el mundo visual
   definitivo, mapas, arte, animaciones y editor de personaje.
@@ -306,17 +369,16 @@ test de heartbeat; también pasó CI completo.
 2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
    comprobados y promoción a producción.
 3. **Alcance restante:** emisión de eventos de dominio, reputación/visitas,
-   producción, alimentación, rutinas NPC y aplicación automática de políticas.
+   producción, nutrición clínica y aplicación automática de políticas.
 
 ## 8. Siguiente orden de trabajo
 
-1. Percepción automática y rutinas NPC por lotes.
-2. Alimentación y tick de metabolismo en el worker.
-3. Eventos del mundo, expiraciones y catálogo de misiones.
-4. Servicio social con validación de servidor.
-5. Producción/empresas/nómina sobre el ledger.
-6. Aplicar 0007–0011 en Neon y verificar `/ready`.
-7. Cloudflare/Neon: hosting duradero y promoción a producción.
+1. Eventos del mundo, expiraciones y catálogo de misiones.
+2. Servicio social con validación de servidor.
+3. Producción/empresas/nómina sobre el ledger.
+4. Nutrición, enfermedades y hospitales sobre el metabolismo actual.
+5. Aplicar las migraciones pendientes en Neon y verificar `/ready`.
+6. Cloudflare/Neon: hosting duradero y promoción a producción.
 
 ## 2.2. Continuación 2026-12-08 — experiencia de dos jugadores
 

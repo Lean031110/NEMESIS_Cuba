@@ -1,38 +1,38 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { isInstitutionKind, type InstitutionKind } from '@nemesis/domain';
 import {
-  InstitutionError,
-  type InstitutionCreateInput,
-  type InstitutionInvitationView,
-  type InstitutionListOptions,
-  type InstitutionMemberView,
-  type InstitutionRespondResult,
-  type InstitutionUpdateInput,
-  type InstitutionView,
+  PlayerInstitutionError,
+  type PlayerInstitutionCreateInput,
+  type PlayerInstitutionInvitationView,
+  type PlayerInstitutionListOptions,
+  type PlayerInstitutionMemberView,
+  type PlayerInstitutionRespondResult,
+  type PlayerInstitutionUpdateInput,
+  type PlayerInstitutionView,
 } from '@nemesis/game-store';
 import type { PlayerPrincipalResolver } from './identity.js';
 import { WORLD_ID_PATTERN, authorizePlayer } from './authorize.js';
 import { parseIdempotencyKey } from './idempotency.js';
 
-export interface InstitutionService {
+export interface PlayerInstitutionService {
   create(
     worldId: string,
     actorId: string,
-    input: InstitutionCreateInput,
+    input: PlayerInstitutionCreateInput,
     idempotencyKey: string,
-  ): Promise<InstitutionView>;
+  ): Promise<PlayerInstitutionView>;
   list(
     worldId: string,
     viewerId: string,
-    options: InstitutionListOptions,
-  ): Promise<{ items: InstitutionView[]; total: number }>;
-  listMine(worldId: string, characterId: string): Promise<{ items: InstitutionView[] }>;
-  get(worldId: string, viewerId: string, institutionId: string): Promise<InstitutionView>;
+    options: PlayerInstitutionListOptions,
+  ): Promise<{ items: PlayerInstitutionView[]; total: number }>;
+  listMine(worldId: string, characterId: string): Promise<{ items: PlayerInstitutionView[] }>;
+  get(worldId: string, viewerId: string, institutionId: string): Promise<PlayerInstitutionView>;
   listMembers(
     worldId: string,
     viewerId: string,
     institutionId: string,
-  ): Promise<{ items: InstitutionMemberView[] }>;
+  ): Promise<{ items: PlayerInstitutionMemberView[] }>;
   invite(
     worldId: string,
     actorId: string,
@@ -40,26 +40,26 @@ export interface InstitutionService {
     input: { inviteeCharacterId: string; roleKey: string },
     idempotencyKey: string,
     nowMs: number,
-  ): Promise<InstitutionInvitationView>;
+  ): Promise<PlayerInstitutionInvitationView>;
   listInvitations(
     worldId: string,
     characterId: string,
     nowMs: number,
-  ): Promise<{ items: InstitutionInvitationView[] }>;
+  ): Promise<{ items: PlayerInstitutionInvitationView[] }>;
   respondInvitation(
     worldId: string,
     characterId: string,
     invitationId: string,
     action: 'accept' | 'decline',
     nowMs: number,
-  ): Promise<InstitutionRespondResult>;
+  ): Promise<PlayerInstitutionRespondResult>;
   changeRole(
     worldId: string,
     actorId: string,
     institutionId: string,
     targetId: string,
     roleKey: string,
-  ): Promise<InstitutionMemberView>;
+  ): Promise<PlayerInstitutionMemberView>;
   removeMember(
     worldId: string,
     actorId: string,
@@ -67,17 +67,17 @@ export interface InstitutionService {
     targetId: string,
   ): Promise<{ removed: boolean }>;
   leave(worldId: string, characterId: string, institutionId: string): Promise<{ left: boolean }>;
-  archive(worldId: string, actorId: string, institutionId: string): Promise<InstitutionView>;
+  archive(worldId: string, actorId: string, institutionId: string): Promise<PlayerInstitutionView>;
   update(
     worldId: string,
     actorId: string,
     institutionId: string,
-    input: InstitutionUpdateInput,
-  ): Promise<InstitutionView>;
+    input: PlayerInstitutionUpdateInput,
+  ): Promise<PlayerInstitutionView>;
 }
 
-export interface InstitutionRouteOptions {
-  readonly service: InstitutionService;
+export interface PlayerInstitutionRouteOptions {
+  readonly service: PlayerInstitutionService;
   readonly principals: PlayerPrincipalResolver;
   /** Reloj del servidor; nunca el del navegador. */
   readonly now?: () => number;
@@ -224,15 +224,15 @@ async function authenticate(
 }
 
 function mapError(reply: FastifyReply, error: unknown): FastifyReply {
-  if (error instanceof InstitutionError) {
+  if (error instanceof PlayerInstitutionError) {
     return reply.code(error.status).send({ error: error.code });
   }
   throw error;
 }
 
-export function registerInstitutionRoutes(
+export function registerPlayerInstitutionRoutes(
   app: FastifyInstance,
-  options: InstitutionRouteOptions,
+  options: PlayerInstitutionRouteOptions,
 ): void {
   const now = options.now ?? (() => Date.now());
 

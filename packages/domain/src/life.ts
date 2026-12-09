@@ -19,13 +19,17 @@
 export const SIESTA_DURATION_MS = 30_000;
 export const SIESTA_ENERGY_RECOVERY = 25;
 export const DEFAULT_ENERGY_DECAY_PER_HOUR = 3;
-export const DEFAULT_HUNGER_GAIN_PER_HOUR = 4;
+export const DEFAULT_SATIETY_DECAY_PER_HOUR = 4;
+/** @deprecated Usar DEFAULT_SATIETY_DECAY_PER_HOUR. Alias conservado por compatibilidad. */
+export const DEFAULT_HUNGER_GAIN_PER_HOUR = DEFAULT_SATIETY_DECAY_PER_HOUR;
 export const MIN_STAT = 0;
 export const MAX_STAT = 100;
 
 /** Límites documentados de las tasas configurables (por hora). */
 export const MAX_ENERGY_DECAY_PER_HOUR = 20;
-export const MAX_HUNGER_GAIN_PER_HOUR = 20;
+export const MAX_SATIETY_DECAY_PER_HOUR = 20;
+/** @deprecated Usar MAX_SATIETY_DECAY_PER_HOUR. */
+export const MAX_HUNGER_GAIN_PER_HOUR = MAX_SATIETY_DECAY_PER_HOUR;
 
 /** Umbral por debajo del cual un indicador se considera bajo. */
 export const LOW_STAT_THRESHOLD = 25;
@@ -33,7 +37,7 @@ export const LOW_STAT_THRESHOLD = 25;
 export interface LifeState {
   /** Energía disponible, 0-100. */
   readonly energy: number;
-  /** Saciedad acumulada, 0-100 (100 = saciado). Disminuye con el tiempo. */
+  /** Saciedad, 0-100 (100 = completamente saciado, 0 = hambre extrema). */
   readonly hunger: number;
 }
 
@@ -45,8 +49,10 @@ export interface Siesta {
 export interface LifeRates {
   /** Energía perdida por hora de tiempo activo. */
   energyDecayPerHour: number;
-  /** Saciedad perdida por hora de tiempo activo (hambre ganada). */
-  hungerGainPerHour: number;
+  /** Puntos de saciedad que se pierden por cada hora de tiempo activo. */
+  satietyDecayPerHour?: number;
+  /** @deprecated Alias de satietyDecayPerHour. Se acepta por compatibilidad. */
+  hungerGainPerHour?: number;
 }
 
 export interface FoodEffect {
@@ -104,9 +110,9 @@ export class LifeRuleError extends Error {
   override readonly name = 'LifeRuleError';
 }
 
-const DEFAULT_RATES: LifeRates = {
+const DEFAULT_RATES = {
   energyDecayPerHour: DEFAULT_ENERGY_DECAY_PER_HOUR,
-  hungerGainPerHour: DEFAULT_HUNGER_GAIN_PER_HOUR,
+  satietyDecayPerHour: DEFAULT_SATIETY_DECAY_PER_HOUR,
 };
 
 function assertFinite(value: number, label: string): void {
@@ -160,6 +166,10 @@ export function isSiestaActive(siesta: Siesta | null, nowMs: number): boolean {
 /**
  * Aplica el desgaste de un intervalo **activo** (sin siestas). El llamador debe
  * pasar tiempo activo, no tiempo de pared, para que la siesta no consuma vida.
+ *
+ * `hunger` es saciedad: 100 significa completamente saciado. Por eso el paso
+ * del tiempo activo la reduce de forma proporcional y determinista, en lugar
+ * de sumarle puntos.
  */
 export function applyPassiveDecay(
   state: LifeState,
@@ -168,13 +178,14 @@ export function applyPassiveDecay(
 ): LifeState {
   assertNonNegative(activeElapsedMs, 'activeElapsedMs');
   const energyRate = rates.energyDecayPerHour ?? DEFAULT_RATES.energyDecayPerHour;
-  const hungerRate = rates.hungerGainPerHour ?? DEFAULT_RATES.hungerGainPerHour;
+  const satietyRate =
+    rates.satietyDecayPerHour ?? rates.hungerGainPerHour ?? DEFAULT_RATES.satietyDecayPerHour;
   assertRate(energyRate, MAX_ENERGY_DECAY_PER_HOUR, 'energyDecayPerHour');
-  assertRate(hungerRate, MAX_HUNGER_GAIN_PER_HOUR, 'hungerGainPerHour');
+  assertRate(satietyRate, MAX_SATIETY_DECAY_PER_HOUR, 'satietyDecayPerHour');
   const hours = activeElapsedMs / 3_600_000;
   return {
     energy: clampStat(state.energy - energyRate * hours),
-    hunger: clampStat(state.hunger - hungerRate * hours),
+    hunger: clampStat(state.hunger - satietyRate * hours),
   };
 }
 

@@ -5,16 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type {
-  InstitutionInvitationView,
-  InstitutionMemberView,
-  InstitutionView,
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
 } from '../api/types';
 import { InstitutionsApp } from './InstitutionsApp';
 
 const INSTITUTION_ID = '33333333-3333-4333-8333-333333333333';
 const INVITATION_ID = '44444444-4444-4444-8444-444444444444';
 
-const INSTITUTION: InstitutionView = {
+const INSTITUTION: PlayerInstitutionView = {
   institutionId: INSTITUTION_ID,
   worldId: 'world',
   kind: 'community',
@@ -41,7 +41,7 @@ const INSTITUTION: InstitutionView = {
   updatedAt: '2026-12-09T00:00:00.000Z',
 };
 
-const MEMBER: InstitutionMemberView = {
+const MEMBER: PlayerInstitutionMemberView = {
   characterId: 'character-1',
   name: 'Ana',
   roleKey: 'owner',
@@ -52,7 +52,7 @@ const MEMBER: InstitutionMemberView = {
   updatedAt: '2026-12-09T00:00:00.000Z',
 };
 
-const INVITATION: InstitutionInvitationView = {
+const INVITATION: PlayerInstitutionInvitationView = {
   invitationId: INVITATION_ID,
   worldId: 'world',
   institutionId: INSTITUTION_ID,

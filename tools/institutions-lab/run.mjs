@@ -17,7 +17,10 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { InstitutionError, InstitutionStore } from '../../packages/game-store/dist/index.js';
+import {
+  PlayerInstitutionError,
+  PlayerInstitutionStore,
+} from '../../packages/game-store/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
@@ -45,7 +48,7 @@ async function expectError(promise, code, status) {
     thrown = error;
   }
   assert.ok(thrown !== undefined, `se esperaba el error ${code}`);
-  assert.ok(thrown instanceof InstitutionError, `error inesperado: ${String(thrown)}`);
+  assert.ok(thrown instanceof PlayerInstitutionError, `error inesperado: ${String(thrown)}`);
   assert.equal(thrown.code, code);
   if (status !== undefined) assert.equal(thrown.status, status);
 }
@@ -136,7 +139,7 @@ async function main() {
     const foreignId = await register('inst_foreign', OTHER_WORLD);
     const limitOwnerId = await register('inst_limit_owner', WORLD);
 
-    const store = new InstitutionStore({ pool });
+    const store = new PlayerInstitutionStore({ pool });
     let communityId;
     let hospitalId;
 
@@ -165,7 +168,7 @@ async function main() {
 
         const audit = await pool.query(
           `SELECT action, subject FROM game_audit_log
-            WHERE world_id = $1 AND action = 'institution.create' AND subject = $2`,
+            WHERE world_id = $1 AND action = 'player_institution.create' AND subject = $2`,
           [WORLD, communityId],
         );
         assert.equal(audit.rows.length, 1);
@@ -185,7 +188,7 @@ async function main() {
         assert.equal(replay.institutionId, communityId);
         assert.equal(replay.memberCount, 1);
         const rows = await pool.query(
-          `SELECT count(*)::int AS n FROM institution WHERE world_id = $1 AND owner_character_id = $2`,
+          `SELECT count(*)::int AS n FROM player_institution WHERE world_id = $1 AND owner_character_id = $2`,
           [WORLD, ownerId],
         );
         assert.equal(rows.rows[0].n, 1);
@@ -286,7 +289,7 @@ async function main() {
         assert.equal(inbox.items.length, 0);
         const invitationId = (
           await pool.query(
-            `SELECT invitation_id FROM institution_invitation
+            `SELECT invitation_id FROM player_institution_invitation
               WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3
               ORDER BY created_at DESC LIMIT 1`,
             [WORLD, communityId, memberId],
@@ -296,7 +299,7 @@ async function main() {
         assert.equal(replay.replayed, true);
         assert.equal(replay.membership?.roleKey, 'admin');
         const rows = await pool.query(
-          `SELECT count(*)::int AS n FROM institution_membership
+          `SELECT count(*)::int AS n FROM player_institution_membership
             WHERE world_id = $1 AND institution_id = $2 AND character_id = $3 AND status = 'active'`,
           [WORLD, communityId, memberId],
         );
@@ -323,7 +326,7 @@ async function main() {
         assert.equal(second.invitationId, first.invitationId);
         assert.equal(second.roleKey, 'admin');
         const pending = await pool.query(
-          `SELECT count(*)::int AS n FROM institution_invitation
+          `SELECT count(*)::int AS n FROM player_institution_invitation
             WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3
               AND status = 'pending'`,
           [WORLD, communityId, outsiderId],
@@ -367,7 +370,7 @@ async function main() {
           NOW,
         );
         await pool.query(
-          `UPDATE institution_invitation
+          `UPDATE player_institution_invitation
               SET expires_at = to_timestamp($3::double precision / 1000) - interval '1 second'
             WHERE world_id = $1 AND invitation_id = $2`,
           [WORLD, invitation.invitationId, NOW],
@@ -378,7 +381,7 @@ async function main() {
           410,
         );
         const row = await pool.query(
-          `SELECT status FROM institution_invitation WHERE world_id = $1 AND invitation_id = $2`,
+          `SELECT status FROM player_institution_invitation WHERE world_id = $1 AND invitation_id = $2`,
           [WORLD, invitation.invitationId],
         );
         assert.equal(row.rows[0].status, 'expired');
@@ -542,13 +545,13 @@ async function main() {
         assert.equal(again.status, 'archived');
 
         const memberships = await pool.query(
-          `SELECT count(*)::int AS n FROM institution_membership
+          `SELECT count(*)::int AS n FROM player_institution_membership
             WHERE world_id = $1 AND institution_id = $2 AND status = 'active'`,
           [WORLD, hospitalId],
         );
         assert.equal(memberships.rows[0].n, 0);
         const invitationRow = await pool.query(
-          `SELECT status FROM institution_invitation WHERE world_id = $1 AND invitation_id = $2`,
+          `SELECT status FROM player_institution_invitation WHERE world_id = $1 AND invitation_id = $2`,
           [WORLD, invitation.invitationId],
         );
         assert.equal(invitationRow.rows[0].status, 'revoked');
@@ -615,7 +618,7 @@ async function main() {
         ]);
         assert.equal(results.filter((result) => result.status === 'fulfilled').length, 2);
         const rows = await pool.query(
-          `SELECT count(*)::int AS n FROM institution_membership
+          `SELECT count(*)::int AS n FROM player_institution_membership
             WHERE world_id = $1 AND institution_id = $2 AND character_id = $3 AND status = 'active'`,
           [WORLD, communityId, outsiderId],
         );
@@ -624,7 +627,7 @@ async function main() {
 
       await test('dos invitaciones simultáneas dejan una sola pendiente', async () => {
         await pool.query(
-          `UPDATE institution_invitation SET status = 'revoked'
+          `UPDATE player_institution_invitation SET status = 'revoked'
             WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3
               AND status = 'pending'`,
           [WORLD, communityId, outsiderId],
@@ -649,7 +652,7 @@ async function main() {
         ]);
         assert.equal(results.filter((result) => result.status === 'fulfilled').length, 2);
         const rows = await pool.query(
-          `SELECT count(*)::int AS n FROM institution_invitation
+          `SELECT count(*)::int AS n FROM player_institution_invitation
             WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3
               AND status = 'pending'`,
           [WORLD, communityId, outsiderId],
@@ -676,7 +679,7 @@ async function main() {
         assert.equal(fulfilled.length, 2);
         assert.equal(fulfilled[0].value.institutionId, fulfilled[1].value.institutionId);
         const rows = await pool.query(
-          `SELECT count(*)::int AS n FROM institution
+          `SELECT count(*)::int AS n FROM player_institution
             WHERE world_id = $1 AND owner_character_id = $2 AND idempotency_key = $3`,
           [WORLD, ownerId, 'concurrent-create-0001'],
         );
@@ -700,7 +703,7 @@ async function main() {
         ]);
         assert.equal(results.filter((result) => result.status === 'fulfilled').length, 2);
         const rows = await pool.query(
-          `SELECT slug FROM institution WHERE world_id = $1 AND name = 'Mismo Nombre'`,
+          `SELECT slug FROM player_institution WHERE world_id = $1 AND name = 'Mismo Nombre'`,
           [WORLD],
         );
         assert.equal(rows.rows.length, 2);
@@ -711,7 +714,7 @@ async function main() {
     await group('rendimiento de consultas', async () => {
       await test('el listado usa un número constante de consultas', async () => {
         const counter = countingPool(pool);
-        const countedStore = new InstitutionStore({ pool: counter.proxy });
+        const countedStore = new PlayerInstitutionStore({ pool: counter.proxy });
         counter.reset();
         const result = await countedStore.list(WORLD, ownerId, { limit: 50 });
         assert.ok(result.items.length >= 3);
@@ -728,7 +731,7 @@ async function main() {
           applicationName: 'institutions-lab-reload',
         });
         try {
-          const reloaded = new InstitutionStore({ pool: other });
+          const reloaded = new PlayerInstitutionStore({ pool: other });
           const after = await reloaded.get(WORLD, ownerId, communityId);
           assert.equal(after.institutionId, before.institutionId);
           assert.equal(after.memberCount, before.memberCount);

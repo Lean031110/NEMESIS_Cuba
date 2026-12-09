@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
-import { errorLabel } from '../api/client';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { InventoryItem, LifeSnapshot } from '../api/types';
 
@@ -9,19 +9,25 @@ function lowClass(value: number | null): string {
   return value !== null && value <= LOW_THRESHOLD ? ' is-low' : '';
 }
 
+function signed(value: number): string {
+  return value >= 0 ? `+${value}` : String(value);
+}
+
 export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  // Reutiliza la clave si un intento anterior no llegó a confirmarse: un
+  // reintento tras un corte de red no debe descontar dos unidades.
+  const pendingKeys = useRef(new Map<string, string>());
 
   const load = useCallback(async (): Promise<void> => {
     try {
       const [inventory, nextLife] = await Promise.all([api.inventory(), api.life()]);
       setItems(inventory.items);
       setLife(nextLife);
-      setError(null);
     } catch (caught) {
       setError(errorLabel(caught));
     }
@@ -47,14 +53,17 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
     setBusyId(item.productId);
     setError(null);
     setNotice(null);
+    const key = pendingKeys.current.get(item.productId) ?? newIdempotencyKey();
+    pendingKeys.current.set(item.productId, key);
     try {
-      const result = await api.eat(item.productId, 1);
+      const result = await api.eat(item.productId, 1, key);
+      pendingKeys.current.delete(item.productId);
       setLife(result.life);
       setItems(result.inventory);
       const suffix = result.consumed.replayed ? ' (ya registrado)' : '';
       setNotice(
-        `Comiste ${item.displayName}: +${result.consumed.satietyDelta} saciedad, ` +
-          `+${result.consumed.energyDelta} energía${suffix}.`,
+        `Comiste ${item.displayName}: ${signed(result.consumed.satietyDelta)} saciedad, ` +
+          `${signed(result.consumed.energyDelta)} energía${suffix}.`,
       );
     } catch (caught) {
       setError(errorLabel(caught));

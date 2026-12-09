@@ -38,7 +38,7 @@ export interface WorkerEnv {
   /** Energía perdida por hora activa; acotada a 0–20. */
   metabolismEnergyDecayPerHour: number;
   /** Saciedad perdida por hora activa; acotada a 0–20. */
-  metabolismHungerGainPerHour: number;
+  metabolismSatietyDecayPerHour: number;
 }
 
 export interface WorkerEnvIssue {
@@ -249,9 +249,13 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       20,
       issues,
     ),
-    metabolismHungerGainPerHour: integer(
-      source,
-      'METABOLISM_HUNGER_GAIN_PER_HOUR',
+    metabolismSatietyDecayPerHour: integer(
+      {
+        ...source,
+        METABOLISM_SATIETY_DECAY_PER_HOUR:
+          source['METABOLISM_SATIETY_DECAY_PER_HOUR'] ?? source['METABOLISM_HUNGER_GAIN_PER_HOUR'],
+      },
+      'METABOLISM_SATIETY_DECAY_PER_HOUR',
       4,
       0,
       20,

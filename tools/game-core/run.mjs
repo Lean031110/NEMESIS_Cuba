@@ -208,7 +208,7 @@ async function main() {
         assert.equal(initial.energy, 100);
         const later = await game.getLife(WORLD, characterId, 181_000 + 3_600_000);
         assert.equal(later.energy, 97);
-        // Contrato: 100 = saciado; el hambre ganada se resta de la saciedad.
+        // Contrato: 100 = saciado; la saciedad perdida se resta.
         assert.equal(later.hunger, 96);
       });
 
@@ -417,11 +417,13 @@ async function main() {
         await game.getLife(METAB, id, T);
         await setLife(METAB, id, 50, 50, T);
         const first = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
+        await seedInventory(METAB, id, 'pan', 3);
         const second = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
         assert.equal(first.consumed.replayed, false);
         assert.equal(second.consumed.replayed, true);
         assert.equal(second.life.hunger, first.life.hunger);
-        assert.equal(await inventoryUnits(METAB, id, 'pan'), 2);
+        assert.equal(second.inventory.find((item) => item.productId === 'pan').units, 3);
+        assert.equal(await inventoryUnits(METAB, id, 'pan'), 3);
 
         const concurrent = await registerCharacter('metab_idem2', METAB);
         await seedInventory(METAB, concurrent, 'pan', 3);
@@ -492,6 +494,24 @@ async function main() {
         await game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 });
         const repeated = await game.getLife(METAB, id, T);
         assert.equal(repeated.energy, 94, 'no debe volver a aplicar el mismo intervalo');
+      });
+
+      await test('el lote avanza y no se queda atascado en las filas ya al día', async () => {
+        const PAGE = 'metabolism-pagination';
+        const firstId = await registerCharacter('metab_page_a', PAGE);
+        const secondId = await registerCharacter('metab_page_b', PAGE);
+        await game.getLife(PAGE, firstId, T);
+        await game.getLife(PAGE, secondId, T);
+        await pool.query(
+          `UPDATE game_character_life SET last_applied_ms = $3
+            WHERE world_id = $1 AND character_id = ANY($2::uuid[])`,
+          [PAGE, [firstId, secondId], T - 1],
+        );
+
+        const first = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
+        const second = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
+        assert.equal(first.processed, 1);
+        assert.equal(second.processed, 1, 'el segundo lote debe alcanzar la otra fila');
       });
 
       await test('procesa a un jugador desconectado sin que abra la app', async () => {

@@ -114,3 +114,12 @@ El jugador nuevo puede acceder a una habitación o apartamento estatal básico c
 La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; cada una recupera hasta el 50% de la barra (con tope del 100%) durante las tres primeras siestas del día y la recuperación disminuye desde la cuarta. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
 
 La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.
+
+
+## 10. Categoría exterior e interior personalizable de la vivienda
+
+La vivienda tiene una categoría visual persistente que refleja su clase económica, tamaño y prestaciones: `ECONOMY`, `STANDARD`, `FAMILY`, `UPPER` o `LUXURY`. La categoría asigna la fachada compartida y la huella exterior; no se elige una fachada diferente para cada dueño ni para cada provincia. Las viviendas de una misma categoría se ven iguales desde la calle, y las categorías superiores tienen una escala exterior mayor.
+
+El interior utiliza una plantilla correspondiente al tipo y categoría de la vivienda. El jugador puede ordenar y decorar sus habitaciones dentro de los límites reales de superficie, habitaciones, puntos de colocación, objetos y rendimiento. Una vivienda económica no puede adquirir por decoración la superficie o capacidad interior de una vivienda de lujo. Los cambios interiores pertenecen a la instancia privada de esa propiedad y no alteran la fachada pública.
+
+Los niveles no fijan precios en este documento: la relación entre valoración, catálogo, mercado y parámetros se define sin inventar umbrales CUP. La especificación de fachadas, huellas, plantillas, permisos y aceptación es [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md); la regla de fachadas compartidas, unidades y transacciones continúa en el documento 30.

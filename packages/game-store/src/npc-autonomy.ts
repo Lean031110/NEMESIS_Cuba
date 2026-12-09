@@ -11,6 +11,7 @@ import {
   activityKindFor,
   applyAction,
   buildNpcPerception,
+  decayNeeds,
   decide,
   evaluateRoutine,
   remember,
@@ -21,6 +22,7 @@ import {
 } from '@nemesis/npc';
 import { eventIdFor, type JsonValue } from '@nemesis/runtime';
 import { tickAt, worldTimeAt, type ClockRow } from './clock.js';
+import type { NpcEconomyStore } from './npc-economy.js';
 
 export interface NpcAutonomyOptions {
   readonly pool: Pool;
@@ -30,6 +32,15 @@ export interface NpcAutonomyOptions {
   readonly cycleMs: number;
   readonly tickMs?: number;
   readonly now?: () => number;
+  /** Cartera y salario NPC. Si falta, la simulación funciona sin economía. */
+  readonly economy?: NpcEconomyStore;
+  /** Punto de extensión para instrumentar o pausar antes de ejecutar un run. */
+  readonly hooks?: {
+    readonly beforeExecute?: (run: {
+      readonly runId: string;
+      readonly npcId: string;
+    }) => void | Promise<void>;
+  };
 }
 
 export interface NpcSimulationRunView {
@@ -66,6 +77,27 @@ export interface NpcSimulationReport {
   readonly failed: number;
   readonly dead: number;
   readonly recovered: number;
+  /** Trabajos perdidos porque otro worker ya los reclamó (lease cercado). */
+  readonly fenced: number;
+}
+
+export interface InstitutionMemberView {
+  readonly npcId: string;
+  readonly displayName: string;
+  readonly role: string;
+  readonly active: boolean;
+}
+
+export interface InstitutionView {
+  readonly worldId: string;
+  readonly institutionId: string;
+  readonly placeId: string;
+  readonly name: string;
+  readonly kind: string;
+  readonly description: string;
+  readonly active: boolean;
+  readonly memberCount: number;
+  readonly members?: readonly InstitutionMemberView[];
 }
 
 interface AgentRow {
@@ -79,6 +111,7 @@ interface AgentRow {
   routine_id: string | null;
   routine_version: number | null;
   last_simulated_tick: string;
+  needs_updated_at_ms: string;
 }
 
 interface RunRow {
@@ -89,6 +122,7 @@ interface RunRow {
   attempts: number;
   max_attempts: number;
   correlation_id: string | null;
+  lease_token: string | null;
 }
 
 interface ClockDbRow {
@@ -102,10 +136,38 @@ interface ClockDbRow {
 
 const AGENT_COLUMNS = `npc_id, display_name, location_id, state, version,
                        position_x, position_y, routine_id, routine_version,
-                       last_simulated_tick`;
+                       last_simulated_tick, needs_updated_at_ms`;
 
 function placeFor(id: string): NeighborhoodPlace | null {
   return FIRST_NEIGHBORHOOD.places.find((place) => place.id === id) ?? null;
+}
+
+const PROVISION_PRICES: Readonly<Record<string, number>> = Object.freeze({
+  pan: 1_200,
+  arroz: 1_800,
+  frijol: 1_600,
+  frijoles: 1_600,
+  leche: 2_200,
+  cafe: 900,
+  café: 900,
+});
+
+const INSTITUTION_ROLES: Readonly<Record<string, string>> = Object.freeze({
+  'npc-marta-bodega': 'dependienta',
+  'npc-ernesto-escuela': 'maestro',
+  'npc-yolanda-consultorio': 'medica',
+  'npc-nena-parque': 'vecina',
+  'npc-pablo-musico': 'musico',
+  'npc-lucia-estudiante': 'estudiante',
+});
+
+function havanaDayKey(worldTimeMs: number): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Havana',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(worldTimeMs));
 }
 
 function toClockRow(row: ClockDbRow): ClockRow {
@@ -155,6 +217,8 @@ export class NpcAutonomyStore {
   readonly #cycleMs: number;
   readonly #tickMs: number;
   readonly #now: () => number;
+  readonly #economy: NpcEconomyStore | undefined;
+  readonly #hooks: NpcAutonomyOptions['hooks'];
 
   constructor(options: NpcAutonomyOptions) {
     if (!Number.isSafeInteger(options.leaseMs) || options.leaseMs < 1_000) {
@@ -173,10 +237,15 @@ export class NpcAutonomyStore {
     this.#cycleMs = options.cycleMs;
     this.#tickMs = options.tickMs ?? 60_000;
     this.#now = options.now ?? (() => Date.now());
+    this.#economy = options.economy;
+    this.#hooks = options.hooks;
   }
 
   /** Idempotente: crea perfiles, rutinas y provisiones TEST_ONLY una sola vez. */
   async ensureFirstNeighborhood(worldId: string): Promise<void> {
+    const nowMs = this.#now();
+    const clock = await this.#clock(worldId, nowMs);
+    const worldTimeMs = worldTimeAt(clock, nowMs);
     for (const [index, seed] of FIRST_NEIGHBORHOOD_NPCS.entries()) {
       const initial = placeFor(seed.initialPlaceId) ?? FIRST_NEIGHBORHOOD.places[0];
       if (initial === undefined) throw new Error('el barrio no tiene lugares');
@@ -195,8 +264,8 @@ export class NpcAutonomyStore {
         `INSERT INTO npc_agent
            (world_id, npc_id, display_name, location_id, state, policy_version,
             position_x, position_y, activity_kind, activity_label, routine_id,
-            routine_version, simulation_level, visible, metadata)
-         VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', $6, $7, 'idle', $8, $9, $10, $11, $12, $13::jsonb)
+            routine_version, simulation_level, visible, metadata, needs_updated_at_ms)
+         VALUES ($1, $2, $3, $4, $5::jsonb, 'npc-v1', $6, $7, 'idle', $8, $9, $10, $11, $12, $13::jsonb, $14)
          ON CONFLICT (world_id, npc_id) DO NOTHING`,
         [
           worldId,
@@ -212,6 +281,7 @@ export class NpcAutonomyStore {
           seed.simulationLevel,
           seed.visible,
           JSON.stringify({ testOnly: true, neighborhoodId: FIRST_NEIGHBORHOOD.id }),
+          worldTimeMs,
         ],
       );
       await this.#pool.query(
@@ -229,13 +299,22 @@ export class NpcAutonomyStore {
       );
       for (const provision of seed.provisions) {
         await this.#pool.query(
-          `INSERT INTO npc_provision (world_id, npc_id, product_id, units)
-           VALUES ($1, $2, $3, $4)
+          `INSERT INTO npc_provision (world_id, npc_id, product_id, units, unit_price_minor)
+           VALUES ($1, $2, $3, $4, $5)
            ON CONFLICT (world_id, npc_id, product_id) DO NOTHING`,
-          [worldId, seed.npcId, provision.productId, provision.units],
+          [
+            worldId,
+            seed.npcId,
+            provision.productId,
+            provision.units,
+            PROVISION_PRICES[provision.productId] ?? 1_500,
+          ],
         );
       }
     }
+    await this.#seedInstitutions(worldId);
+    await this.#seedMemberships(worldId);
+    await this.#economy?.ensureWorld(worldId);
   }
 
   /** Programa un ciclo por NPC activo. La clave única evita duplicados. */
@@ -265,11 +344,19 @@ export class NpcAutonomyStore {
   }
 
   async processDue(worldId: string, nowMs = this.#now()): Promise<NpcSimulationReport> {
+    const clock = await this.#clock(worldId, nowMs);
+    const worldTimeMs = worldTimeAt(clock, nowMs);
+    if (this.#economy !== undefined) {
+      const bucket = Math.floor(worldTimeMs / this.#cycleMs);
+      await this.#economy.payDailyWages(worldId, havanaDayKey(worldTimeMs));
+      await this.#economy.buyProvisionsForWorld(worldId, `sim:${bucket}`);
+    }
     const recovered = await this.#recoverExpired(worldId, nowMs);
     const claimed = await this.#claim(worldId, nowMs);
     let completed = 0;
     let failed = 0;
     let dead = 0;
+    let fenced = 0;
     for (const run of claimed) {
       try {
         await this.#execute(worldId, run, nowMs);
@@ -277,6 +364,7 @@ export class NpcAutonomyStore {
       } catch (error) {
         const outcome = await this.#markFailure(worldId, run, nowMs, error);
         if (outcome === 'dead') dead += 1;
+        else if (outcome === 'fenced') fenced += 1;
         else failed += 1;
       }
     }
@@ -287,6 +375,7 @@ export class NpcAutonomyStore {
       failed,
       dead,
       recovered,
+      fenced,
     };
   }
 
@@ -369,6 +458,122 @@ export class NpcAutonomyStore {
     }));
   }
 
+  async listInstitutions(worldId: string): Promise<InstitutionView[]> {
+    const result = await this.#pool.query<{
+      institution_id: string;
+      place_id: string;
+      name: string;
+      kind: string;
+      description: string;
+      active: boolean;
+      member_count: string;
+    }>(
+      `SELECT i.institution_id, i.place_id, i.name, i.kind, i.description, i.active,
+              COUNT(m.npc_id) FILTER (WHERE m.active) AS member_count
+         FROM institution i
+         LEFT JOIN institution_member m
+           ON m.world_id = i.world_id AND m.institution_id = i.institution_id
+        WHERE i.world_id = $1 AND i.active
+        GROUP BY i.world_id, i.institution_id
+        ORDER BY i.institution_id`,
+      [worldId],
+    );
+    return result.rows.map((row) => ({
+      worldId,
+      institutionId: row.institution_id,
+      placeId: row.place_id,
+      name: row.name,
+      kind: row.kind,
+      description: row.description,
+      active: row.active,
+      memberCount: Number(row.member_count),
+    }));
+  }
+
+  async getInstitution(worldId: string, institutionId: string): Promise<InstitutionView> {
+    const result = await this.#pool.query<{
+      institution_id: string;
+      place_id: string;
+      name: string;
+      kind: string;
+      description: string;
+      active: boolean;
+    }>(
+      `SELECT institution_id, place_id, name, kind, description, active
+         FROM institution WHERE world_id = $1 AND institution_id = $2 AND active`,
+      [worldId, institutionId],
+    );
+    const row = result.rows[0];
+    if (row === undefined) throw new Error('institution_not_found');
+    const members = await this.#pool.query<{
+      npc_id: string;
+      display_name: string;
+      role: string;
+      active: boolean;
+    }>(
+      `SELECT m.npc_id, a.display_name, m.role, m.active
+         FROM institution_member m
+         JOIN npc_agent a ON a.world_id = m.world_id AND a.npc_id = m.npc_id
+        WHERE m.world_id = $1 AND m.institution_id = $2
+        ORDER BY m.role, m.npc_id`,
+      [worldId, institutionId],
+    );
+    return {
+      worldId,
+      institutionId: row.institution_id,
+      placeId: row.place_id,
+      name: row.name,
+      kind: row.kind,
+      description: row.description,
+      active: row.active,
+      memberCount: members.rows.filter((member) => member.active).length,
+      members: members.rows.map((member) => ({
+        npcId: member.npc_id,
+        displayName: member.display_name,
+        role: member.role,
+        active: member.active,
+      })),
+    };
+  }
+
+  async #seedInstitutions(worldId: string): Promise<void> {
+    for (const place of FIRST_NEIGHBORHOOD.places) {
+      await this.#pool.query(
+        `INSERT INTO institution
+           (world_id, institution_id, place_id, name, kind, description, metadata)
+         VALUES ($1, $2, $2, $3, $4, $5, $6::jsonb)
+         ON CONFLICT (world_id, institution_id) DO NOTHING`,
+        [
+          worldId,
+          place.id,
+          place.name,
+          place.kind,
+          place.description,
+          JSON.stringify({ testOnly: true, app: place.app }),
+        ],
+      );
+    }
+  }
+
+  async #seedMemberships(worldId: string): Promise<void> {
+    for (const seed of FIRST_NEIGHBORHOOD_NPCS) {
+      await this.#pool.query(
+        `INSERT INTO institution_member (world_id, institution_id, npc_id, role)
+         VALUES ($1, $2, $3, 'residente')
+         ON CONFLICT (world_id, institution_id, npc_id) DO NOTHING`,
+        [worldId, seed.homePlaceId, seed.npcId],
+      );
+      if (seed.workPlaceId !== seed.homePlaceId) {
+        await this.#pool.query(
+          `INSERT INTO institution_member (world_id, institution_id, npc_id, role)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (world_id, institution_id, npc_id) DO NOTHING`,
+          [worldId, seed.workPlaceId, seed.npcId, INSTITUTION_ROLES[seed.npcId] ?? 'trabajador'],
+        );
+      }
+    }
+  }
+
   async #clock(worldId: string, nowMs: number): Promise<ClockRow> {
     await this.#pool.query(
       `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
@@ -389,9 +594,10 @@ export class NpcAutonomyStore {
   async #recoverExpired(worldId: string, nowMs: number): Promise<number> {
     const result = await this.#pool.query(
       `UPDATE npc_simulation_run
-          SET status = 'failed', lease_owner = NULL, lease_until_ms = NULL,
+          SET status = CASE WHEN attempts >= max_attempts THEN 'dead' ELSE 'failed' END,
+              lease_owner = NULL, lease_token = NULL, lease_until_ms = NULL,
               scheduled_for_ms = $2, error = 'lease_expired',
-              finished_at = NULL
+              finished_at = CASE WHEN attempts >= max_attempts THEN now() ELSE NULL END
         WHERE world_id = $1 AND status = 'processing'
           AND lease_until_ms IS NOT NULL AND lease_until_ms <= $2`,
       [worldId, nowMs],
@@ -416,23 +622,53 @@ export class NpcAutonomyStore {
           SET status = 'processing',
               attempts = run.attempts + 1,
               lease_owner = $4,
+              lease_token = $7,
               lease_until_ms = $5,
               started_at = COALESCE(run.started_at, now()),
-              correlation_id = COALESCE(run.correlation_id, $6)
+              correlation_id = COALESCE(run.correlation_id, $6),
+              error = NULL,
+              finished_at = NULL
          FROM candidate
         WHERE run.world_id = $1 AND run.run_id = candidate.run_id
         RETURNING run.run_id, run.npc_id, run.cycle_key, run.status,
-                  run.attempts, run.max_attempts, run.correlation_id`,
-      [worldId, nowMs, this.#batchSize, this.#owner, nowMs + this.#leaseMs, randomUUID()],
+                  run.attempts, run.max_attempts, run.correlation_id, run.lease_token`,
+      [
+        worldId,
+        nowMs,
+        this.#batchSize,
+        this.#owner,
+        nowMs + this.#leaseMs,
+        randomUUID(),
+        randomUUID(),
+      ],
     );
     return result.rows;
   }
 
+  /**
+   * Bloquea la fila del run y exige que siga perteneciendo a este worker y a
+   * este token. El bloqueo dura hasta el COMMIT, de modo que la recuperación de
+   * un lease vencido no puede colarse a mitad de la ejecución.
+   */
+  async #assertLease(client: PoolClient, worldId: string, run: RunRow): Promise<void> {
+    if (run.lease_token === null) throw new Error('npc_lease_lost');
+    const result = await client.query(
+      `SELECT 1 FROM npc_simulation_run
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $3 AND lease_token = $4
+        FOR UPDATE`,
+      [worldId, run.run_id, this.#owner, run.lease_token],
+    );
+    if (result.rowCount !== 1) throw new Error('npc_lease_lost');
+  }
+
   async #execute(worldId: string, run: RunRow, nowMs: number): Promise<void> {
+    await this.#hooks?.beforeExecute?.({ runId: run.run_id, npcId: run.npc_id });
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`npc-events:${worldId}`]);
+      await this.#assertLease(client, worldId, run);
       const agentResult = await client.query<AgentRow>(
         `SELECT ${AGENT_COLUMNS} FROM npc_agent
           WHERE world_id = $1 AND npc_id = $2 AND active
@@ -446,6 +682,13 @@ export class NpcAutonomyStore {
       const routine = await this.#routine(client, worldId, agent);
       const clock = await this.#clockTx(client, worldId, nowMs);
       const worldTimeMs = worldTimeAt(clock, nowMs);
+      const elapsedMs = Math.max(0, worldTimeMs - Number(agent.needs_updated_at_ms));
+      const state: NpcState = {
+        ...agent.state,
+        needs: decayNeeds(agent.state.needs, elapsedMs),
+      };
+      agent.state = state;
+      agent.needs_updated_at_ms = String(worldTimeMs);
       const position = { x: agent.position_x, y: agent.position_y };
       const place = placeFor(agent.location_id);
       const food = await client.query<{ units: string }>(
@@ -454,6 +697,14 @@ export class NpcAutonomyStore {
         [worldId, agent.npc_id],
       );
       const foodUnits = Number(food.rows[0]?.units ?? 0);
+      const wallet = await client.query<{ balance_minor: string }>(
+        `SELECT balance_minor FROM economy_account
+          WHERE world_id = $1 AND owner_kind = 'npc' AND owner_id = $2
+            AND kind = 'wallet' AND currency = 'CUP'
+          LIMIT 1`,
+        [worldId, agent.npc_id],
+      );
+      const moneyMinor = wallet.rows[0] === undefined ? null : Number(wallet.rows[0].balance_minor);
       const nearby = await client.query<{ npc_id: string }>(
         `SELECT npc_id FROM npc_agent
           WHERE world_id = $1 AND active AND npc_id <> $2 AND location_id = $3
@@ -468,11 +719,12 @@ export class NpcAutonomyStore {
       const selected = evaluateRoutine(routine, {
         worldTimeMs,
         currentLocationId: agent.location_id,
-        needs: agent.state.needs,
+        needs: state.needs,
         foodAtCurrentPlace: foodUnits > 0,
         nearbyNpcCount: nearby.rows.length,
       });
       if (selected === null) {
+        await this.#saveIdleState(client, worldId, agent, worldTimeMs, nowMs);
         await this.#finishRun(client, worldId, run, {
           perception: { nowMs, worldTimeMs, locationId: agent.location_id },
           decision: null,
@@ -485,18 +737,19 @@ export class NpcAutonomyStore {
       const built = buildNpcPerception({
         nowMs,
         worldTimeMs,
-        state: agent.state,
+        state,
         selected,
         nearbyNpcIds: nearby.rows.map((row) => row.npc_id),
         foodUnits,
         recentEventIds: recentEvents.rows.map((row) => row.id),
-        moneyMinor: null,
+        moneyMinor,
       });
-      const decision = decide(agent.state, built.perception);
+      const decision = decide(state, built.perception);
       const action = built.perception.availableActions.find(
         (candidate) => candidate.id === decision.actionId,
       );
       if (action === undefined) {
+        await this.#saveIdleState(client, worldId, agent, worldTimeMs, nowMs);
         await this.#finishRun(client, worldId, run, {
           perception: built.perception,
           decision,
@@ -578,6 +831,33 @@ export class NpcAutonomyStore {
       pauseReason: null,
       version: 1,
     };
+  }
+
+  async #saveIdleState(
+    client: PoolClient,
+    worldId: string,
+    agent: AgentRow,
+    worldTimeMs: number,
+    nowMs: number,
+  ): Promise<void> {
+    const result = await client.query(
+      `UPDATE npc_agent
+          SET state = $3::jsonb, needs_updated_at_ms = $4,
+              last_simulated_tick = $5, activity_kind = 'idle',
+              activity_label = 'Sin actividad', activity_started_ms = $6,
+              activity_ends_ms = NULL, version = version + 1, updated_at = now()
+        WHERE world_id = $1 AND npc_id = $2 AND version = $7`,
+      [
+        worldId,
+        agent.npc_id,
+        JSON.stringify(agent.state),
+        worldTimeMs,
+        tickAt(worldTimeMs, this.#tickMs),
+        nowMs,
+        agent.version,
+      ],
+    );
+    if (result.rowCount !== 1) throw new Error('npc_version_conflict');
   }
 
   async #applyAction(
@@ -687,7 +967,7 @@ export class NpcAutonomyStore {
           SET state = $3::jsonb, location_id = $4, position_x = $5, position_y = $6,
               activity_kind = $7, activity_label = $8, activity_started_ms = $9,
               activity_ends_ms = $10, last_simulated_tick = $11,
-              version = version + 1, updated_at = now()
+              needs_updated_at_ms = $13, version = version + 1, updated_at = now()
         WHERE world_id = $1 AND npc_id = $2 AND version = $12`,
       [
         worldId,
@@ -702,6 +982,7 @@ export class NpcAutonomyStore {
         activityEndsMs,
         tickAt(worldTimeMs, this.#tickMs),
         agent.version,
+        worldTimeMs,
       ],
     );
     if (result.rowCount !== 1) throw new Error('npc_version_conflict');
@@ -755,14 +1036,16 @@ export class NpcAutonomyStore {
       routineVersion?: number;
     },
   ): Promise<void> {
-    await client.query(
+    const result = await client.query(
       `UPDATE npc_simulation_run
           SET status = 'done', perception = $3::jsonb, decision = $4::jsonb,
               action = $5::jsonb, result = $6::jsonb,
               routine_id = COALESCE($7::text, routine_id),
               routine_version = COALESCE($8::integer, routine_version), error = NULL,
-              lease_owner = NULL, lease_until_ms = NULL, finished_at = now()
-        WHERE world_id = $1 AND run_id = $2`,
+              lease_owner = NULL, lease_token = NULL, lease_until_ms = NULL,
+              finished_at = now()
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $9 AND lease_token = $10`,
       [
         worldId,
         run.run_id,
@@ -772,8 +1055,11 @@ export class NpcAutonomyStore {
         JSON.stringify(values.result ?? null),
         values.routineId ?? null,
         values.routineVersion ?? null,
+        this.#owner,
+        run.lease_token,
       ],
     );
+    if (result.rowCount !== 1) throw new Error('npc_lease_lost');
   }
 
   async #markFailure(
@@ -781,22 +1067,27 @@ export class NpcAutonomyStore {
     run: RunRow,
     nowMs: number,
     error: unknown,
-  ): Promise<'failed' | 'dead'> {
+  ): Promise<'failed' | 'dead' | 'fenced'> {
     const dead = run.attempts >= run.max_attempts;
     const message = safeError(error);
-    await this.#pool.query(
+    const result = await this.#pool.query(
       `UPDATE npc_simulation_run
-          SET status = $3, error = $4, lease_owner = NULL, lease_until_ms = NULL,
-              scheduled_for_ms = $5, finished_at = CASE WHEN $3 = 'dead' THEN now() ELSE NULL END
-        WHERE world_id = $1 AND run_id = $2`,
+          SET status = $3, error = $4, lease_owner = NULL, lease_token = NULL,
+              lease_until_ms = NULL, scheduled_for_ms = $5,
+              finished_at = CASE WHEN $3 = 'dead' THEN now() ELSE NULL END
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $6 AND lease_token = $7`,
       [
         worldId,
         run.run_id,
         dead ? 'dead' : 'failed',
         message,
         nowMs + Math.min(60_000, 1_000 * 2 ** Math.min(run.attempts, 6)),
+        this.#owner,
+        run.lease_token,
       ],
     );
+    if (result.rowCount !== 1) return 'fenced';
     return dead ? 'dead' : 'failed';
   }
 

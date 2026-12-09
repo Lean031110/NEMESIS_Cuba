@@ -25,15 +25,17 @@ El personaje tiene una fila en `game_character_life` con:
 Reglas puras en `packages/domain/src/life.ts`:
 
 - `DEFAULT_ENERGY_DECAY_PER_HOUR = 3`.
-- `DEFAULT_HUNGER_GAIN_PER_HOUR = 4` (se **resta** de la saciedad).
+- `DEFAULT_SATIETY_DECAY_PER_HOUR = 4` (se **resta** de la saciedad).
+  `DEFAULT_HUNGER_GAIN_PER_HOUR` queda como alias obsoleto.
 - Límites documentados: `MAX_ENERGY_DECAY_PER_HOUR = 20`,
-  `MAX_HUNGER_GAIN_PER_HOUR = 20`. El servidor no acepta tasas del cliente.
+  `MAX_SATIETY_DECAY_PER_HOUR = 20`. El servidor no acepta tasas del cliente.
 - `LOW_STAT_THRESHOLD = 25` para los estados visuales de aviso.
 - `SIESTA_DURATION_MS = 30_000` y `SIESTA_ENERGY_RECOVERY = 25`.
 
-La función `advanceLife(state, siesta, lastAppliedMs, nowMs, rates)` es pura y
-determinista: recibe instantes explícitos, no lee `Date.now()` ni escribe en
-PostgreSQL. `clampStat` garantiza 0–100.
+La función
+`advanceLife(state, siesta, lastAppliedMs, nowMs, timeOffsetMs, siestaWorldStartMs, rates)`
+es pura y determinista: recibe instantes explícitos, no lee `Date.now()` ni
+escribe en PostgreSQL. `clampStat` garantiza 0–100.
 
 ## 2. Autoridad temporal
 
@@ -47,20 +49,22 @@ La siesta mantiene su regla actual:
 
 - dura 30 segundos reales;
 - recupera 25 puntos de energía una sola vez;
-- durante ella no avanza el reloj del mundo ni se aplica desgaste;
+- durante ella no avanza el **tiempo de mundo del personaje** y no se aplica
+  desgaste; el reloj global no se detiene para el resto de jugadores, se
+  compensa con `time_offset_ms`;
 - la recuperación no se duplica tras reiniciar ni por consultas repetidas,
   porque el estado (`siesta_started_ms`, `siesta_ends_ms`, `time_offset_ms`,
   `last_applied_ms`, `version`) se persiste en la misma fila.
 
 ## 3. Alimentación con inventario real
 
-Tablas nuevas de la migración aditiva `db/migrations/0021_metabolism_food.sql`:
+Tablas nuevas de la migración aditiva `db/migrations/0023_metabolism_food.sql`:
 
 - `game_food_effect (world_id, product_id)` — efecto del **catálogo base** por
   unidad. Se siembra desde `BASE_FOOD_CATALOG` en `@nemesis/domain` con
   `LifeStore.ensureFoodCatalog`, y solo para productos que ya existen en
   `economy_state_product`. Un producto sin fila aquí **no es comestible**.
-  La migración `0022_food_catalog_base.sql` marca como base (`test_only =
+  La migración `0024_food_catalog_base.sql` marca como base (`test_only =
   false`) los cuatro alimentos ya sembrados: pan, arroz, frijol y aceite.
 - `game_food_consumption` — recibo idempotente y auditable. La clave primaria
   `(world_id, character_id, idempotency_key)` serializa dos peticiones iguales;
@@ -68,10 +72,10 @@ Tablas nuevas de la migración aditiva `db/migrations/0021_metabolism_food.sql`:
 - Índice `game_character_life_due_idx (world_id, last_applied_ms)` para que el
   trabajador recorra solo los personajes atrasados.
 
-Productos con efecto en los datos de prueba actuales: `pan`, `arroz`,
-`frijol`, `aceite`, `azucar`, `cafe`, `huevo`, `leche`, `pollo`, `pescado`.
-Productos como `jabon` o `papel-higienico` no tienen fila y devuelven
-`409 product_not_edible`.
+Productos con efecto en el catálogo base actual: `pan`, `arroz`, `frijol` y
+`aceite`. Productos como `jabon` o `papel-higienico` no tienen fila y devuelven
+`409 product_not_edible`. No se inventan efectos para otros productos del
+catálogo estatal.
 
 `POST /worlds/:worldId/players/me/eat` ejecuta, en **una sola transacción**:
 
@@ -87,8 +91,9 @@ Productos como `jabon` o `papel-higienico` no tienen fila y devuelven
 8. devuelve vida e inventario actualizados.
 
 Si cualquier paso falla, `ROLLBACK` deja intactos alimento y vida. Repetir la
-misma clave devuelve el recibo guardado con `replayed: true` sin descontar de
-nuevo.
+misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo, junto
+con la vida y el inventario **actuales**, no una copia congelada del primer
+resultado.
 
 Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
@@ -98,12 +103,13 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
 - procesa personajes **desconectados**; no requiere una petición del jugador;
 - lee candidatos con
-  `WHERE world_id = $1 AND last_applied_ms <= $2 ORDER BY last_applied_ms LIMIT $3`,
+  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms LIMIT $3`,
   apoyado por `game_character_life_due_idx`, sin barrer toda la tabla;
 - bloquea cada fila con `FOR UPDATE SKIP LOCKED`, de modo que dos trabajadores
   no procesan el mismo personaje;
 - usa `last_applied_ms` como punto de control: no aplica dos veces el mismo
-  intervalo y recupera el tiempo de una interrupción;
+  intervalo y recupera el tiempo de una interrupción; el corte es estricto
+  (`<`) para que una fila ya procesada en `nowMs` no vuelva a ocupar el lote;
 - una transacción por personaje, para no mantener bloqueos largos ni frenar la
   economía o los NPC;
 - devuelve `{ scanned, processed, skipped, errors, lagMs }`.
@@ -119,7 +125,11 @@ conexiones para el metabolismo, con su propio intervalo. Variables:
 | `METABOLISM_MIN_AGE_MS` | `60.000` | 0–86.400.000 |
 | `METABOLISM_SEED_INTERVAL_MS` | `300.000` | 60.000–86.400.000 |
 | `METABOLISM_ENERGY_DECAY_PER_HOUR` | `3` | 0–20 |
-| `METABOLISM_HUNGER_GAIN_PER_HOUR` | `4` | 0–20 |
+| `METABOLISM_SATIETY_DECAY_PER_HOUR` | `4` | 0–20 |
+
+`METABOLISM_HUNGER_GAIN_PER_HOUR` se acepta como alias obsoleto si no está
+definida la variable canónica. Ambas tasas se acotan en el dominio; el cliente
+nunca las envía.
 
 Cada pasada registra `metabolism.batch` con `scanned`, `processed`, `skipped`,
 `errors` y `lagMs`; los fallos se registran como `metabolism.batch_failed`. La
@@ -132,26 +142,27 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 | Personajes | Lotes | Procesados | Tiempo | Personajes/s | Consultas | Consultas/personaje | RSS antes→después | Heap |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 100 | 2 | 100 | 152 ms | 657,5 | 406 | 4,06 | 74→78 MB | 11 MB |
-| 1.000 | 3 | 1.000 | 1.229 ms | 813,5 | 4.009 | 4,01 | 78→91 MB | 14 MB |
-| 10.000 | 21 | 10.000 | 10.933 ms | 914,6 | 40.063 | 4,01 | 91→141 MB | 19 MB |
+| 100 | 2 | 100 | 104 ms | 957,3 | 406 | 4,06 | 74→78 MB | 10 MB |
+| 1.000 | 3 | 1.000 | 691 ms | 1.446,7 | 4.009 | 4,01 | 79→90 MB | 17 MB |
+| 10.000 | 21 | 10.000 | 6.125 ms | 1.632,8 | 40.063 | 4,01 | 90→142 MB | 33 MB |
 
 `lagMs` reportado por el lote es la antigüedad del atraso sembrado (≈300 s),
-no la espera real de la cola. Con lote 500 y ≈915 personajes/s, el último de
-10.000 espera ≈11 s en drenarse. **Esto no demuestra 10.000 usuarios
-simultáneos**; mide el procesamiento por lotes de registros desconectados en el
-contenedor de CI.
+no la espera real de la cola. Con lote 500 y ≈1.800 personajes/s, el último de
+10.000 tarda ≈6,1 s en drenarse en esta máquina. **Esto no demuestra 10.000
+usuarios simultáneos**; mide el procesamiento por lotes de registros
+desconectados en el contenedor de CI. La medición es reproducible con
+`npm run bench:metabolism` y puede variar según CPU, disco y PostgreSQL.
 
 ## 6. Estado
 
 - **Implementado:** dominio puro, migración aditiva, inventario real, consumo
   atómico e idempotente, API autenticada con CSRF/origen, trabajador por lotes
   con pool separado, teléfono (Inicio e Inventario) y HUD del barrio.
-- **Probado:** 17 pruebas de dominio; 79 pruebas de
-  `tools/game-core/run.mjs` contra PostgreSQL real (incluye concurrencia,
-  idempotencia, reinicio, trabajadores competidores, recuperación y
-  aislamiento); pruebas de API; E2E en 360×640, 768×1024 y 1280×720; y el
-  benchmark anterior.
+- **Probado:** 19 pruebas de dominio; 80 pruebas de `tools/game-core/run.mjs`
+  contra PostgreSQL real (incluye concurrencia, idempotencia, reinicio,
+  trabajadores competidores, recuperación y aislamiento); pruebas de API y web
+  (incluido el reintento con la misma clave tras un fallo de red); E2E en
+  360×640, 768×1024 y 1280×720; y el benchmark anterior.
 - **Parcial:** el catálogo base cubre los cuatro alimentos que ya existen en el
   catálogo estatal (pan, arroz, frijol, aceite); no hay nutrición clínica ni
   recetas. Ampliarlo con productos nuevos exige una versión nueva de la regla

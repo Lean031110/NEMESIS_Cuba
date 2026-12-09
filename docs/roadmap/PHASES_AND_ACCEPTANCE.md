@@ -1,6 +1,6 @@
 # Fases, dependencias y criterios de aceptación
 
-**Fecha:** 2026-12-07.
+**Fecha:** 2026-12-09.
 **Regla:** una fase no se cierra porque exista un documento o una rama; se cierra
 cuando el código está integrado, probado y `main` sigue compilando.
 
@@ -12,10 +12,10 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0016) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 23 pruebas; integración incremental y `/health/kernel` |
 | 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 79; reloj, vida, metabolismo, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
-| 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | metabolismo por lotes, alimentación real, siesta y teléfono probados; falta vivienda lógica y nutrición real |
+| 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | metabolismo por lotes, alimentación real, siesta y teléfono probados contra PostgreSQL; falta vivienda lógica y nutrición clínica |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos, motor de políticas versionado y fundación de instituciones/membresías; falta aplicar instituciones a hospitales, empresas y gobierno |
-| 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
+| 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia, percepción, rutinas, cola, economía e instituciones NPC; falta simulación agregada e IA de gobierno |
 | 7 | Eventos, misiones, social, chat, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones, chat y políticas; faltan emisión de dominio, reputación y bus WS multi-instancia |
 | 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
 | 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
@@ -81,7 +81,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Carga selectiva y límites de recursos.
 - LLM opcional, nunca autoridad.
 - Gobierno con propuestas y autorización.
-- **No iniciada.**
+- Percepción y rutinas implementadas; simulación agregada de NPC lejanos e IA de gobierno pendientes.
 
 ### Fase 7 — Integración
 

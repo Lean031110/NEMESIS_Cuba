@@ -7,23 +7,23 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`, 14 archivos) | 473 | PASS |
+| Workspaces (`npm test`, 14 workspaces) | 489 | PASS |
 | Runtime (incluido en workspaces) | 74 | PASS |
 | Economía pura (incluida en workspaces) | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
 | P1 fundación | 19 | PASS |
 | P2 movimiento | 18 | PASS |
 | Notificaciones | 26 | PASS |
-| Autonomía NPC | 11 | PASS |
+| Autonomía NPC | 16 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 79 | PASS |
+| Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 80 | PASS |
 | Instituciones y membresías (PostgreSQL real) | 35 | PASS |
 | Benchmark metabolismo 100/1.000/10.000 | 3 poblaciones | MEDIDO |
 | E2E navegador | recorrido completo × 3 viewports | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **740** (473 + 267 de laboratorios).
+Total de pruebas de workspace + laboratorios: **762** (489 + 273 de laboratorios).
 El E2E y el benchmark se ejecutan aparte. El E2E valida registro, verificación,
 login, apertura de las apps (Inicio, Gente, Cartera, Perfil, Misiones,
 Inventario, Instituciones), consulta de necesidades, consumo de un alimento con
@@ -37,19 +37,19 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|
-| `packages/domain` (vida, saciedad, siesta, instituciones) | 53 | — | — | PASS |
+| `packages/domain` (vida, saciedad, siesta, instituciones) | 55 | — | — | PASS |
 | `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, alimentación, instituciones, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 106 | auth + P2 + game + instituciones | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo, principal derivado, aislamiento por mundo | PASS |
-| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, instituciones, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 9 | game lab 79 + instituciones 35 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, creación/invitación idempotente, rangos, bloqueo `FOR UPDATE`, auditoría transaccional, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
-| `services/worker` | 11 | economy + metabolismo | ciclos, dedupe, lote y reinicio | PASS |
-| `apps/web` | 105 | E2E 3 viewports + dos jugadores | teléfono, instituciones, estados de error | PASS |
+| `services/api` (auth, movimiento, economía, vida, alimentación, instituciones, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 108 | auth + P2 + game + instituciones | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo, principal derivado, aislamiento por mundo | PASS |
+| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, instituciones, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 11 | game lab 80 + instituciones 35 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, creación/invitación idempotente, rangos, bloqueo `FOR UPDATE`, auditoría transaccional, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `services/worker` | 13 | economy + metabolismo | ciclos, dedupe, lote y reinicio | PASS |
+| `apps/web` | 107 | E2E 3 viewports + dos jugadores | teléfono, instituciones, reintento idempotente, estados de error | PASS |
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
-| `packages/npc` | 15 | — | acciones privilegiadas | PASS |
+| `packages/npc` | 21 | — | acciones privilegiadas | PASS |
 | `packages/notifications` | 12 | notifications lab | persistencia y reintentos | PASS |
 
 ## 3. Casos críticos cubiertos
@@ -125,6 +125,7 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 - no se aceptan cantidades de recuperación ni `characterId` del cliente;
 - E2E: consulta de necesidades, inventario, efecto, consumo, confirmación y
   valores actualizados en 360×640, 768×1024 y 1280×720.
+- web: un reintento tras fallo de red reutiliza la misma clave de idempotencia.
 
 ### NPC
 
@@ -249,7 +250,7 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 | Producción/empresas/nómina | instituciones creadas, sin flujos económicos | conectar empresas, nómina y producción |
 | Aplicación de instituciones a hospitales/gobierno | solo fundación y membresías | tratamientos, cargos y tesorería institucional |
 | Carga de instituciones | sin prueba dedicada | benchmark de directorio y padrón |
-| Tick automático de metabolismo | implementado y probado por lotes | nutrición real y recetas siguen pendientes |
+| Tick automático de metabolismo | implementado y probado por lotes; 10.000 registros en 6,1 s | nutrición clínica, enfermedades y recetas siguen pendientes |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 | WebSocket en varias instancias | hub en memoria, sin bus distribuido | decidir bus o sticky routing al escalar |
 | Límite de búsqueda | ventana en memoria por proceso | almacén compartido si hay varias instancias |
@@ -262,6 +263,7 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 - `docs/status/CURRENT_STATUS.md`
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
 - `artifacts/e2e/mxfcvvst_hk92/two-player/` (recorrido de dos jugadores y carreras)
+- `artifacts/e2e/mxgp3vtm_bpkl/` (`test:all` del 2026-12-09, tres viewports y dos jugadores)
 - `artifacts/e2e/` (última ejecución)
 - Salidas de laboratorio en la conversación de integración.
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` §1.2 y

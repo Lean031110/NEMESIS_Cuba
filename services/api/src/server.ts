@@ -11,7 +11,13 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { InstitutionStore, NpcAutonomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import {
+  PlayerInstitutionStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  PolicyGate,
+  PolicyStore,
+} from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -90,12 +96,14 @@ const economyStore = new EconomyStore({
   notifications: notificationEvents,
 });
 
+const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
   owner: 'api-seed',
   leaseMs: 30_000,
   batchSize: 20,
   cycleMs: 60_000,
+  economy: npcEconomy,
 });
 const gameStore = createGameStore({
   pool,
@@ -109,7 +117,7 @@ const adminResolver =
     : new BearerTokenAdminResolver(env.adminToken);
 
 const identity = new IdentityStore(pool);
-const institutionStore = new InstitutionStore({ pool });
+const institutionStore = new PlayerInstitutionStore({ pool });
 const chatHub = new ChatHub();
 const auth = {
   store: identity,
@@ -232,6 +240,7 @@ const app = buildApp({
     admins: adminResolver,
     audit: gameStore,
     autonomy: npcAutonomy,
+    institutions: npcAutonomy,
   },
   missions: {
     service: gameStore,

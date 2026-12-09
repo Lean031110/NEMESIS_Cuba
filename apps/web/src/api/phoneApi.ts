@@ -10,11 +10,11 @@ import type {
   EatResult,
   EconomyWalletView,
   FriendRequestView,
-  InstitutionInvitationView,
+  PlayerInstitutionInvitationView,
   InstitutionKind,
-  InstitutionMemberView,
-  InstitutionRespondResult,
-  InstitutionView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionRespondResult,
+  PlayerInstitutionView,
   InventoryItem,
   LifeSnapshot,
   MissionClaimView,
@@ -315,7 +315,7 @@ export class PhoneApi {
       limit?: number;
       offset?: number;
     } = {},
-  ): Promise<{ items: InstitutionView[]; total: number }> {
+  ): Promise<{ items: PlayerInstitutionView[]; total: number }> {
     const params = new URLSearchParams();
     if (options.kind !== undefined) params.set('kind', options.kind);
     if (options.query !== undefined && options.query.trim() !== '') params.set('q', options.query);
@@ -325,18 +325,18 @@ export class PhoneApi {
     return this.#call(world(this.worldId, `/institutions${suffix === '' ? '' : `?${suffix}`}`));
   }
 
-  myInstitutions(): Promise<{ items: InstitutionView[] }> {
+  myInstitutions(): Promise<{ items: PlayerInstitutionView[] }> {
     return this.#call(world(this.worldId, '/players/me/institutions'));
   }
 
-  institution(institutionId: string): Promise<InstitutionView> {
+  institution(institutionId: string): Promise<PlayerInstitutionView> {
     return this.#call(world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}`));
   }
 
   createInstitution(
     input: { kind: InstitutionKind; name: string; description?: string | null },
     idempotencyKey = newIdempotencyKey(),
-  ): Promise<InstitutionView> {
+  ): Promise<PlayerInstitutionView> {
     return this.#call(
       world(this.worldId, '/institutions'),
       { method: 'POST', body: JSON.stringify(input) },
@@ -347,14 +347,14 @@ export class PhoneApi {
   updateInstitution(
     institutionId: string,
     input: { name?: string; description?: string | null },
-  ): Promise<InstitutionView> {
+  ): Promise<PlayerInstitutionView> {
     return this.#call(world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}`), {
       method: 'PATCH',
       body: JSON.stringify(input),
     });
   }
 
-  institutionMembers(institutionId: string): Promise<{ items: InstitutionMemberView[] }> {
+  institutionMembers(institutionId: string): Promise<{ items: PlayerInstitutionMemberView[] }> {
     return this.#call(
       world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/members`),
     );
@@ -365,7 +365,7 @@ export class PhoneApi {
     inviteeCharacterId: string,
     roleKey: string,
     idempotencyKey = newIdempotencyKey(),
-  ): Promise<InstitutionInvitationView> {
+  ): Promise<PlayerInstitutionInvitationView> {
     return this.#call(
       world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/invitations`),
       { method: 'POST', body: JSON.stringify({ inviteeCharacterId, roleKey }) },
@@ -373,14 +373,14 @@ export class PhoneApi {
     );
   }
 
-  myInvitations(): Promise<{ items: InstitutionInvitationView[] }> {
+  myInvitations(): Promise<{ items: PlayerInstitutionInvitationView[] }> {
     return this.#call(world(this.worldId, '/players/me/invitations'));
   }
 
   respondInvitation(
     invitationId: string,
     action: 'accept' | 'decline',
-  ): Promise<InstitutionRespondResult> {
+  ): Promise<PlayerInstitutionRespondResult> {
     return this.#call(
       world(this.worldId, `/players/me/invitations/${encodeURIComponent(invitationId)}/${action}`),
       { method: 'POST' },
@@ -391,7 +391,7 @@ export class PhoneApi {
     institutionId: string,
     characterId: string,
     roleKey: string,
-  ): Promise<InstitutionMemberView> {
+  ): Promise<PlayerInstitutionMemberView> {
     return this.#call(
       world(
         this.worldId,
@@ -421,7 +421,7 @@ export class PhoneApi {
     );
   }
 
-  archiveInstitution(institutionId: string): Promise<InstitutionView> {
+  archiveInstitution(institutionId: string): Promise<PlayerInstitutionView> {
     return this.#call(
       world(this.worldId, `/institutions/${encodeURIComponent(institutionId)}/archive`),
       { method: 'POST' },

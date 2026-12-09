@@ -2,13 +2,16 @@
 
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
 **Rama:** `feature/notification-system-completion`
-**Base:** `main` @ `38f53d2`
-**Evidencia:** `tools/npc-lab/run.mjs`, `tools/e2e/run.mjs`,
-`artifacts/e2e/` de la ejecución final.
+**Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`
+**Evidencia:** `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas
+fencing, dead-letter, necesidades, economía e instituciones), `tools/e2e/run.mjs`
+y `artifacts/e2e/mxghb0r6_3ppn/` de `test:all`; E2E final en
+`artifacts/e2e/mxghb0r6_3ppn/`.
 
-Este documento describe la simulación autónoma del primer barrio. No promete
-población nacional ni economía NPC: esas capas siguen PLANNED. El cliente
-dibuja y transmite intenciones; el servidor decide y persiste.
+Este documento describe la simulación autónoma del primer barrio. La economía
+NPC y las instituciones base ya existen; la población nacional agregada sigue
+PLANNED. El cliente dibuja y transmite intenciones; el servidor decide y
+persiste.
 
 ## 1. Principio de autoridad
 
@@ -33,7 +36,9 @@ para no exponer población de relleno.
 
 ## 3. Modelo de datos
 
-Migración aditiva `db/migrations/0020_npc_autonomy.sql`:
+Migraciones aditivas `db/migrations/0020_npc_autonomy.sql`,
+`db/migrations/0021_npc_lease_fencing.sql` y
+`db/migrations/0022_npc_needs_economy_institutions.sql`:
 
 | Tabla/columna | Función |
 |---|---|
@@ -42,10 +47,15 @@ Migración aditiva `db/migrations/0020_npc_autonomy.sql`:
 | `npc_agent.routine_id/version`, `simulation_level`, `visible` | Agenda y nivel de detalle. |
 | `npc_agent.metadata` | Marca `testOnly`, barrio y datos operativos no sensibles. |
 | `npc_routine` | Definición versionada de la agenda por mundo/NPC. |
-| `npc_provision` | Alimento disponible para la decisión de hambre. No es ledger económico. |
+| `npc_provision` | Alimento disponible para la decisión de hambre; incluye `unit_price_minor` para la compra económica. |
 | `npc_simulation_run` | Cola durable, idempotente y auditable por `(world_id, npc_id, cycle_key)`. |
+| `npc_simulation_run.lease_token` | Identidad única de cada reclamación; impide que un worker con lease vencido confirme o sobrescriba el trabajo de otro. |
 | `npc_activity_event` | Evento de dominio durable con clave única por ciclo. No altera `runtime_events`. |
 | `npc_decision_log` | Decisión y percepción resumida ya existente; se sigue usando. |
+| `npc_agent.needs_updated_at_ms` | Reloj del último decaimiento aplicado; evita reiniciar desde epoch. |
+| `npc_economy_profile` | Salario diario y último día pagado por NPC. |
+| `npc_purchase` | Compra de provisión idempotente por NPC/ciclo, ligada a un diario. |
+| `institution` / `institution_member` | Instituciones del barrio, lugar, rol y membresía NPC. |
 
 ### Por qué no se escribe en `runtime_events`
 
@@ -68,9 +78,9 @@ log de eventos`. Por eso la actividad NPC usa su propia tabla y publica en
   - trabajar si está en el lugar de trabajo;
   - socializar si hay vecinos;
   - descansar siempre.
-- La capacidad económica se declara explícitamente. Hoy `moneyMinor: null` y
-  `capabilities.money: false`: los NPC **no compran**. No se inventan saldos ni
-  se toca el ledger. Una compra NPC futura exige una cuenta económica real.
+- La percepción incluye `moneyMinor` desde la cartera NPC real y
+  `capabilities.money = true`. La compra de provisiones se hace antes de la
+  decisión, con asiento de doble partida contra el mercado estatal.
 - La ruta se valida con `findPath` (cuadrícula ortogonal de 400 miliunidades).
   Si no hay ruta transitable, la ejecución falla, revierte y entra en reintento;
   no atraviesa edificios.
@@ -81,16 +91,55 @@ Flujo real:
 
 1. El worker programa `npc_simulation_run` para cada NPC activo y ciclo.
 2. Dos workers reclaman con `FOR UPDATE SKIP LOCKED`.
-3. El lease evita ejecuciones simultáneas; al vencer, `recoverExpired` devuelve
-   el ciclo a la cola.
-4. La transacción bloquea el NPC (`FOR UPDATE`), calcula percepción, decide,
+3. Cada reclamación escribe `lease_owner` y un `lease_token` único. Ese par es
+   la identidad verificable del intento.
+4. La transacción de ejecución bloquea el run (`FOR UPDATE`) y exige que sigan
+   siendo el dueño y el token actuales antes de bloquear o modificar el NPC. Si
+   el lease venció y otro worker recuperó el ciclo, el worker viejo queda
+   `fenced` y no aplica nada.
+5. `#finishRun` y `#markFailure` incluyen `lease_owner` y `lease_token` en el
+   `WHERE`; un worker antiguo no puede confirmar, fallar ni sobrescribir el
+   trabajo del nuevo.
+6. La transacción bloquea el NPC (`FOR UPDATE`), calcula percepción, decide,
    aplica, registra decisión, evento y outbox. Todo o nada.
-5. `UNIQUE (world_id, npc_id, cycle_key)` y las claves de evento impiden
+7. `UNIQUE (world_id, npc_id, cycle_key)` y las claves de evento impiden
    duplicados ante reintentos.
-6. Fallo transitorio → `failed` con backoff exponencial acotado.
-7. Fallo tras `max_attempts` → `dead` con error y sin decisión de éxito.
+8. Fallo transitorio → `failed` con backoff exponencial acotado.
+9. Fallo tras `max_attempts` → `dead` con error y sin decisión de éxito. Un
+   lease vencido en el último intento también pasa a `dead`, de modo que el
+   ciclo no queda eternamente en `failed`.
 
 Estados: `pending`, `processing`, `done`, `failed`, `dead`.
+
+### Cercado de leases (migración 0021)
+
+La cola usa un token por reclamación, no solo el nombre del worker. El nombre
+puede repetirse entre procesos o tras un reinicio; el token no. La prueba
+`un worker con lease vencido no confirma ni sobrescribe el trabajo de otro`
+fuerza la expiración mientras el primer worker sigue ejecutando y comprueba que
+su intento de finalizar devuelve `fenced`, que el NPC conserva el estado del
+worker nuevo y que la cola no duplica el ciclo. `un lease vencido en el último
+intento pasa a dead, no queda en failed eterno` cubre la recuperación final.
+
+## 5.1. Necesidades y economía NPC (migración 0022)
+
+- `packages/npc/src/needs.ts` aplica un decaimiento puro: `value` es
+  satisfacción (100 = cubierta), por lo que el tiempo activo resta y nunca suma.
+  Las tasas son 3 energía, 4 hambre, 2 social, 0.5 seguridad y 1.5 propósito por
+  hora.
+- `NpcAutonomyStore` calcula `elapsedMs = worldTime - needs_updated_at_ms`, aplica
+  el decaimiento antes de la acción y guarda `needs_updated_at_ms = worldTime` en
+  la misma transacción. Un reinicio no reinicia las necesidades desde epoch.
+- `NpcEconomyStore` crea la cartera NPC en `BANK_CUP` con código
+  `WALLET_NPC_<id>`, paga un estipendio inicial `TEST_ONLY` desde
+  `TREASURY_MAIN` y registra el perfil de nómina.
+- La nómina diaria usa `npc_economy_profile.last_wage_day` con `FOR UPDATE` y una
+  clave de diario estable: dos workers o dos llamadas al mismo día pagan una vez.
+- La compra de provisiones usa `npc_purchase` con clave única por NPC/ciclo y
+  asiento `npc.provision_buy`; la cartera se bloquea antes de decidir para que
+  dos workers no dupliquen la compra.
+- La simulación no toca carteras de jugador ni inventario ajeno; el laboratorio
+  compara ambos antes y después.
 
 ## 6. Integración con eventos y dominios
 
@@ -99,12 +148,13 @@ Estados: `pending`, `processing`, `done`, `failed`, `dead`.
 - **Notificaciones:** el centro de notificaciones no consume aún actividad NPC.
   Los avisos que un NPC pudiera originar en el futuro deben pasar por el
   dispatcher de notificaciones y resolver destinatarios en servidor.
-- **Economía:** no integrada. `npc_provision` es ficción de consumo, no un
-  asiento contable. Compras, ventas y salarios NPC quedan PLANNED y requieren
-  ledger propio.
+- **Economía:** integrada para estipendio, nómina diaria y compra de
+  provisiones. Usa el ledger existente con `owner_kind = npc`; no crea un ledger
+  paralelo. Ventas, producción y empresas NPC siguen PLANNED.
 - **Chat:** no se crean conversaciones para NPC. No hay mensajes artificiales.
-- **Instituciones:** no existe todavía una entidad de institución en el dominio
-  actual; no se inventan canales.
+- **Instituciones:** `institution` e `institution_member` existen con roles y
+  API de lectura autenticada. No hay canales de institución ni notificaciones
+  internas todavía.
 
 ## 7. API y frontend
 
@@ -114,6 +164,10 @@ Estados: `pending`, `processing`, `done`, `failed`, `dead`.
   `npcId`, `displayName`, `locationId`, `positionX/Y`, `activityKind`,
   `activityLabel`, `activityStartedMs`, `activityEndsMs`, `routineId`,
   `routineVersion`, `simulationLevel`, `visible`, `updatedAtMs`.
+- `GET /worlds/:worldId/npc-institutions` y
+  `GET /worlds/:worldId/npc-institutions/:institutionId` listan instituciones y
+  miembros con autenticación, aislamiento por mundo y `503` si el puerto no está
+  configurado.
 - `GET /worlds/:worldId/admin/npcs/simulation?limit=N` exige administración.
   Devuelve contadores de cola y ejecuciones recientes. Si no hay autonomía
   cableada responde `503 simulation_unavailable`.
@@ -146,14 +200,17 @@ Estados: `pending`, `processing`, `done`, `failed`, `dead`.
 - Reinicio con un store nuevo.
 - Aislamiento entre dos mundos.
 - Fallo entre decisión y aplicación → `dead`, nunca éxito.
-- Ledger/economía sin cambios.
+- Decaimiento persistido y saciedad que no crece con el tiempo.
+- Nómina diaria idempotente y compra de provisiones con asiento balanceado.
+- Instituciones y membresías aisladas por mundo.
+- Carteras de jugador e inventario ajeno sin cambios.
 - Benchmark 24 NPC × 3 ciclos y 50 NPC × 1 ciclo.
 
 Resultado de referencia del 2026-12-09:
 
 ```json
-{"event":"npc.bench","npcs":24,"cycles":3,"claimed":72,"elapsedMs":219,"avgDecisionMs":3.05}
-{"event":"npc.bench","npcs":50,"cycles":1,"claimed":50,"elapsedMs":131,"avgDecisionMs":2.61}
+{"event":"npc.bench","npcs":24,"cycles":3,"claimed":72,"elapsedMs":1184,"avgDecisionMs":16.44}
+{"event":"npc.bench","npcs":50,"cycles":1,"claimed":50,"elapsedMs":904,"avgDecisionMs":18.08}
 ```
 
 Reproducción aislada:
@@ -168,7 +225,8 @@ La medición incluye transacción, decisión, actualización y outbox.
 
 E2E: `npc-autonomia` se ejecuta en los tres viewports y comprueba lista, API,
 ficha seleccionada, HUD y píxeles de la escena. La suite de dos jugadores sigue
-pasando. Artefacto final: `artifacts/e2e/mxflfloe_d12v/`.
+pasando. Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E
+final en `artifacts/e2e/mxghb0r6_3ppn/`.
 
 La etiqueta visible coincide con la acción elegida (`Comiendo`, `Descansando`,
 `Yendo a …`), no con el nombre de la ranura horaria. El laboratorio verifica esa
@@ -189,12 +247,12 @@ Un ciclo mayor reduce CPU; uno menor hace el barrio más vivo. El E2E usa 5 s.
 
 ## 10. Límites y trabajo pendiente
 
-- **PARTIAL:** los NPC no pagan, no compran, no trabajan en economía real y no
-  tienen inventario económico. Solo consumen `npc_provision` ficticio.
+- **PARTIAL:** los NPC cobran nómina y compran `npc_provision` con asientos
+  reales, pero no venden, no producen ni tienen inventario económico propio.
 - **PARTIAL:** el pathfinding es de cuadrícula y recalcula por movimiento; no
   cachea rutas ni reserva puertas.
-- **PLANNED:** población agregada nacional, clima, interiores, vehículos y
-  economía NPC.
+- **PLANNED:** población agregada nacional, clima, interiores, vehículos,
+  producción/empresas NPC y precios dinámicos.
 - **PLANNED:** canales institucionales y notificaciones originadas por NPC.
 - **BLOCKED:** multijugador masivo y bus distribuido; esta entrega mantiene un
   worker con PostgreSQL y no introduce Redis/Kafka.

@@ -38,7 +38,8 @@ paths:
     post:
       summary: Inicia una siesta de 30 segundos reales
       description: |
-        Durante la siesta no avanza el reloj del mundo ni se aplica desgaste.
+        Durante la siesta no avanza el tiempo de mundo del personaje ni se
+        aplica desgaste; el reloj global continúa para el resto de jugadores.
         Al completarse recupera energía parcialmente una sola vez, incluso tras
         reiniciar la API o el trabajador.
       parameters:
@@ -85,7 +86,9 @@ paths:
         las unidades poseídas, aplica el efecto, descuenta el inventario,
         actualiza la vida y registra la auditoría en una sola transacción. Si
         algo falla no se descuenta alimento ni se modifica la vida. La clave de
-        idempotencia evita aplicar dos veces el mismo consumo.
+        idempotencia evita aplicar dos veces el mismo consumo: un reintento por
+        corte de red debe reutilizar la misma clave. El cliente no envía
+        `characterId`, cantidades de recuperación, tasas ni saldos.
       parameters:
         - $ref: '#/components/parameters/WorldId'
         - $ref: '#/components/parameters/CsrfToken'
@@ -241,4 +244,4 @@ components:
               description: Energía realmente aplicada (acotada a 0–100).
             replayed:
               type: boolean
-              description: `true` si se devolvió el resultado de una petición previa.
+              description: `true` si se devolvió el recibo de una petición previa; `life` e `inventory` reflejan el estado actual.

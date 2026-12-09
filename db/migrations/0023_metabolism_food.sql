@@ -1,4 +1,4 @@
--- 0021_metabolism_food.sql
+-- 0023_metabolism_food.sql
 --
 -- Metabolismo y alimentación. Migración **aditiva**: no altera
 -- `economy_state_product` ni su checksum de reglas, y no reescribe las
@@ -9,7 +9,7 @@
 --   efecto alimenticio **TEST_ONLY** por unidad (saciedad y energía). No es
 --   nutrición real. Un producto sin fila aquí NO es consumible como alimento
 --   (por ejemplo `jabon` o `papel-higienico`). Las filas las siembra el
---   servicio (`LifeStore.ensureFoodCatalog`) a partir de `TEST_FOOD_CATALOG`
+--   servicio (`LifeStore.ensureFoodCatalog`) a partir de `BASE_FOOD_CATALOG`
 --   en `@nemesis/domain`, de modo que el origen queda en código revisable.
 -- - `game_food_consumption` es el registro idempotente y auditable de cada
 --   consumo: la clave única (mundo, personaje, idempotency_key) serializa dos

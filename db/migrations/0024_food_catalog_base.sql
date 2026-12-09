@@ -1,6 +1,6 @@
--- 0022_food_catalog_base.sql
+-- 0024_food_catalog_base.sql
 --
--- Catálogo alimenticio base. Aditiva sobre 0021: no altera tablas, productos ni
+-- Catálogo alimenticio base. Aditiva sobre 0023: no altera tablas, productos ni
 -- precios del catálogo estatal.
 --
 -- Origen y significado:
@@ -14,7 +14,7 @@
 --   consumibles como alimento.
 --
 -- Reversible: `UPDATE game_food_effect SET test_only = true` y restaurar las
--- descripciones de 0021.
+-- descripciones de 0023.
 --
 -- Sin BEGIN/COMMIT: la transacción y el checksum los controla runMigrations().
 

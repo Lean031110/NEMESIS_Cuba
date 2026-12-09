@@ -167,6 +167,17 @@ export function advanceLife(
   let last = lastAppliedMs;
   let changed = false;
 
+  if (nowMs < last) {
+    return {
+      state: current,
+      siesta: nextSiesta,
+      siestaWorldStartMs: nextSiestaWorldStart,
+      timeOffsetMs: offset,
+      lastAppliedMs: last,
+      changed,
+    };
+  }
+
   if (nextSiesta !== null && nowMs >= nextSiesta.endsAtMs) {
     if (last < nextSiesta.startedAtMs) {
       current = applyPassiveDecay(current, nextSiesta.startedAtMs - last, rates);
@@ -369,9 +380,28 @@ export class LifeStore {
           );
         }
         if (row.status === 'committed' && row.result !== null) {
+          const clock = await this.#clockInTx(client, worldId, nowMs);
+          const lifeRow = await this.#loadForUpdate(client, worldId, characterId, nowMs);
+          const { advanced, version } = await this.#advanceAndWrite(
+            client,
+            worldId,
+            characterId,
+            lifeRow,
+            nowMs,
+            clock,
+          );
+          const life = this.#viewFrom(lifeRow, advanced, version);
+          const worldTimeMs = characterWorldTimeAt(clock, nowMs, {
+            siesta: advanced.siesta,
+            timeOffsetMs: advanced.timeOffsetMs,
+            siestaWorldStartMs: advanced.siestaWorldStartMs,
+          });
+          const inventory = await listInventoryWithFood(client, worldId, characterId);
           await client.query('COMMIT');
           return {
-            ...row.result,
+            life,
+            worldTimeMs,
+            inventory,
             consumed: { ...row.result.consumed, replayed: true },
           };
         }
@@ -567,7 +597,7 @@ export class LifeStore {
       const clock = await this.#clockInTx(client, worldId, nowMs);
       const candidates = await client.query<{ character_id: string }>(
         `SELECT character_id FROM game_character_life
-          WHERE world_id = $1 AND last_applied_ms <= $2
+          WHERE world_id = $1 AND last_applied_ms < $2
           ORDER BY last_applied_ms ASC
           LIMIT $3`,
         [worldId, nowMs - minAgeMs, batchSize],
@@ -586,7 +616,7 @@ export class LifeStore {
             skipped += 1;
             continue;
           }
-          if (Number(row.last_applied_ms) > nowMs - minAgeMs) {
+          if (Number(row.last_applied_ms) >= nowMs - minAgeMs) {
             await client.query('ROLLBACK');
             skipped += 1;
             continue;

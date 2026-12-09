@@ -2,7 +2,7 @@
 
 **Estado:** IMPLEMENTADO y PROBADO en rama. No fusionado.
 **Fecha:** 2026-12-09.
-**Migración:** `db/migrations/0023_institutions.sql`.
+**Migración:** `db/migrations/0025_player_institutions.sql`.
 **Módulos:** `@nemesis/domain`, `@nemesis/game-store`, `@nemesis/api`,
 `@nemesis/web`.
 
@@ -29,8 +29,10 @@ sustituye.
 ## 2. Modelo de datos
 
 La migración es **aditiva**. No altera tablas, columnas ni datos existentes.
+Las tablas llevan prefijo `player_` porque `institution` e
+`institution_member` pertenecen a las instituciones NPC de la migración `0022`.
 
-### `institution`
+### `player_institution`
 
 | Columna | Tipo | Regla |
 |---|---|---|
@@ -48,7 +50,7 @@ La migración es **aditiva**. No altera tablas, columnas ni datos existentes.
 
 Índices: directorio por mundo/estado/tipo/nombre, y por fundador.
 
-### `institution_membership`
+### `player_institution_membership`
 
 Clave primaria `(world_id, institution_id, character_id)`. Guarda `role_key`,
 `status` (`active` o `removed`), `joined_at`, `updated_at` y `version`.
@@ -56,7 +58,7 @@ Clave primaria `(world_id, institution_id, character_id)`. Guarda `role_key`,
 `removed` conserva la historia sin dar acceso. Una reinserción reutiliza la fila
 y vuelve a `active`.
 
-### `institution_invitation`
+### `player_institution_invitation`
 
 Guarda `invitation_id`, mundo, institución, invitado, invitador, `role_key`,
 `status` (`pending`, `accepted`, `declined`, `expired`, `revoked`),
@@ -185,10 +187,10 @@ No se creó un segundo teléfono ni se sustituyó Phaser.
 | Nivel | Comando | Resultado |
 |---|---|---|
 | Dominio | `npm test -w @nemesis/domain` | 53 PASS (14 de instituciones) |
-| API | `npm test -w @nemesis/api` | 106 PASS (11 de instituciones) |
-| Web | `npm test -w @nemesis/web` | 105 PASS (4 de instituciones) |
+| API | `npm test -w @nemesis/api` | 108 PASS (11 de instituciones) |
+| Web | `npm test -w @nemesis/web` | 107 PASS (4 de instituciones) |
 | PostgreSQL | `npm run test:institutions` | 35 PASS |
-| Migraciones | `npm run test:migrations` | 0016 → 0023 PASS |
+| Migraciones | `npm run test:migrations` | 0016 → 0025 PASS |
 | E2E | `npm run test:e2e` | 3 viewports + dos jugadores PASS |
 | Lint / typecheck / build | `npm run lint`, `npm run typecheck`, `npm run build` | PASS |
 

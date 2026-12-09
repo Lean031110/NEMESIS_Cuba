@@ -12,7 +12,10 @@ import {
 } from './economy.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
-import { registerInstitutionRoutes, type InstitutionRouteOptions } from './institutions.js';
+import {
+  registerPlayerInstitutionRoutes,
+  type PlayerInstitutionRouteOptions,
+} from './institutions.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
 import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 import { registerEventRoutes, type EventRouteOptions } from './events.js';
@@ -80,7 +83,7 @@ export interface BuildAppOptions {
   /** Vida, reloj, inventario y administración lúdica. */
   readonly game?: GameRouteOptions;
   /** Instituciones y membresías. */
-  readonly institutions?: InstitutionRouteOptions;
+  readonly institutions?: PlayerInstitutionRouteOptions;
   /** NPC: estado persistente, decisiones y acciones. */
   readonly npc?: NpcRouteOptions;
   /** Misiones y recompensas idempotentes. */
@@ -283,7 +286,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   }
 
   if (options.institutions !== undefined) {
-    registerInstitutionRoutes(app, options.institutions);
+    registerPlayerInstitutionRoutes(app, options.institutions);
   }
 
   if (options.npc !== undefined) {

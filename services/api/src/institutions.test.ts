@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { InstitutionError } from '@nemesis/game-store';
+import { PlayerInstitutionError } from '@nemesis/game-store';
 import { buildApp } from './app.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
 import {
@@ -8,12 +8,12 @@ import {
   parseInviteInstitutionBody,
   parseRoleBody,
   parseUpdateInstitutionBody,
-  type InstitutionService,
+  type PlayerInstitutionService,
 } from './institutions.js';
 import type {
-  InstitutionInvitationView,
-  InstitutionMemberView,
-  InstitutionView,
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
 } from '@nemesis/game-store';
 
 const CHARACTER_A = '11111111-1111-4111-8111-111111111111';
@@ -21,7 +21,7 @@ const CHARACTER_B = '22222222-2222-4222-8222-222222222222';
 const INSTITUTION_ID = '33333333-3333-4333-8333-333333333333';
 const INVITATION_ID = '44444444-4444-4444-8444-444444444444';
 
-const INSTITUTION: InstitutionView = {
+const INSTITUTION: PlayerInstitutionView = {
   institutionId: INSTITUTION_ID,
   worldId: 'cuba',
   kind: 'community',
@@ -48,7 +48,7 @@ const INSTITUTION: InstitutionView = {
   updatedAt: '2026-12-09T00:00:00.000Z',
 };
 
-const MEMBER: InstitutionMemberView = {
+const MEMBER: PlayerInstitutionMemberView = {
   characterId: CHARACTER_A,
   name: 'Ana',
   roleKey: 'owner',
@@ -59,7 +59,7 @@ const MEMBER: InstitutionMemberView = {
   updatedAt: '2026-12-09T00:00:00.000Z',
 };
 
-const INVITATION: InstitutionInvitationView = {
+const INVITATION: PlayerInstitutionInvitationView = {
   invitationId: INVITATION_ID,
   worldId: 'cuba',
   institutionId: INSTITUTION_ID,
@@ -76,7 +76,7 @@ const INVITATION: InstitutionInvitationView = {
   expired: false,
 };
 
-function fakeService(): InstitutionService {
+function fakeService(): PlayerInstitutionService {
   return {
     create: vi.fn(async () => INSTITUTION),
     list: vi.fn(async () => ({ items: [INSTITUTION], total: 1 })),
@@ -98,7 +98,7 @@ function fakeService(): InstitutionService {
   };
 }
 
-function build(service: InstitutionService) {
+function build(service: PlayerInstitutionService) {
   return buildApp({
     pool: { query: vi.fn() } as never,
     nodeEnv: 'test',
@@ -257,7 +257,7 @@ describe('API de instituciones', () => {
   it('mapea los errores de dominio sin filtrar detalles internos', async () => {
     const service = fakeService();
     service.get = vi.fn(async () => {
-      throw new InstitutionError('institution_not_found', 'no existe', 404);
+      throw new PlayerInstitutionError('institution_not_found', 'no existe', 404);
     });
     const app = build(service);
     const response = await app.inject({

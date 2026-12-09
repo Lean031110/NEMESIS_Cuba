@@ -93,6 +93,16 @@ export function errorLabel(error: unknown): string {
         return 'Ese nombre ya está en uso; prueba otro.';
       case 'invalid_idempotency_key':
         return 'La operación no tiene una clave válida; reintenta.';
+      case 'inventory_insufficient':
+        return 'No tienes suficientes unidades de ese alimento.';
+      case 'product_not_edible':
+        return 'Ese producto no tiene propiedades alimenticias.';
+      case 'product_inactive':
+        return 'Ese producto ya no está disponible.';
+      case 'consumption_in_progress':
+        return 'Ese consumo se está procesando; espera un momento.';
+      case 'invalid_units':
+        return 'La cantidad de alimento no es válida.';
       case 'transport':
         return 'No se pudo contactar con el servidor.';
       default:

@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { NpcService } from './npc.js';
+import type { InstitutionPort, NpcService } from './npc.js';
 import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
 
 const PUBLIC: NpcPublicView = {
@@ -69,7 +69,29 @@ function fakeService(): NpcService {
   };
 }
 
-function appWith(service: NpcService) {
+const INSTITUTION = {
+  worldId: 'cuba',
+  institutionId: 'bodega-la-esquina',
+  placeId: 'bodega-la-esquina',
+  name: 'Bodega La Esquina',
+  kind: 'bodega',
+  description: 'Productos de la canasta',
+  active: true,
+  memberCount: 1,
+  members: [{ npcId: 'npc-1', displayName: 'Vecino', role: 'dependiente', active: true }],
+};
+
+function fakeInstitutions(): InstitutionPort {
+  return {
+    listInstitutions: vi.fn(async () => [INSTITUTION]),
+    getInstitution: vi.fn(async (_worldId: string, institutionId: string) => {
+      if (institutionId !== INSTITUTION.institutionId) throw new Error('not found');
+      return INSTITUTION;
+    }),
+  };
+}
+
+function appWith(service: NpcService, institutions?: InstitutionPort) {
   return buildApp({
     pool: {} as Pool,
     nodeEnv: 'test',
@@ -82,6 +104,7 @@ function appWith(service: NpcService) {
         'token-otro': { playerId: 'otro', worldIds: ['otro'] },
       }),
       admins: new StaticAdminResolver({ 'admin-token': 'admin' }),
+      ...(institutions === undefined ? {} : { institutions }),
       now: () => 1_000,
     },
   });
@@ -104,6 +127,57 @@ describe('services/api — NPC', () => {
     });
     expect(one.statusCode).toBe(200);
     expect(one.json().displayName).toBe('Vecino');
+    await app.close();
+  });
+
+  it('lista y obtiene instituciones con autenticación y aislamiento de mundo', async () => {
+    const app = appWith(fakeService(), fakeInstitutions());
+    const list = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npc-institutions',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().items[0]).toMatchObject({
+      institutionId: 'bodega-la-esquina',
+      memberCount: 1,
+    });
+    const one = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npc-institutions/bodega-la-esquina',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(one.statusCode).toBe(200);
+    expect(one.json().members[0].role).toBe('dependiente');
+    const missing = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npc-institutions/no-existe',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(missing.statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: 'GET', url: '/worlds/cuba/npc-institutions' })).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: 'GET',
+          url: '/worlds/cuba/npc-institutions',
+          headers: { authorization: 'Bearer token-otro' },
+        })
+      ).statusCode,
+    ).toBe(403);
+    await app.close();
+  });
+
+  it('responde 503 si las instituciones no están configuradas', async () => {
+    const app = appWith(fakeService());
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/npc-institutions',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(response.statusCode).toBe(503);
     await app.close();
   });
 

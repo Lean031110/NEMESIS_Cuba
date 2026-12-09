@@ -350,14 +350,14 @@ export interface NpcView {
 
 export type InstitutionKind = 'hospital' | 'enterprise' | 'government' | 'community';
 
-export interface InstitutionRoleView {
+export interface PlayerInstitutionRoleView {
   readonly key: string;
   readonly displayName: string;
   readonly rank: number;
   readonly permissions: readonly string[];
 }
 
-export interface InstitutionView {
+export interface PlayerInstitutionView {
   readonly institutionId: string;
   readonly worldId: string;
   readonly kind: InstitutionKind;
@@ -367,13 +367,13 @@ export interface InstitutionView {
   readonly status: 'active' | 'archived';
   readonly ownerCharacterId: string;
   readonly memberCount: number;
-  readonly myRole: InstitutionRoleView | null;
+  readonly myRole: PlayerInstitutionRoleView | null;
   readonly version: number;
   readonly createdAt: string;
   readonly updatedAt: string;
 }
 
-export interface InstitutionMemberView {
+export interface PlayerInstitutionMemberView {
   readonly characterId: string;
   readonly name: string;
   readonly roleKey: string;
@@ -384,7 +384,7 @@ export interface InstitutionMemberView {
   readonly updatedAt: string;
 }
 
-export interface InstitutionInvitationView {
+export interface PlayerInstitutionInvitationView {
   readonly invitationId: string;
   readonly worldId: string;
   readonly institutionId: string;
@@ -401,8 +401,8 @@ export interface InstitutionInvitationView {
   readonly expired: boolean;
 }
 
-export interface InstitutionRespondResult {
-  readonly invitation: InstitutionInvitationView;
-  readonly membership: InstitutionMemberView | null;
+export interface PlayerInstitutionRespondResult {
+  readonly invitation: PlayerInstitutionInvitationView;
+  readonly membership: PlayerInstitutionMemberView | null;
   readonly replayed: boolean;
 }

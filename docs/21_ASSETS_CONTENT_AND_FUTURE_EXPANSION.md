@@ -64,3 +64,12 @@ El objetivo visual es definir claramente edificios y objetos con pixel art liger
 ## 11. Audio y radio futura
 
 El catálogo de sonidos debe priorizar material original/CC0 verificado y conservar una ficha de licencia por archivo. La radio comercial es una función futura y se rige por doc audio/38: derechos de composición y master, autorización de uso en videojuego interactivo, distribución/caché y territorios. No transmitir audio personalizado desde el servidor de simulación; usar archivos estáticos CDN y metadatos de playlist. No usar música comercial hasta tener contratos adecuados.
+
+
+## 12. Bibliotecas territoriales compartidas y perfiles ambientales
+
+Los assets de producción se organizan en una biblioteca nacional compartida. Un mismo arquetipo de estructura (por ejemplo, sucursal bancaria, CADECA, mercado, correos, policlínico o escuela) reutiliza el mismo prefab y los mismos sprites en todas las provincias y municipios. No se crean copias o rediseños por provincia; la capacidad, inventario, personal, horarios, precios y demás comportamiento se resuelven mediante datos de simulación.
+
+El entorno geográfico utiliza perfiles `INLAND` y `COASTAL`. El segundo incorpora mar, costa, arena/playa, malecones y activos marítimos solo donde la geografía de la zona jugable los justifique. El perfil costero no sustituye la biblioteca común de estructuras.
+
+Las viviendas reutilizan una fachada y huella comunes por categoría económica; su interior se instancia y personaliza por propiedad. La taxonomía, los IDs y los criterios son obligatorios según [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md). La ficha de licencia, autoría, versión, hash y atribución de cada asset continúa siendo obligatoria; la reutilización no elimina los controles de derechos de la sección 2.

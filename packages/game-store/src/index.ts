@@ -95,20 +95,20 @@ export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore, listInventoryWithFood } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife, MetabolismError, MAX_EAT_UNITS } from './life.js';
-export { InstitutionStore, InstitutionError } from './institution.js';
+export { PlayerInstitutionStore, PlayerInstitutionError } from './institution.js';
 export type {
-  InstitutionCreateInput,
-  InstitutionInvitationView,
-  InstitutionInviteInput,
-  InstitutionListOptions,
-  InstitutionMemberView,
-  InstitutionRespondResult,
-  InstitutionRoleView,
-  InstitutionStatus,
-  InstitutionUpdateInput,
-  InstitutionView,
-  InvitationStatus,
-  MembershipStatus,
+  PlayerInstitutionCreateInput,
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionInviteInput,
+  PlayerInstitutionListOptions,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionRespondResult,
+  PlayerInstitutionRoleView,
+  PlayerInstitutionStatus,
+  PlayerInstitutionUpdateInput,
+  PlayerInstitutionView,
+  PlayerInvitationStatus,
+  PlayerMembershipStatus,
 } from './institution.js';
 export type {
   EatConsumed,
@@ -119,6 +119,13 @@ export type {
 } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
+export { NpcEconomyStore } from './npc-economy.js';
+export type {
+  NpcEconomyOptions,
+  NpcPurchaseView,
+  NpcWageView,
+  NpcWalletView,
+} from './npc-economy.js';
 export { MissionStore, MissionError } from './mission.js';
 export type {
   MissionClaimView,
@@ -136,6 +143,8 @@ export type {
   NpcUpsertInput,
 } from './npc.js';
 export type {
+  InstitutionMemberView,
+  InstitutionView,
   NpcAutonomyOptions,
   NpcQueueStats,
   NpcSimulationReport,

@@ -62,3 +62,14 @@ La sensación de presencia debe proceder de la coherencia entre el lugar, la hor
 ## 12. Aclaración de escala entre el prototipo y el arte de producción
 
 Los tiles de producción se diseñan a 16×16 píxeles fuente y los personajes son orientativamente 16×32. El prototipo Canvas usa TILE=32 como unidad lógica de dibujo y no como resolución fuente de textura. No existe contradicción: Phaser puede renderizar assets de 16 px en una escala entera (por ejemplo 2×) si viewport, DPR y dispositivo lo permiten. Evitar escalado fraccional y blur; validar nitidez, memoria y consumo en teléfono real. El prototipo actual usa geometría dibujada, no un atlas final.
+
+
+## 13. Sistema de assets reutilizables por territorio y arquetipo
+
+La dirección artística se produce como una biblioteca de prefabs nacionales compartidos, no como un pack distinto por provincia. Los edificios equivalentes conservan el mismo diseño exterior, escala, materiales y sprites en todas las localidades; sus diferencias funcionales y económicas llegan desde los datos. Camagüey y La Habana, por ejemplo, usan el mismo prefab para una sucursal bancaria del mismo arquetipo.
+
+El entorno se compone mediante perfiles `INLAND` y `COASTAL`: el perfil costero aporta agua, línea de costa, playa/arena, malecones o elementos portuarios solo cuando la geografía local lo requiera. Calles, instituciones, negocios y fachadas residenciales continúan usando sus assets compartidos.
+
+Las viviendas tienen cinco familias de fachada (`ECONOMY`, `STANDARD`, `FAMILY`, `UPPER`, `LUXURY`). Una categoría conserva una fachada y huella comunes; la diferencia de tamaño se expresa por categoría, no por propietario. Los interiores sí permiten personalización privada, acotada por el `interior_template_id` y la capacidad de la vivienda.
+
+La especificación canónica de perfiles, catálogos, metadatos y pruebas es [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md). Este documento mantiene la autoridad sobre la dirección artística, el pipeline y las licencias individuales.

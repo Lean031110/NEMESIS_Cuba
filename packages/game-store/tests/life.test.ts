@@ -5,8 +5,16 @@ describe('vida y siesta', () => {
   it('aplica desgaste fuera de la siesta', () => {
     const result = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
     expect(result.state.energy).toBe(97);
-    // 100 = saciado; el hambre ganada por hora se resta de la saciedad.
+    // 100 = saciado; la saciedad perdida por hora se resta.
     expect(result.state.hunger).toBe(96);
+  });
+
+  it('la saciedad baja con el tiempo activo y no permanece saciada', () => {
+    const first = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
+    const second = advanceLife(first.state, first.siesta, first.lastAppliedMs, 2 * 3_600_000);
+    expect(first.state.hunger).toBe(96);
+    expect(second.state.hunger).toBe(92);
+    expect(second.state.hunger).toBeLessThan(first.state.hunger);
   });
 
   it('no consume vida durante la siesta', () => {
@@ -28,5 +36,12 @@ describe('vida y siesta', () => {
     const first = advanceLife({ energy: 40, hunger: 50 }, siesta, 0, 30_000);
     const second = advanceLife(first.state, first.siesta, first.lastAppliedMs, 31_000);
     expect(second.state.energy).toBeCloseTo(65 - 3 / 3600, 3);
+  });
+
+  it('no retrocede el punto de control si el reloj llega con un instante anterior', () => {
+    const result = advanceLife({ energy: 80, hunger: 90 }, null, 10_000, 5_000);
+    expect(result.state).toEqual({ energy: 80, hunger: 90 });
+    expect(result.lastAppliedMs).toBe(10_000);
+    expect(result.changed).toBe(false);
   });
 });
