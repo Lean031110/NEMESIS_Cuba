@@ -6,7 +6,7 @@ import {
   type MovementApi,
   type MovementDirection,
 } from './movementClient';
-import { TestZoneScene } from './TestZoneScene';
+import { NeighborhoodScene } from './NeighborhoodScene';
 
 export interface GameViewProps {
   readonly api: MovementApi;
@@ -85,7 +85,7 @@ export function GameView({ api, active = true, onUnauthorized }: GameViewProps):
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new TestZoneScene(client, () => activeRef.current)],
+      scene: [new NeighborhoodScene(client, () => activeRef.current)],
     });
 
     return () => {

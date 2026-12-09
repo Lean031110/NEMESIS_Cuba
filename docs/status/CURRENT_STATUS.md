@@ -1,6 +1,6 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-08.
+**Fecha de corte:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
 @ `38f53d2`. Integra la experiencia de dos jugadores de la PR #38 y las
 correcciones de notificaciones NC-022. Ninguna de las dos ramas está fusionada
@@ -11,16 +11,20 @@ en `main`.
 ## 0. Entrega de notificaciones (2026-12-08)
 
 - Centro de notificaciones persistente NC-022 implementado en
-  `db/migrations/0018_notifications.sql` y `packages/notifications`.
+  `db/migrations/0018_notifications.sql`,
+  `0019_notification_retention_and_chat_mute.sql` y `packages/notifications`.
 - API Fastify con bandeja, contador, sincronización, lectura, archivo y
   preferencias; contrato en `docs/api/NOTIFICATIONS_OPENAPI.yaml`.
-- Worker durable con lease, backoff, dead-letter y purga de 24 h. Se corrigió
-  el temporizador de apagado que mataba el proceso a los pocos segundos.
+- Worker durable con lease, backoff, dead-letter, reintento administrativo y
+  purga de 24 h. Se corrigió el temporizador de apagado que mataba el proceso a
+  los pocos segundos.
 - Teléfono con campana, badge, bandeja, detalle, filtros, preferencias y
   estados de carga/error/desconexión en 360×640, 768×1024 y 1280×720.
-- Evidencia: 360 pruebas de workspace, 16 pruebas de laboratorio PostgreSQL
-  (`npm run test:notifications`) y E2E de navegador con dos jugadores reales
-  (`npm run test:e2e`).
+- Evidencia: pruebas de workspace, 23 pruebas de laboratorio PostgreSQL
+  (`npm run test:notifications`) y E2E de navegador con dos jugadores reales y
+  tres viewports (`npm run test:e2e`).
+- Primer barrio jugable: geometría autoritativa, siete lugares y escena Phaser
+  (`docs/world/FIRST_NEIGHBORHOOD.md`). Es contenido ficticio `TEST_ONLY`.
 - Estado detallado y limitaciones: `docs/notifications/README.md`.
 
 ## 1. Entrega actual
@@ -64,7 +68,8 @@ en `main`.
 
 ## 3. Parcial o pendiente
 
-- Mundo: zona de prueba, sin mapa nacional.
+- Mundo: primer barrio jugable ficticio; sin mapa nacional, interiores ni NPC
+  visibles.
 - Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
 - NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
@@ -74,8 +79,8 @@ en `main`.
   reputación y juegos sociales.
 - Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
   instancia y el límite de búsqueda es en memoria por proceso.
-- Phaser: una sola instancia conservada entre apps; el mapa sigue siendo una
-  zona `TEST_ONLY`, no el mapa nacional.
+- Phaser: una sola instancia conservada entre apps; el barrio sigue siendo
+  contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
 - Cloudflare: evidencia previa de Worker `nemesis-cuba-edge` y assets; no revalidado en esta rama. El backend no tiene hosting duradero.

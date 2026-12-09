@@ -3,7 +3,11 @@ import { parseNotificationAction } from './navigation';
 
 describe('parseNotificationAction', () => {
   it('abre la pestaña social correcta', () => {
-    expect(parseNotificationAction('/phone/social?tab=requests&request=11111111-1111-4111-8111-111111111111')).toEqual({
+    expect(
+      parseNotificationAction(
+        '/phone/social?tab=requests&request=11111111-1111-4111-8111-111111111111',
+      ),
+    ).toEqual({
       app: 'social',
       tab: 'solicitudes',
       requestId: '11111111-1111-4111-8111-111111111111',

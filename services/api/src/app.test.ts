@@ -429,6 +429,29 @@ describe('services/api — identidad y contrato de movimiento', () => {
     expect(response.statusCode).toBe(200);
     expect(response.json()).toMatchObject({ playerId: 'player-1', version: 1 });
   });
+
+  it('GET neighborhood exige sesión y devuelve lugares y geometría', async () => {
+    const app = movementApp();
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/test-zone-01/neighborhood',
+    });
+    expect(denied.statusCode).toBe(401);
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/worlds/test-zone-01/neighborhood',
+      headers: { authorization: 'Bearer test-token' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      id: 'barrio-primer-encuentro',
+      name: 'Barrio Primer Encuentro',
+      testOnly: true,
+    });
+    expect(response.json().places.length).toBeGreaterThanOrEqual(5);
+    expect(response.json().places[0]).toMatchObject({ kind: 'bodega', app: 'economy' });
+  });
 });
 
 describe('services/api — kernel', () => {

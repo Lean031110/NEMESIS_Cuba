@@ -279,3 +279,35 @@ export interface PlayerStateView {
   readonly sequence: number;
   readonly updatedAtMs: number;
 }
+
+export type NeighborhoodPlaceKind =
+  'bodega' | 'consultorio' | 'escuela' | 'parque' | 'mercado' | 'casa' | 'delegacion';
+
+export interface NeighborhoodPlaceView {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: NeighborhoodPlaceKind;
+  readonly description: string;
+  readonly x: number;
+  readonly y: number;
+  readonly radius: number;
+  readonly app: 'social' | 'chat' | 'economy' | 'missions' | 'profile';
+  readonly actionLabel: string;
+}
+
+export interface NeighborhoodView {
+  readonly id: string;
+  readonly name: string;
+  readonly municipality: string;
+  readonly testOnly: boolean;
+  readonly width: number;
+  readonly height: number;
+  readonly spawn: { readonly x: number; readonly y: number };
+  readonly obstacles: readonly {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  }[];
+  readonly places: readonly NeighborhoodPlaceView[];
+}

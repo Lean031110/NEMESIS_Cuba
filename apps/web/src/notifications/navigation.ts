@@ -1,5 +1,9 @@
 export type PhoneDestination =
-  | { readonly app: 'social'; readonly tab: 'amigos' | 'solicitudes' | 'buscar'; readonly requestId: string | null }
+  | {
+      readonly app: 'social';
+      readonly tab: 'amigos' | 'solicitudes' | 'buscar';
+      readonly requestId: string | null;
+    }
   | {
       readonly app: 'chat';
       readonly conversationId: string | null;

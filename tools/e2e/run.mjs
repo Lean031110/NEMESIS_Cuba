@@ -247,7 +247,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   page.on('response', (response) => {
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/')) {
-      network.push({ method: response.request().method(), url, status: response.status() });
+      const entry = { method: response.request().method(), url, status: response.status() };
+      network.push(entry);
+      if (response.status() >= 400 && url.includes('/movement')) {
+        void response
+          .text()
+          .then((body) => {
+            entry.body = body.slice(0, 500);
+          })
+          .catch(() => undefined);
+      }
     }
   });
   page.on('requestfailed', (request) => {
@@ -372,6 +381,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('neighborhood-places').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Abrir la bodega' }).click();
+      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
       assert.equal(
         await page.locator('.game-canvas canvas').count(),
         1,
@@ -425,16 +439,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         { timeout: 20_000 },
       );
       const from = network.length;
-      await page.getByTestId('touch-south').click();
+      await page.getByTestId('touch-east').click();
       const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200);
+      assert.equal(response.status, 200, `movimiento táctil rechazado: ${response.body ?? ''}`);
       await page.waitForFunction(
-        (y) => {
+        (x) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\(-?\d+,\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) > y;
+          const match = /\((-?\d+),/.exec(text);
+          return match !== null && Number(match[1]) > x;
         },
-        beforeTouch?.y ?? 0,
+        beforeTouch?.x ?? 0,
         { timeout: 20_000 },
       );
     });

@@ -361,6 +361,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                   session={session}
                   active={app === 'world'}
                   onUnauthorized={onSignOut}
+                  onNavigate={navigate}
                 />
               </div>
             )}

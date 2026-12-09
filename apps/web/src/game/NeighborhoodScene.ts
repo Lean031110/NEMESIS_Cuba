@@ -1,20 +1,30 @@
 /**
- * Escena Phaser 4 de la zona de prueba.
+ * Escena del primer barrio jugable.
  *
- * Dibuja el mundo y el personaje; **no** calcula la posición autoritativa. La
- * posición mostrada es la última confirmada por el servidor, suavizada
- * visualmente. Si no hay estado confirmado, el personaje aparece en el punto de
- * aparición de la zona TEST_ONLY pero la interfaz lo marca como no confirmado.
+ * Dibuja la geometría y los lugares definidos por `@nemesis/domain`; no
+ * calcula posición ni colisiones. La posición mostrada es la última confirmada
+ * por el servidor, suavizada visualmente.
  */
 import Phaser from 'phaser';
-import { TEST_ZONE } from '@nemesis/domain';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 
-/** Escala de presentación: 1 px = 25 miliunidades. */
 const SCALE = 0.04;
 const INTENT_INTERVAL_MS = 180;
 
-export class TestZoneScene extends Phaser.Scene {
+const BUILDING_COLORS = [0x5b4636, 0x3f5361, 0x6b4b3a, 0x4a5b3f, 0x5d4a63, 0x4d4a3f];
+
+const PLACE_COLORS: Record<string, number> = {
+  bodega: 0xf59e0b,
+  consultorio: 0x38bdf8,
+  escuela: 0xa78bfa,
+  parque: 0x22c55e,
+  mercado: 0xfb7185,
+  casa: 0xf97316,
+  delegacion: 0xeab308,
+};
+
+export class NeighborhoodScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
   readonly #isActive: () => boolean;
   #player?: Phaser.GameObjects.Arc;
@@ -23,40 +33,70 @@ export class TestZoneScene extends Phaser.Scene {
   #lastIntent = 0;
 
   constructor(client: AuthoritativeMovementClient, isActive: () => boolean = () => true) {
-    super('TestZone');
+    super('Neighborhood');
     this.#client = client;
     this.#isActive = isActive;
   }
 
   create(): void {
-    const width = TEST_ZONE.width * SCALE;
-    const height = TEST_ZONE.height * SCALE;
+    const width = FIRST_NEIGHBORHOOD.width * SCALE;
+    const height = FIRST_NEIGHBORHOOD.height * SCALE;
 
-    const grid = this.add.graphics();
-    grid.lineStyle(1, 0x1f2a3a, 1);
-    for (let x = 0; x <= width; x += 40) {
-      grid.lineBetween(x, 0, x, height);
-    }
-    for (let y = 0; y <= height; y += 40) {
-      grid.lineBetween(0, y, width, y);
-    }
+    this.add.rectangle(0, 0, width, height, 0x111827).setOrigin(0, 0);
 
-    const walls = this.add.graphics();
-    walls.fillStyle(0x39465c, 1);
-    for (const obstacle of TEST_ZONE.obstacles) {
-      walls.fillRect(
+    const roads = this.add.graphics();
+    roads.fillStyle(0x1f2937, 1);
+    roads.fillRect(0, 0, width, height);
+    roads.fillStyle(0x0b1220, 1);
+    for (let x = 0; x < width; x += 80) roads.fillRect(x, 0, 18, height);
+    for (let y = 0; y < height; y += 80) roads.fillRect(0, y, width, 18);
+    roads.fillStyle(0x334155, 0.65);
+    for (let x = 0; x < width; x += 80) roads.fillRect(x, 0, 2, height);
+    for (let y = 0; y < height; y += 80) roads.fillRect(0, y, width, 2);
+
+    const buildings = this.add.graphics();
+    FIRST_NEIGHBORHOOD.obstacles.forEach((obstacle, index) => {
+      buildings.fillStyle(BUILDING_COLORS[index % BUILDING_COLORS.length]!, 1);
+      buildings.fillRoundedRect(
         obstacle.x * SCALE,
         obstacle.y * SCALE,
         obstacle.width * SCALE,
         obstacle.height * SCALE,
+        6,
       );
+      buildings.lineStyle(2, 0x94a3b8, 0.35);
+      buildings.strokeRoundedRect(
+        obstacle.x * SCALE,
+        obstacle.y * SCALE,
+        obstacle.width * SCALE,
+        obstacle.height * SCALE,
+        6,
+      );
+    });
+
+    for (const place of FIRST_NEIGHBORHOOD.places) {
+      const x = place.x * SCALE;
+      const y = place.y * SCALE;
+      const color = PLACE_COLORS[place.kind] ?? 0x38bdf8;
+      this.add.circle(x, y, 9, color).setStrokeStyle(2, 0xf8fafc).setDepth(6);
+      this.add
+        .text(x + 12, y - 7, place.name, {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#e2e8f0',
+          backgroundColor: '#0b1220cc',
+          padding: { x: 4, y: 2 },
+        })
+        .setDepth(7);
     }
 
     this.add
-      .text(8, 8, 'ZONA DE PRUEBA · TEST_ONLY', {
+      .text(8, 8, 'BARRIO PRIMER ENCUENTRO · FICTICIO · TEST_ONLY', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#7dd3fc',
+        backgroundColor: '#0b1220cc',
+        padding: { x: 5, y: 3 },
       })
       .setDepth(10);
 
@@ -65,22 +105,22 @@ export class TestZoneScene extends Phaser.Scene {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#fbbf24',
+        backgroundColor: '#0b1220cc',
+        padding: { x: 5, y: 3 },
       })
       .setDepth(10);
 
     this.#player = this.add.circle(
-      TEST_ZONE.spawn.x * SCALE,
-      TEST_ZONE.spawn.y * SCALE,
+      FIRST_NEIGHBORHOOD.spawn.x * SCALE,
+      FIRST_NEIGHBORHOOD.spawn.y * SCALE,
       12,
       0xf97316,
     );
     this.#player.setStrokeStyle(3, 0xffedd5);
-    this.#player.setDepth(5);
+    this.#player.setDepth(9);
 
     const keyboard = this.input.keyboard;
-    if (keyboard === null) {
-      return;
-    }
+    if (keyboard === null) return;
     this.#keys = {
       north: [
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),

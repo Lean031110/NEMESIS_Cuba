@@ -48,7 +48,11 @@ function installFetch(): void {
       const url = String(input);
       let body: unknown = {};
       if (url.includes('/economy/me')) {
-        body = { worldId: 'world', characterId: 'character-1', balances: { CUP: 0, NEM: 0, 'CUP-R': 0 } };
+        body = {
+          worldId: 'world',
+          characterId: 'character-1',
+          balances: { CUP: 0, NEM: 0, 'CUP-R': 0 },
+        };
       } else if (url.includes('/players/me/social-summary')) {
         body = {
           characterId: 'character-1',

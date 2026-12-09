@@ -13,6 +13,7 @@ import type {
   LifeSnapshot,
   MissionClaimView,
   MissionProgressView,
+  NeighborhoodView,
   PlayerSearchResult,
   PlayerStateView,
   ProfileView,
@@ -62,6 +63,10 @@ export class PhoneApi {
 
   inventory(): Promise<{ items: InventoryItem[] }> {
     return apiRequest(world(this.worldId, '/players/me/inventory'));
+  }
+
+  neighborhood(): Promise<NeighborhoodView> {
+    return apiRequest(world(this.worldId, '/neighborhood'));
   }
 
   wallet(): Promise<EconomyWalletView> {

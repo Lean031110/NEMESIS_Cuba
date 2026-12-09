@@ -1417,3 +1417,30 @@ button.link {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.neighborhood-place-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.neighborhood-place-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.neighborhood-place-list li div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.neighborhood-place-list small {
+  color: var(--muted);
+  font-size: 0.68rem;
+}

@@ -12,7 +12,10 @@ export interface ChatAppProps {
   readonly session: AuthSession;
   readonly targetId: string | null;
   readonly onTargetConsumed: () => void;
-  readonly conversationTarget: { readonly conversationId: string; readonly messageId: string | null } | null;
+  readonly conversationTarget: {
+    readonly conversationId: string;
+    readonly messageId: string | null;
+  } | null;
   readonly onConversationConsumed: () => void;
   readonly onUnread: (count: number) => void;
   readonly onSessionRevoked: () => void;

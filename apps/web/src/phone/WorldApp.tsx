@@ -2,7 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } f
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
-import type { ClockView, LifeSnapshot, PlayerStateView, WorldEventView } from '../api/types';
+import type {
+  ClockView,
+  LifeSnapshot,
+  NeighborhoodView,
+  PlayerStateView,
+  WorldEventView,
+} from '../api/types';
 import { HttpMovementApi } from '../game/httpMovementApi';
 import { havanaTime, relativeTime } from './format';
 
@@ -15,12 +21,20 @@ export interface WorldAppProps {
   readonly session: AuthSession;
   readonly active: boolean;
   readonly onUnauthorized: () => void;
+  readonly onNavigate: (app: 'social' | 'chat' | 'economy' | 'missions' | 'profile') => void;
 }
 
-export function WorldApp({ api, session, active, onUnauthorized }: WorldAppProps): JSX.Element {
+export function WorldApp({
+  api,
+  session,
+  active,
+  onUnauthorized,
+  onNavigate,
+}: WorldAppProps): JSX.Element {
   const [clock, setClock] = useState<ClockView | null>(null);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [position, setPosition] = useState<PlayerStateView | null>(null);
+  const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,15 +51,17 @@ export function WorldApp({ api, session, active, onUnauthorized }: WorldAppProps
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [nextClock, nextLife, nextPosition, nextEvents] = await Promise.all([
+      const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents] = await Promise.all([
         api.clock(),
         api.life(),
         api.position(),
+        api.neighborhood(),
         api.events(12),
       ]);
       setClock(nextClock);
       setLife(nextLife);
       setPosition(nextPosition);
+      setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
     } catch (caught) {
       setError(errorLabel(caught));
@@ -143,6 +159,32 @@ export function WorldApp({ api, session, active, onUnauthorized }: WorldAppProps
           {siestaSeconds === null ? 'Descansar' : 'En siesta'}
         </button>
       </section>
+
+      {neighborhood !== null && (
+        <section className="panel neighborhood-places" data-testid="neighborhood-places">
+          <div className="panel-heading">
+            <h3>{neighborhood.name}</h3>
+            <span className="tag">{neighborhood.municipality}</span>
+          </div>
+          <p className="muted small">
+            Barrio ficticio de la primera experiencia jugable. Camina por la calle y entra a los
+            lugares desde el teléfono.
+          </p>
+          <ul className="neighborhood-place-list">
+            {neighborhood.places.map((place) => (
+              <li key={place.id}>
+                <div>
+                  <strong>{place.name}</strong>
+                  <small>{place.description}</small>
+                </div>
+                <button type="button" className="ghost small" onClick={() => onNavigate(place.app)}>
+                  {place.actionLabel}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando zona de prueba…</p>}>

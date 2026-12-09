@@ -17,8 +17,11 @@ contadores del chat y de la bandeja son independientes.
 
 ## Modelo de datos
 
-Migración: `db/migrations/0018_notifications.sql` (siguiente número libre tras
-0016 y 0017; las migraciones históricas no se modifican).
+Migraciones: `db/migrations/0018_notifications.sql` (bandeja, outbox y
+preferencias) y `0019_notification_retention_and_chat_mute.sql` (archivado
+revisado, reintento administrativo y silencio por conversación). El número 0019
+era el siguiente libre tras inspeccionar el estado real; las migraciones
+históricas no se modifican.
 
 Tablas:
 
@@ -35,6 +38,12 @@ Tablas:
   `read_at`, `archived_at`, `expires_at`.
 - `notification_preference`: una fila por `(world_id, character_id, topic)`.
   `enabled`, `popup`, `mode` (`all|mentions|none`), `muted_until`.
+- `chat_notification_mute`: silencio por conversación sin borrar mensajes,
+  historial ni pertenencia.
+- `notification_event_archive`: eventos `done` y `dead` ya revisados, con
+  retención configurable; `reviewed_at`/`reviewed_by` distinguen un dead
+  revisado de uno pendiente de triage.
+
 El límite de ráfagas se calcula contando notificaciones recientes del mismo
 tema por personaje (`NOTIFICATION_MAX_PER_MINUTE`), sin una tabla adicional.
 
@@ -65,7 +74,9 @@ estado `dead` para la dead-letter. El worker purga notificaciones expiradas.
 
 El worker arranca con `NOTIFICATIONS_ENABLED=true` (por defecto). Variables:
 `NOTIFICATION_DISPATCH_BATCH`, `NOTIFICATION_LEASE_MS`,
-`NOTIFICATION_MAX_PER_MINUTE`.
+`NOTIFICATION_MAX_PER_MINUTE`, `NOTIFICATION_ARCHIVE_INTERVAL_MS`,
+`NOTIFICATION_DONE_RETENTION_DAYS`, `NOTIFICATION_DEAD_RETENTION_DAYS`.
+El archivado nunca toca `pending`, `processing` ni `dead` sin revisar.
 
 ## Eventos integrados
 
@@ -74,10 +85,10 @@ El worker arranca con `NOTIFICATIONS_ENABLED=true` (por defecto). Variables:
 | Social | `social.friend_request.created` | `friend_request_received` | IMPLEMENTED / VERIFIED |
 | Social | `social.friend_request.accepted` | `friend_request_accepted` | IMPLEMENTED / VERIFIED |
 | Chat | `chat.message.created` (privado, canal, mención) | `chat_message` / `chat_mention` | IMPLEMENTED / VERIFIED |
-| Chat | `chat.moderation.applied` | `chat_moderation_*` | IMPLEMENTED; falta prueba de integración dedicada |
+| Chat | `chat.moderation.applied` | `chat_moderation_*` | IMPLEMENTED / VERIFIED |
 | Economía | `economy.transfer.posted` | `economy_transfer` | IMPLEMENTED / VERIFIED en laboratorio |
 | Economía | `economy.purchase.confirmed`, `economy.sale.confirmed`, `economy.conversion.confirmed` | `economy_purchase` / `economy_sale` / `economy_conversion` | IMPLEMENTED; falta prueba de integración dedicada |
-| Misiones | `mission.claimed` | `mission_reward` | IMPLEMENTED; falta prueba de integración dedicada |
+| Misiones | `mission.claimed` | `mission_reward` | IMPLEMENTED / VERIFIED |
 | Admin | avisos oficiales y mantenimiento | `official_notice` | PLANNED: no existe todavía el publicador administrativo |
 
 Pendientes de dominio futuro (no se inventan): recompensas de misión
@@ -105,6 +116,9 @@ sync). Orden estable por `sequence DESC`. Errores normalizados:
 | GET | `/notifications/preferences` | Preferencias por tema |
 | PUT | `/notifications/preferences` | Modificar preferencias (`items[]`) |
 | GET | `/admin/notifications/overview` | Métricas administrativas (token admin) |
+| GET | `/admin/notification-events` | Cola por estado, incluida dead-letter |
+| POST | `/admin/notification-events/:eventId/retry` | Reactiva un dead con motivo auditado |
+| POST | `/admin/notification-events/archive` | Archiva done y dead revisados según retención |
 
 Contrato OpenAPI: `docs/api/NOTIFICATIONS_OPENAPI.yaml`.
 
@@ -150,24 +164,32 @@ para no perder ni duplicar avisos.
 
 ## Interfaz
 
-- Campana en el teléfono con badge de no leídas (`data-testid="notification-badge"`).
-- Bandeja cronológica, filtros Todas/No leídas, categorías, estados de carga,
-  vacío, error y desconexión.
+- Campana en la barra del teléfono con badge de no leídas
+  (`data-testid="phone-bell"` y `notification-badge`).
+- Bandeja cronológica dentro de la app Avisos, filtros Todas/No leídas,
+  categorías, estados de carga, vacío, error y desconexión.
 - Marcar una, varias o todas; archivar; abrir origen; antigüedad y expiración.
 - Preferencias por tema y silencio temporal.
+- Enlaces contextuales: solicitud social, conversación/mensaje de chat,
+  economía, misiones, mundo, inventario y perfil.
 - Responsive en 360×640, 768×1024 y 1280×720.
 - El `NotificationStore` visual de UI-001/UI-002 sigue siendo la cola de avisos
   emergentes; la bandeja persistente se alimenta de `inboxStore` + API.
+- La app Avisos se integra en el teléfono completo de la PR #38 (Inicio, Gente,
+  Chat, Mundo, Cartera, Perfil) sin reemplazar sus apps ni su Phaser.
 
 ## Pruebas y evidencia
 
 - Unitarias: `packages/notifications/tests/text.test.ts` (saneado, URLs,
   formato, catálogo).
-- Integración PostgreSQL real: `tools/notifications-lab/run.mjs` — dos
-  jugadores, amistad, chat privado, idempotencia, aislamiento y persistencia.
+- Integración PostgreSQL real: `tools/notifications-lab/run.mjs` — 23 pruebas:
+  dos jugadores, amistad, chat privado, bloqueo, menciones, moderación,
+  economía, misiones, preferencias, aislamiento, TTL, concurrencia, API,
+  archivado/reintento y persistencia tras reinicio.
 - E2E navegador: `tools/e2e/run.mjs` — tres tamaños; un segundo jugador real
   envía una solicitud por HTTP; el worker la despacha; la campana muestra el
-  badge; se lee, se recarga, se archiva y se comprueba el estado vacío.
+  badge; se lee, se abre el origen social, se recarga y se archiva. Incluye el
+  flujo de dos jugadores y el primer barrio jugable.
 - Worker: el E2E mantiene el proceso vivo más de 8 s y verifica que no se
   autodestruye (regresión del temporizador de apagado).
 
@@ -192,12 +214,21 @@ npm run test:e2e
 | Preferencias y temas obligatorios | IMPLEMENTED / VERIFIED |
 | Aislamiento entre jugadores y mundos | IMPLEMENTED / VERIFIED |
 | Integración social y chat | IMPLEMENTED / VERIFIED |
+| Retención, archivado y reintento dead-letter | IMPLEMENTED / VERIFIED |
+| API administrativa de cola y métricas | IMPLEMENTED / VERIFIED |
 | Integración económica | PARTIAL: transferencia, compra, venta y conversión publican; reembolso y rechazo no |
-| Instituciones y canales | PLANNED: no existe todavía el modelo de membresías |
+| Instituciones y canales | PLANNED: no existe todavía el modelo de membresías; el diseño aditivo está documentado y no se inventan tablas |
 | Misiones | IMPLEMENTED en dispatcher y publicador; pendiente de prueba de integración dedicada |
-| Eventos del mundo, canales territoriales y avisos oficiales | PLANNED |
+| Eventos del mundo, canales territoriales y avisos oficiales | PLANNED: no hay publicador administrativo ni membresías |
 | WebSocket dedicado de notificaciones | PLANNED: se usa HTTP + hub de chat |
 | PWA offline de lectura | PARTIAL: estado local de presentación; sin acciones sensibles offline |
+
+## Relación con PR #38, #11 y #14
+
+La PR #38 (`feature/two-player-phone-experience`) aporta el teléfono completo y
+la experiencia de dos jugadores. Esta rama la integra como base y añade la
+campana, la app Avisos y los enlaces contextuales; no reemplaza sus apps ni su
+contrato de chat. La PR #38 permanece abierta y no se reescribe.
 
 ## Relación con PR #11 y #14
 

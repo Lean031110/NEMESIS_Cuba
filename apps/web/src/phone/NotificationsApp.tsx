@@ -82,9 +82,14 @@ export function NotificationsApp({
             setSelectedId(null);
           }}
         >
-          Bandeja {state.unreadCount > 0 && <span className="notif-count">{state.unreadCount}</span>}
+          Bandeja{' '}
+          {state.unreadCount > 0 && <span className="notif-count">{state.unreadCount}</span>}
         </button>
-        <button type="button" aria-current={tab === 'preferences'} onClick={() => setTab('preferences')}>
+        <button
+          type="button"
+          aria-current={tab === 'preferences'}
+          onClick={() => setTab('preferences')}
+        >
           Preferencias
         </button>
       </nav>
@@ -155,7 +160,11 @@ function InboxList({
     <>
       <div className="notif-toolbar">
         <div className="notif-segmented" role="group" aria-label="Filtro de lectura">
-          <button type="button" aria-pressed={state.filter === 'all'} onClick={() => onFilter('all')}>
+          <button
+            type="button"
+            aria-pressed={state.filter === 'all'}
+            onClick={() => onFilter('all')}
+          >
             Todas
           </button>
           <button
@@ -177,7 +186,11 @@ function InboxList({
       </div>
 
       <div className="notif-categories" role="group" aria-label="Categorías">
-        <button type="button" aria-pressed={state.category === null} onClick={() => onCategory(null)}>
+        <button
+          type="button"
+          aria-pressed={state.category === null}
+          onClick={() => onCategory(null)}
+        >
           Todas
         </button>
         {INBOX_CATEGORIES.map((category) => (
