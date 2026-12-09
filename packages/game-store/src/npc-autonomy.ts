@@ -149,7 +149,7 @@ const PROVISION_PRICES: Readonly<Record<string, number>> = Object.freeze({
   frijoles: 1_600,
   leche: 2_200,
   cafe: 900,
-  'café': 900,
+  café: 900,
 });
 
 const INSTITUTION_ROLES: Readonly<Record<string, string>> = Object.freeze({
@@ -568,12 +568,7 @@ export class NpcAutonomyStore {
           `INSERT INTO institution_member (world_id, institution_id, npc_id, role)
            VALUES ($1, $2, $3, $4)
            ON CONFLICT (world_id, institution_id, npc_id) DO NOTHING`,
-          [
-            worldId,
-            seed.workPlaceId,
-            seed.npcId,
-            INSTITUTION_ROLES[seed.npcId] ?? 'trabajador',
-          ],
+          [worldId, seed.workPlaceId, seed.npcId, INSTITUTION_ROLES[seed.npcId] ?? 'trabajador'],
         );
       }
     }
@@ -709,8 +704,7 @@ export class NpcAutonomyStore {
           LIMIT 1`,
         [worldId, agent.npc_id],
       );
-      const moneyMinor =
-        wallet.rows[0] === undefined ? null : Number(wallet.rows[0].balance_minor);
+      const moneyMinor = wallet.rows[0] === undefined ? null : Number(wallet.rows[0].balance_minor);
       const nearby = await client.query<{ npc_id: string }>(
         `SELECT npc_id FROM npc_agent
           WHERE world_id = $1 AND active AND npc_id <> $2 AND location_id = $3

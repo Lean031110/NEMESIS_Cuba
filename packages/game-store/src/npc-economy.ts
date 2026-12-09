@@ -70,7 +70,9 @@ function walletCode(npcId: string): string {
   return `NPC_WALLET_${normalized}`.slice(0, 64);
 }
 
-function accountView(row: AccountRow): AccountView & { code: string; ownerKind: string; ownerId: string } {
+function accountView(
+  row: AccountRow,
+): AccountView & { code: string; ownerKind: string; ownerId: string } {
   return {
     id: row.id,
     currency: row.currency,
@@ -324,11 +326,7 @@ export class NpcEconomyStore {
     });
   }
 
-  async #ensureNpcTx(
-    client: PoolClient,
-    worldId: string,
-    npcId: string,
-  ): Promise<NpcWalletView> {
+  async #ensureNpcTx(client: PoolClient, worldId: string, npcId: string): Promise<NpcWalletView> {
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO economy_account
          (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
@@ -480,10 +478,9 @@ export class NpcEconomyStore {
   }
 
   async #bootstrapped(client: PoolClient, worldId: string): Promise<boolean> {
-    const row = await client.query(
-      `SELECT 1 FROM economy_world_bootstrap WHERE world_id = $1`,
-      [worldId],
-    );
+    const row = await client.query(`SELECT 1 FROM economy_world_bootstrap WHERE world_id = $1`, [
+      worldId,
+    ]);
     return row.rowCount === 1;
   }
 

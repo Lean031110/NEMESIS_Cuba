@@ -304,7 +304,9 @@ export async function runTwoPlayer(browser, options) {
       .getByTestId('chat-messages')
       .getByText(firstBody, { exact: true })
       .waitFor({ timeout: 20_000 });
-    await pageB.getByTestId('chat-unread').waitFor({ timeout: 12_000 });
+    // El badge de B se refresca por sondeo cada 15 s; el timeout debe superar
+    // ese intervalo para no fallar por lentitud del runner.
+    await pageB.getByTestId('chat-unread').waitFor({ timeout: 25_000 });
     assert.equal(await pageB.getByTestId('chat-unread').textContent(), '1');
     await shot(pageB, 'B-04-no-leido');
 
@@ -348,7 +350,7 @@ export async function runTwoPlayer(browser, options) {
       .getByTestId('chat-messages')
       .getByText(firstBody, { exact: true })
       .waitFor({ timeout: 20_000 });
-    await pageB.getByTestId('chat-unread').waitFor({ state: 'detached', timeout: 12_000 });
+    await pageB.getByTestId('chat-unread').waitFor({ state: 'detached', timeout: 25_000 });
     await waitForChatStatus(pageB, 'live');
     await waitForChatStatus(pageA, 'live');
 

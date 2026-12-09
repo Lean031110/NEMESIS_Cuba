@@ -204,10 +204,10 @@ async function main() {
       const wallet = await npcEconomy.getWallet(WORLD, 'npc-marta-bodega');
       assert.equal(wallet.balanceMinor, 8_000);
 
-      await pool.query(
-        `UPDATE npc_provision SET units = 0 WHERE world_id = $1 AND npc_id = $2`,
-        [WORLD, 'npc-marta-bodega'],
-      );
+      await pool.query(`UPDATE npc_provision SET units = 0 WHERE world_id = $1 AND npc_id = $2`, [
+        WORLD,
+        'npc-marta-bodega',
+      ]);
       const purchases = await npcEconomy.buyProvisionsForWorld(WORLD, 'sim:test-buy');
       assert.ok(purchases.length >= 1);
       const purchase = purchases.find((item) => item.npcId === 'npc-marta-bodega');

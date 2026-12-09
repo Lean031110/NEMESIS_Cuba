@@ -102,10 +102,13 @@ Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**)
 **443** pruebas Vitest de workspace, **8** del escáner de secretos, **222** de
 laboratorios PostgreSQL, migraciones `0016 → 0022`, E2E de tres viewports y dos
 jugadores, y demo con reinicio (22 migraciones). El E2E comprueba lista, API,
-ficha, HUD y píxeles de la escena. Artefacto: `artifacts/e2e/mxgg9p97_fe90/`.
-El HEAD y el estado de CI quedan registrados en la PR #39; la CI histórica de
-`b6badeb` fue 12/12 y el HEAD de esta auditoría no se declara verde hasta que
-GitHub ejecute los checks sobre el commit publicado.
+ficha, HUD y píxeles de la escena. Artefactos: `test:all` en
+`artifacts/e2e/mxgg9p97_fe90/` y E2E final en `artifacts/e2e/mxggk47x_guil/`.
+El HEAD y el estado de CI quedan registrados en la PR #39. La CI histórica de
+`b6badeb` fue 12/12; `8002175` obtuvo 11/12 porque Chromium agotó un timeout de
+12 s frente a un sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s
+en un commit local pendiente de publicar. El HEAD final no se declara verde
+hasta que GitHub ejecute los checks sobre el commit publicado.
 
 ## 1.3. Auditoría final de la rama candidata (2026-12-09)
 
@@ -128,6 +131,9 @@ pasaron sus suites sin un defecto reproducible adicional en esta pasada.
 `main` avanzó de `38f53d2` a `5a71004` con nueve commits de documentación
 (reglas visuales de mundo y vivienda). La rama candidata no se rebasó: no hay
 conflicto de código y `main` no contiene esta entrega.
+
+El remoto publicado sigue en `8002175`; hay dos commits locales posteriores
+sin publicar porque la credencial disponible no tiene `Contents: write`.
 
 | Área | Estado | Evidencia |
 |---|---|---|
@@ -172,7 +178,8 @@ PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan apart
 y también terminaron en 0. `npm run test:all` terminó con exit 0 el 2026-12-09;
 incluye build, 443 pruebas de workspace, escáner de secretos, laboratorios
 P1/P2/auth/notificaciones/NPC/ledger/economía/juego, migraciones `0016 → 0022`,
-E2E y demo. Artefacto E2E: `artifacts/e2e/mxgg9p97_fe90/`.
+E2E y demo. Artefactos: `test:all` en `artifacts/e2e/mxgg9p97_fe90/` y
+E2E final en `artifacts/e2e/mxggk47x_guil/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)

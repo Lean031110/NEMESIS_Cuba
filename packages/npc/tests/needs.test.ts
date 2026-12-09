@@ -50,8 +50,6 @@ describe('decaimiento pasivo de necesidades NPC', () => {
   it('rechaza intervalos y tasas inválidas', () => {
     expect(() => decayNeeds(needs(), -1)).toThrow();
     expect(() => decayNeeds(needs(), Number.NaN)).toThrow();
-    expect(() =>
-      decayNeeds(needs(), 1, { ...NPC_NEED_DECAY_PER_HOUR, hunger: -1 }),
-    ).toThrow();
+    expect(() => decayNeeds(needs(), 1, { ...NPC_NEED_DECAY_PER_HOUR, hunger: -1 })).toThrow();
   });
 });

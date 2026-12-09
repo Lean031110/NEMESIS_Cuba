@@ -78,9 +78,7 @@ const INSTITUTION = {
   description: 'Productos de la canasta',
   active: true,
   memberCount: 1,
-  members: [
-    { npcId: 'npc-1', displayName: 'Vecino', role: 'dependiente', active: true },
-  ],
+  members: [{ npcId: 'npc-1', displayName: 'Vecino', role: 'dependiente', active: true }],
 };
 
 function fakeInstitutions(): InstitutionPort {
@@ -157,9 +155,9 @@ describe('services/api — NPC', () => {
       headers: { authorization: 'Bearer token-ana' },
     });
     expect(missing.statusCode).toBe(404);
-    expect(
-      (await app.inject({ method: 'GET', url: '/worlds/cuba/institutions' })).statusCode,
-    ).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/worlds/cuba/institutions' })).statusCode).toBe(
+      401,
+    );
     expect(
       (
         await app.inject({
