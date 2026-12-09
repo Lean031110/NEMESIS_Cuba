@@ -30,6 +30,13 @@ export interface NpcAutonomyOptions {
   readonly cycleMs: number;
   readonly tickMs?: number;
   readonly now?: () => number;
+  /** Punto de extensión para instrumentar o pausar antes de ejecutar un run. */
+  readonly hooks?: {
+    readonly beforeExecute?: (run: {
+      readonly runId: string;
+      readonly npcId: string;
+    }) => void | Promise<void>;
+  };
 }
 
 export interface NpcSimulationRunView {
@@ -66,6 +73,8 @@ export interface NpcSimulationReport {
   readonly failed: number;
   readonly dead: number;
   readonly recovered: number;
+  /** Trabajos perdidos porque otro worker ya los reclamó (lease cercado). */
+  readonly fenced: number;
 }
 
 interface AgentRow {
@@ -89,6 +98,7 @@ interface RunRow {
   attempts: number;
   max_attempts: number;
   correlation_id: string | null;
+  lease_token: string | null;
 }
 
 interface ClockDbRow {
@@ -155,6 +165,7 @@ export class NpcAutonomyStore {
   readonly #cycleMs: number;
   readonly #tickMs: number;
   readonly #now: () => number;
+  readonly #hooks: NpcAutonomyOptions['hooks'];
 
   constructor(options: NpcAutonomyOptions) {
     if (!Number.isSafeInteger(options.leaseMs) || options.leaseMs < 1_000) {
@@ -173,6 +184,7 @@ export class NpcAutonomyStore {
     this.#cycleMs = options.cycleMs;
     this.#tickMs = options.tickMs ?? 60_000;
     this.#now = options.now ?? (() => Date.now());
+    this.#hooks = options.hooks;
   }
 
   /** Idempotente: crea perfiles, rutinas y provisiones TEST_ONLY una sola vez. */
@@ -270,6 +282,7 @@ export class NpcAutonomyStore {
     let completed = 0;
     let failed = 0;
     let dead = 0;
+    let fenced = 0;
     for (const run of claimed) {
       try {
         await this.#execute(worldId, run, nowMs);
@@ -277,6 +290,7 @@ export class NpcAutonomyStore {
       } catch (error) {
         const outcome = await this.#markFailure(worldId, run, nowMs, error);
         if (outcome === 'dead') dead += 1;
+        else if (outcome === 'fenced') fenced += 1;
         else failed += 1;
       }
     }
@@ -287,6 +301,7 @@ export class NpcAutonomyStore {
       failed,
       dead,
       recovered,
+      fenced,
     };
   }
 
@@ -389,9 +404,10 @@ export class NpcAutonomyStore {
   async #recoverExpired(worldId: string, nowMs: number): Promise<number> {
     const result = await this.#pool.query(
       `UPDATE npc_simulation_run
-          SET status = 'failed', lease_owner = NULL, lease_until_ms = NULL,
+          SET status = CASE WHEN attempts >= max_attempts THEN 'dead' ELSE 'failed' END,
+              lease_owner = NULL, lease_token = NULL, lease_until_ms = NULL,
               scheduled_for_ms = $2, error = 'lease_expired',
-              finished_at = NULL
+              finished_at = CASE WHEN attempts >= max_attempts THEN now() ELSE NULL END
         WHERE world_id = $1 AND status = 'processing'
           AND lease_until_ms IS NOT NULL AND lease_until_ms <= $2`,
       [worldId, nowMs],
@@ -416,23 +432,53 @@ export class NpcAutonomyStore {
           SET status = 'processing',
               attempts = run.attempts + 1,
               lease_owner = $4,
+              lease_token = $7,
               lease_until_ms = $5,
               started_at = COALESCE(run.started_at, now()),
-              correlation_id = COALESCE(run.correlation_id, $6)
+              correlation_id = COALESCE(run.correlation_id, $6),
+              error = NULL,
+              finished_at = NULL
          FROM candidate
         WHERE run.world_id = $1 AND run.run_id = candidate.run_id
         RETURNING run.run_id, run.npc_id, run.cycle_key, run.status,
-                  run.attempts, run.max_attempts, run.correlation_id`,
-      [worldId, nowMs, this.#batchSize, this.#owner, nowMs + this.#leaseMs, randomUUID()],
+                  run.attempts, run.max_attempts, run.correlation_id, run.lease_token`,
+      [
+        worldId,
+        nowMs,
+        this.#batchSize,
+        this.#owner,
+        nowMs + this.#leaseMs,
+        randomUUID(),
+        randomUUID(),
+      ],
     );
     return result.rows;
   }
 
+  /**
+   * Bloquea la fila del run y exige que siga perteneciendo a este worker y a
+   * este token. El bloqueo dura hasta el COMMIT, de modo que la recuperación de
+   * un lease vencido no puede colarse a mitad de la ejecución.
+   */
+  async #assertLease(client: PoolClient, worldId: string, run: RunRow): Promise<void> {
+    if (run.lease_token === null) throw new Error('npc_lease_lost');
+    const result = await client.query(
+      `SELECT 1 FROM npc_simulation_run
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $3 AND lease_token = $4
+        FOR UPDATE`,
+      [worldId, run.run_id, this.#owner, run.lease_token],
+    );
+    if (result.rowCount !== 1) throw new Error('npc_lease_lost');
+  }
+
   async #execute(worldId: string, run: RunRow, nowMs: number): Promise<void> {
+    await this.#hooks?.beforeExecute?.({ runId: run.run_id, npcId: run.npc_id });
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
       await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`npc-events:${worldId}`]);
+      await this.#assertLease(client, worldId, run);
       const agentResult = await client.query<AgentRow>(
         `SELECT ${AGENT_COLUMNS} FROM npc_agent
           WHERE world_id = $1 AND npc_id = $2 AND active
@@ -755,14 +801,16 @@ export class NpcAutonomyStore {
       routineVersion?: number;
     },
   ): Promise<void> {
-    await client.query(
+    const result = await client.query(
       `UPDATE npc_simulation_run
           SET status = 'done', perception = $3::jsonb, decision = $4::jsonb,
               action = $5::jsonb, result = $6::jsonb,
               routine_id = COALESCE($7::text, routine_id),
               routine_version = COALESCE($8::integer, routine_version), error = NULL,
-              lease_owner = NULL, lease_until_ms = NULL, finished_at = now()
-        WHERE world_id = $1 AND run_id = $2`,
+              lease_owner = NULL, lease_token = NULL, lease_until_ms = NULL,
+              finished_at = now()
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $9 AND lease_token = $10`,
       [
         worldId,
         run.run_id,
@@ -772,8 +820,11 @@ export class NpcAutonomyStore {
         JSON.stringify(values.result ?? null),
         values.routineId ?? null,
         values.routineVersion ?? null,
+        this.#owner,
+        run.lease_token,
       ],
     );
+    if (result.rowCount !== 1) throw new Error('npc_lease_lost');
   }
 
   async #markFailure(
@@ -781,22 +832,27 @@ export class NpcAutonomyStore {
     run: RunRow,
     nowMs: number,
     error: unknown,
-  ): Promise<'failed' | 'dead'> {
+  ): Promise<'failed' | 'dead' | 'fenced'> {
     const dead = run.attempts >= run.max_attempts;
     const message = safeError(error);
-    await this.#pool.query(
+    const result = await this.#pool.query(
       `UPDATE npc_simulation_run
-          SET status = $3, error = $4, lease_owner = NULL, lease_until_ms = NULL,
-              scheduled_for_ms = $5, finished_at = CASE WHEN $3 = 'dead' THEN now() ELSE NULL END
-        WHERE world_id = $1 AND run_id = $2`,
+          SET status = $3, error = $4, lease_owner = NULL, lease_token = NULL,
+              lease_until_ms = NULL, scheduled_for_ms = $5,
+              finished_at = CASE WHEN $3 = 'dead' THEN now() ELSE NULL END
+        WHERE world_id = $1 AND run_id = $2 AND status = 'processing'
+          AND lease_owner = $6 AND lease_token = $7`,
       [
         worldId,
         run.run_id,
         dead ? 'dead' : 'failed',
         message,
         nowMs + Math.min(60_000, 1_000 * 2 ** Math.min(run.attempts, 6)),
+        this.#owner,
+        run.lease_token,
       ],
     );
+    if (result.rowCount !== 1) return 'fenced';
     return dead ? 'dead' : 'failed';
   }
 

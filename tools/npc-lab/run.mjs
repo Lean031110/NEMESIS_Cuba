@@ -56,6 +56,10 @@ async function main() {
     files.some((file) => file.version.startsWith('0020')),
     `falta 0020_npc_autonomy.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
   );
+  assert.ok(
+    files.some((file) => file.version.startsWith('0021')),
+    `falta 0021_npc_lease_fencing.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
+  );
   const server = await startPostgres({ database: DATABASE });
   const pool = createPgPool({
     connectionString: connectionString(server, DATABASE),
@@ -209,6 +213,99 @@ async function main() {
         [WORLD],
       );
       assert.equal(eventKeys.rows.length, 0);
+    });
+
+    await test('un worker con lease vencido no confirma ni sobrescribe el trabajo de otro', async () => {
+      await workerA.scheduleDue(WORLD, NOW + 400_000);
+      let releaseStale;
+      const staleGate = new Promise((resolve) => {
+        releaseStale = resolve;
+      });
+      let signalEntered;
+      const staleEntered = new Promise((resolve) => {
+        signalEntered = resolve;
+      });
+      const stale = new NpcAutonomyStore({
+        pool,
+        owner: 'worker-stale',
+        leaseMs: 1_000,
+        batchSize: 1,
+        cycleMs: 60_000,
+        hooks: {
+          beforeExecute: async () => {
+            signalEntered();
+            await staleGate;
+          },
+        },
+      });
+      const staleRun = stale.processDue(WORLD, NOW + 401_000);
+      await staleEntered;
+      const claimed = await pool.query(
+        `SELECT run_id, npc_id FROM npc_simulation_run
+          WHERE world_id = $1 AND status = 'processing' AND lease_owner = 'worker-stale'`,
+        [WORLD],
+      );
+      assert.equal(claimed.rows.length, 1);
+      const victim = claimed.rows[0];
+
+      const reportB = await workerB.processDue(WORLD, NOW + 405_000);
+      assert.ok(reportB.recovered >= 1, 'el lease vencido debe recuperarse');
+      assert.ok(reportB.completed >= 1, 'el nuevo worker debe ejecutar el trabajo');
+      const afterB = await pool.query(
+        `SELECT npc_id, state, version, activity_label, location_id, position_x, position_y
+           FROM npc_agent WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, victim.npc_id],
+      );
+      const runAfterB = await pool.query(
+        `SELECT status, lease_owner, lease_token, attempts
+           FROM npc_simulation_run WHERE world_id = $1 AND run_id = $2`,
+        [WORLD, victim.run_id],
+      );
+      assert.equal(runAfterB.rows[0].status, 'done');
+      assert.equal(runAfterB.rows[0].lease_owner, null);
+      assert.equal(runAfterB.rows[0].lease_token, null);
+
+      releaseStale();
+      const staleReport = await staleRun;
+      assert.equal(staleReport.completed, 0, 'el worker viejo no puede completar');
+      assert.ok(staleReport.fenced >= 1, 'el worker viejo debe quedar cercado');
+      const runAfterStale = await pool.query(
+        `SELECT status, error FROM npc_simulation_run WHERE world_id = $1 AND run_id = $2`,
+        [WORLD, victim.run_id],
+      );
+      assert.equal(runAfterStale.rows[0].status, 'done', 'el worker viejo no revierte a failed');
+      const afterStale = await pool.query(
+        `SELECT npc_id, state, version, activity_label, location_id, position_x, position_y
+           FROM npc_agent WHERE world_id = $1 AND npc_id = $2`,
+        [WORLD, victim.npc_id],
+      );
+      assert.deepEqual(afterStale.rows, afterB.rows, 'el worker viejo no sobrescribe el NPC');
+    });
+
+    await test('un lease vencido en el último intento pasa a dead, no queda en failed eterno', async () => {
+      await workerA.scheduleDue(WORLD, NOW + 480_000);
+      const pending = await pool.query(
+        `SELECT run_id FROM npc_simulation_run
+          WHERE world_id = $1 AND status = 'pending' ORDER BY npc_id LIMIT 1`,
+        [WORLD],
+      );
+      assert.ok(pending.rows[0]);
+      await pool.query(
+        `UPDATE npc_simulation_run
+            SET status = 'processing', lease_owner = 'worker-caido',
+                lease_token = gen_random_uuid(), lease_until_ms = $2,
+                attempts = max_attempts
+          WHERE world_id = $1 AND run_id = $3`,
+        [WORLD, NOW + 481_000, pending.rows[0].run_id],
+      );
+      const report = await workerB.processDue(WORLD, NOW + 482_000);
+      assert.ok(report.recovered >= 1);
+      const row = await pool.query(
+        `SELECT status, error FROM npc_simulation_run WHERE world_id = $1 AND run_id = $2`,
+        [WORLD, pending.rows[0].run_id],
+      );
+      assert.equal(row.rows[0].status, 'dead');
+      assert.match(row.rows[0].error ?? '', /lease_expired/);
     });
 
     await test('recupera un lease vencido sin perder el ciclo', async () => {

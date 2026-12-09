@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017, 0018 y 0019 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0021 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -31,11 +31,13 @@ async function main() {
   const notifications = files.filter((file) => file.version === '0018');
   const retention = files.filter((file) => file.version === '0019');
   const npcAutonomy = files.filter((file) => file.version === '0020');
+  const leaseFencing = files.filter((file) => file.version === '0021');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
   assert.equal(retention.length, 1, 'debe existir 0019');
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
+  assert.equal(leaseFencing.length, 1, 'debe existir 0021');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -169,12 +171,18 @@ async function main() {
           AND column_name IN ('position_x', 'activity_kind', 'routine_id', 'simulation_level')`,
     );
     assert.equal(npcColumns.rows.length, 4, 'columnas aditivas de 0020 presentes');
+    const fencingColumn = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_simulation_run'
+          AND column_name = 'lease_token'`,
+    );
+    assert.equal(fencingColumn.rows.length, 1, 'columna de fencing de 0021 presente');
 
     await runMigrations(sqlClientFrom(client), files);
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0020, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0021, datos preservados y checksum reutilizado',
     );
   } finally {
     client.release();

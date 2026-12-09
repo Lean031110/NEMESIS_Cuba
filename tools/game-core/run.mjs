@@ -207,7 +207,7 @@ async function main() {
         assert.equal(initial.energy, 100);
         const later = await game.getLife(WORLD, characterId, 181_000 + 3_600_000);
         assert.equal(later.energy, 97);
-        assert.equal(later.hunger, 100);
+        assert.equal(later.hunger, 96);
       });
 
       await test('la siesta dura 30 s y no consume vida', async () => {

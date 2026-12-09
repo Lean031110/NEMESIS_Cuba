@@ -179,7 +179,7 @@ export function GameView({
           <progress max={100} value={energy ?? 0} />
         </div>
         <div>
-          <span>Hambre</span>
+          <span>Saciedad</span>
           <progress max={100} value={hunger ?? 0} />
         </div>
       </div>
