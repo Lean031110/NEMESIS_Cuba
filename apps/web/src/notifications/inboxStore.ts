@@ -255,7 +255,8 @@ export class NotificationInboxStore {
       ...fresh.map((item) => item.sequence),
     );
     this.#set({
-      items: filter === 'unread' ? [...fresh, ...this.#state.items] : [...fresh, ...this.#state.items],
+      items:
+        filter === 'unread' ? [...fresh, ...this.#state.items] : [...fresh, ...this.#state.items],
       unreadCount: sync.data.unreadCount,
       refreshing: false,
       error: null,

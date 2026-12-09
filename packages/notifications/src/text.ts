@@ -24,8 +24,7 @@ export function sanitizePreview(value: string, maxLength = 140): string {
   return clean.length > maxLength ? `${clean.slice(0, Math.max(0, maxLength - 1))}…` : clean;
 }
 
-const UUID_VALUE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_VALUE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const OPAQUE_ID = /^[A-Za-z0-9][A-Za-z0-9:_-]{0,119}$/;
 
 /** Rutas internas permitidas y parámetros que cada una puede transportar. */

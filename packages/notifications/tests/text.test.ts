@@ -32,9 +32,9 @@ describe('saneado de contenido', () => {
 
 describe('destino de navegación', () => {
   it('acepta rutas internas', () => {
-    expect(
-      safeActionUrl('/phone/chat?conversation=11111111-1111-4111-8111-111111111111'),
-    ).toBe('/phone/chat?conversation=11111111-1111-4111-8111-111111111111');
+    expect(safeActionUrl('/phone/chat?conversation=11111111-1111-4111-8111-111111111111')).toBe(
+      '/phone/chat?conversation=11111111-1111-4111-8111-111111111111',
+    );
   });
 
   it('rechaza esquemas y hosts externos', () => {

@@ -259,8 +259,7 @@ export function isNotificationTopic(value: unknown): value is NotificationTopic 
 
 export function isNotificationEventStatus(value: unknown): value is NotificationEventStatus {
   return (
-    typeof value === 'string' &&
-    (NOTIFICATION_EVENT_STATUSES as readonly string[]).includes(value)
+    typeof value === 'string' && (NOTIFICATION_EVENT_STATUSES as readonly string[]).includes(value)
   );
 }
 

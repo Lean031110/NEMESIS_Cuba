@@ -323,13 +323,13 @@ async function main() {
         false,
         'la conversación silenciada no genera aviso',
       );
-      assert.ok(after.items.length >= historyBefore.items.length, 'el historial previo se conserva');
-      const stillReadable = await game.chat.listMessages(
-        WORLD,
-        bob,
-        conversation.conversationId,
-        { limit: 20 },
+      assert.ok(
+        after.items.length >= historyBefore.items.length,
+        'el historial previo se conserva',
       );
+      const stillReadable = await game.chat.listMessages(WORLD, bob, conversation.conversationId, {
+        limit: 20,
+      });
       assert.ok(stillReadable.length >= 1, 'el silencio no elimina el acceso');
       await game.chat.setNotificationMute(WORLD, bob, conversation.conversationId, null);
     });

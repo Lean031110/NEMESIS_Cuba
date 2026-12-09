@@ -553,7 +553,8 @@ export class NotificationStore {
         [worldId, eventId],
       );
       const row = locked.rows[0];
-      if (row === undefined) throw new NotificationStoreError('event_not_found', 'evento inexistente');
+      if (row === undefined)
+        throw new NotificationStoreError('event_not_found', 'evento inexistente');
       if (row.status !== 'dead') {
         throw new NotificationStoreError('event_not_dead', 'solo se reintentan eventos dead');
       }
@@ -587,7 +588,8 @@ export class NotificationStore {
       );
       await client.query('COMMIT');
       const next = updated.rows[0];
-      if (next === undefined) throw new NotificationStoreError('event_not_found', 'evento inexistente');
+      if (next === undefined)
+        throw new NotificationStoreError('event_not_found', 'evento inexistente');
       return {
         eventId: next.event_id,
         worldId: next.world_id,

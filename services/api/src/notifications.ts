@@ -478,9 +478,15 @@ export function registerNotificationRoutes(
       const deadDays = isRecord(body) ? body['deadRetentionDays'] : undefined;
       if (
         (doneDays !== undefined &&
-          (typeof doneDays !== 'number' || !Number.isInteger(doneDays) || doneDays < 1 || doneDays > 365)) ||
+          (typeof doneDays !== 'number' ||
+            !Number.isInteger(doneDays) ||
+            doneDays < 1 ||
+            doneDays > 365)) ||
         (deadDays !== undefined &&
-          (typeof deadDays !== 'number' || !Number.isInteger(deadDays) || deadDays < 7 || deadDays > 3650))
+          (typeof deadDays !== 'number' ||
+            !Number.isInteger(deadDays) ||
+            deadDays < 7 ||
+            deadDays > 3650))
       ) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
