@@ -104,11 +104,10 @@ laboratorios PostgreSQL, migraciones `0016 → 0022`, E2E de tres viewports y do
 jugadores, y demo con reinicio (22 migraciones). El E2E comprueba lista, API,
 ficha, HUD y píxeles de la escena. Artefactos: `test:all` en
 `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
-El HEAD y el estado de CI quedan registrados en la PR #39. La CI histórica de
-`b6badeb` fue 12/12; `8002175` obtuvo 11/12 porque Chromium agotó un timeout de
-12 s frente a un sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s
-en un commit local pendiente de publicar. El HEAD final no se declara verde
-hasta que GitHub ejecute los checks sobre el commit publicado.
+El HEAD y el estado de CI quedan registrados en la PR #39. La CI de `e9168ed`
+fue **12/12 PASS**. La CI histórica de `b6badeb` también fue 12/12; `8002175`
+había obtenido 11/12 porque Chromium agotó un timeout de 12 s frente a un
+sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s en `79308bc`.
 
 ## 1.3. Auditoría final de la rama candidata (2026-12-09)
 
@@ -133,9 +132,8 @@ pasaron sus suites sin un defecto reproducible adicional en esta pasada.
 `cf2d85c` con un merge que solo resolvió `docs/DECISION_LOG.md`; `main` no
 contiene esta entrega.
 
-El remoto publicado sigue en `8002175`; hay dos commits locales y un merge de
-`main` `cf2d85c` sin publicar porque la credencial disponible no tiene
-`Contents: write`.
+El remoto publicado es `e9168ed`; incluye los dos commits de corrección y el
+merge de `main` `cf2d85c`. La CI de ese HEAD terminó 12/12 PASS.
 
 | Área | Estado | Evidencia |
 |---|---|---|

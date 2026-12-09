@@ -6,11 +6,10 @@
 documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
 resolvió `docs/DECISION_LOG.md` y no modifica `main`.
 
-**HEAD remoto publicado:** `8002175`. Hay dos commits locales (`3640a08` y la
-corrección E2E) más un merge de `main` `cf2d85c`, sin publicar porque la
-credencial GitHub disponible no tiene `Contents: write`. Integra la experiencia de dos jugadores de la PR #38, las
-correcciones de notificaciones NC-022 y la autonomía NPC del primer barrio.
-Ninguna de esas ramas está fusionada en `main`.
+**HEAD remoto publicado:** `e9168ed` (2026-12-09). Integra la experiencia de
+dos jugadores de la PR #38, las correcciones de notificaciones NC-022, la
+autonomía NPC del primer barrio y la persistencia de necesidades/economía.
+La PR #39 está en Draft y `main` no contiene esta entrega.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -144,12 +143,11 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   `npc-autonomia` y el recorrido de dos jugadores.
   Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en
   `artifacts/e2e/mxghb0r6_3ppn/`.
-- CI histórica de `b6badeb`: **12/12 checks PASS**. CI de `8002175`:
-  **11/12 PASS**; Chromium falló en `chat-unread` porque su timeout de 12 s
-  era menor que el sondeo de 15 s del badge. Se corrigió el timeout a 25 s en
-  `tools/e2e/two-player.mjs` (commit local pendiente de publicar). El HEAD
-  final no se declara verde hasta que GitHub ejecute los 12 checks sobre el
-  commit publicado.
+- CI de `e9168ed`: **12/12 checks PASS** (Node 22, secretos, contenedor,
+  Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio PG17/PG18 y Chromium con
+  tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`
+  había quedado en 11/12 por el timeout de `chat-unread`, corregido en
+  `79308bc`.
 - La PR #39 sigue en Draft y `main` (`cf2d85c`) no contiene esta entrega. No se fusiona ni
   se despliega desde esta sesión.
 
