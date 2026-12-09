@@ -20,7 +20,7 @@
 | Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 79 | PASS |
 | Instituciones y membresías (PostgreSQL real) | 35 | PASS |
 | Benchmark metabolismo 100/1.000/10.000 | 3 poblaciones | MEDIDO |
-| E2E navegador | 5 escenarios × 3 viewports | PASS |
+| E2E navegador | recorrido completo × 3 viewports | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
 Total de pruebas de workspace + laboratorios: **740** (473 + 267 de laboratorios).
