@@ -317,6 +317,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         'no se puede entrar al mundo antes de confirmar el origen',
       );
       await page.getByTestId('origin-select').selectOption('cu-camaguey');
+      if (viewport.name === '360x640') {
+        // Un fallo del servidor no puede perder la selección: el jugador
+        // reintenta con el mismo valor y el segundo intento sí se guarda.
+        let failed = false;
+        await page.route('**/auth/character/origin', async (route) => {
+          if (!failed && route.request().method() === 'PUT') {
+            failed = true;
+            await route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'service_unavailable' }),
+            });
+            return;
+          }
+          await route.continue();
+        });
+        await page.getByRole('button', { name: 'Confirmar origen' }).click();
+        await page.getByTestId('origin-error').waitFor({ timeout: 20_000 });
+        assert.equal(
+          await page.getByTestId('origin-select').inputValue(),
+          'cu-camaguey',
+          'la selección debe conservarse tras el error',
+        );
+        await page.unroute('**/auth/character/origin');
+      }
       await page.getByRole('button', { name: 'Confirmar origen' }).click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       await page.getByTestId('nav-world').click();
@@ -751,8 +776,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
     // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
+    // esperados, igual que el 503 provocado para probar el reintento del
+    // onboarding; cualquier otro error de consola es un fallo real.
+    const unexpected = consoleErrors.filter((message) => !/status of (401|503)/.test(message));
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     await context.close();
     return network;
