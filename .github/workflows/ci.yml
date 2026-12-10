@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   node:
-    name: Node 22 — formato, lint, tipos, pruebas y build
+    name: Node 22 — formato, diseño, lint, tipos, pruebas y build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -34,6 +34,12 @@ jobs:
 
       - name: Instalación reproducible
         run: npm ci
+
+      - name: Consistencia visual obligatoria
+        run: npm run design:check
+
+      - name: Pruebas del verificador visual
+        run: npm run test:design-system
 
       - name: Formato (archivos cambiados)
         run: npm run format:check
