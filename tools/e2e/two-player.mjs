@@ -47,7 +47,23 @@ async function sessionOf(page) {
   return response.body;
 }
 
-async function registerAndLogin(page, username, email, password, base, label) {
+async function completeOriginOnboardingIfNeeded(page, originTerritoryId) {
+  // Un personaje nuevo entra por el onboarding de origen (doc 47 §5.2). Un
+  // personaje que ya tiene origen va directo a la sesión.
+  await page.waitForFunction(
+    () =>
+      document.querySelector('[data-testid="session-user"]') !== null ||
+      document.querySelector('[data-testid="origin-onboarding"]') !== null,
+    undefined,
+    { timeout: 20_000 },
+  );
+  if ((await page.getByTestId('origin-onboarding').count()) === 0) return;
+  await page.getByTestId('origin-select').selectOption(originTerritoryId);
+  await page.getByRole('button', { name: 'Confirmar origen' }).click();
+  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+}
+
+async function registerAndLogin(page, username, email, password, base, label, originTerritoryId) {
   await page.goto('/');
   await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Crear una cuenta' }).click();
@@ -63,7 +79,7 @@ async function registerAndLogin(page, username, email, password, base, label) {
   await page.getByTestId('identifier').fill(email);
   await page.getByTestId('password').fill(password);
   await page.getByTestId('login-submit').click();
-  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+  await completeOriginOnboardingIfNeeded(page, originTerritoryId);
   console.log(`    ${label}: sesión iniciada`);
   return sessionOf(page);
 }
@@ -72,7 +88,7 @@ async function loginOnly(page, email, password) {
   await page.getByTestId('identifier').fill(email);
   await page.getByTestId('password').fill(password);
   await page.getByTestId('login-submit').click();
-  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+  await completeOriginOnboardingIfNeeded(page, 'cu-la-habana');
 }
 
 async function waitForChatStatus(page, expected, timeout = 25_000) {
@@ -204,9 +220,25 @@ export async function runTwoPlayer(browser, options) {
     page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
 
   try {
-    const sessionA = await registerAndLogin(pageA, usernameA, emailA, password, webOrigin, 'A');
+    const sessionA = await registerAndLogin(
+      pageA,
+      usernameA,
+      emailA,
+      password,
+      webOrigin,
+      'A',
+      'cu-la-habana',
+    );
     await shot(pageA, 'A-01-login');
-    const sessionB = await registerAndLogin(pageB, usernameB, emailB, password, webOrigin, 'B');
+    const sessionB = await registerAndLogin(
+      pageB,
+      usernameB,
+      emailB,
+      password,
+      webOrigin,
+      'B',
+      'cu-santiago-de-cuba',
+    );
     await shot(pageB, 'B-01-login');
     assert.equal(
       sessionA.character.worldId,
