@@ -168,6 +168,7 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     createReadStream(file).pipe(response);
   });
   server.on('upgrade', (request, socket, head) => {
+    socket.on('error', () => undefined);
     if (!(request.url ?? '').startsWith('/ws/')) {
       socket.destroy();
       return;
@@ -187,6 +188,8 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
       socket.write(`${lines.join('\r\n')}\r\n\r\n`);
       if (upstreamHead.length > 0) socket.write(upstreamHead);
       if (head.length > 0) upstreamSocket.write(head);
+      upstreamSocket.on('error', () => socket.destroy());
+      socket.on('error', () => upstreamSocket.destroy());
       upstreamSocket.pipe(socket);
       socket.pipe(upstreamSocket);
     });
@@ -802,7 +805,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 }
 
 async function launchBrowser() {
-  const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const args = [
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--disable-dev-shm-usage',
+  ];
   try {
     return await chromium.launch({ args });
   } catch {
