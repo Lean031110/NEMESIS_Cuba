@@ -160,19 +160,27 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             )}
             <form onSubmit={handleLogin} className="auth-form">
-              <Field label="Usuario o correo"><input className="nc-input"
+              <Field label="Usuario o correo">
+                <input
+                  className="nc-input"
                   name="identifier"
                   autoComplete="username"
                   required
                   data-testid="identifier"
-                /></Field>
-              <Field label="Contraseña"><input className="nc-input"
+                
+                />
+              </Field>
+              <Field label="Contraseña">
+                <input
+                  className="nc-input"
                   name="password"
                   type="password"
                   autoComplete="current-password"
                   required
                   data-testid="password"
-                /></Field>
+                
+                />
+              </Field>
               <Button type="submit" disabled={busy} data-testid="login-submit">
                 {busy ? 'Entrando…' : 'Entrar'}
               </Button>
@@ -191,7 +199,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'register' && (
           <>
             <form onSubmit={handleRegister} className="auth-form">
-              <Field label="Nombre de usuario"><input className="nc-input"
+              <Field label="Nombre de usuario">
+                <input
+                  className="nc-input"
                   name="username"
                   autoComplete="username"
                   minLength={3}
@@ -199,15 +209,23 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   pattern="[A-Za-z0-9_]{3,32}"
                   required
                   data-testid="username"
-                /></Field>
-              <Field label="Correo electrónico"><input className="nc-input"
+                
+                />
+              </Field>
+              <Field label="Correo electrónico">
+                <input
+                  className="nc-input"
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   data-testid="email"
-                /></Field>
-              <Field label="Contraseña (mínimo 12 caracteres)"><input className="nc-input"
+                
+                />
+              </Field>
+              <Field label="Contraseña (mínimo 12 caracteres)">
+                <input
+                  className="nc-input"
                   name="password"
                   type="password"
                   autoComplete="new-password"
@@ -215,7 +233,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   maxLength={128}
                   required
                   data-testid="new-password"
-                /></Field>
+                
+                />
+              </Field>
               <Button type="submit" disabled={busy} data-testid="register-submit">
                 {busy ? 'Creando…' : 'Crear cuenta'}
               </Button>
@@ -231,13 +251,17 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'forgot' && (
           <>
             <form onSubmit={handleForgot} className="auth-form">
-              <Field label="Correo electrónico"><input className="nc-input"
+              <Field label="Correo electrónico">
+                <input
+                  className="nc-input"
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   data-testid="email"
-                /></Field>
+                
+                />
+              </Field>
               <Button type="submit" disabled={busy} data-testid="forgot-submit">
                 Enviar enlace
               </Button>
@@ -252,7 +276,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
 
         {mode === 'reset' && token?.kind === 'reset' && (
           <form onSubmit={handleReset} className="auth-form">
-            <Field label="Contraseña nueva"><input className="nc-input"
+            <Field label="Contraseña nueva">
+              <input
+                className="nc-input"
                 name="password"
                 type="password"
                 autoComplete="new-password"
@@ -260,8 +286,12 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="new-password"
-              /></Field>
-            <Field label="Repite la contraseña"><input className="nc-input"
+              
+              />
+            </Field>
+            <Field label="Repite la contraseña">
+              <input
+                className="nc-input"
                 name="repeat"
                 type="password"
                 autoComplete="new-password"
@@ -269,7 +299,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="repeat-password"
-              /></Field>
+              
+              />
+            </Field>
             <Button type="submit" disabled={busy} data-testid="reset-submit">
               Cambiar contraseña
             </Button>
