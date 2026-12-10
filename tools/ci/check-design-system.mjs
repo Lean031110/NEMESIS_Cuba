@@ -35,18 +35,22 @@ async function walk(directory) {
             label: 'nombre de color CSS',
             regex: /\b(?:color|background(?:-color)?|border(?:-color)?|outline-color)\s*:\s*(?!var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b)[a-zA-Z]+(?=\s*[;}])/g,
           },
+          {
+            label: 'medida visual fuera de tokens',
+            regex: /\b(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!0(?:\s|;)|var\()[^;]+/g,
+          },
         ]
       : [
           {
-            label: 'color literal en style inline',
-            regex: /style\s*=\s*\{\{[^}]*\b(?:color|backgroundColor|borderColor|outlineColor)\s*:\s*['"`](?!var\()[^'"`]+['"`][^}]*\}\}/gs,
+            label: 'estilo inline React',
+            regex: /\bstyle\s*=\s*\{\{/g,
           },
         ];
 
     for (const { label, regex } of patterns) {
       for (const match of source.matchAll(regex)) {
         const line = source.slice(0, match.index).split('\n').length;
-        findings.push(`${path}:${line}: ${label} fuera de tokens.css (${match[0]})`);
+        findings.push(`${path}:${line}: ${label} fuera del sistema compartido (${match[0]})`);
       }
     }
   }
@@ -55,10 +59,12 @@ async function walk(directory) {
 for (const sourceRoot of sourceRoots) await walk(resolve(root, sourceRoot));
 
 if (findings.length > 0) {
-  console.error('❌ Se detectaron estilos de color fuera del sistema de diseño:');
+  console.error('❌ Se detectaron estilos locales fuera del sistema de diseño:');
   for (const finding of findings) console.error(`  - ${finding}`);
-  console.error(`\nCorrige usando variables --nc-* de ${allowedTokenFile}.`);
+  console.error(
+    `\nCorrige usando variables --nc-* de ${allowedTokenFile} y componentes compartidos.`,
+  );
   process.exitCode = 1;
 } else {
-  console.log('✅ Sistema de diseño: no hay colores literales en las aplicaciones.');
+  console.log('✅ Sistema de diseño: sin colores ni medidas visuales locales en las aplicaciones.');
 }
