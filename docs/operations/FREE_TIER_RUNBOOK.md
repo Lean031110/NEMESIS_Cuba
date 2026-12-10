@@ -1,147 +1,186 @@
-# Runbook — entorno de pruebas Free
+# Runbook — staging Free de NÉMESIS CUBA
 
-Este runbook continúa el estado real del 2026-12-10. Neon ya está provisionado
-y verificado; Render, Cloudflare y Brevo requieren credenciales del propietario.
+**Última comprobación:** 2026-12-10.  
+**Uso:** integración y QA con datos sintéticos. Nunca producción.
 
-## 1. Lo que ya está hecho
+Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
-| Pieza | Estado |
+## 1. Estado real verificado
+
+| Componente | Estado |
 |---|---|
-| Proyecto Neon `nemesis-cuba-test` (PG 18.7) | CREADO |
-| 19 migraciones + contenido editorial + cuenta `qa_nemesis` | APLICADO |
-| API probada contra Neon en configuración `staging` | PASS |
-| Secreto de borde en API | PROBADO; el secreto de GitHub NO está cargado |
-| Worker + assets + pruebas (10/10) | LISTO, sin desplegar |
-| `render.yaml` | LISTO, sin aplicar |
-| Credenciales E2E remotas (`E2E_USERNAME`/`E2E_PASSWORD`) | PENDIENTES; no cargadas |
+| Neon `nemesis-cuba-test` | Proyecto PostgreSQL 18, Free, `us-east-2` |
+| Neon branch `staging` | Creada desde la branch de pruebas original; estado `ready`; no protegible en el plan Free |
+| PostgreSQL de staging | 19 migraciones (0001–0019), 67 tablas base, 1 cuenta sintética, 1 personaje y 11 entradas editoriales |
+| Rol de aplicación | `nemesis_staging_app`, permisos `read_write` limitados a `neondb/public`; acceso probado |
+| Rol de migraciones | Se usa temporalmente `neondb_owner` en esta base sintética; reemplazar por un rol de migración dedicado antes de producción |
+| Cloudflare | Worker `nemesis-cuba-edge` ya existe y usa `workers.dev`; su origen actual es obsoleto/temporal y no tiene `NEMESIS_EDGE_SECRET` configurado |
+| GitHub | PR #44 sigue Draft. Workflows de deploy y smoke ahora usan Environment `staging`; el Account ID de Cloudflare se lee desde una variable |
+| Render | La conexión ofrece dos workspaces; el propietario debe elegir el destino antes de inspeccionar o crear el Blueprint |
+| Brevo | Cuenta conectada, pero el catálogo de dominios devuelve cero dominios autenticados. Correo transaccional real no está listo |
 
-## 2. Crear el backend en Render
+URLs observadas:
+- Worker: `https://nemesis-cuba-edge.lean031110-lba.workers.dev`
+- PR #44: https://github.com/Lean031110/NEMESIS_Cuba/pull/44
+- PR #52, auditoría central: https://github.com/Lean031110/NEMESIS_Cuba/pull/52
 
-1. Entra en Render con la cuenta del propietario y abre
-   `https://render.com/deploy?repo=https://github.com/Lean031110/NEMESIS_Cuba`.
-2. Render leerá `render.yaml` de la rama configurada
-   (`feature/frontend-progressive-development` hasta el merge).
-3. Rellena los valores `sync: false`:
+**Importante:** Neon Free no permite proteger branches ni cambiar el timeout de suspensión del compute. La branch `staging` está lista pero no protegida. No afirmes lo contrario.
 
-| Variable | Origen |
+## 2. GitHub — crear el Environment staging
+
+Los workflows `.github/workflows/deploy-cloudflare.yml` y `.github/workflows/staging-smoke.yml` declaran ahora `environment: staging`.
+
+En el repositorio:
+1. Abre **Settings → Environments → New environment**.
+2. Crea el Environment con el nombre exacto `staging`.
+3. Añade los siguientes **Environment secrets**:
+
+| Nombre | Contenido |
 |---|---|
-| `DATABASE_URL` | Neon, host `-pooler`, base `neondb`, `sslmode=require` |
-| `MIGRATION_DATABASE_URL` | Neon, host directo (sin `-pooler`) |
-| `APP_ORIGIN` | URL HTTPS del Worker; se conoce tras el paso 3 |
-| `BREVO_API_KEY` | Brevo → SMTP & API → API Keys |
-| `MAIL_FROM` | remitente de un dominio autenticado en Brevo |
-| `EDGE_PROXY_SECRET` | el mismo valor del secreto de GitHub |
-| `ADMIN_TOKEN` | generar 32+ caracteres aleatorios |
-| `ADMIN_SECRET_KEY` | generar 32+ caracteres aleatorios, distinto del anterior |
+| `CLOUDFLARE_API_TOKEN` | API Token de Cloudflare con Workers Scripts:Edit y Account Settings:Read |
+| `EDGE_PROXY_SECRET` | Secreto aleatorio, mínimo 32 caracteres; será idéntico en Render |
+| `E2E_USERNAME` | Usuario de la cuenta sintética, preferiblemente `qa_nemesis` |
+| `E2E_PASSWORD` | Contraseña de una cuenta sintética válida en la branch Neon `staging` |
 
-No cambies `NODE_ENV=staging`, `WORLD_ID=cuba-dev`,
-`ECONOMY_RULE_SET_ALLOW_TEST_ONLY=true` ni `MAIL_TRANSPORT=brevo_api`.
-`ECONOMY_RULE_SET_ALLOW_TEST_ONLY=true` solo es válido porque este entorno usa
-la regla `TEST_ONLY`; producción exige una regla `APPROVED`.
+4. Añade estas **Environment variables**:
 
-El arranque ejecuta `packages/runtime/dist/migrate-cli.js` antes de Fastify. Si
-la migración falla, el servicio no arranca. `/ready` es el health check.
-
-
-## 3. Cuenta sintética para smoke
-
-La cuenta no se crea desde el navegador en CI: se prepara una vez contra la base
-de pruebas, con una contraseña aleatoria guardada solo en el gestor de secretos.
-
-```bash
-npm run build
-ALLOW_TEST_ACCOUNT=yes \
-TEST_ACCOUNT_CONFIRM_HOST=<host exacto de DATABASE_URL> \
-NODE_ENV=development DATABASE_URL=<neon pooled> \
-TEST_USERNAME=qa_nemesis TEST_EMAIL=qa@nemesis.test \
-TEST_PASSWORD=<12+ caracteres aleatorios> WORLD_ID=cuba-dev \
-node tools/test-env/create-test-account.mjs
-```
-
-El script exige `ALLOW_TEST_ACCOUNT=yes`, rechaza `NODE_ENV=production`, exige
-que `TEST_ACCOUNT_CONFIRM_HOST` coincida con el host de la URL y no modifica
-una cuenta si usuario y correo no pertenecen al mismo registro. Guarda
-`E2E_USERNAME`/`E2E_PASSWORD` como secretos de GitHub.
-
-## 4. Desplegar el Worker
-
-1. Crea un API Token de Cloudflare con `Workers Scripts:Edit` y
-   `Account Settings:Read`.
-2. Guárdalo como secreto `CLOUDFLARE_API_TOKEN` del repositorio.
-3. Ejecuta el workflow **Desplegar borde en Cloudflare**.
-4. Copia la URL `https://….workers.dev` que publica el workflow.
-5. Vuelve a Render y actualiza `APP_ORIGIN` con esa URL exacta (sin barra
-   final). Render reiniciará el servicio.
-6. Guarda la URL como variable de repositorio `STAGING_BASE_URL`.
-
-El workflow publica `NEMESIS_EDGE_SECRET` en el Worker y verifica `/health`,
-`/robots.txt`, `/sitemap.xml` y `/public/status`.
-
-## 5. Correo real
-
-Render Free no puede usar SMTP 25/465/587. El adaptador `brevo_api` usa HTTPS.
-Para activar el registro público:
-
-1. Autentica un dominio propio en Brevo (código, DKIM y DMARC).
-2. Usa un remitente de ese dominio en `MAIL_FROM`.
-3. Configura `BREVO_API_KEY` en Render.
-4. Comprueba un registro real y la recepción del enlace.
-
-Si no hay dominio, el registro debe mostrar que el correo no está disponible.
-No se desactiva `EMAIL_VERIFICATION_REQUIRED` para ocultarlo.
-
-## 6. Verificación remota
-
-```bash
-export E2E_BASE_URL=https://<worker>
-export E2E_USERNAME=qa_nemesis
-export E2E_PASSWORD=<secreto>
-npm run test:e2e:remote
-```
-
-El workflow **Smoke del entorno de pruebas** ejecuta lo mismo con
-`STAGING_BASE_URL`, `E2E_USERNAME` y `E2E_PASSWORD`, y sube capturas.
-
-Criterios mínimos:
-
-- `/public/status` responde 200 por el Worker y 403 en Render directo.
-- Login y logout funcionan con cookies `__Host-`.
-- `/crear-personaje` conserva la configuración tras recargar.
-- `/robots.txt` y `/sitemap.xml` usan el origen real.
-- No hay errores de consola ni desbordamiento horizontal en 360×640 y 1280×720.
-
-## 7. Verificación local reproducible
-
-```bash
-npm ci
-npm run build
-npm run test:edge
-npm run typecheck
-npm run lint
-npm test
-npm run test:e2e
-```
-
-Para probar la API contra Neon sin desplegar:
-
-```bash
-set -a; . ./.env.test.local; set +a
-NODE_ENV=staging APP_ORIGIN=http://127.0.0.1:4173 \
-MAIL_TRANSPORT=disabled EMAIL_VERIFICATION_REQUIRED=false \
-ECONOMY_RULE_SET_ALLOW_TEST_ONLY=true EDGE_PROXY_SECRET=<secreto> \
-node services/api/dist/server.js
-```
-
-No guardes `.env.test.local` ni cadenas de conexión en Git.
-
-## 8. Bloqueos externos actuales
-
-| Bloqueo | Qué falta |
+| Nombre | Contenido |
 |---|---|
-| Render | token o creación manual del Blueprint |
-| Cloudflare | `CLOUDFLARE_API_TOKEN` |
-| Brevo | API key y dominio remitente autenticado |
-| URL pública | depende de Render + Cloudflare |
+| `CLOUDFLARE_ACCOUNT_ID` | ID de la cuenta Cloudflare |
+| `STAGING_BASE_URL` | URL final del Worker; usar la URL `workers.dev` indicada arriba después de desplegar y verificar |
 
-Mientras existan, el entorno remoto no se declara operativo. La base, las
-migraciones, la API y el onboarding sí están verificados contra PostgreSQL real.
+El Account ID no es secreto. No crees una variable pública para ningún token o contraseña.
+
+No envíes secretos por chat, PR, issue, prompt, commits, capturas ni logs. Introdúcelos directamente en GitHub.
+
+### Cuenta sintética E2E
+
+La cuenta existente se verificó en la base, pero no se dispone aquí de su contraseña en claro. No adivines ni reutilices una contraseña desconocida. El agente debe comprobar la cuenta en la rama Neon `staging` y, si hace falta, prepararla mediante `tools/test-env/create-test-account.mjs` con una contraseña nueva y aleatoria. El valor debe guardarse directamente en un gestor de secretos y en el Environment de GitHub; no debe imprimirse en logs.
+
+## 3. Neon — conexiones de la branch staging
+
+Proyecto: `nemesis-cuba-test`.  
+Branch: `staging`.  
+Base: `neondb`.
+
+Se han preparado:
+- `nemesis_staging_app`: usuario de aplicación de alcance limitado.
+- `neondb_owner`: dueño actual usado temporalmente para ejecutar migraciones en esta base aislada y sintética.
+
+Contratos:
+- `DATABASE_URL`: URL pooled de `nemesis_staging_app`.
+- `MIGRATION_DATABASE_URL`: URL directa (sin `-pooler`) de un usuario con permisos de migración. Por ahora la migración de staging puede usar `neondb_owner`, pero esta excepción no es aceptable para producción.
+
+La integración de Neon puede obtener las cadenas directamente y pasarlas a Render sin mostrarlas en la conversación. No copies esas cadenas en documentos versionados, issues ni comentarios.
+
+La branch de staging se creó a partir de la base sintética actual y contiene 19 migraciones, no está vacía. No ejecutar `DROP`, reset ni migraciones destructivas en ella.
+
+## 4. Render — pendiente de elegir workspace
+
+La cuenta Render conectada muestra dos workspaces:
+- `My Workspace`
+- `LBA-SERVER`
+
+El conector exige que el propietario seleccione uno; no se debe elegir automáticamente. Una vez confirmado:
+1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
+2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
+3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
+4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
+5. Confirmar el servicio real, su hostname y su deploy ID.
+
+El Blueprint debe usar:
+- Node 22.
+- Build desde la raíz: `npm ci && npm run build`.
+- Start: migrador seguido de Fastify.
+- Health check: `/ready`.
+- `autoDeployTrigger: checksPass`.
+- Rama de staging explícita, no producción.
+
+Variables esperadas en el servicio:
+
+| Variable | Valor |
+|---|---|
+| `NODE_ENV` | `staging` |
+| `WORLD_ID` | `cuba-dev` |
+| `DB_POOL_MAX` | `5` |
+| `DATABASE_URL` | Neon pooled, rol `nemesis_staging_app` |
+| `MIGRATION_DATABASE_URL` | Neon directa, rol de migraciones |
+| `APP_ORIGIN` | Origen HTTPS final de Cloudflare |
+| `EDGE_PROXY_SECRET` | El mismo valor de GitHub `EDGE_PROXY_SECRET` |
+| `MAIL_TRANSPORT` | `brevo_api` |
+| `EMAIL_VERIFICATION_REQUIRED` | `true` |
+| `BREVO_API_KEY` | API key transaccional de Brevo |
+| `MAIL_FROM` | Remitente de un dominio autenticado |
+| `ECONOMY_RULE_SET_ALLOW_TEST_ONLY` | `true`, solo en esta base TEST_ONLY |
+| `ADMIN_SECRET_KEY` | Solo si se habilita la administración MFA; secreto independiente de 32–256 caracteres |
+| `ADMIN_TOKEN` | No configurar hasta demostrar qué endpoint vigente lo consume |
+
+No publiques los valores en este runbook. Las variables que se cambien deben guardarse sin reemplazar las demás y sin desplegar antes de completar el lote de configuración.
+
+## 5. Cloudflare — Worker existente
+
+Worker: `nemesis-cuba-edge`.  
+URL workers.dev: `https://nemesis-cuba-edge.lean031110-lba.workers.dev`.
+
+El Worker tiene Static Assets y bindings `ASSETS`, `BACKEND_ORIGIN` y `ENVIRONMENT`. En la revisión se observó que:
+- `BACKEND_ORIGIN` todavía apunta a un origen temporal que no es el backend Render final.
+- No hay un secret binding `NEMESIS_EDGE_SECRET`.
+- No hay custom zone/domains asociados en la cuenta inspeccionada; workers.dev sí está habilitado.
+
+Después de crear Render:
+1. Confirmar el hostname real del backend.
+2. Ejecutar **Actions → Desplegar borde en Cloudflare** desde la rama de PR #44.
+3. Pasar el backend HTTPS real por el input `backend_origin`.
+4. El workflow publica `NEMESIS_EDGE_SECRET` desde el secreto GitHub `EDGE_PROXY_SECRET`.
+5. Pasar `site_origin` solo si se define un origen canónico diferente del workers.dev.
+6. El workflow debe demostrar health, sitemap, robots y acceso al estado por el Worker.
+
+No cambies el binding `BACKEND_ORIGIN` al nombre esperado de Render sin comprobar que ese es el hostname que el servicio obtuvo realmente.
+
+## 6. Brevo — bloqueo de dominio
+
+La cuenta Brevo está conectada. En la inspección actual:
+- No hay dominios listados/autenticados.
+- El remitente existente no sustituye la autenticación de un dominio propio.
+- La integración Brevo disponible no expone la API key transaccional necesaria para el runtime de la aplicación.
+
+Para activar correo real:
+1. El propietario debe disponer de un dominio cuyo DNS pueda modificar.
+2. En Brevo, abrir **Settings → Senders, Domains & Dedicated IPs → Domains** (el nombre puede variar según la UI).
+3. Añadir el dominio y publicar los registros que Brevo indique para su verificación, DKIM y DMARC.
+4. Verificar el dominio y crear/validar un remitente, por ejemplo `no-reply@tu-dominio`.
+5. Generar una API key transaccional y guardarla directamente en Render como `BREVO_API_KEY`.
+6. Establecer `MAIL_FROM` con ese remitente.
+7. Enviar un único correo de prueba a una dirección del propietario y verificar recepción y enlaces.
+
+Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo, no SMTP. Si aún no hay dominio, deja el correo en estado bloqueado y mantén la verificación obligatoria; no simules envíos ni desactives la verificación para esconder el problema.
+
+## 7. Orden seguro de activación
+
+1. Confirmar workspace Render.
+2. Inspeccionar/planificar el Blueprint y revisar el plan con el propietario.
+3. Aprobar la creación del backend de staging y configurar sus variables.
+4. Verificar `/ready` y que la API solo acepta las rutas privadas con el secreto de borde.
+5. Desplegar el Worker con el hostname Render real y secreto compartido.
+6. Guardar la URL del Worker como `STAGING_BASE_URL` en GitHub Environment `staging`.
+7. Ejecutar el workflow de smoke remoto.
+8. Validar login, logout, onboarding, WebSocket, cookies, rutas protegidas y correo cuando el dominio esté autenticado.
+9. Guardar evidencia sanitizada; no incluir cookies, tokens, contraseñas, connection strings ni payloads privados.
+10. Mantener PR #44 en Draft y no desplegar producción ni fusionar sin aprobación expresa.
+
+## 8. Limitaciones y criterios de aceptación
+
+- Neon Free no permite proteger branches ni cambiar el timeout de suspensión; la branch `staging` no está protegida.
+- GitHub connector permite modificar archivos y PR, pero no crear/leer/editar secretos o Environments desde esta sesión.
+- La integración Render exige que el propietario elija un workspace antes de cualquier operación.
+- La integración Brevo no expone la API key transaccional para copiarla automáticamente a Render.
+- Cloudflare Worker no puede servir API privada correctamente hasta que el origen real y el secreto estén configurados.
+
+No declarar el entorno operativo hasta que:
+- Render deploy llegue a estado `live`.
+- `/ready` pase.
+- Worker devuelva 200 por rutas públicas y rutas API autorizadas.
+- Render directo rechace las rutas privadas con 403.
+- WebSocket real pase a través del Worker.
+- Smoke autenticado remoto esté en PASS.
+- Correo real se pruebe después de autenticar el dominio.
