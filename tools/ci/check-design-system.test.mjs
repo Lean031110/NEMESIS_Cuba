@@ -11,9 +11,9 @@ test('design-system checker scans app CSS for literal colors', () => {
   assert.ok(checker.includes("label: 'nombre de color CSS'"));
 });
 
-test('design-system checker scans React inline color literals', () => {
-  assert.ok(checker.includes("label: 'color literal en style inline'"));
-  assert.ok(checker.includes('backgroundColor'));
+test('design-system checker enforces shared sizing tokens and forbids React inline styles', () => {
+  assert.ok(checker.includes("label: 'medida visual fuera de tokens'"));
+  assert.ok(checker.includes("label: 'estilo inline React'"));
 });
 
 test('design-system checker exempts only the canonical token file', () => {
