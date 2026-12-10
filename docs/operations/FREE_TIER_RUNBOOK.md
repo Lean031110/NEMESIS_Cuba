@@ -16,7 +16,7 @@ Este documento refleja el estado observado de los proveedores y de la PR #44. Lo
 | Rol de migraciones | Se usa temporalmente `neondb_owner` en esta base sintética; reemplazar por un rol de migración dedicado antes de producción |
 | Cloudflare | Worker `nemesis-cuba-edge` ya existe y usa `workers.dev`; su origen actual es obsoleto/temporal y no tiene `NEMESIS_EDGE_SECRET` configurado |
 | GitHub | PR #44 sigue Draft. Workflows de deploy y smoke ahora usan Environment `staging`; el Account ID de Cloudflare se lee desde una variable |
-| Render | La conexión ofrece dos workspaces; el propietario debe elegir el destino antes de inspeccionar o crear el Blueprint |
+| Render | Workspace `LBA-SERVER` seleccionado. Blueprint `Nemesis Cuba — Staging` creado y planificado; aún espera aprobación antes de crear recursos |
 | Brevo | Cuenta conectada, pero el catálogo de dominios devuelve cero dominios autenticados. Correo transaccional real no está listo |
 
 URLs observadas:
@@ -49,7 +49,7 @@ En el repositorio:
 | `CLOUDFLARE_ACCOUNT_ID` | ID de la cuenta Cloudflare |
 | `STAGING_BASE_URL` | URL final del Worker; usar la URL `workers.dev` indicada arriba después de desplegar y verificar |
 
-El Account ID no es secreto. No crees una variable pública para ningún token o contraseña.
+El Account ID no es secreto. No crees una variable pública para ningún token o contraseña. `EDGE_PROXY_SECRET` no se almacena en GitHub: se provisiona directamente en Cloudflare y Render desde sus integraciones, y el workflow confirma que Cloudflare conserva el secret al desplegar.
 
 No envíes secretos por chat, PR, issue, prompt, commits, capturas ni logs. Introdúcelos directamente en GitHub.
 
@@ -81,7 +81,7 @@ La cuenta Render conectada muestra dos workspaces:
 - `My Workspace`
 - `LBA-SERVER`
 
-El conector exige que el propietario seleccione uno; no se debe elegir automáticamente. Una vez confirmado:
+El workspace ha sido seleccionado por el propietario:
 1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
 2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
 3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
@@ -106,13 +106,13 @@ Variables esperadas en el servicio:
 | `DATABASE_URL` | Neon pooled, rol `nemesis_staging_app` |
 | `MIGRATION_DATABASE_URL` | Neon directa, rol de migraciones |
 | `APP_ORIGIN` | Origen HTTPS final de Cloudflare |
-| `EDGE_PROXY_SECRET` | El mismo valor de GitHub `EDGE_PROXY_SECRET` |
-| `MAIL_TRANSPORT` | `brevo_api` |
+| `EDGE_PROXY_SECRET` | Secreto generado y distribuido directamente a Render y Cloudflare por las integraciones; no se guarda en GitHub |
+| `MAIL_TRANSPORT` | `disabled` hasta que Brevo tenga dominio y API key; el backend arranca y responde `email_unavailable` al registro/recuperación |
 | `EMAIL_VERIFICATION_REQUIRED` | `true` |
 | `BREVO_API_KEY` | API key transaccional de Brevo |
 | `MAIL_FROM` | Remitente de un dominio autenticado |
 | `ECONOMY_RULE_SET_ALLOW_TEST_ONLY` | `true`, solo en esta base TEST_ONLY |
-| `ADMIN_SECRET_KEY` | Solo si se habilita la administración MFA; secreto independiente de 32–256 caracteres |
+| `ADMIN_SECRET_KEY` | Render genera uno automáticamente con `generateValue`; no se expone |
 | `ADMIN_TOKEN` | No configurar hasta demostrar qué endpoint vigente lo consume |
 
 No publiques los valores en este runbook. Las variables que se cambien deben guardarse sin reemplazar las demás y sin desplegar antes de completar el lote de configuración.
