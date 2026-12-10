@@ -78,14 +78,14 @@ Fuentes:
 
 ## 4. Render — Fastify
 
-Crear un Free Web Service llamado nemesis-cuba-test-api.
+El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el entorno `staging` y servicio `nemesis-cuba-test-api-74wj` en el workspace `LBA-SERVER`. El plan está pendiente de aprobación; los servicios existentes de otros proyectos quedan intactos.
 
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
 - Build Command: npm ci && npm run build.
 - Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
 - Health Check Path: /ready, no solo /health.
-- Auto-Deploy: After CI Checks Pass; no On Commit.
+- Auto-Deploy: off inicialmente; solo despliegue manual hasta que la rama tenga protección y checks obligatorios.
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
 - Escoger una región razonablemente cercana a Neon y verificar latencia antes de fijarla.
 
@@ -162,7 +162,7 @@ Render (backend), según `render.yaml`:
 | APP_ORIGIN | origen exacto HTTPS de Cloudflare |
 | WORLD_ID | cuba-dev (solo pruebas) |
 | DB_POOL_MAX | 5 en el blueprint; subir solo tras medir |
-| MAIL_TRANSPORT | brevo_api en remoto; capture en CI/local |
+| MAIL_TRANSPORT | disabled en staging hasta disponer de Brevo; capture en pruebas locales/CI |
 | EMAIL_VERIFICATION_REQUIRED | true |
 | BREVO_API_KEY | secreto de la API HTTPS de Brevo; nunca en Vite |
 | MAIL_FROM | remitente de un dominio autenticado en Brevo |
@@ -179,7 +179,7 @@ Cloudflare Worker (`wrangler.toml`):
 - NEMESIS_EDGE_SECRET: Worker Secret compartido con Render; nunca se expone al navegador.
 
 GitHub Actions:
-- El Environment `staging` debe contener `EDGE_PROXY_SECRET`, `E2E_USERNAME`, `E2E_PASSWORD` y `CLOUDFLARE_API_TOKEN` como Environment secrets.
+- El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
 - `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
 - `STAGING_BASE_URL` es una Environment variable; se rellena después de verificar el Worker.
 - La PR #44 ya enlaza ambos workflows al Environment `staging`.
@@ -190,7 +190,7 @@ GitHub Actions:
 Mantener EMAIL_VERIFICATION_REQUIRED=true siempre por defecto.
 
 - Local y CI: MAIL_TRANSPORT=capture y verificación obligatoria. El transporte captura los mensajes para que Playwright/tests extraigan enlaces; no envía correos reales.
-- Staging remoto sin proveedor de correo autenticado/configurado: no habilitar el registro externo como si pudiera verificar. La API debe informar email_unavailable y la interfaz explicarlo con claridad. No fingir envío ni desactivar verificación.
+- Staging remoto sin proveedor de correo autenticado/configurado: `MAIL_TRANSPORT=disabled` y `EMAIL_VERIFICATION_REQUIRED=true`. La API arranca, pero registro, reenvío de verificación y recuperación responden `email_unavailable`; no se crea una cuenta a medias. No fingir envío ni desactivar verificación. El cambio de validación de entorno permite este estado solo en staging; producción sigue rechazándolo.
 - Staging remoto en Render Free con correo real: MAIL_TRANSPORT=brevo_api (adaptador por HTTPS/443), EMAIL_VERIFICATION_REQUIRED=true, BREVO_API_KEY y MAIL_FROM válidos.
 - SMTP solo para entornos donde la salida SMTP esté permitida; nunca usar 25/465/587 desde Render Free.
 - Producción futura: proveedor transaccional autenticado y verificación obligatoria. Nunca utilizar EMAIL_VERIFICATION_REQUIRED=false para ocultar falta de correo.
