@@ -5,6 +5,8 @@ Todos los comentarios incluyen la divulgación de que fueron generados por un ag
 | PR | Tema | Comentario |
 |---|---|---|
 | #37 | Formato roto en 67 archivos; 11/12 checks verdes | https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7596084440 |
+| #37 | Formato corregido en `d5453b4`; 168/168 pruebas; CI 12/12; seguimiento AUD-022 | https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600444838 |
+| #37 | HEAD final `e2b5ee8`; README/CHANGELOG a 168 pruebas; CI 12/12 | https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600837871 |
 | #39 | 5 conflictos, CSS fuera del sistema de diseño, base obsoleta y colisiones de migración | https://github.com/Lean031110/NEMESIS_Cuba/pull/39#issuecomment-7596084729 |
 | #44 | Merge limpio y 12/12 checks; colisión de migraciones 0018–0019 con #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/44#issuecomment-7596085062 |
 | #19 | Store de entregas único; migración `0003` colisionada; renumerar y reconciliar | https://github.com/Lean031110/NEMESIS_Cuba/pull/19#issuecomment-7596085411 |
@@ -13,6 +15,9 @@ Todos los comentarios incluyen la divulgación de que fueron generados por un ag
 | #11 | Notificaciones idénticas a #39; cerrar tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/11#issuecomment-7596086342 |
 | #14 | Notificaciones idénticas a #39; cerrar tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/14#issuecomment-7596086668 |
 | #40 | Sin check-runs; rebasar y disparar CI tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/40#issuecomment-7596087007 |
+| #54 | Línea base verificada; CI 12/12; protección de `main` activa; fusionar antes de #55 | https://github.com/Lean031110/NEMESIS_Cuba/pull/54#issuecomment-7603612237 |
+| #55 | M4b verificado: 13/13 checks, secret scanning/Dependabot activos, orden #54 → #55 | https://github.com/Lean031110/NEMESIS_Cuba/pull/55#issuecomment-7603611821 |
+| #53 | PolyForm Strict 1.0.0 y derechos creativos; CI a reejecutar; apilada sobre #52 | https://github.com/Lean031110/NEMESIS_Cuba/pull/53#issuecomment-7603612589 |
 
 ## Pendiente
 

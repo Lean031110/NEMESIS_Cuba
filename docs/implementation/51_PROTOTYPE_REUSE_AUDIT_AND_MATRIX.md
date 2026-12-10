@@ -14,7 +14,7 @@
 
 ## 2. Veredicto global
 
-El prototipo **no es base de producción** (NC-071): es una referencia local de una sola sesión, sin servidor, sin autoridad, con datos de prueba. **Nada migra como autoridad.** El código permanece en la rama de origen del repositorio padre. La reutilización se limita a patrones, invariantes, reglas puras y activos originales, siempre con pruebas nuevas escritas en este repositorio privado.
+El prototipo **no es base de producción** (NC-071): es una referencia local de una sola sesión, sin servidor, sin autoridad, con datos de prueba. **Nada migra como autoridad.** El código permanece en la rama de origen del repositorio padre. La reutilización se limita a patrones, invariantes, reglas puras y activos originales, siempre con pruebas nuevas escritas en este repositorio.
 
 ## 3. Matriz archivo por archivo
 

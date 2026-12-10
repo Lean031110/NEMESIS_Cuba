@@ -1,5 +1,7 @@
 # Registro diario de operación
 
+> **Estado documental:** REGISTRO HISTÓRICO. El estado vigente está en `docs/status/CURRENT_STATUS.md`.
+
 ## 2026-12-06 — P1.1 y P2
 
 **Rama P1:** `feat/p1-api-migrations-worker` (PR #15, Draft).

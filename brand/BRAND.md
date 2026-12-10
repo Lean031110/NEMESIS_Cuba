@@ -70,7 +70,7 @@ La paleta coincide con la dirección artística del documento 24 (turquesa, crem
 
 ## 6. Licencia y derechos
 
-El repositorio padre usa PolyForm Strict 1.0.0 para software y reserva derechos sobre la documentación. El logotipo se publica en esta rama como parte del proyecto, no como recurso de uso libre. Antes de explotación comercial o de un repositorio independiente debe decidirse la licencia definitiva (NC-002, NC-012 del registro de decisiones). No se ha copiado ningún activo de terceros.
+El software original del proyecto usa PolyForm Strict 1.0.0; el logotipo, la marca y los recursos creativos quedan reservados por separado según `NOTICE.md`. La visibilidad pública del repositorio no concede uso libre de la marca. La explotación comercial requiere autorización escrita del titular. No se ha copiado ningún activo de terceros.
 
 ## 7. Pendiente
 

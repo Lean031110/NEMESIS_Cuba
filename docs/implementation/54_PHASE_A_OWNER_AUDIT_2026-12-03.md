@@ -1,4 +1,8 @@
+> **Nota de vigencia (2026-12-10):** este informe describe la auditoría de 2026-12-03. El repositorio era privado entonces; desde 2026-12-10 es público y el software usa PolyForm Strict 1.0.0 (LEG-001). Las referencias a «privado» y la recomendación de no hacerlo público son históricas.
+
 # 54 — Auditoría del titular de Fase A y plan de cierre
+
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
 
 **Fecha de revisión:** 2026-12-03 (America/Havana).  
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado).  
@@ -9,7 +13,7 @@
 
 ## 1. Dictamen ejecutivo
 
-La entrega inicial del agente es una base útil y está correctamente separada en un repositorio privado independiente. La PR #1 sigue siendo mergeable según GitHub, pero **no debe fusionarse todavía**: no hay workflow CI activo, no hay lockfile, el stack Docker Compose no se ha probado, las pruebas reportadas originalmente usaron Node 24 aunque el proyecto declara Node 22, y la auditoría encontró un defecto real en la semántica de variables opcionales. Se corrigió el defecto y se añadieron pruebas, pero el entorno actual no permitió ejecutar el conjunto de pruebas.
+La entrega inicial del agente es una base útil y está correctamente separada en un repositorio independiente. La PR #1 sigue siendo mergeable según GitHub, pero **no debe fusionarse todavía**: no hay workflow CI activo, no hay lockfile, el stack Docker Compose no se ha probado, las pruebas reportadas originalmente usaron Node 24 aunque el proyecto declara Node 22, y la auditoría encontró un defecto real en la semántica de variables opcionales. Se corrigió el defecto y se añadieron pruebas, pero el entorno actual no permitió ejecutar el conjunto de pruebas.
 
 La decisión del titular es mantener la PR en Draft hasta cerrar los gates de la sección 8. No se modifica `main`, no se despliega producción y no se amplían permisos de GitHub App automáticamente.
 
@@ -36,8 +40,8 @@ Los cambios siguientes se hicieron **solo en `feature/phase-a-foundation`**, nun
 |---|---|---|
 | Corregir `readEnv`: campo opcional ausente/vacío ya no produce issue; fallback sigue teniendo precedencia | `489655b6aef6a9ce09e848239aac672dc754e8d2` | IMPLEMENTED; sin pruebas ejecutadas |
 | Añadir pruebas para opcional ausente, vacío y presente | `b276025e0c3f17ff00c29fd76f66e55f50a30f2e` | IMPLEMENTED; sin pruebas ejecutadas |
-| Actualizar estrategia CI/preview a repositorio privado y monorepo actuales | `d667c944440971092577aa6bcfd4334fa70f7e65` | IMPLEMENTED; revisión posterior requerida |
-| Actualizar política diaria al repositorio privado, la PR y los permisos actuales | `0c554be86a2715a82c8167fc6af7a7767d34fa6f` | IMPLEMENTED |
+| Actualizar estrategia CI/preview al repositorio y monorepo actuales | `d667c944440971092577aa6bcfd4334fa70f7e65` | IMPLEMENTED; revisión posterior requerida |
+| Actualizar política diaria al repositorio, la PR y los permisos actuales | `0c554be86a2715a82c8167fc6af7a7767d34fa6f` | IMPLEMENTED |
 | Alinear `@types/node` a Node 22 en config/domain/api/worker | `ab7dfca3230ac931b36fa0cf9fe59692b01841f0`, `6fe2570a240bfa47973088a2340391756066ebbb`, `e51f11dcbe34988a3475762a1bf8da47e82ca0ac`, `6353f2b5d0647685340dc82df0282d0d4fdd8dcf` | IMPLEMENTED; typecheck pendiente |
 | Actualizar índice para el repositorio productivo y la auditoría | `6ba4346ca85397c9b11c35253754d8e868417e60` | IMPLEMENTED |
 
@@ -100,7 +104,7 @@ Configuración del monorepo que deberá probar el agente:
 
 La rama productiva de Cloudflare debe ser una rama de release protegida, no `main` mientras no exista autorización de publicación. La app `apps/admin` no se expone públicamente hasta tener autenticación, MFA, RBAC o protección equivalente de Cloudflare Access. No hay cuenta Cloudflare conectada desde este entorno ni se creó una URL preview.
 
-GitHub Pages no es la recomendación para el repositorio privado en GitHub Free: Pages en Free está disponible para repositorios públicos; los planes Pro/Team/Enterprise permiten Pages desde repositorios privados. No hacer público el repositorio para conseguir hosting gratuito.
+GitHub Pages no era la recomendación para el repositorio privado en GitHub Free en esa fecha. El repositorio es público desde 2026-12-10; esta recomendación histórica ya no aplica.
 
 ## 7. Dictamen de producto y monetización
 

@@ -1,8 +1,10 @@
 # CI_SETUP — Activación del workflow de GitHub Actions (Fase A)
 
-**Situación:** la integración GitHub del agente no dispone del permiso «workflows», por lo que no puede crear archivos bajo `.github/workflows/` (403 «Resource not accessible by integration», verificado en dos intentos el 2026-12-03; registro NC-079). El workflow se entrega aquí como plantilla exacta y el titular lo activa en un paso manual.
+> **Estado 2026-12-10:** la CI ya está activa en `.github/workflows/` y `main` tiene 5/5 workflows en verde. Este documento conserva la plantilla original de Fase A como referencia histórica; no es el estado vigente.
 
-## Activación (después de comprometer package-lock.json)
+**Situación histórica (2026-12-03):** la integración GitHub del agente no disponía del permiso «workflows» (403 «Resource not accessible by integration», registro NC-079). Esa limitación ya no aplica: los workflows están versionados en `.github/workflows/` y se ejecutan en PR y en `main`.
+
+## Activación histórica (ya realizada)
 
 No activar esta plantilla antes de que exista el lockfile. El job usa `npm ci`; si el archivo no está en el commit, el workflow debe fallar y el gate permanece BLOCKED.
 

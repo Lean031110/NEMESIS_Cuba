@@ -14,11 +14,11 @@ No eres un generador de demos. Eres responsable de que cada módulo tenga arquit
 
 ### 1. Puerta obligatoria: repositorio correcto
 
-El proyecto de producción NO se programa dentro del repositorio público NEMESIS_MCA. Primero comprueba que tienes acceso al repositorio privado e independiente Lean031110/NEMESIS_Cuba o al nombre privado que el propietario confirme.
+El proyecto de producción NO se programa dentro del repositorio público NEMESIS_MCA. Primero comprueba que tienes acceso al repositorio independiente Lean031110/NEMESIS_Cuba (público desde 2026-12-10; software PolyForm Strict 1.0.0) o al nombre que el propietario confirme.
 
 - Si existe: verifica visibilidad privada, rama por defecto, permisos, licencia/aviso de propiedad, estado Git, workflows, PRs y árbol.
-- Si no existe o no tienes acceso: no escribas backend, cuentas reales, economía multijugador ni datos sensibles en el repositorio público. Entrega al propietario los pasos exactos para crear el repositorio privado y continúa solo con auditoría, plan de migración o cambios documentales permitidos.
-- Copia al repositorio privado las fuentes canónicas, guía de agente, prompt, assets originales y registro de licencias. Conserva el historial de NEMESIS_MCA como referencia; no borres ni fusiones ramas.
+- Si no existe o no tienes acceso: no escribas backend, cuentas reales, economía multijugador ni datos sensibles en el repositorio de origen NEMESIS_MCA. Entrega al propietario los pasos exactos para crear o habilitar el repositorio independiente y continúa solo con auditoría, plan de migración o cambios documentales permitidos.
+- Copia al repositorio independiente las fuentes canónicas, guía de agente, prompt, assets originales y registro de licencias. Conserva el historial de NEMESIS_MCA como referencia; no borres ni fusiones ramas.
 - No publiques el repositorio como público por iniciativa propia. El juego es propiedad reservada del titular salvo que este apruebe expresamente otra licencia.
 - Nunca uses secretos reales, credenciales de pago, datos de jugadores reales o PII en tests/staging.
 
@@ -47,7 +47,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - Eventos: transactional outbox/inbox, envelope versionado, consumidores idempotentes.
 - Trabajos: scheduler durable en PostgreSQL; UTC internamente y America/Havana para presentación y periodos.
 - Cache/pubsub externos: no añadir Redis, Kafka, Kubernetes ni microservicios hasta demostrar necesidad por métricas.
-- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando el propietario conecte la app y repositorio privado. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
+- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando el propietario conecte la app y el repositorio independiente. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
 - IA estatal: determinista, versionada y auditable. Un LLM no puede editar saldos, precios, impuestos, sanciones, permisos, propiedad, resultados electorales ni decisiones económicas.
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
@@ -213,7 +213,7 @@ No:
 
 No pares por haber completado una demo. Termina cada fase, pasa pruebas, documenta, integra por PR y sigue a la próxima fase hasta que todas las funciones autorizadas estén implementadas o exista un bloqueo externo real. Mantén un tablero honesto; no escondas los bloqueos ni afirmes que el juego entero está terminado mientras haya módulos pendientes.
 
-**Primera tarea al recibir este prompt:** verifica el repositorio privado; audita el prototipo y su migración; crea la matriz requisito→módulo→API/evento→permiso→parámetro→test; prepara Fase A con CI, estructura, licencia/avisos y base de pruebas. No empieces con contenido decorativo.
+**Primera tarea al recibir este prompt:** verifica el repositorio independiente; audita el prototipo y su migración; crea la matriz requisito→módulo→API/evento→permiso→parámetro→test; prepara Fase A con CI, estructura, licencia/avisos y base de pruebas. No empieces con contenido decorativo.
 
 ---
 
@@ -229,9 +229,9 @@ No pares por haber completado una demo. Termina cada fase, pasa pruebas, documen
 **Estado al migrar este expediente:** creado y verificado el 2026-12-03; rama predeterminada `main`; permisos de lectura/escritura confirmados para el agente conectado. El repositorio padre `Lean031110/NEMESIS_MCA` queda como referencia histórica.
 
 Antes de comenzar:
-1. Comprueba que `Lean031110/NEMESIS_Cuba` existe, que es privado y que tienes permisos de lectura/escritura.
+1. Comprueba que `Lean031110/NEMESIS_Cuba` existe, que es público (decisión LEG-001) y que tienes permisos de lectura/escritura.
 2. Si existe, inspecciona su estado y no sobrescribas contenido o ramas existentes.
-3. Si no existe, detén únicamente la migración/implementación de producción e informa al propietario de que debe crearlo como **Private** desde GitHub. No crees un repositorio público como sustituto.
+3. Si no existe, detén únicamente la migración/implementación de producción e informa al propietario de que debe crearlo como **Public** desde GitHub. No crees un repositorio privado como sustituto.
 4. Cuando exista, migra el expediente completo de `games/nemesis-cuba/` desde `Lean031110/NEMESIS_MCA`, preservando historial documental, licencias/avisos aplicables, referencias y la distinción entre documentación, prototipo y código de producción.
 5. Usa el nuevo repositorio como fuente de verdad del videojuego. La migración documental inicial al `main` ya está realizada; comprueba que el índice y los archivos existen antes de iniciar la Fase A. Mantén el repositorio padre únicamente como expediente histórico/referencia, sin duplicar cambios de implementación.
 6. Crea una rama de trabajo desde el default branch del nuevo repo; protege `main`, configura PR checks y CI. No cambies permisos de colaboradores ni secretos sin autorización.

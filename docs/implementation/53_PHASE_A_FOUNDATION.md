@@ -1,4 +1,8 @@
+> **Nota de vigencia (2026-12-10):** este informe describe la comprobación de 2026-12-03. El repositorio era privado entonces; desde 2026-12-10 es público y el software usa PolyForm Strict 1.0.0 (LEG-001). Las referencias a «privado» son históricas.
+
 # 53 — Fase A: fundación del repositorio y CI
+
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
 
 **Estado al cierre de esta entrega:** ENTREGADA EN PR (pendiente de revisión del titular y de CI en GitHub).
 **Rama:** `feature/phase-a-foundation` (desde `main` a `272cd91`).
@@ -7,7 +11,7 @@
 
 ## 1. Alcance cubierto
 
-1. **Verificación del repositorio privado** (puerta obligatoria del prompt): `Lean031110/NEMESIS_Cuba` existe, es privado (`visibility: private`), rama por defecto `main`, acceso de lectura/escritura confirmado; historial: 3 commits de importación documental; sin PRs previos.
+1. **Verificación del repositorio** (puerta obligatoria del prompt; era privado en esa comprobación): `Lean031110/NEMESIS_Cuba` existe, era privado en esa comprobación (`visibility: private`), rama por defecto `main`, acceso de lectura/escritura confirmado; historial: 3 commits de importación documental; sin PRs previos.
 2. **Verificación de la migración documental:** corpus 01–50 completo y con tamaños coincidentes; hallazgo de laguna: 8 `README.md` de subcarpeta no migrados → restaurados en esta rama con corrección de dos afirmaciones caducadas (ver §6).
 3. **Auditoría del prototipo** con matriz KEEP/REFACTOR/REWRITE/DISCARD: documento 51.
 4. **Matriz de trazabilidad de requisitos** con IDs estables: documento 52.

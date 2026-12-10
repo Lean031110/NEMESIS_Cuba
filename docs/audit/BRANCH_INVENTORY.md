@@ -6,11 +6,11 @@
 
 ## 1. Resumen
 
-- 43 ramas remotas: `main` + 42 ramas de trabajo.
-- 41 PR: 27 abiertas (24 Draft), 14 cerradas/fusionadas.
-- Clasificación de las 42 ramas: **A** 1 · **B** 6 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
+- 47 ramas remotas: `main` + 42 ramas auditadas + 4 ramas de mantenimiento (`maintenance/audit-2026-12-10`, `maintenance/docs-truth-2026-12-10`, `maintenance/security-baseline-2026-12-10`, `maintenance/m4b-governance-2026-12-10`).
+- 45 PR: 31 abiertas (30 Draft), 14 cerradas/fusionadas.
+- Clasificación de las 42 ramas: **A** 2 · **B** 5 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
 - La mayor parte del trabajo histórico está integrada por squash en `main`; las ramas `D` no contienen archivos exclusivos y no deben re-fusionarse.
-- Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (B), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
+- Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (A), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
 
 ## 2. Leyenda de clasificación
 
@@ -57,7 +57,7 @@
 | `feature/two-player-phone-experience` | `516330d` | 2026-12-09 | #38 Draft | 32 / 28 | **D** | Contenida en #39 (ancestro directo); PR #38. |
 | `feature/ui-002-notification-queue-management` | `0da9d92` | 2026-12-07 | #14 Draft | 8 / 35 | **D** | Archivos de notificaciones idénticos a #39; PR #14. |
 | `feature/web-visual-notifications` | `df38430` | 2026-12-06 | #11 Draft | 6 / 33 | **D** | Archivos de notificaciones idénticos a #39; PR #11. |
-| `feature/world-content-registry` | `1de2f81` | 2026-12-08 | #37 Draft | 88 / 0 | **B** | 88 archivos exclusivos; merge limpio; CI 11/12: formato falla en 67 archivos. PR #37. |
+| `feature/world-content-registry` | `e2b5ee8` | 2026-12-10 | #37 Draft | 89 / 0 | **A** | 89 archivos exclusivos; merge limpio; CI 12/12; formato corregido y regeneración byte-idéntica; pendiente de fusión. PR #37. |
 | `feature/world-kernel-foundation` | `c617e13` | 2026-12-08 | #19 Draft | 4 / 76 | **B** | 4 archivos exclusivos (store de entregas, migración 0003, doc y prueba); colisión de migración; PR #19. |
 | `governance/nc-reconciliation` | `641c4b8` | 2026-12-04 | — | 1 / 0 | **B** | 1 documento exclusivo; merge limpio; integrar tras revisión. Sin PR. |
 | `hardening/outbox-durable-lease-pg17` | `4703907` | 2026-12-05 | #9 Draft | 0 / 64 | **D** | 0 archivos exclusivos; superada por 0002 en main. PR #9. |
@@ -108,7 +108,7 @@
 | #34 | `feat/multilevel-chat-main` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
 | #35 | `docs/post-merge-chat` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
 | #36 | `fix/chat-access-and-websocket-integrity` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
-| #37 | `feature/world-content-registry` | `main` | Draft | Corregir y preparar | Formato falla en 67 archivos; merge limpio; 88 exclusivos. |
+| #37 | `feature/world-content-registry` | `main` | Draft | Lista para integrar (M3) | 89 exclusivos; merge limpio; CI 12/12 sobre `e2b5ee8`; pendiente de autorización. |
 | #38 | `feature/two-player-phone-experience` | `main` | Draft | Cerrar tras #39 | Contenida en #39 (ancestro). |
 | #39 | `feature/notification-system-completion` | `main` | Abierta | Corregir | Rebase, conflictos, design:check y numeración de migraciones. |
 | #40 | `feature/metabolism-nutrition` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; sin checks publicados; migraciones 0023–0025. |
@@ -116,6 +116,22 @@
 | #42 | `feature/phase-6-npc-ai` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; migración 0023 colisiona con #43. |
 | #43 | `feature/national-territory-frontend` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; migración 0023 colisiona con #42. |
 | #44 | `feature/frontend-progressive-development` | `main` | Draft | Preparar integración | Merge limpio; CI 12/12; coordinar migraciones 0018–0019 con #39. |
+| #52 | `maintenance/audit-2026-12-10` | `main` | Draft | Integrar tras revisión | Registro central de auditoría; CI 12/12; 8 archivos. |
+| #53 | `maintenance/docs-truth-2026-12-10` | `maintenance/audit-2026-12-10` | Draft | Integrar tras #52 | Verdad documental, M3 y M4b (licencia/gobierno); CI 12/12; 50 archivos. |
+| #54 | `maintenance/security-baseline-2026-12-10` | `main` | Draft | Integrar tras revisión | `SECURITY.md`, plantilla PR, Dependabot y pinning de Actions; CI 12/12; 10 archivos. |
+| #55 | `maintenance/m4b-governance-2026-12-10` | `maintenance/security-baseline-2026-12-10` | Draft | Integrar tras #54 | `CODEOWNERS`, E2E PR/nocturno/pre-release, Dependency Review y Vitest 5.1.2; CI 13/13; 18 archivos. |
+
+## 4 bis. Ramas de mantenimiento creadas por la auditoría
+
+| Rama | PR | Base | Estado | Contenido |
+|---|---|---|---|---|
+| `maintenance/audit-2026-12-10` | #52 | `main` | Draft, CI 12/12 | Estado, inventario, hallazgos, plan y evidencia de la auditoría. |
+| `maintenance/docs-truth-2026-12-10` | #53 | `maintenance/audit-2026-12-10` | Draft, CI 12/12 | Alineación documental, registro de M3 y M4b (licencia/gobierno). |
+| `maintenance/security-baseline-2026-12-10` | #54 | `main` | Draft, CI 12/12 | `SECURITY.md`, plantilla de PR, Dependabot y Actions fijadas a SHA. |
+| `maintenance/m4b-governance-2026-12-10` | #55 | `maintenance/security-baseline-2026-12-10` | Draft, CI 13/13 | `CODEOWNERS`, E2E, Dependency Review y actualización de Vitest. |
+
+Estas ramas no forman parte de las 42 ramas históricas clasificadas A–G; se integran por PR y no se
+eliminan hasta que su contenido esté en `main`.
 
 ## 5. Rama protegida de assets
 
@@ -132,10 +148,10 @@
 El orden definitivo depende de una decisión del titular sobre la prioridad entre la línea de producto (#44) y la línea de juego/notificaciones (#39). Propuesta técnica:
 
 1. **M2 — Documentación:** corregir la deriva documental de `main` (no bloquea código).
-2. **M3 — #37 `feature/world-content-registry`:** corregir formato, rebase sobre `main`, CI completo y fusión. Es una adición pura, sin migraciones y con merge limpio.
-3. **M4 — Seguridad de GitHub:** protección de `main`, pinning de Actions, retirada de workflows de transporte, Dependabot y `SECURITY.md`. Requiere aprobación del titular para cambios de configuración.
-4. **M5 — #44 `feature/frontend-progressive-development`:** ya está basada en `main`, con CI 12/12 y merge limpio. Si se integra primero, reserva las migraciones 0018–0019; #39 debe renumerar.
-5. **M6 — Cadena #39:** rebase sobre la base resultante, migración al sistema de diseño, resolución de conflictos, renumeración de migraciones y CI completo. Después, promover #40–#43 en orden de dependencia, una por una.
+2. **M3 — #37 `feature/world-content-registry`:** formato corregido en `e2b5ee8`; CI 12/12 y merge limpio. Es una adición pura, sin migraciones; solo falta la autorización de fusión.
+3. **M4 — Seguridad de GitHub:** M4a completada en #54 (`SECURITY.md`, plantilla de PR, Dependabot y pinning). M4b implementada: PolyForm Strict 1.0.0, `main` protegido, secret scanning/push protection/Dependabot activos, `CODEOWNERS`, E2E reconfigurado y Vitest 5.1.2; queda fusionar #53/#54/#55 y hacer Dependency Review obligatorio.
+4. **M5 — Cadena #39:** rebase sobre la base resultante, migración al sistema de diseño, resolución de conflictos, renumeración de migraciones y CI completo. Después, promover #40–#43 en orden de dependencia, una por una.
+5. **M6 — #44 `feature/frontend-progressive-development`:** ya está basada en `main`, con CI 12/12 y merge limpio. Si se integra antes que #39, reserva las migraciones 0018–0019 y #39 debe renumerar. La numeración M5/M6 sigue el plan maestro; el orden de ejecución puede intercambiarse por decisión del titular.
 6. **M7 — #19/#26 Kernel de entregas:** rediseñar la migración (no puede ser `0003`), rebase y pruebas; cerrar #26 por superada.
 7. **M8 — Limpieza:** cerrar PR redundantes y eliminar ramas D/E tras autorización, conservando assets.
 8. **M9 — Auditoría final de `main` (Fase IV).**

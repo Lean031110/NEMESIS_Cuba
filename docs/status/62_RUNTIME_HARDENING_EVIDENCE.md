@@ -1,5 +1,7 @@
 # 62 — Evidencia de endurecimiento contra PostgreSQL 17 real
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Misión:** demostrar que el runtime sobrevive a errores, reinicios, concurrencia y pérdida abrupta de procesos sin corromper el mundo.
 **Fecha:** 2026-12-05.
 **Base probada:** código del HEAD `ef698109866044e97b32db63d71e8b2b23cc1746` (`feature/foundation-phase1-runtime`), reconstruido con `npm run build`.

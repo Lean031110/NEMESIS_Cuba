@@ -1,5 +1,27 @@
 # 42 — Lista maestra de preparación para implementación
 
+> **Aviso de estado (2026-12-10):** las secciones F0–F10 y el addendum NC-067 son **CONTEXTO HISTÓRICO** (2026-12-02/03) y se conservan para trazabilidad. Varias filas se anotan con el estado 2026-12-10; ante cualquier duda, prevalece §0 y `CURRENT_STATUS.md`.
+
+## 0. Snapshot de aceptación — 2026-12-10
+
+**Base:** `main` @ `71e9eaeb981a7027ad5f6744954c4d604479e075`. **Evidencia:** `../audit/TEST_EVIDENCE_2026-12-10.md`.
+
+| Área | Estado | Evidencia / límite |
+|---|---|---|
+| Repositorio y CI | VERIFIED | Público, `main` sin protección; CI 5/5 workflows en success |
+| Monorepo, build, tipos, lint y formato | VERIFIED | `npm ci`, `build`, `typecheck`, `lint`, `format:check`, `design:check` |
+| Identidad, sesiones y administración | VERIFIED | `test:auth` 16/16; `ADMIN_TOKEN` deny-by-default |
+| Movimiento autoritativo | VERIFIED | `test:pg-p2` 18/18 |
+| Ledger y contabilidad | VERIFIED | `test:ledger` 17/17; doble partida, idempotencia y concurrencia |
+| Economía CUP/NEM/CADECA, mercados y tesorería | VERIFIED (núcleo) | `test:economy-core` 46/46; empresas/nómina pendientes |
+| Juego, NPC, misiones, eventos, social, chat y políticas | VERIFIED | `test:game` 59/59 |
+| Migraciones y bootstrap | VERIFIED | `test:migrations` 0016 → 0017 |
+| E2E y demo | VERIFIED | 3 viewports; demo con reinicio y diario cuadrado |
+| Mundo nacional, metabolismo y frontend completo | PARCIAL | Zona de prueba, tick pendiente y shell mínimo; #39/#44 en ramas |
+| Producción, pagos, NEM real y casino | BLOCKED / DISABLED | Sin hosting duradero ni habilitación comercial |
+| Gobierno de GitHub | BLOCKED | `main` sin protección y Actions sin pinning (AUD-002) |
+| Assets visuales | PROTEGIDO | Rama `art/visual-foundation-pack-2026-12-04`, Fase V |
+
 Este checklist controla evidencia. No se marca “implementado” porque exista un documento, una idea o un commit que no se haya probado.
 
 ## Estados permitidos
@@ -18,7 +40,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 - [~] F0-001 Visión, pilares y alcance nacional (docs 01, 05, 28).
 - [~] F0-002 Cámara 2D oblicua 3/4 y dirección artística ligera (docs 24, 27).
-- [>] F0-003 Repositorio privado independiente creado y licencia provisional de derechos reservados; licencia final de distribución y revisión legal pendientes (doc 54 §7).
+- [>] F0-003 Repositorio independiente creado (hoy público); licencia provisional de derechos reservados; licencia final de distribución y revisión legal pendientes (doc 54 §7 / AUD-001).
 - [~] F0-004 Contratos y límites de módulos, monolito modular y autoridad de servidor (docs 03, 08, 32).
 - [~] F0-005 CUP/NEM/CUP-R y reglas sin pay-to-win (docs 25, 41).
 - [~] F0-006 Banca, ahorro, préstamos y Tesorería (docs 04, 37).
@@ -47,38 +69,38 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 
 ## F1 — plataforma de ingeniería
 
-- [>] F1-001 Repositorio privado independiente creado/verificado; la licencia actual reserva derechos, pero la licencia final de distribución sigue pendiente.
-- [!] F1-002 CI pendiente: no existe workflow activo; plantilla preparada, falta permiso Workflows/creación manual y checks verdes (doc 54).
+- [>] F1-001 Repositorio independiente creado/verificado (hoy público); la licencia actual reserva derechos, pero la licencia final de distribución sigue pendiente.
+- [x] F1-002 CI activo y verde a 2026-12-10; workflows en `.github/workflows/` y checks en PR/main.
 - [~] F1-003 Entornos local, preview, staging y producción especificados; todavía no desplegados/configurados.
-- [ ] F1-004 Portal público y login/registro.
-- [>] F1-005 API Fastify skeleton con GET /health; dominio productivo y endpoints de juego no implementados.
-- [>] F1-006 PostgreSQL declarado en Compose; API no conectada, migraciones/backups/restore pendientes y Compose NOT TESTED.
+- [~] F1-004 API de registro/login y sesiones verificada; portal público visual pendiente (#44).
+- [x] F1-005 API Fastify modular con dominio, economía, juego, social, chat y administración; ver `test:pg-p1`/`test:game`.
+- [x] F1-006 PostgreSQL conectado; migraciones 0001–0017 y Compose verificados en CI. Backups/restore de producción pendientes.
 - [~] F1-007 Diseño de telemetría/Dashboard especificado; observabilidad operativa no implementada.
 - [~] F1-008 Estados de carga/error/reconexión especificados en doc 39; implementación pendiente.
-- [!] F1-009 Cloudflare Worker Preview no configurada; sin URL ni prueba de dos pushes (doc 40/54).
-- [~] F1-010 Threat model y requisitos documentados; auth/sesiones/MFA/RBAC/CORS productivos pendientes.
+- [!] F1-009 Cloudflare documentado con evidencia histórica; no revalidado en la auditoría 2026-12-10.
+- [~] F1-010 Auth/sesiones, CSRF y CORS implementados; MFA/RBAC avanzado y threat model de producción pendientes.
 
 ## F2 — vertical slice jugable
 
-- [>] F2-001 Distrito 2D ligero y chunks. Un distrito generado por territorio, sin chunks ni interiores (doc 46).
-- [>] F2-002 Movimiento, colisión y puertas. Movimiento y colisión probados; interiores pendientes.
+- [~] F2-001 Zona de prueba 2D; sin mapa nacional, chunks ni interiores completos.
+- [x] F2-002 Movimiento autoritativo y colisión verificados; interiores y puertas completas pendientes.
 - [ ] F2-003 Fachadas compartidas y unidades privadas instanciadas.
 - [ ] F2-004 20–30 NPC visibles en benchmark con stress test documentado.
-- [>] F2-005 Teléfono, tutorial y ayuda. Teléfono y tutorial de cinco pasos; manuales por app pendientes.
-- [>] F2-006 Personaje y persistencia local. Sin cuenta ni servidor autoritativo: el cliente es la autoridad en el prototipo.
-- [ ] F2-007 Desconexión/reconexión sin duplicar acciones.
+- [ ] F2-005 Teléfono, tutorial y ayuda completos no están en `main`; el teléfono está en #39.
+- [x] F2-006 Identidad, personaje y movimiento con autoridad de servidor; el prototipo local del doc 46 es histórico.
+- [~] F2-007 Recarga y persistencia E2E verificadas; idempotencia de acciones cubierta en API; reconexión multi-instancia pendiente.
 - [ ] F2-008 Rendimiento validado en Android objetivo y navegador.
 
 ## F3–F10 — expansión sistémica
 
-- [>] F3 Economía CUP, ledger, empleo y necesidades. Ledger, nómina, energía y descanso con 11 pruebas PASS; sin mercado, impuestos ni conciliación externa (doc 46).
-- [ ] F4 Vivienda, ahorro, bancos y compras.
-- [ ] F5 Revolico, Mercado Estatal, inventarios, escrow y cadena de suministro.
-- [ ] F6 Transporte, bodega, correos/remesas y electricidad.
-- [ ] F7 Misiones, eventos, feed, amistades, grupos, chat y dominó.
-- [ ] F8 Fiestas, encuestas, elecciones y ranking provincial.
-- [ ] F9 Préstamos, intereses de ahorro y crédito empresarial tras simulación.
-- [ ] F10 NEM, radio comercial, donaciones y publicidad real tras gates legales/comerciales.
+- [x] F3 Economía CUP, ledger, mercados, impuestos y tesorería verificados; empleo/nómina y conciliación externa pendientes.
+- [~] F4 Vivienda lógica y compras implementadas; ahorro, banca comercial y préstamos pendientes o desactivados.
+- [~] F5 Mercado Estatal, Revolico, inventarios y escrow implementados; cadena de suministro completa pendiente.
+- [ ] F6 Transporte, bodega, correos/remesas y electricidad no implementados.
+- [~] F7 Misiones, eventos, amistades y chat implementados; feed, grupos y dominó pendientes.
+- [ ] F8 Fiestas, encuestas, elecciones y ranking provincial no implementados.
+- [ ] F9 Préstamos, intereses de ahorro y crédito empresarial desactivados por gates.
+- [ ] F10 NEM real, radio comercial, donaciones y publicidad deshabilitados por gates.
 
 ## Regla de revisión
 
@@ -90,35 +112,35 @@ Una tarea VERIFIED exige: código localizado, versión exacta, pruebas relevante
 Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold quedan supersedidos por NC-068: Phaser 4 + TypeScript es la selección de producción para el cliente web. El benchmark en Android/navegador es una puerta de aceptación. F0 diseño documental no significa que backend, seguridad o release estén completados.
 
 ### Gate de entrada del repositorio de producción
-- [x] Repositorio privado independiente Lean031110/NEMESIS_Cuba creado y visibilidad/permisos verificados (snapshot 2026-12-03).
+- [x] (histórico 2026-12-03) Repositorio independiente creado. A 2026-12-10 es público y permite forks; visibilidad/licencia pendientes (AUD-001).
 - [x] Corpus documental y marca migrados; auditoría de migración y READMEs recuperados en PR #1 (docs 53/54).
 - [~] LICENSE reserva derechos y THIRD_PARTY_NOTICES existe; revisar licencias de cada dependencia/asset y decidir licencia final de distribución.
-- [!] Proteger main con reglas de PR y checks CI reales; no hay evidencia de ruleset activa.
+- [!] Proteger main con reglas de PR y checks CI reales: sigue pendiente a 2026-12-10 (AUD-002).
 - [x] NEMESIS_MCA se conserva como origen histórico/prototipo; el código de producción se trabaja en NEMESIS_Cuba.
 
 ### Fase A — plataforma difícil primero
-- [!] CI GitHub Actions pendiente de activación; la plantilla Fase A no incluye todavía integración DB/migraciones, que se añadirán cuando existan (doc 54).
-- [>] Monorepo inicial creado en PR #1; sigue Draft y requiere CI/lockfile/Compose antes de aceptar Fase A.
-- [>] Node 22 + Fastify + TypeScript + PostgreSQL declarados; DB aún no conectada ni migraciones/backups operativos.
-- [ ] Auth, sesiones, RBAC/MFA admin, auditoría, correlation IDs y telemetría saneada.
-- [ ] Ledger autoritativo CUP/NEM/CUP-R con idempotencia de retorno, restricciones, concurrencia, reversos y reconciliación.
-- [ ] Scheduler durable, outbox/inbox y recuperación después de reinicio.
-- [ ] API/WebSocket y sincronización snapshot/delta/reconexión con fallback HTTP.
-- [ ] Modelo de pruebas por requisito y evidencia enlazada.
+- [x] CI GitHub Actions activo y verde a 2026-12-10; la plantilla histórica quedó superada por los workflows de `.github/workflows/`.
+- [x] Monorepo integrado en `main`; PR #1 es histórico y su contenido entró por squash en #23/#25/#27.
+- [x] Node 22 + Fastify + TypeScript + PostgreSQL conectados; migraciones 0001–0017 y Compose verificados en CI. Backups/restore de producción pendientes.
+- [x] Auth, sesiones, administración deny-by-default y auditoría implementadas; MFA/RBAC avanzado y telemetría de producción pendientes.
+- [x] Ledger autoritativo CUP/NEM/CUP-R con idempotencia, concurrencia, reversos y reconciliación; ver `test:ledger`.
+- [x] Scheduler durable, outbox/inbox y recuperación tras reinicio; ver `test:pg-p1` y demo.
+- [x] API/WebSocket y sincronización con reconexión/fallback; chat y movimiento verificados.
+- [x] Modelo de pruebas por módulo y evidencia enlazada; ver `docs/testing/TEST_MATRIX.md` y `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
 
 ### Fase B — mundo cliente/servidor
-- [ ] React/Vite/PWA shell y carga diferida de Phaser 4.
-- [ ] Un distrito compacto, movimiento autoritativo, fachadas compartidas e interiores privados.
-- [ ] NPC cercanos y simulación agregada por eventos; perfiles de rendimiento.
-- [ ] Pruebas en navegador móvil y Android modesto; benchmark medido.
-- [ ] Screenshots/visual regression para las vistas del documento 47.
+- [~] Shell React/Vite y Phaser 4 en `apps/web`; PWA, portal y teléfono completos están en ramas activas (#39/#44).
+- [~] Movimiento autoritativo verificado; zona de prueba sin mapa nacional, fachadas compartidas ni interiores completos.
+- [~] NPC determinista persistido; percepción automática, rutinas y simulación agregada pendientes.
+- [~] E2E en 3 viewports; benchmark en Android modesto pendiente.
+- [~] Capturas E2E disponibles; regresión visual automatizada pendiente.
 
 ### Preview y CI
-- [ ] GitHub Actions ejecuta checks PR y guarda resultados/evidencia.
-- [!] Autorizar Cloudflare GitHub App solo para este repo cuando se configure la preview (todavía sin conexión).
-- [!] Worker Preview pendiente: la arquitectura está documentada, pero no hay Worker, URL ni runs verificados.
-- [ ] Previews usan datos sintéticos; main no se vincula a producción hasta aprobación explícita.
-- [ ] Backend de staging aislado; sin NEM real ni pagos.
+- [x] GitHub Actions ejecuta checks en PR y `main`, y publica artefactos E2E.
+- [!] Cloudflare está documentado; esta auditoría no revalidó la integración ni el Worker.
+- [~] Worker documentado con evidencia histórica; el backend sigue sin hosting duradero.
+- [~] Previews no verificadas en esta auditoría; `main` no se vincula a producción.
+- [!] Backend de staging aislado pendiente; sin NEM real ni pagos.
 
 ### Calidad por funcionalidad
 - [ ] 100% de criterios de aceptación con prueba trazable (positivo, negativo y borde).
@@ -130,9 +152,9 @@ Los ítems históricos de selección de motor que comparaban Godot/Phaser/Defold
 
 Nota: la cobertura de código no puede probar ausencia de errores. Para detalles y prompt operativo, ver documentos 48–49.
 
-## Snapshot de aceptación de Fase A (auditoría 2026-12-03)
+## Snapshot histórico de aceptación de Fase A (auditoría 2026-12-03)
 
-Este snapshot se limita al repositorio privado de producción y a PR #1; el estado en GitHub debe reconsultarse antes de cada cambio.
+Este snapshot histórico se limita al repositorio de producción (hoy público) y a PR #1; el estado en GitHub debe reconsultarse antes de cada cambio.
 
 - [>] F1-A-001 Corrección de campos opcionales y tres pruebas nuevas: implementada en la rama, aún NOT VERIFIED porque no se pudo ejecutar Vitest tras el cambio.
 - [!] F1-A-002 Lockfile npm real + `npm ci`: bloqueado; no inventar el archivo.

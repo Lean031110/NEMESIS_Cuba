@@ -1,6 +1,6 @@
 # Fases, dependencias y criterios de aceptación
 
-**Fecha:** 2026-12-07.
+**Fecha:** 2026-12-10. **Base:** `main` @ `71e9eae`.
 **Regla:** una fase no se cierra porque exista un documento o una rama; se cierra
 cuando el código está integrado, probado y `main` sigue compilando.
 
@@ -9,17 +9,17 @@ cuando el código está integrado, probado y `main` sigue compilando.
 | Fase | Alcance | Estado | Evidencia / límite |
 |---|---|---|---|
 | 0 | Auditoría de ramas, PRs y estado real | COMPLETA | `BRANCH_INVENTORY.md`, `REPOSITORY_STATUS.md` |
-| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0016) | build, migraciones desde vacío, labs |
+| 1 | Estructura, contratos, persistencia, migraciones | COMPLETA (0001–0017) | build, migraciones desde vacío, labs |
 | 2 | Kernel: registro, buses, orquestación, health | COMPLETA (paquete) | 23 pruebas; integración incremental y `/health/kernel` |
-| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 53; reloj, vida, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
+| 3 | Identidad, jugador, personaje, mundo, reloj, movimiento | PARCIAL | auth 16, P2 18, game 59; reloj, vida, NPC, misiones, eventos, social, chat y políticas; falta mapa nacional |
 | 3b | Metabolismo, inventario, vivienda lógica | PARCIAL | vida/inventario persistidos; falta alimentación y tick |
 | 4 | Contabilidad y economía | COMPLETA (núcleo) | 46 + 17 labs; falta empresas/nómina |
 | 5 | Gobierno y motor de reglas | PARCIAL | tesorería/impuestos y motor de políticas versionado; falta aplicarlo en los flujos |
 | 6 | NPC AI y IA de gobierno | PARCIAL | motor, persistencia y API; faltan percepción automática, rutinas e IA de gobierno |
 | 7 | Eventos, misiones, social, chat, integración global | PARCIAL | outbox, misiones, recompensas, eventos, relaciones, chat y políticas; faltan emisión de dominio, reputación y bus WS multi-instancia |
-| 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon hasta 0006; Cloudflare assets/gateway y backend temporal |
-| 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, `npm run test:all` |
-| 10 | Integración en `main` y cierre de ramas | PARCIAL (PR #23, #25, #27, #31, #32, #33, #34) | `main` = `5c16356`; cierre de ramas históricas pendiente de autorización |
+| 8 | Cloudflare, Neon, CI/CD, despliegue | PARCIAL | CI verde; Neon/Cloudflare documentados con evidencia histórica, no revalidados en la auditoría 2026-12-10; backend sin hosting duradero |
+| 9 | Versión ejecutable y demo | COMPLETA | `npm run demo`, 305 + 175 pruebas, E2E |
+| 10 | Integración en `main` y cierre de ramas | PARCIAL (PR #23–#36) | `main` = `71e9eae`; cierre de ramas históricas pendiente de autorización |
 
 ## 2. Criterios de aceptación por fase
 
@@ -124,5 +124,5 @@ funcionalidad para resolver un conflicto.
 
 - Cloudflare: backend sin hosting duradero; el Worker apunta a la API de esta
   sesión.
-- Neon: base verificada; faltan backups comprobados y promoción a producción.
+- Neon/Cloudflare: documentados con evidencia histórica; esta auditoría no los revalidó. Faltan backups comprobados y promoción a producción.
 - Fases 6–7: requieren migraciones y servicios nuevos; no se declaran hechas.

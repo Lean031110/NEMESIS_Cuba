@@ -1,5 +1,7 @@
 # 68 — P1: servicios reales (API Fastify, migraciones y worker durable)
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 Estado: implementado y verificado contra PostgreSQL **17.7 y 18.0 reales**.
 La corrección P1.1 (atomicidad del migrador, reloj 1:1 y readiness exacta) está
 en [69](69_P1_1_CORRECTIONS.md). Este documento no declara nada desplegado.

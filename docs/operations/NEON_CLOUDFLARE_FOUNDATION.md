@@ -1,5 +1,7 @@
 # Infraestructura base — Neon PostgreSQL y Cloudflare
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Las migraciones citadas (0006) fueron superadas por `main` (0001–0017). Esta auditoría no revalidó Neon ni Cloudflare; el estado vigente está en `docs/status/CURRENT_STATUS.md`.
+
 > **Actualización 2026-12-07:** el backend ya está implementado y probado contra
 > PostgreSQL 17/18. Las migraciones llegan hasta `0006_ledger_integrity.sql`. La
 > plantilla de Cloudflare está en `infrastructure/cloudflare/` y la guía en

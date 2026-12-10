@@ -72,7 +72,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 
 ### Fase 1 — Plataforma base
 Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
-- Verificar la configuración de este repositorio privado del juego; definir licencia/avisos, CI y entornos antes de producción.
+- Verificar la configuración de este repositorio independiente del juego; mantener la licencia PolyForm Strict 1.0.0, los avisos de derechos creativos, CI y entornos antes de producción.
 - Crear frontend público, autenticación, perfil y administración segura.
 - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
 - Dejar observabilidad, copias y recuperación probadas desde el inicio.

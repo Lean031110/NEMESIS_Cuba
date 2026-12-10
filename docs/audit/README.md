@@ -5,9 +5,12 @@
 | Documento | Función | Estado |
 |---|---|---|
 | `REPOSITORY_STATUS.md` | Estado real del repositorio, configuración de GitHub, capacidades verificadas y límites. | Vigente |
-| `BRANCH_INVENTORY.md` | Inventario de las 42 ramas no principales y 41 PR, con clasificación A–G, riesgos y orden de integración. | Vigente |
-| `FINDINGS_REGISTER.md` | Registro estable de hallazgos `AUD-001`–`AUD-021`, prioridad, evidencia, solución y aceptación. | Vigente |
+| `BRANCH_INVENTORY.md` | Inventario de las 42 ramas históricas, 4 ramas de mantenimiento y 45 PR, con clasificación A–G, riesgos y orden de integración. | Vigente |
+| `FINDINGS_REGISTER.md` | Registro estable de hallazgos `AUD-001`–`AUD-023`, prioridad, evidencia, solución y aceptación. | Vigente |
 | `MASTER_PLAN.md` | Plan maestro de misiones `M1`–`M10`, dependencias y criterios de terminación. | Vigente |
+| `MISSION_M3_2026-12-10.md` | Evidencia de la misión M3: formato de #37, generadores JSON y pruebas. | Evidencia |
+| `M4A_SECURITY_BASELINE_2026-12-10.md` (PR #54) | Evidencia de la línea base de seguridad: `SECURITY.md`, plantilla de PR, Dependabot y pinning de Actions. | Evidencia |
+| `M4B_GOVERNANCE_2026-12-10.md` | Evidencia de licencia, protección de `main`, secret scanning, Dependabot, CODEOWNERS, E2E y corrección de dependencias. | Evidencia |
 | `TEST_EVIDENCE_2026-12-10.md` | Comandos, resultados locales, CI remoto y limitaciones de la auditoría. | Evidencia |
 | `ASSET_AUDIT_SCOPE.md` | Alcance de la Fase V sobre la rama protegida de assets. | SPECIFIED |
 | `PR_COMMENTS_2026-12-10.md` | Comentarios de auditoría publicados en PR, con URL y tema. | Evidencia |

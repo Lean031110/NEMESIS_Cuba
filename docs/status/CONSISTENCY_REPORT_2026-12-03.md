@@ -1,5 +1,7 @@
 # Auditoría de coherencia documental — 2026-12-03
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Alcance:** revisión de los 44 documentos de `games/nemesis-cuba`, reorganización del índice, corrección de contradicciones y registro del salto de fase autorizado por el propietario (base jugable).
 **Resultado:** corpus coherente en sus fuentes canónicas; contradicciones históricas etiquetadas o corregidas. El prototipo no reclama ningún sistema como verificado más allá de lo que el documento 46 demuestra.
 

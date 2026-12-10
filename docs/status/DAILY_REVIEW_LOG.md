@@ -1,5 +1,7 @@
 # Registro diario de revisión
 
+> **Estado documental:** REGISTRO HISTÓRICO. El estado vigente está en `CURRENT_STATUS.md` y el snapshot de aceptación en `42` §0.
+
 Formato obligatorio: fecha America/Havana; branch/HEAD/PR; evidencia revisada; cambios; fuentes; checklist; decisiones reabiertas; bloqueos; siguiente paso.
 
 ## 2026-12-02 — Auditoría ampliada

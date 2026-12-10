@@ -1,5 +1,7 @@
 # 70 — P2: movimiento autoritativo y cliente Phaser 4
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-06
 **Rama:** `feature/p2-authoritative-player-movement` (desde el HEAD corregido de P1)
 **Estado:** IMPLEMENTED y VERIFIED en laboratorio PostgreSQL 17.7/18.0 para el servidor. El cliente Phaser compila y su controlador tiene pruebas; **no hubo inspección visual real** (el entorno no tiene navegador).

@@ -4,7 +4,7 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Expediente documental importado desde:** `Lean031110/NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`, commit `d0486920221bd44cf864a234fe33b253f5509dbd`  
-**Estado (2026-12-08):** backend modular ejecutable integrado en `main` (PR #23, #25 y #27): kernel, identidad/sesiones, movimiento autoritativo, ledger de doble partida, economía (CUP/NEM/CADECA), mercados, tesorería, worker con ciclos persistentes y API Fastify. `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y `npm run test:all` pasa build, 474 pruebas de workspace/laboratorio, E2E y demo. El núcleo lúdico (`@nemesis/game-store`) ya persiste reloj, vida, siesta de 30 s, inventario, auditoría, NPC y misiones; `ADMIN_TOKEN` habilita la administración deny-by-default. El motor determinista de NPC existe en `@nemesis/npc` y su estado/decisiones ya se guardan; faltan la percepción automática y las rutinas por lotes. Las misiones verifican condiciones en servidor y pagan recompensas idempotentes por el ledger; el log durable de eventos se expone en solo lectura y las relaciones sociales son unidireccionales y auditadas; el chat multinivel separa privado, canal nacional de solo lectura y canales territoriales `test_only`, con idempotencia, cursor, reportes, moderación auditada y WebSocket; el motor de políticas versiona reglas y devuelve trazas explicables. Todavía faltan la emisión de eventos de dominio, reputación social, producción empresarial, aplicar las políticas en los flujos y el frontend visual. El trabajo está integrado en `main` mediante los PR #23, #25 y #27 (squash `3dde162`). Neon PostgreSQL está provisionado y verificado (`crimson-mode-01412023`) y el Worker de Cloudflare sirve los assets y enruta `/api/*` a la API de staging; ver `docs/audit/REPOSITORY_STATUS.md` y `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+**Estado (2026-12-10):** backend modular ejecutable integrado en `main` (`71e9eae`): kernel, identidad/sesiones, movimiento autoritativo, ledger de doble partida, economía (CUP/NEM/CADECA), mercados, tesorería, worker con ciclos persistentes y API Fastify. La suite local verificada en esta fecha pasa build, 305 pruebas de workspace, 175 pruebas de laboratorios PostgreSQL, E2E y demo; el CI de `main` está en verde (5/5 workflows). El núcleo lúdico (`@nemesis/game-store`) persiste reloj, vida, siesta de 30 s, inventario, auditoría, NPC y misiones; `ADMIN_TOKEN` habilita la administración deny-by-default. El motor determinista de NPC existe en `@nemesis/npc` y su estado/decisiones ya se guardan; faltan la percepción automática y las rutinas por lotes. Las misiones verifican condiciones en servidor y pagan recompensas idempotentes por el ledger; el log durable de eventos se expone en solo lectura; las relaciones sociales son unidireccionales y auditadas; el chat multinivel separa privado, canal nacional de solo lectura y canales territoriales `test_only`, con idempotencia, cursor, reportes, moderación auditada y WebSocket; el motor de políticas versiona reglas y devuelve trazas explicables. Todavía faltan la emisión de eventos de dominio, reputación social, producción empresarial, aplicación de políticas en todos los flujos, mapa nacional y frontend visual completo. El trabajo histórico está integrado por squash mediante los PR #23, #25 y #27, y los PR #28–#36 añadieron integridad, social, chat y correcciones. La auditoría vigente está en `docs/audit/REPOSITORY_STATUS.md`; el estado de producto, en `docs/status/CURRENT_STATUS.md`.
 
 ![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
 
@@ -40,7 +40,7 @@ No pretende mostrar una Cuba perfecta ni convertir sus dificultades en espectác
 
 El proyecto aspira a sostenerse con apoyo comunitario voluntario y transparente, destinado exclusivamente al desarrollo y operación del juego. El creador no busca salario, dividendos ni beneficio personal de esas aportaciones. **No se aceptarán aportaciones ni se publicará una campaña hasta verificar beneficiario, proveedor, ruta legal, presupuesto y primer hito demostrable.** Consulta [la visión de producto y sostenibilidad comunitaria](docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md).
 
-Esta es la meta de largo plazo, no el estado actual ni una promesa de fecha. Hoy existe un prototipo local de referencia y documentación; no hay un servidor multijugador público ni una pasarela de apoyo aprobada. El orden de construcción sigue los documentos 09, 35 y 48.
+Esta es la meta de largo plazo, no el estado actual ni una promesa de fecha. Hoy existe un backend modular verificado, un frontend mínimo y documentación; no hay un servidor multijugador público ni una pasarela de apoyo aprobada. El orden de construcción sigue los documentos 09, 35 y 48.
 
 ## Qué significa NÉMESIS
 
@@ -60,7 +60,7 @@ El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: índice canónico de los documentos 01–54, estados, fuentes por dominio, precedencia y rutas de lectura. La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
+La puerta de entrada es **`docs/README.md`**: índice canónico de los documentos 01–84, estados, fuentes por dominio, precedencia y rutas de lectura. La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
@@ -154,26 +154,26 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 Este directorio describe un producto de videojuego. No equivale a implementar ni validar la arquitectura cognitiva experimental de NÉMESIS MCA. El “Estado inteligente” de NÉMESIS CUBA es inicialmente un sistema algorítmico determinista, no una mente artificial consciente ni un LLM. Si en el futuro se integra una arquitectura cognitiva de NÉMESIS MCA, tendrá que hacerse mediante interfaces separadas y sin concederle autoridad directa sobre el libro contable.
 
-## Riesgo de licencia y publicación
+## Licencia y derechos
 
-El repositorio de origen `NEMESIS_MCA` usa PolyForm Strict 1.0.0 y contiene avisos de derechos sobre su software/documentación. La migración a un repositorio privado no concede por sí sola una licencia pública ni elimina la necesidad de respetar los derechos del titular. Antes de distribuir el juego o explotarlo comercialmente, el propietario debe definir y documentar la licencia y los avisos aplicables. No incorporar código, imágenes, música, fuentes o dependencias externas sin auditar sus licencias. Véase AGENT_GUIDE.md.
+El software original de NÉMESIS CUBA se publica bajo **PolyForm Strict License 1.0.0** (`LICENSE`): permite el uso no comercial en los términos de la licencia y no concede distribución, modificación ni creación de obras derivadas. El repositorio es público; la visibilidad pública no concede licencia. La marca, los personajes, la narrativa, las ilustraciones, la música y los demás recursos creativos quedan reservados por separado; véase `NOTICE.md`. Las dependencias y recursos de terceros se rigen por `THIRD_PARTY_NOTICES.md`. No incorporar código, imágenes, música, fuentes o dependencias externas sin auditar sus licencias. Véase `AGENT_GUIDE.md`.
 
 ## Primera meta demostrable
 
 Un usuario puede crear una cuenta, escoger provincia de origen, personalizar su avatar, entrar en un mundo persistente, consultar el teléfono de juego, desplazarse por un primer distrito, visitar un lugar, viajar entre provincias, abrir una cuenta bancaria ficticia, conseguir un empleo básico y observar movimientos contables verificables. Las 15 provincias y el municipio especial deben existir desde el comienzo como territorios seleccionables y conectados, aunque la densidad de edificios y el detalle gráfico se amplíen por etapas.
 
-## Base jugable (2026-12-03)
+## Base jugable histórica (2026-12-03)
 
 En la rama de origen `game/nemesis-cuba-foundation-2026-12-02` existe un prototipo web local de referencia (TypeScript + React + Canvas 2D) documentado en el documento 46. **El código de `app/` no forma parte de esta migración documental**, por lo que no debe asumirse que existe en este repositorio. El agente puede recuperarlo desde [la rama de origen](https://github.com/Lean031110/NEMESIS_MCA/tree/game/nemesis-cuba-foundation-2026-12-02/games/nemesis-cuba/app) cuando vaya a realizar la auditoría KEEP / REFACTOR / REWRITE / DISCARD. Sus límites están documentados: una sola sesión local, sin servidor autoritativo, sin cuentas reales y con importes de prueba.
 
 ## Estado del trabajo
 
-El repositorio ya contiene código de backend y módulos integrados en `main`, además de documentación y laboratorios de validación; consulta `docs/status/CURRENT_STATUS.md` y las auditorías para distinguir qué está IMPLEMENTED, VERIFIED o pendiente. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
+El repositorio contiene un backend modular y módulos integrados en `main`, además de documentación y laboratorios de validación. Consulta `docs/status/CURRENT_STATUS.md` y `docs/audit/TEST_EVIDENCE_2026-12-10.md` para distinguir qué está IMPLEMENTED, VERIFIED o pendiente. Esto no significa que exista un servicio público de juego, que todas las funciones estén terminadas ni que pagos o producción estén habilitados. El documento 46 conserva el prototipo local histórico; 48–49 y las decisiones posteriores gobiernan la implementación actual.
 
 
 ## Documentación ampliada 28–49
 
-Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–50 amplían vida social, banca, radio, estados de conexión, staging, monetización, checklist, gobernanza, parámetros, contratos, prototipo local, interfaz integral, línea base técnica y prompt de implementación. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
+Los documentos 28–35 definen producto, misiones, vivienda/energía, mercados, servidor, administración, manuales y auditoría. Los documentos 36–50 amplían vida social, banca, radio, estados de conexión, staging, monetización, checklist, gobernanza, parámetros, contratos, prototipo local, interfaz integral, línea base técnica y prompt de implementación. Los documentos 51–84 registran la implementación, la auditoría de integración, el kernel, la identidad, el movimiento, la economía, el chat y las evidencias de laboratorio; el índice de `docs/README.md` es la referencia de estado de cada uno. La tabla de fuentes canónicas está en docs/README.md. Si un documento histórico difiere, prevalecen DECISION_LOG y la fuente canónica del dominio.
 
 
 ## Preparación de implementación y contratos
@@ -187,7 +187,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-09). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de producción está en PR #1 Draft y no se considera integrada hasta cerrar CI y pruebas de la auditoría 54. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-10, `main` @ `71e9eae`). El software original se rige por PolyForm Strict 1.0.0 y los derechos creativos están reservados en `NOTICE.md`. El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de Fase A (PR #1) fue histórica: su contenido quedó integrado por squash en `main` mediante los PR #23, #25 y #27, y no debe re-fusionarse. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
-La auditoría histórica del prototipo está en el documento 50. La entrega de Fase A se describe en el doc 53 y la revisión vigente del titular está en doc 54. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.
+La auditoría histórica del prototipo está en el documento 50 (CONTEXTO). La entrega de Fase A se describe en el doc 53 y la auditoría del titular en el doc 54 (CONTEXTO). El estado vigente está en `docs/status/CURRENT_STATUS.md`; la auditoría del repositorio, en `docs/audit/REPOSITORY_STATUS.md`. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.

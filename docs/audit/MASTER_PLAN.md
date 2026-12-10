@@ -35,7 +35,7 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 ### M2 — Verdad documental de `main`
 
-- **Estado:** pendiente.
+- **Estado:** COMPLETADA (2026-12-10).
 - **Objetivo:** eliminar las contradicciones entre `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y las auditorías; marcar documentos históricos como `CONTEXTO`/`SUPERSEDIDO`; actualizar la matriz de capacidades.
 - **Hallazgos:** AUD-007, AUD-014, AUD-017, AUD-019 (parte documental), AUD-021 (parte documental).
 - **Archivos:** `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md`, `docs/status/README.md`, `docs/audit/README.md`, documentos 50/67/72/74/76 (etiquetas históricas).
@@ -44,37 +44,51 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 - **Riesgos:** eliminar contexto útil al “limpiar”; mitigación: conservar históricos y añadir cabecera de estado.
 - **Aceptación:** ninguna afirmación de que PR #1 bloquea `main`; `CURRENT_STATUS` cita `71e9eae`, 0001–0017 y los PR fusionados; `npm run format:check` en verde.
 - **Pruebas:** `npm run format:check`, revisión de enlaces relativos, `git diff --check`.
-- **Resultado:** pendiente.
+- **Resultado:** `README.md`, `docs/README.md`, `CURRENT_STATUS.md`, `docs/status/README.md`, `42` §0, `TEST_MATRIX.md` y `PHASES_AND_ACCEPTANCE.md` alineados con `main` @ `71e9eae`; los informes históricos quedaron etiquetados como CONTEXTO/HISTÓRICO; 0 enlaces relativos rotos y 0 hallazgos de secretos. PR #53 (stacked sobre #52).
 
 ### M3 — Integrar #37 `feature/world-content-registry`
 
-- **Estado:** pendiente.
-- **Objetivo:** corregir el formato, rebasar sobre `main`, reejecutar CI y preparar la fusión de la adición pura del registro de contenido mundial.
-- **Hallazgos:** AUD-009.
-- **Archivos:** `tools/world-content/**`, `docs/world-content/**`, tests y reportes.
+- **Estado:** completada; pendiente de fusión por el titular.
+- **Objetivo:** corregir el formato, reejecutar CI y preparar la fusión de la adición pura del registro de contenido mundial.
+- **Hallazgos:** AUD-009; se detectó AUD-022 (pruebas del módulo fuera del CI).
+- **Archivos:** `tools/world-content/**` (67 archivos formateados, más `json-format.mjs`); `docs/world-content/**` sin cambios.
 - **Dependencias:** M1.
-- **Solución:** `npx prettier --write` sobre los 67 archivos; commit; push; CI completo; revisar que no toca migraciones ni `main` fuera de su alcance.
-- **Riesgos:** reformatear archivos de datos y romper comparaciones; mitigación: ejecutar la suite de `tools/world-content` y `git diff --check`.
-- **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones.
-- **Pruebas:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:tools`, `npm --prefix tools/world-content run verify` (si existe), E2E no aplica.
-- **Resultado:** pendiente.
+- **Solución aplicada:** Prettier sobre los 67 archivos; los generadores de fixtures, referencia y benchmark emiten JSON con `json-format.mjs` (`parser: "json"`, `printWidth: 100`); `renderReference()` y `renderCase()` pasan a asíncronas y sus tests las esperan.
+- **Riesgos:** reformatear datos y romper comparaciones byte-idénticas. Mitigación: los 38 JSON afectados comparan semánticamente iguales y los `--check` de fixtures/referencia pasan.
+- **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones. **Cumplida.**
+- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 73 correctos; `npm run lint` → 0; `npm run verify --prefix tools/world-content` → 168/168; `git diff --check` → OK; CI 12/12 sobre `e2b5ee8`; `mergeable_state: clean`.
+- **Resultado:** rama `feature/world-content-registry` en `e2b5ee8`, 89 archivos, +31 999/−0, PR #37 Draft con CI 12/12. No se fusionó: falta autorización del titular. Comentarios de evidencia: https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600444838 y https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600837871
 
 ### M4 — Seguridad y gobierno de GitHub
 
-- **Estado:** pendiente; requiere decisiones del titular.
+- **Estado:** M4a completada en PR #54; M4b implementada (configuración aplicada); PRs #53/#54/#55 pendientes de fusión.
 - **Objetivo:** cerrar la superficie de exposición y evitar merges sin control.
-- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021.
-- **Acciones propuestas:**
-  1. Decidir visibilidad y licencia (AUD-001/AUD-021).
-  2. Configurar protección de `main` y pinning de Actions (AUD-002).
-  3. Retirar workflows de transporte/bootstrap y sus ramas (AUD-003).
-  4. Añadir Dependabot, `dependency-review`, `SECURITY.md`, `CODEOWNERS` y plantilla de PR (AUD-004/AUD-019).
-  5. Corregir el artefacto E2E y añadir `main` al trigger E2E (AUD-005/AUD-016).
-- **Dependencias:** aprobación del titular; permisos de administración/workflows.
-- **Riesgos:** romper automatizaciones existentes o bloquear merges legítimos; mitigación: aplicar por pasos, verificar checks y documentar rollback.
-- **Aceptación:** protección activa; workflows huérfanos eliminados; Dependabot activo; E2E en `main`; sin críticas de auditoría de dependencias; `SECURITY.md` y `CODEOWNERS` presentes.
-- **Pruebas:** `GET /branches/main/protection`, `GET /actions/permissions`, `GET /actions/workflows`, `npm audit`, run E2E en `main`.
-- **Resultado:** pendiente.
+- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022, AUD-023.
+
+#### M4a — Línea base versionada
+
+- **Estado:** completada; PR #54 Draft, CI 12/12, pendiente de fusión.
+- **Cambios:** `SECURITY.md`; `.github/pull_request_template.md`; `.github/dependabot.yml` para npm y GitHub Actions; Actions de los 6 workflows fijadas a SHA (`checkout` v4.4.0, `setup-node` v4.4.0, `upload-artifact` v4.6.2).
+- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 7 archivos correctos; `lint` y `typecheck` → 0; `npm test` → 212/212; `build` → 0; escaneo de secretos → 0 en 493 archivos; CI 12/12 sobre `a0636b1` y reejecución sobre `fc1bbf6`.
+- **Resultado:** PR #54 (Draft). No se modificaron `main`, licencia, visibilidad, protección de ramas ni funciones de seguridad de GitHub.
+- **Documento:** `docs/audit/M4A_SECURITY_BASELINE_2026-12-10.md` (incluido en PR #54).
+
+#### M4b — Configuración de GitHub
+
+- **Estado:** implementada; configuración de GitHub aplicada y verificada; código pendiente de fusión en #55 y licencia/docs en #53.
+- **Decisiones aplicadas (LEG-001 a LEG-005):**
+  - repositorio público; software bajo PolyForm Strict 1.0.0; derechos creativos reservados por separado;
+  - `main` protegido con PR obligatorio, 12 checks CI, 0 aprobaciones, conversaciones resueltas, `enforce_admins`, sin force-push ni borrado;
+  - secret scanning y push protection activos; escáner personalizado conservado;
+  - Dependabot alerts y security updates activos; actualizaciones semanales;
+  - vulnerabilidades de desarrollo corregidas con Vitest 5.1.2; Dependency Review añadido, aún no obligatorio;
+  - `.github/CODEOWNERS` con `@Lean031110` en todas las rutas;
+  - E2E en PR, nocturno (03:00 UTC), `workflow_dispatch` y `workflow_call`; sin push a `main`; CI normal en cada push a `main`.
+- **Evidencia:** `GET /branches/main/protection` → 12 contexts, 0 approvals, `enforce_admins: true`, force-push/borrado `false`, conversaciones `true`; `security_and_analysis` → secret scanning y push protection `enabled`; `GET /vulnerability-alerts` → `204`; `GET /automated-security-fixes` → `enabled: true`; `GET /dependency-graph/sbom` → `200`; `npm audit` → 0 en raíz y laboratorios; CI de #55 pendiente de cierre.
+- **Aceptación:** protección activa, servicios de seguridad activos, `CODEOWNERS` presente, 0 vulnerabilidades y E2E reconfigurado. **Pendiente de seguimiento:** hacer Dependency Review obligatorio tras integrar las PR abiertas; verificar la primera ejecución nocturna; eliminar workflows huérfanos (`AUD-003`); activar aprobación humana cuando exista un segundo mantenedor.
+- **Pruebas:** `GET /branches/main/protection`, `GET /repos/...`, `GET /vulnerability-alerts`, `GET /automated-security-fixes`, `GET /dependency-graph/sbom`, `npm ci`, `npm audit`, `lint`, `typecheck`, `npm test`, `build`, `design:check`.
+- **Resultado:** implementada; PRs #53 (licencia/docs, CI 12/12), #54 (línea base, CI 12/12) y #55 (CODEOWNERS/E2E/dependencias, CI 13/13) en Draft, pendientes de autorización de fusión.
+- **Documento:** `docs/audit/M4B_GOVERNANCE_2026-12-10.md`.
 
 ### M5 — Corregir la cadena #39
 
