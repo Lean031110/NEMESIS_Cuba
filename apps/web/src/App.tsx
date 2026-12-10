@@ -66,7 +66,7 @@ export default function App() {
     <PageLayout
       className="app"
       title="NÉMESIS CUBA"
-      subtitle="Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de producción)"
+      subtitle="Primera experiencia jugable · zona TEST_ONLY (datos no productivos)"
     >
       {session === undefined && <p className="loading">Recuperando sesión…</p>}
 
