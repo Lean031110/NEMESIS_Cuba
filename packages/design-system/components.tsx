@@ -6,7 +6,13 @@ export interface PageLayoutProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
 }
 
-export function PageLayout({ title, subtitle, children, className = '', ...props }: PageLayoutProps) {
+export function PageLayout({
+  title,
+  subtitle,
+  children,
+  className = '',
+  ...props
+}: PageLayoutProps) {
   return (
     <main className={['nc-page', className].filter(Boolean).join(' ')} {...props}>
       {(title || subtitle) && (
@@ -46,10 +52,22 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'quiet';
 }
 
-export function Button({ variant = 'secondary', className = '', type = 'button', ...props }: ButtonProps) {
+export function Button({
+  variant = 'secondary',
+  className = '',
+  type = 'button',
+  ...props
+}: ButtonProps) {
   return (
     <button
-      className={['nc-button', variant === 'primary' ? 'nc-button--primary' : '', variant === 'quiet' ? 'nc-button--quiet' : '', className].filter(Boolean).join(' ')}
+      className={[
+        'nc-button',
+        variant === 'primary' ? 'nc-button--primary' : '',
+        variant === 'quiet' ? 'nc-button--quiet' : '',
+        className,
+      ]
+        .filter(Boolean)
+        .join(' ')}
       type={type}
       {...props}
     />
