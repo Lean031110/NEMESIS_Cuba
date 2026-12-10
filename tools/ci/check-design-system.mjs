@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
-const sourceRoots = ['apps'];
+const sourceRoots = ['apps', 'packages'];
 const allowedTokenFile = 'packages/design-system/tokens.css';
 const findings = [];
 
@@ -56,15 +56,41 @@ async function walk(directory) {
   }
 }
 
+async function verifyAppEntrypoints() {
+  const appsRoot = resolve(root, 'apps');
+  const apps = await readdir(appsRoot, { withFileTypes: true });
+
+  for (const app of apps.filter((entry) => entry.isDirectory())) {
+    const appName = app.name;
+    const mainPath = resolve(appsRoot, appName, 'src/main.tsx');
+    const appPath = resolve(appsRoot, appName, 'src/App.tsx');
+
+    for (const [filePath, requiredText, label] of [
+      [mainPath, 'design-system/base.css', 'importar base.css compartido'],
+      [appPath, 'packages/design-system', 'usar el paquete de componentes compartidos'],
+    ]) {
+      try {
+        const source = await readFile(filePath, 'utf8');
+        if (!source.includes(requiredText)) {
+          findings.push(`apps/${appName}/src/${filePath === mainPath ? 'main.tsx' : 'App.tsx'}: falta ${label}`);
+        }
+      } catch {
+        findings.push(`apps/${appName}/src/: falta ${filePath === mainPath ? 'main.tsx' : 'App.tsx'}`);
+      }
+    }
+  }
+}
+
 for (const sourceRoot of sourceRoots) await walk(resolve(root, sourceRoot));
+await verifyAppEntrypoints();
 
 if (findings.length > 0) {
-  console.error('❌ Se detectaron estilos locales fuera del sistema de diseño:');
+  console.error('❌ Se detectaron estilos o aplicaciones fuera del sistema de diseño:');
   for (const finding of findings) console.error(`  - ${finding}`);
   console.error(
-    `\nCorrige usando variables --nc-* de ${allowedTokenFile} y componentes compartidos.`,
+    `\nCorrige usando variables --nc-* y componentes de ${allowedTokenFile}.`,
   );
   process.exitCode = 1;
 } else {
-  console.log('✅ Sistema de diseño: sin colores ni medidas visuales locales en las aplicaciones.');
+  console.log('✅ Sistema de diseño: tokens, medidas y entrypoints compartidos verificados.');
 }
