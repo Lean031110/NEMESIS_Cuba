@@ -134,9 +134,12 @@ Modificados (principales):
 
 ## 6. Commits y SHA final
 
-Los commits de esta pasada se publican en
-`feature/national-territory-frontend`. El SHA final se registra en la respuesta
-de entrega y en la descripción de la PR #43.
+- `e4d15d6` — `feat(territory): close origin integrity and load scenes from content`.
+  Contiene el código, las migraciones, las pruebas, el contenido exportado, la
+  documentación y este informe.
+- Commit de cierre documental posterior: registra el resultado de CI y el SHA
+  final de la rama. El SHA final se publica en la descripción de la PR #43 y en
+  la respuesta de entrega.
 
 ## 7. Pruebas y resultados exactos
 
