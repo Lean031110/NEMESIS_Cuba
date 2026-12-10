@@ -1,7 +1,9 @@
 import { useEffect, useState, type JSX } from 'react';
-import { errorLabel } from '../api/client';
+import { ApiError, errorLabel } from '../api/client';
+import { getTerritory } from './catalog';
 import { OriginTerritorySelector, type OriginSelection } from './OriginTerritorySelector';
 import { getCharacterOrigin, saveCharacterOrigin } from './originApi';
+import type { OriginTerritoryId } from '@nemesis/domain';
 import './territory.css';
 
 export interface OriginOnboardingProps {
@@ -19,18 +21,20 @@ type Status = 'loading' | 'ready' | 'saving' | 'conflict' | 'error';
  * saltar: sin origen no se monta el mundo. La selección se conserva si falla el
  * guardado y el botón de reintento usa la API real.
  *
- * Un personaje antiguo con `originTerritoryId = null` recibe este mismo paso y
- * conserva cuenta, identidad, inventario y posición: aquí solo se escribe la
- * columna de origen.
+ * El conflicto se detecta por CÓDIGO de error (`origin_already_set`), nunca
+ * comparando el texto traducido. En ese caso se consulta el servidor, se
+ * muestra el origen realmente guardado y solo se permite continuar con ese
+ * valor: el cliente no lo cambia ni toca la posición del personaje.
  */
 export function OriginOnboarding({ onCompleted }: OriginOnboardingProps): JSX.Element {
   const [status, setStatus] = useState<Status>('loading');
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [conflictNotice, setConflictNotice] = useState<string | null>(null);
+  const [conflictOriginId, setConflictOriginId] = useState<OriginTerritoryId | null>(null);
 
   function load(): void {
     setStatus('loading');
     setLoadError(null);
+    setConflictOriginId(null);
     void getCharacterOrigin()
       .then((view) => {
         if (view.originTerritoryId !== null) {
@@ -56,7 +60,7 @@ export function OriginOnboarding({ onCompleted }: OriginOnboardingProps): JSX.El
     selection: OriginSelection,
   ): Promise<{ ok: true } | { ok: false; message: string }> {
     setStatus('saving');
-    setConflictNotice(null);
+    setConflictOriginId(null);
     try {
       const saved = await saveCharacterOrigin(selection.territoryId);
       if (saved.originTerritoryId !== selection.territoryId) {
@@ -70,14 +74,49 @@ export function OriginOnboarding({ onCompleted }: OriginOnboardingProps): JSX.El
       await onCompleted();
       return { ok: true };
     } catch (error) {
-      const message = errorLabel(error);
-      setStatus('ready');
-      if (message.includes('ya está establecido')) {
-        setConflictNotice(message);
+      if (error instanceof ApiError && error.code === 'origin_already_set') {
+        try {
+          const current = await getCharacterOrigin();
+          if (current.originTerritoryId !== null) {
+            setConflictOriginId(current.originTerritoryId);
+            setStatus('conflict');
+            return {
+              ok: false,
+              message:
+                'Tu territorio de origen ya está establecido. Solo puedes continuar con ese valor.',
+            };
+          }
+        } catch (readError) {
+          setLoadError(errorLabel(readError));
+          setStatus('error');
+          return { ok: false, message: errorLabel(readError) };
+        }
       }
-      return { ok: false, message };
+      setStatus('ready');
+      return { ok: false, message: errorLabel(error) };
     }
   }
+
+  /** Continuar solo tras comprobar que el servidor mantiene el valor guardado. */
+  async function continueWithSaved(): Promise<void> {
+    if (conflictOriginId === null) return;
+    setStatus('loading');
+    try {
+      const current = await getCharacterOrigin();
+      if (current.originTerritoryId !== conflictOriginId) {
+        setLoadError('El origen guardado cambió. Vuelve a cargar la página.');
+        setStatus('error');
+        return;
+      }
+      await onCompleted();
+    } catch (error) {
+      setLoadError(errorLabel(error));
+      setStatus('error');
+    }
+  }
+
+  const savedTerritory = conflictOriginId === null ? null : getTerritory(conflictOriginId);
+  const savedName = savedTerritory?.name ?? conflictOriginId;
 
   return (
     <section className="origin-onboarding" data-testid="origin-onboarding" aria-live="polite">
@@ -106,25 +145,27 @@ export function OriginOnboarding({ onCompleted }: OriginOnboardingProps): JSX.El
           </div>
         )}
 
-        {(status === 'ready' || status === 'saving' || status === 'conflict') && (
-          <>
-            <OriginTerritorySelector onSubmit={submit} disabled={status === 'saving'} />
-            {status === 'conflict' && conflictNotice !== null && (
-              <div className="origin-onboarding__conflict">
-                <p className="inline-error" role="alert">
-                  {conflictNotice}
-                </p>
-                <button
-                  type="button"
-                  className="primary small"
-                  data-testid="origin-use-saved"
-                  onClick={() => void onCompleted()}
-                >
-                  Continuar con mi origen guardado
-                </button>
-              </div>
-            )}
-          </>
+        {(status === 'ready' || status === 'saving') && (
+          <OriginTerritorySelector onSubmit={submit} disabled={status === 'saving'} />
+        )}
+
+        {status === 'conflict' && conflictOriginId !== null && (
+          <div className="origin-onboarding__conflict" data-testid="origin-conflict">
+            <p className="inline-error" role="alert">
+              Tu territorio de origen ya está establecido y no se puede cambiar desde el juego.
+            </p>
+            <p className="muted small">
+              Origen guardado: <strong data-testid="origin-saved-value">{savedName}</strong>
+            </p>
+            <button
+              type="button"
+              className="primary small"
+              data-testid="origin-use-saved"
+              onClick={() => void continueWithSaved()}
+            >
+              Continuar con mi origen guardado
+            </button>
+          </div>
         )}
 
         <p className="muted small">

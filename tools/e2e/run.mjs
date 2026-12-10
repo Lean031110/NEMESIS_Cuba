@@ -548,6 +548,60 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
     });
 
+    await step('origen-conflicto-dos-contextos', async () => {
+      // Dos contextos de navegador con la misma sesión eligen orígenes
+      // distintos. El servidor solo puede guardar uno; el otro debe recibir
+      // 409, consultar el origen real y continuar únicamente con ese valor.
+      const characterId = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return session.character.characterId;
+      });
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      try {
+        await pool.query(
+          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
+          [characterId],
+        );
+      } finally {
+        await pool.end();
+      }
+
+      await page.reload();
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      await page.getByTestId('origin-select').selectOption('cu-la-habana');
+
+      const otherContext = await browser.newContext({
+        viewport,
+        ignoreHTTPSErrors: true,
+        baseURL: WEB_ORIGIN,
+      });
+      try {
+        await otherContext.addCookies(await context.cookies());
+        const other = await otherContext.newPage();
+        await other.goto('/');
+        await other.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+        await other.getByTestId('origin-select').selectOption('cu-holguin');
+
+        await page.getByRole('button', { name: 'Confirmar origen' }).click();
+        await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+
+        // El segundo contexto pierde la carrera: 409 por código, no por texto.
+        await other.getByRole('button', { name: 'Confirmar origen' }).click();
+        await other.getByTestId('origin-conflict').waitFor({ timeout: 20_000 });
+        const saved = (await other.getByTestId('origin-saved-value').textContent()) ?? '';
+        assert.ok(saved.includes('La Habana'), 'el conflicto debe mostrar el origen guardado');
+        assert.equal(
+          await other.getByTestId('origin-select').count(),
+          0,
+          'en conflicto no se puede elegir otro valor',
+        );
+        await other.getByTestId('origin-use-saved').click();
+        await other.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      } finally {
+        await otherContext.close();
+      }
+    });
+
     await step('identidad-privada', async () => {
       await page.getByTestId('nav-profile').click();
       await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });
