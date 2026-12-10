@@ -187,16 +187,14 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             <div className="auth-links">
               <Button
                 type="button"
-                variant="quiet"
-                className="link"
+                variant="link"
                 onClick={() => setMode('register')}
               >
                 Crear una cuenta
               </Button>
               <Button
                 type="button"
-                variant="quiet"
-                className="link"
+                variant="link"
                 onClick={() => setMode('forgot')}
               >
                 ¿Olvidaste tu contraseña?
@@ -248,11 +246,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             </form>
             <div className="auth-links">
               <Button
-                type="button"
-                variant="quiet"
-                className="link"
-                onClick={() => setMode('login')}
-              >
+              type="button"
+              variant="link"
+              onClick={() => setMode('login')}
+            >
                 Ya tengo cuenta
               </Button>
             </div>
@@ -278,11 +275,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             </form>
             <div className="auth-links">
               <Button
-                type="button"
-                variant="quiet"
-                className="link"
-                onClick={() => setMode('login')}
-              >
+              type="button"
+              variant="link"
+              onClick={() => setMode('login')}
+            >
                 Volver al inicio de sesión
               </Button>
             </div>
@@ -345,11 +341,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               Reenviar verificación
             </Button>
             <Button
-                type="button"
-                variant="quiet"
-                className="link"
-                onClick={() => setMode('login')}
-              >
+              type="button"
+              variant="link"
+              onClick={() => setMode('login')}
+            >
               Volver al inicio de sesión
             </Button>
           </div>
