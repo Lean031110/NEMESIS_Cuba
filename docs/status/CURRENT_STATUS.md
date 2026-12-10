@@ -1,6 +1,6 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-09.
+**Fecha de corte:** 2026-12-10.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
 @ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de
 documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
@@ -14,7 +14,27 @@ necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
-## 0. Sistema territorial y frontend nacional (2026-12-09)
+## 0. Segunda pasada territorial (2026-12-10)
+
+- PR #43 (Draft) sobre la PR #39; la PR #37 ya estaba incorporada y no se
+  integra otra vez. `main` y las demás ramas no se modifican.
+- El municipio especial tiene vista propia: no es provincia, depende
+directamente de Cuba y cuenta como uno de los 168 municipios. La sección
+«Provincias» cuenta 15, no 16.
+- `validateSceneConfig()` comprueba valores finitos, carreteras, huella completa
+de parques, decoraciones, puntos de interacción, costa, ids duplicados entre
+categorías, plantillas y arquetipos desconocidos y capas no admitidas. El
+renderizador comparte las constantes de huella y rechaza configs inválidas.
+- `pilotScene.ts` asigna arquetipos por id y geometría explícitos, no por
+`index % 7`.
+- Prefab nacional de banco (`prefab-banco`) compartido por Camagüey y La Habana.
+Las cinco categorías de vivienda de VIS-001 siguen **pendientes**.
+- Territorio de origen: migración aditiva `0023`, ids cerrados de primer nivel,
+`GET/PUT /auth/character/origin` con CSRF y selector conectado.
+- Evidencia actual en
+[88_NATIONAL_TERRITORY_PASS2.md](88_NATIONAL_TERRITORY_PASS2.md).
+
+## 0.1 Sistema territorial y frontend nacional (2026-12-09)
 
 - Rama `feature/national-territory-frontend`, creada sobre el HEAD de la PR #39
   (`c7597c2`) e integrando de forma explícita la PR #37 (`1de2f81`). No modifica
@@ -36,8 +56,8 @@ necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
   piloto `Barrio Primer Encuentro` ya se dibuja desde su config; sigue siendo
   sintético, en desarrollo y **no verificado**.
 - Selector de territorio de origen (16 territorios, grupos separados, validación
-  y conservación ante error) listo como componente. **BLOCKED** el guardado: el
-  servidor no tiene campo de origen y no se inventa el contrato.
+  y conservación ante error). El guardado dejó de estar bloqueado en la segunda
+  pasada: ver sección 0 y `docs/status/88_NATIONAL_TERRITORY_PASS2.md`.
 - Evidencia: 173 pruebas del registro, 25 pruebas del catálogo y el explorador,
   11 pruebas de plantillas y prefabs, typecheck y build web, y revisión visual
   del explorador y de la escena piloto en navegador real.

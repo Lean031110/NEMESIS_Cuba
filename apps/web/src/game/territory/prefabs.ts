@@ -19,6 +19,7 @@ export type PrefabId =
   | 'prefab-casa'
   | 'prefab-mercado'
   | 'prefab-delegacion'
+  | 'prefab-banco'
   | 'prefab-parque';
 
 export const PREFAB_BY_ARCHETYPE: Readonly<Record<ArchetypeId, PrefabId>> = Object.freeze({
@@ -28,6 +29,7 @@ export const PREFAB_BY_ARCHETYPE: Readonly<Record<ArchetypeId, PrefabId>> = Obje
   casa: 'prefab-casa',
   mercado: 'prefab-mercado',
   delegacion: 'prefab-delegacion',
+  banco: 'prefab-banco',
   parque: 'prefab-parque',
 });
 
@@ -44,6 +46,7 @@ export const PREFAB_COLORS: Readonly<Record<ArchetypeId, number>> = Object.freez
   mercado: 0xd06a5a,
   casa: 0xd58b72,
   delegacion: 0x7f8fa6,
+  banco: 0x6d8fb8,
 });
 
 export interface PixelRect {
@@ -129,6 +132,18 @@ export function drawPrefab(
       g.fillStyle(0x8a3b2f, 1).fillRect(x + 6, y + h - 13, 10, 13);
       break;
     }
+    case 'banco': {
+      // Fachada única del banco nacional: columnas, cornisa y rótulo.
+      g.fillStyle(0xe4e6e8, 1).fillRect(x + 4, y + 12, w - 8, 5);
+      for (let i = 0; i < 4; i += 1) {
+        g.fillStyle(0xf1f2f3, 1).fillRect(x + 8 + i * ((w - 16) / 4), y + 13, 4, h - 22);
+      }
+      g.fillStyle(0x2f5f8f, 1).fillRect(x + w / 2 - 12, y + 19, 24, 5);
+      g.fillStyle(0xd7b047, 1).fillRect(x + w / 2 - 14, y + 18, 28, 1);
+      g.fillStyle(0x55606c, 1).fillRect(x + 6, y + h - 14, 12, 14);
+      g.fillStyle(0x8fa6bd, 1).fillRect(x + w - 22, y + 18, 14, 9);
+      break;
+    }
     case 'parque': {
       drawParkPrefab(g, rect);
       break;
@@ -154,6 +169,7 @@ export function drawPrefab(
     archetype !== 'bodega' &&
     archetype !== 'mercado' &&
     archetype !== 'casa' &&
+    archetype !== 'banco' &&
     archetype !== 'parque'
   ) {
     g.fillStyle(0x26333a, 1);

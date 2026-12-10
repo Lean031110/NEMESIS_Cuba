@@ -18,7 +18,7 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
-import { TEST_ZONE } from '@nemesis/domain';
+import { TEST_ZONE, isOriginTerritoryId, type OriginTerritoryId } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 
 export const SESSION_COOKIE = '__Host-nemesis_session';
@@ -250,6 +250,23 @@ export interface CharacterView {
   readonly characterId: string;
   readonly name: string;
   readonly worldId: string;
+  /** Territorio de origen (primer nivel) o null si aún no se eligió. */
+  readonly originTerritoryId: OriginTerritoryId | null;
+}
+
+/**
+ * Acepta exactamente `{ originTerritoryId }` con un id del catálogo de primer
+ * nivel. Cualquier otra forma o un municipio subordinado devuelve null.
+ */
+export function parseOriginTerritoryBody(
+  value: unknown,
+): { readonly originTerritoryId: OriginTerritoryId } | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length !== 1 || keys[0] !== 'originTerritoryId') return null;
+  const id = record['originTerritoryId'];
+  return isOriginTerritoryId(id) ? { originTerritoryId: id } : null;
 }
 
 export interface AuthenticatedSession {
@@ -269,6 +286,7 @@ interface AccountRow {
   character_id: string;
   character_name: string;
   world_id: string;
+  origin_territory_id: string | null;
 }
 
 function accountView(row: AccountRow): AccountView {
@@ -281,10 +299,12 @@ function accountView(row: AccountRow): AccountView {
 }
 
 function characterView(row: AccountRow): CharacterView {
+  const origin = row.origin_territory_id;
   return {
     characterId: row.character_id,
     name: row.character_name,
     worldId: row.world_id,
+    originTerritoryId: isOriginTerritoryId(origin) ? origin : null,
   };
 }
 
@@ -344,7 +364,7 @@ export class IdentityStore {
           email: input.email,
           emailVerified: false,
         },
-        character: { characterId, name: input.username, worldId },
+        character: { characterId, name: input.username, worldId, originTerritoryId: null },
       };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -434,7 +454,8 @@ export class IdentityStore {
     const result = await this.#pool.query<AccountRow>(
       `SELECT a.account_id, a.username, a.email, a.password_hash,
               a.email_verified_at IS NOT NULL AS email_verified,
-              c.character_id, c.name AS character_name, c.world_id
+              c.character_id, c.name AS character_name, c.world_id,
+              c.origin_territory_id
          FROM account a
          JOIN character c ON c.account_id = a.account_id
         WHERE a.username_normalized = $1 OR a.email_normalized = $1`,
@@ -502,11 +523,13 @@ export class IdentityStore {
       character_id: string;
       character_name: string;
       world_id: string;
+      origin_territory_id: string | null;
     }>(
       `SELECT s.session_id, s.csrf_token_hash, s.expires_at,
               a.account_id, a.username, a.email,
               a.email_verified_at IS NOT NULL AS email_verified,
-              c.character_id, c.name AS character_name, c.world_id
+              c.character_id, c.name AS character_name, c.world_id,
+              c.origin_territory_id
          FROM player_session s
          JOIN account a ON a.account_id = s.account_id
          JOIN character c ON c.character_id = s.character_id
@@ -535,8 +558,43 @@ export class IdentityStore {
         characterId: row.character_id,
         name: row.character_name,
         worldId: row.world_id,
+        originTerritoryId: isOriginTerritoryId(row.origin_territory_id)
+          ? row.origin_territory_id
+          : null,
       },
     };
+  }
+
+  async getCharacterOrigin(
+    characterId: string,
+  ): Promise<{ characterId: string; originTerritoryId: string | null } | null> {
+    const result = await this.#pool.query<{
+      character_id: string;
+      origin_territory_id: string | null;
+    }>('SELECT character_id, origin_territory_id FROM character WHERE character_id = $1', [
+      characterId,
+    ]);
+    const row = result.rows[0];
+    return row === undefined
+      ? null
+      : {
+          characterId: row.character_id,
+          originTerritoryId: isOriginTerritoryId(row.origin_territory_id)
+            ? row.origin_territory_id
+            : null,
+        };
+  }
+
+  async setCharacterOrigin(
+    characterId: string,
+    originTerritoryId: OriginTerritoryId,
+  ): Promise<boolean> {
+    const result = await this.#pool.query(
+      `UPDATE character SET origin_territory_id = $2, updated_at = now()
+        WHERE character_id = $1`,
+      [characterId, originTerritoryId],
+    );
+    return (result.rowCount ?? 0) > 0;
   }
 
   async getPrivateProfile(accountId: string): Promise<PrivateProfileView | null> {
@@ -1043,6 +1101,42 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       account: session.account,
       character: session.character,
       expiresAt: session.expiresAt.toISOString(),
+    });
+  });
+
+  app.get('/auth/character/origin', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const origin = await store.getCharacterOrigin(session.character.characterId);
+    if (origin === null) return reply.code(404).send({ error: 'character_not_found' });
+    return reply.send(origin);
+  });
+
+  app.put<{ Body: unknown }>('/auth/character/origin', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    if (!csrfHeaderMatches(request, session.csrfTokenHash)) {
+      return reply.code(403).send({ error: 'invalid_csrf' });
+    }
+    const body = parseOriginTerritoryBody(request.body);
+    if (body === null) {
+      return reply.code(400).send({
+        error: 'invalid_request',
+        reason: 'originTerritoryId debe ser un territorio de primer nivel del catálogo',
+      });
+    }
+    const saved = await store.setCharacterOrigin(
+      session.character.characterId,
+      body.originTerritoryId,
+    );
+    if (!saved) return reply.code(404).send({ error: 'character_not_found' });
+    return reply.send({
+      characterId: session.character.characterId,
+      originTerritoryId: body.originTerritoryId,
     });
   });
 

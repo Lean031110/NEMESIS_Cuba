@@ -26,6 +26,8 @@ export interface CharacterSummary {
   readonly characterId: string;
   readonly name: string;
   readonly worldId: string;
+  /** Id del catálogo de primer nivel, o null si aún no se eligió. */
+  readonly originTerritoryId?: string | null;
 }
 
 export interface AuthSession {
@@ -131,6 +133,24 @@ export function register(input: {
   password: string;
 }): Promise<AuthResult<{ verification: { required: true } }>> {
   return call('/auth/register', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export interface CharacterOrigin {
+  readonly characterId: string;
+  readonly originTerritoryId: string | null;
+}
+
+export function getCharacterOrigin(): Promise<AuthResult<CharacterOrigin>> {
+  return call<CharacterOrigin>('/auth/character/origin');
+}
+
+export function updateCharacterOrigin(
+  originTerritoryId: string,
+): Promise<AuthResult<CharacterOrigin>> {
+  return call<CharacterOrigin>('/auth/character/origin', {
+    method: 'PUT',
+    body: JSON.stringify({ originTerritoryId }),
+  });
 }
 
 export function getPrivateProfile(): Promise<AuthResult<PrivateProfile>> {

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import { fichaOf } from '../../territory/catalog';
 import { PREFAB_BY_ARCHETYPE, prefabFor } from './prefabs';
-import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './pilotScene';
+import { PILOT_BUILDINGS, PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './pilotScene';
 import {
   SCENE_TEMPLATES,
   blockingFindings,
@@ -54,6 +54,22 @@ describe('config del barrio piloto', () => {
     expect(config.sceneId).toBe(FIRST_NEIGHBORHOOD.id);
   });
 
+  it('asigna arquetipos por identificador estable, no por índice', () => {
+    expect(config.buildings.map((building) => [building.id, building.archetype])).toEqual([
+      ['edificio-bodega-la-esquina', 'bodega'],
+      ['edificio-consultorio-28', 'consultorio'],
+      ['edificio-escuela-republica', 'escuela'],
+      ['edificio-mercado-agropecuario', 'mercado'],
+      ['edificio-casa-de-barrio', 'casa'],
+      ['edificio-delegacion-municipal', 'delegacion'],
+    ]);
+    expect(PILOT_BUILDINGS).toHaveLength(FIRST_NEIGHBORHOOD.obstacles.length);
+    for (const building of config.buildings) {
+      expect(building.id).toBe(building.id.toLowerCase());
+      expect(building.id).not.toMatch(/^edificio-\d+$/);
+    }
+  });
+
   it('se declara sintético y apunta a un territorio existente con escena enlazada', () => {
     expect(config.synthetic).toBe(true);
     const ficha = fichaOf(config.territoryId ?? '');
@@ -74,65 +90,323 @@ describe('config del barrio piloto', () => {
   });
 });
 
-describe('prefabs compartidos', () => {
-  it('asigna un prefab estable por arquetipo, igual en cualquier provincia', () => {
-    const camaguey: TerritorySceneConfig = {
+describe('prefabs compartidos (VIS-001)', () => {
+  it('usa el mismo prefab de banco en Camagüey y La Habana', () => {
+    const camaguey = {
       ...pilotNeighborhoodScene(),
       sceneId: 'escena-camaguey',
       territoryId: 'cu-camaguey',
       buildings: [
-        { id: 'banco-camaguey', archetype: 'bodega', x: 100, y: 100, width: 200, height: 120 },
+        {
+          id: 'banco-camaguey',
+          archetype: 'banco' as const,
+          x: 100,
+          y: 100,
+          width: 200,
+          height: 120,
+        },
       ],
+      parks: [],
+      decorations: [],
     };
-    const habana = pilotNeighborhoodScene();
+    const habana = {
+      ...pilotNeighborhoodScene(),
+      sceneId: 'escena-la-habana',
+      territoryId: 'cu-la-habana',
+      buildings: [
+        {
+          id: 'banco-la-habana',
+          archetype: 'banco' as const,
+          x: 100,
+          y: 100,
+          width: 200,
+          height: 120,
+        },
+      ],
+      parks: [],
+      decorations: [],
+    };
+    expect(blockingFindings(validateSceneConfig(camaguey))).toEqual([]);
+    expect(blockingFindings(validateSceneConfig(habana))).toEqual([]);
+    expect(prefabFor(camaguey.buildings[0]!.archetype)).toBe('prefab-banco');
+    expect(prefabFor(habana.buildings[0]!.archetype)).toBe('prefab-banco');
     expect(prefabFor(camaguey.buildings[0]!.archetype)).toBe(
       prefabFor(habana.buildings[0]!.archetype),
     );
-    expect(prefabFor('bodega')).toBe('prefab-bodega');
+    expect(PREFAB_BY_ARCHETYPE.banco).toBe('prefab-banco');
+  });
+
+  it('asigna un prefab único por arquetipo, sin variantes provinciales', () => {
     expect(new Set(Object.values(PREFAB_BY_ARCHETYPE)).size).toBe(
       Object.keys(PREFAB_BY_ARCHETYPE).length,
     );
+    expect(prefabFor('bodega')).toBe('prefab-bodega');
+    expect(prefabFor('banco')).toBe('prefab-banco');
   });
 });
 
 describe('validación de configuraciones', () => {
   const base = pilotNeighborhoodScene();
+  const codes = (patch: Partial<TerritorySceneConfig>): readonly string[] =>
+    validateSceneConfig({ ...base, ...patch }).map((finding) => finding.code);
+  const empty = {
+    roads: [],
+    parks: [],
+    buildings: [],
+    decorations: [],
+    coastal: [],
+    interactionPoints: [],
+  } satisfies Partial<TerritorySceneConfig>;
 
   it('rechaza una plantilla con perfil distinto', () => {
-    const findings = validateSceneConfig({ ...base, templateId: 'coastal-base' });
-    expect(findings).toContainEqual(expect.objectContaining({ code: 'TEMPLATE_PROFILE_MISMATCH' }));
+    expect(codes({ templateId: 'coastal-base' })).toContain('TEMPLATE_PROFILE_MISMATCH');
   });
 
-  it('rechaza ids duplicados', () => {
+  it('rechaza una plantilla desconocida', () => {
     const findings = validateSceneConfig({
       ...base,
-      buildings: [...base.buildings, { ...base.buildings[0]! }],
+      templateId: 'provincia-inventada' as TerritorySceneConfig['templateId'],
     });
-    expect(findings).toContainEqual(expect.objectContaining({ code: 'DUPLICATE_BUILDING_ID' }));
+    expect(findings).toEqual([expect.objectContaining({ code: 'UNKNOWN_SCENE_TEMPLATE' })]);
   });
 
-  it('rechaza un edificio fuera de la escena', () => {
-    const findings = validateSceneConfig({
-      ...base,
-      buildings: [
-        { id: 'fuera', archetype: 'casa', x: base.size.width - 10, y: 0, width: 500, height: 500 },
-      ],
-    });
-    expect(findings).toContainEqual(expect.objectContaining({ code: 'BUILDING_OUTSIDE_SCENE' }));
-    expect(findings.some((finding) => finding.severity === 'error')).toBe(true);
+  it('rechaza valores numéricos no finitos', () => {
+    expect(codes({ size: { width: Number.NaN, height: 100 } })).toContain('NON_FINITE_SIZE');
+    expect(codes({ size: { width: 100, height: Number.POSITIVE_INFINITY } })).toContain(
+      'NON_FINITE_SIZE',
+    );
+    expect(codes({ pixelsPerUnit: Number.NaN })).toContain('NON_FINITE_SCALE');
+    expect(
+      codes({
+        buildings: [
+          {
+            id: 'infinito',
+            archetype: 'casa',
+            x: 10,
+            y: 10,
+            width: Number.POSITIVE_INFINITY,
+            height: 10,
+          },
+        ],
+      }),
+    ).toContain('NON_FINITE_BUILDING');
+    expect(
+      codes({
+        interactionPoints: [
+          {
+            id: 'punto-infinito',
+            locationId: 'punto-infinito',
+            x: 10,
+            y: 10,
+            radius: Number.NaN,
+            label: 'Punto',
+            app: 'social',
+          },
+        ],
+      }),
+    ).toContain('NON_POSITIVE_INTERACTION_RADIUS');
   });
 
-  it('rechaza tamaños no positivos y elementos costeros fuera de la escena', () => {
-    expect(validateSceneConfig({ ...base, size: { width: 0, height: 100 } })).toContainEqual(
-      expect.objectContaining({ code: 'NON_POSITIVE_SIZE' }),
+  it('rechaza carreteras mal orientadas, sin ancho o fuera de la escena', () => {
+    expect(
+      codes({
+        roads: [
+          {
+            id: 'diagonal',
+            orientation: 'diagonal' as 'horizontal',
+            at: 100,
+            width: 200,
+            sidewalk: 10,
+          },
+        ],
+      }),
+    ).toContain('INVALID_ROAD_ORIENTATION');
+    expect(
+      codes({
+        roads: [{ id: 'sin-ancho', orientation: 'horizontal', at: 100, width: 0, sidewalk: 10 }],
+      }),
+    ).toContain('NON_POSITIVE_ROAD_WIDTH');
+    expect(
+      codes({
+        roads: [
+          { id: 'acera-negativa', orientation: 'horizontal', at: 100, width: 50, sidewalk: -1 },
+        ],
+      }),
+    ).toContain('INVALID_ROAD_SIDEWALK');
+    expect(
+      codes({
+        roads: [
+          { id: 'fuera', orientation: 'horizontal', at: 15_000, width: 2_000, sidewalk: 100 },
+        ],
+      }),
+    ).toContain('ROAD_OUTSIDE_SCENE');
+  });
+
+  it('rechaza parques cuya huella completa sale de la escena', () => {
+    expect(codes({ ...empty, parks: [{ id: 'borde', x: 0, y: 0 }] })).toContain(
+      'PARK_OUTSIDE_SCENE',
+    );
+    expect(codes({ ...empty, parks: [{ id: 'lejos', x: 23_980, y: 15_980 }] })).toContain(
+      'PARK_OUTSIDE_SCENE',
+    );
+  });
+
+  it('rechaza decoraciones fuera de los límites o sin medida finita', () => {
+    expect(codes({ ...empty, decorations: [{ kind: 'palm', x: 0, y: 0, variant: 1 }] })).toContain(
+      'DECORATION_OUTSIDE_SCENE',
+    );
+    expect(codes({ ...empty, decorations: [{ kind: 'car', x: 200, y: 200, color: 0 }] })).toEqual(
+      [],
     );
     expect(
-      validateSceneConfig({
-        ...base,
-        templateId: 'coastal-base',
-        environmentProfile: 'COASTAL',
-        coastal: [{ kind: 'sea', x: base.size.width, y: 0, width: 10, height: 10 }],
+      codes({
+        ...empty,
+        decorations: [{ kind: 'palm', x: Number.NaN, y: 20, variant: 0 }],
       }),
-    ).toContainEqual(expect.objectContaining({ code: 'COASTAL_FEATURE_OUTSIDE_SCENE' }));
+    ).toContain('NON_FINITE_DECORATION_POSITION');
+  });
+
+  it('rechaza puntos de interacción con radio no positivo o que sale de la escena', () => {
+    const point = {
+      id: 'punto',
+      locationId: 'punto',
+      x: 100,
+      y: 100,
+      radius: 10,
+      label: 'Punto',
+      app: 'social' as const,
+    };
+    expect(codes({ ...empty, interactionPoints: [{ ...point, radius: 0 }] })).toContain(
+      'NON_POSITIVE_INTERACTION_RADIUS',
+    );
+    expect(codes({ ...empty, interactionPoints: [{ ...point, radius: -5 }] })).toContain(
+      'NON_POSITIVE_INTERACTION_RADIUS',
+    );
+    expect(codes({ ...empty, interactionPoints: [{ ...point, x: 5, radius: 10 }] })).toContain(
+      'INTERACTION_POINT_OUTSIDE_SCENE',
+    );
+  });
+
+  it('rechaza elementos costeros sin dimensiones positivas o fuera de la escena', () => {
+    const coastal: Partial<TerritorySceneConfig> = {
+      templateId: 'coastal-base',
+      environmentProfile: 'COASTAL',
+      ...empty,
+    };
+    expect(
+      codes({ ...coastal, coastal: [{ kind: 'sea', x: 10, y: 10, width: 0, height: 10 }] }),
+    ).toContain('NON_POSITIVE_COASTAL_DIMENSION');
+    expect(codes({ ...coastal, coastal: [{ kind: 'jetty', x: 10, y: 10, length: -1 }] })).toContain(
+      'NON_POSITIVE_COASTAL_DIMENSION',
+    );
+    expect(
+      codes({ ...coastal, coastal: [{ kind: 'beach', x: 23_990, y: 0, width: 100, height: 100 }] }),
+    ).toContain('COASTAL_FEATURE_OUTSIDE_SCENE');
+  });
+
+  it('rechaza ids duplicados en todas las categorías, incluso entre categorías', () => {
+    expect(codes({ buildings: [...base.buildings, { ...base.buildings[0]! }] })).toContain(
+      'DUPLICATE_BUILDING_ID',
+    );
+    expect(
+      codes({
+        parks: [
+          { id: 'parque', x: 1000, y: 1000 },
+          { id: 'parque', x: 2000, y: 2000 },
+        ],
+      }),
+    ).toContain('DUPLICATE_PARK_ID');
+    expect(
+      codes({
+        roads: [
+          { id: 'via', orientation: 'horizontal', at: 100, width: 100, sidewalk: 10 },
+          { id: 'via', orientation: 'vertical', at: 100, width: 100, sidewalk: 10 },
+        ],
+      }),
+    ).toContain('DUPLICATE_ROAD_ID');
+    expect(
+      codes({
+        interactionPoints: [
+          {
+            id: 'punto',
+            locationId: 'a',
+            x: 10,
+            y: 10,
+            radius: 5,
+            label: 'A',
+            app: 'social',
+          },
+          {
+            id: 'punto',
+            locationId: 'b',
+            x: 20,
+            y: 20,
+            radius: 5,
+            label: 'B',
+            app: 'social',
+          },
+        ],
+      }),
+    ).toContain('DUPLICATE_INTERACTION_ID');
+    expect(
+      codes({
+        buildings: [
+          {
+            id: 'avenida-central',
+            archetype: 'casa',
+            x: 100,
+            y: 100,
+            width: 100,
+            height: 100,
+          },
+        ],
+      }),
+    ).toContain('DUPLICATE_BUILDING_ID');
+  });
+
+  it('rechaza arquetipos desconocidos', () => {
+    expect(
+      codes({
+        buildings: [
+          {
+            id: 'raro',
+            archetype: 'castillo' as 'casa',
+            x: 100,
+            y: 100,
+            width: 100,
+            height: 100,
+          },
+        ],
+      }),
+    ).toContain('UNKNOWN_ARCHETYPE');
+  });
+
+  it('rechaza capas y elementos que la plantilla no admite', () => {
+    expect(codes({ templateId: 'interior-base' })).toEqual(
+      expect.arrayContaining([
+        'TEMPLATE_WITHOUT_ROADS',
+        'TEMPLATE_WITHOUT_PARKS',
+        'TEMPLATE_WITHOUT_BUILDINGS',
+        'TEMPLATE_WITHOUT_DECORATIONS',
+      ]),
+    );
+  });
+
+  it('rechaza un edificio fuera de la escena y un tamaño no positivo', () => {
+    expect(
+      codes({
+        buildings: [
+          {
+            id: 'fuera',
+            archetype: 'casa',
+            x: base.size.width - 10,
+            y: 0,
+            width: 500,
+            height: 500,
+          },
+        ],
+      }),
+    ).toContain('BUILDING_OUTSIDE_SCENE');
+    expect(codes({ size: { width: 0, height: 100 } })).toContain('NON_POSITIVE_SIZE');
   });
 });

@@ -109,13 +109,16 @@ apunta a la provincia y **no** inventa un municipio.
 ## 6. Interfaz
 
 - `apps/web/src/territory/TerritoryExplorer.tsx`: explorador nacional
-  (país → provincia o municipio especial → municipio), fichas, disponibilidad,
-  fuente y hash. Se abre desde la app «País» del teléfono y se carga con
-  `import()` diferido.
+  (país → provincia → municipio, y una vista propia para el municipio especial),
+  fichas, disponibilidad, fuente y hash. Se abre desde la app «País» del teléfono
+  y se carga con `import()` diferido.
+- `apps/web/src/territory/SpecialMunicipalityView`: rama de presentación del
+  municipio especial dentro del explorador. No es provincia, depende
+directamente de Cuba, cuenta como uno de los 168 municipios y no muestra una
+sección de municipios subordinados.
 - `apps/web/src/territory/OriginTerritorySelector.tsx`: selector de los 16
   territorios con validación, grupos separados y conservación de la selección
-  ante error. Se muestra como vista previa porque el servidor aún no guarda el
-  origen.
+  ante error. El explorador lo conecta con `GET/PUT /auth/character/origin`.
 - `apps/web/src/territory/territory.css`: adaptación a móvil y escritorio con
   rejilla fluida; no usa polígonos ni mapa inventado.
 
@@ -139,16 +142,40 @@ Reglas aplicadas y probadas:
 - Un perfil `INLAND` con elementos costeros es un error de validación.
 - El perfil se declara por escena, nunca por provincia.
 - Un edificio del mismo arquetipo usa el mismo `prefab-*` en cualquier
-  territorio (probado con Camagüey y La Habana en el modelo).
-- Huellas fuera de la escena, ids duplicados y tamaños no positivos bloquean.
+  territorio (probado con el banco de Camagüey y el de La Habana, mismo
+  `prefab-banco`).
+- `PILOT_BUILDINGS` asigna id y arquetipo explícitos; el orden de los obstáculos
+  del dominio no decide el prefab.
+- Huellas fuera de la escena, ids duplicados en cualquier categoría, valores no
+  finitos, carreteras mal orientadas y capas no admitidas bloquean.
+- El validador y el renderizador comparten `PARK_FOOTPRINT_PX` y
+  `DECORATION_FOOTPRINTS_PX`; el renderizador rechaza configs inválidas.
 - `NeighborhoodScene` ya no dibuja nada: delega en `drawTerritoryScene`.
 
-## 8. Lo que **no** está implementado
+## 8. Estado y límites
 
-1. **Territorio de origen persistido.** El registro crea cuenta y personaje sin
-   origen. Falta un contrato del servidor (campo, validación, migración aditiva y
-   pruebas) y una decisión del propietario sobre el flujo de creación. El
-   selector está listo y probado; la vista previa no finge guardar.
+Implementado y probado:
+
+- Ficha diferenciada del municipio especial.
+- Validador de escenas endurecido, con pruebas por condición.
+- Arquetipos estables del barrio piloto por id, no por índice.
+- Prefab nacional de banco (`prefab-banco`), compartido por Camagüey y La Habana.
+- Contador de 15 provincias en la sección «Provincias».
+- Contrato de territorio de origen: campo aditivo
+  `character.origin_territory_id`, ids cerrados de primer nivel, `GET/PUT
+  /auth/character/origin` con sesión y CSRF, selector conectado.
+
+Verificado visualmente: explorador, ficha de provincia, lista y ficha de
+municipio, ficha del municipio especial, regreso entre niveles y selector de
+origen a 360×640, 768×1024 y 1280×720. Detalle en
+[../status/88_NATIONAL_TERRITORY_PASS2.md](../status/88_NATIONAL_TERRITORY_PASS2.md).
+
+**No implementado:**
+
+1. **Fachadas de vivienda de VIS-001.** Las cinco categorías (`ECONOMY`,
+   `STANDARD`, `FAMILY`, `UPPER`, `LUXURY`) están aprobadas como catálogo visual,
+   pero no tienen prefab, huella ni prueba en esta rama. VIS-001 no está
+   completamente implementada.
 2. **Geometría administrativa.** No hay límites, polígonos ni barrios oficiales.
    El explorador es un selector honesto, no un mapa.
 3. **Escenas por municipio.** Solo existe una zona de prueba sintética. Los otros
@@ -156,20 +183,24 @@ Reglas aplicadas y probadas:
 4. **Assets aprobados.** No se importó arte de la PR #2 ni se marcó nada como
    `approved`.
 5. **Servicios territoriales** (banco, CADECA, hospital…). Sin contrato ni
-   backend funcional no se muestran como operativos.
+   backend funcional no se muestran como operativos; el banco solo tiene prefab
+   visual compartido.
+6. **Escena piloto verificada.** Sigue sin una prueba reproducible dentro del
+   juego con sesión y navegación autoritativa; `verified` permanece en `false`.
 
 ## 9. Evidencia ejecutada
 
 | Prueba | Comando | Resultado |
 | --- | --- | --- |
 | Exportación y deriva del paquete | `npm --prefix tools/world-content run verify` | 173/173, `territory-export.test.mjs` incluido |
-| Catálogo del cliente | `npx vitest run --root apps/web src/territory` | 25 pruebas |
-| Plantillas y prefabs | `npx vitest run --root apps/web src/game/territory` | 11 pruebas |
+| Catálogo y explorador | `npx vitest run --root apps/web src/territory` | 27 pruebas |
+| Plantillas y prefabs | `npx vitest run --root apps/web src/game/territory` | 21 pruebas |
+| Contrato de origen (API) | `npx vitest run services/api/src/auth.test.ts` | 11 pruebas |
 | Typecheck web | `npx tsc -p apps/web/tsconfig.json` | sin errores |
 | Build web | `npm run build -w @nemesis/web` | sin errores |
-| Explorador en navegador | vista temporal en escritorio (1024 px) | país, provincia y municipio sin errores de consola; 360 px sin comprobar |
-| Escena piloto | vista temporal Phaser del config | capas, prefabs y puntos de interacción dibujados |
+| Explorador en navegador | Playwright, tres resoluciones | país, provincia, municipio, municipio especial, regreso y selector |
+| Escena piloto | vista temporal Phaser del config | capas, prefabs y puntos de interacción dibujados; no verificada |
 
-La escena dentro del juego (con sesión y servidor) no se pudo recorrer en esta
-máquina porque no hay PostgreSQL local; el E2E de la PR #39 sigue siendo la
-prueba de navegación autoritativa.
+La escena dentro del juego con sesión y navegación autoritativa sigue sin
+marcarse como verificada. El paso `territorio-*` del E2E cubre la navegación
+real cuando GitHub Actions ejecuta `npm run test:e2e`.

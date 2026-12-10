@@ -7,7 +7,11 @@
  */
 import type Phaser from 'phaser';
 import {
+  DECORATION_FOOTPRINTS_PX,
+  PARK_FOOTPRINT_PX,
   SCENE_TEMPLATES,
+  blockingFindings,
+  validateSceneConfig,
   type BuildingSpec,
   type CoastalFeature,
   type Decoration,
@@ -38,6 +42,14 @@ const DEPTH: Readonly<Record<LayerId, number>> = Object.freeze({
 });
 
 export function drawTerritoryScene(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  // Misma validación que se usa fuera de Phaser: si hay un error bloqueante,
+  // no se dibuja nada fuera de la escena.
+  const blocking = blockingFindings(validateSceneConfig(config));
+  if (blocking.length > 0) {
+    throw new Error(
+      `config de escena inválida: ${blocking.map((finding) => finding.code).join(', ')}`,
+    );
+  }
   const template = SCENE_TEMPLATES[config.templateId];
   const px = (value: number): number => value * config.pixelsPerUnit;
   const width = px(config.size.width);
@@ -149,7 +161,12 @@ function drawParks(scene: Phaser.Scene, config: TerritorySceneConfig): void {
   for (const park of config.parks) {
     const x = park.x * config.pixelsPerUnit;
     const y = park.y * config.pixelsPerUnit;
-    drawParkPrefab(g, { x: x - 34, y: y - 24, width: 68, height: 48 });
+    drawParkPrefab(g, {
+      x: x + PARK_FOOTPRINT_PX.offsetX,
+      y: y + PARK_FOOTPRINT_PX.offsetY,
+      width: PARK_FOOTPRINT_PX.width,
+      height: PARK_FOOTPRINT_PX.height,
+    });
   }
 }
 
@@ -238,7 +255,8 @@ function drawDecoration(
 ): void {
   switch (decoration.kind) {
     case 'palm': {
-      const height = 14 + (decoration.variant % 3) * 4;
+      const palm = DECORATION_FOOTPRINTS_PX.palm;
+      const height = palm.height - 4;
       g.fillStyle(0x7a5230, 1).fillRect(x, y - height, 2, height);
       g.fillStyle(0x3f7d3b, 1);
       for (let i = 0; i < 5; i += 1) {
@@ -262,8 +280,9 @@ function drawDecoration(
       break;
     }
     case 'car': {
-      g.fillStyle(0x1a1410, 0.35).fillEllipse(x + 11, y + 7, 24, 5);
-      g.fillStyle(decoration.color, 1).fillRoundedRect(x, y, 22, 6, 2);
+      const car = DECORATION_FOOTPRINTS_PX.car;
+      g.fillStyle(0x1a1410, 0.35).fillEllipse(x + 11, y + 7, car.width, 5);
+      g.fillStyle(decoration.color, 1).fillRoundedRect(x, y, car.width - 2, 6, 2);
       g.fillStyle(0x9bc7cd, 1)
         .fillRect(x + 5, y + 1, 5, 3)
         .fillRect(x + 13, y + 1, 5, 3);
@@ -273,8 +292,9 @@ function drawDecoration(
       break;
     }
     case 'clothesline': {
+      const line = DECORATION_FOOTPRINTS_PX.clothesline;
       g.lineStyle(1, 0xb9a88f, 0.8);
-      g.lineBetween(x, y, x + 100, y + 6);
+      g.lineBetween(x, y, x + line.width, y + 6);
       const clothes = [0xe06b4f, 0x4f9ad6, 0xd9b44a, 0x7cb342];
       clothes.forEach((color, index) => {
         g.fillStyle(color, 0.9).fillRect(x + 8 + index * 22, y + 2, 10, 8);
@@ -282,15 +302,18 @@ function drawDecoration(
       break;
     }
     case 'crates': {
+      const crates = DECORATION_FOOTPRINTS_PX.crates;
+      const step = (crates.width - 2) / 5;
       for (let i = 0; i < 5; i += 1) {
-        g.fillStyle(0x9b5d3e, 1).fillRect(x + i * 18, y, 4, 5);
-        g.fillStyle(0x6f9a57, 1).fillCircle(x + 2 + i * 18, y - 2, 3);
+        g.fillStyle(0x9b5d3e, 1).fillRect(x + i * step, y, 4, 5);
+        g.fillStyle(0x6f9a57, 1).fillCircle(x + 2 + i * step, y - 2, 3);
       }
       break;
     }
     case 'cart': {
-      g.fillStyle(0x7b4b2d, 1).fillRect(x, y, 18, 8);
-      g.fillStyle(0xf5e6c8, 1).fillRect(x, y - 4, 18, 3);
+      const cart = DECORATION_FOOTPRINTS_PX.cart;
+      g.fillStyle(0x7b4b2d, 1).fillRect(x, y, cart.width - 2, 8);
+      g.fillStyle(0xf5e6c8, 1).fillRect(x, y - 4, cart.width - 2, 3);
       g.fillStyle(0x2c2924, 1)
         .fillCircle(x + 2, y + 9, 2)
         .fillCircle(x + 16, y + 9, 2);
@@ -298,7 +321,8 @@ function drawDecoration(
       break;
     }
     case 'domino': {
-      g.fillStyle(0x6d4d32, 1).fillRect(x, y, 15, 6);
+      const domino = DECORATION_FOOTPRINTS_PX.domino;
+      g.fillStyle(0x6d4d32, 1).fillRect(x, y, domino.width - 3, 6);
       g.fillStyle(0x2c2924, 1)
         .fillRect(x + 3, y + 6, 2, 4)
         .fillRect(x + 10, y + 6, 2, 4);

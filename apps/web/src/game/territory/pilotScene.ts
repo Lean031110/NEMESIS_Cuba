@@ -9,6 +9,11 @@
  * El territorio declarado es la provincia `cu-la-habana` (el dominio llama
  * "La Habana" a su municipio, que en el catálogo es una provincia). No se
  * inventa un municipio: la zona no tiene municipio verificado.
+ *
+ * Identidad visual: cada edificio tiene un id estable y un arquetipo explícito
+ * en `PILOT_BUILDINGS`. El orden de los obstáculos del dominio no decide nada;
+ * si el orden cambia, la configuración es la misma. Si la geometría del dominio
+ * cambia, la construcción falla en vez de asignar un prefab al azar.
  */
 import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import type {
@@ -22,15 +27,116 @@ import type {
 /** 1 unidad de mundo = 0,04 px, igual que la escala histórica de la escena. */
 export const PILOT_PIXELS_PER_UNIT = 0.04;
 
-/** Arquetipos de los seis edificios del barrio, en el orden autoritativo. */
-const BUILDING_ARCHETYPES: readonly ArchetypeId[] = [
-  'bodega',
-  'consultorio',
-  'escuela',
-  'casa',
-  'mercado',
-  'delegacion',
-];
+interface PilotBuildingSeed {
+  readonly id: string;
+  readonly archetype: ArchetypeId;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+/**
+ * Tabla explícita de edificios del barrio piloto. La geometría se contrasta con
+ * `FIRST_NEIGHBORHOOD.obstacles` antes de construir el config.
+ */
+export const PILOT_BUILDINGS: readonly PilotBuildingSeed[] = Object.freeze([
+  Object.freeze({
+    id: 'edificio-bodega-la-esquina',
+    archetype: 'bodega',
+    x: 4_000,
+    y: 3_000,
+    width: 3_000,
+    height: 2_200,
+  }),
+  Object.freeze({
+    id: 'edificio-consultorio-28',
+    archetype: 'consultorio',
+    x: 9_000,
+    y: 3_000,
+    width: 3_200,
+    height: 2_400,
+  }),
+  Object.freeze({
+    id: 'edificio-escuela-republica',
+    archetype: 'escuela',
+    x: 15_000,
+    y: 3_000,
+    width: 3_600,
+    height: 2_600,
+  }),
+  Object.freeze({
+    id: 'edificio-mercado-agropecuario',
+    archetype: 'mercado',
+    x: 5_000,
+    y: 10_000,
+    width: 3_800,
+    height: 2_600,
+  }),
+  Object.freeze({
+    id: 'edificio-casa-de-barrio',
+    archetype: 'casa',
+    x: 13_000,
+    y: 10_000,
+    width: 3_000,
+    height: 2_400,
+  }),
+  Object.freeze({
+    id: 'edificio-delegacion-municipal',
+    archetype: 'delegacion',
+    x: 18_000,
+    y: 7_000,
+    width: 3_000,
+    height: 2_600,
+  }),
+]);
+
+function sameGeometry(
+  left: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  right: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  },
+): boolean {
+  return (
+    left.x === right.x &&
+    left.y === right.y &&
+    left.width === right.width &&
+    left.height === right.height
+  );
+}
+
+/**
+ * Empareja cada semilla con un obstáculo del dominio por geometría, no por
+ * índice. Falla si falta una semilla o si sobra un obstáculo.
+ */
+export function pilotBuildings(): readonly BuildingSpec[] {
+  const obstacles = FIRST_NEIGHBORHOOD.obstacles;
+  const used = new Set<number>();
+  const buildings = PILOT_BUILDINGS.map((seed) => {
+    const index = obstacles.findIndex(
+      (obstacle, candidate) => !used.has(candidate) && sameGeometry(seed, obstacle),
+    );
+    if (index < 0) {
+      throw new Error(`el dominio no contiene el edificio ${seed.id} con su geometría`);
+    }
+    used.add(index);
+    return {
+      id: seed.id,
+      archetype: seed.archetype,
+      x: seed.x,
+      y: seed.y,
+      width: seed.width,
+      height: seed.height,
+    } satisfies BuildingSpec;
+  });
+  if (used.size !== obstacles.length) {
+    throw new Error('el dominio tiene obstáculos sin identificador visual asignado');
+  }
+  return Object.freeze(buildings);
+}
 
 /** Decoraciones medidas en píxeles de la escena original y convertidas a unidades. */
 function at(px: number, py: number): { x: number; y: number } {
@@ -76,15 +182,6 @@ function pilotDecorations(): readonly Decoration[] {
 
 /** Construye el config del barrio piloto a partir de la geometría del dominio. */
 export function pilotNeighborhoodScene(): TerritorySceneConfig {
-  const buildings: BuildingSpec[] = FIRST_NEIGHBORHOOD.obstacles.map((obstacle, index) => ({
-    id: `edificio-${index + 1}`,
-    archetype: BUILDING_ARCHETYPES[index % BUILDING_ARCHETYPES.length] ?? 'casa',
-    x: obstacle.x,
-    y: obstacle.y,
-    width: obstacle.width,
-    height: obstacle.height,
-  }));
-
   const interactionPoints: InteractionPointSpec[] = FIRST_NEIGHBORHOOD.places.map((place) => ({
     id: place.id,
     locationId: place.id,
@@ -111,8 +208,8 @@ export function pilotNeighborhoodScene(): TerritorySceneConfig {
     parks: FIRST_NEIGHBORHOOD.places
       .filter((place) => place.kind === 'parque')
       .map((place) => ({ id: `${place.id}-parque`, x: place.x, y: place.y })),
-    buildings,
-    decorations: pilotDecorations(),
+    buildings: [...pilotBuildings()],
+    decorations: [...pilotDecorations()],
     coastal: [],
     interactionPoints,
   };

@@ -27,13 +27,14 @@ describe('OriginTerritorySelector', () => {
     expect(screen.getByTestId('origin-error').textContent).toContain('Elige una provincia');
   });
 
-  it('sin contrato de servidor, confirma la selección y avisa de que no guarda', () => {
+  it('sin guardado conectado, confirma la selección y avisa de que es vista previa', () => {
     render(<OriginTerritorySelector />);
     fireEvent.change(select(), { target: { value: 'cu-isla-de-la-juventud' } });
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar origen' }));
     const notice = screen.getByTestId('origin-notice');
     expect(notice.textContent).toContain('Isla de la Juventud');
-    expect(notice.textContent).toContain('Todavía no se guarda');
+    expect(notice.textContent).toContain('Vista previa');
+    expect(notice.textContent).toContain('no está conectado');
   });
 
   it('conserva la selección cuando el guardado falla', async () => {

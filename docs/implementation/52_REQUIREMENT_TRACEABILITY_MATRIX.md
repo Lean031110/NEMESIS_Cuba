@@ -141,12 +141,12 @@ La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement`
 |---|---|---|---|---|
 | REQ-TERR-001 | Catálogo territorial con 15 provincias, 1 municipio especial, 167 municipios y 168 contando el especial, con ids y códigos únicos | `tools/world-content` | `npm --prefix tools/world-content run verify` 173/173 | VERIFIED |
 | REQ-TERR-002 | Paquete de cliente validado en la construcción, versionado y sin APIs de Node | `tools/world-content/src/territory-export.mjs`, `apps/web/src/territory/` | `territory-export.test.mjs` + `npm run territory:check` | VERIFIED |
-| REQ-TERR-003 | Explorador país → provincia o municipio especial → municipio con fichas y navegación de regreso | `apps/web/src/territory/TerritoryExplorer.tsx` | `catalog.test.ts`, `TerritoryExplorer.test.tsx` (25 pruebas) + revisión visual | VERIFIED (interfaz; sin E2E móvil) |
+| REQ-TERR-003 | Explorador país → provincia o municipio especial → municipio con fichas y navegación de regreso | `apps/web/src/territory/TerritoryExplorer.tsx` | `catalog.test.ts` + `TerritoryExplorer.test.tsx` (22 pruebas) + pasos `territorio-*` del E2E | VERIFIED (interfaz y navegador; escena piloto no verificada) |
 | REQ-TERR-004 | Estados de disponibilidad separados; estar registrado no implica ser jugable | `catalog.ts` | pruebas de disponibilidad y fichas | VERIFIED |
-| REQ-TERR-005 | Plantillas de escena configurables y prefabs compartidos por arquetipo (VIS-001) | `apps/web/src/game/territory/` | `sceneModel.test.ts` (11 pruebas) + vista Phaser del config | IMPLEMENTED |
+| REQ-TERR-005 | Plantillas de escena configurables y prefabs compartidos por arquetipo (VIS-001) | `apps/web/src/game/territory/` | `sceneModel.test.ts` (21 pruebas, banco Camagüey/La Habana) | IMPLEMENTED Y PROBADO (VIS-001 parcial: vivienda pendiente) |
 | REQ-TERR-006 | Escena piloto vinculada al catálogo, declarada sintética y no verificada | `pilotScene.ts`, `sceneLinks.ts` | prueba de enlace territorio→escena | IMPLEMENTED (sin E2E de navegación) |
-| REQ-TERR-007 | Selector de territorio de origen con validación y recuperación ante error | `OriginTerritorySelector.tsx` | `OriginTerritorySelector.test.tsx` (5 pruebas) | IMPLEMENTED (vista previa) |
-| REQ-TERR-008 | Persistir el territorio de origen en el servidor | API + PostgreSQL | — | BLOCKED: sin campo ni contrato aprobado |
+| REQ-TERR-007 | Selector de territorio de origen con validación y recuperación ante error | `OriginTerritorySelector.tsx` | `OriginTerritorySelector.test.tsx` (5 pruebas) + `TerritoryExplorer.test.tsx` | IMPLEMENTED Y PROBADO |
+| REQ-TERR-008 | Persistir el territorio de origen en el servidor con campo tipado, migración aditiva y CSRF | `db/migrations/0023_character_origin_territory.sql`, `services/api/src/auth.ts`, `packages/domain/src/origin-territory.ts` | `auth.test.ts` (11 pruebas) + `catalog.test.ts` (paridad de ids) + paso E2E `selector-origen` | IMPLEMENTED Y PROBADO (E2E en CI) |
 | REQ-TERR-009 | Geometría administrativa real para el mapa nacional | contenido + licencias | — | BLOCKED: sin fuente con licencia compatible |
 | REQ-TERR-010 | Escenas por municipio más allá del piloto | contenido | — | DEFERRED: requiere geometría y lotes de contenido |
 

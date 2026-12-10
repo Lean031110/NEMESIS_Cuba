@@ -13,8 +13,8 @@ export type OriginSubmitResult =
 export interface OriginTerritorySelectorProps {
   readonly initialTerritoryId?: string | null;
   /**
-   * Guarda la selección. Si no se proporciona, el selector no persiste nada y
-   * lo indica: no hay contrato del servidor para el territorio de origen.
+   * Guarda la selección en el servidor. Si no se proporciona, el selector
+   * funciona como vista previa y lo indica: no persiste nada.
    */
   readonly onSubmit?: (selection: OriginSelection) => Promise<OriginSubmitResult>;
   readonly disabled?: boolean;
@@ -65,7 +65,7 @@ export function OriginTerritorySelector({
     };
     if (onSubmit === undefined) {
       setNotice(
-        `Seleccionado: ${selection.name}. Todavía no se guarda: falta el contrato del servidor para el territorio de origen.`,
+        `Seleccionado: ${selection.name}. Vista previa: este selector no está conectado a un guardado.`,
       );
       return;
     }

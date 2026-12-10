@@ -146,12 +146,10 @@ export function fichaOf(id: string): TerritoryFicha | null {
     parent: parentOf(territory),
     path,
     typeLabel: typeLabel(territory.type),
+    // El municipio especial no contiene municipios subordinados: es él mismo
+    // uno de los 168. Por eso no se publica un conteo de hijos.
     municipalityCount:
-      territory.type === 'province'
-        ? listMunicipalities(territory.id).length
-        : territory.type === 'special-municipality'
-          ? 0
-          : null,
+      territory.type === 'province' ? listMunicipalities(territory.id).length : null,
     scenes: sceneLinksFor(territory.id),
     availability: availabilityOf(territory),
     description: territory.description,

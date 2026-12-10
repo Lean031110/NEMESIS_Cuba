@@ -1,3 +1,4 @@
+import { ORIGIN_TERRITORY_IDS, isOriginTerritoryId } from '@nemesis/domain';
 import { describe, expect, it } from 'vitest';
 import {
   availabilityLabels,
@@ -51,6 +52,21 @@ describe('catálogo territorial del cliente', () => {
     expect(special.type).not.toBe('province');
     expect(listMunicipalities(special.id)).toEqual([]);
     expect(availabilityOf(special).selectableAsOrigin).toBe(true);
+  });
+
+  it('alinea el contrato de origen con los territorios de primer nivel', () => {
+    const firstLevel = firstLevelTerritories().map((territory) => territory.id);
+    expect([...ORIGIN_TERRITORY_IDS].sort()).toEqual([...firstLevel].sort());
+    for (const id of firstLevel) {
+      expect(isOriginTerritoryId(id)).toBe(true);
+    }
+    const municipality = listMunicipalities('cu-camaguey')[0]!;
+    expect(isOriginTerritoryId(municipality.id)).toBe(false);
+  });
+
+  it('no publica un conteo de municipios para el municipio especial', () => {
+    expect(fichaOf('cu-isla-de-la-juventud')?.municipalityCount).toBeNull();
+    expect(fichaOf('cu-camaguey')?.municipalityCount).toBe(13);
   });
 
   it('mantiene ids y códigos administrativos únicos', () => {

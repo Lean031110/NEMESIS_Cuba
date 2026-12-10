@@ -398,6 +398,74 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
     });
 
+    await step('territorio-nacional', async () => {
+      await page.getByTestId('nav-territory').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('province-count').textContent(),
+        '15 provincias',
+        'la sección de provincias no debe contar el municipio especial',
+      );
+      assert.equal(
+        await page.locator('[data-testid^="province-cu-"]').count(),
+        15,
+        'debe haber 15 tarjetas de provincia',
+      );
+      await page.getByTestId('province-cu-camaguey').click();
+      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByTestId('municipality-count').textContent(),
+        '13',
+        'Camagüey debe listar 13 municipios',
+      );
+      const first = await page
+        .locator('[data-testid^="municipality-cu-"]')
+        .first()
+        .getAttribute('data-testid');
+      assert.ok(first !== null, 'debe existir al menos un municipio');
+      await page.getByTestId(first).click();
+      await page.getByTestId('territory-municipality').waitFor({ timeout: 10_000 });
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
+    });
+
+    await step('territorio-municipio-especial', async () => {
+      await page.getByTestId('special-cu-isla-de-la-juventud').click();
+      const special = page.getByTestId('territory-special');
+      await special.waitFor({ timeout: 10_000 });
+      const text = (await special.textContent()) ?? '';
+      assert.ok(text.includes('No es una provincia'), 'debe negar que sea provincia');
+      assert.ok(text.includes('168 municipios'), 'debe explicar el total de municipios');
+      assert.equal(
+        await page.getByTestId('municipality-count').count(),
+        0,
+        'el municipio especial no debe mostrar una lista de municipios subordinados',
+      );
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
+    });
+
+    await step('selector-origen', async () => {
+      await page.getByText('Selector de territorio de origen').click();
+      await page.getByTestId('origin-select').selectOption('cu-camaguey');
+      await page.getByRole('button', { name: 'Confirmar origen' }).click();
+      await page.getByTestId('origin-notice').waitFor({ timeout: 10_000 });
+      const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
+      assert.equal(saved.originTerritoryId, 'cu-camaguey', 'el origen debe persistir');
+      const rejected = await page.evaluate(async () => {
+        const response = await fetch('/auth/character/origin', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
+        });
+        return response.status;
+      });
+      assert.equal(rejected, 403, 'la mutación sin CSRF debe rechazarse');
+      await page.getByTestId('nav-home').click();
+    });
+
     await step('identidad-privada', async () => {
       await page.getByTestId('nav-profile').click();
       await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });

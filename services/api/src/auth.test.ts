@@ -6,6 +6,7 @@ import {
   normalizeEmail,
   normalizeUsername,
   originAllowed,
+  parseOriginTerritoryBody,
   readCookie,
   registrationWorldId,
   testMailboxEnabled,
@@ -57,6 +58,32 @@ describe('services/api — identidad privada', () => {
     expect(validatePhone('123')).toBeNull();
     expect(validatePhone('llama al 5555')).toBeNull();
     expect(validatePhone(undefined)).toBeNull();
+  });
+});
+
+describe('services/api — territorio de origen del personaje', () => {
+  it('acepta los ids del catálogo de primer nivel', () => {
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-camaguey' })).toEqual({
+      originTerritoryId: 'cu-camaguey',
+    });
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-isla-de-la-juventud' })).toEqual({
+      originTerritoryId: 'cu-isla-de-la-juventud',
+    });
+  });
+
+  it('rechaza municipios subordinados, ids inventados y campos extra', () => {
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-camaguey-camaguey' })).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-narnia' })).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: '' })).toBeNull();
+    expect(
+      parseOriginTerritoryBody({
+        originTerritoryId: 'cu-camaguey',
+        province: 'Camagüey',
+      }),
+    ).toBeNull();
+    expect(parseOriginTerritoryBody(null)).toBeNull();
+    expect(parseOriginTerritoryBody([])).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: 7 })).toBeNull();
   });
 });
 

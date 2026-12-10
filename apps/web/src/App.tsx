@@ -3,6 +3,7 @@ import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { NotificationProvider } from './notifications/NotificationCenter';
 import { PhoneShell } from './phone/PhoneShell';
+import { TerritoryExplorer } from './territory/TerritoryExplorer';
 
 type SessionState = AuthSession | null | undefined;
 
@@ -44,6 +45,19 @@ export default function App() {
   async function signOut(): Promise<void> {
     await logout();
     signedOut();
+  }
+
+  // Solo en desarrollo: permite revisar el explorador territorial y sus
+  // resoluciones sin cuenta. No se incluye en la compilación de producción.
+  if (
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('preview') === 'territory'
+  ) {
+    return (
+      <main className="app app--portal">
+        <TerritoryExplorer />
+      </main>
+    );
   }
 
   return (

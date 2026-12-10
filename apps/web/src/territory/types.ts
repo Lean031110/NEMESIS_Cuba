@@ -88,7 +88,7 @@ export interface TerritoryFicha {
   readonly parent: TerritoryRecord | null;
   readonly path: readonly TerritoryRecord[];
   readonly typeLabel: string;
-  /** Solo en provincias y en el municipio especial: municipios registrados. */
+  /** Solo en provincias: municipios registrados. El municipio especial no tiene hijos. */
   readonly municipalityCount: number | null;
   readonly scenes: readonly TerritorySceneLink[];
   readonly availability: TerritoryAvailability;

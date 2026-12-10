@@ -1,4 +1,5 @@
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX } from 'react';
+import { errorLabel } from '../api/client';
 import {
   availabilityLabels,
   availabilityOfId,
@@ -12,16 +13,18 @@ import {
   TERRITORY_CATALOG,
 } from './catalog';
 import { OriginTerritorySelector } from './OriginTerritorySelector';
+import { getCharacterOrigin, saveCharacterOrigin } from './originApi';
 import type { TerritoryFicha, TerritoryRecord } from './types';
 import './territory.css';
 
 type View =
   | { readonly kind: 'country' }
   | { readonly kind: 'province'; readonly id: string }
+  | { readonly kind: 'special'; readonly id: string }
   | { readonly kind: 'municipality'; readonly id: string };
 
 const SPECIAL_NOTE =
-  'No es una provincia: pertenece al país y cuenta como uno de los 168 municipios.';
+  'No es una provincia: pertenece directamente al país y cuenta como uno de los 168 municipios.';
 
 function codeLabel(territory: TerritoryRecord): string {
   return territory.administrativeCode ?? '—';
@@ -33,17 +36,17 @@ function AvailabilityList({ ficha }: { readonly ficha: TerritoryFicha }): JSX.El
     {
       label: 'Registrado en el catálogo',
       value: availability.registered,
-      note: 'Nombre, código y jerarquía verificados contra la fuente administrativa.',
+      note: 'Nombre, código y jerarquía verificados contra la fuente administrativa. No implica contenido jugable.',
     },
     {
       label: 'Seleccionable como origen',
       value: availability.selectableAsOrigin,
-      note: 'Doc 47: el origen se elige entre los 15 territorios y el municipio especial.',
+      note: 'Doc 47: el origen se elige entre los 15 territorios provinciales y el municipio especial.',
     },
     {
       label: 'Contenido en desarrollo',
       value: availability.contentInDevelopment,
-      note: 'Existe una escena o zona en construcción, todavía sin publicar.',
+      note: 'Existe una escena o zona en construcción, todavía sin publicar ni verificar.',
     },
     {
       label: 'Contenido publicado',
@@ -53,7 +56,7 @@ function AvailabilityList({ ficha }: { readonly ficha: TerritoryFicha }): JSX.El
     {
       label: 'Escena jugable verificada',
       value: availability.verifiedPlayableScene,
-      note: 'Solo se marca con pruebas reproducibles de navegación.',
+      note: 'Solo se marca con pruebas reproducibles de navegación dentro del juego.',
     },
     {
       label: 'Retirado',
@@ -83,6 +86,8 @@ function FichaCard({
   readonly ficha: TerritoryFicha;
   readonly onOpenTerritory: (id: string) => void;
 }): JSX.Element {
+  const isSpecial = ficha.territory.type === 'special-municipality';
+  const isProvince = ficha.territory.type === 'province';
   return (
     <article className="panel territory-ficha" data-testid={`ficha-${ficha.territory.id}`}>
       <header className="territory-ficha__head">
@@ -98,10 +103,12 @@ function FichaCard({
 
       <dl className="territory-facts">
         <div>
-          <dt>Territorio superior</dt>
+          <dt>{isSpecial ? 'Relación administrativa' : 'Territorio superior'}</dt>
           <dd>
             {ficha.parent === null ? (
               '—'
+            ) : isSpecial ? (
+              'Depende directamente de Cuba; no pertenece a ninguna provincia'
             ) : (
               <button
                 type="button"
@@ -113,14 +120,18 @@ function FichaCard({
             )}
           </dd>
         </div>
-        <div>
-          <dt>
-            {ficha.territory.type === 'special-municipality'
-              ? 'Municipios propios'
-              : 'Municipios registrados'}
-          </dt>
-          <dd>{ficha.municipalityCount === null ? '—' : ficha.municipalityCount}</dd>
-        </div>
+        {isSpecial && (
+          <div>
+            <dt>Lugar en el total nacional</dt>
+            <dd>1 de los 168 municipios de Cuba</dd>
+          </div>
+        )}
+        {isProvince && (
+          <div>
+            <dt>Municipios registrados</dt>
+            <dd>{ficha.municipalityCount === null ? '—' : ficha.municipalityCount}</dd>
+          </div>
+        )}
         <div>
           <dt>Escenas vinculadas</dt>
           <dd>{ficha.scenes.length === 0 ? 'Ninguna todavía' : ficha.scenes.length}</dd>
@@ -138,8 +149,8 @@ function FichaCard({
       <h4 className="territory-subtitle">Escenas y disponibilidad</h4>
       {ficha.scenes.length === 0 ? (
         <p className="muted small">
-          Este territorio se puede consultar, pero todavía no tiene una escena jugable. Estar
-          registrado no significa poder entrar.
+          Este territorio está registrado en el catálogo, pero todavía no tiene una escena jugable.
+          Estar registrado no significa poder entrar.
         </p>
       ) : (
         <ul className="territory-scenes">
@@ -166,19 +177,55 @@ function FichaCard({
       )}
 
       <AvailabilityList ficha={ficha} />
-
-      <footer className="territory-source">
-        {ficha.source === null ? (
-          <span className="muted small">Fuente no declarada.</span>
-        ) : (
-          <span className="muted small">
-            Fuente: {ficha.source.publisher}. {ficha.source.title}. Consulta{' '}
-            {ficha.source.accessDate}. Catálogo {TERRITORY_CATALOG.contentVersion} · hash{' '}
-            {TERRITORY_CATALOG.contentHash.slice(0, 12)}…
-          </span>
-        )}
-      </footer>
     </article>
+  );
+}
+
+function OriginPreview(): JSX.Element {
+  const [initialId, setInitialId] = useState<string | null>(null);
+  const [loadNote, setLoadNote] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getCharacterOrigin()
+      .then((view) => {
+        if (active) setInitialId(view.originTerritoryId);
+      })
+      .catch((error: unknown) => {
+        if (active) setLoadNote(`No se pudo leer el origen guardado: ${errorLabel(error)}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <>
+      <p className="muted small">
+        El documento 47 pide este selector durante la creación del personaje. El origen se guarda en
+        el personaje con un campo tipado del catálogo; no cambia su ubicación actual, que sigue
+        siendo autoridad del servidor.
+      </p>
+      {loadNote !== null && (
+        <p className="muted small" data-testid="origin-load-note">
+          {loadNote}
+        </p>
+      )}
+      <OriginTerritorySelector
+        key={initialId ?? 'sin-origen'}
+        initialTerritoryId={initialId}
+        onSubmit={async (selection) => {
+          try {
+            const saved = await saveCharacterOrigin(selection.territoryId);
+            return saved.originTerritoryId === selection.territoryId
+              ? { ok: true }
+              : { ok: false, message: 'El servidor no confirmó el origen elegido.' };
+          } catch (error) {
+            return { ok: false, message: `No se pudo guardar: ${errorLabel(error)}` };
+          }
+        }}
+      />
+    </>
   );
 }
 
@@ -195,21 +242,21 @@ function CountryView({ onOpen }: { readonly onOpen: (id: string) => void }): JSX
         <p className="eyebrow">Catálogo territorial · {TERRITORY_CATALOG.contentVersion}</p>
         <h2>{country?.name ?? 'Cuba'}</h2>
         <p className="muted small">
-          {counts.provinces} provincias y 1 municipio especial.{' '}
-          {counts.municipalitiesIncludingSpecial} municipios en total, con sus códigos y su
-          jerarquía.
+          {counts.provinces} provincias y 1 municipio especial. {counts.municipalities} municipios
+          provinciales más el municipio especial: {counts.municipalitiesIncludingSpecial} en total.
         </p>
       </section>
 
       <p className="territory-notice" role="note">
-        {TERRITORY_CATALOG.notice}
+        {TERRITORY_CATALOG.notice} Estar registrado en el catálogo no equivale a tener contenido en
+        desarrollo ni a disponer de una zona jugable verificada.
       </p>
 
       <section className="panel">
         <div className="panel-heading">
           <h3>Provincias</h3>
-          <span className="tag" data-testid="territory-first-level">
-            {firstLevel.length} territorios
+          <span className="tag" data-testid="province-count">
+            {provinces.length} provincias
           </span>
         </div>
         <ul className="territory-grid">
@@ -242,10 +289,14 @@ function CountryView({ onOpen }: { readonly onOpen: (id: string) => void }): JSX
             <h3>Municipio especial</h3>
             <span className="tag">{codeLabel(special)}</span>
           </div>
+          <p className="muted small">
+            El municipio especial no se agrupa con las provincias: depende directamente de Cuba y
+            cuenta como uno de los 168 municipios.
+          </p>
           <button
             type="button"
             className="territory-card territory-card--special"
-            data-testid={`province-${special.id}`}
+            data-testid={`special-${special.id}`}
             onClick={() => onOpen(special.id)}
           >
             <span className="territory-card__code">{codeLabel(special)}</span>
@@ -256,14 +307,75 @@ function CountryView({ onOpen }: { readonly onOpen: (id: string) => void }): JSX
       )}
 
       <details className="panel territory-origin-preview">
-        <summary>Vista previa: selector de territorio de origen</summary>
-        <p className="muted small">
-          El documento 47 pide este selector durante la creación del personaje. Hoy el registro crea
-          la cuenta y el personaje sin territorio de origen y el contrato del servidor no tiene ese
-          campo: aquí puedes probar el selector, pero no guarda nada.
-        </p>
-        <OriginTerritorySelector />
+        <summary>Selector de territorio de origen</summary>
+        <OriginPreview />
       </details>
+    </div>
+  );
+}
+
+function TerritoryNotFound({
+  id,
+  onBack,
+}: {
+  readonly id: string;
+  readonly onBack: () => void;
+}): JSX.Element {
+  return (
+    <section className="panel">
+      <p className="inline-error">No se encontró el territorio {id} en el catálogo.</p>
+      <button type="button" className="ghost small" onClick={onBack}>
+        Volver a Cuba
+      </button>
+    </section>
+  );
+}
+
+/**
+ * Ficha específica del municipio especial: ni provincia ni contenedor de
+ * municipios subordinados. Su relación con Cuba es directa y cuenta como uno
+ * de los 168 municipios del país.
+ */
+function SpecialMunicipalityView({
+  id,
+  onOpen,
+  onBackToCountry,
+}: {
+  readonly id: string;
+  readonly onOpen: (id: string) => void;
+  readonly onBackToCountry: () => void;
+}): JSX.Element {
+  const ficha = fichaOf(id);
+  if (ficha === null || ficha.territory.type !== 'special-municipality') {
+    return <TerritoryNotFound id={id} onBack={onBackToCountry} />;
+  }
+  return (
+    <div data-testid="territory-special">
+      <button
+        type="button"
+        className="ghost small"
+        data-testid="territory-back"
+        onClick={onBackToCountry}
+      >
+        ‹ Cuba
+      </button>
+
+      <section className="panel territory-special-intro">
+        <span className="tag">Municipio especial</span>
+        <h2>{ficha.territory.name}</h2>
+        <p className="small">
+          Es un <strong>municipio especial</strong> de Cuba. No es una provincia.
+        </p>
+        <p className="small">
+          Su relación con el país es directa: depende de Cuba y no de ninguna provincia.
+        </p>
+        <p className="small">
+          Cuenta como <strong>uno de los 168 municipios</strong> del país: 167 municipios
+          provinciales más este municipio especial. No contiene municipios subordinados.
+        </p>
+      </section>
+
+      <FichaCard ficha={ficha} onOpenTerritory={onOpen} />
     </div>
   );
 }
@@ -278,17 +390,10 @@ function ProvinceView({
   readonly onBackToCountry: () => void;
 }): JSX.Element {
   const ficha = fichaOf(id);
-  const municipalities = listMunicipalities(id);
-  if (ficha === null) {
-    return (
-      <section className="panel">
-        <p className="inline-error">No se encontró el territorio {id} en el catálogo.</p>
-        <button type="button" className="ghost small" onClick={onBackToCountry}>
-          Volver a Cuba
-        </button>
-      </section>
-    );
+  if (ficha === null || ficha.territory.type !== 'province') {
+    return <TerritoryNotFound id={id} onBack={onBackToCountry} />;
   }
+  const municipalities = listMunicipalities(id);
   return (
     <div data-testid="territory-province">
       <button
@@ -308,7 +413,7 @@ function ProvinceView({
           </span>
         </div>
         {municipalities.length === 0 ? (
-          <p className="muted small">Este territorio de primer nivel no contiene municipios.</p>
+          <p className="muted small">La provincia no tiene municipios registrados.</p>
         ) : (
           <ul className="territory-grid">
             {municipalities.map((municipality) => (
@@ -342,15 +447,8 @@ function MunicipalityView({
   readonly onBack: () => void;
 }): JSX.Element {
   const ficha = fichaOf(id);
-  if (ficha === null) {
-    return (
-      <section className="panel">
-        <p className="inline-error">No se encontró el municipio {id} en el catálogo.</p>
-        <button type="button" className="ghost small" onClick={onBack}>
-          Volver
-        </button>
-      </section>
-    );
+  if (ficha === null || ficha.territory.type !== 'municipality') {
+    return <TerritoryNotFound id={id} onBack={onBack} />;
   }
   return (
     <div data-testid="territory-municipality">
@@ -376,6 +474,7 @@ export function TerritoryExplorer(): JSX.Element {
       if (territory === null) return;
       if (territory.type === 'municipality') setView({ kind: 'municipality', id });
       else if (territory.type === 'country') setView({ kind: 'country' });
+      else if (territory.type === 'special-municipality') setView({ kind: 'special', id });
       else setView({ kind: 'province', id });
     },
     [],
@@ -392,6 +491,10 @@ export function TerritoryExplorer(): JSX.Element {
     [view],
   );
 
+  // El municipio especial cuelga directamente de Cuba: su ruta no incluye
+  // ningún paso provincial intermedio.
+  const parentStep = view.kind === 'municipality' ? (territoryPath(view.id)[1] ?? null) : null;
+
   return (
     <div className="app-scroll territory-app" data-testid="territory-explorer">
       {view.kind !== 'country' && (
@@ -399,19 +502,20 @@ export function TerritoryExplorer(): JSX.Element {
           <button type="button" className="link-action" onClick={backToCountry}>
             Cuba
           </button>
-          {view.kind === 'municipality' && (
+          {parentStep !== null && (
             <>
               <span aria-hidden="true">›</span>
-              <button
-                type="button"
-                className="link-action"
-                onClick={() => {
-                  const provinceId = territoryPath(view.id)[1]?.id;
-                  if (provinceId !== undefined) setView({ kind: 'province', id: provinceId });
-                }}
-              >
-                {getTerritory(territoryPath(view.id)[1]?.id ?? '')?.name ?? 'Provincia'}
-              </button>
+              {view.kind === 'municipality' ? (
+                <button
+                  type="button"
+                  className="link-action"
+                  onClick={() => setView({ kind: 'province', id: parentStep.id })}
+                >
+                  {parentStep.name}
+                </button>
+              ) : (
+                <span>{parentStep.name}</span>
+              )}
             </>
           )}
           <span aria-hidden="true">›</span>
@@ -422,6 +526,13 @@ export function TerritoryExplorer(): JSX.Element {
       {view.kind === 'country' && <CountryView onOpen={openTerritory} />}
       {view.kind === 'province' && (
         <ProvinceView id={view.id} onOpen={openTerritory} onBackToCountry={backToCountry} />
+      )}
+      {view.kind === 'special' && (
+        <SpecialMunicipalityView
+          id={view.id}
+          onOpen={openTerritory}
+          onBackToCountry={backToCountry}
+        />
       )}
       {view.kind === 'municipality' && (
         <MunicipalityView id={view.id} onOpen={openTerritory} onBack={backToProvince} />
