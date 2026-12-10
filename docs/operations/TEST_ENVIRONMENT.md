@@ -10,8 +10,8 @@
 | Código y CI | GitHub | Repository + Actions | Fuente de verdad, PR, CI y coordinación |
 | Frontend y entrada HTTPS | Cloudflare | Workers Static Assets + Worker proxy | React/Vite, assets, fallback SPA, HTTPS y proxy |
 | Backend | Render | Free Web Service | Fastify/Node.js, REST y WebSockets |
-| PostgreSQL | Neon | Free PostgreSQL project | Persistencia de pruebas |
-| Correo | Brevo | Free SMTP relay | Verificación y recuperación, si se autentica un dominio |
+| PostgreSQL | Neon | Free PostgreSQL project | Persistencia de pruebas aislada por branch |
+| Correo | Brevo | API transaccional HTTPS | Verificación y recuperación, solo tras autenticar un dominio |
 
 No portar el Fastify actual a Cloudflare Workers. El backend usa Fastify, @fastify/websocket, pg, @node-rs/argon2, Nodemailer, app.listen y señales de proceso Node. Un port exigiría adaptar y volver a validar dependencias, sesiones y persistencia sin beneficio suficiente para QA.
 
@@ -103,7 +103,7 @@ Fuentes:
 
 ## 5. Neon — PostgreSQL único
 
-En la cuenta Neon existente se creó el proyecto independiente `nemesis-cuba-test` (`frosty-resonance-96688864`, PostgreSQL 18, `aws-us-east-2`). No comparte base con producción y solo contiene datos sintéticos.
+En la cuenta Neon existente se creó el proyecto independiente `nemesis-cuba-test` (PostgreSQL 18, `aws-us-east-2`). La branch `staging` fue creada desde la branch base de este proyecto y está en estado `ready`; no comparte base con producción y solo contiene datos sintéticos.
 
 Límites Free consultados:
 - 100 proyectos por cuenta.
@@ -123,7 +123,7 @@ Usar dos conexiones:
 
 El migrador usa un advisory lock de sesión y una conexión dedicada. No ejecutar ese bloqueo sobre PgBouncer en transaction mode. Limitar DB_POOL_MAX inicialmente a 3 o 5, medir conexiones reales y no crear un pool por request.
 
-El proyecto nuevo `nemesis-cuba-test` usa el rol propietario `neondb_owner` porque solo contiene datos sintéticos. Es una limitación consciente: antes de introducir datos sensibles hay que crear roles separados de aplicación y migración y rotar las credenciales.
+El proyecto original utiliza `neondb_owner`. En la branch separada `staging` se creó el rol `nemesis_staging_app` con acceso `read_write` limitado a `neondb/public`, y se verificó su acceso DML. El rol propietario `neondb_owner` se mantiene temporalmente para ejecutar migraciones en esta base sintética; crear y validar un rol de migración dedicado sigue pendiente antes de cualquier uso con datos sensibles. En el plan Free la branch no se puede proteger, así que debe tratarse como un entorno de pruebas, no como una frontera de seguridad.
 
 Fuentes:
 - https://neon.com/docs/introduction/plans
@@ -179,10 +179,10 @@ Cloudflare Worker (`wrangler.toml`):
 - NEMESIS_EDGE_SECRET: Worker Secret compartido con Render; nunca se expone al navegador.
 
 GitHub Actions:
-- `EDGE_PROXY_SECRET`: pendiente de cargar; debe coincidir con el de Render.
-- `E2E_USERNAME` y `E2E_PASSWORD`: pendientes de cargar con la cuenta sintética verificada.
-- `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`: pendientes; sin ellos no se despliega el Worker.
-- `STAGING_BASE_URL`: variable del repositorio; pendiente hasta tener URL pública.
+- El Environment `staging` debe contener `EDGE_PROXY_SECRET`, `E2E_USERNAME`, `E2E_PASSWORD` y `CLOUDFLARE_API_TOKEN` como Environment secrets.
+- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto.
+- `STAGING_BASE_URL` es una Environment variable; se rellena después de verificar el Worker.
+- La PR #44 ya enlaza ambos workflows al Environment `staging`.
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
 
 ## 8. Correo: comportamiento definitivo
