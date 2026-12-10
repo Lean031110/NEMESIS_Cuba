@@ -5,7 +5,7 @@
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
 **HEAD inicial de la pasada:** `b56466914ad83a419171766b96f908890a2882d9`
 **`main` según GitHub:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
-**HEAD final publicado de esta continuación:** `e5aa2182c6b03b7cf59c994b1581427958a176fc`
+**HEAD final publicado de esta continuación:** `a809fab` (ver commit final de documentación)
 
 No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
 No se cambió la base de #43 ni se salió de Draft.
@@ -96,7 +96,7 @@ en un navegador real** en esta sesión. No se declara verificada.
 | # | Comprobación | Resultado |
 | --- | --- | --- |
 | 1 | `npm ci` | Ejecutado al iniciar la sesión (dependencias ya presentes) |
-| 2 | Pruebas de workspaces | Web **161/161**; contenido **14/14**; typecheck 0 |
+| 2 | Pruebas de workspaces | Web **161/161**; contenido **16/16**; typecheck 0 |
 | 3 | Contenido territorial | 4 escenas, 3 plantillas, sin deriva |
 | 4 | `territory:check` | OK (184 registros, 183 ids de contenido) |
 | 5 | `scenes:check` | OK |
@@ -192,7 +192,7 @@ metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
 ## 12. Requisitos bloqueados
 
 - `design:check` / `test:design-system`: no existen en esta base.
-- Confirmación de que #42 es `feature/phase-6-npc-ai` (no verificable por API).
+- #42 confirmada como `feature/phase-6-npc-ai` (`0023_npc_phase6.sql`).
 - Aprobación del orden de integración y de la renumeración por el propietario.
 - Fuente autorizada de geometría administrativa.
 - Arte final VIS-001.
@@ -210,10 +210,13 @@ metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
   matriz #40/#41, documentación de `main`/`design:check`/inmutabilidad.
 - `f176dce` — registro del SHA de la continuación en el informe.
 - `e5aa218` — `ContentTerritoryId` derivado de los ids generados y corrección
-  final de la matriz/SHA.
+  de la matriz/SHA.
+- `a809fab` — corrección del ciclo de vida de Phaser (canvas duplicado) y
+  comprobación de instancia única en E2E.
 
-**Último commit funcional:** `96abd9dbfdc767c0c134efd6b3d6bd34a1ca3821`.
-**HEAD final publicado de la rama:** `f176dce008a5dbd3fec3b00a506b21feb3c12daf`.
+**Último commit funcional:** `a809fab` (corrección E2E + tipos territoriales).
+**HEAD final publicado de la rama:** `a809fab` (commits de documentación
+posteriores solo actualizan referencias).
 `76fde5f` corresponde a una validación anterior y no es el último código
 validado tras incorporar el generador reproducible y su prueba.
 Rama publicada en `origin/feature/national-territory-frontend`; PR #43 sigue en

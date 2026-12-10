@@ -5,9 +5,9 @@
 **Base de PR #43:** `feature/notification-system-completion` (PR #39)
 **HEAD de `main` según GitHub (indicado por el propietario):** `71e9eaeb981a7027ad5f6744954c4d604479e075`.
 El sandbox local aún ve `cf2d85c`; la diferencia se debe a que el fetch local no
-incluye los commits posteriores de documentación VIS-001. El HEAD de la rama remota de #43 es `4a4bf8c`;
-los seis commits de la tercera pasada (`e4d15d6`…`d5fb4a6`) solo existían en la
-rama local antes de esta pasada.
+incluye los commits posteriores de documentación VIS-001. El HEAD actual de la rama remota de #43 es `3b399c2` (antes `e5aa218`, `f176dce`,
+`96abd9d`). Los commits de la tercera pasada (`e4d15d6`…`d5fb4a6`) quedaron
+superseded por las pasadas siguientes.
 **Migración máxima en `main`:** `0017_chat_admin_announcements.sql`.
 
 No se fusionó ninguna PR, no se renumeró ninguna migración de otra rama y no se
