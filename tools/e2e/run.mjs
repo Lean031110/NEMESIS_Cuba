@@ -454,15 +454,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('origin-notice').waitFor({ timeout: 10_000 });
       const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
       assert.equal(saved.originTerritoryId, 'cu-camaguey', 'el origen debe persistir');
-      const rejected = await page.evaluate(async () => {
-        const response = await fetch('/auth/character/origin', {
-          method: 'PUT',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
-        });
-        return response.status;
+      // La comprobación de CSRF se hace fuera de la página para no ensuciar la
+      // consola del navegador con un 403 deliberado.
+      const cookies = await context.cookies();
+      const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+      const rejected = await fetch(`http://127.0.0.1:${API_PORT}/auth/character/origin`, {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          cookie: cookieHeader,
+          origin: WEB_ORIGIN,
+        },
+        body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
       });
-      assert.equal(rejected, 403, 'la mutación sin CSRF debe rechazarse');
+      assert.equal(rejected.status, 403, 'la mutación sin CSRF debe rechazarse');
       await page.getByTestId('nav-home').click();
     });
 
