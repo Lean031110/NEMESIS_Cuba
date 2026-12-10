@@ -21,7 +21,7 @@ laboratorios, Neon PostgreSQL 18.7 para la verificación de staging.
 | `npm run test:e2e` | PASS — 59 comprobaciones, 5 viewports, 100 capturas |
 | `npm run test:e2e:remote` (local Neon, HTTP permitido) | PASS — 2 viewports, login/sesión/onboarding/logout |
 | `npm run test:all` | PASS — incluye build, unitarias, laboratorios, E2E y demo |
-| `node tools/security/scan-secrets.mjs --root .` | PASS — 797 archivos, 0 secretos |
+| `node tools/security/scan-secrets.mjs --root .` | PASS — 812 archivos, 0 secretos |
 | `wrangler deploy --dry-run` | PASS — configuración válida, 40 assets, Worker 7,80 KiB; sin desplegar |
 
 ## E2E de navegador
@@ -47,6 +47,16 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `summary.json`.
 | Login `qa_nemesis` | 200, sesión `__Host-` |
 | Onboarding GET/PUT | 200 / 201, origen persistido |
 | Estadísticas públicas | 1 cuenta, 1 personaje, 184 territorios |
+
+## Integración continua del HEAD `a21a1dd`
+
+| Workflow | Resultado | Enlace |
+|---|---|---|
+| CI (formato, lint, tipos, 467 pruebas, build y borde) | PASS | https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/48646437321 |
+| E2E — navegador real (Chromium, 3 viewports) | PASS | https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/48646437297 |
+| PostgreSQL 17/18 — runtime y migraciones | PASS | https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/48646437307 |
+| Economía — PostgreSQL 17/18 | PASS | https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/48646437415 |
+| P1/P2 y contenedor | PASS | https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/48646437252 |
 
 ## Pendiente de ejecutar
 
