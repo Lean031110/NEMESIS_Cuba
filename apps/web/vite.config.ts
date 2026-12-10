@@ -8,6 +8,7 @@ export default defineConfig({
     proxy: {
       '/auth': 'http://localhost:3000',
       '/worlds': 'http://localhost:3000',
+      '/public': 'http://localhost:3000',
       '/health': 'http://localhost:3000',
       '/ready': 'http://localhost:3000',
     },

@@ -148,3 +148,53 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 - `avatarKey` se valida contra el patrón del contrato; no se aceptan URLs ni HTML.
 - Los errores de UI no muestran trazas, SQL ni cadenas de conexión.
 - Los fixtures de prueba no se importan desde código de producción; el inventario E2E se inserta directamente en la base de pruebas.
+
+
+---
+
+## 7. Portal público y onboarding (Entrega 3)
+
+### 7.1 Cliente
+
+- `api/publicApi.ts`: estado, estadísticas, debates, respuestas, reacciones,
+  sugerencias, votos, consentimiento y reportes.
+- `api/useApi.ts`: carga con cancelación, reintento manual y estados
+  `loading | ready | error`.
+- `character/onboardingApi.ts`: vista y guardado del personaje.
+
+Todas las respuestas se validan con `api/validation.ts`. Una respuesta con otra
+forma se convierte en `invalid_response`; la UI muestra un estado de error con
+reintento y nunca inventa cifras.
+
+### 7.2 Endpoints consumidos
+
+| Método | Ruta | Uso |
+|---|---|---|
+| `GET` | `/public/status` | Portada y `/estado` |
+| `GET` | `/public/stats` | Portada y panel de estadísticas |
+| `GET` | `/public/debates` | Portada, `/comunidad` y listado |
+| `GET` | `/public/debates/:slug` | Detalle del debate |
+| `POST` | `/public/debates` | Publicar debate |
+| `POST` | `/public/debates/:slug/replies` | Responder |
+| `POST` | `/public/debates/:slug/reactions` | Reaccionar |
+| `GET` | `/public/suggestions` | Sugerencias públicas |
+| `GET` | `/public/suggestions/mine` | Sugerencias propias |
+| `POST` | `/public/suggestions` | Crear sugerencia |
+| `POST` | `/public/suggestions/:id/votes` | Votar |
+| `POST` | `/public/suggestions/:id/consent` | Publicar o retirar consentimiento |
+| `POST` | `/public/reports` | Crear reporte privado |
+| `GET` | `/public/reports/mine` | Historial propio de reportes |
+| `GET` | `/worlds/:worldId/players/me/onboarding` | Configuración inicial |
+| `PUT` | `/worlds/:worldId/players/me/onboarding` | Guardar configuración |
+
+### 7.3 Reglas de cliente
+
+- El formulario de sugerencias envía `consentPublic` explícito y explica que sin
+  consentimiento la propuesta no se publica.
+- El reporte muestra el código de seguimiento solo después de un `201` real.
+- El onboarding no envía el cuerpo hasta que el paso 6 se confirma; el botón se
+  desactiva durante la petición para evitar dobles envíos.
+- Si el servidor responde `409 onboarding_locked`, la UI explica que la
+  configuración ya está confirmada y no insiste.
+- Los tokens de verificación y recuperación se consumen una vez y se eliminan de
+  la URL con `history.replaceState`.

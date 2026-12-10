@@ -15,6 +15,8 @@ import { PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
+import { PublicPortalStore } from './portal.js';
+import { CharacterOnboardingStore } from './onboarding.js';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -98,6 +100,7 @@ const adminResolver =
 
 const identity = new IdentityStore(pool);
 const chatHub = new ChatHub();
+const onboarding = new CharacterOnboardingStore(pool);
 const auth = {
   store: identity,
   config: {
@@ -129,6 +132,12 @@ const kernel = new Kernel({
     maxDelayMs: env.kernelRetryMaxDelayMs,
     backoff: 2,
   },
+});
+
+const portal = new PublicPortalStore({
+  pool,
+  kernel,
+  expectedMigrations: expectedMigrations.length,
 });
 kernel.register({
   manifest: {
@@ -186,6 +195,17 @@ const app = buildApp({
   expectedMigrations,
   kernel,
   auth,
+  onboarding: {
+    service: onboarding,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+  },
+  portal: {
+    service: portal,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    kernel,
+    expectedMigrations: expectedMigrations.length,
+  },
   movement: {
     service: new PlayerStateStore({ pool }),
     // El personaje de la sesión autenticada es la única fuente del playerId.

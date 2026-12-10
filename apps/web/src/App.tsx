@@ -1,253 +1,402 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type JSX } from 'react';
-import { AuthPanel } from './auth/AuthPanel';
-import { getSession, logout, type AuthSession } from './auth/authApi';
+import { lazy, Suspense, useEffect, type JSX, type ReactNode } from 'react';
 import { characterApi } from './character/characterApi';
-import { HttpMovementApi } from './game/httpMovementApi';
-import { HttpPlayerStatusApi } from './player/playerStatusApi';
-import { PlayerStatusPanel } from './player/PlayerStatusPanel';
-import { Button, ErrorBoundary, Spinner } from './ui';
+import { AuthLayout } from './app/layouts/AuthLayout';
+import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
+import { PublicLayout } from './app/layouts/PublicLayout';
+import { matchPath, RouterProvider, useRouter } from './app/router';
+import { ROUTES, titleFor } from './app/routes';
+import { SessionProvider, useSession } from './session/SessionProvider';
+import { ErrorBoundary, Spinner } from './ui';
+import { NotFoundPage } from './public/pages/NotFoundPage';
 
-type SessionState = AuthSession | null | undefined;
-
-// Phaser pesa más que toda la interfaz: se carga solo después de entrar.
-const GameView = lazy(async () => {
-  const module = await import('./game/GameView');
-  return { default: module.GameView };
+const LoginPage = lazy(async () => {
+  const module = await import('./auth/pages/AuthPages');
+  return { default: module.LoginPage };
+});
+const RegisterPage = lazy(async () => {
+  const module = await import('./auth/pages/AuthPages');
+  return { default: module.RegisterPage };
+});
+const VerifyEmailPage = lazy(async () => {
+  const module = await import('./auth/pages/AuthPages');
+  return { default: module.VerifyEmailPage };
+});
+const ForgotPasswordPage = lazy(async () => {
+  const module = await import('./auth/pages/AuthPages');
+  return { default: module.ForgotPasswordPage };
+});
+const ResetPasswordPage = lazy(async () => {
+  const module = await import('./auth/pages/AuthPages');
+  return { default: module.ResetPasswordPage };
+});
+const CharacterOnboardingPage = lazy(async () => {
+  const module = await import('./character/onboarding/CharacterOnboardingPage');
+  return { default: module.CharacterOnboardingPage };
 });
 
+const HomePage = lazy(async () => {
+  const module = await import('./public/pages/HomePage');
+  return { default: module.HomePage };
+});
+const GameInfoPage = lazy(async () => {
+  const module = await import('./public/pages/GameInfoPage');
+  return { default: module.GameInfoPage };
+});
+const WorldPage = lazy(async () => {
+  const module = await import('./public/pages/WorldPage');
+  return { default: module.WorldPage };
+});
+const ReleasesPage = lazy(async () => {
+  const module = await import('./public/pages/ReleasesPage');
+  return { default: module.ReleasesPage };
+});
+const NewsListPage = lazy(async () => {
+  const module = await import('./public/pages/NewsPages');
+  return { default: module.NewsListPage };
+});
+const NewsArticlePage = lazy(async () => {
+  const module = await import('./public/pages/NewsPages');
+  return { default: module.NewsArticlePage };
+});
+const AnnouncementsPage = lazy(async () => {
+  const module = await import('./public/pages/AnnouncementsPage');
+  return { default: module.AnnouncementsPage };
+});
+const EventsPage = lazy(async () => {
+  const module = await import('./public/pages/EventsPage');
+  return { default: module.EventsPage };
+});
+const CommunityPage = lazy(async () => {
+  const module = await import('./public/pages/CommunityPages');
+  return { default: module.CommunityPage };
+});
+const DebatesPage = lazy(async () => {
+  const module = await import('./public/pages/CommunityPages');
+  return { default: module.DebatesPage };
+});
+const DebateDetailPage = lazy(async () => {
+  const module = await import('./public/pages/CommunityPages');
+  return { default: module.DebateDetailPage };
+});
+const SuggestionsPage = lazy(async () => {
+  const module = await import('./public/pages/SuggestionsPage');
+  return { default: module.SuggestionsPage };
+});
+const ReportPage = lazy(async () => {
+  const module = await import('./public/pages/ReportPage');
+  return { default: module.ReportPage };
+});
+const StatusPage = lazy(async () => {
+  const module = await import('./public/pages/StatusPage');
+  return { default: module.StatusPage };
+});
+const HelpPage = lazy(async () => {
+  const module = await import('./public/pages/HelpPages');
+  return { default: module.HelpPage };
+});
+const TutorialsPage = lazy(async () => {
+  const module = await import('./public/pages/HelpPages');
+  return { default: module.TutorialsPage };
+});
+const DocumentationPage = lazy(async () => {
+  const module = await import('./public/pages/HelpPages');
+  return { default: module.DocumentationPage };
+});
+const FaqPage = lazy(async () => {
+  const module = await import('./public/pages/HelpPages');
+  return { default: module.FaqPage };
+});
+const RulesPage = lazy(async () => {
+  const module = await import('./public/pages/HelpPages');
+  return { default: module.RulesPage };
+});
+const GameSurface = lazy(async () => {
+  const module = await import('./game/GameSurface');
+  return { default: module.GameSurface };
+});
 const CharacterPage = lazy(async () => {
   const module = await import('./character/CharacterPage');
   return { default: module.CharacterPage };
 });
 
-const playerStatusApi = new HttpPlayerStatusApi();
+function PageLoading({ label = 'Cargando la página…' }: { readonly label?: string }): JSX.Element {
+  return (
+    <div className="page-loading" role="status" aria-live="polite">
+      <Spinner label={label} />
+      <p>{label}</p>
+    </div>
+  );
+}
 
-function readToken(): { kind: 'verify' | 'reset'; value: string } | null {
-  const params = new URLSearchParams(window.location.search);
-  const verify = params.get('verify');
-  if (verify !== null && verify !== '') {
-    return { kind: 'verify', value: verify };
+function applyDocumentMeta(pathname: string): void {
+  document.title = titleFor(pathname);
+  let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (description === null) {
+    description = document.createElement('meta');
+    description.name = 'description';
+    document.head.append(description);
   }
-  const reset = params.get('reset');
-  if (reset !== null && reset !== '') {
-    return { kind: 'reset', value: reset };
+  description.content =
+    'NÉMESIS CUBA: simulador de vida persistente inspirado en la Cuba contemporánea. Prototipo con identidad, mundo autoritativo y comunidad.';
+  let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
+  if (ogTitle === null) {
+    ogTitle = document.createElement('meta');
+    ogTitle.setAttribute('property', 'og:title');
+    document.head.append(ogTitle);
   }
-  return null;
+  ogTitle.content = document.title;
 }
 
-function SessionLoading(): JSX.Element {
+function Public({ children }: { readonly children: ReactNode }): JSX.Element {
   return (
-    <div className="session-loading" role="status" aria-live="polite">
-      <Spinner label="Recuperando sesión" />
-      <p>Recuperando tu sesión y tu personaje…</p>
-    </div>
+    <PublicLayout>
+      <Suspense fallback={<PageLoading />}>{children}</Suspense>
+    </PublicLayout>
   );
 }
 
-function GameLoading(): JSX.Element {
+function AuthRoute({ children }: { readonly children: ReactNode }): JSX.Element {
+  const { session } = useSession();
+  const { navigate } = useRouter();
+  useEffect(() => {
+    if (session !== null && session !== undefined) {
+      navigate(ROUTES.play, { replace: true });
+    }
+  }, [session, navigate]);
+  if (session !== null && session !== undefined) {
+    return <SessionLoading />;
+  }
   return (
-    <div className="game-loading" role="status" aria-live="polite">
-      <Spinner label="Cargando el mundo" />
-      <p>Cargando la escena del mundo…</p>
-    </div>
+    <AuthLayout>
+      <Suspense fallback={<PageLoading label="Cargando el formulario…" />}>{children}</Suspense>
+    </AuthLayout>
   );
 }
 
-function CharacterLoading(): JSX.Element {
+function GameRoute(): JSX.Element {
+  const { session, signOut } = useSession();
+  if (session === null || session === undefined) {
+    return <SessionLoading />;
+  }
   return (
-    <div className="game-loading" role="status" aria-live="polite">
-      <Spinner label="Cargando Mi personaje" />
-      <p>Cargando tu perfil e inventario…</p>
-    </div>
+    <Suspense fallback={<PageLoading label="Cargando el mundo…" />}>
+      <GameSurface session={session} onUnauthorized={() => void signOut()} />
+    </Suspense>
   );
 }
 
-/**
- * Recorrido completo del jugador: registro, verificación, sesión, mundo y
- * cierre de sesión. La sesión es una cookie HttpOnly; al recargar se recupera
- * con `GET /auth/session` y la posición viene de PostgreSQL.
- */
-export default function App(): JSX.Element {
-  const [session, setSession] = useState<SessionState>(undefined);
-  const [token, setToken] = useState(() => readToken());
-  const [signingOut, setSigningOut] = useState(false);
-  const [view, setView] = useState<'world' | 'character'>('world');
-  const [characterVisited, setCharacterVisited] = useState(false);
+function CharacterRoute(): JSX.Element {
+  const { session, signOut } = useSession();
+  if (session === null || session === undefined) {
+    return <SessionLoading />;
+  }
+  return (
+    <Suspense fallback={<PageLoading label="Cargando tu personaje…" />}>
+      <CharacterPage
+        profileApi={characterApi}
+        inventoryApi={characterApi}
+        worldId={session.character.worldId}
+        onUnauthorized={() => void signOut()}
+      />
+    </Suspense>
+  );
+}
+
+function Routes(): JSX.Element {
+  const { pathname } = useRouter();
 
   useEffect(() => {
-    void getSession().then((result) => {
-      setSession(result.ok ? result.data : null);
-    });
-  }, []);
+    applyDocumentMeta(pathname);
+  }, [pathname]);
 
-  const api = useMemo(() => {
-    if (session === undefined || session === null) {
-      return null;
-    }
-    return new HttpMovementApi({
-      baseUrl: import.meta.env['VITE_API_URL'] ?? '',
-      worldId: session.character.worldId,
-    });
-  }, [session]);
-
-  function authenticated(next: AuthSession): void {
-    setSession(next);
-    setToken(null);
-    setView('world');
-    setCharacterVisited(false);
-    window.history.replaceState({}, '', '/');
+  const newsArticle = matchPath(ROUTES.newsArticle, pathname);
+  if (newsArticle !== null) {
+    return (
+      <Public>
+        <NewsArticlePage slug={newsArticle.params['slug'] ?? ''} />
+      </Public>
+    );
   }
 
-  function signedOut(): void {
-    setSession(null);
-    setToken(null);
-    setView('world');
-    setCharacterVisited(false);
-    window.history.replaceState({}, '', '/');
+  const debate = matchPath(ROUTES.debate, pathname);
+  if (debate !== null) {
+    return (
+      <Public>
+        <DebateDetailPage slug={debate.params['slug'] ?? ''} />
+      </Public>
+    );
   }
 
-  function openCharacter(): void {
-    setCharacterVisited(true);
-    setView('character');
+  switch (pathname) {
+    case ROUTES.home:
+      return (
+        <Public>
+          <HomePage />
+        </Public>
+      );
+    case ROUTES.gameInfo:
+      return (
+        <Public>
+          <GameInfoPage />
+        </Public>
+      );
+    case ROUTES.world:
+      return (
+        <Public>
+          <WorldPage />
+        </Public>
+      );
+    case ROUTES.releases:
+      return (
+        <Public>
+          <ReleasesPage />
+        </Public>
+      );
+    case ROUTES.news:
+      return (
+        <Public>
+          <NewsListPage />
+        </Public>
+      );
+    case ROUTES.announcements:
+      return (
+        <Public>
+          <AnnouncementsPage />
+        </Public>
+      );
+    case ROUTES.events:
+      return (
+        <Public>
+          <EventsPage />
+        </Public>
+      );
+    case ROUTES.community:
+      return (
+        <Public>
+          <CommunityPage />
+        </Public>
+      );
+    case ROUTES.debates:
+      return (
+        <Public>
+          <DebatesPage />
+        </Public>
+      );
+    case ROUTES.suggestions:
+      return (
+        <Public>
+          <SuggestionsPage />
+        </Public>
+      );
+    case ROUTES.report:
+      return (
+        <Public>
+          <ReportPage />
+        </Public>
+      );
+    case ROUTES.status:
+      return (
+        <Public>
+          <StatusPage />
+        </Public>
+      );
+    case ROUTES.help:
+      return (
+        <Public>
+          <HelpPage />
+        </Public>
+      );
+    case ROUTES.tutorials:
+      return (
+        <Public>
+          <TutorialsPage />
+        </Public>
+      );
+    case ROUTES.documentation:
+      return (
+        <Public>
+          <DocumentationPage />
+        </Public>
+      );
+    case ROUTES.faq:
+      return (
+        <Public>
+          <FaqPage />
+        </Public>
+      );
+    case ROUTES.rules:
+      return (
+        <Public>
+          <RulesPage />
+        </Public>
+      );
+    case ROUTES.login:
+      return (
+        <AuthRoute>
+          <LoginPage />
+        </AuthRoute>
+      );
+    case ROUTES.register:
+      return (
+        <AuthRoute>
+          <RegisterPage />
+        </AuthRoute>
+      );
+    case ROUTES.verify:
+      return (
+        <AuthRoute>
+          <VerifyEmailPage />
+        </AuthRoute>
+      );
+    case ROUTES.forgot:
+      return (
+        <AuthRoute>
+          <ForgotPasswordPage />
+        </AuthRoute>
+      );
+    case ROUTES.reset:
+      return (
+        <AuthRoute>
+          <ResetPasswordPage />
+        </AuthRoute>
+      );
+    case ROUTES.onboarding:
+      return (
+        <AppShell>
+          <Suspense fallback={<PageLoading label="Cargando la configuración…" />}>
+            <CharacterOnboardingPage />
+          </Suspense>
+        </AppShell>
+      );
+    case ROUTES.play:
+      return (
+        <AppShell>
+          <GameRoute />
+        </AppShell>
+      );
+    case ROUTES.character:
+      return (
+        <AppShell>
+          <CharacterRoute />
+        </AppShell>
+      );
+    default:
+      return (
+        <Public>
+          <NotFoundPage />
+        </Public>
+      );
   }
+}
 
-  async function signOut(): Promise<void> {
-    if (signingOut) {
-      return;
-    }
-    setSigningOut(true);
-    try {
-      await logout();
-    } finally {
-      signedOut();
-      setSigningOut(false);
-    }
-  }
-
-  const activeSession = session === undefined ? null : session;
-
+export default function App(): JSX.Element {
   return (
-    <div className="app-shell">
-      <a className="skip-link" href="#main-content">
-        Saltar al contenido
-      </a>
-
-      <header className="app-header">
-        <div className="brand">
-          <span className="brand__mark" aria-hidden="true">
-            NC
-          </span>
-          <div className="brand__copy">
-            <h1 className="brand__title">NÉMESIS CUBA</h1>
-            <p className="brand__subtitle">Simulación de vida cubana · prototipo</p>
-          </div>
-        </div>
-
-        {activeSession !== null && (
-          <div className="session-bar">
-            <span data-testid="session-user">
-              {activeSession.account.username} · personaje {activeSession.character.name}
-            </span>
-            <Button
-              size="sm"
-              variant="secondary"
-              loading={signingOut}
-              onClick={() => void signOut()}
-              data-testid="logout-button"
-            >
-              Cerrar sesión
-            </Button>
-          </div>
-        )}
-      </header>
-
-      <main id="main-content" className="app-main">
-        {session === undefined && <SessionLoading />}
-
-        {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
-
-        {activeSession !== null && api !== null && (
-          <>
-            <nav className="app-nav" aria-label="Secciones del juego">
-              <Button
-                size="sm"
-                variant={view === 'world' ? 'secondary' : 'quiet'}
-                className="app-nav__button"
-                aria-current={view === 'world' ? 'page' : undefined}
-                onClick={() => setView('world')}
-                data-testid="nav-world"
-              >
-                Mundo
-              </Button>
-              <Button
-                size="sm"
-                variant={view === 'character' ? 'secondary' : 'quiet'}
-                className="app-nav__button"
-                aria-current={view === 'character' ? 'page' : undefined}
-                onClick={openCharacter}
-                data-testid="nav-character"
-              >
-                Mi personaje
-              </Button>
-            </nav>
-
-            <div className="app-view" hidden={view !== 'world'}>
-              <div className="game-layout">
-                <div className="game-layout__main">
-                  <ErrorBoundary title="No se pudo cargar el mundo">
-                    <Suspense fallback={<GameLoading />}>
-                      <GameView
-                        key={activeSession.character.characterId}
-                        api={api}
-                        onUnauthorized={signedOut}
-                      />
-                    </Suspense>
-                  </ErrorBoundary>
-                </div>
-
-                <aside className="game-layout__aside" aria-label="Panel del jugador">
-                  <PlayerStatusPanel
-                    api={playerStatusApi}
-                    worldId={activeSession.character.worldId}
-                    onUnauthorized={signedOut}
-                  />
-
-                  <details className="protocol-note">
-                    <summary>Qué decide el servidor</summary>
-                    <ul>
-                      <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-                      <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-                      <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-                      <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
-                      <li>Saldos, precios, energía e inventario: la UI solo los presenta.</li>
-                    </ul>
-                  </details>
-                </aside>
-              </div>
-            </div>
-
-            {characterVisited && (
-              <div className="app-view" hidden={view !== 'character'}>
-                <ErrorBoundary title="No se pudo cargar Mi personaje">
-                  <Suspense fallback={<CharacterLoading />}>
-                    <CharacterPage
-                      profileApi={characterApi}
-                      inventoryApi={characterApi}
-                      worldId={activeSession.character.worldId}
-                      onUnauthorized={signedOut}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-              </div>
-            )}
-          </>
-        )}
-      </main>
-
-      <footer className="app-footer">
-        <span>Fase A · prototipo</span>
-        <span>Zona TEST_ONLY, no es el mapa de Cuba</span>
-      </footer>
-    </div>
+    <ErrorBoundary title="La aplicación no pudo iniciarse">
+      <RouterProvider>
+        <SessionProvider>
+          <Routes />
+        </SessionProvider>
+      </RouterProvider>
+    </ErrorBoundary>
   );
 }

@@ -271,3 +271,61 @@ Antes de la Entrega 1 no existían Button, Card, Badge, Meter, Field, StatusBann
 - E2E PASS en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 con PostgreSQL 17.12 y API reales.
 - Revisión visual de registro, perfil, edición e inventario en los cinco viewports.
 - Cero overflow horizontal detectado por el E2E tras la corrección del correo largo.
+
+
+---
+
+## 12. Auditoría de la Entrega 3 (2026-12-10)
+
+### Estado de partida
+
+- Rama de trabajo: `feature/frontend-progressive-development`.
+- Base: `main` con las entregas 1 y 2 ya confirmadas en la rama.
+- PR #39 (notificaciones/teléfono/autenticación), PR #43 (catálogo territorial)
+  y PR #2 (paquete visual) se revisaron como referencias, **no** como código
+  fusionado en `main`. La implementación no las da por presentes.
+- El backend ya ofrecía identidad, sesión, movimiento, economía, vida, perfil e
+  inventario. No existían contratos públicos de estado, estadísticas, comunidad,
+  sugerencias, reportes ni onboarding.
+
+### Qué existía y funcionaba
+
+- Design System, capa HTTP, sesión por cookie `__Host-` + CSRF.
+- HUD del jugador, perfil e inventario.
+- Movimiento autoritativo con Phaser aislado.
+- Registro, verificación, login, recuperación y logout.
+- E2E de navegador real con PostgreSQL.
+
+### Qué necesitaba mejoras
+
+- La navegación era estado local; no había URLs profundas.
+- El registro y el login compartían una sola pantalla sin rutas propias.
+- No existía una portada ni secciones públicas.
+- El personaje no tenía nombre visible, origen ni apariencia persistidos.
+- No había estado del servicio ni estadísticas públicas.
+
+### Qué se implementó en esta entrega
+
+- Router, layouts y 24 rutas públicas, de autenticación y privadas.
+- Portal completo con portada, mundo, novedades, noticias, anuncios, eventos,
+  comunidad, debates, sugerencias, reportes, estado y academia.
+- Onboarding de seis pasos con catálogo territorial y apariencia validada.
+- Migración aditiva `0018_public_portal.sql` y contratos `/public/*`.
+- Moderación administrativa por token, sin RBAC improvisado.
+- Pruebas unitarias, de API, de integración con PostgreSQL y E2E con axe-core.
+
+### Conflictos y decisiones de integración
+
+- No se reescribieron migraciones históricas.
+- No se cambió el modelo de identidad ni la regla de un personaje por cuenta.
+- No se fusionaron PR ajenas ni se forzaron ramas.
+- El contenido editorial se mantiene en archivos para no inventar un CMS.
+- Las notificaciones y el teléfono de la PR #39 no se presentan como
+  implementados en esta entrega.
+
+### Bloqueos externos reales
+
+- Correo de producción: requiere `SMTP_URL`.
+- Sitemap/robots: requiere dominio canónico.
+- Consola de moderación: requiere RBAC/MFA.
+- Autoría web de noticias: requiere CMS y flujo editorial.

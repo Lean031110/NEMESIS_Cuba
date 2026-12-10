@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 /* global document */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +31,8 @@ import {
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(import.meta.url);
+const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const ARTIFACTS = path.join(REPO_ROOT, 'artifacts', 'e2e', RUN_ID);
 // Puertos libres por ejecución: nunca se reutiliza una API de una corrida
@@ -123,6 +126,7 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     const isApi =
       url.pathname.startsWith('/auth/') ||
       url.pathname.startsWith('/worlds/') ||
+      url.pathname.startsWith('/public/') ||
       url.pathname === '/health' ||
       url.pathname === '/ready';
     if (isApi) {
@@ -192,6 +196,24 @@ async function mailboxToken(base, field) {
   return match[1];
 }
 
+async function auditAccessibility(page, label) {
+  await page.addScriptTag({ path: AXE_PATH });
+  const result = await page.evaluate(async () => {
+    const report = await globalThis.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
+    });
+    return report.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      nodes: violation.nodes.map((node) => node.target.join(' ')),
+    }));
+  });
+  const serious = result.filter(
+    (violation) => violation.impact === 'critical' || violation.impact === 'serious',
+  );
+  assert.equal(serious.length, 0, `accesibilidad ${label}: ${JSON.stringify(serious)}`);
+}
+
 async function assertNoHorizontalOverflow(page, label) {
   const layout = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -252,7 +274,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const page = await context.newPage();
   page.on('response', (response) => {
     const url = response.url();
-    if (url.includes('/auth/') || url.includes('/worlds/')) {
+    if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {
       network.push({ method: response.request().method(), url, status: response.status() });
     }
   });
@@ -284,21 +306,46 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   };
 
   try {
-    await step('registro', async () => {
+    for (const pathname of ['/', '/registro', '/mundo', '/ayuda', '/estado']) {
+      await page.goto(pathname);
+      await auditAccessibility(page, pathname);
+    }
+
+    await step('portada', async () => {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      const menu = page.getByRole('button', { name: 'Menú' });
+      if (await menu.isVisible()) {
+        await menu.click();
+      }
+      for (const name of ['El juego', 'Mundo', 'Novedades', 'Comunidad', 'Ayuda']) {
+        assert.ok(
+          (await page.getByRole('link', { name, exact: true }).count()) > 0,
+          `la cabecera debe enlazar a ${name}`,
+        );
+      }
+      await page.getByRole('link', { name: 'Crear cuenta', exact: true }).first().click();
+      await page.getByTestId('username').waitFor({ timeout: 20_000 });
+    });
+
+    await step('registro', async () => {
       await page.getByTestId('username').fill(username);
       await page.getByTestId('email').fill(email);
       await page.getByTestId('new-password').fill(PASSWORD);
+      await page.getByTestId('confirm-password').fill(PASSWORD);
+      await page.getByTestId('accept-terms').check();
       await page.getByTestId('register-submit').click();
-      await page.getByTestId('auth-notice').waitFor({ timeout: 20_000 });
+      await page
+        .getByText('Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.')
+        .waitFor({ timeout: 20_000 });
     });
 
     const token = await mailboxToken(mailboxBase, 'verify');
 
     await step('verificacion', async () => {
-      await page.goto(`/?verify=${encodeURIComponent(token)}`);
-      await page.getByTestId('verify-button').click();
+      await page.goto(`/verificar-correo?token=${encodeURIComponent(token)}`);
+      await page.getByText('Correo verificado. Ya puedes entrar.').waitFor({ timeout: 20_000 });
+      await page.getByRole('link', { name: 'Ir a entrar' }).click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
     });
 
@@ -306,6 +353,26 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
+      await page.getByText('Paso 1 · Presentación').waitFor({ timeout: 20_000 });
+    });
+
+    await step('crear-personaje', async () => {
+      assert.equal(new URL(page.url()).pathname, '/crear-personaje');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByLabel('Nombre visible').fill('Vecino Costero');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByRole('button', { name: /Gorra/ }).click();
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByLabel('Provincia o municipio especial').selectOption('cu-la-habana');
+      await page.getByLabel('Municipio', { exact: true }).selectOption('cu-la-habana-playa');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByText('Paso 5 · Resumen').waitFor({ timeout: 20_000 });
+      assert.ok((await page.getByText(/Playa, La Habana/).count()) > 0);
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByText('Paso 6 · Confirmación').waitFor({ timeout: 20_000 });
+      await page.getByText('Confirmar y guardar', { exact: true }).click();
+      await page.getByText(/Tu historia empieza en Playa, La Habana/).waitFor({ timeout: 20_000 });
+      await page.getByText('Entrar al mundo', { exact: true }).click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       const session = await page.evaluate(async () => ({
         status: (await fetch('/auth/session')).status,
@@ -409,7 +476,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('perfil-edicion', async () => {
-      await page.getByTestId('nav-character').click();
+      await page.getByRole('link', { name: 'Mi personaje', exact: true }).click();
       await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
       await page.getByTestId('profile-edit').click();
       await assertNoHorizontalOverflow(page, 'editar-perfil');
@@ -468,7 +535,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('volver-al-mundo', async () => {
-      await page.getByTestId('nav-world').click();
+      await page.getByRole('link', { name: 'Jugar', exact: true }).click();
       await page.waitForFunction(
         () =>
           document
@@ -559,7 +626,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('perfil-persistente', async () => {
-      await page.getByTestId('nav-character').click();
+      await page.getByRole('link', { name: 'Mi personaje', exact: true }).click();
       await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
       assert.equal(
         await page.getByTestId('profile-bio').textContent(),
@@ -571,9 +638,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
-      await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
       const after = await page.evaluate(async () => (await fetch('/auth/session')).status);
       assert.equal(after, 401, 'la sesión revocada ya no es válida');
+    });
+
+    await step('ruta-protegida-sin-sesion', async () => {
+      await page.goto('/juego');
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+      assert.ok(new URL(page.url()).pathname.startsWith('/entrar'));
     });
 
     writeFileSync(

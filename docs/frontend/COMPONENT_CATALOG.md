@@ -253,3 +253,23 @@ interface ProfilePanelProps {
 | `Toast` | Los avisos actuales son inline | Sistema de notificaciones |
 | `Table` | No hay listado administrativo | `apps/admin` |
 | `Pagination` | El inventario actual devuelve la lista completa | Contrato de paginación |
+
+
+---
+
+## Componentes de la Entrega 3
+
+| Componente | Archivo | Uso |
+|---|---|---|
+| `PublicLayout` | `app/layouts/PublicLayout.tsx` | Cabecera, menú móvil y pie del portal |
+| `AuthLayout` | `app/layouts/AuthLayout.tsx` | Superficie de acceso |
+| `ProtectedLayout` (`AppShell`) | `app/layouts/AppShell.tsx` | Juego, personaje y onboarding |
+| `RouterProvider`, `Link`, `useRouter` | `app/router.tsx` | Navegación real |
+| `ActionLink` | `app/components/ActionLink.tsx` | Enlace con apariencia de botón |
+| `PageHero`, `Section`, `Callout`, `AsyncBlock`, `EmptyBlock`, `ErrorBlock`, `LoadingBlock`, `Breadcrumbs`, `Pagination`, `StateBadge`, `ActionPair` | `public/components/content.tsx` | Composición del portal |
+| `AvatarPreview` | `character/onboarding/AvatarPreview.tsx` | Vista previa vectorial del personaje |
+| `PasswordInput` | `auth/pages/AuthPages.tsx` | Contraseña con mostrar/ocultar |
+
+Se reutilizan `Button`, `Card`, `Field`, `Badge`, `StatusBanner`, `EmptyState`,
+`Spinner`, `Meter`, `Avatar`, `Toggle` y los tokens existentes. No se creó un
+segundo sistema visual.

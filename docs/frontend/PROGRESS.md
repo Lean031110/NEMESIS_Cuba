@@ -83,6 +83,79 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 
 ---
 
+## Entrega 3 — Portal público, territorios y configuración inicial del personaje
+
+**Estado:** COMPLETED (con deuda externa documentada)
+**Fecha:** 2026-12-10
+
+### Alcance construido
+
+| Elemento | Estado | Evidencia |
+|---|---|---|
+| Router propio con History API | COMPLETED | `app/router.tsx`, `app/routes.ts`, 24 rutas |
+| Portal público completo | COMPLETED | `public/pages/*`, `public/components/content.tsx` |
+| Navegación responsive con menú móvil | COMPLETED | `PublicLayout`, `layouts.css` |
+| Sistema de autenticación por rutas | COMPLETED | `auth/pages/AuthPages.tsx` |
+| Onboarding visual en 6 pasos | COMPLETED | `character/onboarding/*` |
+| Catálogo territorial de Cuba | COMPLETED | `@nemesis/territory` (184 registros, 15 provincias + municipio especial) |
+| Persistencia del origen y la apariencia | COMPLETED | Migración `0018_public_portal.sql`, `PUT onboarding` |
+| Debates, respuestas y reacciones | COMPLETED | `services/api/src/portal.ts` |
+| Sugerencias con consentimiento | COMPLETED | `public_suggestion`, voto y estados |
+| Reportes privados con seguimiento | COMPLETED | `public_report`, código `NC-XXXXXXXX` |
+| Estado del servicio real | COMPLETED | `GET /public/status` (API, base de datos, migraciones, kernel) |
+| Estadísticas agregadas | COMPLETED | `GET /public/stats`, regla de presencia explícita |
+| Moderación administrativa | COMPLETED | `BearerTokenAdminResolver`, sin RBAC de jugador |
+| Noticias, anuncios, eventos y ayuda | COMPLETED | Fuente editorial en `apps/web/src/content/*` |
+| SEO básico | COMPLETED | Títulos, descripción, Open Graph, 404, enlaces reales |
+| Sitemap y robots | PENDING | Depende del dominio definitivo de despliegue |
+| Correo de producción | BLOCKED | Requiere `SMTP_URL`; sin él el registro informa `email_unavailable` |
+
+### Datos y contratos
+
+- `GET /public/status` y `GET /public/stats` son de solo lectura y no exponen
+  correos, cuentas ni identificadores privados.
+- `POST /public/reports` guarda el reporte como privado; nunca se publica.
+- Una sugerencia solo aparece en el listado público con `consent_public = true`.
+- El origen y la apariencia se validan contra el catálogo del servidor; el
+  cliente no decide valores válidos.
+- La configuración del personaje se bloquea después del primer guardado
+  (`409 onboarding_locked`) y es idempotente con el mismo cuerpo.
+
+### Verificación ejecutada
+
+| Fecha | Comprobación | Resultado |
+|---|---|---|
+| 2026-12-10 | `npm run typecheck` | PASS |
+| 2026-12-10 | `npm test -w @nemesis/web` | PASS 116/116, 19 archivos |
+| 2026-12-10 | `npm test -w @nemesis/api` | PASS 90/90, 11 archivos |
+| 2026-12-10 | `npm test` (todas las suites) | PASS |
+| 2026-12-10 | `node tools/portal-lab/run.mjs` | PASS 17/17 contra PostgreSQL 17.12 |
+| 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 18 pasos |
+| 2026-12-10 | axe-core (WCAG 2.2 AA) en `/`, `/registro`, `/mundo`, `/ayuda`, `/estado` | PASS sin violaciones críticas ni serias |
+| 2026-12-10 | `npx eslint` sobre frontend, API y herramientas | PASS |
+| 2026-12-10 | `npx prettier --check` sobre los archivos tocados | PASS |
+| 2026-12-10 | Bundle inicial | 270 kB (84 kB gzip); Phaser aislado en `GameSurface` (1,4 MB) |
+
+### Deuda real y bloqueos
+
+1. **Correo de producción:** el registro público solo es plenamente operativo con
+   `MAIL_TRANSPORT=smtp` y `SMTP_URL`. Con `capture` funciona en desarrollo; con
+   `disabled` la API responde `email_unavailable` y la UI lo informa.
+2. **Sitemap y `robots.txt`:** falta el dominio canónico de producción.
+3. **Moderación:** existe acción administrativa por token, pero no una consola
+   web de moderación. No se improvisó un panel.
+4. **Noticias y eventos:** el contenido es editorial en archivos, no una base de
+   datos con flujo de publicación. Es mantenible, pero no permite autoría desde
+   la web.
+5. **Presencia:** `onlineNow` cuenta sesiones con actividad en los últimos 5
+   minutos; no hay medición de sockets por usuario.
+6. **Avatares:** la vista previa es una composición vectorial propia de la UI, no
+   un sprite del juego. No se inventaron claves fuera del catálogo del servidor.
+7. **`apps/admin`:** sigue bloqueada por RBAC/MFA; el token de administración no
+   se usa como autorización de jugador.
+
+---
+
 ## Próxima entrega recomendada
 
 **Etapa 3 — Economía visible.**

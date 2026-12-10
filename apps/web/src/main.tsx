@@ -4,6 +4,9 @@ import App from './App';
 import './ui/tokens.css';
 import './ui/ui.css';
 import './styles.css';
+import './app/layouts/layouts.css';
+import './public/public.css';
+import './auth/auth.css';
 
 const rootElement = document.getElementById('root');
 

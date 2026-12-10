@@ -103,3 +103,30 @@ Además, se revisa que no haya errores de consola distintos de los 401 esperados
 | Pruebas de lector de pantalla real | Media | Fase de pulido |
 
 No se añaden pruebas que solo verifiquen “renderiza sin lanzar”. Las pruebas de primitivas comprueban ARIA, límites y clases; las de panel, estados y datos.
+
+
+---
+
+## Entrega 3 — pruebas añadidas
+
+| Nivel | Archivo | Qué cubre |
+|---|---|---|
+| Unitario | `app/router.test.ts` | Coincidencia, parámetros, búsqueda, títulos |
+| Unitario | `api/publicApi.test.ts` | Validación de estado, estadísticas, debates y errores |
+| Unitario | `character/onboardingApi.test.ts` | Validación, carga, guardado y mensajes |
+| Componente | `auth/pages/AuthPages.test.tsx` | Reglas de registro, envío, login y destino |
+| Componente | `character/onboarding/CharacterOnboardingPage.test.tsx` | Seis pasos, validación, guardado, bloqueo |
+| Componente | `public/pages/WorldPage.test.tsx` | 16 territorios, municipios, búsqueda y vacío |
+| Componente | `public/pages/HomePage.test.tsx` | Identidad, datos reales y enlaces |
+| Integración | `tools/portal-lab/run.mjs` | 17 pruebas contra PostgreSQL real |
+| E2E | `tools/e2e/run.mjs` | 5 viewports, 18 pasos, axe WCAG 2.2 AA |
+
+Comandos:
+
+```bash
+npm run typecheck
+npm test
+npm run build
+node tools/portal-lab/run.mjs
+npm run test:e2e
+```

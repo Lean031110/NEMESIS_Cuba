@@ -19,6 +19,8 @@ import { registerSocialRoutes, type SocialRouteOptions } from './social.js';
 import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './social-network.js';
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
+import { registerPortalRoutes, type PortalRouteOptions } from './portal.js';
+import { registerOnboardingRoutes, type OnboardingRouteOptions } from './onboarding.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -91,6 +93,10 @@ export interface BuildAppOptions {
   readonly policies?: PolicyRouteOptions;
   /** Chat privado, canales y WebSocket. */
   readonly chat?: ChatRouteOptions;
+  /** Portal público: estado, estadísticas, debates, sugerencias y reportes. */
+  readonly portal?: PortalRouteOptions;
+  /** Configuración inicial del personaje existente. */
+  readonly onboarding?: OnboardingRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -266,6 +272,14 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.movement !== undefined) {
     registerMovementRoutes(app, options.movement);
+  }
+
+  if (options.onboarding !== undefined) {
+    registerOnboardingRoutes(app, options.onboarding);
+  }
+
+  if (options.portal !== undefined) {
+    registerPortalRoutes(app, { ...options.portal, pool: options.pool });
   }
 
   if (options.economy !== undefined) {

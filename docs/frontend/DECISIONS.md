@@ -129,3 +129,55 @@ Formato breve tipo ADR. Cada decisión indica contexto, decisión y consecuencia
 **Contexto:** `GET /players/me/inventory` devuelve unidades confirmadas, pero no existe un contrato para editar cantidades o mover objetos desde esta pantalla.
 **Decisión:** mostrar `displayName`, `category`, `unit` y `units`; no ofrecer botones de edición ni simular movimientos. La acción disponible es volver a consultar.
 **Consecuencia:** el inventario es fiel al servidor y no promete acciones inexistentes. Cuando exista un contrato de uso, compra o transferencia, se añadirá con idempotencia y confirmación autoritativa.
+
+
+---
+
+## ADR-017 — Router propio con History API
+
+**Contexto:** la entrega 1 resolvió dos superficies con estado local y dejó el
+router pendiente. El portal necesita rutas estables, enlaces compartibles y
+recarga directa sin adoptar un framework nuevo.
+**Decisión:** implementar un router mínimo (`app/router.tsx`) con `pushState`,
+`popstate`, coincidencia de segmentos `:param`, búsqueda tipada y limpieza de
+tokens. No se añade React Router.
+**Consecuencia:** las rutas son reales y ligeras; el servidor estático debe
+devolver `index.html` para rutas desconocidas. La lógica de coincidencia se prueba
+de forma unitaria.
+
+---
+
+## ADR-018 — Portal público sin Phaser
+
+**Contexto:** el bundle del juego incluye Phaser (≈1,4 MB) y no debe afectar a la
+primera visita.
+**Decisión:** `GameSurface` es el único módulo que importa `GameView` y Phaser, y
+se carga con `React.lazy` solo en `/juego`. El portal, la autenticación y el
+onboarding no lo importan.
+**Consecuencia:** el bundle inicial queda en ~270 kB (84 kB gzip). El coste del
+motor se paga después de autenticar y entrar al mundo.
+
+---
+
+## ADR-019 — Migración aditiva para el onboarding
+
+**Contexto:** el registro ya crea un personaje y el modelo impone uno por cuenta.
+La configuración inicial necesitaba persistir nombre visible, origen y apariencia.
+**Decisión:** añadir `0018_public_portal.sql` con tablas nuevas y una fila de
+onboarding por personaje. No se alteran migraciones históricas ni el modelo de
+identidad. La primera confirmación bloquea cambios posteriores.
+**Consecuencia:** la personalización es real y recuperable. Cambiar de idea exige
+un contrato futuro explícito; no se ofrece un botón que no pueda cumplir.
+
+---
+
+## ADR-020 — Contenido editorial en archivos para noticias y ayuda
+
+**Contexto:** noticias, anuncios, eventos, tutoriales y documentación necesitan
+una fuente mantenible, pero no existe un CMS ni autoría desde la web.
+**Decisión:** usar módulos TypeScript en `apps/web/src/content/` con fechas y
+estados explícitos. Los datos dinámicos (estado, estadísticas, comunidad) vienen
+siempre de la API.
+**Consecuencia:** el contenido es versionado, revisable y no inventa cifras. La
+publicación requiere un cambio de código; cuando exista un CMS se sustituirá la
+fuente sin cambiar las páginas.

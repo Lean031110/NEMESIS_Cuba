@@ -1,102 +1,111 @@
 # Rutas y pantallas — NÉMESIS CUBA
 
-**Estado:** no hay router todavía. La URL transporta la sesión implícita y dos tokens de identidad. Las superficies autenticadas se cambian con una vista local (`world` / `character`) sin recargar.
+**Última actualización:** 2026-12-10
+**Implementación:** `apps/web/src/app/router.tsx` y `apps/web/src/app/routes.ts`
+
+El frontend usa un router propio, pequeño y sin dependencias externas, basado en
+History API. Todas las rutas se pueden abrir directamente y el servidor estático
+devuelve `index.html` como respaldo. El motor Phaser solo se descarga al entrar a
+`/juego`.
 
 ---
 
-## 1. Superficies actuales
+## 1. Superficies
 
-| Superficie | Condición | Componente | URL |
+| Superficie | Layout | Condición | Chunk |
 |---|---|---|---|
-| Carga de sesión | `GET /auth/session` en curso | `SessionLoading` | `/` |
-| Entrada / identidad | Sin sesión | `AuthPanel` | `/`, `/?verify=…`, `/?reset=…` |
-| Juego | Sesión válida, vista `world` | `GameView` + `PlayerStatusPanel` | `/` |
-| Mundo (lazy) | Sesión válida, vista `world` | `GameView` (chunk Phaser) | `/` |
-| Mi personaje | Sesión válida, vista `character` | `CharacterPage` (lazy) | `/` |
-| Perfil | Pestaña `profile` | `ProfilePanel` | `/` |
-| Inventario | Pestaña `inventory` | `InventoryPanel` | `/` |
+| Portal público | `PublicLayout` | Sin sesión obligatoria | Uno por página |
+| Autenticación | `AuthLayout` | Sin sesión (redirige a `/juego` si ya hay sesión) | `AuthPages` |
+| Onboarding | `AppShell` | Sesión válida | `CharacterOnboardingPage` |
+| Juego | `AppShell` | Sesión válida | `GameSurface` + Phaser |
+| Mi personaje | `AppShell` | Sesión válida | `CharacterPage` |
 
-La navegación «Mundo» / «Mi personaje» es estado de React (`App.view`), no una ruta. No hay deep-linking a perfil o inventario todavía. `characterVisited` conserva el montaje de la pantalla al volver al mundo para no repetir la carga en cada cambio.
-
-No existe una ruta de administración en `apps/web`. `apps/admin` es un esqueleto separado y no comparte esta sesión.
+`AppShell` monta la cabecera con el usuario, el personaje y el cierre de sesión.
+Si no hay sesión, redirige a `/entrar?next=<ruta>`.
 
 ---
 
-## 2. Parámetros de URL
+## 2. Rutas públicas
 
-| Parámetro | Efecto | Seguridad |
+| Ruta | Pantalla | Fuente de datos |
 |---|---|---|
-| `?verify=<token>` | `AuthPanel` muestra el botón «Verificar mi correo» | El token se envía en el cuerpo de `POST /auth/verify-email`; no se registra |
-| `?reset=<token>` | `AuthPanel` muestra el formulario de nueva contraseña | Igual; el token no se guarda |
-| `?invite=<token>` | **No implementado** | Pendiente de contrato de invitaciones |
+| `/` | Portada | `content/*`, `GET /public/status`, `/public/stats`, `/public/debates` |
+| `/el-juego` | Presentación del juego | `content/site.ts` |
+| `/mundo` | Explorador territorial | `@nemesis/territory` |
+| `/novedades` | Historial de versiones | `content/releases.ts` |
+| `/noticias` | Listado de noticias | `content/news.ts` |
+| `/noticias/:slug` | Noticia individual | `content/news.ts` |
+| `/anuncios` | Comunicados oficiales | `content/announcements.ts` |
+| `/eventos` | Calendario y fichas de eventos | `content/events.ts` |
+| `/comunidad` | Entrada a la comunidad | `GET /public/debates` |
+| `/comunidad/debates` | Listado y publicación de debates | `GET/POST /public/debates` |
+| `/comunidad/debates/:slug` | Detalle, respuestas y reacciones | `GET /public/debates/:slug`, `POST …/replies`, `POST …/reactions` |
+| `/sugerencias` | Sugerencias públicas y propias | `GET/POST /public/suggestions`, `GET /public/suggestions/mine` |
+| `/reportar` | Reporte privado con seguimiento | `POST /public/reports`, `GET /public/reports/mine` |
+| `/estado` | Estado del servicio | `GET /public/status` |
+| `/ayuda` | Centro de ayuda | `content/help.ts` |
+| `/tutoriales` | Academia por capítulos | `content/help.ts` |
+| `/documentacion` | Manuales del jugador | `content/help.ts` |
+| `/preguntas-frecuentes` | FAQ | `content/help.ts` |
+| `/reglas` | Reglas comunitarias | `content/help.ts` |
+| `/entrar` | Inicio de sesión | `POST /auth/login`, `GET /auth/session` |
+| `/registro` | Registro | `POST /auth/register` |
+| `/verificar-correo` | Verificación y reenvío | `POST /auth/verify-email`, `POST /auth/resend-verification` |
+| `/recuperar` | Solicitud de recuperación | `POST /auth/forgot-password` |
+| `/restablecer` | Nueva contraseña con token | `POST /auth/reset-password` |
+| `*` | 404 con enlaces de recuperación | — |
 
-Al autenticar, `App` limpia la URL con `history.replaceState` para que el token no quede en el historial.
-
----
-
-## 3. Máquina de estados de la aplicación
-
-```
-                ┌──────────────┐
-                │  session === │
-                │  undefined   │
-                └──────┬───────┘
-                       │ GET /auth/session
-          ┌────────────┴────────────┐
-          │ 200                     │ 401 / error
-          ▼                         ▼
-   ┌──────────────┐          ┌──────────────┐
-   │   in-game    │◄─────────│  auth panel  │
-   │ view=world   │  login   │  (sin sesión)│
-   │ GameView +   │─────────►│              │
-   │ status panel │  logout  └──────────────┘
-   └──────┬───────┘
-          │ nav-character
-          ▼
-   ┌────────────────────────────┐
-   │ view=character             │
-   │ CharacterPage (lazy)       │
-   │ ProfilePanel | Inventory   │
-   └──────┬─────────────────────┘
-          │ nav-world
-          └──────────────► view=world
-```
-
-- `session === undefined` no significa “sin sesión”; significa “todavía no sé”.
-- Un error de red al recuperar la sesión se trata como sin sesión, pero no borra nada del servidor.
-- El `401` de una consulta de feature se propaga una vez; no se muestran datos de una sesión caducada.
-- `characterVisited` evita desmontar `CharacterPage` al volver al mundo; la primera visita sí carga el chunk lazy.
-- Cambiar de pestaña no cambia la URL ni recarga el perfil.
+Los tokens de verificación y recuperación viajan en la URL, se consumen una vez
+y se eliminan del historial con `history.replaceState` tras el resultado.
 
 ---
 
-## 4. Pantallas previstas (doc 47) y estado
+## 3. Rutas autenticadas
 
-| Pantalla | Estado | Dependencia |
+| Ruta | Pantalla | Contrato |
 |---|---|---|
-| Entrada / registro / verificación | **COMPLETED** (Entrega 1) | — |
-| HUD de mundo + estado del jugador | **COMPLETED** (Entrega 1) | `life`, `economy/me`, `world-clock` |
-| Perfil del personaje | **COMPLETED** (Entrega 2) | `GET/PUT /players/me/profile` |
-| Inventario | **COMPLETED** (Entrega 2), solo lectura | `GET /players/me/inventory` |
-| Economía / banco / comercios | PENDING | Contratos de economía y decisión de movimientos |
-| Vivienda | PENDING | Contratos de vivienda |
-| Transporte | PENDING | Contratos de vehículo/combustible |
-| Social y chat | PENDING | Contratos sociales y WebSocket |
-| Misiones y eventos | PENDING | `missions`, `events` |
-| Administración | BLOCKED | `apps/admin`, `ADMIN_TOKEN`, RBAC/MFA |
-| Mapa nacional / municipios | BLOCKED | Datos de mapa; el backend solo expone zona de prueba |
+| `/crear-personaje` | Configuración inicial del personaje | `GET/PUT /worlds/:worldId/players/me/onboarding` |
+| `/juego` | Mundo autoritativo | Movimiento y estado ya existentes |
+| `/mi-personaje` | Perfil e inventario | `GET/PUT profile`, `GET inventory` |
+
+`/crear-personaje` no crea personajes adicionales: configura el personaje que el
+registro ya creó y queda bloqueado tras la primera confirmación.
 
 ---
 
-## 5. Cuándo introducir un router
+## 4. Parámetros de URL
 
-Ya existe una segunda superficie (perfil/inventario), pero se resolvió con una vista local para no bloquear la entrega. El router se introducirá cuando se decida la estructura de URL del doc 47 y se necesite deep-linking. Requisitos previos:
+| Parámetro | Ruta | Efecto |
+|---|---|---|
+| `?t=<territorio>` | `/mundo` | Selecciona una provincia, municipio especial o municipio |
+| `?q=`, `?cat=`, `?page=`, `?sort=` | Listados | Búsqueda, filtro y paginación |
+| `?sent=1` | `/verificar-correo` | Confirma que el correo de verificación se envió |
+| `?token=` | `/verificar-correo`, `/restablecer` | Token de un solo uso |
+| `?ok=1`, `?error=1` | `/verificar-correo` | Resultado de la verificación |
+| `?next=` | `/entrar` | Ruta interna a la que volver tras autenticar |
 
-1. Definir rutas (`/juego`, `/personaje`, `/personaje/inventario`, etc.) y deep-linking.
-2. Resolver la carga de sesión antes de renderizar rutas protegidas.
-3. Code-splitting por ruta y conservar el chunk de Phaser fuera de la entrada.
-4. Actualizar el E2E para navegar entre superficies y recargar una ruta profunda.
-5. Documentar rutas públicas, privadas y de administración.
-6. Decidir si el estado de pestaña viaja en la URL o se mantiene local.
+---
 
-Hasta entonces, un router sería una dependencia sin una estructura de URL aprobada. Ver `DECISIONS.md` ADR-013.
+## 5. Matriz de estados
+
+| Estado | Portal | Autenticación | Onboarding |
+|---|---|---|---|
+| Carga | `LoadingBlock` con `aria-live` | Botón `loading` | `Spinner` con etiqueta |
+| Vacío | `EmptyBlock` honesto | — | — |
+| Error | `ErrorBlock` con reintento | `StatusBanner` con el error real | `StatusBanner` y reintento |
+| Éxito | Datos del servidor | Navegación a onboarding o juego | Confirmación real y bloqueo |
+| Sin sesión | Lectura permitida | Formularios | Redirección a `/entrar` |
+| 401 en juego | — | — | `signOut` y vuelta a `/entrar` |
+
+---
+
+## 6. Reglas de navegación
+
+1. El portal nunca carga Phaser ni el chunk del juego.
+2. Las páginas pesadas usan `React.lazy` y `Suspense`.
+3. Las rutas privadas pasan por `ProtectedLayout`.
+4. Un usuario autenticado que visita `/entrar`, `/registro` o `/verificar-correo`
+   vuelve a `/juego`.
+5. El menú móvil se cierra al cambiar de ruta y con `Escape`.
+6. Los enlaces del pie y de la cabecera son enlaces reales, no botones con
+   `onClick`.
