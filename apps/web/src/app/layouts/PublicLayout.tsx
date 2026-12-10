@@ -3,7 +3,7 @@ import { Link, useRouter } from '../router';
 import { FOOTER_GROUPS, PRIMARY_NAV, ROUTES } from '../routes';
 import { useSession } from '../../session/SessionProvider';
 import { PROJECT } from '../../content/site';
-import { Button } from '../../ui';
+import { Button, StatusBanner } from '../../ui';
 import { ActionLink } from '../components/ActionLink';
 
 function isActive(pathname: string, to: string): boolean {
@@ -26,7 +26,7 @@ export function Brand(): JSX.Element {
 
 export function PublicLayout({ children }: { readonly children: ReactNode }): JSX.Element {
   const { pathname } = useRouter();
-  const { session, signOut, signingOut } = useSession();
+  const { session, signOut, signingOut, signOutError } = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -118,6 +118,14 @@ export function PublicLayout({ children }: { readonly children: ReactNode }): JS
           </div>
         </div>
       </header>
+
+      {signOutError != null && (
+        <div className="site-main site-main--notice">
+          <StatusBanner tone="danger" title="No se pudo cerrar la sesión">
+            {signOutError}
+          </StatusBanner>
+        </div>
+      )}
 
       <main id="main-content" className="site-main" tabIndex={-1}>
         {children}

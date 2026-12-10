@@ -319,13 +319,61 @@ Antes de la Entrega 1 no existían Button, Card, Badge, Meter, Field, StatusBann
 - No se reescribieron migraciones históricas.
 - No se cambió el modelo de identidad ni la regla de un personaje por cuenta.
 - No se fusionaron PR ajenas ni se forzaron ramas.
-- El contenido editorial se mantiene en archivos para no inventar un CMS.
+- En la Entrega 2 el contenido editorial se mantuvo en archivos; la
+  consolidación de la sección 13 lo conectó al CMS editorial en PostgreSQL.
 - Las notificaciones y el teléfono de la PR #39 no se presentan como
   implementados en esta entrega.
 
 ### Bloqueos externos reales
 
-- Correo de producción: requiere `SMTP_URL`.
-- Sitemap/robots: requiere dominio canónico.
+- Correo de producción: requiere `MAIL_TRANSPORT=brevo_api` con `BREVO_API_KEY`
+  y `MAIL_FROM`, o SMTP con `SMTP_URL`.
+- Sitemap/robots: generados por el Worker; requieren dominio canónico.
 - Consola de moderación: requiere RBAC/MFA.
-- Autoría web de noticias: requiere CMS y flujo editorial.
+- Autoría web de noticias: implementada en `/admin` con CMS y auditoría.
+
+---
+
+## 13. Consolidación de PR #44 (2026-12-10)
+
+### Defectos corregidos
+
+- La portada leía noticias y eventos desde archivos estáticos; ahora usa el
+  CMS editorial real (`GET /public/content/*`) con estados de carga, vacío y
+  error, y conserva enlaces estables a `/novedades`, `/noticias`, `/anuncios` y
+  `/eventos` aunque no haya contenido publicado.
+- El editor administrativo perdía `featured`, `readingMinutes`, `priority`,
+  `audience`, `expiresAt`, `features`, `fixes`, `known`, `startsAt`, `endsAt` y
+  `territory` al guardar una entrada. Ahora fusiona esos metadatos y permite
+  editar la imagen de portada.
+- El cliente HTTP no enviaba `x-csrf-token` en `DELETE`; ahora toda petición no
+  `GET` lo incluye.
+- La presencia dejó de reintentar indefinidamente cuando el servidor cierra el
+  socket con código 1008 (sesión inválida).
+- El layout público muestra el error de cierre de sesión sin borrar la sesión
+  local si el servidor no revocó la cookie.
+- Las pantallas de autenticación quedaron fuera del índice (`noindex`) y
+  `/verificar-correo` y `/restablecer` siguen accesibles con sesión abierta.
+  Al restablecer la contraseña se limpia la sesión local antes de volver a
+  `/entrar`.
+- `APP_ORIGIN` rechaza rutas, consultas, fragmentos y HTTP en `staging` y
+  `production`. El bypass de `localhost` solo aplica en desarrollo y pruebas.
+- El despliegue de Cloudflare resuelve la cuenta desde la API si no existe
+  `CLOUDFLARE_ACCOUNT_ID`; el sitemap excluye las pantallas de autenticación y
+  `robots.txt` las bloquea.
+
+### Verificación de esta consolidación
+
+| Comprobación | Resultado |
+|---|---|
+| `npm run typecheck` | PASS |
+| `npm test` | PASS 471/471, 65 archivos |
+| `npm run test:edge` | PASS 10/10 |
+| `npm run test:portal` | PASS 17/17 |
+| `npm run test:admin` | PASS 17/17 |
+| `node tools/security/scan-secrets.mjs --root .` | PASS; 828 archivos sin secretos |
+| `npm run build -w @nemesis/web` | PASS; entrada 280,29 kB (86,83 kB gzip), Phaser aislado |
+| `npm run test:e2e` | PASS — 5 viewports; artefactos en `artifacts/e2e/mxi5zcgl_5qvf` |
+
+No se declara verificado el entorno remoto de Render/Cloudflare en esta pasada:
+requiere secretos y autorización de despliegue del propietario.

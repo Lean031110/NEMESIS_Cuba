@@ -180,7 +180,7 @@ Cloudflare Worker (`wrangler.toml`):
 
 GitHub Actions:
 - El Environment `staging` debe contener `EDGE_PROXY_SECRET`, `E2E_USERNAME`, `E2E_PASSWORD` y `CLOUDFLARE_API_TOKEN` como Environment secrets.
-- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto.
+- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
 - `STAGING_BASE_URL` es una Environment variable; se rellena después de verificar el Worker.
 - La PR #44 ya enlaza ambos workflows al Environment `staging`.
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.

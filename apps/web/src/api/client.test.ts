@@ -63,6 +63,16 @@ describe('api — cliente HTTP compartido', () => {
     expect(headers['if-match']).toBe('"7"');
   });
 
+  it('también envía CSRF en DELETE', async () => {
+    const { client, calls } = harness(() => new Response(null, { status: 204 }), 'csrf-456');
+
+    const result = await client.request('/session/device', { method: 'DELETE' });
+
+    expect(result).toEqual({ ok: true, data: undefined });
+    const headers = calls[0]?.init.headers as Record<string, string>;
+    expect(headers['x-csrf-token']).toBe('csrf-456');
+  });
+
   it('traduce un error de API conservando estado, código y motivo', async () => {
     const { client } = harness(() =>
       jsonResponse({ error: 'insufficient_funds', reason: 'saldo insuficiente' }, 409),

@@ -107,8 +107,8 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | Moderación administrativa | COMPLETED | Sesión `/admin` con MFA, RBAC, CSRF y auditoría; códigos de recuperación de un solo uso |
 | Noticias, anuncios, eventos y ayuda | COMPLETED | CMS editorial en PostgreSQL (`editorial_entry`), siembra idempotente y lectura pública saneada |
 | SEO básico | COMPLETED | Títulos, descripción, Open Graph, 404, enlaces reales |
-| Sitemap y robots | COMPLETED | `apps/web/public/sitemap.xml`, `robots.txt`; rutas privadas fuera del sitemap |
-| Correo de producción | BLOCKED | Requiere `SMTP_URL`; sin él el registro informa `email_unavailable` |
+| Sitemap y robots | COMPLETED | Generados por el Worker en `infrastructure/cloudflare/src/proxy.mjs`; rutas privadas y de autenticación fuera del sitemap |
+| Correo de producción | BLOCKED | Requiere `MAIL_TRANSPORT=brevo_api`, `BREVO_API_KEY` y `MAIL_FROM`; sin ellos el registro informa `email_unavailable` |
 
 ### Datos y contratos
 
@@ -127,6 +127,11 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 
 | Fecha | Comprobación | Resultado |
 |---|---|---|
+| 2026-12-10 | `npm run typecheck` (consolidación PR #44) | PASS |
+| 2026-12-10 | `npm test` (consolidación PR #44) | PASS 471/471, 65 archivos |
+| 2026-12-10 | `npm run test:e2e` (5 viewports) | PASS; artefactos en `artifacts/e2e/mxi5zcgl_5qvf` |
+| 2026-12-10 | `npm run test:edge` | PASS 10/10 |
+| 2026-12-10 | `node tools/security/scan-secrets.mjs` | PASS; 828 archivos sin secretos |
 | 2026-12-10 | `npm run typecheck` | PASS |
 | 2026-12-10 | `npm test -w @nemesis/web` | PASS 123/123, 20 archivos |
 | 2026-12-10 | `npm test -w @nemesis/api` | PASS 102/102, 13 archivos |

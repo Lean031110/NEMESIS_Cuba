@@ -175,6 +175,8 @@ reintento y nunca inventa cifras.
 |---|---|---|
 | `GET` | `/public/status` | Portada y `/estado` |
 | `GET` | `/public/stats` | Portada y panel de estadísticas |
+| `GET` | `/public/content/:kind` | Portada, `/novedades`, `/noticias`, `/anuncios`, `/eventos` |
+| `GET` | `/public/content/:kind/:slug` | Ficha individual de noticia, anuncio o evento |
 | `GET` | `/public/debates` | Portada, `/comunidad` y listado |
 | `GET` | `/public/debates/:slug` | Detalle del debate |
 | `POST` | `/public/debates` | Publicar debate |

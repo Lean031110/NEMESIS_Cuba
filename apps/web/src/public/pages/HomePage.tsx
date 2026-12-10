@@ -1,14 +1,11 @@
 import { useCallback, type JSX } from 'react';
 import { useApi } from '../../api/useApi';
-import { publicApi } from '../../api/publicApi';
+import { publicApi, type EditorialEntry } from '../../api/publicApi';
 import { ActionLink } from '../../app/components/ActionLink';
 import { Link } from '../../app/router';
 import { ROUTES } from '../../app/routes';
-import { activeAnnouncements } from '../../content/announcements';
-import { EVENTS_POLICY, PUBLIC_EVENTS } from '../../content/events';
+import { EVENTS_POLICY } from '../../content/events';
 import { HELP_CATEGORIES, FAQ, TUTORIALS } from '../../content/help';
-import { NEWS } from '../../content/news';
-import { RELEASES } from '../../content/releases';
 import { FEATURES, HOME_SECTIONS, HOW_TO_PLAY, PROJECT } from '../../content/site';
 import { useSession } from '../../session/SessionProvider';
 import { Badge, Card, Meter } from '../../ui';
@@ -47,6 +44,41 @@ const STATUS_LABEL: Record<string, string> = {
   unavailable: 'No disponible',
 };
 
+function metadataString(entry: EditorialEntry, key: string): string | null {
+  const value = entry.metadata[key];
+  return typeof value === 'string' ? value : null;
+}
+
+function releaseVersion(entry: EditorialEntry): string {
+  return metadataString(entry, 'version') ?? entry.slug;
+}
+
+const PRIORITY_LABEL: Record<string, string> = {
+  critical: 'Crítico',
+  important: 'Importante',
+  normal: 'Informativo',
+};
+
+function priorityTone(priority: string | null): 'danger' | 'warning' | 'info' {
+  if (priority === 'critical') return 'danger';
+  if (priority === 'important') return 'warning';
+  return 'info';
+}
+
+function isUpcoming(entry: EditorialEntry, now: number): boolean {
+  const start = metadataString(entry, 'startsAt');
+  if (start === null) return false;
+  const parsed = Date.parse(start);
+  return Number.isFinite(parsed) && parsed > now;
+}
+
+function isActiveAnnouncement(entry: EditorialEntry, now: number): boolean {
+  const expires = metadataString(entry, 'expiresAt');
+  if (expires === null) return true;
+  const parsed = Date.parse(expires);
+  return !Number.isFinite(parsed) || parsed > now;
+}
+
 export function HomePage(): JSX.Element {
   const { session } = useSession();
   const statusLoad = useCallback((signal: AbortSignal) => publicApi.status(signal), []);
@@ -55,13 +87,43 @@ export function HomePage(): JSX.Element {
     (signal: AbortSignal) => publicApi.debates({ sort: 'active', pageSize: 3 }, signal),
     [],
   );
+  const newsLoad = useCallback(
+    (signal: AbortSignal) => publicApi.editorial('news', { page: 1, pageSize: 2 }, signal),
+    [],
+  );
+  const announcementsLoad = useCallback(
+    (signal: AbortSignal) => publicApi.editorial('announcement', { page: 1, pageSize: 6 }, signal),
+    [],
+  );
+  const releasesLoad = useCallback(
+    (signal: AbortSignal) => publicApi.editorial('release', { page: 1, pageSize: 1 }, signal),
+    [],
+  );
+  const eventsLoad = useCallback(
+    (signal: AbortSignal) => publicApi.editorial('event', { page: 1, pageSize: 12 }, signal),
+    [],
+  );
   const status = useApi(statusLoad, []);
   const stats = useApi(statsLoad, []);
   const debates = useApi(debatesLoad, []);
+  const news = useApi(newsLoad, []);
+  const announcementsFeed = useApi(announcementsLoad, []);
+  const releases = useApi(releasesLoad, []);
+  const events = useApi(eventsLoad, []);
 
-  const latestRelease = RELEASES[RELEASES.length - 1] ?? RELEASES[0];
-  const featuredNews = NEWS.slice(0, 2);
-  const announcements = activeAnnouncements().slice(0, 2);
+  const latestRelease =
+    releases.state.status === 'ready' ? releases.state.data.items[0] : undefined;
+  const featuredNews = news.state.status === 'ready' ? news.state.data.items : [];
+  const announcements =
+    announcementsFeed.state.status === 'ready'
+      ? announcementsFeed.state.data.items
+          .filter((entry) => isActiveAnnouncement(entry, Date.now()))
+          .slice(0, 2)
+      : [];
+  const upcomingEvents =
+    events.state.status === 'ready'
+      ? events.state.data.items.filter((entry) => isUpcoming(entry, Date.now())).slice(0, 3)
+      : [];
   const authenticated = session !== null && session !== undefined;
 
   return (
@@ -240,31 +302,67 @@ export function HomePage(): JSX.Element {
           ))}
       </Section>
 
-      <Section id="novedades" eyebrow="Últimas novedades" title="Lo que acaba de cambiar">
+      <Section
+        id="novedades"
+        eyebrow="Últimas novedades"
+        title="Lo que acaba de cambiar"
+        actions={<ActionLink to={ROUTES.releases}>Historial de versiones</ActionLink>}
+      >
         <div className="two-column">
-          {latestRelease !== undefined && (
-            <Card className="release-highlight">
-              <p className="summary-card__eyebrow">Versión {latestRelease.version}</p>
-              <h3>{latestRelease.title}</h3>
-              <p>{latestRelease.summary}</p>
-              <p className="muted">{formatContentDate(latestRelease.date)}</p>
-              <Link to={ROUTES.releases}>Ver historial de versiones →</Link>
-            </Card>
-          )}
+          <div className="stack">
+            {releases.state.status === 'loading' && (
+              <LoadingBlock label="Cargando la última versión…" />
+            )}
+            {releases.state.status === 'error' && (
+              <ErrorBlock failure={releases.state.failure} onRetry={releases.reload} />
+            )}
+            {releases.state.status === 'ready' &&
+              (latestRelease === undefined ? (
+                <EmptyBlock
+                  title="Sin notas de versión publicadas"
+                  text="El historial aparecerá aquí cuando se publique la primera entrega."
+                  action={<ActionLink to={ROUTES.releases}>Ver historial de versiones</ActionLink>}
+                />
+              ) : (
+                <Card className="release-highlight">
+                  <p className="summary-card__eyebrow">Versión {releaseVersion(latestRelease)}</p>
+                  <h3>{latestRelease.title}</h3>
+                  <p>{latestRelease.summary}</p>
+                  <p className="muted">
+                    {formatContentDate(latestRelease.publishedAt ?? latestRelease.createdAt)}
+                  </p>
+                  <Link to={ROUTES.releases}>Ver historial de versiones →</Link>
+                </Card>
+              ))}
+          </div>
           <div className="stack">
             <p>
               <Link to={ROUTES.news}>Ver todas las noticias →</Link>
             </p>
-            {featuredNews.map((article) => (
-              <Card key={article.slug}>
-                <p className="summary-card__eyebrow">{article.category}</p>
-                <h3>
-                  <Link to={`/noticias/${article.slug}`}>{article.title}</Link>
-                </h3>
-                <p>{article.summary}</p>
-                <p className="muted">{formatContentDate(article.publishedAt)}</p>
-              </Card>
-            ))}
+            {news.state.status === 'loading' && <LoadingBlock label="Cargando noticias…" />}
+            {news.state.status === 'error' && (
+              <ErrorBlock failure={news.state.failure} onRetry={news.reload} />
+            )}
+            {news.state.status === 'ready' &&
+              (featuredNews.length === 0 ? (
+                <EmptyBlock
+                  title="Sin noticias publicadas"
+                  text="Las noticias editoriales aparecerán aquí."
+                />
+              ) : (
+                featuredNews.map((article) => (
+                  <Card key={article.slug}>
+                    <p className="summary-card__eyebrow">{article.category}</p>
+                    <h3>
+                      <Link to={`/noticias/${article.slug}`}>{article.title}</Link>
+                    </h3>
+                    <p>{article.summary}</p>
+                    <p className="muted">
+                      {formatContentDate(article.publishedAt ?? article.createdAt)}
+                    </p>
+                  </Card>
+                ))
+              ))}
           </div>
         </div>
       </Section>
@@ -276,20 +374,42 @@ export function HomePage(): JSX.Element {
         actions={<ActionLink to={ROUTES.announcements}>Todos los anuncios</ActionLink>}
         tone="sunken"
       >
-        <div className="two-column">
-          {announcements.map((announcement) => (
-            <Card key={announcement.id}>
-              <div className="feature-card__head">
-                <h3>{announcement.title}</h3>
-                <Badge tone={announcement.priority === 'alta' ? 'danger' : 'warning'}>
-                  {announcement.priority}
-                </Badge>
-              </div>
-              <p>{announcement.summary}</p>
-              <Link to={`${ROUTES.announcements}#${announcement.id}`}>Leer el comunicado →</Link>
-            </Card>
+        {announcementsFeed.state.status === 'loading' && (
+          <LoadingBlock label="Cargando anuncios…" />
+        )}
+        {announcementsFeed.state.status === 'error' && (
+          <ErrorBlock
+            failure={announcementsFeed.state.failure}
+            onRetry={announcementsFeed.reload}
+          />
+        )}
+        {announcementsFeed.state.status === 'ready' &&
+          (announcements.length === 0 ? (
+            <EmptyBlock
+              title="Sin anuncios vigentes"
+              text="Los comunicados oficiales publicados aparecerán aquí."
+            />
+          ) : (
+            <div className="two-column">
+              {announcements.map((announcement) => {
+                const priority = metadataString(announcement, 'priority');
+                return (
+                  <Card key={announcement.slug}>
+                    <div className="feature-card__head">
+                      <h3>{announcement.title}</h3>
+                      <Badge tone={priorityTone(priority)}>
+                        {PRIORITY_LABEL[priority ?? 'normal'] ?? 'Informativo'}
+                      </Badge>
+                    </div>
+                    <p>{announcement.summary}</p>
+                    <Link to={`${ROUTES.announcements}/${announcement.slug}`}>
+                      Leer el comunicado →
+                    </Link>
+                  </Card>
+                );
+              })}
+            </div>
           ))}
-        </div>
       </Section>
 
       <Section
@@ -298,9 +418,31 @@ export function HomePage(): JSX.Element {
         title="Calendario público"
         actions={<ActionLink to={ROUTES.events}>Ver eventos</ActionLink>}
       >
-        {PUBLIC_EVENTS.length === 0 ? (
-          <EmptyBlock title={EVENTS_POLICY.title} text={EVENTS_POLICY.text} />
-        ) : null}
+        {events.state.status === 'loading' && <LoadingBlock label="Cargando eventos…" />}
+        {events.state.status === 'error' && (
+          <ErrorBlock failure={events.state.failure} onRetry={events.reload} />
+        )}
+        {events.state.status === 'ready' &&
+          (upcomingEvents.length === 0 ? (
+            <EmptyBlock title={EVENTS_POLICY.title} text={EVENTS_POLICY.text} />
+          ) : (
+            <ul className="event-list">
+              {upcomingEvents.map((event) => (
+                <li key={event.slug}>
+                  <Card>
+                    <Badge tone="info">{event.category}</Badge>
+                    <h3>
+                      <Link to={`${ROUTES.events}/${event.slug}`}>{event.title}</Link>
+                    </h3>
+                    <p>{event.summary}</p>
+                    <p className="muted">
+                      {formatTimestamp(metadataString(event, 'startsAt') ?? '')} · America/Havana
+                    </p>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          ))}
       </Section>
 
       <Section

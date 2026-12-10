@@ -724,7 +724,7 @@ export function originAllowed(request: FastifyRequest, config: AuthConfig): bool
       return true;
     }
     if (
-      config.nodeEnv !== 'production' &&
+      (config.nodeEnv === 'development' || config.nodeEnv === 'test') &&
       /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)
     ) {
       return true;

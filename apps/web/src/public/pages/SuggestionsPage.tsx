@@ -105,7 +105,8 @@ export function SuggestionsPage(): JSX.Element {
   async function create(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -122,7 +123,7 @@ export function SuggestionsPage(): JSX.Element {
           ? 'Sugerencia registrada. Puedes seguir su estado en «Mis sugerencias».'
           : 'Sugerencia registrada.',
       );
-      event.currentTarget.reset();
+      formElement.reset();
       own.reload();
       suggestions.reload();
     } else {

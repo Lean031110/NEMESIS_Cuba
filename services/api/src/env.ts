@@ -141,8 +141,8 @@ function parseHttpOrigin(
     if (parsed.pathname !== '/' || parsed.search !== '' || parsed.hash !== '') {
       issues.push({ field, message: 'debe ser un origen sin ruta, query ni fragmento' });
     }
-    if (nodeEnv === 'production' && parsed.protocol !== 'https:') {
-      issues.push({ field, message: 'producción exige HTTPS' });
+    if ((nodeEnv === 'staging' || nodeEnv === 'production') && parsed.protocol !== 'https:') {
+      issues.push({ field, message: 'staging y producción exigen HTTPS' });
     }
     return parsed.origin;
   } catch {
@@ -160,8 +160,9 @@ function parseHttpOrigin(
  *
  * Correo: `capture` solo es válido fuera de producción y es el adaptador de
  * pruebas/desarrollo; en producción el valor por defecto es `disabled`, lo que
- * impide el registro público hasta configurar `MAIL_TRANSPORT=smtp` con
- * `SMTP_URL`. Nunca se inventan credenciales.
+ * impide el registro público hasta configurar `MAIL_TRANSPORT=brevo_api` con
+ * `BREVO_API_KEY` y `MAIL_FROM` (o SMTP donde esté permitido). Nunca se
+ * inventan credenciales.
  */
 export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvResult {
   const issues: EnvIssue[] = [];

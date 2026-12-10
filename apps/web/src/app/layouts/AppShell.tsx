@@ -2,7 +2,7 @@ import { useEffect, type JSX, type ReactNode } from 'react';
 import { Link, useRouter } from '../router';
 import { ROUTES } from '../routes';
 import { useSession } from '../../session/SessionProvider';
-import { Button, Spinner } from '../../ui';
+import { Button, Spinner, StatusBanner } from '../../ui';
 import { Brand } from './PublicLayout';
 
 export function SessionLoading(): JSX.Element {
@@ -16,7 +16,7 @@ export function SessionLoading(): JSX.Element {
 
 export function ProtectedLayout({ children }: { readonly children: ReactNode }): JSX.Element {
   const { pathname } = useRouter();
-  const { session, signOut, signingOut } = useSession();
+  const { session, signOut, signingOut, signOutError } = useSession();
 
   if (session === undefined) {
     return (
@@ -73,6 +73,13 @@ export function ProtectedLayout({ children }: { readonly children: ReactNode }):
           </Button>
         </div>
       </header>
+      {signOutError != null && (
+        <div className="app-main app-main--notice">
+          <StatusBanner tone="danger" title="No se pudo cerrar la sesión">
+            {signOutError}
+          </StatusBanner>
+        </div>
+      )}
       <main id="game-main" className="app-main" tabIndex={-1}>
         {children}
       </main>

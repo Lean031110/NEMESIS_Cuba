@@ -70,6 +70,10 @@ vi.mock('../../api/publicApi', () => ({
         hasMore: false,
       },
     })),
+    editorial: vi.fn(async () => ({
+      ok: true,
+      data: { items: [], page: 1, pageSize: 2, hasMore: false },
+    })),
   },
   portalErrorMessage: () => 'error de portal',
 }));

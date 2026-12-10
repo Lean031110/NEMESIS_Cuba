@@ -25,8 +25,6 @@ export const PUBLIC_ROUTES = [
   '/documentacion',
   '/preguntas-frecuentes',
   '/reglas',
-  '/registro',
-  '/entrar',
 ];
 
 const EDITORIAL_SECTIONS = [
@@ -222,7 +220,10 @@ export function buildRobots(request, env) {
     'Disallow: /juego',
     'Disallow: /personaje',
     'Disallow: /crear-personaje',
+    'Disallow: /entrar',
+    'Disallow: /registro',
     'Disallow: /verificar-correo',
+    'Disallow: /recuperar',
     'Disallow: /restablecer',
     '',
     `Sitemap: ${base}/sitemap.xml`,

@@ -402,14 +402,15 @@ export function DebateDetailPage({ slug }: { readonly slug: string }): JSX.Eleme
   async function reply(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     if (busy) return;
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = String(form.get('body') ?? '');
     setBusy(true);
     setError(null);
     const result = await publicApi.reply(slug, body);
     setBusy(false);
     if (result.ok) {
-      event.currentTarget.reset();
+      formElement.reset();
       debate.reload();
     } else {
       setError(portalErrorMessage(result));

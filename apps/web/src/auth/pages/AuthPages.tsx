@@ -192,9 +192,7 @@ export function RegisterPage(): JSX.Element {
       return;
     }
     if (!('session' in result.data)) {
-      navigate(`${ROUTES.verify}?sent=1&email=${encodeURIComponent(email.trim())}`, {
-        replace: true,
-      });
+      navigate(`${ROUTES.verify}?sent=1`, { replace: true });
       return;
     }
     setSession(result.data.session);
@@ -479,6 +477,7 @@ export function ForgotPasswordPage(): JSX.Element {
 export function ResetPasswordPage(): JSX.Element {
   const query = useQuery();
   const { navigate } = useRouter();
+  const { setSession } = useSession();
   const [token] = useState(query.get('token'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -499,6 +498,7 @@ export function ResetPasswordPage(): JSX.Element {
     const result = await resetPassword(token, password);
     setBusy(false);
     if (result.ok) {
+      setSession(null);
       navigate(`${ROUTES.login}?reset=1`, { replace: true });
     } else {
       setError(errorMessage(result.error as AuthError));

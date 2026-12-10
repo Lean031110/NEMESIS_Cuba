@@ -112,6 +112,11 @@
   gap: var(--nc-space-6);
 }
 
+.app-main--notice {
+  flex: 0;
+  padding-bottom: 0;
+}
+
 .app-footer {
   width: 100%;
   max-width: var(--nc-shell-max);

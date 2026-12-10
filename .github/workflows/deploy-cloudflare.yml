@@ -27,6 +27,8 @@ jobs:
     timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Variable de Environment; si falta, el paso de resolución la obtiene
+      # con la API usando el token.
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       NEMESIS_EDGE_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
       BACKEND_ORIGIN: ${{ inputs.backend_origin }}
@@ -65,9 +67,21 @@ jobs:
             node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!j.result?.[0])process.exit(1);console.log(j.result[0].id)})")
           echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
 
-      - name: Desplegar Worker
+      - name: Crear o actualizar el Worker
+        run: |
+          args=()
+          if [ -n "$BACKEND_ORIGIN" ]; then args+=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN"); fi
+          if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
+          npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}"
+
+      - name: Publicar secreto compartido
+        run: printf '%s' "$NEMESIS_EDGE_SECRET" | npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
+
+      - name: Desplegar versión con el secreto
         id: deploy
         run: |
+          # El secreto se publica sobre el Worker y se vuelve a desplegar para
+          # que la versión activa lo incluya desde el primer request.
           args=()
           if [ -n "$BACKEND_ORIGIN" ]; then args+=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN"); fi
           if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
@@ -78,9 +92,6 @@ jobs:
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
-
-      - name: Publicar secreto compartido
-        run: printf '%s' "$NEMESIS_EDGE_SECRET" | npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 
       - name: Verificar salud, SEO y aislamiento
         env:

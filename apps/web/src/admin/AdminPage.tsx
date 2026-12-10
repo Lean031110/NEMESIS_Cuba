@@ -49,6 +49,8 @@ interface ContentDraft {
   eventEnds: string;
   territory: string;
   releaseVersion: string;
+  coverImageUrl: string;
+  metadata: Readonly<Record<string, unknown>>;
 }
 
 const EMPTY_DRAFT: ContentDraft = {
@@ -68,7 +70,18 @@ const EMPTY_DRAFT: ContentDraft = {
   eventEnds: '',
   territory: '',
   releaseVersion: '',
+  coverImageUrl: '',
+  metadata: {},
 };
+
+function toLocalInput(iso: string): string {
+  const date = new Date(iso);
+  if (!Number.isFinite(date.getTime())) return '';
+  const pad = (value: number): string => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours(),
+  )}:${pad(date.getMinutes())}`;
+}
 
 function message(error: unknown): string {
   if (error instanceof AdminApiError) {
@@ -469,20 +482,43 @@ function ContentEditor({
   }
 
   function metadata(): Record<string, unknown> {
-    if (form.kind === 'news') return { featured: false, readingMinutes: 3 };
+    const base = form.metadata;
+    if (form.kind === 'news') {
+      return {
+        ...base,
+        featured: typeof base['featured'] === 'boolean' ? base['featured'] : false,
+        readingMinutes: typeof base['readingMinutes'] === 'number' ? base['readingMinutes'] : 3,
+      };
+    }
     if (form.kind === 'announcement') {
-      return { priority: 'normal', audience: 'all', expiresAt: null };
+      return {
+        ...base,
+        priority: typeof base['priority'] === 'string' ? base['priority'] : 'normal',
+        audience: typeof base['audience'] === 'string' ? base['audience'] : 'all',
+        expiresAt:
+          typeof base['expiresAt'] === 'string' || base['expiresAt'] === null
+            ? base['expiresAt']
+            : null,
+      };
     }
     if (form.kind === 'event') {
       return {
+        ...base,
         startsAt: new Date(form.eventStarts).toISOString(),
         endsAt: new Date(form.eventEnds).toISOString(),
         territory: form.territory === '' ? null : form.territory,
-        requirements: [],
-        participation: null,
+        requirements: Array.isArray(base['requirements']) ? base['requirements'] : [],
+        participation: typeof base['participation'] === 'string' ? base['participation'] : null,
       };
     }
-    return { version: form.releaseVersion || form.slug, features: [], fixes: [], known: [] };
+    return {
+      ...base,
+      version:
+        form.releaseVersion || (typeof base['version'] === 'string' ? base['version'] : form.slug),
+      features: Array.isArray(base['features']) ? base['features'] : [],
+      fixes: Array.isArray(base['fixes']) ? base['fixes'] : [],
+      known: Array.isArray(base['known']) ? base['known'] : [],
+    };
   }
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -500,7 +536,7 @@ function ContentEditor({
         .split(',')
         .map((tag) => tag.trim())
         .filter(Boolean),
-      coverImageUrl: null,
+      coverImageUrl: form.coverImageUrl.trim() === '' ? null : form.coverImageUrl.trim(),
       author: form.author,
       status: form.status,
       publishedAt: form.publishedAt === '' ? null : new Date(form.publishedAt).toISOString(),
@@ -618,6 +654,15 @@ function ContentEditor({
           <span>Etiquetas (separadas por coma)</span>
           <input value={form.tags} onChange={(event) => set('tags', event.target.value)} />
         </label>
+        <label className="admin-field admin-span">
+          <span>Imagen de portada (URL HTTPS)</span>
+          <input
+            type="url"
+            value={form.coverImageUrl}
+            onChange={(event) => set('coverImageUrl', event.target.value)}
+            placeholder="https://…"
+          />
+        </label>
         {form.kind === 'event' && (
           <>
             <label className="admin-field">
@@ -691,13 +736,15 @@ function Content(): JSX.Element {
       tags: item.tags.join(', '),
       author: item.author,
       status: item.status,
-      publishedAt: item.publishedAt === null ? '' : item.publishedAt.slice(0, 16),
+      publishedAt: item.publishedAt === null ? '' : toLocalInput(item.publishedAt),
       version: item.version,
       eventStarts:
-        typeof metadata['startsAt'] === 'string' ? metadata['startsAt'].slice(0, 16) : '',
-      eventEnds: typeof metadata['endsAt'] === 'string' ? metadata['endsAt'].slice(0, 16) : '',
+        typeof metadata['startsAt'] === 'string' ? toLocalInput(metadata['startsAt']) : '',
+      eventEnds: typeof metadata['endsAt'] === 'string' ? toLocalInput(metadata['endsAt']) : '',
       territory: typeof metadata['territory'] === 'string' ? metadata['territory'] : '',
       releaseVersion: typeof metadata['version'] === 'string' ? metadata['version'] : '',
+      coverImageUrl: item.coverImageUrl ?? '',
+      metadata,
     });
   }
 
@@ -821,6 +868,20 @@ export function AdminPage(): JSX.Element {
     return <Login onSession={setSession} />;
   }
 
+  async function signOutAdmin(): Promise<void> {
+    setError(null);
+    try {
+      await adminApi.logout();
+      setSession(null);
+    } catch (caught) {
+      if (caught instanceof AdminApiError && caught.status === 401) {
+        setSession(null);
+        return;
+      }
+      setError(message(caught));
+    }
+  }
+
   return (
     <main className="admin-shell">
       <header className="admin-header">
@@ -832,16 +893,7 @@ export function AdminPage(): JSX.Element {
           <Link to={ROUTES.home} className="admin-link">
             Ver portal
           </Link>
-          <button
-            type="button"
-            className="admin-button"
-            onClick={() => {
-              void adminApi
-                .logout()
-                .catch((caught) => setError(message(caught)))
-                .finally(() => setSession(null));
-            }}
-          >
+          <button type="button" className="admin-button" onClick={() => void signOutAdmin()}>
             Cerrar sesión
           </button>
         </div>

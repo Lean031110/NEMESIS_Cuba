@@ -11,11 +11,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type JSX,
   type ReactNode,
 } from 'react';
-import { getSession, logout, type AuthSession } from '../auth/authApi';
+import { errorMessage, getSession, logout, type AuthSession } from '../auth/authApi';
 import { startPresence } from './presenceClient';
 
 export type SessionState = AuthSession | null | undefined;
@@ -26,6 +27,8 @@ interface SessionValue {
   readonly refresh: () => Promise<AuthSession | null>;
   readonly signOut: () => Promise<void>;
   readonly signingOut: boolean;
+  readonly signOutError: string | null;
+  readonly clearSignOutError: () => void;
 }
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -33,6 +36,8 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { readonly children: ReactNode }): JSX.Element {
   const [session, setSessionState] = useState<SessionState>(undefined);
   const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const signOutInFlight = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -56,6 +61,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   }, [session]);
 
   const setSession = useCallback((next: AuthSession | null): void => {
+    setSignOutError(null);
     setSessionState(next);
   }, []);
 
@@ -66,19 +72,41 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     return next;
   }, []);
 
+  const clearSignOutError = useCallback((): void => setSignOutError(null), []);
+
   const signOut = useCallback(async (): Promise<void> => {
+    if (signOutInFlight.current) return;
+    signOutInFlight.current = true;
     setSigningOut(true);
+    setSignOutError(null);
     try {
-      await logout();
+      const result = await logout();
+      // Solo se limpia la sesión local si el servidor revocó la cookie. Un fallo
+      // de red o de CSRF no debe aparentar un cierre de sesión que no ocurrió.
+      if (result.ok || result.status === 401) {
+        setSessionState(null);
+        return;
+      }
+      setSignOutError(errorMessage(result.error));
+    } catch {
+      setSignOutError(errorMessage('transport'));
     } finally {
-      setSessionState(null);
+      signOutInFlight.current = false;
       setSigningOut(false);
     }
   }, []);
 
   const value = useMemo<SessionValue>(
-    () => ({ session, setSession, refresh, signOut, signingOut }),
-    [session, setSession, refresh, signOut, signingOut],
+    () => ({
+      session,
+      setSession,
+      refresh,
+      signOut,
+      signingOut,
+      signOutError,
+      clearSignOutError,
+    }),
+    [session, setSession, refresh, signOut, signingOut, signOutError, clearSignOutError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

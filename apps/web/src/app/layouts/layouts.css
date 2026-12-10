@@ -191,6 +191,12 @@
   outline: none;
 }
 
+.site-main--notice {
+  max-width: var(--nc-shell-max);
+  margin: 0 auto;
+  padding: var(--nc-space-4) var(--nc-space-4) 0;
+}
+
 .site-footer {
   border-top: 1px solid var(--nc-border);
   background: var(--nc-surface-sunken);

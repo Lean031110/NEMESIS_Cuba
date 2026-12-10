@@ -29,14 +29,14 @@ Si no hay sesión, redirige a `/entrar?next=<ruta>`.
 
 | Ruta | Pantalla | Fuente de datos |
 |---|---|---|
-| `/` | Portada | `content/*`, `GET /public/status`, `/public/stats`, `/public/debates` |
+| `/` | Portada | `content/site.ts`, `GET /public/status`, `/public/stats`, `/public/debates`, `/public/content/*` |
 | `/el-juego` | Presentación del juego | `content/site.ts` |
 | `/mundo` | Explorador territorial | `@nemesis/territory` |
-| `/novedades` | Historial de versiones | `content/releases.ts` |
-| `/noticias` | Listado de noticias | `content/news.ts` |
-| `/noticias/:slug` | Noticia individual | `content/news.ts` |
-| `/anuncios` | Comunicados oficiales | `content/announcements.ts` |
-| `/eventos` | Calendario y fichas de eventos | `content/events.ts` |
+| `/novedades` | Historial de versiones | `GET /public/content/release` |
+| `/noticias` | Listado de noticias | `GET /public/content/news` |
+| `/noticias/:slug` | Noticia individual | `GET /public/content/news/:slug` |
+| `/anuncios` | Comunicados oficiales | `GET /public/content/announcement` |
+| `/eventos` | Calendario y fichas de eventos | `GET /public/content/event` |
 | `/comunidad` | Entrada a la comunidad | `GET /public/debates` |
 | `/comunidad/debates` | Listado y publicación de debates | `GET/POST /public/debates` |
 | `/comunidad/debates/:slug` | Detalle, respuestas y reacciones | `GET /public/debates/:slug`, `POST …/replies`, `POST …/reactions` |

@@ -8,6 +8,7 @@ services:
     plan: free
     region: ohio
     branch: feature/frontend-progressive-development
+    # Un push no debe desplegar si la CI del mismo commit sigue roja.
     autoDeployTrigger: checksPass
     healthCheckPath: /ready
     buildCommand: npm ci && npm run build

@@ -140,6 +140,36 @@ describe('publicApi — lectura del portal', () => {
     );
   });
 
+  it('acepta la respuesta real de creación de sugerencia', async () => {
+    const api = new HttpPublicApi(
+      fakeClient({
+        suggestion: {
+          suggestionId: '22222222-2222-4222-8222-222222222222',
+          category: 'mundo',
+          title: 'Una sugerencia',
+          body: 'Cuerpo de la sugerencia con suficiente longitud.',
+          status: 'review',
+          voteCount: 0,
+          createdAt: '2026-12-10T00:00:00.000Z',
+          author: null,
+          viewerHasVoted: false,
+          own: true,
+        },
+      }),
+    );
+    const result = await api.createSuggestion({
+      category: 'mundo',
+      title: 'Una sugerencia',
+      body: 'Cuerpo de la sugerencia con suficiente longitud.',
+      consentPublic: false,
+    });
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.suggestionId).toBe('22222222-2222-4222-8222-222222222222');
+      expect(result.data.own).toBe(true);
+    }
+  });
+
   it('traduce errores del portal a mensajes accionables', () => {
     expect(portalErrorMessage({ ok: false, status: 429, error: 'rate_limited' })).toContain(
       'demasiado',

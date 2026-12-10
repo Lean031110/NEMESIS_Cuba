@@ -53,9 +53,15 @@ export function startPresence(worldId: string): PresenceHandle {
         }
       }, HEARTBEAT_MS);
     });
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', (event) => {
       clearHeartbeat();
       socket = null;
+      // 1008 = política/sesión inválida. Reintentar no arregla una cookie
+      // revocada y genera ruido; la sesión se restaura en la próxima carga.
+      if (event.code === 1008) {
+        stopped = true;
+        return;
+      }
       schedule();
     });
     socket.addEventListener('error', () => {

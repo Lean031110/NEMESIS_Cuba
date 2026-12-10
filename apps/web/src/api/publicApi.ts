@@ -393,7 +393,7 @@ function parseCreatedDebate(body: unknown): { slug: string } {
 
 function parseCreatedSuggestion(body: unknown): Suggestion {
   const source = asRecord(body, 'suggestion');
-  return parseSuggestion(source['suggestion'], 'suggestion.suggestion');
+  return parseSuggestion(source['suggestion'], 'suggestion');
 }
 
 export interface DebateQuery {

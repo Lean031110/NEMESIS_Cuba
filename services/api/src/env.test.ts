@@ -133,6 +133,14 @@ describe('services/api — validación de entorno', () => {
     });
     expect(insecure.issues.some((issue) => issue.field === 'APP_ORIGIN')).toBe(true);
 
+    const stagingInsecure = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      EDGE_PROXY_SECRET: EDGE,
+      APP_ORIGIN: 'http://staging.nemesis.example',
+    });
+    expect(stagingInsecure.issues.some((issue) => issue.field === 'APP_ORIGIN')).toBe(true);
+
     const capture = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',

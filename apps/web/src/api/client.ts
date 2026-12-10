@@ -75,7 +75,7 @@ export class ApiClient {
     if (options.body !== undefined) {
       headers['content-type'] = 'application/json';
     }
-    if (method !== 'GET' && method !== 'DELETE') {
+    if (method !== 'GET') {
       const csrf = this.#csrfToken();
       if (csrf !== null) {
         headers['x-csrf-token'] = csrf;

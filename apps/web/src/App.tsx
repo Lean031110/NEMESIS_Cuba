@@ -178,6 +178,9 @@ function applyDocumentMeta(pathname: string): void {
     pathname === ROUTES.play ||
     pathname === ROUTES.character ||
     pathname === ROUTES.onboarding ||
+    pathname === ROUTES.login ||
+    pathname === ROUTES.register ||
+    pathname === ROUTES.forgot ||
     pathname === ROUTES.verify ||
     pathname === ROUTES.reset;
   metaTag('name', 'robots').content = privateRoute ? 'noindex, nofollow' : 'index, follow';
@@ -191,15 +194,21 @@ function Public({ children }: { readonly children: ReactNode }): JSX.Element {
   );
 }
 
-function AuthRoute({ children }: { readonly children: ReactNode }): JSX.Element {
+function AuthRoute({
+  children,
+  allowAuthenticated = false,
+}: {
+  readonly children: ReactNode;
+  readonly allowAuthenticated?: boolean;
+}): JSX.Element {
   const { session } = useSession();
   const { navigate } = useRouter();
   useEffect(() => {
-    if (session !== null && session !== undefined) {
+    if (!allowAuthenticated && session !== null && session !== undefined) {
       navigate(ROUTES.play, { replace: true });
     }
-  }, [session, navigate]);
-  if (session !== null && session !== undefined) {
+  }, [allowAuthenticated, session, navigate]);
+  if (!allowAuthenticated && session !== null && session !== undefined) {
     return <SessionLoading />;
   }
   return (
@@ -414,7 +423,7 @@ function Routes(): JSX.Element {
       );
     case ROUTES.verify:
       return (
-        <AuthRoute>
+        <AuthRoute allowAuthenticated>
           <VerifyEmailPage />
         </AuthRoute>
       );
@@ -426,7 +435,7 @@ function Routes(): JSX.Element {
       );
     case ROUTES.reset:
       return (
-        <AuthRoute>
+        <AuthRoute allowAuthenticated>
           <ResetPasswordPage />
         </AuthRoute>
       );
