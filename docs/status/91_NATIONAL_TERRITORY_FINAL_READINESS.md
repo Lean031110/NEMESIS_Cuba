@@ -5,7 +5,7 @@
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
 **HEAD inicial de la pasada:** `b56466914ad83a419171766b96f908890a2882d9`
 **`main` según GitHub:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
-**HEAD final publicado de esta continuación:** `f176dce008a5dbd3fec3b00a506b21feb3c12daf`
+**HEAD final publicado de esta continuación:** `e5aa2182c6b03b7cf59c994b1581427958a176fc`
 
 No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
 No se cambió la base de #43 ni se salió de Draft.
@@ -209,6 +209,8 @@ metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
 - `96abd9d` — generador de ids reproducible, prueba de deriva, corrección de
   matriz #40/#41, documentación de `main`/`design:check`/inmutabilidad.
 - `f176dce` — registro del SHA de la continuación en el informe.
+- `e5aa218` — `ContentTerritoryId` derivado de los ids generados y corrección
+  final de la matriz/SHA.
 
 **Último commit funcional:** `96abd9dbfdc767c0c134efd6b3d6bd34a1ca3821`.
 **HEAD final publicado de la rama:** `f176dce008a5dbd3fec3b00a506b21feb3c12daf`.
