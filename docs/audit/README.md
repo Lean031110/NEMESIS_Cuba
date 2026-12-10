@@ -1,10 +1,22 @@
-# Auditoría e integración
+# Auditoría e integración — índice
 
-- `BRANCH_INVENTORY.md` — inventario de las 28 ramas y 19 PRs, con ancestría,
-  clasificación A–I, riesgos y orden de integración.
-- `REPOSITORY_STATUS.md` — estado real por dominio, matriz de capacidades,
-  bloqueos y siguiente orden de trabajo.
-- `INTEGRATION_EVIDENCE_2026-12-07.md` — comandos, resultados y límites de la
-  evidencia ejecutada sobre `integration/verified-backend-foundation`.
+**Última actualización:** 2026-12-10. **Base:** `main` @ `71e9eaeb981a7027ad5f6744954c4d604479e075`.
 
-Regla: `main` no se modifica sin autorización del propietario (AGENT_GUIDE §2).
+| Documento | Función | Estado |
+|---|---|---|
+| `REPOSITORY_STATUS.md` | Estado real del repositorio, configuración de GitHub, capacidades verificadas y límites. | Vigente |
+| `BRANCH_INVENTORY.md` | Inventario de las 42 ramas no principales y 41 PR, con clasificación A–G, riesgos y orden de integración. | Vigente |
+| `FINDINGS_REGISTER.md` | Registro estable de hallazgos `AUD-001`–`AUD-021`, prioridad, evidencia, solución y aceptación. | Vigente |
+| `MASTER_PLAN.md` | Plan maestro de misiones `M1`–`M10`, dependencias y criterios de terminación. | Vigente |
+| `TEST_EVIDENCE_2026-12-10.md` | Comandos, resultados locales, CI remoto y limitaciones de la auditoría. | Evidencia |
+| `ASSET_AUDIT_SCOPE.md` | Alcance de la Fase V sobre la rama protegida de assets. | SPECIFIED |
+| `INTEGRATION_EVIDENCE_2026-12-07.md` | Evidencia histórica de la integración del backend. | CONTEXTO |
+| `NEON_EDGE_EVIDENCE_2026-12-08.md` | Evidencia histórica de Neon/Cloudflare. | CONTEXTO |
+
+## Reglas
+
+- `main` no se modifica sin autorización del propietario; los cambios de mantenimiento van por rama y PR.
+- `REPOSITORY_STATUS.md` y `CURRENT_STATUS.md` deben coincidir; si discrepan, prevalece la evidencia ejecutada y se corrige la documentación.
+- Los documentos históricos no se borran: se etiquetan como `CONTEXTO` o `SUPERSEDIDO`.
+- La rama de assets `art/visual-foundation-pack-2026-12-04` está protegida y no se fusiona.
+- Cada hallazgo se cierra solo con evidencia reproducible y referencia a la PR/commit.

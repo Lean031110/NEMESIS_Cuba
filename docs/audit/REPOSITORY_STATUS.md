@@ -1,207 +1,96 @@
-# Estado real del repositorio — 2026-12-08
+# Estado real del repositorio — 2026-12-10
 
-**Rama auditada:** `main` (PR #23, #25, #27, #28, #29, #30, #31, #32, #33 y #34 fusionados) @
-`5c16356` (2026-12-08). El PR #31 añade perfiles sociales, solicitudes
-bilaterales, visitas, migración 0014 y el ciclo de vida del kernel. El PR #33
-(`5fcd8ad`) añade la migración 0015, recuperación del kernel y auditoría social
-transaccional. El PR #34 (`5c16356`) añade la migración 0016 y el chat
-multinivel con WebSocket, moderación y reportes.
-**Base:** `main` + cadena Fase A → runtime → P1 → P2 → P2.1 → economía → kernel.
-**Regla:** este documento distingue lo **verificado** de lo **implementado**, lo
-**parcial** y lo **documentado**. No se marca VERIFIED por compilar ni por existir
-un documento.
+**Repositorio:** `Lean031110/NEMESIS_Cuba` (verificado por API con permisos de administración).
+**Rama auditada:** `main` @ `71e9eaeb981a7027ad5f6744954c4d604479e075` (2026-12-10).
+**Alcance:** inventario de Git/GitHub, revisión de código y documentación, ejecución local de la batería de comprobaciones y clasificación de las 42 ramas no principales.
+**Regla de evidencia:** este documento distingue **VERIFIED** (comando ejecutado y PASS), **IMPLEMENTED** (código presente), **SPECIFIED** (solo documentación) y **BLOCKED** (falta permiso, decisión o dependencia). No se declara VERIFIED por compilar ni por existir un documento.
 
-## 1. Punto de partida y estado de `main`
+## 1. Resumen ejecutivo
 
-- `main` histórico era **solo documentación**. El backend se construyó en la
-  rama de integración y se fusionó mediante el **PR #23** (squash
-  `00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`) y el **PR #25** (squash
-  `8ec606c`, núcleo lúdico, NPC, misiones, eventos y social) y el **PR #27**
-  (squash `3dde162`, motor de políticas).
-- `main` contiene ahora el backend ejecutable, las migraciones `0001`–`0011`, el
-  demo, los laboratorios y la documentación operativa. La rama P0 añade
-  `0012_character_time_offset.sql` y `0013_policy_gate.sql`.
-- El CI de `main` ejecuta la misma batería que la rama fusionada. No se declara
-  producción: el hosting duradero del backend sigue pendiente.
+- `main` es la fuente principal de verdad del backend, la economía, el dominio, los laboratorios y la documentación operativa. Su CI remoto está en verde (5/5 workflows) y la batería local completa termina en 0.
+- No se ha confirmado ningún defecto **P0** (pérdida de datos, corrupción económica, secreto expuesto o imposibilidad de operar). Los riesgos principales son de **gobierno y seguridad de GitHub**, **deriva documental** y **colisiones de integración** entre líneas de trabajo activas.
+- Existen 42 ramas no principales y 27 PR abiertas. La mayor parte del trabajo histórico ya está integrada por squash en `main`; las ramas que conservan contenido exclusivo son pocas y están identificadas en `BRANCH_INVENTORY.md`.
+- La rama de assets protegida es `art/visual-foundation-pack-2026-12-04` (PR #2). Contiene 890 archivos exclusivos, 794 de ellos media, y **no se fusiona** en esta operación.
+- El repositorio es **público y permite forks**, mientras que `LICENSE` se declara «repositorio privado». Es una contradicción legal/documental que requiere decisión del titular.
 
+## 2. Configuración real de GitHub
 
-## 1.0. Integridad del chat y preparación de la experiencia (2026-12-07)
-
-La revisión del PR #34 encontró defectos reales en el chat que impedían usarlo
-como base de una experiencia de dos jugadores. Se corrigieron en una rama
-pequeña y verificable:
-
-| Defecto | Corrección | Evidencia |
+| Comprobación | Resultado | Evidencia |
 |---|---|---|
-| El historial de un privado podía consultarse si se adivinaba el UUID, aunque faltara la amistad | `#assertPrivateAccess` exige amistad bilateral en cada lectura, envío y listado; una solicitud pendiente no sirve | `npm run test:game` — privado exige amistad, historial denegado tras perderla |
-| `unreadCount` era `lastSeq - lastRead` y contaba mensajes propios y retirados | El cálculo se hace en SQL con `sender_id IS DISTINCT FROM` y `deleted_at IS NULL` | `npm run test:game` — contador de no leídos |
-| El WebSocket aceptaba cualquier origen y no revalidaba la sesión | Exige `Origin` en `APP_ORIGIN`; revalida la sesión y cierra con `1008 session_revoked` | `npm run test:game` — origen rechazado y revocación |
-| El límite de ritmo era solo por conversación y se eludía abriendo privados | Lock de asesoría por jugador + límite global `CHAT_PLAYER_RATE_LIMIT_PER_MINUTE` | `npm run test:game` — ráfaga concurrente entre dos conversaciones |
-| `mute` podía crear una membresía inexistente y el aviso nacional no tenía ruta | `mute` exige miembro; nueva ruta administrativa de avisos con `sender_kind='admin'` | `npm run test:game` — mute sin membresía y aviso administrativo |
-| El historial no tenía paginación hacia atrás | `beforeSeq` + `hasMore`; `afterSeq` y `beforeSeq` excluyentes | `npm run test:game` — paginación y cursores inválidos |
-| La auditoría del chat era opcional | Toda mutación exige auditoría o revierte | `npm run test:game` — fallo de auditoría no confirma mensaje |
+| Repositorio | `Lean031110/NEMESIS_Cuba` | `GET /repos/Lean031110/NEMESIS_Cuba` |
+| Visibilidad | `private: false`, `visibility: public` | misma consulta |
+| Forking | `allow_forking: true` | misma consulta |
+| Rama predeterminada | `main` | misma consulta |
+| Permisos del token de auditoría | `admin`, `maintain`, `push`, `triage`, `pull` | misma consulta |
+| Protección de `main` | **sin protección** (`404 Branch not protected`) | `GET /branches/main/protection` |
+| Actions | `allowed_actions: all`, `sha_pinning_required: false` | `GET /actions/permissions` |
+| Workflows registrados | 11; solo 6 tienen archivo en `main` | `GET /actions/workflows` |
+| Workflows huérfanos | `__bootstrap-apply`, `transport-p2`, `transport-sync-p21`, `transport-sync`, `UI-002 CI` | registrados en Actions, sin archivo en `main` |
+| Issues | 51 en total; 10 abiertas (incluye 7 hallazgos GUARDIAN) | `GET /issues?state=all` |
+| PR | 41 en total; 27 abiertas (24 en Draft) | `GET /pulls?state=all` |
+| Commits de `main` | 105 | `git rev-list --count HEAD` |
 
-Migración `0017_chat_admin_announcements.sql`: `sender_id` nullable,
-`sender_kind` y `admin_id`, con restricción de forma para avisos. Verificada
-desde una base con `0001–0016` y datos, y con el checksum reutilizado:
-`npm run test:migrations`.
+Hallazgos asociados: `AUD-001` (visibilidad/forking), `AUD-002` (protección y pinning), `AUD-003` (workflows de transporte), `AUD-004` (dependencias).
 
-Suite ejecutada el 2026-12-07: `npm run test:all` → **EXIT 0**. Incluye 303
-pruebas de workspace, 129 pruebas de laboratorios PostgreSQL, 59 pruebas del
-laboratorio de juego, migración `0016 → 0017`, E2E de navegador y demo con
-reinicio. El chat WS sigue siendo de una sola instancia; el bus distribuido
-sigue pendiente de escala.
+## 3. Estado de `main`
 
-## 2. Evidencia ejecutada en esta rama
+`main` contiene, además del corpus documental, un monorepo TypeScript con:
 
-| Comprobación | Comando | Resultado |
+- `apps/web` y `apps/admin`: shells React/Vite; el mundo jugable usa Phaser 4 en un chunk separado.
+- `services/api` y `services/worker`: Fastify y worker durable sobre PostgreSQL.
+- `packages/`: `runtime`, `domain`, `economy`, `economy-store`, `policy`, `npc`, `game-store`, `kernel`, `contracts`, `config`, `design-system`.
+- `db/migrations/0001`–`0017`: runtime, outbox durable, estado de jugador, identidad, economía, ledger, juego, NPC, misiones, social, políticas, siesta, gate, perfiles sociales, integridad social, chat y avisos administrativos.
+- `tools/`: laboratorios PostgreSQL, economía, juego, autenticación, ledger, migraciones, E2E, demo y escaneo de secretos.
+- `.github/workflows/`: CI, E2E, economía PG17/18, P1, P2 y laboratorio PG17/18.
+
+El diseño visual tiene una autoridad única en `packages/design-system/` y un verificador obligatorio (`npm run design:check`) introducido el 2026-12-10. Ese verificador **no existe** en ramas cuya base es anterior a esa fecha; al integrarlas hay que reejecutarlo.
+
+## 4. Capacidades verificadas en esta auditoría
+
+| Área | Estado | Evidencia local |
 |---|---|---|
-| Build de todos los workspaces | `npm run build` | PASS |
-| Lint | `npm run lint` | PASS |
-| Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **305/305 PASS** |
-| Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
-| Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
-| Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
-| Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0016) | `npm run test:game` | **53/53 PASS** |
-| Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
-| E2E navegador | `npm run test:e2e` | **PASS** |
-| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
-| Suite completa | `npm run test:all` | **EXIT 0** |
-| Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
-| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
+| Build, tipos, lint, formato y diseño | VERIFIED | `npm ci`, `design:check`, `test:design-system` (4/4), `format:check`, `lint`, `typecheck`, `build` → 0 |
+| Pruebas de workspace | VERIFIED | `npm test` → 305/305 en 13 grupos |
+| Escaneo de secretos | VERIFIED | `scan-secrets.mjs` → 0 hallazgos en 484 archivos |
+| Dependencias de producción | VERIFIED | `npm audit --omit=dev --audit-level=high` → 0 vulnerabilidades |
+| P1: API, migraciones y worker | VERIFIED | `test:pg-p1` → 19/19 |
+| P2: movimiento autoritativo | VERIFIED | `test:pg-p2` → 18/18 |
+| Identidad y sesiones | VERIFIED | `test:auth` → 16/16 |
+| Ledger e integridad contable | VERIFIED | `test:ledger` → 17/17 |
+| Núcleo económico | VERIFIED | `test:economy-core` → 46/46 (PostgreSQL 17.12) |
+| Juego, NPC, misiones, social y chat | VERIFIED | `test:game` → 59/59 |
+| Migraciones | VERIFIED | `test:migrations` → 0016 → 0017, datos preservados, checksum reutilizado |
+| E2E de navegador | VERIFIED | `test:e2e` → OK en 3 viewports (375×667, 768×1024, 1280×720) |
+| Demo vertical con reinicio | VERIFIED | `demo` → 17 migraciones, compra, diario cuadrado, evento persistido y saldo tras reiniciar el pool |
+| CI remoto de `main` | VERIFIED | 5 workflows success en `71e9eae`: CI, P1, P2, Economía y PG17/18 |
 
-**Total de pruebas de workspace + laboratorios: 474.** El E2E y la demo se
-ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 305 pruebas de workspace, escáner de
-secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
+Detalle de comandos, resultados y límites en `TEST_EVIDENCE_2026-12-10.md`.
 
+## 5. Lo que no está verificado
 
-## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)
+- **Producción real:** no hay hosting duradero del backend ni despliegue de producción. Neon y Cloudflare se describen en documentación, pero esta auditoría no se conectó a ellos.
+- **Carga, soak y concurrencia a escala:** los laboratorios cubren concurrencia funcional, no capacidad de servidor.
+- **Accesibilidad y dispositivos modestos:** no se ejecutó una auditoría formal WCAG ni pruebas en hardware real.
+- **Assets visuales:** la revisión individual de los 844 recursos del catálogo es la Fase V y no se ha iniciado.
+- **Ramas activas:** el CI verde de una rama no se hereda tras un rebase; #37, #39, #40–#43 y #44 deben reejecutar la batería sobre su base final.
+- **Docker local:** la imagen y Compose se validaron en CI (`Imagen de contenedor y Compose: success`), no en esta sesión local.
 
-Esta rama corrige defectos reales reportados por el propietario y añade la
-primera aplicación de políticas al camino económico:
+## 6. Hallazgos prioritarios
 
-| ID | Defecto real | Corrección | Evidencia |
-|---|---|---|---|
-| P0-08 | El servidor construía `GameStore` sin puerto de recompensas: reclamar una misión no podía pagar | `services/api/src/wiring.ts` crea el store con `rewards: economy`; sin puerto, el reclamo se rechaza | `npm run test:game` (misión pagada, 20 reclamos concurrentes, recuperación tras caída) |
-| P0-09 | La siesta podía volver a contar el intervalo de 30 s tras completarse o tras reiniciar | `time_offset_ms` + `siesta_world_start_ms`; el offset se acumula y no se recalcula | `npm run test:game` (persistencia, 29 999/30 000/31 000 ms, lecturas concurrentes) |
-| P0-10 | Un reclamo pagado pero no confirmado podía quedar sin recuperación | intención pendiente + recuperación `caida-tras-pago` | `npm run test:game` |
-| P0-11 | El servicio social aceptaba identificadores inexistentes y el bloqueo no tenía efecto | valida personaje real del mismo mundo, límite de 500 relaciones, bloqueo bidireccional que elimina amistad/vecindad | `npm run test:game` y `services/api/src/social.test.ts` |
-| P0-12 | Las políticas no se aplicaban a operaciones económicas y no había traza durable | `PolicyGate` dentro de la transacción; `game_policy_decision`; `effective_to`; bloqueo de versión concurrente | `npm run test:game` (deny real, allow real, traza con actor) |
-| P0-13 | La imagen Docker no copiaba los manifiestos de los workspaces nuevos | Dockerfile con los 13 manifiestos, `npm prune --omit=dev`, usuario no root | `docker build` + `docker compose up` verificados |
-| P0-14 | Faltaban `/health/live` y `/health/ready` | alias estables sobre los mismos handlers de liveness/readiness | `services/api/src/app.test.ts` + curl en Compose |
+El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
-**Estado:** integrado en `main` mediante el PR #28 (squash `022c0aa`) con
-CI completo en verde (12 checks, incluidos PG17/PG18, Docker/Compose y E2E).
-El PR #29 añade la prueba de gate en mercado estatal y refuerza el margen del
-test de heartbeat; también pasó CI completo.
+- **P1:** visibilidad pública/forking y contradicción con `LICENSE` (`AUD-001`); `main` sin protección y Actions sin pinning (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
+- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`); PR #37 con formato roto (`AUD-009`); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas (`AUD-004`).
+- **P3:** artefacto E2E que puede enmascarar fallos (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); ausencia de política de seguridad/CODEOWNERS (`AUD-019`).
 
-## 3. Correcciones P0 de esta sesión
+## 7. Decisión de arquitectura vigente
 
-| ID | Problema | Corrección | Evidencia |
-|---|---|---|---|
-| P0-01 | Un `INSERT` directo en asientos podía dejar saldo y libro inconsistentes | triggers diferidos `economy_account_balance_must_match` y `economy_posting_reconcile_account` | `test:ledger` 17/17 |
-| P0-02 | Lecturas podían inicializar la economía | marca atómica `economy_world_bootstrap`; lecturas devuelven `world_not_bootstrapped` | ledger + demo |
-| P0-03 | API y worker podían usar reglas distintas | `resolveEconomyRuleSet` + checksum guardado en bootstrap | `rulePolicy.test.ts` 6/6, env tests |
-| P0-04 | CADECA no usaba presión real de mercado | `getMarketPressureBp` desde observaciones; payload de ciclo | `economy.test.ts` |
-| P0-05 | El worker no programaba los ciclos al arrancar | `scheduleEconomyCycleJobs` antes del bucle; ventana actual + siguiente | `services/worker/src/economy.test.ts` 3/3 |
-| P0-06 | Faltaban pruebas de regresión | 17 ledger + 6 política + 3 scheduler + 5 dinero + 4 env | `test:all` |
-| P0-07 | `process.exit()` en un laboratorio dejaba vivo el PostgreSQL embebido y hacía fallar al siguiente laboratorio | gancho `exit` síncrono en `startPostgres` que detiene el cluster y borra el directorio | `test:all` completo + 0 procesos huérfanos |
+- `main` sigue siendo la única fuente de verdad para código y documentación operativa.
+- La rama de assets permanece separada hasta completar la auditoría visual y de licencias (Fase V).
+- No se fusiona ninguna implementación incompleta para «vaciar» el backlog.
+- Las ramas integradas por squash no se re-fusionan; se cierran tras autorización y evidencia.
+- Las migraciones nunca se renumeran una vez publicadas; las ramas activas deben reservar bloques nuevos antes de integrarse.
 
-## 4. Correcciones P1
+## 8. Siguiente paso
 
-- P1-04: una cartera ausente ya no se interpreta como saldo 0; lanza
-  `account_not_found` (corrupción explícita).
-- P1-01: comisiones, impuestos, bandas y variaciones usan `mulBp`/`ratioBp` con
-  `BigInt`; no hay punto flotante para dinero.
-- P1-05: `TEST_ONLY` aceptado en development/test, explícito en staging y
-  prohibido en producción.
-- P1-07: reposición acotada por `restockUnits`, stock de referencia y
-  presupuesto real.
-- P1-08: ciclos del worker persistentes y deduplicados.
-
-## 5. Matriz de capacidades
-
-| Dominio | Estado | Evidencia / límite |
-|---|---|---|
-| Identidad, registro, login, sesiones | VERIFIED | Argon2id, sesiones opacas, CSRF, revocación, rate limit; 16/16 auth lab |
-| Jugador y personaje | VERIFIED (alcance P2) | Un personaje activo por cuenta; `player_id` derivado de la sesión |
-| Movimiento autoritativo | VERIFIED | `If-Match` + `Idempotency-Key` + secuencia; 18/18 P2 |
-| Mundo | PARCIAL | Zona de prueba, posiciones y reloj; no hay mapa nacional |
-| Reloj del mundo | VERIFIED | Epoch, tick, pausa/reanudación persistida y vista por personaje; 12 game lab |
-| Siesta de 30 s | VERIFIED | Persistida, API `rest`, sin desgaste ni avance de reloj; recuperación única |
-| Metabolismo | PARCIAL | Energía/hambre persistidos y desgaste; falta alimentación y tick del worker |
-| Economía y ledger | VERIFIED | Doble partida, inmutabilidad, idempotencia, concurrencia, reconciliación; 46 + 17 |
-| CUP / NEM / CADECA | VERIFIED (regla vigente) | CADECA NEM→CUP-R, banda, spread, tope, tasa histórica |
-| Mercado estatal y Revolico | VERIFIED | Precios, impuestos, comisión, escrow, anti-manipulación |
-| Vivienda | VERIFIED (lógica) | Compra/venta con impuesto exactamente una vez y escrow |
-| Empresas y producción | NO IMPLEMENTADO | Solo simulación de laboratorio |
-| Gobierno | PARCIAL | Instituciones, tesorería, impuestos; no hay presupuesto ejecutado ni políticas completas |
-| Motor de reglas | PARCIAL | `economy-v0` versionada y motor genérico de políticas con versiones y traza; falta aplicarlo en los flujos |
-| NPC AI | PARCIAL | Motor determinista, estado/decisiones persistidos y API admin; faltan percepción automática y rutinas por lotes |
-| IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
-| Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
-| Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
-| Social | FUNCIONAL | Perfiles con privacidad por campo (provincia independiente) y versión optimista, solicitudes bilaterales, amistad atómica, bloqueo que cancela pendientes, visitas, auditoría transaccional y administración; faltan feed y grupos |
-| Chat | FUNCIONAL | Privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada y WebSocket; falta bus multi-instancia |
-| Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
-| Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
-| API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
-| Base de datos | VERIFIED (0001–0016) | Desde vacío, upgrade, reejecución, checksum y rollback; 16/16 en `/health/ready` |
-| Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
-| Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
-| Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
-
-## 6. Qué está terminado y qué no
-
-**Terminado y verificado**
-- Identidad → sesión → personaje → movimiento autoritativo.
-- Ledger de doble partida con inmutabilidad, idempotencia, concurrencia y
-  reconciliación, reforzado por la migración 0006.
-- CADECA, mercado estatal, Revolico, impuestos, tesorería y vivienda.
-- Reloj, vida, siesta de 30 s, inventario y auditoría general.
-- NPC persistido: estado, decisión registrada y acciones validadas.
-- Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
-- Relaciones sociales unidireccionales, idempotentes y auditadas.
-- Políticas versionadas, activables y evaluables con traza explicable.
-- Migraciones 0001–0011 reproducibles.
-- Kernel como paquete con contratos y pruebas.
-- Worker con ciclos persistentes y demo vertical reproducible.
-
-**Parcial**
-- Mundo: sin mapa nacional ni localizaciones completas.
-- Metabolismo: sin alimentación ni tick automático.
-- Gobierno/reglas: base económica, no motor de políticas.
-- Auditoría: administrativa, no general.
-- NPC: persistencia y API listas; faltan percepción automática y rutinas.
-- API: falta contrato de producción.
-- Eventos: lectura lista; falta emisión de eventos de dominio.
-- Social: perfiles, solicitudes, amistad y visitas listos; faltan feed, grupos, chat, fiestas y juegos.
-- Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
-
-**No implementado**
-- IA de gobierno.
-- Producción, reputación y juegos sociales.
-- Producción/empresas/nómina.
-- Frontend visual del juego.
-
-## 7. Bloqueos reales
-
-1. **Cloudflare:** Worker desplegado y enlazado a la API de esta sesión; falta
-   hosting duradero del backend para un staging permanente.
-2. **Neon:** proyecto `crimson-mode-01412023` verificado; faltan backups
-   comprobados y promoción a producción.
-3. **Alcance restante:** emisión de eventos de dominio, reputación/visitas,
-   producción, alimentación, rutinas NPC y aplicación automática de políticas.
-
-## 8. Siguiente orden de trabajo
-
-1. Percepción automática y rutinas NPC por lotes.
-2. Alimentación y tick de metabolismo en el worker.
-3. Eventos del mundo, expiraciones y catálogo de misiones.
-4. Servicio social con validación de servidor.
-5. Producción/empresas/nómina sobre el ledger.
-6. Aplicar 0007–0011 en Neon y verificar `/ready`.
-7. Cloudflare/Neon: hosting duradero y promoción a producción.
+La primera misión ejecutada es `M1 — Registro central de auditoría y evidencia` (este documento, el inventario, el registro de hallazgos, el plan maestro y la evidencia de pruebas). Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.
