@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017 a 0022 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0023 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
  * NPC existentes y la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
@@ -34,6 +34,7 @@ async function main() {
   const npcAutonomy = files.filter((file) => file.version === '0020');
   const leaseFencing = files.filter((file) => file.version === '0021');
   const npcEconomy = files.filter((file) => file.version === '0022');
+  const originTerritory = files.filter((file) => file.version === '0023');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -41,6 +42,7 @@ async function main() {
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
   assert.equal(leaseFencing.length, 1, 'debe existir 0021');
   assert.equal(npcEconomy.length, 1, 'debe existir 0022');
+  assert.equal(originTerritory.length, 1, 'debe existir 0023');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -87,9 +89,11 @@ async function main() {
       [conversationId, worldId],
     );
 
+    // 0022 y 0023 se aplican al final, en orden, para probar la actualización
+    // sobre datos existentes sin saltarse el orden del historial.
     await runMigrations(
       sqlClientFrom(client),
-      files.filter((file) => file.version !== '0022'),
+      files.filter((file) => file.version !== '0022' && file.version !== '0023'),
     );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
@@ -256,10 +260,16 @@ async function main() {
       [worldId],
     );
 
+    const originColumn = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'character'
+          AND column_name = 'origin_territory_id'`,
+    );
+    assert.equal(originColumn.rows.length, 1, 'columna de origen de 0023 presente');
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0022, actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0023, actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
