@@ -173,6 +173,34 @@ describe('services/api — validación de entorno', () => {
     expect(disabled.env?.mailTransport).toBe('disabled');
   });
 
+  it('permite staging con correo deshabilitado sin relajar la verificación obligatoria', () => {
+    const staging = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EDGE_PROXY_SECRET: EDGE,
+      EMAIL_VERIFICATION_REQUIRED: 'true',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(staging.issues).toEqual([]);
+    expect(staging.env).toMatchObject({
+      nodeEnv: 'staging',
+      mailTransport: 'disabled',
+      emailVerificationRequired: true,
+    });
+
+    const production = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      EDGE_PROXY_SECRET: EDGE,
+      EMAIL_VERIFICATION_REQUIRED: 'true',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(production.env).toBeNull();
+    expect(production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+  });
+
   it('no incluye la cadena en el mensaje de error (no filtra credenciales)', () => {
     const result = parseApiEnv({ DATABASE_URL: 'postgres://user:sup3r@localhost/db', PORT: 'x' });
 
