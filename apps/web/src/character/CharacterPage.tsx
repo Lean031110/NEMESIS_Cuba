@@ -1,8 +1,10 @@
-import { useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import type { CharacterAppearance } from '@nemesis/domain';
 import { Badge, Icon } from '../ui';
 import type { InventoryApi, ProfileApi } from './characterApi';
 import { InventoryPanel } from './InventoryPanel';
 import { ProfilePanel } from './ProfilePanel';
+import { onboardingApi } from './onboardingApi';
 import './character.css';
 
 type Tab = 'profile' | 'inventory';
@@ -27,6 +29,20 @@ export function CharacterPage({
 }: CharacterPageProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('profile');
   const [inventoryVisited, setInventoryVisited] = useState(false);
+  const [appearance, setAppearance] = useState<CharacterAppearance | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void onboardingApi
+      .load(worldId)
+      .then((result) => {
+        if (active && result.ok) setAppearance(result.data.appearance);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [worldId]);
   const tabRefs = useRef<Record<Tab, HTMLButtonElement | null>>({
     profile: null,
     inventory: null,
@@ -109,7 +125,12 @@ export function CharacterPage({
         tabIndex={0}
         hidden={tab !== 'profile'}
       >
-        <ProfilePanel api={profileApi} worldId={worldId} onUnauthorized={onUnauthorized} />
+        <ProfilePanel
+          api={profileApi}
+          worldId={worldId}
+          onUnauthorized={onUnauthorized}
+          appearance={appearance}
+        />
       </div>
 
       <div

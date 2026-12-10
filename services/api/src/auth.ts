@@ -200,6 +200,8 @@ export interface AuthConfig {
   readonly nodeEnv: AuthNodeEnv;
   readonly appOrigin: string;
   readonly mail: EmailTransport;
+  /** Si es `false`, la cuenta puede entrar sin verificar el correo. */
+  readonly emailVerificationRequired?: boolean;
   readonly now: () => Date;
   readonly sessionTtlMs?: number;
   readonly emailTokenTtlMs?: number;
@@ -729,6 +731,8 @@ export class SessionPrincipalResolver implements PlayerPrincipalResolver {
 export interface AuthRouteOptions {
   readonly store: IdentityStore;
   readonly config: AuthConfig;
+  /** Se invoca al cerrar sesión para invalidar la presencia de esa sesión. */
+  readonly onSessionRevoked?: (sessionId: string) => Promise<void>;
 }
 
 type ValidationFailure = {
@@ -799,7 +803,8 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
     }
-    if (config.mail.kind === 'disabled') {
+    const verificationRequired = config.emailVerificationRequired ?? true;
+    if (verificationRequired && config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
     }
     const ip = clientIp(request);
@@ -825,6 +830,26 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!registered.ok) {
       return reply.code(409).send({ error: registered.reason });
     }
+
+    if (!verificationRequired) {
+      const session = await store.createSession(
+        registered.account.accountId,
+        registered.character.characterId,
+        now(),
+        sessionTtl(config),
+        null,
+      );
+      appendCookie(reply, sessionCookie(session.token, sessionTtl(config) / 1_000));
+      appendCookie(reply, csrfCookie(session.csrfToken, sessionTtl(config) / 1_000));
+      return reply.code(201).send({
+        account: registered.account,
+        character: registered.character,
+        csrfToken: session.csrfToken,
+        expiresAt: session.expiresAt.toISOString(),
+        verification: { required: false },
+      });
+    }
+
     try {
       const token = await store.createVerificationToken(
         registered.account.accountId,
@@ -867,6 +892,9 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
   app.post<{ Body: unknown }>('/auth/resend-verification', async (request, reply) => {
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
+    }
+    if (!(config.emailVerificationRequired ?? true)) {
+      return reply.code(409).send({ error: 'verification_not_required' });
     }
     if (config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
@@ -933,7 +961,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (row === null || !valid) {
       return reply.code(401).send({ error: 'invalid_credentials' });
     }
-    if (!row.email_verified) {
+    if ((config.emailVerificationRequired ?? true) && !row.email_verified) {
       return reply.code(403).send({ error: 'email_not_verified' });
     }
 
@@ -988,6 +1016,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       return reply.code(403).send({ error: 'invalid_csrf' });
     }
     await store.revokeSession(token, now());
+    await options.onSessionRevoked?.(session.sessionId).catch(() => undefined);
     clearSessionCookies(reply);
     return reply.code(204).send();
   });

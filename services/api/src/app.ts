@@ -2,8 +2,13 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
 import type { KernelSnapshot } from '@nemesis/kernel';
-import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
+import type { MigrationIdentity } from '@nemesis/runtime';
+import { inspectReadiness } from './readiness.js';
 import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
+import { registerPresenceRoutes, type PresenceRouteOptions } from './presence.js';
+import { registerAdminAuthRoutes } from './adminAuth.js';
+import { registerAdminApiRoutes, type AdminRouteOptions } from './adminApi.js';
+import { registerEditorialPublicRoutes, type EditorialRouteOptions } from './editorial.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import {
   registerEconomyRoutes,
@@ -97,6 +102,12 @@ export interface BuildAppOptions {
   readonly portal?: PortalRouteOptions;
   /** Configuración inicial del personaje existente. */
   readonly onboarding?: OnboardingRouteOptions;
+  /** Presencia de jugadores por WebSocket y PostgreSQL. */
+  readonly presence?: PresenceRouteOptions;
+  /** CMS editorial y sus rutas públicas de lectura. */
+  readonly editorial?: EditorialRouteOptions;
+  /** Administración con MFA, permisos y auditoría. */
+  readonly admin?: AdminRouteOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -109,12 +120,6 @@ export interface EconomyOptions {
 }
 
 const startedAt = Date.now();
-
-interface AppliedMigrationRow {
-  version: string;
-  name: string;
-  checksum: string;
-}
 
 /**
  * Construye la instancia HTTP.
@@ -160,92 +165,50 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
     }
 
-    try {
-      await options.pool.query('SELECT 1');
-    } catch {
+    const inspection = await inspectReadiness(options.pool, expected, options.kernel);
+    if (inspection.database === 'unavailable') {
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
-
-    let applied: AppliedMigrationRow[];
-    try {
-      const table = await options.pool.query<{ exists: boolean }>(
-        `SELECT to_regclass($1) IS NOT NULL AS exists`,
-        [`public.${MIGRATIONS_TABLE}`],
-      );
-      if (table.rows[0]?.exists !== true) {
-        return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
-      }
-      const rows = await options.pool.query<AppliedMigrationRow>(
-        `SELECT version, name, checksum FROM ${MIGRATIONS_TABLE} ORDER BY version`,
-      );
-      applied = rows.rows.map((row) => ({
-        version: String(row.version),
-        name: String(row.name),
-        checksum: String(row.checksum),
-      }));
-    } catch (error) {
-      request.log.error({ event: 'ready.query_failed', error: String(error) });
+    if (inspection.migrations === 'missing') {
+      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
+    }
+    if (inspection.migrations === 'unreadable') {
+      request.log.error({ event: 'ready.query_failed' });
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
-
-    const expectedByVersion = new Map(expected.map((migration) => [migration.version, migration]));
-    const unknown = applied.filter((row) => !expectedByVersion.has(row.version));
-    if (unknown.length > 0) {
-      request.log.warn({
-        event: 'ready.migrations_unknown',
-        versions: unknown.map((row) => row.version),
-      });
+    if (inspection.migrations === 'unknown') {
+      request.log.warn({ event: 'ready.migrations_unknown' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_unknown' });
     }
-
-    const appliedByVersion = new Map(applied.map((row) => [row.version, row]));
-    const pending = expected.filter((migration) => !appliedByVersion.has(migration.version));
-    if (pending.length > 0) {
-      request.log.warn({
-        event: 'ready.migrations_pending',
-        versions: pending.map((migration) => migration.version),
-      });
+    if (inspection.migrations === 'pending') {
+      request.log.warn({ event: 'ready.migrations_pending' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_pending' });
     }
-
-    const incoherent = expected.filter((migration) => {
-      const row = appliedByVersion.get(migration.version);
-      return (
-        row === undefined || row.name !== migration.name || row.checksum !== migration.checksum
-      );
-    });
-    if (incoherent.length > 0) {
-      request.log.error({
-        event: 'ready.migrations_incoherent',
-        versions: incoherent.map((migration) => migration.version),
-      });
+    if (inspection.migrations === 'incoherent') {
+      request.log.error({ event: 'ready.migrations_incoherent' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
-    const kernel = options.kernel?.snapshot();
+    const kernel = inspection.kernel;
     if (kernel?.state === 'FAILED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
     }
-    if (kernel !== undefined && kernel.state !== 'READY' && kernel.state !== 'DEGRADED') {
+    if (kernel !== null && kernel.state !== 'READY' && kernel.state !== 'DEGRADED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_not_ready' });
     }
-    const degraded =
-      kernel?.modules.filter(
-        (module) => module.kind !== 'declarative' && module.status !== 'READY',
-      ) ?? [];
 
     return reply.send({
       status: 'ready',
       database: 'ok',
-      migrations: { applied: applied.length, expected: expected.length },
-      ...(kernel === undefined
+      migrations: { applied: inspection.applied, expected: inspection.expected },
+      ...(kernel === null
         ? {}
         : {
             kernel: kernel.state,
-            ...(degraded.length === 0
+            ...(kernel.notReady.length === 0
               ? {}
               : {
-                  degradedModules: degraded.map((module) => ({
+                  degradedModules: kernel.notReady.map((module) => ({
                     id: module.id,
                     kind: module.kind,
                     status: module.status,
@@ -268,6 +231,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.auth !== undefined) {
     registerAuthRoutes(app, options.auth);
+  }
+  if (options.editorial !== undefined) {
+    registerEditorialPublicRoutes(app, options.editorial);
+  }
+  if (options.admin !== undefined) {
+    registerAdminAuthRoutes(app, options.admin.authOptions);
+    registerAdminApiRoutes(app, options.admin);
   }
 
   if (options.movement !== undefined) {
@@ -314,8 +284,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     registerPolicyRoutes(app, options.policies);
   }
 
-  if (options.chat !== undefined) {
+  if (options.chat !== undefined || options.presence !== undefined) {
     const chat = options.chat;
+    const presence = options.presence;
     void app
       .register(websocket, {
         errorHandler: (
@@ -328,7 +299,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         },
       })
       .after(() => {
-        registerChatRoutes(app, chat);
+        if (presence !== undefined) registerPresenceRoutes(app, presence);
+        if (chat !== undefined) registerChatRoutes(app, chat);
       });
   }
 

@@ -16,6 +16,7 @@ import {
   type ReactNode,
 } from 'react';
 import { getSession, logout, type AuthSession } from '../auth/authApi';
+import { startPresence } from './presenceClient';
 
 export type SessionState = AuthSession | null | undefined;
 
@@ -35,14 +36,24 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
 
   useEffect(() => {
     let active = true;
-    void getSession().then((result) => {
-      if (!active) return;
-      setSessionState(result.ok ? result.data : null);
-    });
+    void getSession()
+      .then((result) => {
+        if (!active) return;
+        setSessionState(result.ok ? result.data : null);
+      })
+      .catch(() => {
+        if (active) setSessionState(null);
+      });
     return () => {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (session === null || session === undefined) return;
+    const presence = startPresence(session.character.worldId);
+    return () => presence.stop();
+  }, [session]);
 
   const setSession = useCallback((next: AuthSession | null): void => {
     setSessionState(next);

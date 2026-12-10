@@ -146,6 +146,23 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 - secretos fuera de logs y respuestas;
 - escáner de secretos.
 
+### Administración, CMS y portal (2026-12-10)
+
+Ejecutado con PostgreSQL 17 real:
+
+- `tools/admin-lab/run.mjs`: TOTP incorrecto → 401; login con TOTP → 200;
+  sesión administrativa; mutación sin CSRF → 403; borrador creado; borrador
+  oculto en `/public/content`; publicación con versión; HTML saneado; conflicto
+  de versión → 409; auditoría con login, creación y publicación. **10/10**.
+- `tools/portal-lab/run.mjs`: onboarding, comunidad, sugerencias, reportes,
+  moderación, estado y estadísticas. **17/17**.
+- `apps/web`: 120 pruebas unitarias, incluidas las páginas públicas y el parser
+  editorial.
+- E2E Playwright en 360×640, 390×844, 768×1024, 1280×720 y 1366×768: portada,
+  secciones públicas, registro, verificación, login, creación de personaje,
+  estado del jugador, perfil, mundo, movimiento y logout.
+- Escaneo de secretos: 651 archivos, sin hallazgos.
+
 ## 4. Brechas declaradas
 
 | Brecha | Motivo | Siguiente acción |

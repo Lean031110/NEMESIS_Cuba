@@ -358,6 +358,55 @@
   width: 100%;
 }
 
+/* Formularios de autenticación: clases propias para no heredar la cuadrícula
+   histórica de `.auth-panel` (dos columnas) ni `.auth-card`. */
+.auth-form-panel {
+  width: 100%;
+  min-width: 0;
+}
+
+.auth-form-card {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.auth-form-card__title {
+  margin-bottom: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.auth-form-card__subtitle {
+  color: var(--nc-text-muted);
+  overflow-wrap: break-word;
+}
+
+.auth-form-fields {
+  display: grid;
+  gap: var(--nc-space-3);
+  min-width: 0;
+}
+
+.auth-form-fields p {
+  overflow-wrap: anywhere;
+}
+
+.auth-form-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nc-space-2);
+}
+
+@media (min-width: 900px) {
+  .auth-form-card {
+    max-width: none;
+    margin-inline: 0;
+  }
+}
+
 /* Juego */
 .app-shell {
   min-height: 100vh;

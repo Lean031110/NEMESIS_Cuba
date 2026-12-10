@@ -17,6 +17,9 @@ import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
 import { PublicPortalStore } from './portal.js';
 import { CharacterOnboardingStore } from './onboarding.js';
+import { PresenceStore } from './presence.js';
+import { AdminAuthStore } from './adminAuth.js';
+import { EditorialStore } from './editorial.js';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -56,10 +59,10 @@ function createMailTransport(config: ApiEnv): EmailTransport {
         // parseApiEnv ya lo habría rechazado; se evita un fallback silencioso.
         throw new Error('SMTP_URL es obligatoria con MAIL_TRANSPORT=smtp');
       }
-      return new SmtpEmailTransport(
-        config.smtpUrl,
-        `no-reply@${new URL(config.appOrigin).hostname}`,
-      );
+      if (config.mailFrom === null) {
+        throw new Error('MAIL_FROM es obligatoria con MAIL_TRANSPORT=smtp');
+      }
+      return new SmtpEmailTransport(config.smtpUrl, config.mailFrom);
     case 'disabled':
       return new DisabledEmailTransport();
   }
@@ -101,18 +104,24 @@ const adminResolver =
 const identity = new IdentityStore(pool);
 const chatHub = new ChatHub();
 const onboarding = new CharacterOnboardingStore(pool);
+const presence = new PresenceStore(pool);
+const adminAuth =
+  env.adminSecretKey === null ? null : new AdminAuthStore({ pool, secretKey: env.adminSecretKey });
+const editorial = new EditorialStore(pool, adminAuth ?? undefined);
 const auth = {
   store: identity,
   config: {
     nodeEnv: env.nodeEnv,
     appOrigin: env.appOrigin,
     mail: createMailTransport(env),
+    emailVerificationRequired: env.emailVerificationRequired,
     now: () => new Date(),
     sessionTtlMs: env.sessionTtlMs,
     emailTokenTtlMs: env.emailTokenTtlMs,
     resetTokenTtlMs: env.resetTokenTtlMs,
     worldId: env.worldId,
   },
+  onSessionRevoked: (sessionId: string) => presence.disconnectSession(sessionId, new Date()),
 };
 
 async function databaseProbe(): Promise<void> {
@@ -137,7 +146,7 @@ const kernel = new Kernel({
 const portal = new PublicPortalStore({
   pool,
   kernel,
-  expectedMigrations: expectedMigrations.length,
+  expectedMigrations,
 });
 kernel.register({
   manifest: {
@@ -199,12 +208,34 @@ const app = buildApp({
     service: onboarding,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
   },
+  presence: {
+    service: presence,
+    identity,
+    allowedOrigins: [env.appOrigin],
+  },
+  editorial: { service: editorial },
+  ...(adminAuth === null
+    ? {}
+    : {
+        admin: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          portal,
+          editorial,
+          pool,
+        },
+      }),
   portal: {
     service: portal,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     kernel,
-    expectedMigrations: expectedMigrations.length,
+    expectedMigrations,
   },
   movement: {
     service: new PlayerStateStore({ pool }),
@@ -361,7 +392,7 @@ try {
     event: 'api.listening',
     address,
     nodeEnv: env.nodeEnv,
-    expectedMigrations: expectedMigrations.length,
+    expectedMigrations,
     mailTransport: env.mailTransport,
   });
   kernelHealthTimer = setInterval(() => {

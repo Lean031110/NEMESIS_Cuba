@@ -77,9 +77,9 @@ function AuthCard({
   readonly children: ReactNode;
 }): JSX.Element {
   return (
-    <Card variant="raised" className="auth-card">
-      <h1 className="auth-card__title">{title}</h1>
-      {subtitle !== undefined && <p className="auth-card__subtitle">{subtitle}</p>}
+    <Card variant="raised" className="auth-form-card">
+      <h1 className="auth-form-card__title">{title}</h1>
+      {subtitle !== undefined && <p className="auth-form-card__subtitle">{subtitle}</p>}
       {children}
     </Card>
   );
@@ -126,7 +126,7 @@ export function LoginPage(): JSX.Element {
     >
       {notice !== null && <StatusBanner tone="success">{notice}</StatusBanner>}
       {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
-      <form className="auth-form" onSubmit={(event) => void submit(event)}>
+      <form className="auth-form-fields" onSubmit={(event) => void submit(event)}>
         <Field id="login-identifier" label="Usuario o correo">
           {(control) => (
             <input
@@ -152,7 +152,7 @@ export function LoginPage(): JSX.Element {
           {busy ? 'Entrando…' : 'Entrar'}
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-form-links">
         <Link to={ROUTES.forgot}>¿Olvidaste tu contraseña?</Link>
         <Link to={ROUTES.register}>Crear una cuenta</Link>
       </div>
@@ -165,6 +165,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function RegisterPage(): JSX.Element {
   const { navigate } = useRouter();
+  const { setSession } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [username, setUsername] = useState('');
@@ -186,13 +187,21 @@ export function RegisterPage(): JSX.Element {
     setError(null);
     const result = await register({ username: username.trim(), email: email.trim(), password });
     setBusy(false);
-    if (result.ok) {
+    if (!result.ok) {
+      setError(errorMessage(result.error as AuthError));
+      return;
+    }
+    if (!('session' in result.data)) {
       navigate(`${ROUTES.verify}?sent=1&email=${encodeURIComponent(email.trim())}`, {
         replace: true,
       });
-    } else {
-      setError(errorMessage(result.error as AuthError));
+      return;
     }
+    setSession(result.data.session);
+    const onboarding = await onboardingApi.load(result.data.session.character.worldId);
+    navigate(onboarding.ok && !onboarding.data.completed ? ROUTES.onboarding : ROUTES.play, {
+      replace: true,
+    });
   }
 
   return (
@@ -201,7 +210,7 @@ export function RegisterPage(): JSX.Element {
       subtitle="Solo usuario, correo y contraseña. No pedimos nombre legal, teléfono, dirección ni datos bancarios."
     >
       {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
-      <form className="auth-form" onSubmit={(event) => void submit(event)} noValidate>
+      <form className="auth-form-fields" onSubmit={(event) => void submit(event)} noValidate>
         <Field
           id="register-username"
           label="Nombre de usuario"
@@ -317,7 +326,7 @@ export function RegisterPage(): JSX.Element {
           {busy ? 'Creando…' : 'Crear cuenta'}
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-form-links">
         <Link to={ROUTES.login}>Ya tengo cuenta</Link>
       </div>
     </AuthCard>
@@ -387,7 +396,7 @@ export function VerifyEmailPage(): JSX.Element {
       )}
       {status === 'busy' && <StatusBanner tone="info">Verificando tu correo…</StatusBanner>}
       {resendNotice !== null && <StatusBanner tone="info">{resendNotice}</StatusBanner>}
-      <form className="auth-form" onSubmit={(event) => void resend(event)}>
+      <form className="auth-form-fields" onSubmit={(event) => void resend(event)}>
         <Field id="resend-email" label="Correo electrónico">
           {(control) => (
             <input
@@ -404,7 +413,7 @@ export function VerifyEmailPage(): JSX.Element {
           Reenviar verificación
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-form-links">
         <Link to={ROUTES.login}>Ir a entrar</Link>
         <Link to={ROUTES.help}>¿Necesitas ayuda?</Link>
       </div>
@@ -439,7 +448,7 @@ export function ForgotPasswordPage(): JSX.Element {
     >
       {message !== null && <StatusBanner tone="info">{message}</StatusBanner>}
       {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
-      <form className="auth-form" onSubmit={(event) => void submit(event)}>
+      <form className="auth-form-fields" onSubmit={(event) => void submit(event)}>
         <Field id="forgot-email" label="Correo electrónico">
           {(control) => (
             <input {...control} name="email" type="email" autoComplete="email" required />
@@ -449,7 +458,7 @@ export function ForgotPasswordPage(): JSX.Element {
           Enviar enlace
         </Button>
       </form>
-      <div className="auth-links">
+      <div className="auth-form-links">
         <Link to={ROUTES.login}>Volver al inicio de sesión</Link>
       </div>
     </AuthCard>
@@ -487,7 +496,7 @@ export function ResetPasswordPage(): JSX.Element {
         <StatusBanner tone="danger">
           Abre el enlace completo del correo de recuperación. Si caducó, solicita uno nuevo.
         </StatusBanner>
-        <div className="auth-links">
+        <div className="auth-form-links">
           <Link to={ROUTES.forgot}>Solicitar otro enlace</Link>
         </div>
       </AuthCard>
@@ -500,7 +509,7 @@ export function ResetPasswordPage(): JSX.Element {
       subtitle="El enlace es de un solo uso. Al cambiarla se revocan todas tus sesiones."
     >
       {error !== null && <StatusBanner tone="danger">{error}</StatusBanner>}
-      <form className="auth-form" onSubmit={(event) => void submit(event)}>
+      <form className="auth-form-fields" onSubmit={(event) => void submit(event)}>
         <Field id="reset-password" label="Contraseña nueva" hint="Entre 12 y 128 caracteres.">
           {() => (
             <PasswordInput

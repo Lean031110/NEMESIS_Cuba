@@ -149,11 +149,15 @@ async function main() {
       },
       onboarding: { service: new CharacterOnboardingStore(pool), principals },
       portal: {
-        service: new PublicPortalStore({ pool, kernel, expectedMigrations: files.length }),
+        service: new PublicPortalStore({
+          pool,
+          kernel,
+          expectedMigrations: migrationIdentities(files),
+        }),
         principals,
         admins: new StaticAdminResolver({ [ADMIN_TOKEN]: 'admin-lab' }),
         kernel,
-        expectedMigrations: files.length,
+        expectedMigrations: migrationIdentities(files),
         now,
       },
     });

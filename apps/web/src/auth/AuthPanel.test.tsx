@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { AuthPanel } from './AuthPanel';
-import type { AuthPanelApi, AuthResult, AuthSession } from './authApi';
+import type { AuthPanelApi, AuthResult, AuthSession, RegisterOutcome } from './authApi';
 
 const session: AuthSession = {
   account: {
@@ -28,9 +28,9 @@ class FakeAuthApi implements AuthPanelApi {
   };
 
   loginResult: Result<AuthSession> = { ok: true, data: session };
-  registerResult: Result<{ verification: { required: true } }> = {
+  registerResult: Result<RegisterOutcome> = {
     ok: true,
-    data: { verification: { required: true } },
+    data: { verification: { required: true }, account: { username: 'jugador_uno' } },
   };
   verifyResult: Result<{ verified: true }> = { ok: true, data: { verified: true } };
   resendResult: Result<{ status: string }> = { ok: true, data: { status: 'sent' } };
@@ -46,7 +46,7 @@ class FakeAuthApi implements AuthPanelApi {
     return this.loginResult;
   }
 
-  async register(): Promise<Result<{ verification: { required: true } }>> {
+  async register(): Promise<Result<RegisterOutcome>> {
     this.calls.register += 1;
     return this.registerResult;
   }

@@ -14,6 +14,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
+import type { MigrationIdentity } from '@nemesis/runtime';
+import { inspectReadiness } from './readiness.js';
+import type { PresenceService } from './presence.js';
 import type { KernelSnapshot } from '@nemesis/kernel';
 import {
   TERRITORY_CATALOG,
@@ -77,12 +80,21 @@ export const DEBATE_CATEGORIES: readonly DebateCategory[] = [
   'tecnico',
 ];
 
+export interface PublicAppearance {
+  readonly skin: string;
+  readonly hairStyle: string;
+  readonly hairColor: string;
+  readonly outfit: string;
+  readonly accessory: string;
+}
+
 export interface DebateSummary {
   readonly slug: string;
   readonly title: string;
   readonly excerpt: string;
   readonly category: DebateCategory;
   readonly author: string;
+  readonly authorAppearance: PublicAppearance | null;
   readonly replyCount: number;
   readonly reactionCount: number;
   readonly pinned: boolean;
@@ -93,6 +105,7 @@ export interface DebateSummary {
 export interface DebateReply {
   readonly id: string;
   readonly author: string;
+  readonly authorAppearance: PublicAppearance | null;
   readonly body: string;
   readonly createdAt: string;
 }
@@ -234,7 +247,7 @@ export interface PublicPortalService {
   ): Promise<'ok' | 'not_found'>;
   moderateDebate(
     slug: string,
-    action: 'hide' | 'publish' | 'lock' | 'unlock' | 'pin' | 'unpin',
+    action: 'hide' | 'publish' | 'restore' | 'lock' | 'unlock' | 'pin' | 'unpin',
   ): Promise<boolean>;
   setReportStatus(trackingCode: string, status: ReportStatus): Promise<boolean>;
   setSuggestionStatus(suggestionId: string, status: SuggestionStatus): Promise<boolean>;
@@ -262,7 +275,7 @@ export interface PortalRouteOptions {
   readonly principals: PlayerPrincipalResolver;
   readonly admins?: AdminResolver;
   readonly kernel?: { snapshot(): KernelSnapshot };
-  readonly expectedMigrations?: number;
+  readonly expectedMigrations?: readonly MigrationIdentity[];
   readonly now?: () => Date;
 }
 
@@ -491,8 +504,32 @@ interface ThreadRow {
   reply_count: number;
   reaction_count: number;
   author: string;
+  skin: string | null;
+  hair_style: string | null;
+  hair_color: string | null;
+  outfit: string | null;
+  accessory: string | null;
   created_at: Date;
   last_activity_at: Date;
+}
+
+function appearanceFrom(row: ThreadRow): PublicAppearance | null {
+  if (
+    row.skin === null ||
+    row.hair_style === null ||
+    row.hair_color === null ||
+    row.outfit === null ||
+    row.accessory === null
+  ) {
+    return null;
+  }
+  return {
+    skin: row.skin,
+    hairStyle: row.hair_style,
+    hairColor: row.hair_color,
+    outfit: row.outfit,
+    accessory: row.accessory,
+  };
 }
 
 function summaryFrom(row: ThreadRow): DebateSummary {
@@ -502,6 +539,7 @@ function summaryFrom(row: ThreadRow): DebateSummary {
     excerpt: row.body.length > 200 ? `${row.body.slice(0, 197).trimEnd()}…` : row.body,
     category: row.category,
     author: row.author,
+    authorAppearance: appearanceFrom(row),
     replyCount: row.reply_count,
     reactionCount: row.reaction_count,
     pinned: row.pinned,
@@ -513,85 +551,72 @@ function summaryFrom(row: ThreadRow): DebateSummary {
 const THREAD_SELECT = `
   SELECT t.thread_id, t.slug, t.title, t.body, t.category, t.status, t.pinned,
          t.reply_count, t.reaction_count, c.name AS author,
+         ca.skin, ca.hair_style, ca.hair_color, ca.outfit, ca.accessory,
          t.created_at, t.last_activity_at
     FROM community_thread t
-    JOIN character c ON c.character_id = t.author_character_id`;
+    JOIN character c ON c.character_id = t.author_character_id
+    LEFT JOIN character_appearance ca ON ca.character_id = t.author_character_id`;
 
 export class PublicPortalStore implements PublicPortalService {
   readonly #pool: Pool;
   readonly #kernel: { snapshot(): KernelSnapshot } | undefined;
-  readonly #expectedMigrations: number;
+  readonly #expectedMigrations: readonly MigrationIdentity[];
+  readonly #presence: PresenceService | undefined;
 
   constructor(options: {
     pool: Pool;
     kernel?: { snapshot(): KernelSnapshot };
-    expectedMigrations?: number;
+    expectedMigrations?: readonly MigrationIdentity[];
+    presence?: PresenceService;
   }) {
     this.#pool = options.pool;
     this.#kernel = options.kernel;
-    this.#expectedMigrations = options.expectedMigrations ?? 0;
+    this.#expectedMigrations = options.expectedMigrations ?? [];
+    this.#presence = options.presence;
   }
 
   async status(): Promise<PublicStatusView> {
     const checkedAt = new Date().toISOString();
+    const inspection = await inspectReadiness(this.#pool, this.#expectedMigrations, this.#kernel);
     const components: StatusComponentView[] = [
       { id: 'api', name: 'API HTTP', status: 'operational', detail: 'Respondiendo peticiones' },
     ];
 
-    let database: StatusComponentView;
-    try {
-      await this.#pool.query('SELECT 1');
-      database = {
-        id: 'database',
-        name: 'Base de datos',
-        status: 'operational',
-        detail: 'Consulta de comprobación correcta',
-      };
-    } catch {
-      database = {
-        id: 'database',
-        name: 'Base de datos',
-        status: 'unavailable',
-        detail: 'Sin conexión a PostgreSQL',
-      };
-    }
-    components.push(database);
+    components.push({
+      id: 'database',
+      name: 'Base de datos',
+      status: inspection.database === 'ok' ? 'operational' : 'unavailable',
+      detail:
+        inspection.database === 'ok'
+          ? 'Consulta de comprobación correcta'
+          : 'Sin conexión a PostgreSQL',
+    });
 
-    let migrations: StatusComponentView;
-    try {
-      const result = await this.#pool.query<{ count: string }>(
-        `SELECT count(*)::text AS count FROM schema_migrations`,
-      );
-      const applied = Number(result.rows[0]?.count ?? '0');
-      const expected = this.#expectedMigrations;
-      const coherent = expected === 0 || applied === expected;
-      migrations = {
-        id: 'migrations',
-        name: 'Migraciones',
-        status: coherent ? 'operational' : 'degraded',
-        detail: expected === 0 ? `${applied} aplicadas` : `${applied} de ${expected} aplicadas`,
-      };
-    } catch {
-      migrations = {
-        id: 'migrations',
-        name: 'Migraciones',
-        status: 'degraded',
-        detail: 'No se pudo leer el historial',
-      };
-    }
-    components.push(migrations);
+    const migrationDetail: Record<typeof inspection.migrations, string> = {
+      ready: `${inspection.applied} migraciones aplicadas y verificadas`,
+      missing: 'Falta el historial de migraciones',
+      pending: `${inspection.applied} de ${inspection.expected} migraciones aplicadas`,
+      unknown: 'Hay migraciones aplicadas que este despliegue no reconoce',
+      incoherent: 'El nombre o la suma de comprobación no coincide con el archivo esperado',
+      unreadable: 'No se pudo leer el historial de migraciones',
+    };
+    components.push({
+      id: 'migrations',
+      name: 'Esquema de datos',
+      status: inspection.migrations === 'ready' ? 'operational' : 'degraded',
+      detail: migrationDetail[inspection.migrations],
+    });
 
-    const snapshot = this.#kernel?.snapshot();
-    if (snapshot !== undefined) {
-      const ready = snapshot.state === 'READY';
-      const degraded = snapshot.modules.filter((module) => module.status !== 'READY');
+    if (inspection.kernel !== null) {
+      const ready = inspection.kernel.state === 'READY' || inspection.kernel.state === 'DEGRADED';
       components.push({
         id: 'kernel',
         name: 'Servicios del mundo',
         status: ready ? 'operational' : 'degraded',
-        detail: ready
-          ? `${snapshot.modules.length} módulos listos`
-          : `${degraded.length} módulos no listos`,
+        detail:
+          inspection.kernel.notReady.length === 0
+            ? `${inspection.kernel.modules} módulos listos`
+            : `${inspection.kernel.notReady.length} módulos no listos`,
       });
     }
 
@@ -606,47 +631,41 @@ export class PublicPortalStore implements PublicPortalService {
       components,
       incidents: [],
       maintenance: [],
-      note: 'Comprobación en vivo. Una respuesta HTTP positiva no implica que todas las funciones del juego estén disponibles: el alcance jugable es la zona de prueba.',
+      note: 'Comprobación en vivo basada en /ready: conexión, historial exacto de migraciones (versión, nombre y checksum) y estado del kernel. Una respuesta HTTP positiva no implica que todas las funciones del juego estén disponibles: el alcance jugable es la zona de prueba.',
     };
   }
 
   async stats(): Promise<PublicStatsView> {
-    const [accounts, characters, sessions, presence, threads, replies, activity] =
-      await Promise.all([
-        this.#pool.query<{ count: string }>(`SELECT count(*)::text AS count FROM account`),
-        this.#pool.query<{ count: string }>(`SELECT count(*)::text AS count FROM character`),
-        this.#pool.query<{ count: string }>(
-          `SELECT count(*)::text AS count FROM player_session
-            WHERE revoked_at IS NULL AND expires_at > now()`,
-        ),
-        this.#pool.query<{ online: string; active24h: string }>(
-          `SELECT
-             count(*) FILTER (WHERE last_seen_at >= now() - interval '5 minutes')::text AS online,
-             count(*) FILTER (WHERE last_seen_at >= now() - interval '24 hours')::text AS active24h
-           FROM player_session
+    const now = new Date();
+    const [accounts, characters, sessions, threads, replies, presence] = await Promise.all([
+      this.#pool.query<{ count: string }>(`SELECT count(*)::text AS count FROM account`),
+      this.#pool.query<{ count: string }>(`SELECT count(*)::text AS count FROM character`),
+      this.#pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM player_session
           WHERE revoked_at IS NULL AND expires_at > now()`,
-        ),
-        this.#pool.query<{ count: string }>(
-          `SELECT count(*)::text AS count FROM community_thread WHERE status = 'published'`,
-        ),
-        this.#pool.query<{ count: string }>(
-          `SELECT count(*)::text AS count FROM community_post WHERE status = 'published'`,
-        ),
-        this.#pool.query<{ count: string }>(
-          `SELECT count(DISTINCT player_id)::text AS count
-             FROM player_movement_event
-            WHERE recorded_at >= now() - interval '7 days'`,
-        ),
-      ]);
+      ),
+      this.#pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count FROM community_thread WHERE status <> 'hidden'`,
+      ),
+      this.#pool.query<{ count: string }>(
+        `SELECT count(*)::text AS count
+           FROM community_post p
+           JOIN community_thread t ON t.thread_id = p.thread_id
+          WHERE p.status = 'published' AND t.status <> 'hidden'`,
+      ),
+      this.#presence === undefined
+        ? Promise.resolve({ onlineNow: 0, active24h: 0, active7d: 0 })
+        : this.#presence.stats(now),
+    ]);
 
     return {
-      updatedAt: new Date().toISOString(),
+      updatedAt: now.toISOString(),
       accounts: { registered: Number(accounts.rows[0]?.count ?? '0') },
       characters: { total: Number(characters.rows[0]?.count ?? '0') },
       players: {
-        active24h: Number(presence.rows[0]?.active24h ?? '0'),
-        active7d: Number(activity.rows[0]?.count ?? '0'),
-        onlineNow: Number(presence.rows[0]?.online ?? '0'),
+        active24h: presence.active24h,
+        active7d: presence.active7d,
+        onlineNow: presence.onlineNow,
       },
       sessions: { active: Number(sessions.rows[0]?.count ?? '0') },
       territories: {
@@ -661,12 +680,12 @@ export class PublicPortalStore implements PublicPortalService {
         replies: Number(replies.rows[0]?.count ?? '0'),
       },
       presenceRule:
-        'En línea: sesión válida con actividad en los últimos 5 minutos. Activo 24 h: sesión válida con actividad en las últimas 24 horas. Activo 7 días: movimiento registrado en los últimos 7 días.',
+        'En línea: personajes distintos con una conexión de presencia válida (heartbeat de 25 s, caducidad de 90 s). Activo 24 h y 7 días: personajes distintos con presencia, sesión, movimiento o participación comunitaria en ese periodo. Las pestañas y sesiones no se suman.',
     };
   }
 
   async listDebates(query: DebateQuery): Promise<DebatePage> {
-    const conditions = [`t.status = 'published'`];
+    const conditions = [`t.status IN ('published', 'locked')`];
     const values: unknown[] = [];
     if (query.category !== null) {
       values.push(query.category);
@@ -714,11 +733,19 @@ export class PublicPortalStore implements PublicPortalService {
       post_id: string;
       body: string;
       author: string;
+      skin: string | null;
+      hair_style: string | null;
+      hair_color: string | null;
+      outfit: string | null;
+      accessory: string | null;
       created_at: Date;
     }>(
-      `SELECT p.post_id, p.body, c.name AS author, p.created_at
+      `SELECT p.post_id, p.body, c.name AS author,
+              ca.skin, ca.hair_style, ca.hair_color, ca.outfit, ca.accessory,
+              p.created_at
          FROM community_post p
          JOIN character c ON c.character_id = p.author_character_id
+         LEFT JOIN character_appearance ca ON ca.character_id = p.author_character_id
         WHERE p.thread_id = $1 AND p.status = 'published'
         ORDER BY p.created_at ASC
         LIMIT 200`,
@@ -739,6 +766,20 @@ export class PublicPortalStore implements PublicPortalService {
       replies: posts.rows.map((post) => ({
         id: post.post_id,
         author: post.author,
+        authorAppearance:
+          post.skin === null ||
+          post.hair_style === null ||
+          post.hair_color === null ||
+          post.outfit === null ||
+          post.accessory === null
+            ? null
+            : {
+                skin: post.skin,
+                hairStyle: post.hair_style,
+                hairColor: post.hair_color,
+                outfit: post.outfit,
+                accessory: post.accessory,
+              },
         body: post.body,
         createdAt: post.created_at.toISOString(),
       })),
@@ -1127,11 +1168,12 @@ export class PublicPortalStore implements PublicPortalService {
 
   async moderateDebate(
     slug: string,
-    action: 'hide' | 'publish' | 'lock' | 'unlock' | 'pin' | 'unpin',
+    action: 'hide' | 'publish' | 'restore' | 'lock' | 'unlock' | 'pin' | 'unpin',
   ): Promise<boolean> {
     const assignments: Record<typeof action, string> = {
       hide: `status = 'hidden'`,
       publish: `status = 'published'`,
+      restore: `status = 'published'`,
       lock: `status = 'locked'`,
       unlock: `status = 'published'`,
       pin: `pinned = true`,
@@ -1485,13 +1527,13 @@ export function registerPortalRoutes(
       const action = body['action'];
       if (
         !exactKeys(body, ['action']) ||
-        !['hide', 'publish', 'lock', 'unlock', 'pin', 'unpin'].includes(String(action))
+        !['hide', 'publish', 'restore', 'lock', 'unlock', 'pin', 'unpin'].includes(String(action))
       ) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
       const ok = await service.moderateDebate(
         request.params.slug,
-        action as 'hide' | 'publish' | 'lock' | 'unlock' | 'pin' | 'unpin',
+        action as 'hide' | 'publish' | 'restore' | 'lock' | 'unlock' | 'pin' | 'unpin',
       );
       return ok ? { ok: true } : reply.code(404).send({ error: 'debate_not_found' });
     },

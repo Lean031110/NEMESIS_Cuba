@@ -113,7 +113,7 @@ describe('registro', () => {
   it('envía el registro y navega a la verificación sin guardar el token', async () => {
     vi.mocked(authApi.register).mockResolvedValue({
       ok: true,
-      data: { verification: { required: true } },
+      data: { verification: { required: true }, account: { username: 'jugador_uno' } },
     });
     renderPage(<RegisterPage />, '/registro');
 

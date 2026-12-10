@@ -52,12 +52,21 @@ export interface PublicStats {
 
 export type DebateCategory = 'general' | 'mundo' | 'economia' | 'vivienda' | 'ayuda' | 'tecnico';
 
+export interface DebateAppearance {
+  readonly skin: string;
+  readonly hairStyle: string;
+  readonly hairColor: string;
+  readonly outfit: string;
+  readonly accessory: string;
+}
+
 export interface DebateSummary {
   readonly slug: string;
   readonly title: string;
   readonly excerpt: string;
   readonly category: DebateCategory;
   readonly author: string;
+  readonly authorAppearance: DebateAppearance | null;
   readonly replyCount: number;
   readonly reactionCount: number;
   readonly pinned: boolean;
@@ -68,8 +77,21 @@ export interface DebateSummary {
 export interface DebateReply {
   readonly id: string;
   readonly author: string;
+  readonly authorAppearance: DebateAppearance | null;
   readonly body: string;
   readonly createdAt: string;
+}
+
+function parseAppearance(value: unknown, path: string): DebateAppearance | null {
+  if (value === null || value === undefined) return null;
+  const source = asRecord(value, path);
+  return {
+    skin: readString(source, 'skin', path),
+    hairStyle: readString(source, 'hairStyle', path),
+    hairColor: readString(source, 'hairColor', path),
+    outfit: readString(source, 'outfit', path),
+    accessory: readString(source, 'accessory', path),
+  };
 }
 
 export interface DebateDetail extends DebateSummary {
@@ -100,6 +122,32 @@ export interface Suggestion {
   readonly author: string | null;
   readonly viewerHasVoted: boolean;
   readonly own: boolean;
+}
+
+export interface EditorialEntry {
+  readonly id: string;
+  readonly kind: 'news' | 'announcement' | 'event' | 'release';
+  readonly slug: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly bodyMarkdown: string;
+  readonly bodyHtml: string;
+  readonly category: string;
+  readonly tags: readonly string[];
+  readonly coverImageUrl: string | null;
+  readonly author: string;
+  readonly status: 'draft' | 'scheduled' | 'published' | 'archived';
+  readonly publishedAt: string | null;
+  readonly metadata: Readonly<Record<string, unknown>>;
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface EditorialPage {
+  readonly items: readonly EditorialEntry[];
+  readonly page: number;
+  readonly hasMore: boolean;
 }
 
 export interface ReportReceipt {
@@ -186,6 +234,7 @@ function parseDebateSummary(entry: unknown, path: string): DebateSummary {
     excerpt: readString(source, 'excerpt', path),
     category: readString(source, 'category', path) as DebateCategory,
     author: readString(source, 'author', path),
+    authorAppearance: parseAppearance(source['authorAppearance'], `${path}.authorAppearance`),
     replyCount: readInteger(source, 'replyCount', path),
     reactionCount: readInteger(source, 'reactionCount', path),
     pinned: readBoolean(source, 'pinned', path),
@@ -224,6 +273,7 @@ function parseDebateDetail(body: unknown): DebateDetail {
       return {
         id: readString(reply, 'id', path),
         author: readString(reply, 'author', path),
+        authorAppearance: parseAppearance(reply['authorAppearance'], `${path}.authorAppearance`),
         body: readString(reply, 'body', path),
         createdAt: readString(reply, 'createdAt', path),
       };
@@ -257,6 +307,42 @@ function parseSuggestionPage(body: unknown): Page<Suggestion> {
     pageSize: readInteger(source, 'pageSize', 'suggestions'),
     total: readInteger(source, 'total', 'suggestions'),
     hasMore: readBoolean(source, 'hasMore', 'suggestions'),
+  };
+}
+
+function parseEditorialEntry(value: unknown, path: string): EditorialEntry {
+  const source = asRecord(value, path);
+  return {
+    id: readString(source, 'id', path),
+    kind: readString(source, 'kind', path) as EditorialEntry['kind'],
+    slug: readString(source, 'slug', path),
+    title: readString(source, 'title', path),
+    summary: readString(source, 'summary', path),
+    bodyMarkdown: readString(source, 'bodyMarkdown', path),
+    bodyHtml: readString(source, 'bodyHtml', path),
+    category: readString(source, 'category', path),
+    tags: readArray(source, 'tags', path).map((tag, index) =>
+      readString({ tag }, 'tag', `${path}.tags[${index}]`),
+    ),
+    coverImageUrl: readNullableString(source, 'coverImageUrl', path),
+    author: readString(source, 'author', path),
+    status: readString(source, 'status', path) as EditorialEntry['status'],
+    publishedAt: readNullableString(source, 'publishedAt', path),
+    metadata: asRecord(source['metadata'], `${path}.metadata`),
+    version: readInteger(source, 'version', path),
+    createdAt: readString(source, 'createdAt', path),
+    updatedAt: readString(source, 'updatedAt', path),
+  };
+}
+
+function parseEditorialPage(body: unknown): EditorialPage {
+  const source = asRecord(body, 'content');
+  return {
+    items: readArray(source, 'items', 'content').map((entry, index) =>
+      parseEditorialEntry(entry, `content.items[${index}]`),
+    ),
+    page: readInteger(source, 'page', 'content'),
+    hasMore: readBoolean(source, 'hasMore', 'content'),
   };
 }
 
@@ -399,6 +485,31 @@ export class HttpPublicApi {
     return this.#client.request<{ reacted: boolean; reactionCount: number }>(
       `/public/debates/${encodeURIComponent(slug)}/reactions`,
       { method: 'POST', signal, parse: parseReaction },
+    );
+  }
+
+  editorial(
+    kind: EditorialEntry['kind'],
+    query: { page?: number; pageSize?: number; category?: string | null; q?: string | null } = {},
+    signal?: AbortSignal,
+  ): Promise<ApiResult<EditorialPage>> {
+    return this.#client.request<EditorialPage>(
+      `/public/content/${encodeURIComponent(kind)}${queryString({ ...query })}`,
+      { signal, parse: parseEditorialPage },
+    );
+  }
+
+  editorialEntry(
+    kind: EditorialEntry['kind'],
+    slug: string,
+    signal?: AbortSignal,
+  ): Promise<ApiResult<EditorialEntry>> {
+    return this.#client.request<EditorialEntry>(
+      `/public/content/${encodeURIComponent(kind)}/${encodeURIComponent(slug)}`,
+      {
+        signal,
+        parse: (body) => parseEditorialEntry(asRecord(body, 'content')['entry'], 'content.entry'),
+      },
     );
   }
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
-import { formatHavanaDate, formatHavanaTime } from '@nemesis/domain';
+import { formatHavanaDate, formatHavanaTime, type CharacterAppearance } from '@nemesis/domain';
 import type { ApiFailure } from '../api/client';
 import { apiErrorMessage } from '../api/messages';
 import {
@@ -18,6 +18,7 @@ import type { ProfileApi, ProfileUpdateInput, ProfileView } from './characterApi
 export interface ProfilePanelProps {
   readonly api: ProfileApi;
   readonly worldId: string;
+  readonly appearance?: CharacterAppearance | null;
   readonly onUnauthorized?: () => void;
 }
 
@@ -67,7 +68,13 @@ function updatedLabel(updatedAt: string | null): string {
   return `${formatHavanaDate(ms)} · ${formatHavanaTime(ms)}`;
 }
 
-function ProfilePreview({ profile }: { readonly profile: ProfileView }): JSX.Element {
+function ProfilePreview({
+  profile,
+  appearance,
+}: {
+  readonly profile: ProfileView;
+  readonly appearance?: CharacterAppearance | null;
+}): JSX.Element {
   const hasBio = profile.visibility.bio && profile.bio !== null;
   const hasCity = profile.visibility.city && profile.city !== null;
   const hasProvince = profile.visibility.province && profile.province !== null;
@@ -85,6 +92,7 @@ function ProfilePreview({ profile }: { readonly profile: ProfileView }): JSX.Ele
         <Avatar
           name={profile.name}
           avatarKey={profile.visibility.avatar ? profile.avatarKey : null}
+          appearance={profile.visibility.avatar ? (appearance ?? null) : null}
           size="lg"
         />
         <div>
@@ -139,7 +147,12 @@ function ProfilePreview({ profile }: { readonly profile: ProfileView }): JSX.Ele
   );
 }
 
-export function ProfilePanel({ api, worldId, onUnauthorized }: ProfilePanelProps): JSX.Element {
+export function ProfilePanel({
+  api,
+  worldId,
+  appearance,
+  onUnauthorized,
+}: ProfilePanelProps): JSX.Element {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [loading, setLoading] = useState(true);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
@@ -315,7 +328,7 @@ export function ProfilePanel({ api, worldId, onUnauthorized }: ProfilePanelProps
             </StatusBanner>
           )}
 
-          {!editing && <ProfilePreview profile={profile} />}
+          {!editing && <ProfilePreview profile={profile} appearance={appearance} />}
 
           {editing && form !== null && (
             <form className="profile-form" onSubmit={(event) => void save(event)} noValidate>

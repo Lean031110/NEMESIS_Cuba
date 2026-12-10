@@ -447,3 +447,52 @@ mismo mundo. Un UUID inexistente o de otro mundo devuelve
 `relationship_target_not_found`; un bloqueo impide amistad o vecindad en ambas
 direcciones y elimina las relaciones amistosas previas. El cliente no puede
 inventar `targetId`.
+
+## 15. Contenido editorial público (2026-12-10)
+
+El portal lee noticias, anuncios, eventos y novedades del CMS. El cliente no
+decide qué está publicado.
+
+```http
+GET /public/content/:kind?page=1&pageSize=4&category=<cat>&q=<texto>
+GET /public/content/:kind/:slug
+```
+
+`kind` ∈ `news`, `announcement`, `event`, `release`. Respuesta de listado:
+
+```json
+{
+  "items": [{"id":"...","kind":"news","slug":"...","title":"...","summary":"...",
+             "bodyHtml":"<p>...</p>","category":"anuncio","tags":[],
+             "publishedAt":"2026-12-10T12:00:00.000Z","author":"Equipo",
+             "metadata":{"readingMinutes":4},"version":1}],
+  "page": 1,
+  "hasMore": false
+}
+```
+
+`bodyHtml` llega saneado por el servidor. El cliente lo muestra tal cual; no
+concatena HTML ni Markdown propio. Solo aparecen entradas publicadas o
+programadas con fecha vencida. Un borrador responde `404`.
+
+## 16. Administración editorial (2026-12-10)
+
+El panel `/admin` usa una sesión distinta de la del jugador:
+
+```http
+POST /admin/auth/login          {"username":"...","password":"...","totp":"123456"}
+GET  /admin/auth/session
+POST /admin/auth/logout
+GET  /admin/overview
+GET  /admin/content/:kind
+POST /admin/content/:kind
+PUT  /admin/content/:kind/:id
+POST /admin/content/:id/status  {"status":"published","version":1}
+GET  /admin/content/:id/history
+GET  /admin/audit
+```
+
+Toda mutación exige `Origin` permitido y `x-admin-csrf-token` devuelto por el
+login. El servidor aplica versión optimista y responde `409` ante conflicto.
+Un token de jugador no concede acceso. Sin `ADMIN_SECRET_KEY`, el panel queda
+deshabilitado y no se inventa una clave.

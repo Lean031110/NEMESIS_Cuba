@@ -70,6 +70,35 @@ describe('publicApi — lectura del portal', () => {
     });
   });
 
+  it('valida una entrada editorial y su HTML', async () => {
+    const api = new HttpPublicApi(
+      fakeClient({
+        entry: {
+          id: 'e1',
+          kind: 'news',
+          slug: 'una-noticia',
+          title: 'Una noticia',
+          summary: 'Resumen',
+          bodyMarkdown: '**Hola**',
+          bodyHtml: '<strong>Hola</strong>',
+          category: 'anuncio',
+          tags: ['portal'],
+          coverImageUrl: null,
+          author: 'Equipo',
+          status: 'published',
+          publishedAt: '2026-12-10T00:00:00.000Z',
+          metadata: { readingMinutes: 3 },
+          version: 1,
+          createdAt: '2026-12-10T00:00:00.000Z',
+          updatedAt: '2026-12-10T00:00:00.000Z',
+        },
+      }),
+    );
+    const result = await api.editorialEntry('news', 'una-noticia');
+    expect(result.ok && result.data.bodyHtml).toBe('<strong>Hola</strong>');
+    expect(result.ok && result.data.tags).toEqual(['portal']);
+  });
+
   it('valida la página de debates', async () => {
     const api = new HttpPublicApi(
       fakeClient({

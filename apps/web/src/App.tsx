@@ -66,6 +66,10 @@ const EventsPage = lazy(async () => {
   const module = await import('./public/pages/EventsPage');
   return { default: module.EventsPage };
 });
+const EventDetailPage = lazy(async () => {
+  const module = await import('./public/pages/EventsPage');
+  return { default: module.EventDetailPage };
+});
 const CommunityPage = lazy(async () => {
   const module = await import('./public/pages/CommunityPages');
   return { default: module.CommunityPage };
@@ -119,6 +123,11 @@ const CharacterPage = lazy(async () => {
   return { default: module.CharacterPage };
 });
 
+const AdminPage = lazy(async () => {
+  const module = await import('./admin/AdminPage');
+  return { default: module.AdminPage };
+});
+
 function PageLoading({ label = 'Cargando la página…' }: { readonly label?: string }): JSX.Element {
   return (
     <div className="page-loading" role="status" aria-live="polite">
@@ -128,23 +137,40 @@ function PageLoading({ label = 'Cargando la página…' }: { readonly label?: st
   );
 }
 
+function metaTag(attribute: 'name' | 'property', key: string): HTMLMetaElement {
+  let element = document.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
+  if (element === null) {
+    element = document.createElement('meta');
+    element.setAttribute(attribute, key);
+    document.head.append(element);
+  }
+  return element;
+}
+
 function applyDocumentMeta(pathname: string): void {
   document.title = titleFor(pathname);
-  let description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (description === null) {
-    description = document.createElement('meta');
-    description.name = 'description';
-    document.head.append(description);
-  }
-  description.content =
+  const description =
     'NÉMESIS CUBA: simulador de vida persistente inspirado en la Cuba contemporánea. Prototipo con identidad, mundo autoritativo y comunidad.';
-  let ogTitle = document.querySelector<HTMLMetaElement>('meta[property="og:title"]');
-  if (ogTitle === null) {
-    ogTitle = document.createElement('meta');
-    ogTitle.setAttribute('property', 'og:title');
-    document.head.append(ogTitle);
+  metaTag('name', 'description').content = description;
+  metaTag('property', 'og:title').content = document.title;
+  metaTag('property', 'og:description').content = description;
+  const canonicalUrl = `${window.location.origin}${pathname}`;
+  metaTag('property', 'og:url').content = canonicalUrl;
+  let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonical === null) {
+    canonical = document.createElement('link');
+    canonical.rel = 'canonical';
+    document.head.append(canonical);
   }
-  ogTitle.content = document.title;
+  canonical.href = canonicalUrl;
+  const privateRoute =
+    pathname.startsWith('/admin') ||
+    pathname === ROUTES.play ||
+    pathname === ROUTES.character ||
+    pathname === ROUTES.onboarding ||
+    pathname === ROUTES.verify ||
+    pathname === ROUTES.reset;
+  metaTag('name', 'robots').content = privateRoute ? 'noindex, nofollow' : 'index, follow';
 }
 
 function Public({ children }: { readonly children: ReactNode }): JSX.Element {
@@ -218,12 +244,29 @@ function Routes(): JSX.Element {
     );
   }
 
+  const event = matchPath(ROUTES.event, pathname);
+  if (event !== null) {
+    return (
+      <Public>
+        <EventDetailPage slug={event.params['slug'] ?? ''} />
+      </Public>
+    );
+  }
+
   const debate = matchPath(ROUTES.debate, pathname);
   if (debate !== null) {
     return (
       <Public>
         <DebateDetailPage slug={debate.params['slug'] ?? ''} />
       </Public>
+    );
+  }
+
+  if (pathname === ROUTES.admin) {
+    return (
+      <Suspense fallback={<PageLoading label="Cargando administración…" />}>
+        <AdminPage />
+      </Suspense>
     );
   }
 

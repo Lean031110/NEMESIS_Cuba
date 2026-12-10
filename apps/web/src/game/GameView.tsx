@@ -8,9 +8,11 @@ import {
 } from './movementClient';
 import { TestZoneScene } from './TestZoneScene';
 import { Badge } from '../ui';
+import type { CharacterAppearance } from '@nemesis/domain';
 
 export interface GameViewProps {
   readonly api: MovementApi;
+  readonly appearance?: CharacterAppearance | null;
   /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
   readonly onUnauthorized?: () => void;
 }
@@ -22,7 +24,7 @@ const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
   { direction: 'east', label: '▶' },
 ];
 
-export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
+export function GameView({ api, appearance, onUnauthorized }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
@@ -82,7 +84,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new TestZoneScene(client)],
+      scene: [new TestZoneScene(client, appearance ?? undefined)],
     });
 
     return () => {
@@ -90,7 +92,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
       client.dispose();
       clientRef.current = null;
     };
-  }, [api]);
+  }, [api, appearance]);
 
   return (
     <section className="game-shell">

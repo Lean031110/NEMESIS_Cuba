@@ -5,7 +5,7 @@ import { ActionLink } from '../../app/components/ActionLink';
 import { Link, useQuery, useRouter } from '../../app/router';
 import { ROUTES } from '../../app/routes';
 import { useSession } from '../../session/SessionProvider';
-import { Badge, Button, Card, Field, StatusBanner } from '../../ui';
+import { Avatar, Badge, Button, Card, Field, StatusBanner } from '../../ui';
 import {
   Breadcrumbs,
   EmptyBlock,
@@ -362,7 +362,12 @@ export function DebatesPage(): JSX.Element {
                         <Link to={`/comunidad/debates/${debate.slug}`}>{debate.title}</Link>
                       </h3>
                       <p>{debate.excerpt}</p>
-                      <p className="muted">
+                      <p className="muted debate-row__author">
+                        <Avatar
+                          name={debate.author}
+                          appearance={debate.authorAppearance}
+                          size="sm"
+                        />
                         Por {debate.author} · {formatTimestamp(debate.createdAt)}
                       </p>
                     </div>
@@ -450,7 +455,12 @@ export function DebateDetailPage({ slug }: { readonly slug: string }): JSX.Eleme
                 {debate.state.data.locked && <Badge tone="danger">Cerrado</Badge>}
               </div>
               <h1>{debate.state.data.title}</h1>
-              <p className="muted">
+              <p className="muted debate-row__author">
+                <Avatar
+                  name={debate.state.data.author}
+                  appearance={debate.state.data.authorAppearance}
+                  size="sm"
+                />
                 Por {debate.state.data.author} · {formatTimestamp(debate.state.data.createdAt)}
               </p>
             </header>
@@ -494,6 +504,11 @@ export function DebateDetailPage({ slug }: { readonly slug: string }): JSX.Eleme
                 {debate.state.data.replies.map((replyEntry) => (
                   <li key={replyEntry.id} className="reply-item">
                     <div className="reply-item__head">
+                      <Avatar
+                        name={replyEntry.author}
+                        appearance={replyEntry.authorAppearance}
+                        size="sm"
+                      />
                       <strong>{replyEntry.author}</strong>
                       <span className="muted">{formatTimestamp(replyEntry.createdAt)}</span>
                     </div>

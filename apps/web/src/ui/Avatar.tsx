@@ -1,5 +1,7 @@
 import type { JSX } from 'react';
+import type { CharacterAppearance } from '@nemesis/domain';
 import { cx } from './cx';
+import { PixelAvatar } from './PixelAvatar';
 
 export type AvatarSize = 'sm' | 'md' | 'lg';
 
@@ -7,6 +9,8 @@ export interface AvatarProps {
   readonly name: string;
   /** Clave del contrato de perfil; no implica que exista una ilustración. */
   readonly avatarKey?: string | null;
+  /** Apariencia real del personaje; si existe, se dibuja el sprite pixel-art. */
+  readonly appearance?: CharacterAppearance | null;
   readonly size?: AvatarSize;
   readonly className?: string;
 }
@@ -24,7 +28,29 @@ function initials(name: string): string {
   return `${first}${last}`.toUpperCase();
 }
 
-export function Avatar({ name, avatarKey, size = 'md', className }: AvatarProps): JSX.Element {
+const SPRITE_HEIGHT: Record<AvatarSize, number> = { sm: 32, md: 44, lg: 64 };
+
+export function Avatar({
+  name,
+  avatarKey,
+  appearance,
+  size = 'md',
+  className,
+}: AvatarProps): JSX.Element {
+  if (appearance !== undefined && appearance !== null) {
+    return (
+      <span
+        className={cx('nc-avatar', 'nc-avatar--sprite', `nc-avatar--${size}`, className)}
+        data-avatar-key={avatarKey ?? undefined}
+      >
+        <PixelAvatar
+          appearance={appearance}
+          size={SPRITE_HEIGHT[size]}
+          label={`Avatar de ${name}`}
+        />
+      </span>
+    );
+  }
   return (
     <span
       className={cx('nc-avatar', `nc-avatar--${size}`, className)}

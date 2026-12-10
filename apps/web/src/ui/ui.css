@@ -556,3 +556,23 @@ a {
   color: var(--nc-text-faint);
   font-size: var(--nc-text-xs);
 }
+
+.nc-avatar--sprite {
+  border-radius: 0.4rem;
+  overflow: hidden;
+  background: #0c2029;
+  padding: 0;
+}
+
+.nc-avatar--sprite svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pixel-avatar {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="NÉMESIS CUBA. Tu vida. Tu barrio. Tu historia.">
+  <rect width="1200" height="630" fill="#0d1b1e"/>
+  <path d="M0 520 L180 430 L320 480 L470 390 L620 470 L760 400 L930 480 L1080 410 L1200 460 V630 H0Z" fill="#14383a"/>
+  <circle cx="1010" cy="150" r="74" fill="#c65f3f" opacity="0.85"/>
+  <text x="80" y="210" fill="#e8dcc0" font-family="Georgia, serif" font-size="92" font-weight="700">NÉMESIS CUBA</text>
+  <text x="84" y="300" fill="#9db5a4" font-family="Arial, sans-serif" font-size="38">Tu vida. Tu barrio. Tu historia.</text>
+  <text x="84" y="380" fill="#e8dcc0" font-family="Arial, sans-serif" font-size="28">Simulador de vida persistente inspirado en la Cuba contemporánea.</text>
+  <rect x="84" y="430" width="250" height="58" rx="8" fill="#c65f3f"/>
+  <text x="112" y="468" fill="#0d1b1e" font-family="Arial, sans-serif" font-size="24" font-weight="700">Crear personaje</text>
+</svg>

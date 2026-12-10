@@ -28,7 +28,13 @@ export interface ApiEnv {
   /** Identidad propia (P2.1). */
   appOrigin: string;
   mailTransport: MailTransportKind;
+  /** `false` permite registrarse y entrar sin verificar el correo. */
+  emailVerificationRequired: boolean;
   smtpUrl: string | null;
+  /** Remitente autorizado por el proveedor SMTP; nunca se deduce del dominio. */
+  mailFrom: string | null;
+  /** Clave de 32+ caracteres para cifrar secretos TOTP administrativos. */
+  adminSecretKey: string | null;
   sessionTtlMs: number;
   emailTokenTtlMs: number;
   resetTokenTtlMs: number;
@@ -61,7 +67,10 @@ export interface EnvIssue {
     | 'CHAT_TEST_CHANNELS_ENABLED'
     | 'APP_ORIGIN'
     | 'MAIL_TRANSPORT'
+    | 'EMAIL_VERIFICATION_REQUIRED'
     | 'SMTP_URL'
+    | 'MAIL_FROM'
+    | 'ADMIN_SECRET_KEY'
     | 'SESSION_TTL_MS'
     | 'EMAIL_TOKEN_TTL_MS'
     | 'RESET_TOKEN_TTL_MS'
@@ -326,15 +335,99 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     });
   }
 
+  const emailVerificationRequired = parseBool(
+    'EMAIL_VERIFICATION_REQUIRED',
+    source['EMAIL_VERIFICATION_REQUIRED'],
+    true,
+  );
+  if (isProduction && emailVerificationRequired && mailTransport === 'disabled') {
+    issues.push({
+      field: 'EMAIL_VERIFICATION_REQUIRED',
+      message:
+        'exige verificación, pero MAIL_TRANSPORT=disabled: configura smtp o desactiva la verificación',
+    });
+  }
+
   const smtpUrl = (source['SMTP_URL'] ?? '').trim();
+  let smtpPort: number | null = null;
   if (mailTransport === 'smtp') {
     if (smtpUrl === '') {
       issues.push({ field: 'SMTP_URL', message: 'requerida cuando MAIL_TRANSPORT=smtp' });
-    } else if (!/^smtps?:$/.test(new URL(smtpUrl, 'smtp://localhost').protocol)) {
-      issues.push({ field: 'SMTP_URL', message: 'se esperaba smtp:// o smtps://' });
+    } else {
+      try {
+        const parsed = new URL(smtpUrl);
+        if (parsed.protocol !== 'smtp:' && parsed.protocol !== 'smtps:') {
+          issues.push({ field: 'SMTP_URL', message: 'se esperaba smtp:// o smtps://' });
+        }
+        if (parsed.hostname === '') {
+          issues.push({ field: 'SMTP_URL', message: 'la URL no incluye host' });
+        }
+        smtpPort =
+          parsed.port === '' ? (parsed.protocol === 'smtps:' ? 465 : 587) : Number(parsed.port);
+        if (!Number.isSafeInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+          issues.push({ field: 'SMTP_URL', message: 'puerto fuera de rango' });
+        }
+        if (parsed.username === '' || parsed.password === '') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'incluye usuario y contraseña codificados (por ejemplo %40 para @)',
+          });
+        }
+        if (
+          (parsed.pathname !== '' && parsed.pathname !== '/') ||
+          parsed.search !== '' ||
+          parsed.hash !== ''
+        ) {
+          issues.push({ field: 'SMTP_URL', message: 'no debe incluir ruta, query ni fragmento' });
+        }
+        if (smtpPort === 465 && parsed.protocol !== 'smtps:') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'el puerto 465 exige TLS implícito: usa smtps://',
+          });
+        }
+        if (smtpPort === 587 && parsed.protocol !== 'smtp:') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'el puerto 587 usa STARTTLS: usa smtp://',
+          });
+        }
+      } catch {
+        issues.push({ field: 'SMTP_URL', message: 'no es una URL válida' });
+      }
     }
   } else if (smtpUrl !== '') {
     issues.push({ field: 'SMTP_URL', message: 'sobra si MAIL_TRANSPORT no es smtp' });
+  }
+
+  const rawAdminKey = (source['ADMIN_SECRET_KEY'] ?? '').trim();
+  let adminSecretKey: string | null = null;
+  if (rawAdminKey !== '') {
+    if (rawAdminKey.length < 32 || rawAdminKey.length > 256) {
+      issues.push({
+        field: 'ADMIN_SECRET_KEY',
+        message: 'debe tener entre 32 y 256 caracteres',
+      });
+    } else {
+      adminSecretKey = rawAdminKey;
+    }
+  }
+
+  const rawMailFrom = (source['MAIL_FROM'] ?? '').trim();
+  let mailFrom: string | null = null;
+  if (rawMailFrom !== '') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawMailFrom)) {
+      issues.push({ field: 'MAIL_FROM', message: 'se esperaba una dirección de correo válida' });
+    } else {
+      mailFrom = rawMailFrom;
+    }
+  }
+  if (mailTransport === 'smtp' && mailFrom === null) {
+    issues.push({
+      field: 'MAIL_FROM',
+      message:
+        'requerida con MAIL_TRANSPORT=smtp; debe ser un remitente autorizado por el proveedor',
+    });
   }
 
   const rawOrigin = (source['APP_ORIGIN'] ?? '').trim();
@@ -409,7 +502,10 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       chatTestChannelsEnabled,
       appOrigin,
       mailTransport,
+      emailVerificationRequired,
       smtpUrl: smtpUrl === '' ? null : smtpUrl,
+      mailFrom,
+      adminSecretKey,
       sessionTtlMs,
       emailTokenTtlMs,
       resetTokenTtlMs,

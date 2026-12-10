@@ -34,6 +34,7 @@ export type AuthError =
   | 'invalid_credentials'
   | 'email_not_verified'
   | 'email_unavailable'
+  | 'verification_not_required'
   | 'username_taken'
   | 'email_taken'
   | 'invalid_token'
@@ -55,6 +56,7 @@ const AUTH_ERRORS: ReadonlySet<string> = new Set<AuthError>([
   'invalid_credentials',
   'email_not_verified',
   'email_unavailable',
+  'verification_not_required',
   'username_taken',
   'email_taken',
   'invalid_token',
@@ -89,13 +91,25 @@ function parseSession(body: unknown): AuthSession {
   };
 }
 
-function parseRegister(body: unknown): { verification: { required: true } } {
+export type RegisterOutcome =
+  | {
+      readonly verification: { readonly required: true };
+      readonly account: { readonly username: string };
+    }
+  | { readonly verification: { readonly required: false }; readonly session: AuthSession };
+
+function parseRegister(body: unknown): RegisterOutcome {
   const source = asRecord(body, 'register');
   const verification = asRecord(source['verification'], 'register.verification');
-  if (!readBoolean(verification, 'required', 'register.verification')) {
-    throw new ResponseShapeError('register.verification.required');
+  const required = readBoolean(verification, 'required', 'register.verification');
+  if (required) {
+    const account = asRecord(source['account'], 'register.account');
+    return {
+      verification: { required: true },
+      account: { username: readString(account, 'username', 'register.account') },
+    };
   }
-  return { verification: { required: true } };
+  return { verification: { required: false }, session: parseSession(body) };
 }
 
 function parseVerified(body: unknown): { verified: true } {
@@ -146,7 +160,7 @@ export function register(input: {
   username: string;
   email: string;
   password: string;
-}): Promise<AuthResult<{ verification: { required: true } }>> {
+}): Promise<AuthResult<RegisterOutcome>> {
   return call('/auth/register', { method: 'POST', body: input, parse: parseRegister });
 }
 
@@ -185,6 +199,8 @@ export function errorMessage(error: AuthError): string {
       return 'Verifica tu correo antes de entrar.';
     case 'email_unavailable':
       return 'El envío de correo no está configurado en este entorno.';
+    case 'verification_not_required':
+      return 'Este entorno no exige verificación por correo.';
     case 'username_taken':
       return 'Ese nombre de usuario ya existe.';
     case 'email_taken':

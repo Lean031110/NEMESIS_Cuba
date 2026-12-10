@@ -8,6 +8,7 @@ export const ROUTES = {
   newsArticle: '/noticias/:slug',
   announcements: '/anuncios',
   events: '/eventos',
+  event: '/eventos/:slug',
   community: '/comunidad',
   debates: '/comunidad/debates',
   debate: '/comunidad/debates/:slug',
@@ -27,6 +28,7 @@ export const ROUTES = {
   onboarding: '/crear-personaje',
   play: '/juego',
   character: '/personaje',
+  admin: '/admin',
 } as const;
 
 export const PRIMARY_NAV = [
@@ -87,6 +89,7 @@ export function titleFor(pathname: string): string {
     [ROUTES.news, 'Noticias'],
     [ROUTES.announcements, 'Anuncios oficiales'],
     [ROUTES.events, 'Eventos'],
+    [ROUTES.event, 'Evento'],
     [ROUTES.community, 'Comunidad'],
     [ROUTES.debates, 'Debates'],
     [ROUTES.report, 'Reportar un problema'],
@@ -105,10 +108,12 @@ export function titleFor(pathname: string): string {
     [ROUTES.onboarding, 'Crear personaje'],
     [ROUTES.play, 'Jugar'],
     [ROUTES.character, 'Mi personaje'],
+    [ROUTES.admin, 'Administración'],
   ];
   const exact = entries.find(([path]) => path === pathname);
   if (exact !== undefined) return `${exact[1]} · NÉMESIS CUBA`;
   if (pathname.startsWith('/noticias/')) return 'Noticia · NÉMESIS CUBA';
   if (pathname.startsWith('/comunidad/debates/')) return 'Debate · NÉMESIS CUBA';
+  if (pathname.startsWith('/eventos/')) return 'Evento · NÉMESIS CUBA';
   return 'NÉMESIS CUBA';
 }

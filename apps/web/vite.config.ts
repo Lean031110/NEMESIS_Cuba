@@ -9,6 +9,8 @@ export default defineConfig({
       '/auth': 'http://localhost:3000',
       '/worlds': 'http://localhost:3000',
       '/public': 'http://localhost:3000',
+      '/admin': 'http://localhost:3000',
+      '/ws': { target: 'ws://localhost:3000', ws: true },
       '/health': 'http://localhost:3000',
       '/ready': 'http://localhost:3000',
     },

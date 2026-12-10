@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
 import { onboardingApi } from '../character/onboardingApi';
+import type { CharacterAppearance } from '@nemesis/domain';
 import { useRouter } from '../app/router';
 import { ROUTES } from '../app/routes';
 import type { AuthSession } from '../auth/authApi';
@@ -25,12 +26,14 @@ export function GameSurface({
 }): JSX.Element {
   const { navigate } = useRouter();
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
+  const [appearance, setAppearance] = useState<CharacterAppearance | null>(null);
 
   useEffect(() => {
     let active = true;
     void onboardingApi.load(session.character.worldId).then((result) => {
       if (!active) return;
       setNeedsOnboarding(result.ok && !result.data.completed);
+      setAppearance(result.ok ? result.data.appearance : null);
     });
     return () => {
       active = false;
@@ -66,7 +69,12 @@ export function GameSurface({
       <div className="game-layout">
         <div className="game-layout__main">
           <ErrorBoundary title="No se pudo cargar el mundo">
-            <GameView key={session.character.characterId} api={api} onUnauthorized={unauthorized} />
+            <GameView
+              key={session.character.characterId}
+              api={api}
+              appearance={appearance}
+              onUnauthorized={unauthorized}
+            />
           </ErrorBoundary>
         </div>
         <aside className="game-layout__aside" aria-label="Panel del jugador">

@@ -33,7 +33,7 @@ export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.
             <Link to={ROUTES.status}>Estado del servicio</Link>
           </p>
         </aside>
-        <div className="auth-panel">{children}</div>
+        <div className="auth-form-panel">{children}</div>
       </main>
     </div>
   );

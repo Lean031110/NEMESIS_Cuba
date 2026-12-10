@@ -1,20 +1,28 @@
-import { useMemo, useState, type FormEvent, type JSX } from 'react';
+import { useCallback, useState, type FormEvent, type JSX } from 'react';
 import { useQuery, useRouter, Link } from '../../app/router';
 import { ROUTES } from '../../app/routes';
-import { NEWS, NEWS_CATEGORIES, newsBySlug, relatedNews } from '../../content/news';
+import { publicApi, type EditorialEntry } from '../../api/publicApi';
+import { useApi } from '../../api/useApi';
 import { Badge, Button, Card } from '../../ui';
 import { ActionLink } from '../../app/components/ActionLink';
 import {
   Breadcrumbs,
   EmptyBlock,
+  ErrorBlock,
   formatContentDate,
+  LoadingBlock,
   PageHero,
   Pagination,
-  Prose,
   Section,
 } from '../components/content';
 
 const PAGE_SIZE = 4;
+const CATEGORIES = ['anuncio', 'desarrollo', 'comunidad', 'mundo', 'evento', 'mantenimiento'];
+
+function readingMinutes(entry: EditorialEntry): number {
+  const value = entry.metadata['readingMinutes'];
+  return typeof value === 'number' ? value : 3;
+}
 
 export function NewsListPage(): JSX.Element {
   const query = useQuery();
@@ -24,26 +32,16 @@ export function NewsListPage(): JSX.Element {
   const search = query.get('q') ?? '';
   const [term, setTerm] = useState(search);
 
-  const filtered = useMemo(() => {
-    const normalized = search.trim().toLowerCase();
-    return NEWS.filter((article) => {
-      if (category !== null && article.category !== category) return false;
-      if (normalized === '') return true;
-      return (
-        article.title.toLowerCase().includes(normalized) ||
-        article.summary.toLowerCase().includes(normalized)
-      );
-    }).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  }, [category, search]);
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const current = Math.min(page, pageCount);
-  const visible = filtered.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
-  const featured = NEWS[0];
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      publicApi.editorial('news', { page, pageSize: PAGE_SIZE, category, q: search }, signal),
+    [page, category, search],
+  );
+  const feed = useApi(load, [page, category, search]);
 
   function setQuery(next: Record<string, string | null>): void {
     const params = new URLSearchParams();
-    const merged = { cat: category, q: search, page: String(current), ...next };
+    const merged = { cat: category, q: search, page: String(page), ...next };
     for (const [key, value] of Object.entries(merged)) {
       if (value !== null && value !== '' && !(key === 'page' && value === '1')) {
         params.set(key, value);
@@ -58,15 +56,27 @@ export function NewsListPage(): JSX.Element {
     setQuery({ q: term.trim() === '' ? null : term.trim(), page: '1' });
   }
 
+  const items = feed.state.status === 'ready' ? feed.state.data.items : [];
+  const featured = category === null && search === '' ? items[0] : undefined;
+
   return (
     <div className="portal-page">
       <PageHero
         eyebrow="Noticias"
         title="Lo que ocurre en NÉMESIS CUBA"
-        lead="Noticias editoriales sobre entregas, decisiones de diseño y avances del proyecto. Cada artículo declara su fuente."
+        lead="Noticias editoriales sobre entregas, decisiones de diseño y avances del proyecto. El contenido se publica desde el CMS y cada artículo declara su autor."
       />
 
-      {featured !== undefined && category === null && search === '' && (
+      {feed.state.status === 'loading' && <LoadingBlock label="Cargando noticias…" />}
+      {feed.state.status === 'error' && (
+        <ErrorBlock
+          failure={feed.state.failure}
+          onRetry={feed.reload}
+          title="No se pudieron cargar las noticias"
+        />
+      )}
+
+      {feed.state.status === 'ready' && featured !== undefined && (
         <Section eyebrow="Destacada" title="Última noticia">
           <Card className="featured-news">
             <p className="summary-card__eyebrow">{featured.category}</p>
@@ -75,8 +85,8 @@ export function NewsListPage(): JSX.Element {
             </h2>
             <p>{featured.summary}</p>
             <p className="muted">
-              {formatContentDate(featured.publishedAt)} · {featured.author} ·{' '}
-              {featured.readingMinutes} min de lectura
+              {formatContentDate(featured.publishedAt ?? '')} · {featured.author} ·{' '}
+              {readingMinutes(featured)} min de lectura
             </p>
             <ActionLink to={`/noticias/${featured.slug}`}>Leer la noticia</ActionLink>
           </Card>
@@ -108,7 +118,7 @@ export function NewsListPage(): JSX.Element {
             >
               Todas
             </button>
-            {NEWS_CATEGORIES.map((entry) => (
+            {CATEGORIES.map((entry) => (
               <button
                 key={entry}
                 type="button"
@@ -122,7 +132,7 @@ export function NewsListPage(): JSX.Element {
           </div>
         </div>
 
-        {visible.length === 0 ? (
+        {feed.state.status === 'ready' && items.length === 0 ? (
           <EmptyBlock
             title="No hay noticias que coincidan"
             text="Prueba con otra búsqueda o quita el filtro de categoría."
@@ -137,8 +147,8 @@ export function NewsListPage(): JSX.Element {
           />
         ) : (
           <ul className="news-grid">
-            {visible.map((article) => (
-              <li key={article.slug}>
+            {items.map((article) => (
+              <li key={article.id}>
                 <Card>
                   <Badge tone="info">{article.category}</Badge>
                   <h3>
@@ -146,7 +156,7 @@ export function NewsListPage(): JSX.Element {
                   </h3>
                   <p>{article.summary}</p>
                   <p className="muted">
-                    {formatContentDate(article.publishedAt)} · {article.readingMinutes} min
+                    {formatContentDate(article.publishedAt ?? '')} · {readingMinutes(article)} min
                   </p>
                 </Card>
               </li>
@@ -154,10 +164,10 @@ export function NewsListPage(): JSX.Element {
           </ul>
         )}
 
-        {filtered.length > PAGE_SIZE && (
+        {feed.state.status === 'ready' && (feed.state.data.hasMore || page > 1) && (
           <Pagination
-            page={current}
-            hasMore={current < pageCount}
+            page={page}
+            hasMore={feed.state.data.hasMore}
             onChange={(next) => setQuery({ page: String(next) })}
           />
         )}
@@ -167,8 +177,25 @@ export function NewsListPage(): JSX.Element {
 }
 
 export function NewsArticlePage({ slug }: { readonly slug: string }): JSX.Element {
-  const article = newsBySlug(slug);
-  if (article === null) {
+  const load = useCallback(
+    (signal: AbortSignal) => publicApi.editorialEntry('news', slug, signal),
+    [slug],
+  );
+  const article = useApi(load, [slug]);
+  const relatedLoad = useCallback(
+    (signal: AbortSignal) => publicApi.editorial('news', { page: 1, pageSize: 4 }, signal),
+    [],
+  );
+  const related = useApi(relatedLoad, []);
+
+  if (article.state.status === 'loading') {
+    return (
+      <div className="portal-page">
+        <LoadingBlock label="Cargando la noticia…" />
+      </div>
+    );
+  }
+  if (article.state.status === 'error') {
     return (
       <div className="portal-page">
         <Breadcrumbs
@@ -186,40 +213,49 @@ export function NewsArticlePage({ slug }: { readonly slug: string }): JSX.Elemen
       </div>
     );
   }
+
+  const entry = article.state.data;
+  const relatedItems =
+    related.state.status === 'ready'
+      ? related.state.data.items.filter((item) => item.slug !== slug).slice(0, 3)
+      : [];
+
   return (
     <div className="portal-page">
       <Breadcrumbs
         items={[
           { label: 'Inicio', to: ROUTES.home },
           { label: 'Noticias', to: ROUTES.news },
-          { label: article.title },
+          { label: entry.title },
         ]}
       />
       <article className="article">
         <header className="article__head">
-          <Badge tone="info">{article.category}</Badge>
-          <h1>{article.title}</h1>
-          <p className="article__lead">{article.summary}</p>
+          <Badge tone="info">{entry.category}</Badge>
+          <h1>{entry.title}</h1>
+          <p className="article__lead">{entry.summary}</p>
           <p className="muted">
-            <time dateTime={article.publishedAt}>{formatContentDate(article.publishedAt)}</time> ·{' '}
-            {article.author} · {article.readingMinutes} min de lectura
+            <time dateTime={entry.publishedAt ?? ''}>
+              {formatContentDate(entry.publishedAt ?? '')}
+            </time>{' '}
+            · {entry.author} · {readingMinutes(entry)} min de lectura
           </p>
         </header>
-        <Prose paragraphs={article.body} />
-        <p className="muted">Fuente: {article.source}</p>
+        <div className="prose" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
+        <p className="muted">Fuente: CMS editorial de NÉMESIS CUBA.</p>
       </article>
 
-      {relatedNews(slug).length > 0 && (
+      {relatedItems.length > 0 && (
         <Section eyebrow="Sigue leyendo" title="Noticias relacionadas" tone="sunken">
           <ul className="news-grid">
-            {relatedNews(slug).map((related) => (
-              <li key={related.slug}>
+            {relatedItems.map((item) => (
+              <li key={item.id}>
                 <Card>
-                  <Badge tone="info">{related.category}</Badge>
+                  <Badge tone="info">{item.category}</Badge>
                   <h3>
-                    <Link to={`/noticias/${related.slug}`}>{related.title}</Link>
+                    <Link to={`/noticias/${item.slug}`}>{item.title}</Link>
                   </h3>
-                  <p>{related.summary}</p>
+                  <p>{item.summary}</p>
                 </Card>
               </li>
             ))}

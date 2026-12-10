@@ -76,6 +76,7 @@ const DEBATE: DebateDetail = {
   body: 'Cuerpo del debate con suficiente longitud.',
   category: 'general',
   author: 'Lean',
+  authorAppearance: null,
   replyCount: 0,
   reactionCount: 0,
   pinned: false,

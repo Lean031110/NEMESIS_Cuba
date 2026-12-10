@@ -7,7 +7,12 @@
  * aparición de la zona TEST_ONLY pero la interfaz lo marca como no confirmado.
  */
 import Phaser from 'phaser';
-import { TEST_ZONE } from '@nemesis/domain';
+import {
+  TEST_ZONE,
+  composeAvatar,
+  DEFAULT_APPEARANCE,
+  type CharacterAppearance,
+} from '@nemesis/domain';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 
 /** Escala de presentación: 1 px = 25 miliunidades. */
@@ -16,14 +21,43 @@ const INTENT_INTERVAL_MS = 180;
 
 export class TestZoneScene extends Phaser.Scene {
   readonly #client: AuthoritativeMovementClient;
-  #player?: Phaser.GameObjects.Arc;
+  readonly #appearance: CharacterAppearance;
+  #player?: Phaser.GameObjects.Image;
   #status?: Phaser.GameObjects.Text;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
   #lastIntent = 0;
 
-  constructor(client: AuthoritativeMovementClient) {
+  constructor(
+    client: AuthoritativeMovementClient,
+    appearance: CharacterAppearance = DEFAULT_APPEARANCE,
+  ) {
     super('TestZone');
     this.#client = client;
+    this.#appearance = appearance;
+  }
+
+  #avatarTexture(): string {
+    const key = `avatar-${this.#appearance.skin}-${this.#appearance.hairStyle}-${this.#appearance.hairColor}-${this.#appearance.outfit}-${this.#appearance.accessory}`;
+    if (this.textures.exists(key)) return key;
+    const sprite = composeAvatar(this.#appearance);
+    const canvas = document.createElement('canvas');
+    canvas.width = sprite.width;
+    canvas.height = sprite.height;
+    const context = canvas.getContext('2d');
+    if (context === null) return key;
+    context.imageSmoothingEnabled = false;
+    for (let y = 0; y < sprite.height; y += 1) {
+      for (let x = 0; x < sprite.width; x += 1) {
+        const pixel = sprite.pixels[y]?.[x];
+        const color = pixel === undefined ? undefined : sprite.palette[pixel];
+        if (color !== undefined) {
+          context.fillStyle = color;
+          context.fillRect(x, y, 1, 1);
+        }
+      }
+    }
+    this.textures.addCanvas(key, canvas);
+    return key;
   }
 
   create(): void {
@@ -66,13 +100,12 @@ export class TestZoneScene extends Phaser.Scene {
       })
       .setDepth(10);
 
-    this.#player = this.add.circle(
+    this.#player = this.add.image(
       TEST_ZONE.spawn.x * SCALE,
       TEST_ZONE.spawn.y * SCALE,
-      7,
-      0xf97316,
+      this.#avatarTexture(),
     );
-    this.#player.setStrokeStyle(2, 0xffedd5);
+    this.#player.setScale(2);
     this.#player.setDepth(5);
 
     const keyboard = this.input.keyboard;

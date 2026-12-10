@@ -6,6 +6,11 @@
   padding: var(--nc-space-6) var(--nc-space-4) var(--nc-space-12);
   display: grid;
   gap: var(--nc-space-8);
+  overflow-wrap: break-word;
+}
+
+.portal-page > * {
+  min-width: 0;
 }
 
 .muted {
@@ -184,11 +189,16 @@
 .page-section {
   display: grid;
   gap: var(--nc-space-5);
+  min-width: 0;
+}
+
+.page-section > * {
+  min-width: 0;
 }
 
 .page-section--sunken {
-  padding: var(--nc-space-8) var(--nc-space-6);
-  margin-inline: calc(var(--nc-space-6) * -1);
+  padding: var(--nc-space-8) var(--nc-space-4);
+  margin-inline: calc(var(--nc-space-4) * -1);
   border-block: 1px solid var(--nc-border);
   background: linear-gradient(180deg, rgb(16 35 45 / 60%), transparent);
 }
@@ -627,9 +637,14 @@
 /* Mundo y territorios */
 .world-layout {
   display: grid;
+  min-width: 0;
   grid-template-columns: minmax(260px, 0.9fr) minmax(0, 2fr);
   gap: var(--nc-space-5);
   align-items: start;
+}
+
+.world-layout > * {
+  min-width: 0;
 }
 
 .world-panel,
@@ -724,12 +739,25 @@
   gap: var(--nc-space-4);
 }
 
+.world-detail > * {
+  min-width: 0;
+}
+
 .world-detail__head {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--nc-space-3);
   align-items: flex-start;
+  min-width: 0;
+}
+
+.world-detail__head > * {
+  min-width: 0;
+}
+
+.world-detail__head .nc-badge {
+  white-space: normal;
 }
 
 .world-detail__head h2 {
@@ -739,9 +767,14 @@
 
 .detail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: var(--nc-space-3);
   margin: 0;
+  min-width: 0;
+}
+
+.detail-grid > * {
+  min-width: 0;
 }
 
 .detail-grid div {
@@ -1325,4 +1358,17 @@
   .territory-list {
     max-height: none;
   }
+}
+
+.debate-row__author,
+.reply-item__head {
+  display: flex;
+  align-items: center;
+  gap: var(--nc-space-2);
+  flex-wrap: wrap;
+}
+
+.debate-row__author .nc-avatar,
+.reply-item__head .nc-avatar {
+  flex: 0 0 auto;
 }

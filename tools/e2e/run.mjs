@@ -166,6 +166,32 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     });
     createReadStream(file).pipe(response);
   });
+  server.on('upgrade', (request, socket, head) => {
+    if (!(request.url ?? '').startsWith('/ws/')) {
+      socket.destroy();
+      return;
+    }
+    const upstream = http.request({
+      host: '127.0.0.1',
+      port: apiPort,
+      path: request.url,
+      method: request.method,
+      headers: { ...request.headers, host: `localhost:${apiPort}` },
+    });
+    upstream.on('upgrade', (reply, upstreamSocket, upstreamHead) => {
+      const lines = [`HTTP/1.1 101 Switching Protocols`];
+      for (let index = 0; index < reply.rawHeaders.length; index += 2) {
+        lines.push(`${reply.rawHeaders[index]}: ${reply.rawHeaders[index + 1]}`);
+      }
+      socket.write(`${lines.join('\r\n')}\r\n\r\n`);
+      if (upstreamHead.length > 0) socket.write(upstreamHead);
+      if (head.length > 0) upstreamSocket.write(head);
+      upstreamSocket.pipe(socket);
+      socket.pipe(upstreamSocket);
+    });
+    upstream.on('error', () => socket.destroy());
+    upstream.end();
+  });
   return new Promise((resolve) => {
     server.listen(webPort, '127.0.0.1', () => resolve(server));
   });
@@ -218,10 +244,20 @@ async function assertNoHorizontalOverflow(page, label) {
   const layout = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: document.documentElement.clientWidth,
+    offenders: [...document.querySelectorAll('body *')]
+      .map((element) => ({
+        tag: element.tagName,
+        className: typeof element.className === 'string' ? element.className : '',
+        right: Math.round(element.getBoundingClientRect().right),
+        left: Math.round(element.getBoundingClientRect().left),
+        width: Math.round(element.getBoundingClientRect().width),
+      }))
+      .filter((item) => item.right > document.documentElement.clientWidth + 1 || item.left < -1)
+      .slice(0, 8),
   }));
   assert.ok(
     layout.scrollWidth <= layout.innerWidth + 1,
-    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px`,
+    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px ${JSON.stringify(layout.offenders)}`,
   );
 }
 
@@ -306,7 +342,28 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   };
 
   try {
-    for (const pathname of ['/', '/registro', '/mundo', '/ayuda', '/estado']) {
+    const publicPaths = [
+      '/',
+      '/el-juego',
+      '/mundo',
+      '/novedades',
+      '/noticias',
+      '/anuncios',
+      '/eventos',
+      '/comunidad',
+      '/comunidad/debates',
+      '/sugerencias',
+      '/reportar',
+      '/estado',
+      '/ayuda',
+      '/tutoriales',
+      '/documentacion',
+      '/preguntas-frecuentes',
+      '/reglas',
+      '/registro',
+      '/entrar',
+    ];
+    for (const pathname of publicPaths) {
       await page.goto(pathname);
       await auditAccessibility(page, pathname);
     }
@@ -328,7 +385,32 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('username').waitFor({ timeout: 20_000 });
     });
 
+    await step('secciones-publicas', async () => {
+      for (const pathname of publicPaths) {
+        await page.goto(pathname);
+        await page.locator('main h1').first().waitFor({ timeout: 20_000 });
+        const notFound = await page.getByText('Página no encontrada').count();
+        assert.equal(notFound, 0, `${pathname} no debe mostrar la página 404`);
+        await assertNoHorizontalOverflow(page, pathname);
+      }
+      await page.goto('/estado');
+      await page.getByText('Estado general').waitFor({ timeout: 20_000 });
+      await page.goto('/noticias');
+      await page
+        .getByRole('heading', { name: 'Todas las noticias', exact: true })
+        .waitFor({ timeout: 20_000 });
+      await page.goto('/anuncios');
+      await page
+        .getByRole('heading', { name: 'Comunicados activos', exact: true })
+        .waitFor({ timeout: 20_000 });
+      await page.goto('/eventos');
+      await page
+        .getByRole('heading', { name: 'Eventos programados', exact: true })
+        .waitFor({ timeout: 20_000 });
+    });
+
     await step('registro', async () => {
+      await page.goto('/registro');
       await page.getByTestId('username').fill(username);
       await page.getByTestId('email').fill(email);
       await page.getByTestId('new-password').fill(PASSWORD);
