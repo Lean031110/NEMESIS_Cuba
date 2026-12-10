@@ -20,6 +20,7 @@ concurrency:
 jobs:
   smoke:
     name: Portal y sesión reales
+    environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
