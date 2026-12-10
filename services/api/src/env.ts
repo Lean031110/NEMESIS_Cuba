@@ -348,7 +348,10 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     source['EMAIL_VERIFICATION_REQUIRED'],
     true,
   );
-  if (isProduction && emailVerificationRequired && mailTransport === 'disabled') {
+  // En staging se permite arrancar sin proveedor real: los endpoints de registro y recuperación
+  // responden 503 email_unavailable y nunca se crea una cuenta sin poder verificarla.
+  // Producción sigue exigiendo un transporte cuando la verificación está activada.
+  if (nodeEnv === 'production' && emailVerificationRequired && mailTransport === 'disabled') {
     issues.push({
       field: 'EMAIL_VERIFICATION_REQUIRED',
       message:
