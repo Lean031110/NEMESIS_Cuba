@@ -565,7 +565,9 @@ jugable son fuentes distintas y no se mezclan.
 | Origen del personaje | `character.origin_territory_id` (nullable), FK a `origin_territory_reference` (migración `0024`) |
 | API de origen | `GET /auth/character/origin`; `PUT /auth/character/origin` con sesión, cookie CSRF y `x-csrf-token` |
 | Inmutabilidad | Sin origen: se establece. Misma selección: `200` idempotente. Origen distinto: `409 origin_already_set`. No mueve al personaje |
-| Tipos | `OriginTerritoryId` en `@nemesis/domain`, usado por API, `authApi.ts`, `originApi.ts` y el selector |
+| Tipos de origen | `OriginTerritoryId` (16 ids) en `@nemesis/domain`, usado por API, `authApi.ts`, `originApi.ts` y el selector |
+| Tipos de contenido | `ContentTerritoryId` (183 ids administrativos) en `@nemesis/domain`; una escena puede referenciar provincia, municipio especial o municipio. Nunca se usa como origen |
+| Integridad del paquete | `verifyPlayableSceneBundle` comprueba formato `nemesis.playable-scenes/1`, versión mayor, ids únicos y SHA-256 recalculado. Un JSON manipulado se rechaza |
 | Onboarding | Paso obligatorio antes del mundo cuando `originTerritoryId` es `null`; sin origen no se monta `PhoneShell` |
 | Límite de cambios | **No existe** un límite de 20 modificaciones por hora del origen. El origen no se cambia desde el juego |
 
@@ -575,3 +577,21 @@ por clave foránea un municipio subordinado o un id inventado aunque la
 escritura no pase por la API.
 
 Referencia completa: `docs/world-content/CLIENT_INTEGRATION.md`.
+
+## 17. Cuarta pasada: consolidación (2026-12-10)
+
+- El conflicto de origen se detecta por `ApiError.code === 'origin_already_set'`;
+  nunca por el texto traducido. El cliente consulta `GET /auth/character/origin`,
+  muestra el origen realmente guardado y solo permite continuar con ese valor.
+- `OriginTerritoryId` y `ContentTerritoryId` son contratos distintos. La lista de
+  contenido se genera con `tools/world-content/src/territory-ids-gen.mjs` desde
+  el catálogo validado y se comprueba con `npm run territory:check`.
+- Los cinco perfiles `ECONOMY`…`LUXURY` resuelven `prefabId`, `footprintId`,
+  `interiorTemplateId` y huella de colocación. Los prefabs están registrados como
+  placeholder `draft`; no hay arte aprobado.
+- La publicación del paquete exige la cadena Escena → Arquetipo → Prefab → Asset
+  registrado → Licencia → Estado.
+- `npm run territory:parity` compara los 184 ids y el hash con el catálogo de
+  PR #44 cuando está presente.
+- El sobre de escenas incluye `status` (`draft`, `review`, `published`,
+  `verified`, `retired`); la cobertura deriva de ahí y de `synthetic`.

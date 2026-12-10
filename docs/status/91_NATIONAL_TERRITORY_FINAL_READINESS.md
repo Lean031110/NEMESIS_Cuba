@@ -1,0 +1,214 @@
+# Cuarta pasada territorial — preparación para `main`
+
+**Fecha:** 2026-12-10
+**Rama:** `feature/national-territory-frontend`
+**PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
+**HEAD inicial:** `d5fb4a6103434da55c8d1dbd71d7d27e5b335ffb`
+**`main` comprobado:** `cf2d85c` (el SHA `71e9eae` del encargo no existe en el
+remoto consultado)
+**SHA final:** ver §13 (se añade al publicar)
+
+No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
+No se cambió la base de #43 ni se salió de Draft.
+
+## 1. Qué está implementado
+
+- Onboarding de origen obligatorio con manejo de conflicto por **código de
+  error** (`origin_already_set`), no por texto traducido.
+- Origen inmutable con `UPDATE … WHERE origin_territory_id IS NULL`, idempotencia,
+  409 y FK contra los 16 territorios autorizados.
+- Separación de contratos: `OriginTerritoryId` (16, procedencia) y
+  `ContentTerritoryId` (183 administrativos, contenido). La lista de contenido se
+  genera desde el catálogo validado, no se escribe a mano.
+- Verificación del sobre `nemesis.playable-scenes/1`: formato, versión mayor,
+  SHA-256 recalculado sobre el contenido, ids únicos y validación semántica.
+- Cinco perfiles residenciales con prefab, huella y plantilla de interior
+  tipados; el dibujo sigue siendo placeholder `draft`.
+- Registro de activos integrado en la publicación: Escena → Arquetipo → Prefab →
+  Asset → Licencia → Estado. Faltantes, duplicados, licencias incompletas,
+  aprobados sin archivo/hash y placeholders aprobados bloquean el paquete.
+- Cobertura evolutiva: registrado, origen, en desarrollo, sintético, en revisión,
+  publicado, verificado, retirado. Se deriva del catálogo y del paquete; admite
+  `--as-of`.
+- Paridad automática entre el catálogo canónico y el de #44 (184 ids, hash).
+
+## 2. Qué está probado
+
+En el HEAD de esta pasada (detalle en §7):
+
+- `npm run test:territory-content`: **14/14**.
+- `npm run test -w @nemesis/web`: **161/161** (17 archivos).
+- `npm run typecheck`: exit 0.
+- `npm run scenes:check`, `npm run territory:check`: sin deriva.
+- `npm run territory:parity --against` el catálogo de #44: **184 = 184, 0
+  faltantes, 0 sobrantes, hash coincide**.
+- Concurrencia real de origen: prueba PostgreSQL existente en `tools/auth-lab`
+  (dos escrituras simultáneas: una 200, una 409).
+- E2E nuevo de dos contextos de navegador con orígenes distintos: añadido a
+  `tools/e2e/run.mjs`; **no ejecutado localmente** por el bloqueo de Chromium
+  descrito en §5. Se ejecutará en CI.
+
+## 3. Qué está verificado visualmente
+
+Nada nuevo en esta pasada. Se conservan las capturas de la tercera pasada
+(`artifacts/territory-pass3/{national,province,special}-{360x640,768x1024,1280x720}.png`)
+como evidencia de esas vistas, pero **no se revisó la interfaz nueva de conflicto
+en un navegador real** en esta sesión. No se declara verificada.
+
+## 4. Qué depende de #39
+
+- Base de la PR #43 y de su cadena de migraciones `0018`–`0022`.
+- El onboarding y la sesión comparten `AuthPanel`/`App.tsx`; cualquier cambio de
+  #39 en esos archivos exige repetir el E2E de #43.
+- #39 sigue abierta; #43 no se promociona mientras su base no sea compatible con
+  `main`.
+
+## 5. Qué depende de #44 y qué está bloqueado
+
+- **Sistema de diseño y router de #44.** En `main` y en esta rama **no existen**
+  los scripts `design:check` ni `test:design-system`; no se pueden ejecutar. La
+  comprobación de diseño de #43 queda pendiente hasta que #44 se integre y
+  aporte esos comandos. No se inventó un sustituto.
+- **Onboarding único.** #44 propone nombre visible, apariencia, territorio
+  compuesto y confirmación. La decisión de esta pasada: el origen se guarda solo
+  por el contrato autoritativo de 16 ids; si el producto quiere además un
+  municipio de procedencia, será un campo distinto y requerirá decisión del
+  propietario. No se implementó un segundo significado de «origen».
+- **E2E local bloqueado:** Chromium no arranca en esta VM (faltan
+  `libglib-2.0.so.0` y `libnss3.so`; no hay `sudo`). CI sí lo ejecuta.
+- **Geometría administrativa:** bloqueada por falta de fuente autorizada. El
+  explorador sigue sin polígonos.
+- **VIS-001:** parcial. Cinco perfiles resuelven contrato, pero el arte es
+  placeholder `draft`; no hay fachada final aprobada.
+
+## 6. Qué queda expresamente fuera de esta fase
+
+- Fusionar #39, #40, #41, #42, #43 o #44.
+- Renumerar migraciones de otras ramas o cambiar la base de #43.
+- Implementar el onboarding visual de #44 o fusionar dos flujos de personaje.
+- Arte final de fachadas, interiores definitivos, audio o geometría oficial.
+- Pruebas FPS en Android y benchmark de motor.
+- Marcar la escena piloto como verificada.
+
+## 7. Resultados de aceptación de esta pasada
+
+| # | Comprobación | Resultado |
+| --- | --- | --- |
+| 1 | `npm ci` | Ejecutado al iniciar la sesión (dependencias ya presentes) |
+| 2 | Pruebas de workspaces | Web **161/161**; contenido **14/14**; typecheck 0 |
+| 3 | Contenido territorial | 4 escenas, 3 plantillas, sin deriva |
+| 4 | `territory:check` | OK (184 registros, 183 ids de contenido) |
+| 5 | `scenes:check` | OK |
+| 6 | Validación de activos | 20 activos `draft`, 0 bloqueos |
+| 7 | Cobertura reproducible | 184 registrados, 16 origen, 1 en desarrollo, 1 en revisión, 0 verificados |
+| 8 | PostgreSQL 17 | **18/18** identidad/autorización; servidor PostgreSQL 17.12 |
+| 9 | PostgreSQL 18 | No ejecutado en esta VM; CI lo cubre |
+| 10 | Identidad/autorización | **18/18** |
+| 11 | Concurrencia | Prueba real en `auth-lab` incluida en 18/18; E2E de dos contextos añadido |
+| 12 | Migraciones base nueva | **OK** `0016` → `0024` |
+| 13 | Actualización desde esquema anterior | **OK** desde `0021`, datos preservados |
+| 14 | TypeScript | **exit 0** |
+| 15 | ESLint | **exit 0** |
+| 16 | Formato | **exit 0** (`format:check`); archivos nuevos formateados con Prettier |
+| 17 | Design check | **No existe el comando** en esta base; bloqueado por #44 |
+| 18 | Build | **exit 0** |
+| 19 | E2E Chromium | **FALLÓ localmente**: `sudo` bloqueado al instalar dependencias de Chromium; CI lo ejecuta |
+| 20 | E2E onboarding/dos jugadores | Guion actualizado; no ejecutado localmente; pendiente de CI |
+| 21 | Escaneo de secretos | **exit 0** |
+
+### 7.1 Nota sobre el formato
+
+`npm run format:check` informa "sin archivos que comprobar frente a HEAD~1"
+cuando los cambios aún no están en un commit. Por eso los archivos nuevos y
+modificados se pasaron por `prettier --write` antes de la comprobación. El
+resultado de `format:check` es 0.
+
+## 8. Errores encontrados y corregidos
+
+1. `OriginOnboarding` comparaba `errorLabel()` con un texto traducido; el estado
+   `conflict` era inalcanzable. Ahora comprueba `ApiError.code`.
+2. El conflicto no consultaba el origen real ni lo mostraba. Ahora hace `GET`,
+   muestra el nombre guardado y solo permite continuar con ese valor.
+3. `scene.ts` usaba `OriginTerritoryId` para el territorio de contenido. Ahora
+   usa `ContentTerritoryId` y acepta municipios reales del catálogo.
+4. El cliente no verificaba el hash del paquete; solo validaba cada escena. Ahora
+   rechaza formato, versión o SHA-256 incorrectos y JSON manipulado.
+5. Los prefabs `prefab-vivienda-*` no existían en el registro. Ahora los cinco
+   perfiles resuelven prefab, huella y plantilla; los activos están registrados
+   como `draft`.
+6. El registro de activos no participaba en la publicación. Ahora la cadena
+   escena→arquetipo→prefab→asset bloquea el paquete.
+7. La cobertura dependía de banderas manuales `published=false`/`verified=false`.
+   Ahora deriva estados del contenido y admite fecha configurable.
+8. La licencia del registro podía leerse como permiso a terceros. Se aclaró que
+   los valores describen el permiso interno del titular; la distribución sigue
+   pendiente en `LICENSE`/`NOTICE.md`.
+
+## 9. Archivos nuevos y modificados
+
+Nuevos:
+
+- `packages/domain/src/territory-content.ts`
+- `packages/domain/src/territory-catalog.generated.ts`
+- `packages/domain/src/scene-bundle.ts`
+- `packages/domain/src/content-prefabs.ts`
+- `apps/web/src/territory/OriginOnboarding.test.tsx`
+- `tools/world-content/src/territory-ids-gen.mjs`
+- `tools/territory-parity/check.mjs`
+- `docs/audit/MIGRATION_SEQUENCE_AND_INTEGRATION_PLAN.md`
+- `docs/audit/TERRITORY_SOURCE_OF_TRUTH.md`
+- `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`
+
+Modificados (principales): `packages/domain/src/{scene,housing-visual,index}.ts`,
+`apps/web/src/territory/OriginOnboarding.tsx`,
+`apps/web/src/game/territory/{playableScenes,prefabs}.ts`,
+`tools/world-content/src/{scene-export,coverage-report}.mjs`,
+`tools/world-content/tests/scene-content.test.mjs`,
+`tools/world-content/content/{assets/registry.json,playable-scenes/scenes.json}`,
+`apps/web/src/game/territory/data/playable-scenes.json`, `tools/e2e/run.mjs`,
+`package.json`, `docs/status/89_NATIONAL_COVERAGE_REPORT.md`.
+
+## 10. Matriz de migraciones
+
+Ver `docs/audit/MIGRATION_SEQUENCE_AND_INTEGRATION_PLAN.md`. Resumen: integrar
+#39 (0018–0022), después #44 (0018→0023), #43 (0023–0024→0024–0025), #41
+(0026–0028), #40 (0029), #42 (0030).
+
+## 11. Plan de integración de #43 con #39 y #44
+
+1. Integrar #39 en `main` con su CI PostgreSQL 17/18 y E2E.
+2. Rebase/merge no destructivo de #39 en #44; renombrar `0018_public_portal` a
+   `0023_public_portal`, adaptar diseño y router, ejecutar `design:check` y E2E.
+3. En #43: merge no destructivo de la base actualizada; renombrar sus migraciones
+   a `0024`/`0025`; adaptar `App.tsx` al router y a los tokens de #44 sin
+   restaurar componentes antiguos; repetir typecheck, lint, build, migraciones y
+   E2E.
+4. Cambiar la base de #43 a la rama integrada y solo entonces evaluar Draft →
+   Ready for review. No fusionar #43 en esta pasada.
+5. Repetir la validación sobre la base resultante: un CI verde anterior no se
+   hereda.
+
+## 12. Requisitos bloqueados
+
+- `design:check` / `test:design-system`: no existen en esta base.
+- Confirmación de que #42 es `feature/phase-6-npc-ai` (no verificable por API).
+- Aprobación del orden de integración y de la renumeración por el propietario.
+- Fuente autorizada de geometría administrativa.
+- Arte final VIS-001.
+- Criterio visual reproducible de la escena piloto con sesión.
+
+## 13. Commits y SHA
+
+Se publican en `feature/national-territory-frontend`. El SHA final se registra en
+la PR #43 y en el mensaje de entrega; no se declara aquí un SHA que no se haya
+comprobado después del push.
+
+## 14. Veredicto
+
+**READY FOR REVIEW, BLOCKED FOR `main`.**
+
+El código territorial queda consolidado y probado en lo que no depende de #39 ni
+de #44. No está listo para `main` porque la secuencia de migraciones no está
+autorizada, #39 no está integrada, #44 todavía no aporta el sistema de diseño y
+la verificación visual/E2E local sigue bloqueada. No se declara VIS-001 completo,
+ni geometría disponible, ni escena piloto verificada.

@@ -165,3 +165,15 @@ La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement`
 3. Nuevos requisitos se añaden con ID nuevo; los IDs no se renumeran ni se reutilizan.
 4. Cobertura objetivo (NC-073): ≥85% sentencias general, ≥95% en economía, identidad/permisos, scheduler y propiedad.
 5. La fundación no se declara completa hasta que las Fases A–E estén implementadas, integradas, documentadas y verificadas en CI (prompt 49 §5).
+
+## 9b. Cuarta pasada territorial (2026-12-10)
+
+| REQ | Requisito | Implementación | Prueba | Estado |
+| --- | --- | --- | --- | --- |
+| REQ-TERR-019 | Conflicto de onboarding detectado por código, con consulta del origen guardado y continuación solo con ese valor | `OriginOnboarding.tsx`, `originApi.ts` | `OriginOnboarding.test.tsx` (3) + E2E `origen-conflicto-dos-contextos` | IMPLEMENTED; E2E pendiente de CI |
+| REQ-TERR-020 | Contratos separados de origen (16) y contenido (183 administrativos) | `territory-content.ts`, `territory-catalog.generated.ts`, `scene.ts` | `scene-content.test.mjs` (municipio válido, origen no) | VERIFIED |
+| REQ-TERR-021 | Verificación de integridad del sobre: formato, versión, ids únicos y SHA-256 | `scene-bundle.ts`, `playableScenes.ts` | `scene-content.test.mjs` (hash manipulado) | VERIFIED |
+| REQ-TERR-022 | Resolución tipada de prefab, huella y plantilla para las cinco categorías VIS-001 | `housing-visual.ts`, `prefabs.ts`, registro | `validateHousingVisualProfiles` + `scene-content.test.mjs` | IMPLEMENTED; arte `draft` |
+| REQ-TERR-023 | Publicación bloqueada por prefab/asset/líquido/estado | `scene-export.mjs`, `assets.mjs` | `scene-content.test.mjs` (prefab ausente, registry inválido) | VERIFIED |
+| REQ-TERR-024 | Cobertura evolutiva derivada y reproducible | `coverage-report.mjs` | `scene-content.test.mjs` + `coverage:report --as-of` | VERIFIED |
+| REQ-TERR-025 | Fuente territorial única y paridad con #44 | `territory-export.mjs`, `territory-ids-gen.mjs`, `territory-parity/check.mjs` | paridad 184 = 184, hash coincide | VERIFIED (cuando #44 está presente) |

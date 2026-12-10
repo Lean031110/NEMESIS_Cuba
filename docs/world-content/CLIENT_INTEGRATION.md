@@ -243,3 +243,20 @@ origen a 360×640, 768×1024 y 1280×720. Detalle en
 La escena dentro del juego con sesión y navegación autoritativa sigue sin
 marcarse como verificada. El paso `territorio-*` del E2E cubre la navegación
 real cuando GitHub Actions ejecuta `npm run test:e2e`.
+
+## 10. Integración del cliente en la cuarta pasada (2026-12-10)
+
+`playableScenes.ts` ya no confía en el JSON: llama a
+`verifyPlayableSceneBundle` antes de construir el mapa de escenas. Si el formato,
+la versión, los ids o el SHA-256 no coinciden, el módulo lanza un error y el
+motor no dibuja.
+
+`OriginOnboarding.tsx` distingue por código:
+
+- `200` con el mismo id: idempotente; entra al mundo.
+- `409 origin_already_set`: consulta el origen guardado, lo muestra y solo
+  permite continuar con ese valor. No cambia el origen ni la posición.
+- Cualquier otro error: conserva la selección y permite reintentar.
+
+El paquete incluye `status` por escena. El cliente puede mostrar "en revisión" o
+"publicado"; no puede convertir una escena sintética en cartografía real.

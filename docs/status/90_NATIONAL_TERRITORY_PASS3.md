@@ -250,3 +250,10 @@ panel), no en un teléfono Android:
    Chromium.
 5. El origen inmutable exige un procedimiento administrativo futuro para
    correcciones excepcionales; ese procedimiento aún no existe.
+
+## 15. Continuación: cuarta pasada
+
+La revisión de cierre está en `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
+Corrige el manejo del conflicto por código, separa origen y contenido, verifica el
+hash del sobre, conecta el registro de activos y crea la matriz de migraciones.
+No se fusionó ninguna PR.

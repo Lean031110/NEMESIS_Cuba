@@ -306,3 +306,18 @@ Guías:
 - `docs/operations/CLOUDFLARE_DEPLOYMENT.md`
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
 - `docs/audit/FINAL_AUDIT_2026-12-08.md`
+
+## 6. Cuarta pasada territorial (2026-12-10)
+
+- Origen: conflicto resuelto por código; 409 + `GET` + origen guardado visible.
+- Contratos: `OriginTerritoryId` (16) separado de `ContentTerritoryId` (183).
+- Paquete de escenas: formato, versión, ids y SHA-256 verificados en el cliente.
+- Viviendas: cinco perfiles con prefab, huella y plantilla; arte `draft`.
+- Activos: la publicación exige la cadena escena→arquetipo→prefab→asset.
+- Cobertura: estados derivados, `--as-of` configurable.
+- Fuente única: pipeline `tools/world-content`; paridad 184/184 con #44.
+- Sigue bloqueado: `design:check` (no existe en esta base), integración de #39 y
+  #44, geometría autorizada, arte final, verificación visual del piloto y E2E
+  local por falta de bibliotecas de Chromium.
+
+Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.

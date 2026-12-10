@@ -102,3 +102,25 @@ and 1 walkable component. That is by design, not a defect.
 | `schemaVersion` 1 → 2, bundle `…/1` → `…/2` | Special municipality, parcel, interior, `catalogRole`, `administrativeCode` | Re-export; v1 files still load with a pending finding |
 | `DEFAULT_CATALOG` hash changes | The hash now covers `schemaVersion` and `catalogRole` | Re-pin `reports/catalog.sha256` |
 | Cycle rule rewritten | Bidirectional edges produced false positives | Mark only genuine loops |
+
+## 6. Cuarta pasada: sobre jugable y activos (2026-12-10)
+
+El sobre `nemesis.playable-scenes/1` se verifica con
+`verifyPlayableSceneBundle` de `@nemesis/domain`:
+
+1. `format` debe ser exactamente `nemesis.playable-scenes/1`.
+2. `contentVersion` debe ser una versión con mayor `1`.
+3. `scenes` debe ser una lista con `sceneId` únicos.
+4. Cada escena pasa por `parseSceneConfig` y `validateSceneConfig`.
+5. `contentHash` debe ser un SHA-256 de 64 hex y coincidir con el cálculo sobre
+   `{ contentVersion, scenes }` en JSON canónico y orden por `sceneId`.
+
+La validación semántica y la verificación de integridad son comprobaciones
+distintas; ambas son obligatorias. Un cambio de una etiqueta con el hash anterior
+produce `CONTENT_HASH_MISMATCH`.
+
+Contrato de publicación: cada arquetipo resuelve un prefab de
+`PREFAB_BY_ARCHETYPE`; cada prefab y cada `prefab-vivienda-*` debe existir en
+`content/assets/registry.json`. Un asset `rejected` bloquea; un asset `approved`
+necesita archivo, SHA-256 y licencia con redistribución. Un
+`code-drawn-placeholder` solo puede estar `draft`.

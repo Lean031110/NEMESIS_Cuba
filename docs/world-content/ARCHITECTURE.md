@@ -84,3 +84,19 @@ instant RSS/heap plus the process peak from `resourceUsage().maxRSS`.
 
 Known limits (documented, not hidden): `listLocations` has no pagination; polygon geometry is
 validated by its bounding box; terrain walkability is rectangular.
+
+## 6. Fuente única y contenido de la cuarta pasada
+
+El pipeline de este paquete es la fuente canónica del catálogo administrativo.
+`territory-export.mjs` produce el JSON cliente y `territory-ids-gen.mjs` produce
+`packages/domain/src/territory-catalog.generated.ts`. Ninguna de las dos listas se
+edita a mano; `npm run territory:check` falla ante deriva.
+
+El catálogo de contenido es independiente del de origen: `ContentTerritoryId`
+admite los 183 territorios administrativos (sin el nodo país), mientras
+`OriginTerritoryId` sigue limitado a 16. El origen no se amplía desde el pipeline
+de contenido.
+
+La cobertura (`coverage-report.mjs`) deriva sus estados del catálogo y del sobre
+publicado; no usa banderas manuales por territorio y acepta `--as-of` para
+pruebas reproducibles.
