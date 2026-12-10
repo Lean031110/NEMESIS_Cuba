@@ -8,7 +8,7 @@ services:
     plan: free
     region: ohio
     branch: feature/frontend-progressive-development
-    autoDeploy: true
+    autoDeployTrigger: checksPass
     healthCheckPath: /ready
     buildCommand: npm ci && npm run build
     startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
