@@ -111,6 +111,17 @@ button:disabled {
   color: var(--nc-color-info);
 }
 
+.nc-button--link {
+  min-height: auto;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--nc-color-info);
+  font-size: var(--nc-font-size-caption);
+  font-weight: 400;
+  text-decoration: underline;
+}
+
 .nc-button:active {
   filter: brightness(0.92);
 }
