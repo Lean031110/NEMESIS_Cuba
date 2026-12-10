@@ -199,9 +199,16 @@ Ver `docs/audit/MIGRATION_SEQUENCE_AND_INTEGRATION_PLAN.md`. Resumen: integrar
 
 ## 13. Commits y SHA
 
-Se publican en `feature/national-territory-frontend`. El SHA final se registra en
-la PR #43 y en el mensaje de entrega; no se declara aquí un SHA que no se haya
-comprobado después del push.
+- `89e6e42` — conflicto de origen por código, prueba de componente y E2E de dos
+  contextos.
+- `7e99122` — contratos de contenido separados, verificación del sobre, perfiles
+  de vivienda y cadena de activos.
+- `76fde5f` — cobertura, paridad territorial, matriz de migraciones e informes.
+
+**SHA de código validado:** `76fde5f946be786003bd6e9686617f2a320e243b`.
+El commit documental posterior solo añade este SHA y no cambia el código.
+Rama publicada en `origin/feature/national-territory-frontend`; PR #43 sigue en
+Draft y con la base intacta.
 
 ## 14. Veredicto
 
