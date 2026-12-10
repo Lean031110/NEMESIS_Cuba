@@ -8,13 +8,13 @@
 
 html {
   min-width: var(--nc-viewport-min);
-  min-height: 100%;
+  min-height: var(--nc-viewport-full);
   background: var(--nc-color-canvas);
 }
 
 body {
   min-width: var(--nc-viewport-min);
-  min-height: 100vh;
+  min-height: var(--nc-viewport-height);
   margin: 0;
   background: var(--nc-color-canvas);
   color: var(--nc-color-text);
@@ -112,7 +112,7 @@ button:disabled {
 }
 
 .nc-button--link {
-  min-height: auto;
+  min-height: var(--nc-control-height-auto);
   padding: 0;
   border-color: transparent;
   background: transparent;
