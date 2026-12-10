@@ -241,3 +241,23 @@ Esta sección supersede las instrucciones históricas que ordenaban detenerse en
 **Decisiones cerradas:** Phaser 4 + TypeScript para el mundo web; React + Vite para portal/teléfono/panel; Node.js LTS + TypeScript + Fastify, PostgreSQL, monolito modular, scheduler durable, transactional outbox/inbox; Cloudflare Workers Builds + Static Assets + Worker Previews para previews aisladas una vez autorizada la integración (Wrangler >=4.135.0). La UI se rige por doc 47; los módulos y su orden por doc 48. Los valores PENDING/DISABLED siguen bloqueados.
 
 Lee y sigue íntegramente docs/implementation/49_AGENT_IMPLEMENTATION_PROMPT.md. No borres el prototipo sin matriz KEEP/REFACTOR/REWRITE/DISCARD. No declares una función finalizada hasta implementar su aceptación, pruebas, manual, seguridad y evidencia. No fusiones main ni publiques producción.
+
+
+---
+
+## G. Sistema de diseño visual obligatorio — actualización 2026-12-10
+
+Todas las superficies de interfaz de NÉMESIS CUBA (web del jugador, administración, teléfono, HUD, paneles y futuras aplicaciones) comparten un solo sistema visual. La fuente de verdad está en `packages/design-system/`; el contrato completo está en `docs/design/DESIGN_SYSTEM.md`.
+
+Reglas que prevalecen sobre cualquier instrucción antigua o ejemplo visual aislado:
+
+1. Leer `AGENTS.md` y `docs/design/DESIGN_SYSTEM.md` antes de crear o modificar UI.
+2. Importar `packages/design-system/base.css` en el punto de entrada de cada app React.
+3. Usar únicamente los tokens de `packages/design-system/tokens.css` para colores, tipografía, espaciado, radios, sombras, foco y medidas.
+4. Reutilizar `PageLayout`, `Section`, `Card`, `Button`, `Badge` y `Field` desde el paquete compartido. No crear equivalentes locales.
+5. No inventar paletas, componentes, resets, escalas de espaciado ni estilos por página/agente/aplicación.
+6. Toda necesidad visual nueva se resuelve extendiendo el paquete compartido, documentando y probando el cambio.
+7. Ejecutar `npm run design:check` y `npm run test:design-system`. CI los exige.
+8. Los colores propios de Phaser, shaders y assets son contratos técnicos del renderizado; no se usan para estilos React.
+
+El sistema compartido es obligatorio tanto para agentes que trabajen desde este prompt como para agentes que sigan `AGENT_GUIDE.md`, `AGENTS.md` o `CLAUDE.md`.
