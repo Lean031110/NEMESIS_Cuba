@@ -23,19 +23,29 @@ async function walk(directory) {
     }
 
     if (!/\.(css|tsx|jsx)$/.test(entry.name)) continue;
-    const path = relative(root, fullPath).replaceAll('\\', '/');
+    const path = relative(root, fullPath).replaceAll('\\\\', '/');
     if (path === allowedTokenFile) continue;
 
-    const content = await readFile(fullPath, 'utf8');
-    const patterns = [
-      { label: 'color hexadecimal', regex: /#[\da-fA-F]{3,8}\b/g },
-      { label: 'color RGB/HSL', regex: /\b(?:rgba?|hsla?)\(\s*[^)]*\)/gi },
-      { label: 'color literal en style inline', regex: /(?:color|background(?:Color)?|borderColor|outlineColor)\s*:\s*['"`][^'"`]+['"`]/g },
-    ];
+    const source = await readFile(fullPath, 'utf8');
+    const patterns = path.endsWith('.css')
+      ? [
+          { label: 'color hexadecimal', regex: /#[\da-fA-F]{3,8}\b/g },
+          { label: 'color RGB/HSL', regex: /\b(?:rgba?|hsla?)\(\s*[^)]*\)/gi },
+          {
+            label: 'nombre de color CSS',
+            regex: /\b(?:color|background(?:-color)?|border(?:-color)?|outline-color)\s*:\s*(?!var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b)[a-zA-Z]+(?=\s*[;}])/g,
+          },
+        ]
+      : [
+          {
+            label: 'color literal en style inline',
+            regex: /(?:color|backgroundColor|borderColor|outlineColor)\s*:\s*['"`](?!var\()[^'"`]+['"`]/g,
+          },
+        ];
 
     for (const { label, regex } of patterns) {
-      for (const match of content.matchAll(regex)) {
-        const line = content.slice(0, match.index).split('\n').length;
+      for (const match of source.matchAll(regex)) {
+        const line = source.slice(0, match.index).split('\n').length;
         findings.push(`${path}:${line}: ${label} fuera de tokens.css (${match[0]})`);
       }
     }
