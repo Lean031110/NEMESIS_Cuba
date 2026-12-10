@@ -7,13 +7,13 @@
 }
 
 html {
-  min-width: 320px;
+  min-width: var(--nc-viewport-min);
   min-height: 100%;
   background: var(--nc-color-canvas);
 }
 
 body {
-  min-width: 320px;
+  min-width: var(--nc-viewport-min);
   min-height: 100vh;
   margin: 0;
   background: var(--nc-color-canvas);
@@ -65,7 +65,7 @@ button:disabled {
 .nc-page__subtitle {
   margin: 0;
   color: var(--nc-color-text-muted);
-  font-size: 0.9rem;
+  font-size: var(--nc-font-size-caption);
 }
 
 .nc-section {
@@ -148,13 +148,32 @@ button:disabled {
   color: var(--nc-color-text-subtle);
 }
 
-.nc-status--info { color: var(--nc-color-info); }
-.nc-status--success { color: var(--nc-color-success); }
-.nc-status--warning { color: var(--nc-color-warning); }
-.nc-status--danger { color: var(--nc-color-danger); }
+.nc-status--info {
+  color: var(--nc-color-info);
+}
+
+.nc-status--success {
+  color: var(--nc-color-success);
+}
+
+.nc-status--warning {
+  color: var(--nc-color-warning);
+}
+
+.nc-status--danger {
+  color: var(--nc-color-danger);
+}
 
 @media (max-width: 640px) {
-  .nc-page { padding: var(--nc-space-3); }
-  .nc-card { padding: var(--nc-space-4); }
-  .nc-button { min-height: var(--nc-control-height-touch); }
+  .nc-page {
+    padding: var(--nc-space-3);
+  }
+
+  .nc-card {
+    padding: var(--nc-space-4);
+  }
+
+  .nc-button {
+    min-height: var(--nc-control-height-touch);
+  }
 }
