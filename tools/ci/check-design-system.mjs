@@ -23,7 +23,7 @@ async function walk(directory) {
     }
 
     if (!/\.(css|tsx|jsx)$/.test(entry.name)) continue;
-    const path = relative(root, fullPath).replaceAll('\\\\', '/');
+    const path = relative(root, fullPath).split(String.fromCharCode(92)).join('/');
     if (path === allowedTokenFile) continue;
 
     const source = await readFile(fullPath, 'utf8');
@@ -39,7 +39,7 @@ async function walk(directory) {
       : [
           {
             label: 'color literal en style inline',
-            regex: /(?:color|backgroundColor|borderColor|outlineColor)\s*:\s*['"`](?!var\()[^'"`]+['"`]/g,
+            regex: /style\s*=\s*\{\{[^}]*\b(?:color|backgroundColor|borderColor|outlineColor)\s*:\s*['"`](?!var\()[^'"`]+['"`][^}]*\}\}/gs,
           },
         ];
 
