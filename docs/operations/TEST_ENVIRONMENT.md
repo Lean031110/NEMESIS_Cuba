@@ -184,11 +184,12 @@ GitHub Actions:
 Mantener EMAIL_VERIFICATION_REQUIRED=true siempre por defecto.
 
 - Local y CI: MAIL_TRANSPORT=capture y verificación obligatoria. El transporte captura los mensajes para que Playwright/tests extraigan enlaces; no envía correos reales.
-- Staging remoto sin SMTP verificado: no habilitar registro externo como si pudiera verificar. La API debe informar email_unavailable y la interfaz debe explicarlo con claridad. No fingir envío ni desactivar verificación.
-- Staging con correo real: MAIL_TRANSPORT=smtp, EMAIL_VERIFICATION_REQUIRED=true, SMTP_URL y MAIL_FROM válidos.
-- Producción futura: SMTP autenticado y verificación obligatoria. Nunca utilizar EMAIL_VERIFICATION_REQUIRED=false para ocultar falta de SMTP.
-- Fallos de SMTP deben producir error controlado; nunca responder éxito ficticio.
-- No registrar tokens, contraseñas, URLs completas de recuperación ni credenciales SMTP.
+- Staging remoto sin proveedor de correo autenticado/configurado: no habilitar el registro externo como si pudiera verificar. La API debe informar email_unavailable y la interfaz explicarlo con claridad. No fingir envío ni desactivar verificación.
+- Staging remoto en Render Free con correo real: MAIL_TRANSPORT=brevo_api (adaptador por HTTPS/443), EMAIL_VERIFICATION_REQUIRED=true, BREVO_API_KEY y MAIL_FROM válidos.
+- SMTP solo para entornos donde la salida SMTP esté permitida; nunca usar 25/465/587 desde Render Free.
+- Producción futura: proveedor transaccional autenticado y verificación obligatoria. Nunca utilizar EMAIL_VERIFICATION_REQUIRED=false para ocultar falta de correo.
+- Fallos de correo deben producir error controlado; nunca responder éxito ficticio.
+- No registrar tokens, contraseñas, URLs completas de recuperación ni credenciales/API keys.
 
 Proveedor principal: Brevo Free. El plan gratuito consultado ofrece 300 envíos al día y no tiene límite de duración anunciado. El uso transaccional está sujeto al límite y a las colas/reintentos del proveedor; no es un SLA de producción.
 
@@ -203,7 +204,7 @@ Variables sugeridas para el nuevo adaptador:
     BREVO_API_KEY=<secreto>
     MAIL_FROM=no-reply@DOMINIO_PROPIO
 
-El nombre exacto de las variables debe validarse y documentarse en env.ts/.env.example. No imprimir la API key ni el payload con enlaces.
+El nombre exacto de las variables debe implementarse y validarse en env.ts/.env.example. Ampliar MailTransportKind y createMailTransport para admitir brevo_api; el adaptador llama POST https://api.brevo.com/v3/smtp/email con header api-key, content-type application/json y sender/to/subject/htmlContent o textContent. Añadir timeout, respuesta de éxito solo tras HTTP 201, errores tipados, pruebas de contrato e idempotencia cuando corresponda. No imprimir la API key ni el payload con enlaces.
 
 Brevo documenta el SMTP relay en smtp-relay.brevo.com y soporta los puertos 587, 465 y 2525. Render Free bloquea 25, 465 y 587; el puerto 2525 podría ser una alternativa SMTP, pero no se asume disponible: solo permitirlo como fallback tras una prueba de conectividad real desde el servicio Render. La opción primaria sigue siendo HTTPS API/443.
 
