@@ -73,6 +73,7 @@ regional y la producción tienen ciclos idempotentes propios.
 | `npm run lint` | PASS |
 | `npm run typecheck` | PASS |
 | `npm run test:all` | PASS (`TEST_ALL_EXIT=0`) |
+| CI GitHub `d37e095` | 12/12 checks PASS |
 
 Cobertura específica del laboratorio NPC:
 

@@ -181,6 +181,9 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   pruebas Vitest, 229 de laboratorio PostgreSQL, `npm run test:npc` 23/23,
   migraciones `0016 → 0023`, E2E en tres viewports y demo con 23 migraciones.
   Artefacto E2E: `artifacts/e2e/mxgudjum_6pjb/`.
+- CI de Fase 6 en `d37e095`: **12/12 checks PASS** (Node 22, secretos,
+  contenedor/Compose, Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio del
+  runtime PG17/PG18 y Chromium con tres viewports).
 - CI de `62ec930`: **12/12 checks PASS** (Node 22, secretos, contenedor,
   Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio PG17/PG18 y Chromium con
   tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`

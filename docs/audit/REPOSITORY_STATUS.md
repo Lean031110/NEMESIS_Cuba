@@ -170,7 +170,8 @@ Rama `feature/phase-6-npc-ai`, basada en
 
 Evidencia Fase 6: `packages/npc/tests/phase6.test.ts` 12/12,
 `npm run test:npc` 23/23 PostgreSQL real, `npm test` 457/457,
-`npm run test:migrations` `0016 → 0023`, `npm run test:e2e` en 360×640,
+CI de GitHub en `d37e095`: **12/12 checks PASS**. `npm run test:migrations`
+`0016 → 0023`, `npm run test:e2e` en 360×640,
 768×1024 y 1280×720, `npm run demo` con 23 migraciones y `npm run test:all`
 EXIT 0. Artefacto E2E: `artifacts/e2e/mxgudjum_6pjb/`.
 
