@@ -5,7 +5,7 @@
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
 **HEAD inicial de la pasada:** `b56466914ad83a419171766b96f908890a2882d9`
 **`main` según GitHub:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
-**SHA final de esta continuación:** ver §13
+**SHA final de esta continuación:** `96abd9dbfdc767c0c134efd6b3d6bd34a1ca3821`
 
 No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
 No se cambió la base de #43 ni se salió de Draft.
@@ -205,6 +205,8 @@ metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
 - `7e99122` — contratos de contenido separados, verificación del sobre, perfiles
   de vivienda y cadena de activos.
 - `76fde5f` — cobertura, paridad territorial, matriz de migraciones e informes.
+- `96abd9d` — generador de ids reproducible, prueba de deriva, corrección de
+  matriz #40/#41, documentación de `main`/`design:check`/inmutabilidad.
 
 **SHA de código validado:** `76fde5f946be786003bd6e9686617f2a320e243b`.
 El commit documental posterior solo añade este SHA y no cambia el código.
