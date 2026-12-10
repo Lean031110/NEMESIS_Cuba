@@ -5,6 +5,9 @@ laboratorios, Neon PostgreSQL 18.7 para la verificación de staging.
 
 ## Comandos y resultados
 
+> Tabla de la primera validación de la entrega. La consolidación final de la
+> PR #44 está al final del documento.
+
 | Comando | Resultado |
 |---|---|
 | `npm run typecheck` | PASS — todos los workspaces |
@@ -76,9 +79,12 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `summary.json`.
 | `npm run design:check` | PASS |
 | `npm run test:portal` | PASS — 17/17 contra PostgreSQL 17.12 |
 | `npm run test:admin` | PASS — 17/17 |
+| `npm run test:migrations` | PASS — 0017 → 0019, datos preservados |
 | `npm run build -w @nemesis/web` | PASS — entrada 280,29 kB (86,83 kB gzip); Phaser en chunk aparte (1.405,82 kB / 378,55 kB gzip) |
 | `npm run test:e2e` | PASS — 5 viewports, 19 pasos por viewport; `artifacts/e2e/mxi5zcgl_5qvf` |
 | `node tools/security/scan-secrets.mjs --root .` | PASS — 828 archivos, 0 secretos |
+
+GitHub Actions sobre `720d6f5`: 14/14 checks en PASS (CI Node 22, E2E Chromium 3 viewports, PostgreSQL 17/18, economía PG17/PG18, P1/P2, imagen de contenedor y escaneo de secretos).
 
 Los artefactos E2E incluyen capturas por viewport y `summary.json`. No se
 ejecutó `test:e2e:remote` en esta pasada porque el entorno Render/Cloudflare no

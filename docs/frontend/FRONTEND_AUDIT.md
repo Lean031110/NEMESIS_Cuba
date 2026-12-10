@@ -371,6 +371,7 @@ Antes de la Entrega 1 no existían Button, Card, Badge, Meter, Field, StatusBann
 | `npm run test:edge` | PASS 10/10 |
 | `npm run test:portal` | PASS 17/17 |
 | `npm run test:admin` | PASS 17/17 |
+| `npm run test:migrations` | PASS 0017 → 0019 |
 | `node tools/security/scan-secrets.mjs --root .` | PASS; 828 archivos sin secretos |
 | `npm run build -w @nemesis/web` | PASS; entrada 280,29 kB (86,83 kB gzip), Phaser aislado |
 | `npm run test:e2e` | PASS — 5 viewports; artefactos en `artifacts/e2e/mxi5zcgl_5qvf` |
