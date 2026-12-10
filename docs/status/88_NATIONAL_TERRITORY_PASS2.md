@@ -119,13 +119,17 @@ Es esperado en esa vista aislada; el guardado real se prueba en el E2E con API.
 
 ## 4. GitHub Actions
 
-- HEAD previo `90fec01e83a8508c8e476f5a17074150e27dbf5a`: **6/6 workflows PASS**
-  (dato aportado en la revisión).
-- Los commits de esta segunda pasada se publican en
-  `feature/national-territory-frontend`; los workflows se vuelven a ejecutar
-  sobre el nuevo SHA. Este informe no declara ese resultado hasta verlo.
-- El workflow `e2e-browser.yml` ejecuta los pasos territoriales nuevos en
-  Chromium real a 360×640, 768×1024 y 1280×720.
+- HEAD previo `90fec01e83a8508c8e476f5a17074150e27dbf5a`: **6/6 workflows PASS**.
+- SHA de código de esta pasada `71ca1f506728c978371503078fdc9d3b9462e9d9`:
+  **12/12 comprobaciones PASS** y PR #43 en `CLEAN`.
+- La primera ejecución falló en el laboratorio de migraciones porque 0023 se
+  aplicaba antes que 0022; corregido el orden, pasa.
+- La segunda ejecución falló en E2E porque la comprobación deliberada de CSRF
+  dejaba un 403 en la consola del navegador; ahora se hace desde Node. El paso
+  `territorio-*` y `selector-origen` pasan en Chromium real a 360×640,
+  768×1024 y 1280×720.
+- El commit de documentación que actualiza este informe es posterior y no
+  cambia código.
 
 ## 5. Capturas
 
