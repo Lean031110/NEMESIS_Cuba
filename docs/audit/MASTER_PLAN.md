@@ -87,7 +87,7 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 - **Evidencia:** `GET /branches/main/protection` → 12 contexts, 0 approvals, `enforce_admins: true`, force-push/borrado `false`, conversaciones `true`; `security_and_analysis` → secret scanning y push protection `enabled`; `GET /vulnerability-alerts` → `204`; `GET /automated-security-fixes` → `enabled: true`; `GET /dependency-graph/sbom` → `200`; `npm audit` → 0 en raíz y laboratorios; CI de #55 pendiente de cierre.
 - **Aceptación:** protección activa, servicios de seguridad activos, `CODEOWNERS` presente, 0 vulnerabilidades y E2E reconfigurado. **Pendiente de seguimiento:** hacer Dependency Review obligatorio tras integrar las PR abiertas; verificar la primera ejecución nocturna; eliminar workflows huérfanos (`AUD-003`); activar aprobación humana cuando exista un segundo mantenedor.
 - **Pruebas:** `GET /branches/main/protection`, `GET /repos/...`, `GET /vulnerability-alerts`, `GET /automated-security-fixes`, `GET /dependency-graph/sbom`, `npm ci`, `npm audit`, `lint`, `typecheck`, `npm test`, `build`, `design:check`.
-- **Resultado:** implementada; PRs #53 (licencia/docs), #54 (línea base) y #55 (CODEOWNERS/E2E/dependencias) en Draft, pendientes de autorización de fusión.
+- **Resultado:** implementada; PRs #53 (licencia/docs, CI 12/12), #54 (línea base, CI 12/12) y #55 (CODEOWNERS/E2E/dependencias, CI 13/13) en Draft, pendientes de autorización de fusión.
 - **Documento:** `docs/audit/M4B_GOVERNANCE_2026-12-10.md`.
 
 ### M5 — Corregir la cadena #39

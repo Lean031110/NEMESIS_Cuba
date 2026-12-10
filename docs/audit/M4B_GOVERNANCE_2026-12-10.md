@@ -91,6 +91,7 @@ GET /repos/Lean031110/NEMESIS_Cuba/dependency-graph/sbom   -> 200
 | `npm run build` | 0 errores |
 | `npm run design:check` | OK |
 | Escaneo de secretos | 0 hallazgos en el árbol de la PR |
+| CI #53 | 12/12 checks en success |
 | CI #55 | 13/13 checks en success (incluye Dependency Review) |
 
 ## 5. Limitaciones y seguimiento
