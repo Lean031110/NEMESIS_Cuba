@@ -450,6 +450,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByText('Continuar', { exact: true }).click();
       await page.getByText('Paso 5 · Resumen').waitFor({ timeout: 20_000 });
       assert.ok((await page.getByText(/Playa, La Habana/).count()) > 0);
+      await page.screenshot({
+        path: path.join(dir, 'crear-personaje-resumen.png'),
+        fullPage: true,
+      });
       await page.getByText('Continuar', { exact: true }).click();
       await page.getByText('Paso 6 · Confirmación').waitFor({ timeout: 20_000 });
       await page.getByText('Confirmar y guardar', { exact: true }).click();
