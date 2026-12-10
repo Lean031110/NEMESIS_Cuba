@@ -5,48 +5,31 @@
  * validar la fuente con el mismo validador de `@nemesis/domain` que usa este
  * renderizador. El navegador no importa módulos de Node ni lee el filesystem.
  *
- * Aquí se vuelve a parsear y validar cada escena: un archivo manipulado a mano
- * se rechaza en carga, no llega al motor.
+ * `verifyPlayableSceneBundle` comprueba el sobre completo antes de dibujar:
+ * formato exacto, versión de contenido compatible, SHA-256 recalculado sobre el
+ * contenido recibido, ids únicos y configuración válida. Un archivo manipulado
+ * se rechaza en carga y no llega al motor.
  */
 import raw from './data/playable-scenes.json';
 import {
-  blockingFindings,
-  parseSceneConfig,
-  validateSceneConfig,
+  verifyPlayableSceneBundle,
+  type PlayableSceneBundle,
   type TerritorySceneConfig,
 } from './sceneModel';
 
-interface PlayableSceneBundle {
-  readonly format: string;
-  readonly contentVersion: string;
-  readonly contentHash: string;
-  readonly scenes: readonly unknown[];
+const verification = verifyPlayableSceneBundle(raw as unknown);
+if (!verification.ok) {
+  throw new Error(
+    `paquete de escenas jugables inválido: ${verification.findings
+      .map((finding) => `${finding.code}: ${finding.message}`)
+      .join('; ')}`,
+  );
 }
 
-const bundle = raw as unknown as PlayableSceneBundle;
-
-const byId = new Map<string, TerritorySceneConfig>();
-
-for (const entry of bundle.scenes) {
-  const parsed = parseSceneConfig(entry);
-  if (!parsed.ok) {
-    throw new Error(
-      `escena jugable malformada: ${parsed.findings.map((finding) => finding.code).join(', ')}`,
-    );
-  }
-  const blocking = blockingFindings(validateSceneConfig(parsed.config));
-  if (blocking.length > 0) {
-    throw new Error(
-      `escena jugable inválida ${parsed.config.sceneId}: ${blocking
-        .map((finding) => finding.code)
-        .join(', ')}`,
-    );
-  }
-  if (byId.has(parsed.config.sceneId)) {
-    throw new Error(`escena jugable duplicada: ${parsed.config.sceneId}`);
-  }
-  byId.set(parsed.config.sceneId, parsed.config);
-}
+const bundle: PlayableSceneBundle = verification.bundle;
+const byId = new Map<string, TerritorySceneConfig>(
+  bundle.scenes.map((scene) => [scene.sceneId, scene]),
+);
 
 export const PLAYABLE_SCENE_BUNDLE = Object.freeze({
   format: bundle.format,

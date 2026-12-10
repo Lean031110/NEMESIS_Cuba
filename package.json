@@ -40,10 +40,12 @@
     "demo": "npm run build && node tools/demo/run.mjs",
     "test:migrations": "node tools/migrations/run.mjs",
     "territory:export": "node tools/world-content/src/territory-export.mjs",
-    "territory:check": "node tools/world-content/src/territory-export.mjs --check",
+    "territory:check": "node tools/world-content/src/territory-export.mjs --check && node tools/world-content/src/territory-ids-gen.mjs --check",
+    "territory:ids": "node tools/world-content/src/territory-ids-gen.mjs",
     "scenes:export": "node tools/world-content/src/scene-export.mjs",
     "scenes:check": "node tools/world-content/src/scene-export.mjs --check",
     "coverage:report": "node tools/world-content/src/coverage-report.mjs",
+    "territory:parity": "node tools/territory-parity/check.mjs",
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs"
   },
   "devDependencies": {

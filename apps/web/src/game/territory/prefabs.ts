@@ -10,45 +10,70 @@
  * las escenas.
  */
 import type Phaser from 'phaser';
-import type { ArchetypeId } from './sceneModel';
+import {
+  PREFAB_BY_ARCHETYPE as CONTRACT_PREFAB_BY_ARCHETYPE,
+  HOUSING_VISUAL_PROFILES,
+  type ArchetypeId,
+  type ArchetypePrefabId,
+  type HousingPrefabId,
+  type HousingVisualTier,
+} from './sceneModel';
 
-export type PrefabId =
-  | 'prefab-bodega'
-  | 'prefab-cadeca'
-  | 'prefab-consultorio'
-  | 'prefab-escuela'
-  | 'prefab-casa'
-  | 'prefab-mercado'
-  | 'prefab-delegacion'
-  | 'prefab-banco'
-  | 'prefab-hospital'
-  | 'prefab-farmacia'
-  | 'prefab-postal'
-  | 'prefab-restaurante'
-  | 'prefab-cafeteria'
-  | 'prefab-transporte'
-  | 'prefab-parque';
-
-export const PREFAB_BY_ARCHETYPE: Readonly<Record<ArchetypeId, PrefabId>> = Object.freeze({
-  bodega: 'prefab-bodega',
-  cadeca: 'prefab-cadeca',
-  consultorio: 'prefab-consultorio',
-  escuela: 'prefab-escuela',
-  casa: 'prefab-casa',
-  mercado: 'prefab-mercado',
-  delegacion: 'prefab-delegacion',
-  banco: 'prefab-banco',
-  hospital: 'prefab-hospital',
-  farmacia: 'prefab-farmacia',
-  postal: 'prefab-postal',
-  restaurante: 'prefab-restaurante',
-  cafeteria: 'prefab-cafeteria',
-  transporte: 'prefab-transporte',
-  parque: 'prefab-parque',
-});
+export type PrefabId = ArchetypePrefabId;
+export const PREFAB_BY_ARCHETYPE = CONTRACT_PREFAB_BY_ARCHETYPE;
 
 export function prefabFor(archetype: ArchetypeId): PrefabId {
   return PREFAB_BY_ARCHETYPE[archetype];
+}
+
+/**
+ * Resolución tipada de los cinco perfiles residenciales VIS-001.
+ *
+ * Cada categoría tiene un prefab registrado, una huella y una plantilla de
+ * interior. Mientras no exista arte aprobado, el dibujo es un placeholder de
+ * código con estado `draft`; no se presenta como fachada final.
+ */
+export interface HousingPrefabResolution {
+  readonly tier: HousingVisualTier;
+  readonly prefabId: HousingPrefabId;
+  readonly footprintId: string;
+  readonly interiorTemplateId: string;
+  readonly archetype: ArchetypeId;
+  readonly width: number;
+  readonly height: number;
+}
+
+export function housingPrefabFor(tier: HousingVisualTier): HousingPrefabResolution {
+  const profile = HOUSING_VISUAL_PROFILES[tier];
+  return Object.freeze({
+    tier: profile.housingVisualTier,
+    prefabId: profile.visualPrefabId,
+    footprintId: profile.footprintId,
+    interiorTemplateId: profile.interiorTemplateId,
+    archetype: profile.archetype,
+    width: profile.placementRules.width,
+    height: profile.placementRules.height,
+  });
+}
+
+/** Color del placeholder por categoría; la fachada sigue siendo una por categoría. */
+export const HOUSING_PREFAB_COLORS: Readonly<Record<HousingVisualTier, number>> = Object.freeze({
+  ECONOMY: 0xc98f6a,
+  STANDARD: 0xd58b72,
+  FAMILY: 0xcf9b84,
+  UPPER: 0xd9ac90,
+  LUXURY: 0xe0bd9e,
+});
+
+export function drawHousingPrefab(
+  g: Phaser.GameObjects.Graphics,
+  tier: HousingVisualTier,
+  rect: PixelRect,
+): void {
+  const profile = HOUSING_VISUAL_PROFILES[tier];
+  drawPrefab(g, profile.archetype, rect);
+  // Banda de categoría: identifica la fachada compartida sin personificarla.
+  g.fillStyle(HOUSING_PREFAB_COLORS[tier], 0.85).fillRect(rect.x, rect.y + 7, rect.width, 3);
 }
 
 /** Color de referencia del arquetipo, común a todo el país. */

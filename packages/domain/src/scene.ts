@@ -14,9 +14,24 @@
  * acera, etiqueta, marcas viales, mar, playa y muelle. Si una configuración
  * pasa la validación, no puede dibujar fuera de la escena.
  */
-import { isOriginTerritoryId, type OriginTerritoryId } from './origin-territory.js';
+import { isContentTerritoryId, type ContentTerritoryId } from './territory-content.js';
 
 export type EnvironmentProfile = 'INLAND' | 'COASTAL';
+
+/**
+ * Estado de publicación de una escena. No es lo mismo que "verificada":
+ * `verified` exige una prueba reproducible de navegación acordada.
+ * `synthetic` es una dimensión independiente del perfil de la escena.
+ */
+export type SceneContentStatus = 'draft' | 'review' | 'published' | 'verified' | 'retired';
+
+export const SCENE_CONTENT_STATUSES: readonly SceneContentStatus[] = Object.freeze([
+  'draft',
+  'review',
+  'published',
+  'verified',
+  'retired',
+]);
 
 /** Plantillas justificadas: una urbana interior, una costera y una de interior. */
 export type SceneTemplateId = 'urban-base' | 'coastal-base' | 'interior-base';
@@ -147,9 +162,15 @@ export interface TerritorySceneConfig {
   readonly sceneId: string;
   readonly templateId: SceneTemplateId;
   readonly environmentProfile: EnvironmentProfile;
-  /** Territorio de primer nivel asociado, o null si la escena es sintética. */
-  readonly territoryId: OriginTerritoryId | null;
+  /**
+   * Territorio del catálogo administrativo asociado al contenido, o null si la
+   * escena es sintética y no representa un lugar real. Puede ser una provincia,
+   * el municipio especial o un municipio; NO es el origen del personaje.
+   */
+  readonly territoryId: ContentTerritoryId | null;
   readonly synthetic: boolean;
+  /** Estado de publicación; ausente equivale a `draft`. */
+  readonly status?: SceneContentStatus;
   readonly size: SceneSize;
   readonly pixelsPerUnit: number;
   readonly ground: GroundSpec;
@@ -402,6 +423,13 @@ export function parseSceneConfig(
   if (config['territoryId'] !== null && typeof config['territoryId'] !== 'string') {
     findings.push(malformed('territoryId debe ser null o texto'));
   }
+  if (
+    config['status'] !== undefined &&
+    (typeof config['status'] !== 'string' ||
+      !(SCENE_CONTENT_STATUSES as readonly string[]).includes(config['status']))
+  ) {
+    findings.push(malformed('status debe ser un estado de contenido conocido'));
+  }
   if (typeof config['synthetic'] !== 'boolean')
     findings.push(malformed('synthetic debe ser booleano'));
   requireNumber('pixelsPerUnit', config);
@@ -515,11 +543,21 @@ export function validateSceneConfig(config: TerritorySceneConfig): readonly Scen
       message: 'sceneId no puede estar vacío',
     });
   }
-  if (config.territoryId !== null && !isOriginTerritoryId(config.territoryId)) {
+  if (config.territoryId !== null && !isContentTerritoryId(config.territoryId)) {
     findings.push({
       code: 'INVALID_TERRITORY_ID',
       severity: 'error',
-      message: 'territoryId debe ser null o un territorio de primer nivel del catálogo',
+      message: 'territoryId debe ser null o un territorio existente del catálogo administrativo',
+    });
+  }
+  if (
+    config.status !== undefined &&
+    !(SCENE_CONTENT_STATUSES as readonly string[]).includes(config.status)
+  ) {
+    findings.push({
+      code: 'UNKNOWN_SCENE_STATUS',
+      severity: 'error',
+      message: `estado de escena desconocido: ${String(config.status)}`,
     });
   }
   if (config.synthetic && config.territoryId !== null) {

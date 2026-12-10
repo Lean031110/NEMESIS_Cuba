@@ -1,8 +1,102 @@
 {
   "format": "nemesis.asset-registry/1",
   "version": "1.0.0",
-  "notes": "Registro de activos visuales. Los prefabs actuales son placeholders dibujados por código, no arte final aprobado. No se importa arte externo sin revisar su licencia.",
   "assets": [
+    {
+      "assetId": "prefab-vivienda-economy",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría ECONOMY. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-standard",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría STANDARD. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-family",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría FAMILY. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-upper",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría UPPER. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-luxury",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría LUXURY. Placeholder dibujado por código; no es arte aprobado."
+    },
     {
       "assetId": "prefab-bodega",
       "kind": "code-drawn-placeholder",
@@ -288,5 +382,6 @@
       "status": "draft",
       "note": "Placeholder dibujado por código."
     }
-  ]
+  ],
+  "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
 }

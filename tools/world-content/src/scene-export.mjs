@@ -13,7 +13,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { canonicalize, sha256Hex } from './canonical.mjs';
+import { blockingAssetFindings, validateAssetRegistry } from './assets.mjs';
 
 export const CLIENT_SCENE_FORMAT = 'nemesis.playable-scenes/1';
 export const SOURCE_FORMAT = 'nemesis.playable-scenes-source/1';
@@ -31,6 +31,7 @@ export const CLIENT_TERRITORY_PATH = path.join(
   REPO_ROOT,
   'apps/web/src/territory/data/cuba-territories.json',
 );
+export const ASSET_REGISTRY_PATH = path.join(PACKAGE_ROOT, 'content/assets/registry.json');
 
 async function readJson(filePath) {
   return JSON.parse(await readFile(filePath, 'utf8'));
@@ -47,6 +48,14 @@ export async function buildClientSceneBundle(source, deps) {
     blockingFindings,
     FIRST_NEIGHBORHOOD,
     territoryCatalog,
+    computeSceneContentHash,
+    PREFAB_BY_ARCHETYPE,
+    ARCHETYPE_PREFAB_IDS,
+    HOUSING_VISUAL_PROFILES,
+    HOUSING_PREFAB_IDS,
+    validateHousingVisualProfiles,
+    blockingHousingFindings,
+    assetRegistry,
   } = deps;
 
   if (!source || typeof source !== 'object' || Array.isArray(source)) {
@@ -90,13 +99,11 @@ export async function buildClientSceneBundle(source, deps) {
     seen.add(config.sceneId);
 
     if (config.territoryId !== null) {
+      // El contenido puede referenciar cualquier nivel administrativo real.
+      // Lo que nunca se amplía es la lista cerrada de ORIGEN del personaje.
       const territory = territoryById.get(config.territoryId);
       if (!territory) {
         errors.push(`${config.sceneId}: territorio desconocido ${config.territoryId}`);
-      } else if (territory.type !== 'province' && territory.type !== 'special-municipality') {
-        errors.push(
-          `${config.sceneId}: el contenido jugable no puede apuntar a un municipio subordinado`,
-        );
       }
     }
     // Solo el barrio piloto declara territorio con geometría sintética, y está
@@ -178,14 +185,61 @@ export async function buildClientSceneBundle(source, deps) {
     }
   }
 
+  // Publicación de contenido: Escena → Arquetipo → Prefab → Asset registrado →
+  // Licencia → Estado. Un prefab inexistente, un asset duplicado o un recurso
+  // aprobado sin archivo/hash bloquea el paquete. Los placeholders `draft` sí
+  // pueden usarse como arte provisional.
+  if (!assetRegistry) {
+    errors.push('falta el registro de activos: el paquete no puede publicarse sin licencias');
+  } else {
+    const assetFindings = blockingAssetFindings(validateAssetRegistry(assetRegistry));
+    for (const finding of assetFindings) errors.push(`activos: ${finding.message}`);
+    const assets = new Map((assetRegistry.assets ?? []).map((asset) => [asset.assetId, asset]));
+    for (const prefabId of ARCHETYPE_PREFAB_IDS) {
+      if (!assets.has(prefabId)) {
+        errors.push(`el prefab ${prefabId} no está registrado`);
+      }
+    }
+    for (const scene of scenes) {
+      for (const building of scene.buildings) {
+        const prefabId = PREFAB_BY_ARCHETYPE[building.archetype];
+        if (!prefabId) {
+          errors.push(`${scene.sceneId}/${building.id}: arquetipo sin prefab`);
+          continue;
+        }
+        const asset = assets.get(prefabId);
+        if (!asset) {
+          errors.push(`${scene.sceneId}/${building.id}: prefab no registrado ${prefabId}`);
+        } else if (asset.status === 'rejected') {
+          errors.push(`${scene.sceneId}/${building.id}: asset rechazado ${prefabId}`);
+        }
+      }
+    }
+    for (const prefabId of HOUSING_PREFAB_IDS) {
+      if (!assets.has(prefabId)) {
+        errors.push(`el prefab de vivienda ${prefabId} no está registrado`);
+      }
+    }
+    for (const tier of Object.keys(HOUSING_VISUAL_PROFILES)) {
+      const profile = HOUSING_VISUAL_PROFILES[tier];
+      const asset = assets.get(profile.visualPrefabId);
+      if (!asset) {
+        errors.push(`${tier}: el prefab ${profile.visualPrefabId} no está registrado`);
+      } else if (asset.kind === 'code-drawn-placeholder' && asset.status !== 'draft') {
+        errors.push(`${tier}: un placeholder no puede presentarse como ${asset.status}`);
+      }
+    }
+    for (const finding of blockingHousingFindings(validateHousingVisualProfiles())) {
+      errors.push(`vivienda: ${finding.message}`);
+    }
+  }
+
   if (errors.length > 0) {
     throw new Error(`contenido de escenas inválido:\n- ${errors.join('\n- ')}`);
   }
 
   const sorted = [...scenes].sort((a, b) => (a.sceneId < b.sceneId ? -1 : 1));
-  const contentHash = sha256Hex(
-    canonicalize({ contentVersion: source.contentVersion, scenes: sorted }),
-  );
+  const contentHash = computeSceneContentHash(source.contentVersion, sorted);
 
   return {
     format: CLIENT_SCENE_FORMAT,
@@ -239,12 +293,13 @@ async function main(argv, io) {
   let text;
   let bundle;
   try {
-    const [source, territoryCatalog, domain] = await Promise.all([
+    const [source, territoryCatalog, assetRegistry, domain] = await Promise.all([
       readJson(SOURCE_PATH),
       readJson(CLIENT_TERRITORY_PATH),
+      readJson(ASSET_REGISTRY_PATH),
       loadDomain(),
     ]);
-    bundle = await buildClientSceneBundle(source, { ...domain, territoryCatalog });
+    bundle = await buildClientSceneBundle(source, { ...domain, territoryCatalog, assetRegistry });
     text = renderSceneJson(bundle);
   } catch (error) {
     io.err(`error: ${error.message}\n`);

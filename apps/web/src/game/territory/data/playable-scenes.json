@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.0.0",
-  "contentHash": "fdd261da84303d14c6525b89bee26bbed06009f21f4e2d6da3eb7721fabb07f0",
+  "contentHash": "331696047844864992760bd60fdc4c2818db26282ac77b5dd53c967f9ae90862",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -15,6 +15,7 @@
       "environmentProfile": "INLAND",
       "territoryId": "cu-la-habana",
       "synthetic": true,
+      "status": "review",
       "size": {
         "width": 24000,
         "height": 16000
@@ -300,6 +301,7 @@
       "environmentProfile": "COASTAL",
       "territoryId": null,
       "synthetic": true,
+      "status": "draft",
       "size": {
         "width": 420,
         "height": 320
@@ -456,6 +458,7 @@
       "environmentProfile": "INLAND",
       "territoryId": null,
       "synthetic": true,
+      "status": "draft",
       "size": {
         "width": 20,
         "height": 14
@@ -496,6 +499,7 @@
       "environmentProfile": "INLAND",
       "territoryId": null,
       "synthetic": true,
+      "status": "draft",
       "size": {
         "width": 480,
         "height": 360

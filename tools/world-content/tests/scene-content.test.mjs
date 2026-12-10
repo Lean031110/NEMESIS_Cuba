@@ -13,33 +13,61 @@ import {
 import { validateAssetRegistry, blockingAssetFindings } from '../src/assets.mjs';
 import { buildCoverage } from '../src/coverage-report.mjs';
 import {
+  ARCHETYPE_PREFAB_IDS,
   FIRST_NEIGHBORHOOD,
+  HOUSING_PREFAB_IDS,
+  HOUSING_VISUAL_PROFILES,
+  ORIGIN_TERRITORY_IDS,
+  PREFAB_BY_ARCHETYPE,
   blockingFindings,
+  blockingHousingFindings,
+  computeSceneContentHash,
+  isContentTerritoryId,
+  isOriginTerritoryId,
   parseSceneConfig,
+  validateHousingVisualProfiles,
   validateSceneConfig,
+  verifyPlayableSceneBundle,
 } from '../../../packages/domain/dist/index.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
 const TERRITORY_PATH = path.join(REPO_ROOT, 'apps/web/src/territory/data/cuba-territories.json');
+const REGISTRY_PATH = path.join(REPO_ROOT, 'tools/world-content/content/assets/registry.json');
 
 async function loadInputs() {
-  const [source, territoryCatalog] = await Promise.all([
+  const [source, territoryCatalog, assetRegistry] = await Promise.all([
     readFile(SOURCE_PATH, 'utf8').then(JSON.parse),
     readFile(TERRITORY_PATH, 'utf8').then(JSON.parse),
+    readFile(REGISTRY_PATH, 'utf8').then(JSON.parse),
   ]);
-  return { source, territoryCatalog };
+  return { source, territoryCatalog, assetRegistry };
 }
 
-async function bundle() {
-  const { source, territoryCatalog } = await loadInputs();
-  return buildClientSceneBundle(source, {
+function depsFor({ territoryCatalog, assetRegistry }) {
+  return {
     parseSceneConfig,
     validateSceneConfig,
     blockingFindings,
     FIRST_NEIGHBORHOOD,
     territoryCatalog,
-  });
+    computeSceneContentHash,
+    PREFAB_BY_ARCHETYPE,
+    ARCHETYPE_PREFAB_IDS,
+    HOUSING_VISUAL_PROFILES,
+    HOUSING_PREFAB_IDS,
+    validateHousingVisualProfiles,
+    blockingHousingFindings,
+    assetRegistry,
+  };
+}
+
+async function bundle(overrides = {}) {
+  const inputs = await loadInputs();
+  return buildClientSceneBundle(
+    overrides.source ?? inputs.source,
+    depsFor({ ...inputs, ...overrides }),
+  );
 }
 
 test('exporta un paquete válido y determinista', async () => {
@@ -69,61 +97,105 @@ test('el piloto coincide con el dominio por id, no por orden', async () => {
 });
 
 test('rechaza una escena sintética asignada a un territorio real', async () => {
-  const { source, territoryCatalog } = await loadInputs();
+  const { source } = await loadInputs();
   const tampered = structuredClone(source);
   const coastal = tampered.scenes.find((scene) => scene.sceneId === 'costa-sintetica');
   coastal.territoryId = 'cu-camaguey';
-  await assert.rejects(
-    () =>
-      buildClientSceneBundle(tampered, {
-        parseSceneConfig,
-        validateSceneConfig,
-        blockingFindings,
-        FIRST_NEIGHBORHOOD,
-        territoryCatalog,
-      }),
-    /sintética/,
-  );
+  await assert.rejects(() => bundle({ source: tampered }), /sintética/);
 });
 
 test('rechaza configuraciones incompletas antes del validador', async () => {
-  const { source, territoryCatalog } = await loadInputs();
+  const { source } = await loadInputs();
   const tampered = structuredClone(source);
   delete tampered.scenes[0].buildings;
-  await assert.rejects(
-    () =>
-      buildClientSceneBundle(tampered, {
-        parseSceneConfig,
-        validateSceneConfig,
-        blockingFindings,
-        FIRST_NEIGHBORHOOD,
-        territoryCatalog,
-      }),
-    /buildings/,
+  await assert.rejects(() => bundle({ source: tampered }), /buildings/);
+});
+
+test('el origen sigue limitado a 16 y un municipio nunca es origen', () => {
+  assert.equal(ORIGIN_TERRITORY_IDS.length, 16);
+  for (const id of ORIGIN_TERRITORY_IDS) assert.equal(isOriginTerritoryId(id), true);
+  assert.equal(isOriginTerritoryId('cu-pinar-del-rio-sandino'), false);
+  assert.equal(isContentTerritoryId('cu-pinar-del-rio-sandino'), true);
+});
+
+test('el contenido puede referenciar un municipio real del catálogo', async () => {
+  const { source } = await loadInputs();
+  const linked = structuredClone(source);
+  const coastal = linked.scenes.find((scene) => scene.sceneId === 'costa-sintetica');
+  coastal.territoryId = 'cu-pinar-del-rio-sandino';
+  coastal.synthetic = false;
+  const built = await bundle({ source: linked });
+  assert.equal(
+    built.scenes.find((scene) => scene.sceneId === 'costa-sintetica')?.territoryId,
+    'cu-pinar-del-rio-sandino',
   );
 });
 
+test('rechaza un territorio de contenido desconocido', async () => {
+  const { source } = await loadInputs();
+  const tampered = structuredClone(source);
+  tampered.scenes[0].territoryId = 'cu-territorio-inventado';
+  await assert.rejects(() => bundle({ source: tampered }), /INVALID_TERRITORY_ID/);
+});
+
+test('verifica el sobre y rechaza una escena modificada con el hash anterior', async () => {
+  const built = await bundle();
+  assert.equal(verifyPlayableSceneBundle(built).ok, true);
+  const tampered = structuredClone(built);
+  const point = tampered.scenes[0].interactionPoints[0];
+  assert.ok(point);
+  point.label = 'Etiqueta manipulada';
+  const result = verifyPlayableSceneBundle(tampered);
+  assert.equal(result.ok, false);
+  assert.ok(result.findings.some((finding) => finding.code === 'CONTENT_HASH_MISMATCH'));
+});
+
+test('rechaza un sobre con formato o hash ausente', () => {
+  assert.equal(verifyPlayableSceneBundle({ format: 'otro', scenes: [] }).ok, false);
+  const built = { format: CLIENT_SCENE_FORMAT, contentVersion: '1.0.0', scenes: [] };
+  assert.equal(verifyPlayableSceneBundle(built).ok, false);
+});
+
 test('el registro de activos exige procedencia y licencia', async () => {
-  const registry = JSON.parse(
-    await readFile(
-      path.join(REPO_ROOT, 'tools/world-content/content/assets/registry.json'),
-      'utf8',
-    ),
-  );
-  assert.deepEqual(blockingAssetFindings(validateAssetRegistry(registry)), []);
-  assert.ok(registry.assets.every((asset) => asset.status === 'draft'));
+  const { assetRegistry } = await loadInputs();
+  assert.deepEqual(blockingAssetFindings(validateAssetRegistry(assetRegistry)), []);
+  assert.ok(assetRegistry.assets.every((asset) => asset.status === 'draft'));
   assert.deepEqual(
     blockingAssetFindings(validateAssetRegistry({ assets: [{ assetId: 'x' }] })).length > 0,
     true,
   );
 });
 
-test('la cobertura no inventa contenido ni escenas verificadas', async () => {
+test('todos los arquetipos y perfiles de vivienda resuelven un prefab registrado', async () => {
+  const { assetRegistry } = await loadInputs();
+  const ids = new Set(assetRegistry.assets.map((asset) => asset.assetId));
+  for (const prefabId of ARCHETYPE_PREFAB_IDS) assert.ok(ids.has(prefabId), prefabId);
+  for (const tier of Object.keys(HOUSING_VISUAL_PROFILES)) {
+    const profile = HOUSING_VISUAL_PROFILES[tier];
+    assert.ok(ids.has(profile.visualPrefabId), `${tier} sin prefab registrado`);
+  }
+  assert.deepEqual(blockingHousingFindings(validateHousingVisualProfiles()), []);
+});
+
+test('el paquete no se publica si falta un prefab en el registro', async () => {
+  const { assetRegistry } = await loadInputs();
+  const tampered = structuredClone(assetRegistry);
+  tampered.assets = tampered.assets.filter((asset) => asset.assetId !== 'prefab-bodega');
+  await assert.rejects(
+    () => bundle({ assetRegistry: tampered }),
+    /prefab-bodega no está registrado/,
+  );
+});
+
+test('la cobertura deriva estados del contenido real', async () => {
   const { territoryCatalog } = await loadInputs();
-  const coverage = buildCoverage(territoryCatalog, await bundle());
+  const coverage = buildCoverage(territoryCatalog, await bundle(), { updatedAt: '2026-01-02' });
   assert.equal(coverage.counts.registered, 184);
   assert.equal(coverage.counts.selectableAsOrigin, 16);
   assert.equal(coverage.counts.inDevelopment, 1);
+  assert.equal(coverage.counts.synthetic, 1);
+  assert.equal(coverage.counts.inReview, 1);
   assert.equal(coverage.counts.published, 0);
   assert.equal(coverage.counts.verified, 0);
+  assert.equal(coverage.updatedAt, '2026-01-02');
 });

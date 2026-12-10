@@ -21,11 +21,42 @@ export const HOUSING_VISUAL_TIERS: readonly HousingVisualTier[] = Object.freeze(
   'LUXURY',
 ]);
 
+/** Prefabs exteriores de vivienda. Cinco categorías, no cinco edificios por provincia. */
+export type HousingPrefabId =
+  | 'prefab-vivienda-economy'
+  | 'prefab-vivienda-standard'
+  | 'prefab-vivienda-family'
+  | 'prefab-vivienda-upper'
+  | 'prefab-vivienda-luxury';
+
+export const HOUSING_PREFAB_IDS: readonly HousingPrefabId[] = Object.freeze([
+  'prefab-vivienda-economy',
+  'prefab-vivienda-standard',
+  'prefab-vivienda-family',
+  'prefab-vivienda-upper',
+  'prefab-vivienda-luxury',
+]);
+
+/** Huellas exteriores compartidas por categoría. */
+export type HousingFootprintId =
+  | 'footprint-vivienda-economy'
+  | 'footprint-vivienda-standard'
+  | 'footprint-vivienda-family'
+  | 'footprint-vivienda-upper'
+  | 'footprint-vivienda-luxury';
+
+export type HousingInteriorTemplateId = 'interior-vivienda-base' | 'interior-vivienda-amplio';
+
+export const HOUSING_INTERIOR_TEMPLATE_IDS: readonly HousingInteriorTemplateId[] = Object.freeze([
+  'interior-vivienda-base',
+  'interior-vivienda-amplio',
+]);
+
 export interface HousingVisualProfile {
   readonly housingVisualTier: HousingVisualTier;
-  readonly visualPrefabId: string;
-  readonly footprintId: string;
-  readonly interiorTemplateId: string;
+  readonly visualPrefabId: HousingPrefabId;
+  readonly footprintId: HousingFootprintId;
+  readonly interiorTemplateId: HousingInteriorTemplateId;
   /** El arquetipo exterior nacional que usa la categoría. */
   readonly archetype: ArchetypeId;
   readonly placementRules: {
@@ -130,4 +161,95 @@ export const HOUSING_VISUAL_PROFILES: Readonly<Record<HousingVisualTier, Housing
 
 export function housingProfileOf(tier: HousingVisualTier): HousingVisualProfile {
   return HOUSING_VISUAL_PROFILES[tier];
+}
+
+export interface HousingFinding {
+  readonly code: string;
+  readonly severity: 'error';
+  readonly message: string;
+}
+
+/**
+ * Resolución comprobable de los cinco perfiles. Exige que cada categoría tenga
+ * prefab, huella y plantilla de interior conocidos, que la huella de colisión
+ * no sea menor que la exterior y que no haya ids repetidos entre categorías.
+ * El arte puede seguir siendo `draft`; lo que no se permite es una referencia
+ * colgante ni un perfil aprobado sin arte aprobado.
+ */
+export function validateHousingVisualProfiles(): readonly HousingFinding[] {
+  const findings: HousingFinding[] = [];
+  const prefabs = new Set<string>();
+  const footprints = new Set<string>();
+  for (const tier of HOUSING_VISUAL_TIERS) {
+    const profile = HOUSING_VISUAL_PROFILES[tier];
+    if (profile.housingVisualTier !== tier) {
+      findings.push({
+        code: 'HOUSING_TIER_MISMATCH',
+        severity: 'error',
+        message: `${tier}: el perfil declara ${profile.housingVisualTier}`,
+      });
+    }
+    if (!HOUSING_PREFAB_IDS.includes(profile.visualPrefabId)) {
+      findings.push({
+        code: 'UNKNOWN_HOUSING_PREFAB',
+        severity: 'error',
+        message: `${tier}: prefab desconocido ${profile.visualPrefabId}`,
+      });
+    }
+    if (prefabs.has(profile.visualPrefabId)) {
+      findings.push({
+        code: 'DUPLICATE_HOUSING_PREFAB',
+        severity: 'error',
+        message: `${tier}: prefab repetido ${profile.visualPrefabId}`,
+      });
+    }
+    prefabs.add(profile.visualPrefabId);
+    if (footprints.has(profile.footprintId)) {
+      findings.push({
+        code: 'DUPLICATE_HOUSING_FOOTPRINT',
+        severity: 'error',
+        message: `${tier}: huella repetida ${profile.footprintId}`,
+      });
+    }
+    footprints.add(profile.footprintId);
+    if (!HOUSING_INTERIOR_TEMPLATE_IDS.includes(profile.interiorTemplateId)) {
+      findings.push({
+        code: 'UNKNOWN_INTERIOR_TEMPLATE',
+        severity: 'error',
+        message: `${tier}: plantilla de interior desconocida ${profile.interiorTemplateId}`,
+      });
+    }
+    const placement = profile.placementRules;
+    if (!(placement.width > 0) || !(placement.height > 0)) {
+      findings.push({
+        code: 'INVALID_HOUSING_FOOTPRINT',
+        severity: 'error',
+        message: `${tier}: huella exterior no positiva`,
+      });
+    }
+    if (
+      placement.collisionWidth < placement.width ||
+      placement.collisionHeight < placement.height
+    ) {
+      findings.push({
+        code: 'COLLISION_SMALLER_THAN_FACADE',
+        severity: 'error',
+        message: `${tier}: la colisión no puede ser menor que la fachada`,
+      });
+    }
+    if (profile.metadata.status === 'approved' && profile.metadata.version.trim() === '') {
+      findings.push({
+        code: 'APPROVED_WITHOUT_VERSION',
+        severity: 'error',
+        message: `${tier}: un perfil aprobado necesita versión`,
+      });
+    }
+  }
+  return findings;
+}
+
+export function blockingHousingFindings(
+  findings: readonly HousingFinding[],
+): readonly HousingFinding[] {
+  return findings.filter((finding) => finding.severity === 'error');
 }
