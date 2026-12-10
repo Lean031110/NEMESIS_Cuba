@@ -133,6 +133,8 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | 2026-12-10 | `npm test` (todas las suites) | PASS 457/457, 63 archivos |
 | 2026-12-10 | `node tools/portal-lab/run.mjs` | PASS 17/17 contra PostgreSQL 17.12 |
 | 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 19 pasos; artefactos en `artifacts/e2e/mxhuo8oi_7vb1` |
+| 2026-12-10 | `npm run test:migrations` | PASS 0017 → 0019 con datos sintéticos, PG17 y PG18 |
+| 2026-12-10 | Laboratorio de runtime (desde cero) | PASS 41/41 en PostgreSQL 18; PG17 en CI |
 | 2026-12-10 | axe-core (WCAG 2.2 AA) en `/`, `/registro`, `/mundo`, `/ayuda`, `/estado` | PASS sin violaciones críticas ni serias |
 | 2026-12-10 | `npx eslint` sobre frontend, API y herramientas | PASS |
 | 2026-12-10 | `npx prettier --check` sobre los archivos tocados | PASS |
