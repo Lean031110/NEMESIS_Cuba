@@ -64,7 +64,6 @@ export default function App() {
 
   return (
     <PageLayout
-      className="app"
       title="NÉMESIS CUBA"
       subtitle="Primera experiencia jugable · zona TEST_ONLY (datos no productivos)"
     >
