@@ -49,7 +49,7 @@ export function Card({ children, className = '', ...props }: HTMLAttributes<HTML
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'quiet';
+  variant?: 'primary' | 'secondary' | 'quiet' | 'link';
 }
 
 export function Button({
@@ -64,6 +64,7 @@ export function Button({
         'nc-button',
         variant === 'primary' ? 'nc-button--primary' : '',
         variant === 'quiet' ? 'nc-button--quiet' : '',
+        variant === 'link' ? 'nc-button--link' : '',
         className,
       ]
         .filter(Boolean)
