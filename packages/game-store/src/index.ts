@@ -91,12 +91,18 @@ export { LifeStore, advanceLife } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
 export { NpcEconomyStore } from './npc-economy.js';
+export { NpcAggregateStore } from './npc-aggregate.js';
+export { NpcProductionStore } from './npc-production.js';
+export { NpcGovernmentStore } from './npc-government.js';
 export type {
   NpcEconomyOptions,
   NpcPurchaseView,
   NpcWageView,
   NpcWalletView,
 } from './npc-economy.js';
+export type { NpcAggregateRegionView } from './npc-aggregate.js';
+export type { NpcEnterpriseView } from './npc-production.js';
+export type { GovernmentProposalStatus, GovernmentProposalView } from './npc-government.js';
 export { MissionStore, MissionError } from './mission.js';
 export type {
   MissionClaimView,

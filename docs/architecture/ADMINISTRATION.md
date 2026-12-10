@@ -28,6 +28,11 @@ Las operaciones administrativas que cambian estado deben:
 | NPC | `POST /worlds/:worldId/admin/npcs/:npcId/decide` | `NpcStore` |
 | NPC | `POST /worlds/:worldId/admin/npcs/:npcId/apply` | `NpcStore` |
 | NPC | `GET /worlds/:worldId/admin/npcs/:npcId/decisions` | `NpcStore` |
+| NPC | `GET /worlds/:worldId/admin/npcs/aggregate` | `NpcAggregateStore` |
+| NPC | `GET /worlds/:worldId/admin/npcs/production` | `NpcProductionStore` |
+| Gobierno | `GET /worlds/:worldId/admin/government/proposals` | `NpcGovernmentStore` |
+| Gobierno | `POST /worlds/:worldId/admin/government/proposals/:id/decide` | `NpcGovernmentStore` |
+| Gobierno | `POST /worlds/:worldId/admin/government/proposals/:id/apply` | `NpcGovernmentStore` |
 | Misiones | `PUT /worlds/:worldId/admin/missions/:missionId` | `GameStore` |
 | Políticas | `POST /worlds/:worldId/admin/policies/:policyId` | `PolicyStore` |
 | Políticas | `POST /worlds/:worldId/admin/policies/:policyId/:version/activate` | `PolicyStore` |

@@ -96,7 +96,7 @@ final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime
 | API pública de NPC visibles y métricas administrativas | IMPLEMENTED + VERIFIED | `/worlds/:worldId/npcs`, `/admin/npcs/simulation` |
 | Barrio Phaser renovado, HUD, selección y lista de vecinos | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
 | Economía NPC (compras, salarios, inventario) | IMPLEMENTED + VERIFIED | migración `0022`, `NpcEconomyStore`; 16 pruebas PostgreSQL NPC |
-| Población nacional agregada, clima e interiores | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
+| Población agregada provincial (Fase 6) | IMPLEMENTED + VERIFIED | `npc_region_population`, `npc_aggregate_run`; clima e interiores siguen PLANNED |
 
 Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**):
 **443** pruebas Vitest de workspace, **8** del escáner de secretos, **222** de
@@ -149,6 +149,30 @@ La migración `0022` es aditiva: no edita `0020` ni `0021`. Se probó desde una
 base con `0001–0016`, datos de chat y un NPC/provisión creados antes de `0022`;
 la actualización conservó el NPC, retroalimentó `needs_updated_at_ms` y convirtió
 el precio por defecto de `pan` a 1200. El checksum del historial se reutilizó.
+
+## 1.5. Fase 6 — IA NPC, agregado, producción y gobierno (2026-12-10)
+
+Rama `feature/phase-6-npc-ai`, basada en
+`feature/notification-system-completion` @ `c7597c2`. `main` sigue en
+`cf2d85c`; esta entrega no está fusionada.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Percepción autoritativa y snapshots | IMPLEMENTED + VERIFIED | `observeNpcWorld`, `npc_perception_snapshot`; laboratorio NPC |
+| Memoria persistente y acotada | IMPLEMENTED + VERIFIED | `npc_agent.state.memory`; prueba unitaria + PostgreSQL |
+| Decisión determinista | IMPLEMENTED + VERIFIED | `packages/npc/src/engine.ts`; 33 pruebas unitarias del paquete |
+| Carga selectiva y presupuestos | IMPLEMENTED + VERIFIED | `planNpcSimulation`, `NPC_DETAILED_BUDGET`, `NPC_BATCH_BUDGET`; excedente diferido |
+| Agregado provincial | IMPLEMENTED + VERIFIED | `npc_region_population`, `npc_aggregate_run`, dos workers concurrentes |
+| Producción/empresas NPC | IMPLEMENTED + VERIFIED | `npc_enterprise`, `npc_inventory`, `npc_production_run`; idempotencia y aislamiento económico |
+| Gobierno con autorización | IMPLEMENTED + VERIFIED | `government_proposal`, `government_decision`; aplicar sin aprobación falla |
+| Asesor opcional sin autoridad | IMPLEMENTED + VERIFIED | `sanitizeAdvisorHint`, `sanitizeAdvisorProposal`; pruebas de asesor malicioso |
+| Migración aditiva | IMPLEMENTED + VERIFIED | `0023_npc_phase6.sql`; `0016 → 0023` desde vacío y upgrade desde 0022 |
+
+Evidencia Fase 6: `packages/npc/tests/phase6.test.ts` 12/12,
+`npm run test:npc` 23/23 PostgreSQL real, `npm test` 457/457,
+`npm run test:migrations` `0016 → 0023`, `npm run test:e2e` en 360×640,
+768×1024 y 1280×720, `npm run demo` con 23 migraciones y `npm run test:all`
+EXIT 0. Artefacto E2E: `artifacts/e2e/mxgudjum_6pjb/`.
 
 ## 2. Evidencia ejecutada en esta rama
 

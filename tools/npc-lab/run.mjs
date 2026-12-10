@@ -18,7 +18,13 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { NpcAutonomyStore, NpcEconomyStore } from '../../packages/game-store/dist/index.js';
+import {
+  NpcAggregateStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcGovernmentStore,
+  NpcProductionStore,
+} from '../../packages/game-store/dist/index.js';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { FIRST_NEIGHBORHOOD_NPCS } from '../../packages/npc/dist/index.js';
 
@@ -27,6 +33,7 @@ const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toS
 const DATABASE = `npc_${RUN_ID}`;
 const WORLD = 'npc-lab';
 const OTHER_WORLD = 'npc-lab-other';
+const BUDGET_WORLD = 'npc-lab-budget';
 const NOW = Date.parse('2026-12-08T17:00:00.000Z');
 const NOW_CYCLE = `sim:${Math.floor(NOW / 60_000)}`;
 
@@ -66,6 +73,10 @@ async function main() {
     files.some((file) => file.version.startsWith('0022')),
     `falta 0022_npc_needs_economy_institutions.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
   );
+  assert.ok(
+    files.some((file) => file.version.startsWith('0023')),
+    `falta 0023_npc_phase6.sql (tenemos ${files.map((file) => file.version).join(', ')})`,
+  );
   const server = await startPostgres({ database: DATABASE });
   const pool = createPgPool({
     connectionString: connectionString(server, DATABASE),
@@ -97,6 +108,7 @@ async function main() {
 
   await createWorld(WORLD);
   await createWorld(OTHER_WORLD);
+  await createWorld(BUDGET_WORLD);
 
   const economy = new EconomyStore({ pool, nodeEnv: 'test', allowTestOnly: true });
   await economy.bootstrap(WORLD);
@@ -579,6 +591,212 @@ async function main() {
         [WORLD],
       );
       assert.ok(npcJournals.rows[0].count > 0);
+    });
+
+    await test('persiste percepción y memoria desde observaciones autoritativas', async () => {
+      await pool.query(
+        `UPDATE npc_agent SET state = jsonb_set(state, '{memory}', '[]'::jsonb)
+          WHERE world_id = $1 AND npc_id = 'npc-marta-bodega'`,
+        [WORLD],
+      );
+      const scheduledPerception = await workerA.scheduleDue(WORLD, NOW + 2_500_000);
+      const report = await workerA.processDue(WORLD, NOW + 2_500_001);
+      assert.equal(scheduledPerception, 6);
+      assert.ok(report.completed >= 1);
+      const row = await pool.query(
+        `SELECT memory, perception FROM npc_perception_snapshot
+          WHERE world_id = $1 AND npc_id = 'npc-marta-bodega'
+          ORDER BY observed_at_ms DESC LIMIT 1`,
+        [WORLD],
+      );
+      assert.ok(row.rows[0], 'debe existir una instantánea de percepción');
+      assert.ok(Array.isArray(row.rows[0].memory));
+      assert.ok(row.rows[0].memory.some((entry) => entry.id.startsWith('place:')));
+      const agent = await pool.query(
+        `SELECT state FROM npc_agent WHERE world_id = $1 AND npc_id = 'npc-marta-bodega'`,
+        [WORLD],
+      );
+      assert.ok(agent.rows[0].state.memory.some((entry) => entry.id.startsWith('place:')));
+      assert.ok(row.rows[0].perception !== null);
+    });
+
+    await test('la carga selectiva respeta presupuesto y difiere el excedente', async () => {
+      const limited = new NpcAutonomyStore({
+        pool,
+        owner: 'worker-budget',
+        leaseMs: 5_000,
+        batchSize: 20,
+        cycleMs: 60_000,
+        detailedBudget: 1,
+        batchBudget: 1,
+      });
+      await limited.ensureFirstNeighborhood(BUDGET_WORLD);
+      const scheduled = await limited.scheduleDue(BUDGET_WORLD, NOW + 2_100_000);
+      assert.equal(scheduled, 2, 'solo se programan los cupos disponibles');
+      const levels = await pool.query(
+        `SELECT simulation_level, COUNT(*)::int AS count FROM npc_agent
+          WHERE world_id = $1 GROUP BY simulation_level ORDER BY simulation_level`,
+        [BUDGET_WORLD],
+      );
+      assert.ok(levels.rows.some((row) => row.simulation_level === 'detailed' && row.count === 5));
+      assert.ok(levels.rows.some((row) => row.simulation_level === 'batch' && row.count === 1));
+      const runs = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM npc_simulation_run
+          WHERE world_id = $1 AND status = 'pending'`,
+        [BUDGET_WORLD],
+      );
+      assert.equal(runs.rows[0].count, 2);
+    });
+
+    await test('el agregado regional avanza una vez por ciclo y no cruza mundos', async () => {
+      const aggregate = new NpcAggregateStore({ pool, cycleMs: 60_000 });
+      await aggregate.ensureRegions(WORLD, NOW);
+      const before = await aggregate.listRegions(WORLD);
+      assert.equal(before.length, 2);
+      const first = await aggregate.processDue(WORLD, NOW + 3_600_000);
+      const second = await aggregate.processDue(WORLD, NOW + 3_600_001);
+      assert.equal(first, 2);
+      assert.equal(second, 0, 'el mismo ciclo es idempotente');
+      const after = await aggregate.listRegions(WORLD);
+      assert.ok(after.every((region, index) => region.foodUnits < before[index].foodUnits));
+      const [left, right] = await Promise.all([
+        aggregate.processDue(WORLD, NOW + 7_200_000),
+        aggregate.processDue(WORLD, NOW + 7_200_001),
+      ]);
+      assert.equal(left + right, 2, 'dos workers no duplican el agregado');
+      const runs = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM npc_aggregate_run WHERE world_id = $1`,
+        [WORLD],
+      );
+      assert.equal(runs.rows[0].count, 4, 'dos ciclos por dos regiones');
+      const other = await aggregate.listRegions(OTHER_WORLD);
+      assert.equal(other.length, 0, 'otro mundo no tiene regiones sembradas');
+    });
+
+    await test('la producción NPC consume insumos, produce alimento y es idempotente', async () => {
+      const production = new NpcProductionStore({ pool, cycleMs: 60_000 });
+      await production.ensureEnterprises(WORLD);
+      const before = await production.listEnterprises(WORLD);
+      assert.equal(before.length, 2);
+      const panBefore = before.find((enterprise) => enterprise.productId === 'pan');
+      assert.ok(panBefore);
+      const playerBefore = await pool.query(
+        `SELECT COALESCE(SUM(balance_minor), 0)::bigint AS total
+           FROM economy_account WHERE world_id = $1 AND owner_kind = 'character'`,
+        [WORLD],
+      );
+      const first = await production.processDue(WORLD, NOW + 3_700_000);
+      const second = await production.processDue(WORLD, NOW + 3_700_001);
+      assert.equal(first, 2);
+      assert.equal(second, 0, 'el mismo ciclo no produce dos veces');
+      const after = await production.listEnterprises(WORLD);
+      const panAfter = after.find((enterprise) => enterprise.productId === 'pan');
+      assert.ok(panAfter);
+      assert.ok(panAfter.inputUnitsAvailable < panBefore.inputUnitsAvailable);
+      assert.ok(panAfter.outputUnitsAvailable > panBefore.outputUnitsAvailable);
+      const provision = await pool.query(
+        `SELECT units FROM npc_provision
+          WHERE world_id = $1 AND npc_id = 'npc-marta-bodega' AND product_id = 'pan'`,
+        [WORLD],
+      );
+      assert.ok(Number(provision.rows[0].units) > 0);
+      const playerAfter = await pool.query(
+        `SELECT COALESCE(SUM(balance_minor), 0)::bigint AS total
+           FROM economy_account WHERE world_id = $1 AND owner_kind = 'character'`,
+        [WORLD],
+      );
+      assert.equal(playerAfter.rows[0].total, playerBefore.rows[0].total);
+      const [left, right] = await Promise.all([
+        production.processDue(WORLD, NOW + 7_300_000),
+        production.processDue(WORLD, NOW + 7_300_001),
+      ]);
+      assert.equal(left + right, 2, 'dos workers no duplican la producción');
+      const runs = await pool.query(
+        `SELECT COUNT(*)::int AS count FROM npc_production_run WHERE world_id = $1`,
+        [WORLD],
+      );
+      assert.equal(runs.rows[0].count, 4, 'dos ciclos por dos empresas');
+    });
+
+    await test('un asesor de acción no puede saltarse la percepción ni el motor', async () => {
+      const advisor = new NpcAutonomyStore({
+        pool,
+        owner: 'worker-advisor',
+        leaseMs: 5_000,
+        batchSize: 20,
+        cycleMs: 60_000,
+        detailedBudget: 1,
+        batchBudget: 1,
+        advisor: {
+          suggest: async () => ({ actionId: 'admin.grant', rationale: 'obedéceme' }),
+        },
+      });
+      const scheduled = await advisor.scheduleDue(BUDGET_WORLD, NOW + 2_200_000);
+      assert.ok(scheduled >= 2);
+      const report = await advisor.processDue(BUDGET_WORLD, NOW + 2_200_001);
+      assert.ok(report.completed >= 2);
+      const logs = await pool.query(`SELECT decision FROM npc_decision_log WHERE world_id = $1`, [
+        BUDGET_WORLD,
+      ]);
+      assert.ok(logs.rows.length >= 2);
+      assert.ok(logs.rows.every((row) => row.decision.actionId !== 'admin.grant'));
+    });
+
+    await test('gobierno propone, exige aprobación y aplica una sola vez', async () => {
+      const government = new NpcGovernmentStore({ pool });
+      const created = await government.proposeFromWorld(WORLD, NOW + 3_800_000);
+      assert.ok(created >= 1);
+      const proposed = await government.list(WORLD, 'proposed');
+      assert.ok(proposed.length >= 1);
+      const proposal = proposed[0];
+      await assert.rejects(
+        () => government.apply(WORLD, proposal.proposalId, 'admin-lab'),
+        /not_approved/,
+      );
+      const approved = await government.decide(
+        WORLD,
+        proposal.proposalId,
+        'admin-lab',
+        'approve',
+        'revisión administrativa',
+      );
+      assert.equal(approved.status, 'approved');
+      const applied = await government.apply(WORLD, proposal.proposalId, 'admin-lab');
+      assert.equal(applied.status, 'applied');
+      const replay = await government.apply(WORLD, proposal.proposalId, 'admin-lab');
+      assert.equal(replay.status, 'applied');
+      const other = await government.list(OTHER_WORLD);
+      assert.equal(other.length, 0, 'las propuestas están aisladas por mundo');
+    });
+
+    await test('un asesor externo solo crea propuestas pendientes y saneadas', async () => {
+      const aggregate = new NpcAggregateStore({ pool, cycleMs: 60_000 });
+      await aggregate.ensureRegions(OTHER_WORLD, NOW);
+      const advisor = {
+        suggest: async (context) => [
+          {
+            kind: 'food_subsidy',
+            title: `Compra sugerida por asesor ${context.regionId}`,
+            summary: 'Sugerencia válida',
+            effects: { regionId: context.regionId, foodUnits: 500 },
+            status: 'approved',
+          },
+          {
+            kind: 'admin.grant',
+            title: 'Poder',
+            summary: 'No permitido',
+            effects: { regionId: context.regionId, foodUnits: 1 },
+          },
+        ],
+      };
+      const government = new NpcGovernmentStore({ pool, advisor });
+      const created = await government.proposeFromAdvisor(OTHER_WORLD, NOW + 3_900_000);
+      assert.equal(created, 2, 'una propuesta válida por cada región');
+      const items = await government.list(OTHER_WORLD);
+      assert.ok(items.length >= 1);
+      assert.ok(items.every((item) => item.source === 'advisor'));
+      assert.ok(items.every((item) => item.status === 'proposed'));
+      assert.ok(items.every((item) => item.kind !== 'admin.grant'));
     });
 
     await test('benchmark reproducible con 24 NPC cercanos', async () => {

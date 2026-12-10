@@ -11,7 +11,13 @@ import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './econom
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
-import { NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
+import {
+  NpcAggregateStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcGovernmentStore,
+  NpcProductionStore,
+} from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -66,8 +72,13 @@ const npcAutonomy = new NpcAutonomyStore({
   batchSize: env.npcSimulationBatch,
   cycleMs: env.npcSimulationCycleMs,
   tickMs: env.tickMs,
+  detailedBudget: env.npcDetailedBudget,
+  batchBudget: env.npcBatchBudget,
   economy: npcEconomy,
 });
+const npcAggregate = new NpcAggregateStore({ pool, cycleMs: env.npcSimulationCycleMs });
+const npcProduction = new NpcProductionStore({ pool, cycleMs: env.npcSimulationCycleMs });
+const npcGovernment = new NpcGovernmentStore({ pool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
@@ -116,6 +127,8 @@ try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
+  await npcAggregate.ensureRegions(env.worldId, Date.now());
+  await npcProduction.ensureEnterprises(env.worldId);
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -151,6 +164,18 @@ try {
           const report = await npcAutonomy.processDue(env.worldId, Date.now());
           if (report.claimed > 0 || report.recovered > 0) {
             log.info({ event: 'npc.simulation', ...report });
+          }
+          if (env.npcAggregateEnabled) {
+            const regions = await npcAggregate.processDue(env.worldId, Date.now());
+            if (regions > 0) log.info({ event: 'npc.aggregate', regions });
+          }
+          if (env.npcProductionEnabled) {
+            const enterprises = await npcProduction.processDue(env.worldId, Date.now());
+            if (enterprises > 0) log.info({ event: 'npc.production', enterprises });
+          }
+          if (env.npcGovernmentEnabled) {
+            const proposals = await npcGovernment.proposeFromWorld(env.worldId, Date.now());
+            if (proposals > 0) log.info({ event: 'npc.government_proposals', proposals });
           }
         } catch (error) {
           log.error({ event: 'npc.simulation_failed', error: String(error) });
