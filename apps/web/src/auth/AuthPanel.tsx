@@ -167,7 +167,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="username"
                   required
                   data-testid="identifier"
-                
+
                 />
               </Field>
               <Field label="Contraseña">
@@ -178,7 +178,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="current-password"
                   required
                   data-testid="password"
-                
+
                 />
               </Field>
               <Button type="submit" disabled={busy} data-testid="login-submit">
@@ -186,10 +186,20 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button type="button" variant="quiet" className="link" onClick={() => setMode('register')}>
+              <Button
+                type="button"
+                variant="quiet"
+                className="link"
+                onClick={() => setMode('register')}
+              >
                 Crear una cuenta
               </Button>
-              <Button type="button" variant="quiet" className="link" onClick={() => setMode('forgot')}>
+              <Button
+                type="button"
+                variant="quiet"
+                className="link"
+                onClick={() => setMode('forgot')}
+              >
                 ¿Olvidaste tu contraseña?
               </Button>
             </div>
@@ -209,7 +219,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   pattern="[A-Za-z0-9_]{3,32}"
                   required
                   data-testid="username"
-                
+
                 />
               </Field>
               <Field label="Correo electrónico">
@@ -220,7 +230,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="email"
                   required
                   data-testid="email"
-                
+
                 />
               </Field>
               <Field label="Contraseña (mínimo 12 caracteres)">
@@ -233,7 +243,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   maxLength={128}
                   required
                   data-testid="new-password"
-                
+
                 />
               </Field>
               <Button type="submit" disabled={busy} data-testid="register-submit">
@@ -241,7 +251,12 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button type="button" variant="quiet" className="link" onClick={() => setMode('login')}>
+              <Button
+                type="button"
+                variant="quiet"
+                className="link"
+                onClick={() => setMode('login')}
+              >
                 Ya tengo cuenta
               </Button>
             </div>
@@ -259,7 +274,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="email"
                   required
                   data-testid="email"
-                
+
                 />
               </Field>
               <Button type="submit" disabled={busy} data-testid="forgot-submit">
@@ -267,7 +282,12 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button type="button" variant="quiet" className="link" onClick={() => setMode('login')}>
+              <Button
+                type="button"
+                variant="quiet"
+                className="link"
+                onClick={() => setMode('login')}
+              >
                 Volver al inicio de sesión
               </Button>
             </div>
@@ -286,7 +306,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="new-password"
-              
+
               />
             </Field>
             <Field label="Repite la contraseña">
@@ -299,7 +319,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="repeat-password"
-              
+
               />
             </Field>
             <Button type="submit" disabled={busy} data-testid="reset-submit">
@@ -331,7 +351,12 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             >
               Reenviar verificación
             </Button>
-            <Button type="button" variant="quiet" className="link" onClick={() => setMode('login')}>
+            <Button
+                type="button"
+                variant="quiet"
+                className="link"
+                onClick={() => setMode('login')}
+              >
               Volver al inicio de sesión
             </Button>
           </div>
