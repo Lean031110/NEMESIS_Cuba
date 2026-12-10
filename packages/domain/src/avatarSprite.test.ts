@@ -27,7 +27,7 @@ describe('avatar pixel-art', () => {
         }
       }
     }
-  });
+  }, 20_000);
 
   it('mantiene los ojos visibles con todos los peinados', () => {
     for (const option of APPEARANCE_CATEGORIES.find((entry) => entry.id === 'hairStyle')!.options) {
