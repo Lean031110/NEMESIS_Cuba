@@ -18,9 +18,9 @@
 | ID | Prioridad | Título | Estado |
 |---|---|---|---|
 | AUD-001 | P1 | Repositorio público con forking y `LICENSE` que se declara privado | Abierto — decisión del titular |
-| AUD-002 | P1 | `main` sin protección y Actions sin pinning | Abierto — requiere administración |
+| AUD-002 | P1 | `main` sin protección y Actions sin pinning | Mitigado parcialmente en #54 (pinning); protección pendiente |
 | AUD-003 | P1 | Workflows de transporte/bootstrap con `contents: write` | Abierto — requiere permiso de workflows |
-| AUD-004 | P2 | Sin Dependabot/dependency-review; 2 críticas y 5 moderadas en dev | Abierto |
+| AUD-004 | P2 | Sin Dependabot/dependency-review; 2 críticas y 5 moderadas en dev | Mitigado parcialmente en #54 (Dependabot); alertas y review pendientes |
 | AUD-005 | P3 | `e2e-browser.yml` puede enmascarar fallos con `if-no-files-found: error` | Abierto |
 | AUD-006 | P2 | 42 ramas y 27 PR abiertas sin plan de aterrizaje | En tratamiento (este plan) |
 | AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Resuelto en M2 (PR #53) |
@@ -35,10 +35,11 @@
 | AUD-016 | P2 | E2E no se ejecuta en pushes a `main` | Abierto |
 | AUD-017 | P2 | `CURRENT_STATUS.md` desactualizado (0001–0011, fecha 2026-12-08) | Resuelto en M2 (PR #53) |
 | AUD-018 | P3 | Informes CSV grandes versionados en `tools/economy-lab` | Aceptado con seguimiento |
-| AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Abierto |
+| AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Mitigado parcialmente en #54; CODEOWNERS pendiente |
 | AUD-020 | P2 | El control de diseño es nuevo y no está presente en ramas antiguas | Abierto |
 | AUD-021 | P2 | Identificadores de infraestructura (Neon) en `.env.example` y documentación pública | Abierto — decisión del titular |
 | AUD-022 | P2 | Las 168 pruebas de `tools/world-content` no se ejecutan en CI | Abierto — seguimiento |
+| AUD-023 | P2 | Secret scanning, push protection y Dependabot alerts desactivados | Abierto — requiere administrador |
 
 ## 3. Detalle
 
@@ -58,7 +59,8 @@
 - **Solución:** configurar protección de `main` (PR obligatorio, al menos una revisión, checks `CI` y `Escaneo de secretos`, prohibir force-push y borrado, conversaciones resueltas) y restringir Actions a acciones seleccionadas o exigir pin por SHA.
 - **Dependencias:** permisos de administración; decisión del titular.
 - **Aceptación:** `GET /branches/main/protection` devuelve reglas activas; un push directo a `main` es rechazado; `sha_pinning_required: true` o lista blanca equivalente.
-- **Estado:** abierto.
+- **Mitigación (2026-12-10, PR #54):** los 6 workflows de `main` fijan `actions/checkout`, `actions/setup-node` y `actions/upload-artifact` a SHA de commit. La protección de `main` y `sha_pinning_required` siguen pendientes de administración.
+- **Estado:** abierto; pinning mitigado, protección pendiente.
 
 ### AUD-003 — Workflows de transporte y bootstrap con escritura
 
@@ -76,7 +78,8 @@
 - **Solución:** añadir Dependabot (npm semanal, agrupado) y `dependency-review-action` en PR; planificar la actualización de `vitest` a una versión sin las advisories, evaluando compatibilidad y reejecutando la suite. No aplicar `npm audit fix --force` sin revisar el cambio mayor.
 - **Dependencias:** permisos de workflows; pruebas de regresión.
 - **Aceptación:** Dependabot activo; `npm audit --audit-level=high` sin críticas; suite completa en verde tras la actualización.
-- **Estado:** abierto.
+- **Mitigación (2026-12-10, PR #54):** `.github/dependabot.yml` configura actualizaciones semanales de npm y GitHub Actions. Las alertas y los parches de seguridad siguen desactivados; `dependency-review` no se añadió como gate para no bloquear los PR mientras existan las vulnerabilidades de desarrollo.
+- **Estado:** abierto; configuración de Dependabot añadida, alertas y review pendientes.
 
 ### AUD-005 — Artefacto E2E que puede enmascarar fallos
 
@@ -199,7 +202,8 @@
 - **Impacto:** en un repositorio público no hay canal de divulgación de vulnerabilidades ni propiedad clara de revisión.
 - **Solución:** añadir `SECURITY.md` (canal privado, alcance, plazos), `CODEOWNERS` y plantilla de PR con evidencia/estados.
 - **Aceptación:** archivos presentes; la plantilla exige pruebas y estados VERIFIED/NOT TESTED/BLOCKED.
-- **Estado:** abierto.
+- **Mitigación (2026-12-10, PR #54):** `SECURITY.md` y `.github/pull_request_template.md` añadidos. `CODEOWNERS` sigue pendiente porque requiere decidir propietarios por área.
+- **Estado:** mitigado parcialmente en #54; CODEOWNERS pendiente.
 
 ### AUD-020 — Control de diseño nuevo y ramas antiguas
 
@@ -225,6 +229,14 @@
 - **Aceptación:** el job Node ejecuta las 168 pruebas y el `verify` del módulo; una rotura en `tools/world-content` pone el CI en rojo.
 - **Estado:** abierto; se abordará en M4 (GitHub Actions) o en una misión de seguimiento.
 
+### AUD-023 — Secret scanning y push protection desactivados
+
+- **Evidencia:** `GET /repos/Lean031110/NEMESIS_Cuba` → `secret_scanning: disabled`, `secret_scanning_push_protection: disabled`, `dependabot_security_updates: disabled`; `GET /vulnerability-alerts` → `404 Vulnerability alerts are disabled`; `GET /automated-security-fixes` → `enabled: false`.
+- **Impacto:** un secreto empujado al repositorio público no se detecta ni se bloquea automáticamente; las alertas de dependencias tampoco están activas.
+- **Solución:** activar secret scanning, push protection y Dependabot alerts/security updates desde la configuración de seguridad; revisar y rotar cualquier secreto histórico.
+- **Aceptación:** `secret_scanning` y `secret_scanning_push_protection` en `enabled`; `vulnerability-alerts` responde 200; security updates `enabled: true`; no hay secretos abiertos.
+- **Estado:** abierto — requiere administrador y decisión del titular.
+
 ## 4. Hallazgos descartados o no confirmados
 
 - **Duplicación de archivos por hash:** no se encontraron archivos idénticos duplicados fuera de `node_modules`/`dist` en `main`.
@@ -240,7 +252,7 @@
 | M1 — Registro central | AUD-006, AUD-014 (parcial) |
 | M2 — Verdad documental | AUD-007, AUD-014, AUD-017, AUD-019 (docs), AUD-021 (docs) |
 | M3 — Integrar #37 | AUD-009 |
-| M4 — Seguridad GitHub | AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022 |
+| M4 — Seguridad GitHub | AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022, AUD-023 |
 | M5 — Corregir #39 | AUD-010, AUD-011, AUD-020 |
 | M6 — Integrar #44 | AUD-008 (si entra primero) |
 | M7 — Kernel #19/#26 | AUD-012 |

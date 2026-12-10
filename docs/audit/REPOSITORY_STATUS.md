@@ -23,11 +23,15 @@
 | Rama predeterminada | `main` | misma consulta |
 | Permisos del token de auditoría | `admin`, `maintain`, `push`, `triage`, `pull` | misma consulta |
 | Protección de `main` | **sin protección** (`404 Branch not protected`) | `GET /branches/main/protection` |
-| Actions | `allowed_actions: all`, `sha_pinning_required: false` | `GET /actions/permissions` |
+| Secret scanning | **disabled** | `GET /repos/Lean031110/NEMESIS_Cuba` → `security_and_analysis` |
+| Push protection | **disabled** | misma consulta |
+| Dependabot alerts | **disabled** (`404`) | `GET /vulnerability-alerts` |
+| Dependabot security updates | **disabled** (`enabled: false`) | `GET /automated-security-fixes` |
+| Actions | `allowed_actions: all`, `sha_pinning_required: false`; workflows de `main` fijados a SHA desde #54 | `GET /actions/permissions` |
 | Workflows registrados | 11; solo 6 tienen archivo en `main` | `GET /actions/workflows` |
 | Workflows huérfanos | `__bootstrap-apply`, `transport-p2`, `transport-sync-p21`, `transport-sync`, `UI-002 CI` | registrados en Actions, sin archivo en `main` |
-| Issues | 51 en total; 10 abiertas (incluye 7 hallazgos GUARDIAN) | `GET /issues?state=all` |
-| PR | 41 en total; 27 abiertas (24 en Draft) | `GET /pulls?state=all` |
+| Issues | 54 en total (incluye PR); 10 abiertas | `GET /issues?state=all` |
+| PR | 44 en total; 30 abiertas (29 en Draft) | `GET /pulls?state=all` |
 | Commits de `main` | 105 | `git rev-list --count HEAD` |
 
 Hallazgos asociados: `AUD-001` (visibilidad/forking), `AUD-002` (protección y pinning), `AUD-003` (workflows de transporte), `AUD-004` (dependencias).
@@ -79,9 +83,9 @@ Detalle de comandos, resultados y límites en `TEST_EVIDENCE_2026-12-10.md`.
 
 El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
-- **P1:** visibilidad pública/forking y contradicción con `LICENSE` (`AUD-001`); `main` sin protección y Actions sin pinning (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
-- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`, resueltos o mitigados en M2); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas (`AUD-004`); pruebas de `tools/world-content` fuera del CI (`AUD-022`). El formato de #37 (`AUD-009`) quedó resuelto en `e2b5ee8`.
-- **P3:** artefacto E2E que puede enmascarar fallos (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); ausencia de política de seguridad/CODEOWNERS (`AUD-019`).
+- **P1:** visibilidad pública/forking y contradicción con `LICENSE` (`AUD-001`); `main` sin protección, aunque las Actions ya están fijadas a SHA en #54 (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
+- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`, resueltos o mitigados en M2); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas, con Dependabot configurado pero alertas y `dependency-review` pendientes (`AUD-004`); pruebas de `tools/world-content` fuera del CI (`AUD-022`); secret scanning, push protection y Dependabot alerts desactivados (`AUD-023`). El formato de #37 (`AUD-009`) quedó resuelto en `e2b5ee8`.
+- **P3:** artefacto E2E que puede enmascarar fallos (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); `SECURITY.md` y plantilla de PR añadidos en #54, con `CODEOWNERS` pendiente (`AUD-019`).
 
 ## 7. Decisión de arquitectura vigente
 
@@ -93,4 +97,4 @@ El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
 ## 8. Siguiente paso
 
-Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52), `M2 — Verdad documental de main` (PR #53, stacked) y `M3 — Integrar #37` (PR #37, `e2b5ee8`). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO; M3 formateó los 67 archivos del registro de contenido mundial, mantuvo la regeneración byte-idéntica, actualizó README/CHANGELOG y dejó el PR #37 (`e2b5ee8`) con CI 12/12 y merge limpio, pendiente de fusión. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.
+Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52), `M2 — Verdad documental de main` (PR #53, stacked), `M3 — Integrar #37` (PR #37, `e2b5ee8`) y `M4a — Línea base de seguridad` (PR #54, `fc1bbf6`). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO; M3 formateó los 67 archivos del registro de contenido mundial, mantuvo la regeneración byte-idéntica, actualizó README/CHANGELOG y dejó el PR #37 (`e2b5ee8`) con CI 12/12 y merge limpio; M4a añadió `SECURITY.md`, plantilla de PR, Dependabot y pinning de Actions, sin tocar la configuración de GitHub. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.

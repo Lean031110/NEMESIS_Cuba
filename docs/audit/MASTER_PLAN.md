@@ -61,18 +61,25 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 ### M4 — Seguridad y gobierno de GitHub
 
-- **Estado:** pendiente; requiere decisiones del titular.
+- **Estado:** M4a completada en PR #54; M4b pendiente de decisiones del titular.
 - **Objetivo:** cerrar la superficie de exposición y evitar merges sin control.
-- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022.
-- **Acciones propuestas:**
-  1. Decidir visibilidad y licencia (AUD-001/AUD-021).
-  2. Configurar protección de `main` y pinning de Actions (AUD-002).
-  3. Retirar workflows de transporte/bootstrap y sus ramas (AUD-003).
-  4. Añadir Dependabot, `dependency-review`, `SECURITY.md`, `CODEOWNERS` y plantilla de PR (AUD-004/AUD-019).
-  5. Corregir el artefacto E2E y añadir `main` al trigger E2E (AUD-005/AUD-016).
+- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022, AUD-023.
+
+#### M4a — Línea base versionada
+
+- **Estado:** completada; PR #54 Draft, CI 12/12, pendiente de fusión.
+- **Cambios:** `SECURITY.md`; `.github/pull_request_template.md`; `.github/dependabot.yml` para npm y GitHub Actions; Actions de los 6 workflows fijadas a SHA (`checkout` v4.4.0, `setup-node` v4.4.0, `upload-artifact` v4.6.2).
+- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 7 archivos correctos; `lint` y `typecheck` → 0; `npm test` → 212/212; `build` → 0; escaneo de secretos → 0 en 493 archivos; CI 12/12 sobre `a0636b1` y reejecución sobre `fc1bbf6`.
+- **Resultado:** PR #54 (Draft). No se modificaron `main`, licencia, visibilidad, protección de ramas ni funciones de seguridad de GitHub.
+- **Documento:** `docs/audit/M4A_SECURITY_BASELINE_2026-12-10.md` (incluido en PR #54).
+
+#### M4b — Configuración de GitHub
+
+- **Estado:** pendiente; requiere decisiones del titular y permisos de administración.
+- **Decisiones:** visibilidad y licencia (AUD-001/AUD-021); protección de `main` (AUD-002); secret scanning, push protection, Dependabot alerts y security updates (AUD-023); `CODEOWNERS` (AUD-019); `dependency-review` (AUD-004); E2E en `main` (AUD-016).
 - **Dependencias:** aprobación del titular; permisos de administración/workflows.
 - **Riesgos:** romper automatizaciones existentes o bloquear merges legítimos; mitigación: aplicar por pasos, verificar checks y documentar rollback.
-- **Aceptación:** protección activa; workflows huérfanos eliminados; Dependabot activo; E2E en `main`; sin críticas de auditoría de dependencias; `SECURITY.md` y `CODEOWNERS` presentes.
+- **Aceptación:** protección activa; workflows huérfanos eliminados; Dependabot y secret scanning activos; E2E en `main`; sin críticas de auditoría de dependencias; `CODEOWNERS` presente.
 - **Pruebas:** `GET /branches/main/protection`, `GET /actions/permissions`, `GET /actions/workflows`, `npm audit`, run E2E en `main`.
 - **Resultado:** pendiente.
 
