@@ -1,5 +1,7 @@
 # 53 — Fase A: fundación del repositorio y CI
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Estado al cierre de esta entrega:** ENTREGADA EN PR (pendiente de revisión del titular y de CI en GitHub).
 **Rama:** `feature/phase-a-foundation` (desde `main` a `272cd91`).
 **Fecha:** 2026-12-03 (America/Havana).

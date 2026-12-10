@@ -1,5 +1,7 @@
 # 76 — Validación E2E real en navegador (P2.1)
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-07
 **Estado:** VALIDATED (local, con Chromium headless real sobre la pila completa).
 **Arnés:** `tools/e2e/run.mjs`. **Ejecución de referencia:** `mxd24hcm_ke83`.

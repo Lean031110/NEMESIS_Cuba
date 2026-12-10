@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-09 (America/Havana).  
-**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El último commit inspeccionado antes de este lote documental fue `38f53d2` (2026-12-08, PR #36). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
+**Última revisión documental:** 2026-12-10 (America/Havana).
+**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main` @ `71e9eae` (2026-12-10). El CI de `main` está en verde (5/5 workflows) y la batería local completa pasa; la evidencia está en `audit/TEST_EVIDENCE_2026-12-10.md`. Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -55,25 +55,32 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 44 | Registro de parámetros y gates | Valores y configuración | CANÓNICO (status/) |
 | 45 | Contrato e integración de módulos | Estándar de ingeniería | CANÓNICO (architecture/) |
 | VIS-001 | Sistema visual compartido del mundo y niveles de vivienda | Assets territoriales, estructuras comunes y fachadas/interiores residenciales | CANÓNICO (architecture/) |
-| 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
+| 46 | Base jugable y guía de ejecución | Implementación del prototipo | CONTEXTO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
-| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
+| 50 | Auditoría final del repositorio (2026-12-02) | Preparación, riesgos y gates históricos | CONTEXTO (status/) |
 | 51 | Auditoría de reutilización del prototipo | Matriz KEEP/REFACTOR/REWRITE/DISCARD con evidencia | CANÓNICO (implementation/) |
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
-| 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
-| 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
-| 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
-| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
-| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
-| 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
-| 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
-| 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
-| 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
-| 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
-
+| 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CONTEXTO (implementation/) |
+| 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | CONTEXTO (implementation/) |
+| 58 | Contrato del núcleo runtime | Módulos, comandos, queries y eventos | CANÓNICO (implementation/) |
+| 59 | Auditoría de fundación y evidencia P1 | Evidencia histórica | CONTEXTO (status/) |
+| 60 | Baseline de endurecimiento del runtime | Evidencia histórica | CONTEXTO (status/) |
+| 61 | Revisión de contabilidad e identidad | Auditoría | CONTEXTO (reviews/) |
+| 62 | Evidencia de endurecimiento del runtime | Evidencia histórica | CONTEXTO (status/) |
 | 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
 | 64 | Laboratorio causal del World Kernel | Cadena TEST_ONLY energía→fábrica→inventario→mercado→hogar→indicadores→gobierno | IMPLEMENTACIÓN / EVIDENCIA |
+| 66 | P0: lease, CI e integración | Evidencia histórica | CONTEXTO (status/) |
+| 67 | Plan de integración de ramas (2026-12-06) | Plan histórico | CONTEXTO (status/) |
+| 68 | P1: servicios y worker | Evidencia histórica | CONTEXTO (status/) |
+| 69 | P1.1: atomicidad, reloj y readiness | Correcciones y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
+| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
+| 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | CONTEXTO (status/) |
+| 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
+| 74 | Verificación visual en navegador | Estado y método | CONTEXTO (status/) |
+| 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
+| 76 | Validación E2E real (2026-12-07) | Recorrido, capturas y resultados | CONTEXTO (status/) |
 
 ### Mundo, vida y servicios
 
@@ -97,6 +104,14 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 31 | Mercados, cadenas, impuestos, bodega y remesas | Circuitos económicos | CANÓNICO |
 | 37 | Némesis Bank: cuentas, ahorro y préstamos | Banca comercial | CANÓNICO (economy/) |
 | 41 | Ingresos sin pay-to-win | Monetización | CANÓNICO (economy/) |
+| 77 | Auditoría económica y estado actual | Economía implementada | CONTEXTO (economy/) |
+| 78 | Arquitectura del núcleo económico y ledger | Ledger y contabilidad | CANÓNICO (economy/) |
+| 79 | CADECA, mercados y tesorería | Circuitos económicos | CANÓNICO (economy/) |
+| 80 | Contrato e integración del módulo económico | Contratos | CANÓNICO (economy/) |
+| 81 | Resultados de simulación económica | Evidencia | EVIDENCIA (economy/) |
+| 82 | Guía de administración y observabilidad económica | Operación | OPERACIÓN (economy/) |
+| 83 | Informe de seguridad y pruebas económicas | Evidencia | EVIDENCIA (economy/) |
+| 84 | Limitaciones y decisiones pendientes | Gates | CANÓNICO (economy/) |
 
 ### Personas, seguridad y operación
 
@@ -125,7 +140,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
-| `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
+| `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría histórica del repositorio, prototipo, UI y CI (CONTEXTO) |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
@@ -166,13 +181,13 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Legal | 10; fuentes en `research/SOURCES.md` |
 | Parámetros y gates de configuración | 44 |
 | Contratos de módulos y APIs | 45 |
-| Estado y evidencia | `status/CURRENT_STATUS.md`, `status/42`, `status/DAILY_REVIEW_LOG.md`, `status/50` y auditoría 54 |
+| Estado y evidencia | `status/CURRENT_STATUS.md` (vigente), `status/42` §0 (snapshot 2026-12-10), `audit/TEST_EVIDENCE_2026-12-10.md`, `audit/REPOSITORY_STATUS.md`; los informes 50/59/60/62/66/67/68/69/70/72/74/76 son CONTEXTO |
 | Implementación del prototipo | 46 |
 | Auditoría de reutilización del prototipo | 51 |
 | Requisitos con IDs estables y trazabilidad de pruebas | 52 |
 | Línea base técnica y orden de fases | 48 |
 | Prompt de desarrollo | 49 |
-| Auditoría vigente | 50 |
+| Auditoría vigente | `audit/REPOSITORY_STATUS.md`; el doc 50 es CONTEXTO |
 
 ## 4. Precedencia ante conflictos
 
@@ -182,7 +197,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 4. Backlog, propuestas y borradores no son decisiones aprobadas.
 5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
-Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada, el prompt del agente y la auditoría vigente están en 48–50 y en DECISION_LOG.
+Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `audit/REPOSITORY_STATUS.md` (2026-12-10); el doc 50 es CONTEXTO. La línea base técnica y el prompt del agente están en 48–49; las decisiones aprobadas, en `DECISION_LOG.md`.
 
 ## 5. Regla de estado
 
@@ -193,7 +208,7 @@ Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vi
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El prototipo local descrito en 46 está IMPLEMENTED solo como referencia en el repositorio padre. En `Lean031110/NEMESIS_Cuba`, la fundación de Fase A está IMPLEMENTED en la rama `feature/phase-a-foundation`, pero los cambios siguen en PR #1 Draft y no están integrados en `main`; CI, lockfile y Docker Compose no están verificados. Ningún sistema de pago, casino, NEM, CUP-R ni multijugador está implementado. Los documentos 44 y 45 son especificaciones, no código. La situación detallada y sus gates están en 54.
+En `Lean031110/NEMESIS_Cuba`, `main` contiene el backend modular, la economía, el juego, el social, el chat y las políticas; el detalle verificado está en `status/CURRENT_STATUS.md` y `audit/TEST_EVIDENCE_2026-12-10.md`. El prototipo local del doc 46 es histórico y permanece en el repositorio padre. La fundación de Fase A (PR #1) quedó integrada por squash mediante #23, #25 y #27; no debe re-fusionarse. Están implementados y verificados: identidad/sesiones, movimiento autoritativo, ledger, economía CUP/NEM/CADECA, mercados, tesorería, worker, juego, NPC, misiones, eventos, social, chat y políticas. Están parcialmente implementados: mapa nacional, metabolismo, producción/empresas, aplicación de políticas en todos los flujos, reputación y frontend visual. No están habilitados: pagos reales, casino/lotería con apuestas, NEM con compra real, multijugador público ni despliegue de producción. Los documentos 44 y 45 son especificaciones y gates, no código. La situación detallada está en `status/CURRENT_STATUS.md`.
 
 ## 6. Árbol de carpetas
 
@@ -229,7 +244,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Nuevo `brand/` con el primer logotipo original y su guía de uso.
 - Se conservan los documentos 44 (parámetros) y 45 (contratos de módulos) incorporados en la misma fecha por la revisión documental paralela.
 
-## 8. Novedades de la entrega de Fase A (2026-12-03, rama feature/phase-a-foundation)
+## 8. Novedades históricas de la entrega de Fase A (2026-12-03)
 
 - Verificación del repositorio y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
 - Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
@@ -238,7 +253,16 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Nuevo `docs/implementation/53` — entrega de Fase A: estructura, plantilla CI, licencia/avisos, base de pruebas y criterios de aceptación.
 - PR #1 sigue en Draft; la revisión del titular y los bloqueos de CI/lockfile/Compose están registrados en `docs/implementation/54`.
 - Decisiones nuevas NC-074 a NC-078 registradas en `DECISION_LOG.md`.
-- Andamiaje del monorepo en `apps/`, `services/`, `packages/`, `db/migrations`, `tests` y `assets`. La CI de GitHub Actions solo tiene plantilla en esta entrega: no hay workflow activo (NC-079).
+- Andamiaje del monorepo en `apps/`, `services/`, `packages/`, `db/migrations`, `tests` y `assets`. La CI de GitHub Actions solo tenía plantilla en esa entrega; hoy hay workflows activos en `.github/workflows/` y el CI de `main` está en verde.
+
+> **Estado documental:** esta sección es CONTEXTO. La fundación de Fase A fue integrada por squash en `main` mediante los PR #23, #25 y #27; no describe el estado vigente.
+
+## 8 bis. Novedades de la auditoría 2026-12-10
+
+- Nuevo registro persistente en `docs/audit/`: estado del repositorio, inventario de 42 ramas y 41 PR, 21 hallazgos `AUD-001`–`AUD-021`, plan `M1`–`M10` y evidencia de pruebas.
+- `main` verificado en `71e9eae` con CI 5/5 y batería local completa en verde.
+- La rama de assets `art/visual-foundation-pack-2026-12-04` se mantiene separada y no se fusiona.
+- No se modificó código de producción en la auditoría; las misiones de corrección están en `docs/audit/MASTER_PLAN.md`.
 
 ## 9. Navegación por tema
 

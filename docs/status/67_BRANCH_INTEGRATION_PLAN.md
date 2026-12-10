@@ -1,5 +1,7 @@
 # Plan de integración de ramas — auditoría verificada
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-06
 **Base auditada:** `origin/main` = `62fd86a2` (último commit: 2026-12-04)
 **Método:** `git fetch --prune`, `git merge-base`, `git rev-list --count`, `git ls-remote refs/pull/*/head`, API pública de GitHub para metadatos de PR y `git merge-tree --write-tree` (Git ≥ 2.38) para simular cada integración y detectar conflictos reales.

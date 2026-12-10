@@ -23,17 +23,17 @@
 | AUD-004 | P2 | Sin Dependabot/dependency-review; 2 críticas y 5 moderadas en dev | Abierto |
 | AUD-005 | P3 | `e2e-browser.yml` puede enmascarar fallos con `if-no-files-found: error` | Abierto |
 | AUD-006 | P2 | 42 ramas y 27 PR abiertas sin plan de aterrizaje | En tratamiento (este plan) |
-| AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Abierto |
+| AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Resuelto en M2 (PR #53) |
 | AUD-008 | P1 | Colisiones de numeración de migraciones entre líneas activas | Abierto — requiere decisión de orden |
 | AUD-009 | P2 | PR #37: `format:check` falla en 67 archivos | Abierto |
 | AUD-010 | P1 | PR #39: CSS de notificaciones fuera del sistema de diseño y base obsoleta | Abierto |
 | AUD-011 | P2 | Cadena #39 sin CI fresco; #40 no tiene check-runs | Abierto |
 | AUD-012 | P2 | Kernel de entregas (#19/#26): migración `0003` colisionada y #26 superada | Abierto |
 | AUD-013 | P2 | Ramas y PR redundantes o superadas | Abierto — cierre tras autorización |
-| AUD-014 | P2 | Dispersión de fuentes de estado y auditoría | Abierto |
+| AUD-014 | P2 | Dispersión de fuentes de estado y auditoría | Mitigado en M2; seguimiento |
 | AUD-015 | P3 | Bundle web de 1,63 MB sin code splitting | Abierto |
 | AUD-016 | P2 | E2E no se ejecuta en pushes a `main` | Abierto |
-| AUD-017 | P2 | `CURRENT_STATUS.md` desactualizado (0001–0011, fecha 2026-12-08) | Abierto |
+| AUD-017 | P2 | `CURRENT_STATUS.md` desactualizado (0001–0011, fecha 2026-12-08) | Resuelto en M2 (PR #53) |
 | AUD-018 | P3 | Informes CSV grandes versionados en `tools/economy-lab` | Aceptado con seguimiento |
 | AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Abierto |
 | AUD-020 | P2 | El control de diseño es nuevo y no está presente en ramas antiguas | Abierto |
@@ -100,7 +100,7 @@
 - **Solución:** reescribir los documentos de estado con la base actual; marcar los históricos como `CONTEXTO`/`SUPERSEDIDO`; mantener una sola fuente de estado vigente; actualizar en cada misión.
 - **Dependencias:** AUD-014.
 - **Aceptación:** `docs/README.md`, `README.md`, `docs/status/CURRENT_STATUS.md` y `docs/audit/*` coinciden con `main` y con la evidencia de pruebas; no quedan afirmaciones de PR #1 como bloqueante.
-- **Estado:** abierto.
+- **Estado:** resuelto en M2 (PR #53): `README.md`, `docs/README.md`, `CURRENT_STATUS.md`, `42` y la matriz de pruebas se alinearon con `main`; los informes históricos quedaron etiquetados como CONTEXTO.
 
 ### AUD-008 — Colisiones de numeración de migraciones
 
@@ -157,7 +157,7 @@
 - **Impacto:** contradicciones y documentación sin propietario.
 - **Solución:** un índice único; `CURRENT_STATUS.md` como fuente vigente; los informes históricos se marcan como `CONTEXTO`/`SUPERSEDIDO` y no se actualizan salvo para corregir una contradicción peligrosa.
 - **Aceptación:** un lector encuentra el estado vigente en un solo documento; los históricos están etiquetados.
-- **Estado:** abierto.
+- **Estado:** mitigado en M2 (PR #53): índice único y etiquetas CONTEXTO/HISTÓRICO; queda revisar los documentos históricos restantes en M9.
 
 ### AUD-015 — Bundle web grande
 
@@ -181,7 +181,7 @@
 - **Impacto:** estado de producto incorrecto para agentes y revisores.
 - **Solución:** reescribir con la base actual y la matriz de capacidades verificada; enlazar a `TEST_EVIDENCE_2026-12-10.md`.
 - **Aceptación:** el documento cita `71e9eae`, 0001–0017 y los PR fusionados; no contradice `REPOSITORY_STATUS.md`.
-- **Estado:** abierto (parte de AUD-007).
+- **Estado:** resuelto en M2 (PR #53).
 
 ### AUD-018 — CSV grandes versionados
 
@@ -213,7 +213,7 @@
 - **Impacto:** no es un secreto, pero facilita reconocimiento y no debería publicarse si el repositorio se trata como producción privada.
 - **Solución:** decisión del titular. Si el repositorio sigue público, documentar que son identificadores no sensibles y rotar cualquier credencial; si pasa a privado, mantenerlos. No incluir cadenas de conexión ni contraseñas.
 - **Aceptación:** no hay secretos ni cadenas con contraseña en el árbol; la documentación distingue identificador de credencial.
-- **Estado:** abierto; requiere decisión.
+- **Estado:** abierto; la parte documental se aclaró en M2, pero la decisión de visibilidad/licencia sigue pendiente.
 
 ## 4. Hallazgos descartados o no confirmados
 

@@ -1,5 +1,7 @@
 # 72 — Informe de entrega P1.1 + P2 (publicación y validación remota)
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-07
 **Alcance:** publicación de P1.1 en la rama de PR #15 y de P2 en una rama nueva con PR Draft
 propia, más la validación en GitHub Actions sobre los commits publicados.

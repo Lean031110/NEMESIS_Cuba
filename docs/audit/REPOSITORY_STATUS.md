@@ -93,4 +93,4 @@ El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
 ## 8. Siguiente paso
 
-La primera misión ejecutada es `M1 — Registro central de auditoría y evidencia` (este documento, el inventario, el registro de hallazgos, el plan maestro y la evidencia de pruebas). Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.
+Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52) y `M2 — Verdad documental de main` (PR #53, stacked). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.

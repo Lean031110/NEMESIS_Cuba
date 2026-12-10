@@ -35,7 +35,7 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 ### M2 — Verdad documental de `main`
 
-- **Estado:** pendiente.
+- **Estado:** COMPLETADA (2026-12-10).
 - **Objetivo:** eliminar las contradicciones entre `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y las auditorías; marcar documentos históricos como `CONTEXTO`/`SUPERSEDIDO`; actualizar la matriz de capacidades.
 - **Hallazgos:** AUD-007, AUD-014, AUD-017, AUD-019 (parte documental), AUD-021 (parte documental).
 - **Archivos:** `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md`, `docs/status/README.md`, `docs/audit/README.md`, documentos 50/67/72/74/76 (etiquetas históricas).
@@ -44,7 +44,7 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 - **Riesgos:** eliminar contexto útil al “limpiar”; mitigación: conservar históricos y añadir cabecera de estado.
 - **Aceptación:** ninguna afirmación de que PR #1 bloquea `main`; `CURRENT_STATUS` cita `71e9eae`, 0001–0017 y los PR fusionados; `npm run format:check` en verde.
 - **Pruebas:** `npm run format:check`, revisión de enlaces relativos, `git diff --check`.
-- **Resultado:** pendiente.
+- **Resultado:** `README.md`, `docs/README.md`, `CURRENT_STATUS.md`, `docs/status/README.md`, `42` §0, `TEST_MATRIX.md` y `PHASES_AND_ACCEPTANCE.md` alineados con `main` @ `71e9eae`; los informes históricos quedaron etiquetados como CONTEXTO/HISTÓRICO; 0 enlaces relativos rotos y 0 hallazgos de secretos. PR #53 (stacked sobre #52).
 
 ### M3 — Integrar #37 `feature/world-content-registry`
 

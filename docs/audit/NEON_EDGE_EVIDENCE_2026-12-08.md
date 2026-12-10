@@ -1,5 +1,7 @@
 # Evidencia — Neon PostgreSQL y borde Cloudflare (2026-12-08)
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 Este documento registra lo que se ejecutó y se observó. No contiene la
 contraseña de la base ni la clave de la API de Neon.
 

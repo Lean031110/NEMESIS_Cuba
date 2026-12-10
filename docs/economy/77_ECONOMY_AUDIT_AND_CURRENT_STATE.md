@@ -1,5 +1,7 @@
 # 77 — Auditoría del estado económico y núcleo implementado
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Estado:** auditoría VERIFIED el 2026-12-07 con ejecución real, no lectura de documentación.
 **Rama:** `feature/economy-core` (base `feature/p2-account-auth-browser-e2e`, PR #18).
 **Relacionado:** docs 04, 25, 30, 31, 37, 41, 44, 45, 54/55/56 (rama `feature/economy-simulation-lab` y `docs/national-economy-world-foundation`), PHASE2_IDENTITY_AND_LEDGER_PLAN (PR #8).

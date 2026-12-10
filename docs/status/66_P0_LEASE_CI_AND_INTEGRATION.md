@@ -1,5 +1,7 @@
 # P0 — Correcciones del lease, CI reproducible e integración de ramas
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-05
 **Rama:** `hardening/outbox-lease-expiry-heartbeat` (desde `hardening/outbox-durable-lease-pg17`, HEAD `47039078`)
 **Alcance:** respuesta al Issue #10 (P0) y a la revisión del PR #9.

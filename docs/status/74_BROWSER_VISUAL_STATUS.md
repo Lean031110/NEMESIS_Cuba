@@ -1,5 +1,7 @@
 # 74 — Verificación visual real del juego en navegador
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha:** 2026-12-07
 **Estado:** **VERIFICADO con navegador real** (Chromium headless + SwiftShader) sobre la pila
 completa React + Phaser 4 + Fastify + PostgreSQL. Ver `docs/status/76_E2E_BROWSER_VALIDATION.md`

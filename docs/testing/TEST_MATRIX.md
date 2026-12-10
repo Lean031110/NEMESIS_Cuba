@@ -1,6 +1,6 @@
 # Matriz de pruebas y resultados
 
-**Ejecución:** 2026-12-08, PostgreSQL 17.12 embebido, Node 24.
+**Ejecución:** 2026-12-10, PostgreSQL 17.12, Node 24 (CI en Node 22).
 **Comando:** `npm run test:all` → **EXIT 0**.
 
 ## 1. Resumen
@@ -15,10 +15,10 @@
 | P2 movimiento | 18 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 53 | PASS |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 59 | PASS |
 | E2E navegador | escenarios | PASS |
 
-Total de pruebas de workspace + laboratorios: **474**.
+Total de pruebas de workspace + laboratorios: **480** (305 + 175). Las filas «Runtime» y «Economía pura» son subconjuntos de `npm test`; no se suman dos veces. Los 175 de laboratorios son 19 + 18 + 16 + 17 + 46 + 59.
 El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 
 ## 2. Matriz por módulo
@@ -153,13 +153,13 @@ El E2E se ejecuta aparte y valida carga, persistencia tras recarga y logout.
 | Producción/empresas/nómina | no implementado | fase 4/7 |
 | Tick automático de metabolismo | pendiente | worker debe aplicar vida por lotes |
 | Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
-| Cloudflare/Neon | sin credenciales | aprovisionar y desplegar |
+| Cloudflare/Neon | documentados, no revalidados en esta auditoría | aprovisionar/verificar y desplegar |
 | Carga multiusuario | sin entorno de carga | benchmark dedicado |
-| Cobertura % | no se ejecutó reporte global | añadir `coverage` al CI |
 
 ## 5. Evidencia
 
-- `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md`
+- `docs/audit/TEST_EVIDENCE_2026-12-10.md`
+- `docs/audit/INTEGRATION_EVIDENCE_2026-12-07.md` (CONTEXTO)
 - `docs/status/CURRENT_STATUS.md`
 - `artifacts/e2e/` (última ejecución)
 - Salidas de laboratorio en la conversación de integración.

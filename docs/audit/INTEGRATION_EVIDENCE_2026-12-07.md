@@ -1,5 +1,7 @@
 # Evidencia de integración — 2026-12-07
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Rama:** `integration/verified-backend-foundation`
 **Base:** `feature/economy-core` @ `4899ba4` (PR #21)
 **Destino:** `main` @ `e7fb013` (solo documentación)

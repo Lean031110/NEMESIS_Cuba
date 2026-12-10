@@ -1,5 +1,7 @@
 # 59 — Auditoría de Fase 1 y evidencia del runtime
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Rama revisada:** `feature/foundation-phase1-runtime`
 **HEAD:** `408b4d5a6c3b5c898e63961a56f4117e64ff779b` (último commit de correcciones P0)
 **Base:** `feature/phase-a-foundation` (PR #1)

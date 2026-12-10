@@ -1,5 +1,7 @@
 # 54 — Auditoría del titular de Fase A y plan de cierre
 
+> **Estado documental:** CONTEXTO HISTÓRICO. Este documento describe una fase anterior y no es fuente de estado vigente. Prevalece `docs/status/CURRENT_STATUS.md`; la evidencia actual está en `docs/audit/TEST_EVIDENCE_2026-12-10.md`.
+
 **Fecha de revisión:** 2026-12-03 (America/Havana).  
 **Repositorio:** `Lean031110/NEMESIS_Cuba` (privado).  
 **Rama:** `feature/phase-a-foundation`.  
