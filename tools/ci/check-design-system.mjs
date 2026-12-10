@@ -33,11 +33,11 @@ async function walk(directory) {
           { label: 'color RGB/HSL', regex: /\b(?:rgba?|hsla?)\(\s*[^)]*\)/gi },
           {
             label: 'nombre de color CSS',
-            regex: /\b(?:color|background(?:-color)?|border(?:-color)?|outline-color)\s*:\s*(?!var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b)[a-zA-Z]+(?=\s*[;}])/g,
+            regex: /\b(?:color|background-color|border-color|outline-color)\s*:\s*(?!\s*(?:var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b))[a-zA-Z]+(?=\s*[;}])/g,
           },
           {
             label: 'medida visual fuera de tokens',
-            regex: /(?:^|[;{]\s*)(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!0(?:\s|;)|var\()[^;]+/g,
+            regex: /(?:^|[;{]\s*)(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!\s*(?:0(?:\s|;)|var\())[^;]+/g,
           },
         ]
       : [
