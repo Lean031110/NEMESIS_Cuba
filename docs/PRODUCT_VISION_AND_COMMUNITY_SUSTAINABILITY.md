@@ -216,7 +216,7 @@ A la fecha de esta decisión:
 
 - existe un corpus de diseño, arquitectura y aceptación;
 - existe un prototipo local de referencia documentado en el documento 46;
-- el repositorio privado de producción no contiene todavía un servidor multijugador desplegado;
+- el repositorio de producción no contiene todavía un servidor multijugador desplegado;
 - no hay backend público, mundo persistente online, comunidad dentro del juego en producción ni infraestructura de escala;
 - no existe una pasarela de donaciones aprobada ni una campaña de financiación activa;
 - las compras NEM y cualquier otra monetización real siguen apagadas.

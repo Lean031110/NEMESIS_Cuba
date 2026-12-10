@@ -113,7 +113,7 @@ El audio no se transmite a través del proceso de simulación. Los efectos y mú
 
 ## 10. Hosting web y staging
 
-El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages con GitHub integration y previews por PR. El backend persistente, PostgreSQL, scheduler y WebSocket se alojan aparte. La conexión solo se configura en el repositorio privado independiente y requiere autorización del propietario. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
+El portal y cliente React/Phaser estáticos se despliegan en Cloudflare Pages con GitHub integration y previews por PR. El backend persistente, PostgreSQL, scheduler y WebSocket se alojan aparte. La conexión solo se configura en el repositorio independiente y requiere autorización del propietario. El proyecto no se despliega hasta existir repositorio de juego independiente, aplicación construible, backend de staging y secretos separados.
 
 ## 11. Instituciones bancarias
 

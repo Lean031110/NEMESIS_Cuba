@@ -15,6 +15,9 @@ Todos los comentarios incluyen la divulgación de que fueron generados por un ag
 | #11 | Notificaciones idénticas a #39; cerrar tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/11#issuecomment-7596086342 |
 | #14 | Notificaciones idénticas a #39; cerrar tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/14#issuecomment-7596086668 |
 | #40 | Sin check-runs; rebasar y disparar CI tras #39 | https://github.com/Lean031110/NEMESIS_Cuba/pull/40#issuecomment-7596087007 |
+| #54 | Línea base verificada; CI 12/12; protección de `main` activa; fusionar antes de #55 | https://github.com/Lean031110/NEMESIS_Cuba/pull/54#issuecomment-7603612237 |
+| #55 | M4b verificado: 13/13 checks, secret scanning/Dependabot activos, orden #54 → #55 | https://github.com/Lean031110/NEMESIS_Cuba/pull/55#issuecomment-7603611821 |
+| #53 | PolyForm Strict 1.0.0 y derechos creativos; CI a reejecutar; apilada sobre #52 | https://github.com/Lean031110/NEMESIS_Cuba/pull/53#issuecomment-7603612589 |
 
 ## Pendiente
 

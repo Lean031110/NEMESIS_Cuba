@@ -61,7 +61,7 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 ### M4 — Seguridad y gobierno de GitHub
 
-- **Estado:** M4a completada en PR #54; M4b pendiente de decisiones del titular.
+- **Estado:** M4a completada en PR #54; M4b implementada (configuración aplicada); PRs #53/#54/#55 pendientes de fusión.
 - **Objetivo:** cerrar la superficie de exposición y evitar merges sin control.
 - **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022, AUD-023.
 
@@ -75,13 +75,20 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 #### M4b — Configuración de GitHub
 
-- **Estado:** pendiente; requiere decisiones del titular y permisos de administración.
-- **Decisiones:** visibilidad y licencia (AUD-001/AUD-021); protección de `main` (AUD-002); secret scanning, push protection, Dependabot alerts y security updates (AUD-023); `CODEOWNERS` (AUD-019); `dependency-review` (AUD-004); E2E en `main` (AUD-016).
-- **Dependencias:** aprobación del titular; permisos de administración/workflows.
-- **Riesgos:** romper automatizaciones existentes o bloquear merges legítimos; mitigación: aplicar por pasos, verificar checks y documentar rollback.
-- **Aceptación:** protección activa; workflows huérfanos eliminados; Dependabot y secret scanning activos; E2E en `main`; sin críticas de auditoría de dependencias; `CODEOWNERS` presente.
-- **Pruebas:** `GET /branches/main/protection`, `GET /actions/permissions`, `GET /actions/workflows`, `npm audit`, run E2E en `main`.
-- **Resultado:** pendiente.
+- **Estado:** implementada; configuración de GitHub aplicada y verificada; código pendiente de fusión en #55 y licencia/docs en #53.
+- **Decisiones aplicadas (LEG-001 a LEG-005):**
+  - repositorio público; software bajo PolyForm Strict 1.0.0; derechos creativos reservados por separado;
+  - `main` protegido con PR obligatorio, 12 checks CI, 0 aprobaciones, conversaciones resueltas, `enforce_admins`, sin force-push ni borrado;
+  - secret scanning y push protection activos; escáner personalizado conservado;
+  - Dependabot alerts y security updates activos; actualizaciones semanales;
+  - vulnerabilidades de desarrollo corregidas con Vitest 5.1.2; Dependency Review añadido, aún no obligatorio;
+  - `.github/CODEOWNERS` con `@Lean031110` en todas las rutas;
+  - E2E en PR, nocturno (03:00 UTC), `workflow_dispatch` y `workflow_call`; sin push a `main`; CI normal en cada push a `main`.
+- **Evidencia:** `GET /branches/main/protection` → 12 contexts, 0 approvals, `enforce_admins: true`, force-push/borrado `false`, conversaciones `true`; `security_and_analysis` → secret scanning y push protection `enabled`; `GET /vulnerability-alerts` → `204`; `GET /automated-security-fixes` → `enabled: true`; `GET /dependency-graph/sbom` → `200`; `npm audit` → 0 en raíz y laboratorios; CI de #55 pendiente de cierre.
+- **Aceptación:** protección activa, servicios de seguridad activos, `CODEOWNERS` presente, 0 vulnerabilidades y E2E reconfigurado. **Pendiente de seguimiento:** hacer Dependency Review obligatorio tras integrar las PR abiertas; verificar la primera ejecución nocturna; eliminar workflows huérfanos (`AUD-003`); activar aprobación humana cuando exista un segundo mantenedor.
+- **Pruebas:** `GET /branches/main/protection`, `GET /repos/...`, `GET /vulnerability-alerts`, `GET /automated-security-fixes`, `GET /dependency-graph/sbom`, `npm ci`, `npm audit`, `lint`, `typecheck`, `npm test`, `build`, `design:check`.
+- **Resultado:** implementada; PRs #53 (licencia/docs), #54 (línea base) y #55 (CODEOWNERS/E2E/dependencias) en Draft, pendientes de autorización de fusión.
+- **Documento:** `docs/audit/M4B_GOVERNANCE_2026-12-10.md`.
 
 ### M5 — Corregir la cadena #39
 

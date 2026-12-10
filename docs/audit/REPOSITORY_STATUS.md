@@ -11,7 +11,7 @@
 - No se ha confirmado ningún defecto **P0** (pérdida de datos, corrupción económica, secreto expuesto o imposibilidad de operar). Los riesgos principales son de **gobierno y seguridad de GitHub**, **deriva documental** y **colisiones de integración** entre líneas de trabajo activas.
 - Existen 42 ramas no principales y 27 PR abiertas. La mayor parte del trabajo histórico ya está integrada por squash en `main`; las ramas que conservan contenido exclusivo son pocas y están identificadas en `BRANCH_INVENTORY.md`.
 - La rama de assets protegida es `art/visual-foundation-pack-2026-12-04` (PR #2). Contiene 890 archivos exclusivos, 794 de ellos media, y **no se fusiona** en esta operación.
-- El repositorio es **público y permite forks**, mientras que `LICENSE` se declara «repositorio privado». Es una contradicción legal/documental que requiere decisión del titular.
+- El repositorio es **público y permite forks**. La contradicción con `LICENSE` se resolvió en M4b: el software usa **PolyForm Strict 1.0.0** y `NOTICE.md` reserva por separado marca, personajes, ilustraciones, música, narrativa y demás recursos creativos (LEG-001).
 
 ## 2. Configuración real de GitHub
 
@@ -22,16 +22,18 @@
 | Forking | `allow_forking: true` | misma consulta |
 | Rama predeterminada | `main` | misma consulta |
 | Permisos del token de auditoría | `admin`, `maintain`, `push`, `triage`, `pull` | misma consulta |
-| Protección de `main` | **sin protección** (`404 Branch not protected`) | `GET /branches/main/protection` |
-| Secret scanning | **disabled** | `GET /repos/Lean031110/NEMESIS_Cuba` → `security_and_analysis` |
-| Push protection | **disabled** | misma consulta |
-| Dependabot alerts | **disabled** (`404`) | `GET /vulnerability-alerts` |
-| Dependabot security updates | **disabled** (`enabled: false`) | `GET /automated-security-fixes` |
+| Protección de `main` | **activa**: PR obligatorio, 12 checks, 0 aprobaciones, conversaciones resueltas, `enforce_admins`, sin force-push ni borrado | `GET /branches/main/protection` |
+| Secret scanning | **enabled** | `GET /repos/Lean031110/NEMESIS_Cuba` → `security_and_analysis` |
+| Push protection | **enabled** | misma consulta |
+| Dependabot alerts | **enabled** (`204`) | `GET /vulnerability-alerts` |
+| Dependabot security updates | **enabled** (`enabled: true`) | `GET /automated-security-fixes` |
+| Dependency graph | **enabled** (SBOM `200`) | `GET /dependency-graph/sbom` |
 | Actions | `allowed_actions: all`, `sha_pinning_required: false`; workflows de `main` fijados a SHA desde #54 | `GET /actions/permissions` |
 | Workflows registrados | 11; solo 6 tienen archivo en `main` | `GET /actions/workflows` |
 | Workflows huérfanos | `__bootstrap-apply`, `transport-p2`, `transport-sync-p21`, `transport-sync`, `UI-002 CI` | registrados en Actions, sin archivo en `main` |
-| Issues | 54 en total (incluye PR); 10 abiertas | `GET /issues?state=all` |
-| PR | 44 en total; 30 abiertas (29 en Draft) | `GET /pulls?state=all` |
+| Issues | 55 en total (incluye PR); 10 abiertas | `GET /issues?state=all` |
+| PR | 45 en total; 31 abiertas (30 en Draft) | `GET /pulls?state=all` |
+| Ramas remotas | 47: `main` + 42 históricas + 4 de mantenimiento | `git ls-remote --heads` |
 | Commits de `main` | 105 | `git rev-list --count HEAD` |
 
 Hallazgos asociados: `AUD-001` (visibilidad/forking), `AUD-002` (protección y pinning), `AUD-003` (workflows de transporte), `AUD-004` (dependencias).
@@ -83,9 +85,10 @@ Detalle de comandos, resultados y límites en `TEST_EVIDENCE_2026-12-10.md`.
 
 El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
-- **P1:** visibilidad pública/forking y contradicción con `LICENSE` (`AUD-001`); `main` sin protección, aunque las Actions ya están fijadas a SHA en #54 (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
-- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`, resueltos o mitigados en M2); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas, con Dependabot configurado pero alertas y `dependency-review` pendientes (`AUD-004`); pruebas de `tools/world-content` fuera del CI (`AUD-022`); secret scanning, push protection y Dependabot alerts desactivados (`AUD-023`). El formato de #37 (`AUD-009`) quedó resuelto en `e2b5ee8`.
-- **P3:** artefacto E2E que puede enmascarar fallos (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); `SECURITY.md` y plantilla de PR añadidos en #54, con `CODEOWNERS` pendiente (`AUD-019`).
+- **P1:** visibilidad/licencia resuelta con PolyForm Strict 1.0.0 (`AUD-001`, LEG-001); `main` protegido con 12 checks y sin bypass, aunque `strict` queda en `false` para no bloquear las PR abiertas (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
+- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`, resueltos o mitigados en M2); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E reconfigurado a PR, nocturno y pre-release, sin push a `main` (`AUD-016`, LEG-004); dependencias de desarrollo sin vulnerabilidades tras Vitest 5.1.2 y Dependabot activo (`AUD-004`); pruebas de `tools/world-content` fuera del CI (`AUD-022`); secret scanning, push protection y Dependabot alerts activos (`AUD-023`). El formato de #37 (`AUD-009`) quedó resuelto en `e2b5ee8`.
+- **P2 restante:** Dependency Review está añadido como workflow, pero **no es obligatorio** hasta integrar y rebasar las PR abiertas; el E2E nocturno se verificará en la primera ejecución programada tras el merge; los workflows huérfanos de transporte siguen pendientes (`AUD-003`).
+- **P3:** artefacto E2E corregido a `warn` (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); `SECURITY.md`, plantilla de PR y `CODEOWNERS` añadidos, sin aprobación humana obligatoria (`AUD-019`).
 
 ## 7. Decisión de arquitectura vigente
 
@@ -97,4 +100,4 @@ El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
 ## 8. Siguiente paso
 
-Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52), `M2 — Verdad documental de main` (PR #53, stacked), `M3 — Integrar #37` (PR #37, `e2b5ee8`) y `M4a — Línea base de seguridad` (PR #54, `fc1bbf6`). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO; M3 formateó los 67 archivos del registro de contenido mundial, mantuvo la regeneración byte-idéntica, actualizó README/CHANGELOG y dejó el PR #37 (`e2b5ee8`) con CI 12/12 y merge limpio; M4a añadió `SECURITY.md`, plantilla de PR, Dependabot y pinning de Actions, sin tocar la configuración de GitHub. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.
+Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52), `M2 — Verdad documental de main` (PR #53, stacked), `M3 — Integrar #37` (PR #37, `e2b5ee8`), `M4a — Línea base de seguridad` (PR #54, `fc1bbf6`) y `M4b — Licencia y gobierno de GitHub` (PR #53 para licencia/docs y PR #55 para CODEOWNERS/E2E/dependencias). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`; M3 formateó los 67 archivos del registro de contenido mundial y dejó #37 con CI 12/12; M4a añadió `SECURITY.md`, plantilla de PR, Dependabot y pinning de Actions; M4b adoptó PolyForm Strict 1.0.0, actualizó `NOTICE.md`, añadió `CODEOWNERS`, reconfiguró E2E, eliminó las vulnerabilidades de desarrollo, activó secret scanning/push protection/Dependabot y protegió `main`. Las PR #53, #54 y #55 siguen en Draft, pendientes de autorización de fusión. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.

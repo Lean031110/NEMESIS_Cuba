@@ -154,9 +154,9 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 
 Este directorio describe un producto de videojuego. No equivale a implementar ni validar la arquitectura cognitiva experimental de NÉMESIS MCA. El “Estado inteligente” de NÉMESIS CUBA es inicialmente un sistema algorítmico determinista, no una mente artificial consciente ni un LLM. Si en el futuro se integra una arquitectura cognitiva de NÉMESIS MCA, tendrá que hacerse mediante interfaces separadas y sin concederle autoridad directa sobre el libro contable.
 
-## Riesgo de licencia y publicación
+## Licencia y derechos
 
-El repositorio de origen `NEMESIS_MCA` usa PolyForm Strict 1.0.0 y contiene avisos de derechos sobre su software/documentación. La migración a este repositorio no concede por sí sola una licencia pública ni elimina la necesidad de respetar los derechos del titular. El repositorio es público en la comprobación del 2026-12-10, pero `LICENSE` reserva derechos y la licencia de distribución sigue pendiente de decisión (AUD-001). Antes de distribuir el juego o explotarlo comercialmente, el propietario debe definir y documentar la licencia y los avisos aplicables. No incorporar código, imágenes, música, fuentes o dependencias externas sin auditar sus licencias. Véase AGENT_GUIDE.md.
+El software original de NÉMESIS CUBA se publica bajo **PolyForm Strict License 1.0.0** (`LICENSE`): permite el uso no comercial en los términos de la licencia y no concede distribución, modificación ni creación de obras derivadas. El repositorio es público; la visibilidad pública no concede licencia. La marca, los personajes, la narrativa, las ilustraciones, la música y los demás recursos creativos quedan reservados por separado; véase `NOTICE.md`. Las dependencias y recursos de terceros se rigen por `THIRD_PARTY_NOTICES.md`. No incorporar código, imágenes, música, fuentes o dependencias externas sin auditar sus licencias. Véase `AGENT_GUIDE.md`.
 
 ## Primera meta demostrable
 
@@ -187,7 +187,7 @@ NC-068 selecciona Phaser 4 + TypeScript para el mundo web; React + Vite gestiona
 
 ## Repositorio de producción
 
-Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-10, `main` @ `71e9eae`). El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de Fase A (PR #1) fue histórica: su contenido quedó integrado por squash en `main` mediante los PR #23, #25 y #27, y no debe re-fusionarse. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
+Este repositorio independiente y público es la fuente de trabajo de NÉMESIS CUBA (comprobado el 2026-12-10, `main` @ `71e9eae`). El software original se rige por PolyForm Strict 1.0.0 y los derechos creativos están reservados en `NOTICE.md`. El expediente original se importó desde `NEMESIS_MCA`; el repositorio padre queda como referencia histórica/prototipo. La fundación de Fase A (PR #1) fue histórica: su contenido quedó integrado por squash en `main` mediante los PR #23, #25 y #27, y no debe re-fusionarse. La implementación debe respetar gates, pruebas, licencias y aprobaciones definidas en docs/48–54. No incorporar credenciales, datos reales ni funciones de pago activas sin las autorizaciones correspondientes.
 
 
 La auditoría histórica del prototipo está en el documento 50 (CONTEXTO). La entrega de Fase A se describe en el doc 53 y la auditoría del titular en el doc 54 (CONTEXTO). El estado vigente está en `docs/status/CURRENT_STATUS.md`; la auditoría del repositorio, en `docs/audit/REPOSITORY_STATUS.md`. Los informes anteriores conservan valor histórico; DECISION_LOG, checklist 42 y las fuentes canónicas del dominio gobiernan el estado actual.

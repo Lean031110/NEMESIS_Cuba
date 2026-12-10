@@ -6,8 +6,8 @@
 
 ## 1. Resumen
 
-- 46 ramas remotas: `main` + 42 ramas auditadas + 3 ramas de mantenimiento (`maintenance/audit-2026-12-10`, `maintenance/docs-truth-2026-12-10`, `maintenance/security-baseline-2026-12-10`).
-- 44 PR: 30 abiertas (29 Draft), 14 cerradas/fusionadas.
+- 47 ramas remotas: `main` + 42 ramas auditadas + 4 ramas de mantenimiento (`maintenance/audit-2026-12-10`, `maintenance/docs-truth-2026-12-10`, `maintenance/security-baseline-2026-12-10`, `maintenance/m4b-governance-2026-12-10`).
+- 45 PR: 31 abiertas (30 Draft), 14 cerradas/fusionadas.
 - Clasificación de las 42 ramas: **A** 2 · **B** 5 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
 - La mayor parte del trabajo histórico está integrada por squash en `main`; las ramas `D` no contienen archivos exclusivos y no deben re-fusionarse.
 - Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (A), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
@@ -119,6 +119,7 @@
 | #52 | `maintenance/audit-2026-12-10` | `main` | Draft | Integrar tras revisión | Registro central de auditoría; CI 12/12; 8 archivos. |
 | #53 | `maintenance/docs-truth-2026-12-10` | `maintenance/audit-2026-12-10` | Draft | Integrar tras #52 | Verdad documental y registro de M3; CI 12/12; 38 archivos. |
 | #54 | `maintenance/security-baseline-2026-12-10` | `main` | Draft | Integrar tras revisión | `SECURITY.md`, plantilla PR, Dependabot y pinning de Actions; CI 12/12; 10 archivos. |
+| #55 | `maintenance/m4b-governance-2026-12-10` | `maintenance/security-baseline-2026-12-10` | Draft | Integrar tras #54 | `CODEOWNERS`, E2E PR/nocturno/pre-release, Dependency Review y Vitest 5.1.2; CI 13/13; 18 archivos. |
 
 ## 4 bis. Ramas de mantenimiento creadas por la auditoría
 
@@ -127,6 +128,7 @@
 | `maintenance/audit-2026-12-10` | #52 | `main` | Draft, CI 12/12 | Estado, inventario, hallazgos, plan y evidencia de la auditoría. |
 | `maintenance/docs-truth-2026-12-10` | #53 | `maintenance/audit-2026-12-10` | Draft, CI 12/12 | Alineación documental y registro de M3. |
 | `maintenance/security-baseline-2026-12-10` | #54 | `main` | Draft, CI 12/12 | `SECURITY.md`, plantilla de PR, Dependabot y Actions fijadas a SHA. |
+| `maintenance/m4b-governance-2026-12-10` | #55 | `maintenance/security-baseline-2026-12-10` | Draft, CI 13/13 | `CODEOWNERS`, E2E, Dependency Review y actualización de Vitest. |
 
 Estas ramas no forman parte de las 42 ramas históricas clasificadas A–G; se integran por PR y no se
 eliminan hasta que su contenido esté en `main`.
@@ -147,7 +149,7 @@ El orden definitivo depende de una decisión del titular sobre la prioridad entr
 
 1. **M2 — Documentación:** corregir la deriva documental de `main` (no bloquea código).
 2. **M3 — #37 `feature/world-content-registry`:** formato corregido en `e2b5ee8`; CI 12/12 y merge limpio. Es una adición pura, sin migraciones; solo falta la autorización de fusión.
-3. **M4 — Seguridad de GitHub:** M4a completada en #54 (`SECURITY.md`, plantilla de PR, Dependabot y pinning de Actions). M4b (protección de `main`, secret scanning, alertas y `CODEOWNERS`) requiere aprobación y administración.
+3. **M4 — Seguridad de GitHub:** M4a completada en #54 (`SECURITY.md`, plantilla de PR, Dependabot y pinning). M4b implementada: PolyForm Strict 1.0.0, `main` protegido, secret scanning/push protection/Dependabot activos, `CODEOWNERS`, E2E reconfigurado y Vitest 5.1.2; queda fusionar #53/#54/#55 y hacer Dependency Review obligatorio.
 4. **M5 — Cadena #39:** rebase sobre la base resultante, migración al sistema de diseño, resolución de conflictos, renumeración de migraciones y CI completo. Después, promover #40–#43 en orden de dependencia, una por una.
 5. **M6 — #44 `feature/frontend-progressive-development`:** ya está basada en `main`, con CI 12/12 y merge limpio. Si se integra antes que #39, reserva las migraciones 0018–0019 y #39 debe renumerar. La numeración M5/M6 sigue el plan maestro; el orden de ejecución puede intercambiarse por decisión del titular.
 6. **M7 — #19/#26 Kernel de entregas:** rediseñar la migración (no puede ser `0003`), rebase y pruebas; cerrar #26 por superada.

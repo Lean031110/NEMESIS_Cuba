@@ -28,8 +28,11 @@
 | Migraciones y bootstrap atómico | PASS | `test:migrations` 0016 → 0017 |
 | E2E web | PASS | 3 viewports; movimiento, recarga, persistencia y logout |
 | Demo backend con reinicio | PASS | 17 migraciones, compra, diario cuadrado y evento persistido |
-| Escaneo de secretos | PASS | 0 hallazgos en 484 archivos |
+| Escaneo de secretos | PASS | 0 hallazgos en 484 archivos; escáner personalizado conservado |
 | Dependencias de producción | PASS | `npm audit --omit=dev` 0 vulnerabilidades |
+| Dependencias de desarrollo | PASS | `npm audit` 0 vulnerabilidades tras Vitest 5.1.2 |
+| Gobierno de GitHub | PASS | `main` protegido: PR, 12 checks, 0 aprobaciones, `enforce_admins`, sin force-push ni borrado; secret scanning, push protection y Dependabot activos |
+| Licencia y derechos | PASS | PolyForm Strict 1.0.0 en `LICENSE`; reserva creativa separada en `NOTICE.md` |
 
 ## 3. Implementado pero parcial
 
@@ -51,7 +54,7 @@
 - **Pagos y NEM real:** compra real, catálogo premium y CADECA comercial permanecen deshabilitados por decisión.
 - **Casino y lotería con apuestas:** apagados.
 - **Neon/Cloudflare:** documentados y con evidencia histórica; esta auditoría no se conectó a ellos ni revalidó producción.
-- **Gobierno de GitHub:** `main` sigue sin protección de rama y Actions sin pinning (AUD-002); el repositorio es público y `LICENSE` reserva derechos (AUD-001).
+- **Gobierno de GitHub:** `main` está protegido con PR, 12 checks CI, resolución de conversaciones, sin force-push ni borrado y `enforce_admins`; no se exige aprobación humana hasta que exista un segundo mantenedor (LEG-002). Secret scanning, push protection, Dependabot alerts y security updates están activos (LEG-003). El repositorio es público y el software usa PolyForm Strict 1.0.0; los derechos creativos están reservados (LEG-001).
 - **Assets visuales:** la rama `art/visual-foundation-pack-2026-12-04` permanece separada y no se fusiona hasta completar la Fase V.
 
 ## 5. Comandos

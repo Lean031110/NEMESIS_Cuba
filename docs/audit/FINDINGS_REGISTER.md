@@ -17,11 +17,11 @@
 
 | ID | Prioridad | Título | Estado |
 |---|---|---|---|
-| AUD-001 | P1 | Repositorio público con forking y `LICENSE` que se declara privado | Abierto — decisión del titular |
-| AUD-002 | P1 | `main` sin protección y Actions sin pinning | Mitigado parcialmente en #54 (pinning); protección pendiente |
+| AUD-001 | P1 | Repositorio público con forking y `LICENSE` que se declara privado | Resuelto en M4b (LEG-001: público + PolyForm Strict 1.0.0) |
+| AUD-002 | P1 | `main` sin protección y Actions sin pinning | Resuelto en M4b (protección activa + pinning) |
 | AUD-003 | P1 | Workflows de transporte/bootstrap con `contents: write` | Abierto — requiere permiso de workflows |
-| AUD-004 | P2 | Sin Dependabot/dependency-review; 2 críticas y 5 moderadas en dev | Mitigado parcialmente en #54 (Dependabot); alertas y review pendientes |
-| AUD-005 | P3 | `e2e-browser.yml` puede enmascarar fallos con `if-no-files-found: error` | Abierto |
+| AUD-004 | P2 | Sin Dependabot/dependency-review; 2 críticas y 5 moderadas en dev | Resuelto en M4b (0 vulnerabilidades; Dependabot activo; review no obligatorio aún) |
+| AUD-005 | P3 | `e2e-browser.yml` puede enmascarar fallos con `if-no-files-found: error` | Resuelto en M4b (`if-no-files-found: warn`) |
 | AUD-006 | P2 | 42 ramas y 27 PR abiertas sin plan de aterrizaje | En tratamiento (este plan) |
 | AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Resuelto en M2 (PR #53) |
 | AUD-008 | P1 | Colisiones de numeración de migraciones entre líneas activas | Abierto — requiere decisión de orden |
@@ -32,14 +32,14 @@
 | AUD-013 | P2 | Ramas y PR redundantes o superadas | Abierto — cierre tras autorización |
 | AUD-014 | P2 | Dispersión de fuentes de estado y auditoría | Mitigado en M2; seguimiento |
 | AUD-015 | P3 | Bundle web de 1,63 MB sin code splitting | Abierto |
-| AUD-016 | P2 | E2E no se ejecuta en pushes a `main` | Abierto |
+| AUD-016 | P2 | E2E no se ejecuta en pushes a `main` | Resuelto por LEG-004; primera nocturna pendiente |
 | AUD-017 | P2 | `CURRENT_STATUS.md` desactualizado (0001–0011, fecha 2026-12-08) | Resuelto en M2 (PR #53) |
 | AUD-018 | P3 | Informes CSV grandes versionados en `tools/economy-lab` | Aceptado con seguimiento |
-| AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Mitigado parcialmente en #54; CODEOWNERS pendiente |
+| AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Resuelto en M4b (sin aprobación humana obligatoria) |
 | AUD-020 | P2 | El control de diseño es nuevo y no está presente en ramas antiguas | Abierto |
-| AUD-021 | P2 | Identificadores de infraestructura (Neon) en `.env.example` y documentación pública | Abierto — decisión del titular |
+| AUD-021 | P2 | Identificadores de infraestructura (Neon) en `.env.example` y documentación pública | Resuelto en M4b (decisión: público; sin secretos) |
 | AUD-022 | P2 | Las 168 pruebas de `tools/world-content` no se ejecutan en CI | Abierto — seguimiento |
-| AUD-023 | P2 | Secret scanning, push protection y Dependabot alerts desactivados | Abierto — requiere administrador |
+| AUD-023 | P2 | Secret scanning, push protection y Dependabot alerts desactivados | Resuelto en M4b (servicios activos; escáner propio conservado) |
 
 ## 3. Detalle
 
@@ -50,7 +50,8 @@
 - **Solución:** decisión del titular. Si debe ser privado: cambiar visibilidad y desactivar forks. Si sigue público: actualizar `LICENSE`, `NOTICE.md`, README y la especificación de la automatización para reflejarlo. No se modifica `LICENSE` sin autorización expresa.
 - **Dependencias:** ninguna.
 - **Aceptación:** visibilidad y licencia coherentes; documentación sin afirmaciones contradictorias; escaneo de secretos sin hallazgos.
-- **Estado:** abierto; requiere decisión.
+- **Resolución (2026-12-10, M4b/LEG-001):** el repositorio sigue público y el software original adopta **PolyForm Strict 1.0.0**. `LICENSE` contiene el texto oficial; `NOTICE.md` reserva por separado marca, personajes, ilustraciones, música, narrativa y demás recursos creativos; `README.md`, `CURRENT_STATUS.md`, `MIGRATION.md`, `brand/BRAND.md`, `MASTER_PROMPT.md`, `docs/03` y `docs/PRODUCT_VISION...` se alinearon. Evidencia: `LICENSE`, `NOTICE.md`, `docs/DECISION_LOG.md` (LEG-001) y escaneo de secretos sin hallazgos.
+- **Estado:** resuelto en M4b (LEG-001).
 
 ### AUD-002 — `main` sin protección y Actions sin pinning
 
@@ -59,8 +60,9 @@
 - **Solución:** configurar protección de `main` (PR obligatorio, al menos una revisión, checks `CI` y `Escaneo de secretos`, prohibir force-push y borrado, conversaciones resueltas) y restringir Actions a acciones seleccionadas o exigir pin por SHA.
 - **Dependencias:** permisos de administración; decisión del titular.
 - **Aceptación:** `GET /branches/main/protection` devuelve reglas activas; un push directo a `main` es rechazado; `sha_pinning_required: true` o lista blanca equivalente.
-- **Mitigación (2026-12-10, PR #54):** los 6 workflows de `main` fijan `actions/checkout`, `actions/setup-node` y `actions/upload-artifact` a SHA de commit. La protección de `main` y `sha_pinning_required` siguen pendientes de administración.
-- **Estado:** abierto; pinning mitigado, protección pendiente.
+- **Mitigación (2026-12-10, PR #54):** los 6 workflows de `main` fijan `actions/checkout`, `actions/setup-node` y `actions/upload-artifact` a SHA de commit.
+- **Resolución (2026-12-10, M4b/LEG-002):** `GET /branches/main/protection` → protección activa con PR obligatorio, 12 checks CI, 0 aprobaciones, `enforce_admins: true`, `allow_force_pushes: false`, `allow_deletions: false` y `required_conversation_resolution: true`. `strict` queda en `false` para no bloquear las PR abiertas; el CI de `main` sigue ejecutándose en cada push. La aprobación humana se activará cuando exista un segundo mantenedor. `sha_pinning_required` sigue en `false`, pero los workflows están fijados a SHA.
+- **Estado:** resuelto en M4b; seguimiento: `strict: true` y aprobación humana cuando exista segundo mantenedor.
 
 ### AUD-003 — Workflows de transporte y bootstrap con escritura
 
@@ -78,8 +80,9 @@
 - **Solución:** añadir Dependabot (npm semanal, agrupado) y `dependency-review-action` en PR; planificar la actualización de `vitest` a una versión sin las advisories, evaluando compatibilidad y reejecutando la suite. No aplicar `npm audit fix --force` sin revisar el cambio mayor.
 - **Dependencias:** permisos de workflows; pruebas de regresión.
 - **Aceptación:** Dependabot activo; `npm audit --audit-level=high` sin críticas; suite completa en verde tras la actualización.
-- **Mitigación (2026-12-10, PR #54):** `.github/dependabot.yml` configura actualizaciones semanales de npm y GitHub Actions. Las alertas y los parches de seguridad siguen desactivados; `dependency-review` no se añadió como gate para no bloquear los PR mientras existan las vulnerabilidades de desarrollo.
-- **Estado:** abierto; configuración de Dependabot añadida, alertas y review pendientes.
+- **Mitigación (2026-12-10, PR #54):** `.github/dependabot.yml` configura actualizaciones semanales de npm y GitHub Actions.
+- **Resolución (2026-12-10, M4b/LEG-003):** `vitest` y `@vitest/coverage-v8` actualizados a `5.1.2` en los 13 paquetes; `npm audit` → 0 vulnerabilidades en la raíz, `tools/economy-lab` y `tools/runtime-hardening-pg17`; `npm ci`, lint, typecheck, 212 pruebas y build en verde. Dependabot alerts (`204`) y security updates (`enabled: true`) activos. `.github/workflows/dependency-review.yml` añadido con `fail-on-severity: high`, pero **no es obligatorio todavía** para no bloquear #37/#53/#54, que no contienen el workflow.
+- **Estado:** resuelto en M4b; seguimiento: hacer Dependency Review obligatorio tras integrar y rebasar las PR abiertas.
 
 ### AUD-005 — Artefacto E2E que puede enmascarar fallos
 
@@ -87,7 +90,8 @@
 - **Impacto:** si el E2E falla antes de generar capturas, el paso de artefacto también falla y oculta el error original.
 - **Solución:** `if-no-files-found: warn` o `continue-on-error: true` en el paso de artefacto.
 - **Aceptación:** una ejecución E2E fallida conserva el error de la prueba como causa principal y publica artefactos si existen.
-- **Estado:** abierto.
+- **Resolución (2026-12-10, M4b/PR #55):** `if-no-files-found: warn` en `.github/workflows/e2e-browser.yml`.
+- **Estado:** resuelto en M4b.
 
 ### AUD-006 — Backlog de ramas y PR sin plan de aterrizaje
 
@@ -178,7 +182,8 @@
 - **Impacto:** una fusión puede dejar `main` sin verificación E2E en CI; la verificación local de esta auditoría sí pasó, pero no queda registrada como check de `main`.
 - **Solución:** añadir `main` a `push.branches` o convertir el E2E en check obligatorio de PR y ejecutarlo también tras la fusión.
 - **Aceptación:** el HEAD de `main` tiene un run E2E en success.
-- **Estado:** abierto.
+- **Resolución (2026-12-10, M4b/LEG-004):** decisión del titular: E2E en PR, programación nocturna (03:00 UTC), `workflow_dispatch` y `workflow_call` para pre-release; **no** en cada push a `main`. El CI normal sigue en cada push a `main`. La primera ejecución nocturna se verificará tras el merge de #55.
+- **Estado:** resuelto por decisión; primera ejecución programada pendiente.
 
 ### AUD-017 — `CURRENT_STATUS.md` desactualizado
 
@@ -202,8 +207,9 @@
 - **Impacto:** en un repositorio público no hay canal de divulgación de vulnerabilidades ni propiedad clara de revisión.
 - **Solución:** añadir `SECURITY.md` (canal privado, alcance, plazos), `CODEOWNERS` y plantilla de PR con evidencia/estados.
 - **Aceptación:** archivos presentes; la plantilla exige pruebas y estados VERIFIED/NOT TESTED/BLOCKED.
-- **Mitigación (2026-12-10, PR #54):** `SECURITY.md` y `.github/pull_request_template.md` añadidos. `CODEOWNERS` sigue pendiente porque requiere decidir propietarios por área.
-- **Estado:** mitigado parcialmente en #54; CODEOWNERS pendiente.
+- **Mitigación (2026-12-10, PR #54):** `SECURITY.md` y `.github/pull_request_template.md` añadidos.
+- **Resolución (2026-12-10, M4b):** `.github/CODEOWNERS` asigna todas las rutas, incluido el propio archivo, a `@Lean031110`. Por decisión del titular no se exige aprobación humana todavía; `require_code_owner_reviews` permanece en `false` hasta que exista un segundo mantenedor de confianza.
+- **Estado:** resuelto en M4b; aprobación humana pendiente de segundo mantenedor.
 
 ### AUD-020 — Control de diseño nuevo y ramas antiguas
 
@@ -219,7 +225,8 @@
 - **Impacto:** no es un secreto, pero facilita reconocimiento y no debería publicarse si el repositorio se trata como producción privada.
 - **Solución:** decisión del titular. Si el repositorio sigue público, documentar que son identificadores no sensibles y rotar cualquier credencial; si pasa a privado, mantenerlos. No incluir cadenas de conexión ni contraseñas.
 - **Aceptación:** no hay secretos ni cadenas con contraseña en el árbol; la documentación distingue identificador de credencial.
-- **Estado:** abierto; la parte documental se aclaró en M2, pero la decisión de visibilidad/licencia sigue pendiente.
+- **Resolución (2026-12-10, M4b/LEG-001):** el titular decide mantener el repositorio público. Los identificadores de Neon no son credenciales; no hay cadenas de conexión con contraseña y el escáner de secretos da 0 hallazgos. Se mantiene la recomendación de rotar cualquier credencial que se haya expuesto y no publicar secretos.
+- **Estado:** resuelto en M4b (decisión: público; sin secretos).
 
 ### AUD-022 — Pruebas de world-content fuera del CI
 
@@ -234,8 +241,9 @@
 - **Evidencia:** `GET /repos/Lean031110/NEMESIS_Cuba` → `secret_scanning: disabled`, `secret_scanning_push_protection: disabled`, `dependabot_security_updates: disabled`; `GET /vulnerability-alerts` → `404 Vulnerability alerts are disabled`; `GET /automated-security-fixes` → `enabled: false`.
 - **Impacto:** un secreto empujado al repositorio público no se detecta ni se bloquea automáticamente; las alertas de dependencias tampoco están activas.
 - **Solución:** activar secret scanning, push protection y Dependabot alerts/security updates desde la configuración de seguridad; revisar y rotar cualquier secreto histórico.
-- **Aceptación:** `secret_scanning` y `secret_scanning_push_protection` en `enabled`; `vulnerability-alerts` responde 200; security updates `enabled: true`; no hay secretos abiertos.
-- **Estado:** abierto — requiere administrador y decisión del titular.
+- **Aceptación:** `secret_scanning` y `secret_scanning_push_protection` en `enabled`; `vulnerability-alerts` responde `204`; security updates `enabled: true`; no hay secretos abiertos.
+- **Resolución (2026-12-10, M4b/LEG-003):** `secret_scanning` y `secret_scanning_push_protection` en `enabled`; `PUT /vulnerability-alerts` → `204`; `GET /automated-security-fixes` → `enabled: true`; dependency graph disponible (`GET /dependency-graph/sbom` → `200`). Se conserva `tools/security/scan-secrets.mjs` en CI. `secret_scanning_non_provider_patterns` y `secret_scanning_validity_checks` siguen desactivados; no formaban parte de la decisión y se documentan como limitación.
+- **Estado:** resuelto en M4b.
 
 ## 4. Hallazgos descartados o no confirmados
 
