@@ -4,11 +4,6 @@ h2 {
   letter-spacing: var(--nc-letter-spacing-heading);
 }
 
-.game-shell {
-  display: grid;
-  gap: var(--nc-space-2);
-}
-
 .game-hud {
   display: flex;
   flex-wrap: wrap;
