@@ -1,46 +1,33 @@
-# Entorno de pruebas desechable de NÉMESIS CUBA.
-# Neon aporta PostgreSQL; Render ejecuta la API Fastify y aplica migraciones.
-# Los secretos se rellenan en el panel o por API (sync: false), nunca aquí.
-services:
-  - type: web
-    name: nemesis-cuba-test-api
-    runtime: node
-    plan: free
-    region: ohio
-    branch: feature/frontend-progressive-development
-    # Un push no debe desplegar si la CI del mismo commit sigue roja.
-    autoDeployTrigger: checksPass
-    healthCheckPath: /ready
-    buildCommand: npm ci && npm run build
-    startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
-    envVars:
-      - key: NODE_ENV
-        value: staging
-      - key: PORT
-        value: '10000'
-      - key: WORLD_ID
-        value: cuba-dev
-      - key: DB_POOL_MAX
-        value: '5'
-      - key: EMAIL_VERIFICATION_REQUIRED
-        value: 'true'
-      - key: MAIL_TRANSPORT
-        value: brevo_api
-      - key: ECONOMY_RULE_SET_ALLOW_TEST_ONLY
-        value: 'true'
-      - key: APP_ORIGIN
-        sync: false
-      - key: DATABASE_URL
-        sync: false
-      - key: MIGRATION_DATABASE_URL
-        sync: false
-      - key: BREVO_API_KEY
-        sync: false
-      - key: MAIL_FROM
-        sync: false
-      - key: EDGE_PROXY_SECRET
-        sync: false
-      - key: ADMIN_TOKEN
-        sync: false
-      - key: ADMIN_SECRET_KEY
-        sync: false
+# Infraestructura aislada de NÉMESIS CUBA dentro del workspace LBA-SERVER.
+# El servicio comparte únicamente esta aplicación; Neon sigue siendo la base externa.
+projects:
+  - name: Nemesis Cuba
+    environments:
+      - name: staging
+        services:
+          - type: web
+            name: nemesis-cuba-test-api
+            runtime: node
+            plan: free
+            region: ohio
+            branch: feature/frontend-progressive-development
+            # Despliegue manual hasta que la protección y CI de la rama estén verificadas.
+            autoDeployTrigger: off
+            healthCheckPath: /ready
+            buildCommand: npm ci && npm run build
+            startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
+            envVars:
+              - key: NODE_ENV
+                value: staging
+              - key: WORLD_ID
+                value: cuba-dev
+              - key: DB_POOL_MAX
+                value: '5'
+              - key: EMAIL_VERIFICATION_REQUIRED
+                value: 'true'
+              - key: MAIL_TRANSPORT
+                value: disabled
+              - key: ECONOMY_RULE_SET_ALLOW_TEST_ONLY
+                value: 'true'
+              - key: ADMIN_SECRET_KEY
+                generateValue: true
