@@ -9,7 +9,7 @@
 h1,
 h2 {
   margin: 0;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--nc-letter-spacing-heading);
 }
 
 .subtitle {
@@ -131,7 +131,7 @@ h2 {
   border: var(--nc-border-width) solid var(--nc-color-brand-700);
   background: var(--nc-color-brand-700);
   color: var(--nc-color-text-inverse);
-  font-weight: 600;
+  font-weight: var(--nc-font-weight-semibold);
 }
 
 .auth-links {
