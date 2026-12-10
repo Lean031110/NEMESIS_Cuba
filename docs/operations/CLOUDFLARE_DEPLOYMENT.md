@@ -1,10 +1,16 @@
 # Despliegue del borde en Cloudflare
 
-**Estado real (2026-12-10):** Worker y assets configurados, probados con
-`node --test` (10/10) y validados con `wrangler deploy --dry-run` (40 assets,
-7,80 KiB de Worker). **No desplegados.** No hay `CLOUDFLARE_API_TOKEN` en esta
-sesión ni en los secretos del repositorio, así que no existe URL pública que
-declarar.
+**Estado real (2026-12-10):** existe un Worker previo `nemesis-cuba-edge` en
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev`. La inspección de su
+configuración encontró Static Assets y los bindings de texto, pero
+`BACKEND_ORIGIN` todavía apunta a un origen temporal y no hay
+`NEMESIS_EDGE_SECRET` configurado. Por tanto, **no se considera un staging
+válido ni se debe anunciar como operativo**. La PR #44 incorpora un workflow
+para reemplazar ese estado tras crear el backend Render correcto.
+
+La validación local de la nueva implementación sigue siendo: 10 pruebas del
+Worker y `wrangler deploy --dry-run` (40 assets, Worker 7,80 KiB). Un dry-run
+no equivale a un despliegue remoto funcional.
 
 ## 1. Arquitectura
 
@@ -67,7 +73,7 @@ Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
    `Account Settings:Read`, guardado como secreto de GitHub.
-2. `EDGE_PROXY_SECRET` como secreto de GitHub (pendiente de cargar; no verificado en esta sesión).
+2. Environment `staging` en GitHub con `EDGE_PROXY_SECRET` como Environment secret (pendiente de cargar). El workflow usa ese Environment.
 3. `BACKEND_ORIGIN` apuntando a Render y `APP_ORIGIN` en Render apuntando al
    Worker. Son el mismo origen visto desde cada lado.
 
@@ -106,10 +112,11 @@ Resultados esperados:
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Sin `CLOUDFLARE_API_TOKEN` | no se puede crear ni verificar el Worker |
-| Sin token de Render en esta sesión | el blueprint no se ha aplicado; no hay URL de API |
-| Sin `BREVO_API_KEY` ni remitente verificado | el registro remoto debe informar `email_unavailable`; no se finge el envío |
-| Sin URL pública | `STAGING_BASE_URL` y el smoke remoto quedan sin ejecutar |
+| Environment `staging` sin `CLOUDFLARE_API_TOKEN` | el workflow no puede reemplazar/verificar el Worker |
+| Sin `EDGE_PROXY_SECRET` compartido | el proxy no autoriza rutas privadas |
+| Sin backend Render confirmado | el Worker conserva un origen temporal; no se debe desplegar |
+| Sin `BREVO_API_KEY` ni dominio autenticado | correo transaccional real bloqueado |
+| Sin URL del Worker comprobada | `STAGING_BASE_URL` y el smoke remoto no están listos |
 
 Estos bloqueos son externos y verificables. No se sustituyen por una URL
 inventada ni por un despliegue simulado.
