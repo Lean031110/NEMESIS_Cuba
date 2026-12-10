@@ -252,16 +252,25 @@ export interface MissionProgressView {
   readonly title: string;
   readonly description: string;
   readonly condition: {
-    readonly type: 'purchase_count' | 'siesta_count' | 'movement_count' | 'inventory_units';
+    readonly type:
+      | 'purchase_count'
+      | 'siesta_count'
+      | 'movement_count'
+      | 'inventory_units'
+      | 'food_consumption_count';
     readonly min: number;
     readonly productId?: string;
   };
   readonly rewardCupMinor: number;
   readonly active: boolean;
   readonly version: number;
+  readonly startsAtMs: number | null;
+  readonly expiresAtMs: number | null;
   readonly current: number;
   readonly target: number;
   readonly completed: boolean;
+  readonly availability: 'scheduled' | 'available' | 'expired';
+  readonly available: boolean;
   readonly claimStatus: 'none' | 'pending' | 'paid';
   readonly journalId: string | null;
 }

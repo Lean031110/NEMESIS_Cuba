@@ -25,7 +25,7 @@ Cada fila registra ID, alcance, evidencia, commit/build/test, fecha, revisor y r
 - [~] F0-007 Vivienda compartida, energía y descanso (doc 30).
 - [~] F0-008 Revolico, Mercado Estatal, impuestos y cadena de suministro (docs 31, 25).
 - [~] F0-009 Social, perfiles, feed, amistad, grupos, salas, regalos y fiestas (doc 36).
-- [~] F0-010 Misiones, eventos, encuestas, elecciones y ranking provincial (docs 29, 36).
+- [~] F0-010 Misiones, eventos, encuestas, elecciones y ranking provincial (docs 29, 36). Misiones con progreso, ventanas y catálogo tutorial implementadas; eventos, encuestas, elecciones y ranking pendientes.
 - [~] F0-011 Radio, música, assets y licencias (docs 21, 38).
 - [~] F0-012 Loading, error, reconnect y offline fallback (doc 39).
 - [~] F0-013 Dashboard, soporte, telemetría, moderación y auditoría (doc 33).

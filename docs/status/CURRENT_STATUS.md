@@ -1,12 +1,13 @@
 # Estado actual de NÉMESIS CUBA
 
 **Fecha de corte:** 2026-12-09.
-**Rama de trabajo:** `feature/metabolism-nutrition`, apilada sobre
-`feature/notification-system-completion` (PR #39) y publicada como PR #40.
-Integra la experiencia de dos jugadores de la PR #38, las correcciones de
-notificaciones NC-022, la autonomía NPC del primer barrio, el metabolismo con
-alimentación real y la fundación de instituciones de jugadores. Ninguna de esas
-ramas está fusionada en `main`.
+**Rama de trabajo:** `feature/mission-windows-tutorial`, apilada sobre
+`feature/metabolism-nutrition` (PR #40), que a su vez se apoya en
+`feature/notification-system-completion` (PR #39). Integra la experiencia de
+dos jugadores de la PR #38, las correcciones de notificaciones NC-022, la
+autonomía NPC del primer barrio, el metabolismo con alimentación real, la
+fundación de instituciones de jugadores y las ventanas/catálogo tutorial de
+misiones. Ninguna de esas ramas está fusionada en `main`.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -36,7 +37,7 @@ ramas está fusionada en `main`.
   barrio con energía/saciedad y estados bajos. Un reintento tras un fallo de
   red reutiliza la misma clave de idempotencia. E2E en 360×640, 768×1024 y
   1280×720.
-- Evidencia: 19 pruebas de dominio, 80 pruebas PostgreSQL en
+- Evidencia: 19 pruebas de dominio, 85 pruebas PostgreSQL en
   `tools/game-core/run.mjs`, pruebas de API y web, E2E de tres viewports y
   `npm run bench:metabolism` (100/1.000/10.000 personajes; 6,1 s para 10.000
   registros desconectados en el contenedor). Detalle y limitaciones:
@@ -181,27 +182,53 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   (pruebas de workspace), migraciones `0016 → 0025` con actualización desde
   0021 y datos NPC preservados, E2E en 360×640, 768×1024 y 1280×720.
 
+## 0.12. Misiones: ventanas y catálogo tutorial (2026-12-09)
+
+- Migración aditiva `0026_mission_windows.sql`: `starts_at_ms` y
+  `expires_at_ms` en `game_mission`, checks de no negatividad y orden, e índice
+  parcial por caducidad. Las definiciones existentes no se reescriben.
+- Dominio puro en `packages/domain/src/mission.ts`: disponibilidad
+  `scheduled`/`available`/`expired`, validación de instantes y determinismo.
+  El servidor evalúa la ventana; el navegador solo la muestra.
+- `MissionStore` persiste las ventanas, bloquea el reclamo fuera de ventana
+  (`mission_not_available`, `mission_expired`) y reproduce un reclamo ya pagado
+  con el mismo diario aunque la ventana haya caducado. La condición
+  `food_consumption_count` cuenta recibos `committed` de `game_food_consumption`.
+- Catálogo tutorial idempotente de cuatro misiones continuas y sin CUP
+  (`primer-paseo`, `primera-siesta`, `primera-compra`, `primera-comida`).
+  `ensureTutorialMissions` usa `ON CONFLICT DO NOTHING`; reiniciar no duplica ni
+  incrementa la versión.
+- API administrativa acepta y valida `startsAtMs`/`expiresAtMs`; el listado del
+  jugador devuelve `availability` y `available`. El teléfono muestra caducidad,
+  programación y bloquea el botón cuando no corresponde.
+- Evidencia: 5 pruebas de dominio, 4 casos PostgreSQL nuevos, 2 de API y 3 de
+  web; `test:game` 85 PASS, `test:migrations` 0016 → 0026. Detalle en
+  `docs/missions/README.md` y `docs/api/MISSIONS_OPENAPI.yaml`.
+- Pendiente: eventos de mundo, encuestas, elecciones, ranking provincial y
+  misiones encadenadas. El catálogo tutorial no paga CUP.
+
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0025 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0026 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- Verificación de esta entrega (2026-12-09): **489 pruebas Vitest de
-  workspace**, **8 del escáner de secretos**, **273 pruebas de laboratorio
-  PostgreSQL** (juego 80, instituciones 35, P1 19, P2 18, auth 16,
+- Verificación de esta entrega (2026-12-09): **499 pruebas Vitest de
+  workspace**, **8 del escáner de secretos**, **278 pruebas de laboratorio
+  PostgreSQL** (juego 85, instituciones 35, P1 19, P2 18, auth 16,
   notificaciones 26, NPC 16, ledger 17, economía 46) más la verificación de
-  migraciones `0016 → 0025`, E2E de navegador en 360×640, 768×1024 y 1280×720
+  migraciones `0016 → 0026`, E2E de navegador en 360×640, 768×1024 y 1280×720
   (incluye `alimentacion`, `instituciones`, `identidad-privada`,
   `npc-autonomia` y dos jugadores) y benchmark 100/1.000/10.000 personajes.
 - La PR #40 (`metabolism-nutrition`) está apilada sobre
-  `feature/notification-system-completion` (PR #39), no sobre `main`. El
-  recorrido de alimentación se probó contra PostgreSQL real y la API real.
-  No se fusiona ni se despliega desde esta sesión.
+  `feature/notification-system-completion` (PR #39), no sobre `main`. La rama
+  `feature/mission-windows-tutorial` se apila sobre la PR #40. El recorrido de
+  alimentación y las ventanas de misión se probaron contra PostgreSQL real y
+  la API real. No se fusiona ni se despliega desde esta sesión.
 - El backend base sigue en `main`; esta rama no reescribe notificaciones ni la
   autonomía NPC. El HEAD publicado y el estado de CI se registran en la PR #40:
   https://github.com/Lean031110/NEMESIS_Cuba/pull/40.
@@ -220,7 +247,8 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 | Trabajador de metabolismo por lotes | PASS (desconectados, concurrencia, reinicio, benchmark 10.000) |
 | Administración por `ADMIN_TOKEN` | PASS (deny-by-default) |
 | NPC persistido, decisión y acción | PASS (7 engine + 5 API + game lab) |
-| Misiones y recompensas idempotentes | PASS (5 API + 3 game lab) |
+| Misiones, ventanas y recompensas idempotentes | PASS (7 API + 14 game lab + 5 dominio + 3 web) |
+| Catálogo tutorial de misiones | PASS (idempotente; no versiona al reiniciar) |
 | Eventos del mundo (lectura) | PASS (2 API + game lab) |
 | Relaciones sociales | PASS (4 + 3 API + game lab) |
 | Políticas versionadas y evaluables | PASS (10 engine + 5 API + 2 game lab) |
@@ -244,7 +272,9 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 - NPC: rutinas detalladas, percepción, cola durable, necesidades, economía,
   instituciones, API y escena implementados. Faltan simulación agregada de NPC
   lejanos, producción/empresas NPC y más barrios.
-- Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
+- Misiones: definiciones, progreso, reclamo idempotente, ventanas de disponibilidad
+  y catálogo tutorial implementados. Faltan eventos de mundo, encuestas,
+  elecciones, ranking provincial y misiones encadenadas.
 - Eventos: lectura del log durable. Social, chat, economía y misiones ya emiten
   eventos durables de notificación; faltan eventos de mundo y difusión
   administrativa general.

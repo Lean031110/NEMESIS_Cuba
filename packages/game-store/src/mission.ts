@@ -1,11 +1,17 @@
 import type { Pool, PoolClient } from 'pg';
 import type { NotificationEventPort } from '@nemesis/notifications';
+import {
+  assertMissionWindow,
+  missionAvailability,
+  type MissionAvailability,
+} from '@nemesis/domain';
 
 export type MissionCondition =
   | { readonly type: 'purchase_count'; readonly min: number }
   | { readonly type: 'siesta_count'; readonly min: number }
   | { readonly type: 'movement_count'; readonly min: number }
-  | { readonly type: 'inventory_units'; readonly productId: string; readonly min: number };
+  | { readonly type: 'inventory_units'; readonly productId: string; readonly min: number }
+  | { readonly type: 'food_consumption_count'; readonly min: number };
 
 export interface MissionDefinition {
   readonly worldId: string;
@@ -16,12 +22,16 @@ export interface MissionDefinition {
   readonly rewardCupMinor: number;
   readonly active: boolean;
   readonly version: number;
+  readonly startsAtMs: number | null;
+  readonly expiresAtMs: number | null;
 }
 
 export interface MissionProgressView extends MissionDefinition {
   readonly current: number;
   readonly target: number;
   readonly completed: boolean;
+  readonly availability: MissionAvailability;
+  readonly available: boolean;
   readonly claimStatus: 'none' | 'pending' | 'paid';
   readonly journalId: string | null;
 }
@@ -58,7 +68,44 @@ export interface MissionUpsertInput {
   readonly condition: MissionCondition;
   readonly rewardCupMinor?: number;
   readonly active?: boolean;
+  readonly startsAtMs?: number | null;
+  readonly expiresAtMs?: number | null;
 }
+
+/**
+ * Objetivos tutoriales continuos. No pagan CUP para no crear una fuente sin
+ * presupuesto; su función es orientar al jugador y demostrar el progreso real.
+ */
+export const TUTORIAL_MISSION_CATALOG: readonly Omit<MissionUpsertInput, 'worldId'>[] = [
+  {
+    missionId: 'primer-paseo',
+    title: 'Primer paseo',
+    description: 'Muévete una vez por el barrio.',
+    condition: { type: 'movement_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-siesta',
+    title: 'Un respiro',
+    description: 'Completa una siesta de 30 segundos.',
+    condition: { type: 'siesta_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-compra',
+    title: 'La bodega',
+    description: 'Compra al menos un producto.',
+    condition: { type: 'purchase_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-comida',
+    title: 'Algo al estómago',
+    description: 'Consume un alimento de tu inventario.',
+    condition: { type: 'food_consumption_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+];
 
 interface MissionRow {
   world_id: string;
@@ -69,6 +116,8 @@ interface MissionRow {
   reward_cup_minor: string;
   active: boolean;
   version: string;
+  starts_at_ms: string | null;
+  expires_at_ms: string | null;
 }
 
 interface ClaimRow {
@@ -96,7 +145,8 @@ function assertCondition(value: unknown): asserts value is MissionCondition {
     type !== 'purchase_count' &&
     type !== 'siesta_count' &&
     type !== 'movement_count' &&
-    type !== 'inventory_units'
+    type !== 'inventory_units' &&
+    type !== 'food_consumption_count'
   ) {
     throw new MissionError('invalid_condition', 'tipo de condición no soportado');
   }
@@ -126,11 +176,13 @@ function toDefinition(row: MissionRow): MissionDefinition {
     rewardCupMinor: Number(row.reward_cup_minor),
     active: row.active,
     version: Number(row.version),
+    startsAtMs: row.starts_at_ms === null ? null : Number(row.starts_at_ms),
+    expiresAtMs: row.expires_at_ms === null ? null : Number(row.expires_at_ms),
   };
 }
 
 const SELECT_MISSION = `SELECT world_id, mission_id, title, description, condition,
-                               reward_cup_minor, active, version
+                               reward_cup_minor, active, version, starts_at_ms, expires_at_ms
                         FROM game_mission WHERE world_id = $1 AND mission_id = $2`;
 
 export interface MissionStoreOptions {
@@ -138,17 +190,21 @@ export interface MissionStoreOptions {
   readonly rewards?: MissionRewardPort;
   /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
   readonly notifications?: NotificationEventPort;
+  /** Reloj autoritativo inyectable; por defecto Date.now(). */
+  readonly now?: () => number;
 }
 
 export class MissionStore {
   readonly #pool: Pool;
   readonly #rewards: MissionRewardPort | undefined;
   readonly #notifications: NotificationEventPort | undefined;
+  readonly #now: () => number;
 
   constructor(options: MissionStoreOptions) {
     this.#pool = options.pool;
     this.#rewards = options.rewards;
     this.#notifications = options.notifications;
+    this.#now = options.now ?? (() => Date.now());
   }
 
   async upsert(input: MissionUpsertInput): Promise<MissionDefinition> {
@@ -157,20 +213,33 @@ export class MissionStore {
     if (!Number.isSafeInteger(reward) || reward < 0) {
       throw new MissionError('invalid_reward', 'la recompensa debe ser un entero >= 0');
     }
+    const startsAtMs = input.startsAtMs ?? null;
+    const expiresAtMs = input.expiresAtMs ?? null;
+    try {
+      assertMissionWindow({ startsAtMs, expiresAtMs });
+    } catch (error) {
+      throw new MissionError(
+        'invalid_window',
+        error instanceof Error ? error.message : 'ventana de misión inválida',
+      );
+    }
     const result = await this.#pool.query<MissionRow>(
       `INSERT INTO game_mission
-         (world_id, mission_id, title, description, condition, reward_cup_minor, active)
-       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7)
+         (world_id, mission_id, title, description, condition, reward_cup_minor, active,
+          starts_at_ms, expires_at_ms)
+       VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9)
        ON CONFLICT (world_id, mission_id) DO UPDATE
          SET title = EXCLUDED.title,
              description = EXCLUDED.description,
              condition = EXCLUDED.condition,
              reward_cup_minor = EXCLUDED.reward_cup_minor,
              active = EXCLUDED.active,
+             starts_at_ms = EXCLUDED.starts_at_ms,
+             expires_at_ms = EXCLUDED.expires_at_ms,
              version = game_mission.version + 1,
              updated_at = now()
        RETURNING world_id, mission_id, title, description, condition,
-                 reward_cup_minor, active, version`,
+                 reward_cup_minor, active, version, starts_at_ms, expires_at_ms`,
       [
         input.worldId,
         input.missionId,
@@ -179,6 +248,8 @@ export class MissionStore {
         JSON.stringify(input.condition),
         reward,
         input.active ?? true,
+        startsAtMs,
+        expiresAtMs,
       ],
     );
     const row = result.rows[0];
@@ -186,10 +257,30 @@ export class MissionStore {
     return toDefinition(row);
   }
 
+  async ensureTutorialMissions(worldId: string): Promise<MissionDefinition[]> {
+    for (const mission of TUTORIAL_MISSION_CATALOG) {
+      await this.#pool.query(
+        `INSERT INTO game_mission
+           (world_id, mission_id, title, description, condition, reward_cup_minor, active)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, true)
+         ON CONFLICT (world_id, mission_id) DO NOTHING`,
+        [
+          worldId,
+          mission.missionId,
+          mission.title,
+          mission.description ?? '',
+          JSON.stringify(mission.condition),
+          mission.rewardCupMinor ?? 0,
+        ],
+      );
+    }
+    return this.definitions(worldId);
+  }
+
   async definitions(worldId: string): Promise<MissionDefinition[]> {
     const result = await this.#pool.query<MissionRow>(
       `SELECT world_id, mission_id, title, description, condition,
-              reward_cup_minor, active, version
+              reward_cup_minor, active, version, starts_at_ms, expires_at_ms
          FROM game_mission WHERE world_id = $1 ORDER BY mission_id`,
       [worldId],
     );
@@ -199,7 +290,7 @@ export class MissionStore {
   async list(worldId: string, characterId: string): Promise<MissionProgressView[]> {
     const definitions = await this.#pool.query<MissionRow>(
       `SELECT world_id, mission_id, title, description, condition,
-              reward_cup_minor, active, version
+              reward_cup_minor, active, version, starts_at_ms, expires_at_ms
          FROM game_mission WHERE world_id = $1 AND active ORDER BY mission_id`,
       [worldId],
     );
@@ -209,16 +300,20 @@ export class MissionStore {
       [worldId, characterId],
     );
     const claimByMission = new Map(claims.rows.map((row) => [row.mission_id, row]));
+    const nowMs = this.#now();
     const items: MissionProgressView[] = [];
     for (const row of definitions.rows) {
       const definition = toDefinition(row);
       const current = await this.#progress(this.#pool, worldId, characterId, definition.condition);
       const claim = claimByMission.get(definition.missionId);
+      const availability = missionAvailability(definition, nowMs);
       items.push({
         ...definition,
         current,
         target: targetOf(definition.condition),
         completed: current >= targetOf(definition.condition),
+        availability,
+        available: availability === 'available',
         claimStatus: claim?.status ?? 'none',
         journalId: claim?.journal_id ?? null,
       });
@@ -227,7 +322,7 @@ export class MissionStore {
   }
 
   async claim(worldId: string, characterId: string, missionId: string): Promise<MissionClaimView> {
-    const prepared = await this.#prepareClaim(worldId, characterId, missionId);
+    const prepared = await this.#prepareClaim(worldId, characterId, missionId, this.#now());
     if (prepared.rewardCupMinor === 0) {
       await this.#markPaid(worldId, characterId, missionId, null, 0);
       return {
@@ -297,6 +392,7 @@ export class MissionStore {
     worldId: string,
     characterId: string,
     missionId: string,
+    nowMs: number,
   ): Promise<{ rewardCupMinor: number; replayed: boolean }> {
     const client = await this.#pool.connect();
     try {
@@ -326,6 +422,13 @@ export class MissionStore {
         return { rewardCupMinor: Number(claim.reward_cup_minor), replayed: true };
       }
       const definition = toDefinition(mission);
+      const availability = missionAvailability(definition, nowMs);
+      if (availability === 'scheduled') {
+        throw new MissionError('mission_not_available', 'la misión aún no está disponible');
+      }
+      if (availability === 'expired') {
+        throw new MissionError('mission_expired', 'la misión ha caducado');
+      }
       const current = await this.#progress(client, worldId, characterId, definition.condition);
       if (current < targetOf(definition.condition)) {
         throw new MissionError('mission_not_completed', 'la condición aún no se cumple');
@@ -429,6 +532,14 @@ export class MissionStore {
           [worldId, characterId, condition.productId],
         );
         return Number(row.rows[0]?.units ?? 0);
+      }
+      case 'food_consumption_count': {
+        const row = await client.query<{ n: string }>(
+          `SELECT count(*)::text AS n FROM game_food_consumption
+            WHERE world_id = $1 AND character_id = $2 AND status = 'committed'`,
+          [worldId, characterId],
+        );
+        return Number(row.rows[0]?.n ?? 0);
       }
     }
   }

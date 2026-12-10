@@ -1,0 +1,88 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { PhoneApi } from '../api/phoneApi';
+import type { MissionProgressView } from '../api/types';
+import { MissionsApp } from './MissionsApp';
+
+const BASE: MissionProgressView = {
+  worldId: 'cuba',
+  missionId: 'primer-paseo',
+  title: 'Primer paseo',
+  description: 'Muévete una vez por el barrio.',
+  condition: { type: 'movement_count', min: 1 },
+  rewardCupMinor: 0,
+  active: true,
+  version: 1,
+  startsAtMs: null,
+  expiresAtMs: null,
+  current: 0,
+  target: 1,
+  completed: false,
+  availability: 'available',
+  available: true,
+  claimStatus: 'none',
+  journalId: null,
+};
+
+function fakeApi(items: MissionProgressView[]): PhoneApi {
+  return {
+    missions: vi.fn(async () => ({ items })),
+    claimMission: vi.fn(async () => ({
+      missionId: 'primer-paseo',
+      status: 'paid' as const,
+      rewardCupMinor: 0,
+      journalId: null,
+      balances: null,
+      replayed: false,
+    })),
+  } as unknown as PhoneApi;
+}
+
+describe('MissionsApp', () => {
+  afterEach(cleanup);
+
+  it('muestra una misión caducada sin permitir reclamarla', async () => {
+    render(
+      <MissionsApp
+        api={fakeApi([{ ...BASE, availability: 'expired', available: false, completed: true }])}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText('caducada')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reclamar' })).toBeNull();
+  });
+
+  it('muestra una misión programada sin permitir reclamarla', async () => {
+    render(
+      <MissionsApp
+        api={fakeApi([
+          {
+            ...BASE,
+            availability: 'scheduled',
+            available: false,
+            startsAtMs: Date.UTC(2030, 0, 1),
+          },
+        ])}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText('programada')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reclamar' })).toBeNull();
+  });
+
+  it('reclama una misión completada y notifica el cambio', async () => {
+    const api = fakeApi([{ ...BASE, current: 1, completed: true }]);
+    const onChanged = vi.fn();
+    render(<MissionsApp api={api} onChanged={onChanged} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reclamar' }));
+
+    await waitFor(() => expect(api.claimMission).toHaveBeenCalledWith('primer-paseo'));
+    expect(await screen.findByText(/Recompensa pagada/)).toBeTruthy();
+    expect(onChanged).toHaveBeenCalled();
+  });
+});

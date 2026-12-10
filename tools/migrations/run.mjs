@@ -1,5 +1,5 @@
 /**
- * Verifica las migraciones 0017 a 0022 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0026 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
  * NPC existentes y la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
@@ -37,6 +37,7 @@ async function main() {
   const metabolism = files.filter((file) => file.version === '0023');
   const foodCatalog = files.filter((file) => file.version === '0024');
   const institutions = files.filter((file) => file.version === '0025');
+  const missionWindows = files.filter((file) => file.version === '0026');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -47,6 +48,7 @@ async function main() {
   assert.equal(metabolism.length, 1, 'debe existir 0023');
   assert.equal(foodCatalog.length, 1, 'debe existir 0024');
   assert.equal(institutions.length, 1, 'debe existir 0025');
+  assert.equal(missionWindows.length, 1, 'debe existir 0026');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -300,11 +302,28 @@ async function main() {
       `SELECT count(*)::int AS total FROM institution WHERE world_id = $1`,
       [worldId],
     );
-    assert.equal(npcInstitutionRows.rows[0].total, 1, 'la institución NPC sobrevive a 0023–0025');
+    assert.equal(npcInstitutionRows.rows[0].total, 1, 'la institución NPC sobrevive a 0023–0026');
+
+    const missionWindowColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'game_mission'
+          AND column_name IN ('starts_at_ms', 'expires_at_ms')`,
+    );
+    assert.equal(missionWindowColumns.rows.length, 2, 'columnas de ventana de 0026 presentes');
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO game_mission
+             (world_id, mission_id, title, condition, starts_at_ms, expires_at_ms)
+           VALUES ($1, 'ventana-invalida', 'Ventana inválida', '{"type":"movement_count","min":1}'::jsonb, 200, 200)`,
+          [worldId],
+        ),
+      /game_mission_window_order_check/,
+    );
 
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
-    console.log('RESULTADO: MIGRACIONES OK — 0016 → 0025, NPC, economía y jugador preservados');
+    console.log('RESULTADO: MIGRACIONES OK — 0016 → 0026, NPC, economía y jugador preservados');
   } finally {
     client.release();
     await pool.end();
