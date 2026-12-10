@@ -42,6 +42,9 @@
   --nc-font-size-lg: 1.125rem;
   --nc-font-size-xl: 1.5rem;
   --nc-font-size-display: clamp(1.5rem, 4vw, 2rem);
+  --nc-font-weight-semibold: 600;
+  --nc-letter-spacing-heading: 0.04em;
+  --nc-letter-spacing-badge: 0.06em;
 
   /* Spacing — 4px scale */
   --nc-space-half: 2px;
