@@ -47,7 +47,7 @@ button:disabled {
   display: grid;
   width: min(100%, var(--nc-content-width));
   gap: var(--nc-space-4);
-  margin-inline: auto;
+  margin-inline: var(--nc-layout-center);
   padding: var(--nc-space-4);
 }
 
