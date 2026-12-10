@@ -8,7 +8,7 @@ territorial hierarchy, 2D scenes, route graph and asset references. It also ship
 - **Schema version:** 2
 - **Bundle format:** `nemesis.world-bundle/2`
 - **Public contract version:** `2.0.0`
-- **Runtime:** Node.js ≥ 22, zero dependencies
+- **Runtime:** Node.js ≥ 22; zero runtime dependencies. The JSON generators use the repository's Prettier devDependency.
 - **Status:** IMPLEMENTED and VERIFIED as an isolated module. **Not wired into the game yet**
   (no Phaser, backend, database or migration was modified).
 
@@ -18,8 +18,8 @@ the administrative pack is a territorial reference with no geometry.
 ## Quick start
 
 ```sh
-# from the repository root
-npm --prefix tools/world-content test          # 146 tests
+# from the repository root; run `npm ci` once so Prettier is available to the JSON generators
+npm --prefix tools/world-content test          # 168 tests
 npm --prefix tools/world-content run verify    # fixtures + reference + strict validation + tests
 
 node tools/world-content/src/cli.mjs validate            # demo catalog
@@ -77,7 +77,7 @@ tools/world-content/
   data/camaguey-demo/ synthetic playable demo (5 files, 23 locations, 3 scenes, 22 routes)
   reference/cuba-administrative/  official territorial reference (184 units, no geometry)
   fixtures/           one valid baseline + 30 minimal defect cases, regenerable
-  tests/              146 tests
+  tests/              168 tests
   reports/            validation report, content hashes, benchmark output
   CHANGELOG.md        schema/contract migration notes
 ```

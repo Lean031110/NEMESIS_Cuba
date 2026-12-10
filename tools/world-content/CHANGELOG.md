@@ -1,5 +1,19 @@
 # Changelog — `@nemesis/world-content`
 
+## Unreleased
+
+### Changed
+
+- Formatting pass: all module files follow Prettier. Fixtures, the administrative reference and
+  the benchmark report are emitted with Prettier (`json-format.mjs`, `printWidth: 100`), so the
+  `--check` regeneration remains byte-identical.
+- JSON generators use the repository's Prettier devDependency; runtime remains dependency-free.
+
+### Verified
+
+- 168 tests pass (`npm --prefix tools/world-content test`).
+- `npm --prefix tools/world-content run verify` passes (fixtures, reference and strict validation).
+
 ## 2.0.0 — 2026-12-08
 
 Breaking contract and schema release. See `docs/world-content/CONTRACTS.md` §5 for the
