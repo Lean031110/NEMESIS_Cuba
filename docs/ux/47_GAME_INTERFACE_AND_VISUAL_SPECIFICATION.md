@@ -453,3 +453,20 @@ La interfaz no se considera terminada por verse atractiva en una captura. Debe s
 10. Actualizar docs 46, CURRENT_STATUS y checklist 42 con evidencia real.
 
 **Regla final:** el prototipo actual es la referencia funcional, no el límite visual definitivo. Mejorar la interfaz sin romper las reglas del núcleo, no añadir sistemas de juego nuevos como excusa para rediseñar y no presentar como disponible nada que no esté implementado.
+
+
+---
+
+## 18. Fuente única de estilos y componentes — actualización 2026-12-10
+
+Esta especificación define los flujos y la experiencia del juego, pero **no autoriza a cada página a crear su propia paleta, tipografía, escala de medidas o componentes**. La implementación visual debe obedecer el sistema compartido:
+
+- Contrato: [Sistema de diseño compartido](../../docs/design/DESIGN_SYSTEM.md).
+- Tokens: `packages/design-system/tokens.css`.
+- Estilos globales: `packages/design-system/base.css`.
+- Componentes React: `packages/design-system/components.tsx`.
+- Reglas para agentes: `AGENTS.md`.
+
+Todas las pantallas del jugador, teléfono, HUD, overlays y administración deben reutilizar los mismos componentes y tokens. La composición puede cambiar según la función y el contexto, pero la identidad visual, los estados de controles, la tipografía, los radios, las medidas y los espacios deben mantenerse consistentes.
+
+No se añaden colores o dimensiones arbitrarias en CSS ni estilos inline. Cuando falte un patrón, se amplía el paquete compartido y se actualizan sus pruebas y documentación. El control obligatorio es `npm run design:check`, ejecutado también en CI.
