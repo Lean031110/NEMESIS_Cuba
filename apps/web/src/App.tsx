@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { PageLayout } from '../../../packages/design-system';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { GameView } from './game/GameView';
@@ -22,7 +23,7 @@ function readToken(): { kind: 'verify' | 'reset'; value: string } | null {
 /**
  * Recorrido completo del jugador: registro, verificación, sesión, mundo y
  * cierre de sesión. La sesión es una cookie HttpOnly; al recargar se recupera
- * con `GET /auth/session` y la posición viene de PostgreSQL.
+ * con GET /auth/session y la posición viene de PostgreSQL.
  */
 export default function App() {
   const [session, setSession] = useState<SessionState>(undefined);
@@ -62,15 +63,11 @@ export default function App() {
   }
 
   return (
-    <main className="app">
-      <header>
-        <h1>NÉMESIS CUBA</h1>
-        <p className="subtitle">
-          Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de
-          producción)
-        </p>
-      </header>
-
+    <PageLayout
+      className="app"
+      title="NÉMESIS CUBA"
+      subtitle="Primera experiencia jugable · zona TEST_ONLY (no es el mapa de Cuba ni un valor de producción)"
+    >
       {session === undefined && <p className="loading">Recuperando sesión…</p>}
 
       {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
@@ -93,11 +90,11 @@ export default function App() {
         <h2>Qué decide el servidor</h2>
         <ul>
           <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
-          <li>Versión optimista (`If-Match` fuerte) y secuencia de entrada.</li>
-          <li>Idempotencia de cada intención (`Idempotency-Key`).</li>
-          <li>Tu personaje: el `playerId` sale de la sesión, nunca del cliente.</li>
+          <li>Versión optimista (If-Match fuerte) y secuencia de entrada.</li>
+          <li>Idempotencia de cada intención (Idempotency-Key).</li>
+          <li>Tu personaje: el playerId sale de la sesión, nunca del cliente.</li>
         </ul>
       </aside>
-    </main>
+    </PageLayout>
   );
 }
