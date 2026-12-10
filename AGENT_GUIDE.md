@@ -355,3 +355,24 @@ No vuelvas a detener el trabajo después de la fase de investigación/diseño cu
 No confundas autonomía de ingeniería con autorización para saltarte límites legales, financieros, de privacidad, seguridad, licencias, pagos, infraestructura, merges o despliegues.
 
 Si puedes resolver un problema dentro del alcance, resuélvelo. Si existe un bloqueo que depende del propietario, documenta la evidencia, presenta la decisión concreta que falta y continúa con el trabajo independiente que sí esté autorizado.
+
+
+## 16. Sistema de diseño visual obligatorio para todas las interfaces
+
+La autoridad visual única del producto es `packages/design-system/`, descrita en `docs/design/DESIGN_SYSTEM.md` y exigida por el archivo raíz `AGENTS.md`.
+
+Reglas obligatorias para todos los agentes y colaboradores:
+
+- Leer `AGENTS.md` y `docs/design/DESIGN_SYSTEM.md` antes de crear o modificar una pantalla.
+- Importar `packages/design-system/base.css` una sola vez en el punto de entrada de cada aplicación React.
+- Usar exclusivamente los tokens de `packages/design-system/tokens.css` para colores, tipografía, espaciado, radios, sombras, foco, medidas y capas.
+- Reutilizar los componentes de `packages/design-system` (PageLayout, Section, Card, Button, Badge y Field). No recrear equivalentes locales.
+- Prohibido añadir colores literales, paletas propias o estilos inline de color en CSS/JSX de las aplicaciones.
+- Las nuevas necesidades se resuelven ampliando el sistema compartido, con documentación y pruebas; nunca duplicándolo por app o página.
+- Mantener coherencia de identidad visual entre web y admin; los cambios funcionales no justifican estilos independientes.
+- Ejecutar `npm run design:check` y `npm run test:design-system` antes de entregar cualquier trabajo de interfaz.
+- CI debe bloquear los cambios que incumplan estas reglas.
+
+Los colores del motor Phaser, shaders, datos del mundo y assets no son estilos de interfaz y pueden tener sus propios contratos técnicos. No deben filtrarse a los controles React ni a las hojas de estilo de UI. Las excepciones deben ser explícitas y acotadas.
+
+Cualquier cambio de tokens requiere actualizar esta documentación, revisar todas las aplicaciones consumidoras y aportar evidencia de validación.
