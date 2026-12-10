@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { PageLayout } from '../../../packages/design-system';
+import { Button, PageLayout } from '../../../packages/design-system';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { GameView } from './game/GameView';
@@ -78,9 +78,9 @@ export default function App() {
             <span data-testid="session-user">
               {session.account.username} · personaje {session.character.name}
             </span>
-            <button type="button" onClick={() => void signOut()} data-testid="logout-button">
+            <Button type="button" onClick={() => void signOut()} data-testid="logout-button">
               Cerrar sesión
-            </button>
+            </Button>
           </div>
           <GameView key={session.character.characterId} api={api} onUnauthorized={signedOut} />
         </>
