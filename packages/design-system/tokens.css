@@ -73,6 +73,7 @@
   --nc-viewport-min: 320px;
   --nc-viewport-full: 100%;
   --nc-viewport-height: 100vh;
+  --nc-layout-center: auto;
   --nc-control-height-auto: auto;
   --nc-content-width: 1040px;
   --nc-auth-width: 460px;
