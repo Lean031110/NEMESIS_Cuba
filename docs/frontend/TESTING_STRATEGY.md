@@ -119,7 +119,7 @@ No se añaden pruebas que solo verifiquen “renderiza sin lanzar”. Las prueba
 | Componente | `public/pages/WorldPage.test.tsx` | 16 territorios, municipios, búsqueda y vacío |
 | Componente | `public/pages/HomePage.test.tsx` | Identidad, datos reales y enlaces |
 | Integración | `tools/portal-lab/run.mjs` | 17 pruebas contra PostgreSQL real |
-| E2E | `tools/e2e/run.mjs` | 5 viewports, 18 pasos, axe WCAG 2.2 AA |
+| E2E | `tools/e2e/run.mjs` | 5 viewports, 16 pasos, axe WCAG 2.2 AA |
 
 Comandos:
 

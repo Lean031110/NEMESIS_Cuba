@@ -130,7 +130,7 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | 2026-12-10 | `npm test -w @nemesis/api` | PASS 90/90, 11 archivos |
 | 2026-12-10 | `npm test` (todas las suites) | PASS |
 | 2026-12-10 | `node tools/portal-lab/run.mjs` | PASS 17/17 contra PostgreSQL 17.12 |
-| 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 18 pasos |
+| 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 16 pasos |
 | 2026-12-10 | axe-core (WCAG 2.2 AA) en `/`, `/registro`, `/mundo`, `/ayuda`, `/estado` | PASS sin violaciones críticas ni serias |
 | 2026-12-10 | `npx eslint` sobre frontend, API y herramientas | PASS |
 | 2026-12-10 | `npx prettier --check` sobre los archivos tocados | PASS |
