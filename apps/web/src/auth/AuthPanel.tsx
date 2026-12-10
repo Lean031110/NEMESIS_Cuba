@@ -185,18 +185,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => setMode('register')}
-              >
+              <Button type="button" variant="link" onClick={() => setMode('register')}>
                 Crear una cuenta
               </Button>
-              <Button
-                type="button"
-                variant="link"
-                onClick={() => setMode('forgot')}
-              >
+              <Button type="button" variant="link" onClick={() => setMode('forgot')}>
                 ¿Olvidaste tu contraseña?
               </Button>
             </div>
@@ -245,11 +237,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               </Button>
             </form>
             <div className="auth-links">
-              <Button
-              type="button"
-              variant="link"
-              onClick={() => setMode('login')}
-            >
+              <Button type="button" variant="link" onClick={() => setMode('login')}>
                 Ya tengo cuenta
               </Button>
             </div>
