@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
-import { Badge, Button } from '../../../../packages/design-system';
+import { Badge, Button, Section } from '../../../../packages/design-system';
 import {
   AuthoritativeMovementClient,
   type AuthoritativeState,
@@ -93,7 +93,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
   }, [api]);
 
   return (
-    <section className="game-shell">
+    <Section className="game-shell">
       <div className="game-hud">
         <Badge>HUD React</Badge>
         <span data-testid="movement-status">{status}</span>
@@ -119,6 +119,6 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
           </Button>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }
