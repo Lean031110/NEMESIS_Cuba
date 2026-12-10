@@ -37,7 +37,7 @@ async function walk(directory) {
           },
           {
             label: 'medida visual fuera de tokens',
-            regex: /\b(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!0(?:\s|;)|var\()[^;]+/g,
+            regex: /(?:^|[;{]\s*)(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!0(?:\s|;)|var\()[^;]+/g,
           },
         ]
       : [
