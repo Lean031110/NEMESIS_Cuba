@@ -1,41 +1,44 @@
-# Cloudflare — preparación de despliegue
+# Cloudflare — entrada pública
 
-**Estado:** configuración de referencia; **no desplegada** por falta de token y
-de la GitHub App de Cloudflare autorizada. No se declara URL ni preview.
+**Estado:** configuración versionada y lista para CI. El despliegue real se
+hace desde `.github/workflows/deploy-cloudflare.yml` con
+`secrets.CLOUDFLARE_API_TOKEN`; no se guardan tokens en el repositorio.
 
 ## Decisión
 
 - **Frontend:** Workers Static Assets desde `apps/web/dist`.
-- **Backend:** contenedor/VM con Fastify y acceso TCP a PostgreSQL. El Worker
-  actúa como puerta de entrada (`/api/*`, `/health/*`) y sirve assets.
-- **Base de datos:** PostgreSQL gestionado (Neon u otro). El Worker no abre
-  conexiones SQL; el backend usa `DATABASE_URL` y `DATABASE_URL_DIRECT` para
-  migraciones.
-
-No se usa Hyperdrive en el Worker porque el backend no corre dentro del Worker.
-Si en el futuro se migra el backend a Workers, se evaluará Hyperdrive con
-`node-postgres` y se probará la compatibilidad de Fastify antes de cambiar.
+- **Backend:** Render (Fastify) con acceso TCP a Neon. El Worker es la única
+  puerta pública: reenvía `/auth/*`, `/worlds/*`, `/public/*`, `/admin/*`,
+  `/ws/*`, `/health*` y `/ready`.
+- **Base de datos:** Neon PostgreSQL. El Worker no abre conexiones SQL.
+- **Correo:** Brevo por HTTPS desde la API, porque Render Free bloquea SMTP.
 
 ## Archivos
 
-- `wrangler.toml.example`: plantilla sin secretos.
-- `src/index.ts`: gateway mínimo, sin lógica de negocio.
+- `wrangler.toml` (raíz): configuración única, sin secretos.
+- `infrastructure/cloudflare/src/proxy.mjs`: proxy, sitemap y robots.
+- `infrastructure/cloudflare/.dev.vars.example`: variables locales de ejemplo.
 
-## Pasos pendientes
+## Secreto compartido
 
-1. Autorizar la GitHub App de Cloudflare para `Lean031110/NEMESIS_Cuba`.
-2. Crear el Worker `nemesis-cuba-edge` en staging.
-3. Configurar `BACKEND_ORIGIN` con la URL real del backend.
-4. `wrangler secret put` para los secretos; nunca en el repositorio.
-5. Publicar un preview y verificar `/health/live` y `/health/ready`.
-6. Solo después, promover a producción con aprobación del propietario.
-
-## Verificación posterior
+`NEMESIS_EDGE_SECRET` debe ser idéntico en el Worker y en Render. La API
+responde `403 forbidden` a cualquier ruta privada que no lo traiga, y
+`503 edge_secret_not_configured` si el Worker no lo tiene configurado. Solo
+`/health`, `/health/live` y `/ready` quedan abiertos para Render.
 
 ```bash
-curl -fsS https://<preview>/health/live
-curl -fsS https://<preview>/health/ready
+npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 ```
 
-Un `503 backend_not_configured` significa que falta `BACKEND_ORIGIN`; no es un
-despliegue exitoso.
+## Verificación
+
+```bash
+curl -fsS https://<worker>/health
+curl -fsS https://<worker>/ready
+curl -fsS https://<worker>/sitemap.xml
+curl -s -o /dev/null -w '%{http_code}\n' https://<worker>/public/status
+```
+
+`/public/status` sin pasar por el Worker (llamando a Render directamente) debe
+responder `403`. Un `503 backend_not_configured` significa que falta
+`BACKEND_ORIGIN`; no es un despliegue exitoso.

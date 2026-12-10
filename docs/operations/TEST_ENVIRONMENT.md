@@ -41,7 +41,7 @@ El navegador no debe llamar directamente al dominio onrender.com: el cambio de s
 
 Requisitos del proxy:
 
-1. El origen upstream se configura con NEMESIS_API_ORIGIN; nunca se codifica en el código.
+1. El origen upstream se configura con BACKEND_ORIGIN; nunca se codifica en el código.
 2. Reenvía método, ruta, query, body y cabeceras necesarias.
 3. Conserva el Origin original del navegador para que Fastify valide APP_ORIGIN.
 4. Reenvía Set-Cookie íntegramente y no añade Domain a las cookies __Host-.
@@ -60,7 +60,7 @@ Usar Workers Static Assets. Configurar la integración Git de Cloudflare con el 
 - Output: apps/web/dist.
 - Configuración Wrangler en la raíz del repositorio.
 - Activar Preview Builds para ramas y PR.
-- NEMESIS_API_ORIGIN apunta al servicio Render de QA.
+- BACKEND_ORIGIN apunta al servicio Render de QA.
 - SITE_ORIGIN define el origen público real para SEO y sitemap.
 - Mantener VITE_API_URL vacío o relativo al mismo origen público.
 
@@ -83,7 +83,7 @@ Crear un Free Web Service llamado nemesis-cuba-test-api.
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
 - Build Command: npm ci && npm run build.
-- Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && npm run start -w @nemesis/api.
+- Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
 - Health Check Path: /ready, no solo /health.
 - Auto-Deploy: After CI Checks Pass; no On Commit.
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
@@ -103,7 +103,7 @@ Fuentes:
 
 ## 5. Neon — PostgreSQL único
 
-En la cuenta Neon existente, crear un proyecto independiente llamado nemesis-cuba-test. No compartir una base con producción ni introducir datos personales reales. Utilizar cuentas y datos sintéticos.
+En la cuenta Neon existente se creó el proyecto independiente `nemesis-cuba-test` (`frosty-resonance-96688864`, PostgreSQL 18, `aws-us-east-2`). No comparte base con producción y solo contiene datos sintéticos.
 
 Límites Free consultados:
 - 100 proyectos por cuenta.
@@ -123,6 +123,8 @@ Usar dos conexiones:
 
 El migrador usa un advisory lock de sesión y una conexión dedicada. No ejecutar ese bloqueo sobre PgBouncer en transaction mode. Limitar DB_POOL_MAX inicialmente a 3 o 5, medir conexiones reales y no crear un pool por request.
 
+El proyecto nuevo `nemesis-cuba-test` usa el rol propietario `neondb_owner` porque solo contiene datos sintéticos. Es una limitación consciente: antes de introducir datos sensibles hay que crear roles separados de aplicación y migración y rotar las credenciales.
+
 Fuentes:
 - https://neon.com/docs/introduction/plans
 - https://neon.com/docs/introduction/free-tier
@@ -131,7 +133,7 @@ Fuentes:
 
 ## 6. Migraciones y arranque de staging
 
-Trabajo necesario en el repositorio: actualizar packages/runtime/src/migrate-cli.ts para utilizar MIGRATION_DATABASE_URL cuando exista y DATABASE_URL como fallback local. El API debe continuar utilizando DATABASE_URL pooled. Redactar ambas URLs en logs; no mostrar credenciales.
+Implementado en `packages/runtime/src/migrate-cli.ts`: usa `MIGRATION_DATABASE_URL` (conexión directa) cuando existe. En `NODE_ENV=staging` y `NODE_ENV=production` es obligatoria y el proceso sale con código 2 si falta; `DATABASE_URL` solo sirve de fallback en desarrollo/pruebas locales. El API sigue usando `DATABASE_URL` pooled. Ambas URLs se redactan en logs.
 
 Secuencia de arranque:
 
@@ -150,7 +152,7 @@ Comprobar migraciones desde base vacía, actualización desde una base con datos
 
 Todos los secretos reales deben configurarse en el panel de Render o Cloudflare Secrets. Nunca guardarlos en Git, archivos versionados, PR, capturas, artefactos ni logs.
 
-Render (backend):
+Render (backend), según `render.yaml`:
 
 | Variable | Valor |
 |---|---|
@@ -158,26 +160,30 @@ Render (backend):
 | DATABASE_URL | Neon pooled |
 | MIGRATION_DATABASE_URL | Neon direct |
 | APP_ORIGIN | origen exacto HTTPS de Cloudflare |
-| WORLD_ID | nemesis-cuba |
-| DB_POOL_MAX | 3 inicialmente; subir solo tras medir |
-| MAIL_TRANSPORT | capture para pruebas aisladas; smtp para correo real |
+| WORLD_ID | cuba-dev (solo pruebas) |
+| DB_POOL_MAX | 5 en el blueprint; subir solo tras medir |
+| MAIL_TRANSPORT | brevo_api en remoto; capture en CI/local |
 | EMAIL_VERIFICATION_REQUIRED | true |
-| SMTP_URL | SMTP relay URL, secreto; solo cuando SMTP esté listo |
-| MAIL_FROM | remitente del dominio autenticado |
+| BREVO_API_KEY | secreto de la API HTTPS de Brevo; nunca en Vite |
+| MAIL_FROM | remitente de un dominio autenticado en Brevo |
 | ADMIN_SECRET_KEY | secreto independiente, 32–256 caracteres |
-| ECONOMY_RULE_SET_ALLOW_TEST_ONLY | false |
-| ADMIN_TOKEN | solo si los módulos anteriores de economía/mundo lo necesitan; no sustituye MFA |
+| ECONOMY_RULE_SET_ALLOW_TEST_ONLY | true solo en este entorno TEST_ONLY; false en producción |
+| ADMIN_TOKEN | secreto de operaciones; no sustituye MFA ni RBAC |
+| EDGE_PROXY_SECRET | 32+ caracteres; idéntico al Worker |
 
 Render proporciona PORT. No fijar un puerto manual. Mantener MIGRATIONS_DIR en el valor por defecto al desplegar desde la raíz.
 
-Cloudflare Worker:
-- NEMESIS_API_ORIGIN: URL HTTPS de Render en variables del entorno.
-- SITE_ORIGIN: origen público de QA para SEO si lo requiere el Worker.
-- Cualquier token interno opcional debe ser un Worker Secret y verificarse en API; nunca confiar en headers del navegador.
+Cloudflare Worker (`wrangler.toml`):
+- BACKEND_ORIGIN: URL HTTPS de Render en variables del entorno.
+- SITE_ORIGIN: origen público de QA para SEO; vacío usa el origen de la petición.
+- NEMESIS_EDGE_SECRET: Worker Secret compartido con Render; nunca se expone al navegador.
 
 GitHub Actions:
-- No requiere secretos de despliegue cuando Cloudflare Workers Builds y Render Auto-Deploy realizan el despliegue desde Git.
-- Cualquier futuro secreto en GitHub se guarda como Environment/Actions Secret con permisos mínimos.
+- `EDGE_PROXY_SECRET`: pendiente de cargar; debe coincidir con el de Render.
+- `E2E_USERNAME` y `E2E_PASSWORD`: pendientes de cargar con la cuenta sintética verificada.
+- `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID`: pendientes; sin ellos no se despliega el Worker.
+- `STAGING_BASE_URL`: variable del repositorio; pendiente hasta tener URL pública.
+- Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
 
 ## 8. Correo: comportamiento definitivo
 
@@ -195,7 +201,7 @@ Proveedor principal: Brevo Free. El plan gratuito consultado ofrece 300 envíos 
 
 **Importante: Render Free bloquea salida SMTP por 25, 465 y 587.** Por eso NO configurar Brevo SMTP por 587/465 en el backend Free: dará timeout aunque usuario, contraseña y dominio estén bien.
 
-Decisión para Render Free: usar la API transaccional HTTP de Brevo sobre HTTPS/443. Hay que añadir un adaptador de correo HTTP (por ejemplo MAIL_TRANSPORT=brevo_api) a la abstracción EmailTransport existente, con endpoint oficial de Brevo, autenticación por API key, timeout, manejo de errores y tests. No migrar todo el sistema de correo a una dependencia propietaria: mantener EmailTransport y los adaptadores capture/disabled, y hacer que el adaptador Brevo sea un proveedor intercambiable. El secreto API key se configura en Render, nunca en Vite ni en el frontend.
+Decisión para Render Free: usar la API transaccional HTTP de Brevo sobre HTTPS/443. Implementado `BrevoApiEmailTransport` (`MAIL_TRANSPORT=brevo_api`) sobre la abstracción `EmailTransport`, con endpoint oficial, API key, timeout, errores tipados y pruebas. No migrar todo el sistema de correo a una dependencia propietaria: mantener EmailTransport y los adaptadores capture/disabled, y hacer que el adaptador Brevo sea un proveedor intercambiable. El secreto API key se configura en Render, nunca en Vite ni en el frontend.
 
 Variables sugeridas para el nuevo adaptador:
 
@@ -204,7 +210,7 @@ Variables sugeridas para el nuevo adaptador:
     BREVO_API_KEY=<secreto>
     MAIL_FROM=no-reply@DOMINIO_PROPIO
 
-El nombre exacto de las variables debe implementarse y validarse en env.ts/.env.example. Ampliar MailTransportKind y createMailTransport para admitir brevo_api; el adaptador llama POST https://api.brevo.com/v3/smtp/email con header api-key, content-type application/json y sender/to/subject/htmlContent o textContent. Añadir timeout, respuesta de éxito solo tras HTTP 201, errores tipados, pruebas de contrato e idempotencia cuando corresponda. No imprimir la API key ni el payload con enlaces.
+Variables implementadas y validadas en `env.ts`/`.env.example`: `MAIL_TRANSPORT=brevo_api`, `BREVO_API_KEY`, `MAIL_FROM`. El adaptador llama `POST https://api.brevo.com/v3/smtp/email` con `api-key`, `content-type: application/json` y `sender/to/subject/textContent`. Cualquier HTTP 2xx es éxito; hay timeout y errores tipados. No se imprimen la API key ni el payload con enlaces.
 
 Brevo documenta el SMTP relay en smtp-relay.brevo.com y soporta los puertos 587, 465 y 2525. Render Free bloquea 25, 465 y 587; el puerto 2525 podría ser una alternativa SMTP, pero no se asume disponible: solo permitirlo como fallback tras una prueba de conectividad real desde el servicio Render. La opción primaria sigue siendo HTTPS API/443.
 
@@ -243,8 +249,8 @@ Flujo:
 2. Las previews Cloudflare de PR pueden compartir el backend y base de QA común, identificando explícitamente que los datos son compartidos.
 3. No crear automáticamente una base Neon distinta por cada PR.
 4. Push/merge a la rama estable: Render utiliza After CI Checks Pass; no On Commit.
-5. Cloudflare Workers Builds despliega la rama estable y crea previews de ramas/PR si están habilitadas.
-6. Render aplica migraciones antes de arrancar Fastify.
+5. El workflow `deploy-cloudflare.yml` despliega el Worker cuando existe `CLOUDFLARE_API_TOKEN`; `staging-smoke.yml` valida el origen público.
+6. Render aplica migraciones antes de arrancar Fastify (`startCommand` del blueprint).
 7. Smoke tests contra el origen Cloudflare: portada, deep links, /health, /ready, cookies, login/registro si SMTP está verificado y WebSocket.
 8. Si un smoke test falla, detener la promoción y conservar logs. No ocultar el fallo.
 
@@ -305,3 +311,24 @@ No declarar la infraestructura de QA lista hasta demostrar:
 - No afirmar que el despliegue está completo antes de pasar los smoke tests remotos.
 
 **Resultado esperado:** entorno de QA con coste mensual de proveedor de 0 USD dentro de cuotas Free, siempre que se utilice un dominio propio ya disponible para el correo real. Si no existe dominio controlable, el correo real queda pendiente y la captura sigue cubriendo CI. Las cuotas Free pueden cambiar; revalidarlas antes de provisionar.
+
+## 13. Estado verificado de esta ejecución (2026-12-10)
+
+| Elemento | Estado | Evidencia |
+|---|---|---|
+| Proyecto Neon independiente | CREADO | `nemesis-cuba-test`, `frosty-resonance-96688864`, PostgreSQL 18.7, `aws-us-east-2` |
+| Migraciones | PASS | 19/19 aplicadas (`0001` → `0019`) con `MIGRATION_DATABASE_URL` directa |
+| Contenido editorial | PASS | 11 entradas publicadas (noticias, anuncios y versiones del repositorio) |
+| Cuenta sintética | PASS | `qa_nemesis` verificada; sin datos personales reales |
+| API con configuración de staging | PASS | kernel READY, 9 módulos; `/health` y `/ready` 200 |
+| Secreto de borde | PASS | `/public/status` 403 sin cabecera y 200 con `x-nemesis-edge-secret` |
+| Onboarding persistente | PASS | `PUT /worlds/cuba-dev/players/me/onboarding` → 201; origen Playa, La Habana guardado |
+| Estadísticas públicas | PASS | 1 cuenta, 1 personaje, 184 territorios registrados |
+| Worker de borde | PASS en pruebas unitarias y dry-run | 10/10 en `npm run test:edge`; `wrangler deploy --dry-run` válido; **sin desplegar** |
+| GitHub Actions | NO VERIFICADO | No se cargaron secretos en esta sesión; faltan `EDGE_PROXY_SECRET`, `E2E_USERNAME`, `E2E_PASSWORD`, `CLOUDFLARE_API_TOKEN` y `STAGING_BASE_URL` |
+| Render | BLOQUEADO | `render.yaml` listo; falta token/creación del servicio |
+| Brevo | BLOQUEADO | adaptador probado; falta `BREVO_API_KEY` y dominio remitente autenticado |
+
+No se declara el entorno remoto operativo hasta que existan URL pública, Worker
+desplegado, API en Render y correo verificado. La base Neon y los contratos de
+aplicación sí quedaron verificados contra PostgreSQL real.

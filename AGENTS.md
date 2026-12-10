@@ -103,3 +103,19 @@ antes de probar cambios de UI.
   1366×768. Incluye axe (WCAG 2.2 AA), desbordamiento horizontal y consola.
 - `artifacts/` está ignorado por git; las capturas se citan desde la última
   ejecución.
+
+## Entorno de pruebas Free
+
+- Arquitectura y límites: `docs/operations/TEST_ENVIRONMENT.md`.
+- Pasos operativos: `docs/operations/FREE_TIER_RUNBOOK.md`.
+- Borde Cloudflare: `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+- El Worker exige `NEMESIS_EDGE_SECRET` compartido con la API. Sin él, la API
+  responde `403` fuera de `/health`, `/health/live` y `/ready`.
+- `MIGRATION_DATABASE_URL` es obligatoria en staging/producción; el migrador no
+  usa la conexión pooled.
+- Render Free no puede enviar SMTP: usar `MAIL_TRANSPORT=brevo_api`.
+- La cuenta sintética se prepara con `tools/test-env/create-test-account.mjs`,
+  que exige `ALLOW_TEST_ACCOUNT=yes` y confirmación explícita del host.
+- `npm run test:edge` valida el Worker sin desplegarlo.
+- `npm run test:e2e:remote` se omite sin `E2E_BASE_URL` y usa
+  `E2E_USERNAME`/`E2E_PASSWORD` cuando existen.

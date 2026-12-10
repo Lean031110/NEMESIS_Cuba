@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseApiEnv } from './env.js';
 
 const VALID_URL = 'postgres://user:pass@localhost:5432/nemesis';
+const EDGE = 's'.repeat(32);
 
 describe('services/api — validación de entorno', () => {
   it('exige DATABASE_URL', () => {
@@ -18,6 +19,7 @@ describe('services/api — validación de entorno', () => {
     const result = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       PORT: '8080',
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
@@ -57,6 +59,7 @@ describe('services/api — validación de entorno', () => {
     const prod = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'disabled',
@@ -125,6 +128,7 @@ describe('services/api — validación de entorno', () => {
     const insecure = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'http://nemesis.example',
     });
     expect(insecure.issues.some((issue) => issue.field === 'APP_ORIGIN')).toBe(true);
@@ -132,6 +136,7 @@ describe('services/api — validación de entorno', () => {
     const capture = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'capture',
@@ -143,6 +148,7 @@ describe('services/api — validación de entorno', () => {
     const smtp = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'smtp',
@@ -152,6 +158,7 @@ describe('services/api — validación de entorno', () => {
     const disabled = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
     });
@@ -183,6 +190,7 @@ describe('services/api — validación de entorno', () => {
       NODE_ENV: 'staging',
       APP_ORIGIN: 'https://staging.nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 's'.repeat(32),
     });
     expect(staging.env?.economyRuleSetAllowTestOnly).toBe(false);
     const stagingOptIn = parseApiEnv({
@@ -190,12 +198,14 @@ describe('services/api — validación de entorno', () => {
       NODE_ENV: 'staging',
       APP_ORIGIN: 'https://staging.nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 's'.repeat(32),
       ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
     });
     expect(stagingOptIn.env?.economyRuleSetAllowTestOnly).toBe(true);
     const production = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'false',
       ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
@@ -247,6 +257,7 @@ describe('services/api — validación de entorno', () => {
     const result = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       MAIL_TRANSPORT: 'disabled',
     });
@@ -258,6 +269,7 @@ describe('services/api — validación de entorno', () => {
     const ok = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
       EMAIL_VERIFICATION_REQUIRED: 'true',
       MAIL_TRANSPORT: 'smtp',
@@ -304,5 +316,67 @@ describe('services/api — validación de entorno', () => {
       SMTP_URL: 'smtps://u:p@smtp.gmail.com:587',
     });
     expect(starttls.issues.some((issue) => issue.field === 'SMTP_URL')).toBe(true);
+  });
+});
+
+describe('parseApiEnv — correo Brevo y borde', () => {
+  it('exige clave y remitente cuando MAIL_TRANSPORT=brevo_api', () => {
+    const missing = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'brevo_api',
+    });
+    expect(missing.env).toBeNull();
+    expect(missing.issues.some((issue) => issue.field === 'BREVO_API_KEY')).toBe(true);
+    expect(missing.issues.some((issue) => issue.field === 'MAIL_FROM')).toBe(true);
+  });
+
+  it('acepta Brevo con clave y remitente verificados', () => {
+    const result = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'brevo_api',
+      BREVO_API_KEY: 'x'.repeat(40),
+      MAIL_FROM: 'no-reply@example.com',
+    });
+    expect(result.issues).toEqual([]);
+    expect(result.env?.mailTransport).toBe('brevo_api');
+    expect(result.env?.brevoApiKey).toBe('x'.repeat(40));
+    expect(result.env?.mailFrom).toBe('no-reply@example.com');
+  });
+
+  it('rechaza la clave de Brevo si sobra en otro transporte', () => {
+    const result = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'capture',
+      BREVO_API_KEY: 'x'.repeat(40),
+    });
+    expect(result.issues.some((issue) => issue.field === 'BREVO_API_KEY')).toBe(true);
+  });
+
+  it('exige el secreto de borde en staging/producción y valida su longitud', () => {
+    const missing = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+    });
+    expect(missing.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
+
+    const production = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(production.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
+
+    const short = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 'corta',
+    });
+    expect(short.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
   });
 });

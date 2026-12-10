@@ -2,6 +2,7 @@ import path from 'node:path';
 import { buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
 import {
+  BrevoApiEmailTransport,
   CaptureEmailTransport,
   DisabledEmailTransport,
   IdentityStore,
@@ -63,6 +64,14 @@ function createMailTransport(config: ApiEnv): EmailTransport {
         throw new Error('MAIL_FROM es obligatoria con MAIL_TRANSPORT=smtp');
       }
       return new SmtpEmailTransport(config.smtpUrl, config.mailFrom);
+    case 'brevo_api':
+      if (config.brevoApiKey === null) {
+        throw new Error('BREVO_API_KEY es obligatoria con MAIL_TRANSPORT=brevo_api');
+      }
+      if (config.mailFrom === null) {
+        throw new Error('MAIL_FROM es obligatoria con MAIL_TRANSPORT=brevo_api');
+      }
+      return new BrevoApiEmailTransport(config.brevoApiKey, config.mailFrom);
     case 'disabled':
       return new DisabledEmailTransport();
   }
@@ -201,6 +210,7 @@ for (const [id, name, owner, dependency] of kernelServices) {
 const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
+  ...(env.edgeProxySecret === null ? {} : { edgeProxy: { secret: env.edgeProxySecret } }),
   expectedMigrations,
   kernel,
   auth,

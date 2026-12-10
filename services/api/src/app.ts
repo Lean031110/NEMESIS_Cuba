@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
@@ -65,6 +66,11 @@ export interface MovementOptions {
   readonly now?: () => number;
 }
 
+export interface EdgeProxyOptions {
+  /** Secreto compartido con el proxy de borde. Nunca se registra. */
+  readonly secret: string;
+}
+
 export interface BuildAppOptions {
   readonly pool: Pool;
   readonly nodeEnv: string;
@@ -108,6 +114,8 @@ export interface BuildAppOptions {
   readonly editorial?: EditorialRouteOptions;
   /** Administración con MFA, permisos y auditoría. */
   readonly admin?: AdminRouteOptions;
+  /** Si se define, toda ruta salvo liveness/readiness exige el secreto de borde. */
+  readonly edgeProxy?: EdgeProxyOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -120,6 +128,30 @@ export interface EconomyOptions {
 }
 
 const startedAt = Date.now();
+
+const EDGE_PUBLIC_PATHS = new Set(['/health', '/health/live', '/ready']);
+
+function secretsEqual(left: string, right: string): boolean {
+  const a = Buffer.from(left, 'utf8');
+  const b = Buffer.from(right, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * La API pública solo acepta peticiones del proxy de borde. Liveness y
+ * readiness quedan abiertos para que Render pueda comprobar el proceso sin
+ * conocer el secreto. `/health/kernel` sí queda protegido.
+ */
+function registerEdgeGuard(app: FastifyInstance, secret: string): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const path = request.url.split('?')[0] ?? request.url;
+    if (EDGE_PUBLIC_PATHS.has(path)) return;
+    const provided = request.headers['x-nemesis-edge-secret'];
+    if (typeof provided !== 'string' || !secretsEqual(provided, secret)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+  });
+}
 
 /**
  * Construye la instancia HTTP.
@@ -147,7 +179,13 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     logger:
       options.logger === false ? false : { level: options.nodeEnv === 'test' ? 'silent' : 'info' },
     bodyLimit: 64 * 1024,
+    // Solo se confía en X-Forwarded-* cuando la petición viene del borde.
+    trustProxy: options.edgeProxy !== undefined,
   });
+
+  if (options.edgeProxy !== undefined) {
+    registerEdgeGuard(app, options.edgeProxy.secret);
+  }
 
   app.addHook('onSend', async (request, reply, payload) => {
     const path = request.url.split('?')[0] ?? request.url;

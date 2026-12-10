@@ -1,0 +1,109 @@
+name: Desplegar borde en Cloudflare
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend_origin:
+        description: URL HTTPS del backend (vacío usa wrangler.toml)
+        required: false
+        type: string
+      site_origin:
+        description: Origen público canónico (vacío usa el de cada preview)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-edge
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Worker + assets
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      NEMESIS_EDGE_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
+      BACKEND_ORIGIN: ${{ inputs.backend_origin }}
+      SITE_ORIGIN: ${{ inputs.site_origin }}
+    steps:
+      - name: Comprobar secretos
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta el secreto CLOUDFLARE_API_TOKEN."
+            exit 1
+          fi
+          if [ -z "$NEMESIS_EDGE_SECRET" ]; then
+            echo "::error::Falta el secreto EDGE_PROXY_SECRET (el mismo que usa Render)."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Compilar portal
+        run: npm run build -w @nemesis/web
+
+      - name: Resolver cuenta de Cloudflare
+        if: env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: |
+          account_id=$(curl -fsS \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            https://api.cloudflare.com/client/v4/accounts |
+            node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!j.result?.[0])process.exit(1);console.log(j.result[0].id)})")
+          echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
+
+      - name: Desplegar Worker
+        id: deploy
+        run: |
+          args=()
+          if [ -n "$BACKEND_ORIGIN" ]; then args+=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN"); fi
+          if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
+          npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}" 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | tail -1)
+          if [ -z "$url" ]; then
+            echo "::error::No se pudo determinar la URL del Worker."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar secreto compartido
+        run: printf '%s' "$NEMESIS_EDGE_SECRET" | npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
+
+      - name: Verificar salud, SEO y aislamiento
+        env:
+          EDGE_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5; do
+            if curl -fsS "$EDGE_URL/health" >/dev/null; then break; fi
+            sleep 5
+          done
+          curl -fsS "$EDGE_URL/health"
+          curl -fsS "$EDGE_URL/robots.txt" | grep -F "Sitemap:"
+          curl -fsS "$EDGE_URL/sitemap.xml" | grep -F "<urlset"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$EDGE_URL/public/status")
+          if [ "$code" != "200" ]; then
+            echo "::error::/public/status respondió $code"
+            exit 1
+          fi
+          echo "BORDE OK — $EDGE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloudflare-deploy
+          path: deploy.log
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,0 +1,37 @@
+# Cloudflare Workers — entrada pública de NÉMESIS CUBA (entorno de pruebas).
+# Secretos: `npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET` (nunca en este archivo).
+name = "nemesis-cuba-edge"
+main = "infrastructure/cloudflare/src/proxy.mjs"
+compatibility_date = "2026-12-01"
+
+workers_dev = true
+preview_urls = true
+
+[observability]
+enabled = true
+
+[vars]
+# Servicio Render del backend autoritativo. Sin barra final.
+# Es la URL esperada del blueprint `render.yaml`; verifícala tras crear el servicio.
+BACKEND_ORIGIN = "https://nemesis-cuba-test-api.onrender.com"
+ENVIRONMENT = "staging"
+# Si se omite, sitemap y robots usan el origen de la petición (previews incluidos).
+# SITE_ORIGIN = "https://nemesis-cuba-edge.lean031110-lba.workers.dev"
+
+[assets]
+directory = "apps/web/dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# El Worker debe ver la API, la salud y el SEO antes que los assets.
+run_worker_first = [
+  "/auth/*",
+  "/worlds/*",
+  "/public/*",
+  "/admin/*",
+  "/ws/*",
+  "/health",
+  "/health/*",
+  "/ready",
+  "/sitemap.xml",
+  "/robots.txt",
+]

@@ -1,0 +1,55 @@
+# Evidencia de pruebas — 2026-12-10
+
+Entorno local: Node 24.22.3 (CI usa Node 22), PostgreSQL 17.12 embebido para
+laboratorios, Neon PostgreSQL 18.7 para la verificación de staging.
+
+## Comandos y resultados
+
+| Comando | Resultado |
+|---|---|
+| `npm run typecheck` | PASS — todos los workspaces |
+| `npm run lint` | PASS — 0 errores |
+| `npm run design:check` | PASS |
+| `npm test` | PASS — 467 pruebas, 0 fallos |
+| `npm run test:edge` | PASS — 10/10 |
+| `npm run test:tools` | PASS — 8/8 |
+| `npm run test:design-system` | PASS — 4/4 |
+| `npm run test:migrations` | PASS — `0017 → 0019`, datos preservados |
+| `npm run test:portal` | PASS — 17/17 |
+| `npm run test:admin` | PASS — 17/17 |
+| `npm run build` | PASS |
+| `npm run test:e2e` | PASS — 59 comprobaciones, 5 viewports, 100 capturas |
+| `npm run test:e2e:remote` (local Neon, HTTP permitido) | PASS — 2 viewports, login/sesión/onboarding/logout |
+| `npm run test:all` | PASS — incluye build, unitarias, laboratorios, E2E y demo |
+| `node tools/security/scan-secrets.mjs --root .` | PASS — 797 archivos, 0 secretos |
+| `wrangler deploy --dry-run` | PASS — configuración válida, 40 assets, Worker 7,80 KiB; sin desplegar |
+
+## E2E de navegador
+
+Viewports ejecutados: `360×640`, `390×844`, `768×1024`, `1280×720`,
+`1366×768`. Cada uno recorre portada, secciones públicas, anuncio, registro,
+verificación, login, creación/configuración del personaje, estado del jugador,
+perfil, mundo, Phaser, movimiento por teclado y táctil, recarga/persistencia,
+logout, recuperación y ruta protegida sin sesión.
+
+Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `summary.json`.
+`artifacts/` está ignorado por Git.
+
+## Verificación contra Neon
+
+| Comprobación | Resultado |
+|---|---|
+| Migraciones | 19/19 |
+| Contenido editorial | 11 entradas |
+| `/health` y `/ready` | 200 |
+| `/public/status` sin secreto | 403 |
+| `/public/status` con secreto | 200 |
+| Login `qa_nemesis` | 200, sesión `__Host-` |
+| Onboarding GET/PUT | 200 / 201, origen persistido |
+| Estadísticas públicas | 1 cuenta, 1 personaje, 184 territorios |
+
+## Pendiente de ejecutar
+
+- Smoke remoto real: requiere URL pública de Render + Cloudflare.
+- Registro con correo real: requiere `BREVO_API_KEY` y dominio autenticado.
+- `CLOUDFLARE_API_TOKEN`: sin él no se despliega el Worker.

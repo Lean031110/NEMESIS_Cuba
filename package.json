@@ -34,13 +34,16 @@
     "test:game": "node tools/game-core/run.mjs",
     "test:ledger": "node tools/ledger-hardening/run.mjs",
     "test:economy-lab": "npm ci --prefix tools/economy-lab --silent && npm --prefix tools/economy-lab run check",
-    "test:all": "npm run build && npm run test && npm run test:tools && npm run test:pg-p1 && npm run test:pg-p2 && npm run test:auth && npm run test:ledger && npm run test:economy-core && npm run test:game && npm run test:migrations && npm run test:portal && npm run test:admin && npm run test:e2e && npm run demo",
+    "test:all": "npm run build && npm run test && npm run test:tools && npm run test:edge && npm run test:pg-p1 && npm run test:pg-p2 && npm run test:auth && npm run test:ledger && npm run test:economy-core && npm run test:game && npm run test:migrations && npm run test:portal && npm run test:admin && npm run test:e2e && npm run demo",
     "demo": "npm run build && node tools/demo/run.mjs",
     "test:migrations": "node tools/migrations/run.mjs",
     "admin:create": "node --experimental-strip-types tools/admin/create-admin.ts",
     "test:admin": "node tools/admin-lab/run.mjs",
     "test:portal": "node tools/portal-lab/run.mjs",
-    "content:seed": "node --experimental-strip-types tools/content/seed-editorial.ts"
+    "content:seed": "node --experimental-strip-types tools/content/seed-editorial.ts",
+    "test:edge": "node --test infrastructure/cloudflare/src/proxy.test.mjs",
+    "deploy:edge": "npm run build -w @nemesis/web && npx -y wrangler@4 deploy",
+    "test:e2e:remote": "node tools/e2e/remote.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

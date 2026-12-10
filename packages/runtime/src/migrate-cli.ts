@@ -3,10 +3,11 @@
  * CLI de migraciones (ejecución explícita).
  *
  * Uso:
- *   DATABASE_URL=postgres://… node dist/migrate-cli.js [--dry-run]
+ *   MIGRATION_DATABASE_URL=postgres://… node dist/migrate-cli.js [--dry-run]
  *
  * Variables:
- *   DATABASE_URL       cadena de conexión (obligatoria; nunca se imprime)
+ *   MIGRATION_DATABASE_URL  conexión directa para migrar (preferida; nunca se imprime)
+ *   DATABASE_URL            fallback si la anterior no existe
  *   MIGRATIONS_DIR     directorio de migraciones (por defecto `db/migrations`)
  *   MIGRATION_ROLE     solo informativo: nombre del rol que migra
  *
@@ -24,9 +25,14 @@ function fail(code: number, message: string): never {
 }
 
 async function main(): Promise<void> {
-  const connectionString = process.env['DATABASE_URL'] ?? '';
+  const migrationUrl = (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
+  const nodeEnv = process.env['NODE_ENV'] ?? 'development';
+  if (migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
+    fail(2, 'MIGRATION_DATABASE_URL es obligatoria en staging/producción (no uses el pooler)');
+  }
+  const connectionString = migrationUrl !== '' ? migrationUrl : (process.env['DATABASE_URL'] ?? '');
   if (connectionString.trim() === '') {
-    fail(2, 'DATABASE_URL es obligatoria');
+    fail(2, 'MIGRATION_DATABASE_URL o DATABASE_URL es obligatoria');
   }
 
   const migrationsDir =

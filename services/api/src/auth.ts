@@ -124,7 +124,7 @@ export interface EmailMessage {
 }
 
 export interface EmailTransport {
-  readonly kind: 'capture' | 'smtp' | 'disabled';
+  readonly kind: 'capture' | 'smtp' | 'brevo_api' | 'disabled';
   send(message: EmailMessage): Promise<void>;
 }
 
@@ -187,6 +187,66 @@ export class SmtpEmailTransport implements EmailTransport {
 
   async send(message: EmailMessage): Promise<void> {
     await this.#send(message);
+  }
+}
+
+export interface BrevoApiOptions {
+  readonly fetch?: typeof fetch;
+  readonly timeoutMs?: number;
+  readonly endpoint?: string;
+}
+
+/**
+ * Transportista HTTP de Brevo. Render Free bloquea los puertos SMTP, así que
+ * el correo transaccional sale por la API HTTPS con la clave del despliegue.
+ * La clave nunca se incluye en mensajes de error ni en logs.
+ */
+export class BrevoApiEmailTransport implements EmailTransport {
+  readonly kind = 'brevo_api' as const;
+  readonly #apiKey: string;
+  readonly #from: string;
+  readonly #fetch: typeof fetch;
+  readonly #timeoutMs: number;
+  readonly #endpoint: string;
+
+  constructor(apiKey: string, from: string, options: BrevoApiOptions = {}) {
+    this.#apiKey = apiKey;
+    this.#from = from;
+    this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.#timeoutMs = options.timeoutMs ?? 10_000;
+    this.#endpoint = options.endpoint ?? 'https://api.brevo.com/v3/smtp/email';
+  }
+
+  async send(message: EmailMessage): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
+    try {
+      const response = await this.#fetch(this.#endpoint, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': this.#apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { email: this.#from },
+          to: [{ email: message.to }],
+          subject: message.subject,
+          textContent: message.text,
+        }),
+        signal: controller.signal,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error(`Brevo rechazó el envío (HTTP ${response.status})`);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Brevo agotó el tiempo de espera');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 

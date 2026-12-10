@@ -1,5 +1,5 @@
 export type NodeEnv = 'development' | 'test' | 'staging' | 'production';
-export type MailTransportKind = 'capture' | 'smtp' | 'disabled';
+export type MailTransportKind = 'capture' | 'smtp' | 'brevo_api' | 'disabled';
 
 export interface ApiEnv {
   nodeEnv: NodeEnv;
@@ -33,6 +33,10 @@ export interface ApiEnv {
   smtpUrl: string | null;
   /** Remitente autorizado por el proveedor SMTP; nunca se deduce del dominio. */
   mailFrom: string | null;
+  /** Clave de API de Brevo; null si no se usa el transporte `brevo_api`. */
+  brevoApiKey: string | null;
+  /** Secreto compartido con el proxy de borde; null desactiva la comprobación. */
+  edgeProxySecret: string | null;
   /** Clave de 32+ caracteres para cifrar secretos TOTP administrativos. */
   adminSecretKey: string | null;
   sessionTtlMs: number;
@@ -70,6 +74,8 @@ export interface EnvIssue {
     | 'EMAIL_VERIFICATION_REQUIRED'
     | 'SMTP_URL'
     | 'MAIL_FROM'
+    | 'BREVO_API_KEY'
+    | 'EDGE_PROXY_SECRET'
     | 'ADMIN_SECRET_KEY'
     | 'SESSION_TTL_MS'
     | 'EMAIL_TOKEN_TTL_MS'
@@ -85,7 +91,7 @@ export interface ApiEnvResult {
 }
 
 const NODE_ENVS: readonly NodeEnv[] = ['development', 'test', 'staging', 'production'];
-const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'disabled'];
+const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'brevo_api', 'disabled'];
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_POOL_MAX = 10;
@@ -331,7 +337,8 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   if (mailTransport === 'capture' && isProduction) {
     issues.push({
       field: 'MAIL_TRANSPORT',
-      message: 'capture es exclusivo de pruebas/desarrollo; producción exige smtp o disabled',
+      message:
+        'capture es exclusivo de pruebas/desarrollo; producción exige smtp, brevo_api o disabled',
     });
   }
 
@@ -344,7 +351,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     issues.push({
       field: 'EMAIL_VERIFICATION_REQUIRED',
       message:
-        'exige verificación, pero MAIL_TRANSPORT=disabled: configura smtp o desactiva la verificación',
+        'exige verificación, pero MAIL_TRANSPORT=disabled: configura smtp, brevo_api o desactiva la verificación',
     });
   }
 
@@ -430,6 +437,59 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     });
   }
 
+  const rawBrevoKey = (source['BREVO_API_KEY'] ?? '').trim();
+  let brevoApiKey: string | null = null;
+  if (rawBrevoKey !== '') {
+    if (rawBrevoKey.length < 20 || rawBrevoKey.length > 256 || /\s/.test(rawBrevoKey)) {
+      issues.push({
+        field: 'BREVO_API_KEY',
+        message: 'se esperaba una clave de API sin espacios, entre 20 y 256 caracteres',
+      });
+    } else {
+      brevoApiKey = rawBrevoKey;
+    }
+  }
+  if (mailTransport === 'brevo_api') {
+    if (brevoApiKey === null) {
+      issues.push({
+        field: 'BREVO_API_KEY',
+        message: 'requerida cuando MAIL_TRANSPORT=brevo_api',
+      });
+    }
+    if (mailFrom === null) {
+      issues.push({
+        field: 'MAIL_FROM',
+        message:
+          'requerida con MAIL_TRANSPORT=brevo_api; debe ser un remitente verificado en Brevo',
+      });
+    }
+  } else if (rawBrevoKey !== '') {
+    issues.push({
+      field: 'BREVO_API_KEY',
+      message: 'sobra si MAIL_TRANSPORT no es brevo_api',
+    });
+  }
+
+  const rawEdgeSecret = (source['EDGE_PROXY_SECRET'] ?? '').trim();
+  let edgeProxySecret: string | null = null;
+  if (rawEdgeSecret !== '') {
+    if (rawEdgeSecret.length < 32 || rawEdgeSecret.length > 256 || /\s/.test(rawEdgeSecret)) {
+      issues.push({
+        field: 'EDGE_PROXY_SECRET',
+        message: 'debe tener entre 32 y 256 caracteres sin espacios',
+      });
+    } else {
+      edgeProxySecret = rawEdgeSecret;
+    }
+  }
+  if ((nodeEnv === 'staging' || nodeEnv === 'production') && edgeProxySecret === null) {
+    issues.push({
+      field: 'EDGE_PROXY_SECRET',
+      message:
+        'obligatoria en staging/producción: la API solo debe ser accesible a través del proxy de borde',
+    });
+  }
+
   const rawOrigin = (source['APP_ORIGIN'] ?? '').trim();
   let appOrigin = 'http://localhost:5173';
   if (rawOrigin === '') {
@@ -505,6 +565,8 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       emailVerificationRequired,
       smtpUrl: smtpUrl === '' ? null : smtpUrl,
       mailFrom,
+      brevoApiKey,
+      edgeProxySecret,
       adminSecretKey,
       sessionTtlMs,
       emailTokenTtlMs,

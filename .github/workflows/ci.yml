@@ -56,6 +56,9 @@ jobs:
       - name: Pruebas
         run: npm test
 
+      - name: Pruebas del borde (Worker)
+        run: npm run test:edge
+
   secret-scan:
     name: Escaneo de secretos (árbol actual)
     runs-on: ubuntu-latest
