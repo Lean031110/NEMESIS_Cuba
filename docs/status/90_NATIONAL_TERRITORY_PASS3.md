@@ -135,11 +135,18 @@ Modificados (principales):
 ## 6. Commits y SHA final
 
 - `e4d15d6` — `feat(territory): close origin integrity and load scenes from content`.
-  Contiene el código, las migraciones, las pruebas, el contenido exportado, la
-  documentación y este informe.
-- Commit de cierre documental posterior: registra el resultado de CI y el SHA
-  final de la rama. El SHA final se publica en la descripción de la PR #43 y en
-  la respuesta de entrega.
+  Contiene el código, las migraciones, las pruebas, el contenido exportado y la
+  documentación.
+- `e81e44f` — `docs(territory): record pass-three commit`. Cierre documental de
+  la primera entrega de esta pasada.
+- `058be72` — el E2E de dos jugadores completa ahora el onboarding de origen
+  obligatorio antes de esperar la sesión.
+- `12b86f8` — el E2E principal simula un `503` en el primer guardado del origen,
+  comprueba que la selección se conserva y que el reintento funciona.
+- `8c3c97f` — el E2E de dos jugadores selecciona explícitamente el hilo privado
+  y espera a que el campo esté editable antes de escribir.
+
+**SHA de código validado:** `8c3c97f8b122ef12a0a1854b3b4a4afe5645ab46`. El commit documental posterior solo actualiza este informe.
 
 ## 7. Pruebas y resultados exactos
 
@@ -155,12 +162,27 @@ Modificados (principales):
 | Deriva de escenas | `npm run scenes:check` | 4 escenas, sin deriva |
 | Cobertura | `npm run coverage:report` | 184 registrados, 1 en desarrollo, 0 verificados |
 | E2E local | `npm run test:e2e` | **BLOQUEADO en esta VM**: Chromium no arranca por bibliotecas del sistema ausentes y no hay `sudo` para instalarlas |
+| E2E en CI | `.github/workflows/e2e-browser.yml` | **OK** en 360×640, 768×1024 y 1280×720, más el recorrido de dos jugadores |
 
 ## 8. Resultados completos de CI
 
-Se ejecuta en GitHub Actions al publicar. Los pasos nuevos comprueban
-`territory:check`, `scenes:check`, las pruebas de contenido y la suite completa.
-El resultado del HEAD publicado se registra en la descripción de la PR #43.
+En el SHA `8c3c97f8b122ef12a0a1854b3b4a4afe5645ab46`, los seis workflows
+terminaron en `success`:
+
+| Workflow | Resultado |
+| --- | --- |
+| CI (Node 22: formato, lint, tipos, pruebas, build y secretos) | success |
+| P1 — servicios con PostgreSQL real (PG 17/18 + imagen) | success |
+| P2 — movimiento autoritativo con PostgreSQL real | success |
+| PostgreSQL 17/18 — laboratorio del runtime | success |
+| Economía — laboratorios contra PostgreSQL 17/18 | success |
+| E2E — navegador real (3 viewports + dos jugadores) | success |
+
+El primer E2E de esta pasada falló porque el recorrido de dos jugadores no
+pasaba por el onboarding de origen; el segundo falló porque el hilo privado no
+estaba seleccionado al escribir. Ambos defectos estaban en el guion E2E, no en
+la aplicación, y se corrigieron en `058be72`, `12b86f8` y `8c3c97f`. El E2E del
+SHA final incluye además el reintento tras un `503` simulado.
 
 ## 9. Capturas visuales
 
@@ -168,6 +190,12 @@ El resultado del HEAD publicado se registra en la descripción de la PR #43.
 1280×720: país, provincia de Camagüey y municipio especial. No hay texto
 cortado, controles inaccesibles ni solapamientos en las vistas revisadas. La
 ficha de origen no ofrece ningún control de cambio.
+
+El E2E de CI (`e2e-browser-48626665441`) genera capturas por viewport de
+registro, verificación, login tras onboarding, territorio, escena, movimiento,
+recarga y cierre de sesión, además de las capturas del recorrido de dos
+jugadores. Esas capturas son artefactos temporales de Actions, no documentación
+permanente.
 
 ## 10. Rendimiento medido y entorno de prueba
 
@@ -197,7 +225,7 @@ panel), no en un teléfono Android:
 - **REQ-TERR-018:** falta umbral de rendimiento aprobado y prueba en teléfono
   real.
 - **E2E local:** bloqueado por bibliotecas de Chromium y ausencia de `sudo`.
-  GitHub Actions sí puede ejecutarlo.
+  El E2E de GitHub Actions sí se ejecutó y pasó en el SHA final.
 - **Escena piloto verificada:** no se marca; falta una prueba reproducible de
   navegación dentro del juego con criterio visual acordado.
 - **Geometría administrativa:** sin fuente autorizada, sigue bloqueada.
