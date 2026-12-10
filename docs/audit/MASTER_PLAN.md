@@ -56,8 +56,8 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 - **Solución aplicada:** Prettier sobre los 67 archivos; los generadores de fixtures, referencia y benchmark emiten JSON con `json-format.mjs` (`parser: "json"`, `printWidth: 100`); `renderReference()` y `renderCase()` pasan a asíncronas y sus tests las esperan.
 - **Riesgos:** reformatear datos y romper comparaciones byte-idénticas. Mitigación: los 38 JSON afectados comparan semánticamente iguales y los `--check` de fixtures/referencia pasan.
 - **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones. **Cumplida.**
-- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 73 correctos; `npm run lint` → 0; `npm run verify --prefix tools/world-content` → 168/168; `git diff --check` → OK; CI 12/12 sobre `d5453b4`; `mergeable_state: clean`.
-- **Resultado:** rama `feature/world-content-registry` en `d5453b4`, 89 archivos, +31 985/−0, PR #37 Draft con CI 12/12. No se fusionó: falta autorización del titular. Comentario de evidencia: https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600444838
+- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 73 correctos; `npm run lint` → 0; `npm run verify --prefix tools/world-content` → 168/168; `git diff --check` → OK; CI 12/12 sobre `e2b5ee8`; `mergeable_state: clean`.
+- **Resultado:** rama `feature/world-content-registry` en `e2b5ee8`, 89 archivos, +31 999/−0, PR #37 Draft con CI 12/12. No se fusionó: falta autorización del titular. Comentarios de evidencia: https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600444838 y https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600837871
 
 ### M4 — Seguridad y gobierno de GitHub
 

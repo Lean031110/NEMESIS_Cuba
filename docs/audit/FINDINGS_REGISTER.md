@@ -25,7 +25,7 @@
 | AUD-006 | P2 | 42 ramas y 27 PR abiertas sin plan de aterrizaje | En tratamiento (este plan) |
 | AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Resuelto en M2 (PR #53) |
 | AUD-008 | P1 | Colisiones de numeración de migraciones entre líneas activas | Abierto — requiere decisión de orden |
-| AUD-009 | P2 | PR #37: `format:check` falla en 67 archivos | Resuelto en #37 (`d5453b4`) |
+| AUD-009 | P2 | PR #37: `format:check` falla en 67 archivos | Resuelto en #37 (`e2b5ee8`) |
 | AUD-010 | P1 | PR #39: CSS de notificaciones fuera del sistema de diseño y base obsoleta | Abierto |
 | AUD-011 | P2 | Cadena #39 sin CI fresco; #40 no tiene check-runs | Abierto |
 | AUD-012 | P2 | Kernel de entregas (#19/#26): migración `0003` colisionada y #26 superada | Abierto |
@@ -118,8 +118,8 @@
 - **Impacto:** la PR no puede integrarse con el gate de formato; el cuerpo de la PR afirma que formato está verde, lo que no coincide con CI.
 - **Solución:** ejecutar `npx prettier --write` sobre los 67 archivos, commit, push y reejecutar CI; después revisar el diff y fusionar si sigue limpio.
 - **Aceptación:** `format:check` y los 12 checks en verde sobre el HEAD final; merge limpio contra `main`.
-- **Resolución (2026-12-10):** `d5453b4` formatea los 67 archivos y hace que los generadores emitan JSON con Prettier (`json-format.mjs`, `printWidth: 100`), de modo que `--check` sigue siendo byte-idéntico. `format:check` → 73 archivos correctos; `npm run verify --prefix tools/world-content` → 168/168; CI 12/12; `mergeable_state: clean`. Los 38 JSON afectados comparan semánticamente iguales.
-- **Estado:** resuelto en #37 (`d5453b4`); pendiente de fusión.
+- **Resolución (2026-12-10):** `d5453b4` formatea los 67 archivos y `e2b5ee8` actualiza README/CHANGELOG; los generadores emiten JSON con Prettier (`json-format.mjs`, `printWidth: 100`), de modo que `--check` sigue siendo byte-idéntico. `format:check` → 73 archivos correctos; `npm run verify --prefix tools/world-content` → 168/168; CI 12/12; `mergeable_state: clean`. Los 38 JSON afectados comparan semánticamente iguales.
+- **Estado:** resuelto en #37 (`e2b5ee8`); pendiente de fusión.
 
 ### AUD-010 — PR #39: CSS fuera del sistema de diseño y base obsoleta
 
