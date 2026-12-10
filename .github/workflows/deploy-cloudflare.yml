@@ -71,7 +71,7 @@ jobs:
           args=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN")
           if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
           npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}" 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://[A-Za-z0-9._-]+\\.workers\\.dev' deploy.log | tail -1)
+          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | tail -1)
           if [ -z "$url" ]; then
             echo "::error::No se pudo determinar la URL del Worker."
             exit 1
