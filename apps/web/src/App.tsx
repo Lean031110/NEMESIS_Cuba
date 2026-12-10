@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, PageLayout } from '../../../packages/design-system';
+import { Button, PageLayout, Section } from '../../../packages/design-system';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { GameView } from './game/GameView';
@@ -86,15 +86,14 @@ export default function App() {
         </>
       )}
 
-      <aside className="notes">
-        <h2>Qué decide el servidor</h2>
+      <Section className="notes" title="Qué decide el servidor">
         <ul>
           <li>Posición, velocidad, tiempo transcurrido, límites y colisiones.</li>
           <li>Versión optimista (If-Match fuerte) y secuencia de entrada.</li>
           <li>Idempotencia de cada intención (Idempotency-Key).</li>
           <li>Tu personaje: el playerId sale de la sesión, nunca del cliente.</li>
         </ul>
-      </aside>
+      </Section>
     </PageLayout>
   );
 }
