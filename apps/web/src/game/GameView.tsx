@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
-import { Button } from '../../../../packages/design-system';
+import { Badge, Button } from '../../../../packages/design-system';
 import {
   AuthoritativeMovementClient,
   type AuthoritativeState,
@@ -95,7 +95,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
   return (
     <section className="game-shell">
       <div className="game-hud">
-        <span className="badge">HUD React</span>
+        <Badge>HUD React</Badge>
         <span data-testid="movement-status">{status}</span>
         <span className="hud-metrics" data-testid="hud-metrics">
           {state === null
