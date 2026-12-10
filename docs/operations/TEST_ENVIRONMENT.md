@@ -192,22 +192,24 @@ Mantener EMAIL_VERIFICATION_REQUIRED=true siempre por defecto.
 
 Proveedor principal: Brevo Free. El plan gratuito consultado ofrece 300 envíos al día y no tiene límite de duración anunciado. El uso transaccional está sujeto al límite y a las colas/reintentos del proveedor; no es un SLA de producción.
 
-Configuración SMTP de Brevo:
-- Host: smtp-relay.brevo.com.
-- Puerto 587 con STARTTLS y URL smtp://.
-- Alternativa puerto 465 con TLS implícito y URL smtps://.
-- Usuario: SMTP login de Brevo.
-- Password: SMTP key de Brevo, no API key.
-- MAIL_FROM: dirección del dominio que se autenticó.
+**Importante: Render Free bloquea salida SMTP por 25, 465 y 587.** Por eso NO configurar Brevo SMTP por 587/465 en el backend Free: dará timeout aunque usuario, contraseña y dominio estén bien.
 
-Ejemplo de forma, nunca copiar secretos reales aquí:
+Decisión para Render Free: usar la API transaccional HTTP de Brevo sobre HTTPS/443. Hay que añadir un adaptador de correo HTTP (por ejemplo MAIL_TRANSPORT=brevo_api) a la abstracción EmailTransport existente, con endpoint oficial de Brevo, autenticación por API key, timeout, manejo de errores y tests. No migrar todo el sistema de correo a una dependencia propietaria: mantener EmailTransport y los adaptadores capture/disabled, y hacer que el adaptador Brevo sea un proveedor intercambiable. El secreto API key se configura en Render, nunca en Vite ni en el frontend.
 
-    MAIL_TRANSPORT=smtp
+Variables sugeridas para el nuevo adaptador:
+
+    MAIL_TRANSPORT=brevo_api
     EMAIL_VERIFICATION_REQUIRED=true
-    SMTP_URL=smtp://SMTP_LOGIN_CODIFICADO:SMTP_KEY_CODIFICADA@smtp-relay.brevo.com:587
+    BREVO_API_KEY=<secreto>
     MAIL_FROM=no-reply@DOMINIO_PROPIO
 
-Codificar los caracteres especiales del usuario/clave para URL. Configurar secretos solo en Render.
+El nombre exacto de las variables debe validarse y documentarse en env.ts/.env.example. No imprimir la API key ni el payload con enlaces.
+
+Brevo documenta el SMTP relay en smtp-relay.brevo.com y soporta los puertos 587, 465 y 2525. Render Free bloquea 25, 465 y 587; el puerto 2525 podría ser una alternativa SMTP, pero no se asume disponible: solo permitirlo como fallback tras una prueba de conectividad real desde el servicio Render. La opción primaria sigue siendo HTTPS API/443.
+
+Si se prueba SMTP 2525, verificar específicamente con Render Free y Brevo, configurar TLS/STARTTLS conforme a la documentación de ambos proveedores, y registrar solo el resultado (nunca credenciales). No cambiar automáticamente al puerto 2525 sin test.
+
+Codificar los caracteres especiales de las credenciales SMTP si se utiliza ese fallback. Configurar todos los secretos solo en Render.
 
 Requisito externo: el remitente debe pertenecer a un dominio que el propietario controle y autentique. No se puede autenticar gmail.com o yahoo.com como dominio remitente. Hay que publicar los registros DNS que indique Brevo (código de verificación, DKIM y DMARC) y confirmar el dominio. La propagación puede tardar hasta 48 horas.
 
@@ -220,6 +222,9 @@ Por tanto:
 Alternativas evaluadas: Resend Free publica 3.000 mensajes al mes y 100 al día; Mailjet Free publica 6.000 al mes y 200 al día. No integrar tres proveedores: Brevo es el elegido, con Resend/Mailjet como alternativa si Brevo no puede verificarse.
 
 Fuentes:
+- https://render.com/docs/free (restricción de puertos SMTP en Free)
+- https://render.com/articles/can-i-send-email-over-smtp-from-render (25/465/587 bloqueados; API HTTPS es alternativa)
+- https://developers.brevo.com/reference/sendtransacemail (API transaccional HTTPS)
 - https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan
 - https://developers.brevo.com/docs/smtp-integration
 - https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC
