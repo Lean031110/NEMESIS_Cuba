@@ -48,22 +48,22 @@ M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es 
 
 ### M3 — Integrar #37 `feature/world-content-registry`
 
-- **Estado:** pendiente.
-- **Objetivo:** corregir el formato, rebasar sobre `main`, reejecutar CI y preparar la fusión de la adición pura del registro de contenido mundial.
-- **Hallazgos:** AUD-009.
-- **Archivos:** `tools/world-content/**`, `docs/world-content/**`, tests y reportes.
+- **Estado:** completada; pendiente de fusión por el titular.
+- **Objetivo:** corregir el formato, reejecutar CI y preparar la fusión de la adición pura del registro de contenido mundial.
+- **Hallazgos:** AUD-009; se detectó AUD-022 (pruebas del módulo fuera del CI).
+- **Archivos:** `tools/world-content/**` (67 archivos formateados, más `json-format.mjs`); `docs/world-content/**` sin cambios.
 - **Dependencias:** M1.
-- **Solución:** `npx prettier --write` sobre los 67 archivos; commit; push; CI completo; revisar que no toca migraciones ni `main` fuera de su alcance.
-- **Riesgos:** reformatear archivos de datos y romper comparaciones; mitigación: ejecutar la suite de `tools/world-content` y `git diff --check`.
-- **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones.
-- **Pruebas:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:tools`, `npm --prefix tools/world-content run verify` (si existe), E2E no aplica.
-- **Resultado:** pendiente.
+- **Solución aplicada:** Prettier sobre los 67 archivos; los generadores de fixtures, referencia y benchmark emiten JSON con `json-format.mjs` (`parser: "json"`, `printWidth: 100`); `renderReference()` y `renderCase()` pasan a asíncronas y sus tests las esperan.
+- **Riesgos:** reformatear datos y romper comparaciones byte-idénticas. Mitigación: los 38 JSON afectados comparan semánticamente iguales y los `--check` de fixtures/referencia pasan.
+- **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones. **Cumplida.**
+- **Pruebas:** `FORMAT_BASE=origin/main npm run format:check` → 73 correctos; `npm run lint` → 0; `npm run verify --prefix tools/world-content` → 168/168; `git diff --check` → OK; CI 12/12 sobre `d5453b4`; `mergeable_state: clean`.
+- **Resultado:** rama `feature/world-content-registry` en `d5453b4`, 89 archivos, +31 985/−0, PR #37 Draft con CI 12/12. No se fusionó: falta autorización del titular. Comentario de evidencia: https://github.com/Lean031110/NEMESIS_Cuba/pull/37#issuecomment-7600444838
 
 ### M4 — Seguridad y gobierno de GitHub
 
 - **Estado:** pendiente; requiere decisiones del titular.
 - **Objetivo:** cerrar la superficie de exposición y evitar merges sin control.
-- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021.
+- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022.
 - **Acciones propuestas:**
   1. Decidir visibilidad y licencia (AUD-001/AUD-021).
   2. Configurar protección de `main` y pinning de Actions (AUD-002).

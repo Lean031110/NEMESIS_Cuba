@@ -8,9 +8,9 @@
 
 - 43 ramas remotas: `main` + 42 ramas de trabajo.
 - 41 PR: 27 abiertas (24 Draft), 14 cerradas/fusionadas.
-- Clasificación de las 42 ramas: **A** 1 · **B** 6 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
+- Clasificación de las 42 ramas: **A** 2 · **B** 5 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
 - La mayor parte del trabajo histórico está integrada por squash en `main`; las ramas `D` no contienen archivos exclusivos y no deben re-fusionarse.
-- Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (B), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
+- Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (A), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
 
 ## 2. Leyenda de clasificación
 
@@ -57,7 +57,7 @@
 | `feature/two-player-phone-experience` | `516330d` | 2026-12-09 | #38 Draft | 32 / 28 | **D** | Contenida en #39 (ancestro directo); PR #38. |
 | `feature/ui-002-notification-queue-management` | `0da9d92` | 2026-12-07 | #14 Draft | 8 / 35 | **D** | Archivos de notificaciones idénticos a #39; PR #14. |
 | `feature/web-visual-notifications` | `df38430` | 2026-12-06 | #11 Draft | 6 / 33 | **D** | Archivos de notificaciones idénticos a #39; PR #11. |
-| `feature/world-content-registry` | `1de2f81` | 2026-12-08 | #37 Draft | 88 / 0 | **B** | 88 archivos exclusivos; merge limpio; CI 11/12: formato falla en 67 archivos. PR #37. |
+| `feature/world-content-registry` | `d5453b4` | 2026-12-10 | #37 Draft | 89 / 0 | **A** | 89 archivos exclusivos; merge limpio; CI 12/12; formato corregido y regeneración byte-idéntica; pendiente de fusión. PR #37. |
 | `feature/world-kernel-foundation` | `c617e13` | 2026-12-08 | #19 Draft | 4 / 76 | **B** | 4 archivos exclusivos (store de entregas, migración 0003, doc y prueba); colisión de migración; PR #19. |
 | `governance/nc-reconciliation` | `641c4b8` | 2026-12-04 | — | 1 / 0 | **B** | 1 documento exclusivo; merge limpio; integrar tras revisión. Sin PR. |
 | `hardening/outbox-durable-lease-pg17` | `4703907` | 2026-12-05 | #9 Draft | 0 / 64 | **D** | 0 archivos exclusivos; superada por 0002 en main. PR #9. |
@@ -108,7 +108,7 @@
 | #34 | `feat/multilevel-chat-main` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
 | #35 | `docs/post-merge-chat` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
 | #36 | `fix/chat-access-and-websocket-integrity` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
-| #37 | `feature/world-content-registry` | `main` | Draft | Corregir y preparar | Formato falla en 67 archivos; merge limpio; 88 exclusivos. |
+| #37 | `feature/world-content-registry` | `main` | Draft | Lista para integrar (M3) | 89 exclusivos; merge limpio; CI 12/12 sobre `d5453b4`; pendiente de autorización. |
 | #38 | `feature/two-player-phone-experience` | `main` | Draft | Cerrar tras #39 | Contenida en #39 (ancestro). |
 | #39 | `feature/notification-system-completion` | `main` | Abierta | Corregir | Rebase, conflictos, design:check y numeración de migraciones. |
 | #40 | `feature/metabolism-nutrition` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; sin checks publicados; migraciones 0023–0025. |
@@ -132,7 +132,7 @@
 El orden definitivo depende de una decisión del titular sobre la prioridad entre la línea de producto (#44) y la línea de juego/notificaciones (#39). Propuesta técnica:
 
 1. **M2 — Documentación:** corregir la deriva documental de `main` (no bloquea código).
-2. **M3 — #37 `feature/world-content-registry`:** corregir formato, rebase sobre `main`, CI completo y fusión. Es una adición pura, sin migraciones y con merge limpio.
+2. **M3 — #37 `feature/world-content-registry`:** formato corregido en `d5453b4`; CI 12/12 y merge limpio. Es una adición pura, sin migraciones; solo falta la autorización de fusión.
 3. **M4 — Seguridad de GitHub:** protección de `main`, pinning de Actions, retirada de workflows de transporte, Dependabot y `SECURITY.md`. Requiere aprobación del titular para cambios de configuración.
 4. **M5 — #44 `feature/frontend-progressive-development`:** ya está basada en `main`, con CI 12/12 y merge limpio. Si se integra primero, reserva las migraciones 0018–0019; #39 debe renumerar.
 5. **M6 — Cadena #39:** rebase sobre la base resultante, migración al sistema de diseño, resolución de conflictos, renumeración de migraciones y CI completo. Después, promover #40–#43 en orden de dependencia, una por una.

@@ -72,7 +72,7 @@ Detalle de comandos, resultados y límites en `TEST_EVIDENCE_2026-12-10.md`.
 - **Carga, soak y concurrencia a escala:** los laboratorios cubren concurrencia funcional, no capacidad de servidor.
 - **Accesibilidad y dispositivos modestos:** no se ejecutó una auditoría formal WCAG ni pruebas en hardware real.
 - **Assets visuales:** la revisión individual de los 844 recursos del catálogo es la Fase V y no se ha iniciado.
-- **Ramas activas:** el CI verde de una rama no se hereda tras un rebase; #37, #39, #40–#43 y #44 deben reejecutar la batería sobre su base final.
+- **Ramas activas:** el CI verde de una rama no se hereda tras un rebase; #39, #40–#43 y #44 deben reejecutar la batería sobre su base final. #37 ya tiene formato corregido y CI 12/12 sobre `d5453b4`, pero sigue pendiente de fusión.
 - **Docker local:** la imagen y Compose se validaron en CI (`Imagen de contenedor y Compose: success`), no en esta sesión local.
 
 ## 6. Hallazgos prioritarios
@@ -80,7 +80,7 @@ Detalle de comandos, resultados y límites en `TEST_EVIDENCE_2026-12-10.md`.
 El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
 - **P1:** visibilidad pública/forking y contradicción con `LICENSE` (`AUD-001`); `main` sin protección y Actions sin pinning (`AUD-002`); workflows de transporte con `contents: write` (`AUD-003`); colisiones de numeración de migraciones entre líneas activas (`AUD-008`); CSS de notificaciones de #39 fuera del sistema de diseño (`AUD-010`).
-- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`); PR #37 con formato roto (`AUD-009`); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas (`AUD-004`).
+- **P2:** deriva documental (`AUD-007`, `AUD-014`, `AUD-017`, resueltos o mitigados en M2); cadena #39 sin CI fresco (`AUD-011`); kernel de entregas con migración colisionada (`AUD-012`); ramas y PR redundantes (`AUD-013`); E2E no se ejecuta en pushes a `main` (`AUD-016`); dependencias de desarrollo con 2 críticas y 5 moderadas (`AUD-004`); pruebas de `tools/world-content` fuera del CI (`AUD-022`). El formato de #37 (`AUD-009`) quedó resuelto en `d5453b4`.
 - **P3:** artefacto E2E que puede enmascarar fallos (`AUD-005`); bundle web de 1,63 MB sin code splitting (`AUD-015`); informes CSV grandes versionados (`AUD-018`); ausencia de política de seguridad/CODEOWNERS (`AUD-019`).
 
 ## 7. Decisión de arquitectura vigente
@@ -93,4 +93,4 @@ El registro completo está en `FINDINGS_REGISTER.md`. Resumen:
 
 ## 8. Siguiente paso
 
-Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52) y `M2 — Verdad documental de main` (PR #53, stacked). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.
+Se ejecutaron `M1 — Registro central de auditoría y evidencia` (PR #52), `M2 — Verdad documental de main` (PR #53, stacked) y `M3 — Integrar #37` (PR #37, `d5453b4`). M1 dejó el estado, inventario, hallazgos, plan y evidencia; M2 alineó README, índice, estado vigente, checklist 42 y matriz de pruebas con `main` @ `71e9eae`, y etiquetó los informes históricos como CONTEXTO; M3 formateó los 67 archivos del registro de contenido mundial, mantuvo la regeneración byte-idéntica y dejó el PR #37 con CI 12/12 y merge limpio, pendiente de fusión. Las misiones siguientes y sus dependencias están en `MASTER_PLAN.md`.

@@ -25,7 +25,7 @@
 | AUD-006 | P2 | 42 ramas y 27 PR abiertas sin plan de aterrizaje | En tratamiento (este plan) |
 | AUD-007 | P2 | Deriva documental: estado real contradicho por `docs/README.md`, `CURRENT_STATUS` y auditorías | Resuelto en M2 (PR #53) |
 | AUD-008 | P1 | Colisiones de numeración de migraciones entre líneas activas | Abierto — requiere decisión de orden |
-| AUD-009 | P2 | PR #37: `format:check` falla en 67 archivos | Abierto |
+| AUD-009 | P2 | PR #37: `format:check` falla en 67 archivos | Resuelto en #37 (`d5453b4`) |
 | AUD-010 | P1 | PR #39: CSS de notificaciones fuera del sistema de diseño y base obsoleta | Abierto |
 | AUD-011 | P2 | Cadena #39 sin CI fresco; #40 no tiene check-runs | Abierto |
 | AUD-012 | P2 | Kernel de entregas (#19/#26): migración `0003` colisionada y #26 superada | Abierto |
@@ -38,6 +38,7 @@
 | AUD-019 | P3 | Falta `SECURITY.md`, `CODEOWNERS` y plantilla de PR | Abierto |
 | AUD-020 | P2 | El control de diseño es nuevo y no está presente en ramas antiguas | Abierto |
 | AUD-021 | P2 | Identificadores de infraestructura (Neon) en `.env.example` y documentación pública | Abierto — decisión del titular |
+| AUD-022 | P2 | Las 168 pruebas de `tools/world-content` no se ejecutan en CI | Abierto — seguimiento |
 
 ## 3. Detalle
 
@@ -117,7 +118,8 @@
 - **Impacto:** la PR no puede integrarse con el gate de formato; el cuerpo de la PR afirma que formato está verde, lo que no coincide con CI.
 - **Solución:** ejecutar `npx prettier --write` sobre los 67 archivos, commit, push y reejecutar CI; después revisar el diff y fusionar si sigue limpio.
 - **Aceptación:** `format:check` y los 12 checks en verde sobre el HEAD final; merge limpio contra `main`.
-- **Estado:** abierto.
+- **Resolución (2026-12-10):** `d5453b4` formatea los 67 archivos y hace que los generadores emitan JSON con Prettier (`json-format.mjs`, `printWidth: 100`), de modo que `--check` sigue siendo byte-idéntico. `format:check` → 73 archivos correctos; `npm run verify --prefix tools/world-content` → 168/168; CI 12/12; `mergeable_state: clean`. Los 38 JSON afectados comparan semánticamente iguales.
+- **Estado:** resuelto en #37 (`d5453b4`); pendiente de fusión.
 
 ### AUD-010 — PR #39: CSS fuera del sistema de diseño y base obsoleta
 
@@ -215,6 +217,14 @@
 - **Aceptación:** no hay secretos ni cadenas con contraseña en el árbol; la documentación distingue identificador de credencial.
 - **Estado:** abierto; la parte documental se aclaró en M2, pero la decisión de visibilidad/licencia sigue pendiente.
 
+### AUD-022 — Pruebas de world-content fuera del CI
+
+- **Evidencia:** `tools/world-content` contiene 168 pruebas (`npm test --prefix tools/world-content`) y un `verify` con fixtures, referencia y validación estricta. El job `Node 22` de `.github/workflows/ci.yml` ejecuta `npm test`, que solo recorre los workspaces; no hay paso `test:world-content` ni inclusión del módulo en `workspaces`. El PR #37 declara 168/168 ejecutadas localmente, pero CI no las ejecuta.
+- **Impacto:** una regresión futura en el registro de contenido mundial puede pasar desapercibida aunque el resto del CI esté verde.
+- **Solución:** añadir un script raíz `test:world-content` y un paso en CI (o declarar `tools/world-content` como workspace si no altera build/typecheck). Ejecutar `npm run test:world-content` y `npm run verify --prefix tools/world-content` en el job Node.
+- **Aceptación:** el job Node ejecuta las 168 pruebas y el `verify` del módulo; una rotura en `tools/world-content` pone el CI en rojo.
+- **Estado:** abierto; se abordará en M4 (GitHub Actions) o en una misión de seguimiento.
+
 ## 4. Hallazgos descartados o no confirmados
 
 - **Duplicación de archivos por hash:** no se encontraron archivos idénticos duplicados fuera de `node_modules`/`dist` en `main`.
@@ -230,7 +240,7 @@
 | M1 — Registro central | AUD-006, AUD-014 (parcial) |
 | M2 — Verdad documental | AUD-007, AUD-014, AUD-017, AUD-019 (docs), AUD-021 (docs) |
 | M3 — Integrar #37 | AUD-009 |
-| M4 — Seguridad GitHub | AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021 |
+| M4 — Seguridad GitHub | AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021, AUD-022 |
 | M5 — Corregir #39 | AUD-010, AUD-011, AUD-020 |
 | M6 — Integrar #44 | AUD-008 (si entra primero) |
 | M7 — Kernel #19/#26 | AUD-012 |
