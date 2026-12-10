@@ -1,0 +1,10 @@
+# Propiedad inicial de todo el repositorio.
+# Hasta que exista un segundo mantenedor de confianza, todas las rutas
+# pertenecen al titular. CODEOWNERS no exige aprobación humana por sí solo;
+# la revisión obligatoria se activará cuando haya otro mantenedor.
+
+* @Lean031110
+
+# El propio archivo y la configuración de GitHub.
+.github/CODEOWNERS @Lean031110
+.github/ @Lean031110

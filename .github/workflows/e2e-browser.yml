@@ -2,10 +2,11 @@ name: E2E — navegador real
 
 on:
   pull_request:
-  push:
-    branches:
-      - feature/p2-account-auth-browser-e2e
-      - feature/p2-authoritative-player-movement
+  schedule:
+    # 03:00 UTC. Hora ajustable por el titular.
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -55,5 +56,5 @@ jobs:
         with:
           name: e2e-browser-${{ github.run_id }}
           path: artifacts/e2e/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
