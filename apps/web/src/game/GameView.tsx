@@ -54,6 +54,7 @@ export function GameView({
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const gameRef = useRef<Phaser.Game | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
@@ -106,7 +107,25 @@ export function GameView({
     });
 
     const host = hostRef.current;
-    if (host === null) return undefined;
+    if (host === null) {
+      return () => {
+        client.dispose();
+        clientRef.current = null;
+      };
+    }
+
+    // Garantiza una única instancia: si ya existía un juego (StrictMode o
+    // re-montaje), se destruye antes de crear el nuevo.
+    if (gameRef.current !== null) {
+      try {
+        gameRef.current.destroy(true);
+      } catch {
+        // ignorar: el juego ya estaba destruido
+      }
+      gameRef.current = null;
+      while (host.firstChild) host.removeChild(host.firstChild);
+    }
+
     const scene = new NeighborhoodScene(
       client,
       () => activeRef.current,
@@ -126,9 +145,19 @@ export function GameView({
       },
       scene,
     });
+    gameRef.current = game;
 
     return () => {
-      game.destroy(true);
+      gameRef.current = null;
+      // `destroy(true)` es asíncrono: solo marca `pendingDestroy` y el canvas
+      // se elimina después en `runDestroy`, que puede no ejecutarse si el bucle
+      // ya se detuvo. Por eso se elimina el canvas de forma síncrona aquí.
+      try {
+        game.destroy(true);
+      } catch {
+        // ignorar: el juego ya estaba destruido
+      }
+      while (host.firstChild) host.removeChild(host.firstChild);
       sceneRef.current = null;
       client.dispose();
       clientRef.current = null;

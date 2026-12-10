@@ -630,6 +630,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     });
 
     await step('escena-phaser', async () => {
+      assert.equal(
+        await page.locator('.game-canvas canvas').count(),
+        1,
+        'debe existir una sola instancia de Phaser y un solo canvas',
+      );
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
@@ -672,6 +677,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('hud-player').waitFor({ timeout: 10_000 });
       await page.getByTestId('hud-havana').waitFor({ timeout: 10_000 });
       await page.getByTestId('hud-location').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.locator('.game-canvas canvas').count(),
+        1,
+        'debe existir una sola instancia de Phaser y un solo canvas',
+      );
       const canvas = page.locator('.game-canvas canvas');
       await sleep(800);
       const shot = await canvas.screenshot();
