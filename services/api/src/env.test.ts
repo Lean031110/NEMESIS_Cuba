@@ -198,7 +198,9 @@ describe('services/api — validación de entorno', () => {
       MAIL_TRANSPORT: 'disabled',
     });
     expect(production.env).toBeNull();
-    expect(production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+    expect(
+      production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED'),
+    ).toBe(true);
   });
 
   it('no incluye la cadena en el mensaje de error (no filtra credenciales)', () => {
