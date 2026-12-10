@@ -21,6 +21,10 @@ export const CATALOG_PATH = path.join(
 );
 export const OUT_PATH = path.join(REPO_ROOT, 'packages/domain/src/territory-catalog.generated.ts');
 
+function singleQuote(value) {
+  return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
+}
+
 export function renderIdsModule(catalog) {
   if (!catalog || !Array.isArray(catalog.territories)) {
     throw new Error('el catálogo territorial no tiene una lista territories');
@@ -31,12 +35,12 @@ export function renderIdsModule(catalog) {
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   if (territories.length === 0) throw new Error('el catálogo territorial está vacío');
 
-  const ids = territories.map((territory) => `  ${JSON.stringify(territory.id)},`).join('\n');
+  const ids = territories.map((territory) => `  ${singleQuote(territory.id)},`).join('\n');
   const levels = territories
-    .map((territory) => `  ${JSON.stringify(territory.id)}: ${JSON.stringify(territory.type)},`)
+    .map((territory) => `  ${singleQuote(territory.id)}: ${singleQuote(territory.type)},`)
     .join('\n');
 
-  return `/**
+  const raw = `/**
  * GENERADO POR \`tools/world-content/src/territory-ids-gen.mjs\`. NO EDITAR A MANO.
  *
  * Ids del catálogo administrativo validado (15 provincias, 1 municipio especial
@@ -51,11 +55,14 @@ ${ids}
 ] as const);
 
 /** Nivel administrativo de cada id de contenido. */
-export const CONTENT_TERRITORY_LEVELS: Readonly<Record<string, 'province' | 'special-municipality' | 'municipality'>> =
-  Object.freeze({
+export const CONTENT_TERRITORY_LEVELS: Readonly<
+  Record<string, 'province' | 'special-municipality' | 'municipality'>
+> = Object.freeze({
 ${levels}
-  });
+});
 `;
+
+  return raw;
 }
 
 async function main(argv) {

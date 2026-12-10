@@ -3,8 +3,9 @@
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
 **Rama auditada:** `feature/national-territory-frontend` (PR #43, Draft)
 **Base de PR #43:** `feature/notification-system-completion` (PR #39)
-**HEAD de `main` comprobado con `git fetch`:** `cf2d85c` (no `71e9eae`; ese SHA no
-existe en el remoto consultado). El HEAD de la rama remota de #43 es `4a4bf8c`;
+**HEAD de `main` según GitHub (indicado por el propietario):** `71e9eaeb981a7027ad5f6744954c4d604479e075`.
+El sandbox local aún ve `cf2d85c`; la diferencia se debe a que el fetch local no
+incluye los commits posteriores de documentación VIS-001. El HEAD de la rama remota de #43 es `4a4bf8c`;
 los seis commits de la tercera pasada (`e4d15d6`…`d5fb4a6`) solo existían en la
 rama local antes de esta pasada.
 **Migración máxima en `main`:** `0017_chat_admin_announcements.sql`.
@@ -17,8 +18,8 @@ modificó `main`, #39, #40, #41, #42 ni #44.
 | PR | Rama | Migraciones propias | Estado |
 | --- | --- | --- | --- |
 | #39 | `feature/notification-system-completion` | `0018_notifications`, `0019_notification_retention_and_chat_mute`, `0020_npc_autonomy`, `0021_npc_lease_fencing`, `0022_npc_needs_economy_institutions` | Abierta, base de #43 |
-| #40 | `feature/mission-windows-tutorial` | `0018`–`0022` (heredadas de #39), `0023_metabolism_food`, `0024_food_catalog_base`, `0025_player_institutions`, `0026_mission_windows` | Abierta |
-| #41 | `feature/metabolism-nutrition` | `0018`–`0022` (heredadas de #39), `0023_metabolism_food`, `0024_food_catalog_base`, `0025_player_institutions` | Abierta |
+| #40 | `feature/metabolism-nutrition` | `0018`–`0022` (heredadas de #39), `0023_metabolism_food`, `0024_food_catalog_base`, `0025_player_institutions` | Abierta |
+| #41 | `feature/mission-windows-tutorial` | hereda #40 (`0018`–`0025`) y añade `0026_mission_windows` | Abierta, depende de #40 |
 | #42 | `feature/phase-6-npc-ai` | `0018`–`0022` (heredadas de #39), `0023_npc_phase6` | Abierta |
 | #43 | `feature/national-territory-frontend` | `0018`–`0022` (heredadas de #39), `0023_character_origin_territory`, `0024_origin_territory_reference` | Abierta, Draft |
 | #44 | `feature/frontend-progressive-development` | `0018_public_portal` (solo una migración propia) | Abierta |

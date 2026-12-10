@@ -316,8 +316,9 @@ Guías:
 - Activos: la publicación exige la cadena escena→arquetipo→prefab→asset.
 - Cobertura: estados derivados, `--as-of` configurable.
 - Fuente única: pipeline `tools/world-content`; paridad 184/184 con #44.
-- Sigue bloqueado: `design:check` (no existe en esta base), integración de #39 y
-  #44, geometría autorizada, arte final, verificación visual del piloto y E2E
-  local por falta de bibliotecas de Chromium.
+- Sigue bloqueado: integración de #39 y #44, geometría autorizada, arte final,
+  verificación visual del piloto y E2E local por falta de bibliotecas de
+  Chromium. `design:check` y `test:design-system` existen en `main` y en #44,
+  pero no en esta rama; quedan pendientes hasta integrar #44.
 
 Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.

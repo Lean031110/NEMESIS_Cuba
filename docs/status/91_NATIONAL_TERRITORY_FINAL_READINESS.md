@@ -3,10 +3,9 @@
 **Fecha:** 2026-12-10
 **Rama:** `feature/national-territory-frontend`
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
-**HEAD inicial:** `d5fb4a6103434da55c8d1dbd71d7d27e5b335ffb`
-**`main` comprobado:** `cf2d85c` (el SHA `71e9eae` del encargo no existe en el
-remoto consultado)
-**SHA final:** ver §13 (se añade al publicar)
+**HEAD inicial de la pasada:** `b56466914ad83a419171766b96f908890a2882d9`
+**`main` según GitHub:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
+**SHA final de esta continuación:** ver §13
 
 No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
 No se cambió la base de #43 ni se salió de Draft.
@@ -36,7 +35,8 @@ No se cambió la base de #43 ni se salió de Draft.
 
 En el HEAD de esta pasada (detalle en §7):
 
-- `npm run test:territory-content`: **14/14**.
+- `npm run test:territory-content`: **16/16** (incluye prueba de deriva del
+  generador de ids territoriales).
 - `npm run test -w @nemesis/web`: **161/161** (17 archivos).
 - `npm run typecheck`: exit 0.
 - `npm run scenes:check`, `npm run territory:check`: sin deriva.
@@ -65,10 +65,11 @@ en un navegador real** en esta sesión. No se declara verificada.
 
 ## 5. Qué depende de #44 y qué está bloqueado
 
-- **Sistema de diseño y router de #44.** En `main` y en esta rama **no existen**
-  los scripts `design:check` ni `test:design-system`; no se pueden ejecutar. La
-  comprobación de diseño de #43 queda pendiente hasta que #44 se integre y
-  aporte esos comandos. No se inventó un sustituto.
+- **Sistema de diseño y router de #44.** Los scripts `design:check` y
+  `test:design-system` existen en `main` y en la rama de #44, pero **no en esta
+  rama de #43**. La comprobación de diseño de #43 queda pendiente hasta que #44
+  se integre y aporte esos comandos sobre la base resultante. No se inventó un
+  sustituto.
 - **Onboarding único.** #44 propone nombre visible, apariencia, territorio
   compuesto y confirmación. La decisión de esta pasada: el origen se guarda solo
   por el contrato autoritativo de 16 ids; si el producto quiere además un
@@ -171,8 +172,8 @@ Modificados (principales): `packages/domain/src/{scene,housing-visual,index}.ts`
 ## 10. Matriz de migraciones
 
 Ver `docs/audit/MIGRATION_SEQUENCE_AND_INTEGRATION_PLAN.md`. Resumen: integrar
-#39 (0018–0022), después #44 (0018→0023), #43 (0023–0024→0024–0025), #41
-(0026–0028), #40 (0029), #42 (0030).
+#39 (0018–0022), después #44 (0018→0023), #43 (0023–0024→0024–0025), #40
+metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
 
 ## 11. Plan de integración de #43 con #39 y #44
 

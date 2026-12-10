@@ -67,3 +67,24 @@ municipio especial y municipios. Son dos tipos y dos validaciones distintas:
   referenciar contenido.
 
 Un municipio puede ser `ContentTerritoryId`; nunca `OriginTerritoryId`.
+
+## 5. Garantía de inmutabilidad del origen
+
+- La inmutabilidad de `origin_territory_id` para las escrituras normales de la
+  API está garantizada por `IdentityStore.setCharacterOrigin()`: el `UPDATE`
+  incluye `WHERE origin_territory_id IS NULL`, de modo que un segundo valor
+  distinto devuelve `conflict` y dos escrituras simultáneas no se sobrescriben.
+- PostgreSQL garantiza la **validez** del valor mediante la FK
+  `character_origin_territory_reference_fk` contra `origin_territory_reference`
+  (16 ids). Rechaza municipios subordinados e ids inventados aunque se escriba
+  directamente sin la API.
+- PostgreSQL **no** impide por sí mismo que un proceso con acceso SQL directo
+  reasigne `origin_territory_id` entre dos valores válidos. No existe en el
+  código un procedimiento administrativo auditado que lo permita, y la
+  migración solo reserva esa posibilidad en un comentario. Por tanto, la
+  inmutabilidad queda garantizada por la API, no por la base de datos.
+- Si el proyecto exige inmutabilidad también a nivel de base de datos, habrá que
+  implementar un desencadenante (`BEFORE UPDATE`) y el procedimiento
+  administrativo auditado correspondiente, con pruebas de escritura SQL
+  directa. Eso no está implementado en esta pasada y no se afirma como
+  garantía.
