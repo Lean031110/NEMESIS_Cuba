@@ -42,10 +42,18 @@ export function createWorldService(validated) {
   assertValidatedCatalog(validated);
   const bundle = validated.bundle;
 
-  const locations = new Map(bundle.locations.map((location) => [location.id, deepFreeze(structuredClone(location))]));
-  const scenes = new Map(bundle.scenes.map((scene) => [scene.id, deepFreeze(structuredClone(scene))]));
-  const worlds = new Map(bundle.worlds.map((world) => [world.id, deepFreeze(structuredClone(world))]));
-  const connections = deepFreeze(bundle.connections.map((connection) => structuredClone(connection)));
+  const locations = new Map(
+    bundle.locations.map((location) => [location.id, deepFreeze(structuredClone(location))]),
+  );
+  const scenes = new Map(
+    bundle.scenes.map((scene) => [scene.id, deepFreeze(structuredClone(scene))]),
+  );
+  const worlds = new Map(
+    bundle.worlds.map((world) => [world.id, deepFreeze(structuredClone(world))]),
+  );
+  const connections = deepFreeze(
+    bundle.connections.map((connection) => structuredClone(connection)),
+  );
   const graph = validated.graph;
 
   const children = new Map();
@@ -84,7 +92,8 @@ export function createWorldService(validated) {
       const seen = new Set([id]);
       let current = location.parentId;
       while (current) {
-        if (seen.has(current)) throw contractError('HIERARCHY_CYCLE', `parent cycle at "${current}"`);
+        if (seen.has(current))
+          throw contractError('HIERARCHY_CYCLE', `parent cycle at "${current}"`);
         seen.add(current);
         const parent = locations.get(current);
         if (!parent) throw contractError('MISSING_PARENT', `missing parent "${current}"`);
@@ -151,7 +160,7 @@ export function createWorldService(validated) {
         start = (page - 1) * limit;
       }
       const slice = refs.slice(start, start + limit);
-      const next = start + limit < total ? slice[slice.length - 1]?.id ?? null : null;
+      const next = start + limit < total ? (slice[slice.length - 1]?.id ?? null) : null;
       return { items: slice, nextCursor: next, total, limit };
     },
 
@@ -239,8 +248,12 @@ export function createWorldService(validated) {
             connectionId: connection.id,
             portalId: connection.metadata?.portalId ?? null,
             toSceneId: goesForward ? connection.to.id : connection.from.id,
-            ownGatewayId: goesForward ? connection.metadata?.fromGatewayId ?? null : connection.metadata?.toGatewayId ?? null,
-            farGatewayId: goesForward ? connection.metadata?.toGatewayId ?? null : connection.metadata?.fromGatewayId ?? null,
+            ownGatewayId: goesForward
+              ? (connection.metadata?.fromGatewayId ?? null)
+              : (connection.metadata?.toGatewayId ?? null),
+            farGatewayId: goesForward
+              ? (connection.metadata?.toGatewayId ?? null)
+              : (connection.metadata?.fromGatewayId ?? null),
             bidirectional: connection.bidirectional,
             status: connection.status,
             traversable: isTraversable(connection),
@@ -268,7 +281,9 @@ export function createWorldService(validated) {
             traversable: isTraversable(connection),
             canDepart: outgoing && isTraversable(connection),
             canArrive: incoming && isTraversable(connection),
-            restrictions: (connection.restrictions ?? []).map((restriction) => ({ ...restriction })),
+            restrictions: (connection.restrictions ?? []).map((restriction) => ({
+              ...restriction,
+            })),
           };
         })
         .sort((a, b) => compareIds(a.connectionId, b.connectionId));
@@ -400,10 +415,10 @@ export function isValidatedCatalog(value) {
   // the validity flag are kept as defence in depth, but neither alone is enough.
   return Boolean(
     value &&
-      typeof value === 'object' &&
-      VALIDATED_INSTANCES.has(value) &&
-      value[VALIDATED_CATALOG] === true &&
-      value.validation?.valid === true,
+    typeof value === 'object' &&
+    VALIDATED_INSTANCES.has(value) &&
+    value[VALIDATED_CATALOG] === true &&
+    value.validation?.valid === true,
   );
 }
 

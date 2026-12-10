@@ -19,10 +19,7 @@
       "description": "Nodo raíz ilustrativo. Solo aporta el nivel superior de la jerarquía; no contiene geometría.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative"
-      ],
+      "tags": ["reference", "administrative"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -53,11 +50,7 @@
       "description": "Provincia de referencia tomada de la División Político-Administrativa cubana (territorio 30). Sin límites ni geometría oficial en este catálogo.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -83,11 +76,7 @@
       "description": "Municipio de referencia (código 3008 en la DPA de la ONEI). La zona jugable que cuelga de él es ficticia.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -113,10 +102,7 @@
       "description": "Distrito inventado para la demo. Agrupa dos barrios y no corresponde a ningún distrito real.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "district"
-      ],
+      "tags": ["synthetic", "district"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -145,10 +131,7 @@
         "width": 420,
         "height": 300
       },
-      "tags": [
-        "synthetic",
-        "residential"
-      ],
+      "tags": ["synthetic", "residential"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -177,10 +160,7 @@
         "width": 380,
         "height": 300
       },
-      "tags": [
-        "synthetic",
-        "commercial"
-      ],
+      "tags": ["synthetic", "commercial"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -209,11 +189,7 @@
         "width": 220,
         "height": 300
       },
-      "tags": [
-        "synthetic",
-        "residential",
-        "reparto"
-      ],
+      "tags": ["synthetic", "residential", "reparto"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -242,11 +218,7 @@
         "width": 30,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "home",
-        "residential"
-      ],
+      "tags": ["synthetic", "home", "residential"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -289,11 +261,7 @@
         "width": 30,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "home",
-        "residential"
-      ],
+      "tags": ["synthetic", "home", "residential"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -322,11 +290,7 @@
         "y": 520
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "school",
-        "education"
-      ],
+      "tags": ["synthetic", "school", "education"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -370,11 +334,7 @@
         "width": 28,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "health",
-        "service"
-      ],
+      "tags": ["synthetic", "health", "service"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -410,11 +370,7 @@
         "width": 26,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "shop",
-        "food"
-      ],
+      "tags": ["synthetic", "shop", "food"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -451,11 +407,7 @@
         "width": 26,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "shop",
-        "food"
-      ],
+      "tags": ["synthetic", "shop", "food"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -485,11 +437,7 @@
         "width": 30,
         "height": 25
       },
-      "tags": [
-        "synthetic",
-        "shop",
-        "repair"
-      ],
+      "tags": ["synthetic", "shop", "repair"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -519,11 +467,7 @@
         "width": 120,
         "height": 95
       },
-      "tags": [
-        "synthetic",
-        "public-space",
-        "plaza"
-      ],
+      "tags": ["synthetic", "public-space", "plaza"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -559,11 +503,7 @@
         "width": 60,
         "height": 50
       },
-      "tags": [
-        "synthetic",
-        "shop",
-        "market"
-      ],
+      "tags": ["synthetic", "shop", "market"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -600,11 +540,7 @@
         "width": 50,
         "height": 45
       },
-      "tags": [
-        "synthetic",
-        "culture",
-        "service"
-      ],
+      "tags": ["synthetic", "culture", "service"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -632,11 +568,7 @@
         "y": 226
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "door",
-        "transition"
-      ],
+      "tags": ["synthetic", "door", "transition"],
       "status": "review",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -665,11 +597,7 @@
         "y": 222
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "counter",
-        "shop"
-      ],
+      "tags": ["synthetic", "counter", "shop"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -698,11 +626,7 @@
         "y": 222
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "door",
-        "health"
-      ],
+      "tags": ["synthetic", "door", "health"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -730,11 +654,7 @@
         "y": 145
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "bench",
-        "social"
-      ],
+      "tags": ["synthetic", "bench", "social"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -763,11 +683,7 @@
         "y": 210
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "door",
-        "market"
-      ],
+      "tags": ["synthetic", "door", "market"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",
@@ -795,11 +711,7 @@
         "y": 448
       },
       "bounds": null,
-      "tags": [
-        "synthetic",
-        "school",
-        "interaction"
-      ],
+      "tags": ["synthetic", "school", "interaction"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "illustrative",

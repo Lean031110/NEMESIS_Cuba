@@ -40,9 +40,7 @@
       "description": "Synthetic country used by validation fixtures.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -66,9 +64,7 @@
       "description": "Synthetic province used by validation fixtures.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -92,9 +88,7 @@
       "description": "Synthetic municipality used by validation fixtures.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -118,9 +112,7 @@
       "description": "Synthetic settlement used by validation fixtures.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -144,9 +136,7 @@
       "description": "Synthetic neighborhood used by validation fixtures.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -178,9 +168,7 @@
         "width": 10,
         "height": 10
       },
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -212,9 +200,7 @@
         "width": 10,
         "height": 10
       },
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -251,9 +237,7 @@
         "width": 10,
         "height": 10
       },
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "synthetic",
@@ -290,9 +274,7 @@
           "height": 4
         }
       },
-      "tags": [
-        "fixture"
-      ],
+      "tags": ["fixture"],
       "contentVersion": "1.0.0",
       "status": "draft",
       "dataProvenance": "synthetic",

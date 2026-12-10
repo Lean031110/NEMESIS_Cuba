@@ -30,11 +30,7 @@
           "height": 4
         }
       },
-      "tags": [
-        "synthetic",
-        "outdoor",
-        "residential"
-      ],
+      "tags": ["synthetic", "outdoor", "residential"],
       "contentVersion": "1.0.0",
       "status": "draft",
       "dataProvenance": "illustrative",
@@ -70,9 +66,7 @@
                 "height": 20
               },
               "linkedLocationId": null,
-              "tags": [
-                "street"
-              ]
+              "tags": ["street"]
             },
             {
               "id": "barrio-acera-sur",
@@ -150,9 +144,7 @@
                 "height": 80
               },
               "linkedLocationId": null,
-              "tags": [
-                "green-area"
-              ]
+              "tags": ["green-area"]
             },
             {
               "id": "barrio-borde-este",
@@ -358,11 +350,7 @@
           "height": 4
         }
       },
-      "tags": [
-        "synthetic",
-        "outdoor",
-        "commercial"
-      ],
+      "tags": ["synthetic", "outdoor", "commercial"],
       "contentVersion": "1.0.0",
       "status": "draft",
       "dataProvenance": "illustrative",
@@ -464,9 +452,7 @@
                 "height": 25
               },
               "linkedLocationId": null,
-              "tags": [
-                "fountain"
-              ]
+              "tags": ["fountain"]
             }
           ]
         },
@@ -589,11 +575,7 @@
           "height": 4
         }
       },
-      "tags": [
-        "synthetic",
-        "indoor",
-        "school"
-      ],
+      "tags": ["synthetic", "indoor", "school"],
       "contentVersion": "1.0.0",
       "status": "draft",
       "dataProvenance": "illustrative",

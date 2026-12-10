@@ -24,7 +24,11 @@ export function renderValidationReport({ bundle, validation, contentHash, source
   lines.push('');
   lines.push(`## Result`);
   lines.push('');
-  lines.push(validation.valid ? '**VALID** — no blocking errors.' : '**INVALID** — blocking errors must be fixed before export.');
+  lines.push(
+    validation.valid
+      ? '**VALID** — no blocking errors.'
+      : '**INVALID** — blocking errors must be fixed before export.',
+  );
   lines.push('');
   lines.push('| Metric | Count |');
   lines.push('| --- | ---: |');
@@ -64,7 +68,9 @@ export function renderValidationReport({ bundle, validation, contentHash, source
     lines.push('| Code | Location | Detail |');
     lines.push('| --- | --- | --- |');
     for (const item of items) {
-      lines.push(`| \`${item.code}\` | \`${escapePipes(item.path)}\` | ${escapePipes(item.message)} |`);
+      lines.push(
+        `| \`${item.code}\` | \`${escapePipes(item.path)}\` | ${escapePipes(item.message)} |`,
+      );
     }
     lines.push('');
   }
@@ -92,7 +98,9 @@ export function renderGraphReport(graph) {
   const out = graph.outEdges();
   for (const id of [...out.keys()].sort()) {
     const neighbours = [...new Set((out.get(id) ?? []).map((edge) => edge.to))].sort();
-    lines.push(`- \`${id}\` → ${neighbours.length ? neighbours.map((n) => `\`${n}\``).join(', ') : '_none_'}`);
+    lines.push(
+      `- \`${id}\` → ${neighbours.length ? neighbours.map((n) => `\`${n}\``).join(', ') : '_none_'}`,
+    );
   }
   lines.push('');
   lines.push('## Most connected nodes (weak connectivity)');
@@ -113,11 +121,18 @@ export function renderInspection(service, id) {
   const lines = [];
   lines.push(`${location.name}  (${location.type})`);
   lines.push(`id: ${location.id}`);
-  lines.push(`status: ${location.status}${location.sceneId ? ` · scene: ${location.sceneId}` : ''}`);
-  if (location.administrativeCode) lines.push(`administrative code: ${location.administrativeCode}`);
+  lines.push(
+    `status: ${location.status}${location.sceneId ? ` · scene: ${location.sceneId}` : ''}`,
+  );
+  if (location.administrativeCode)
+    lines.push(`administrative code: ${location.administrativeCode}`);
   if (location.parentId) lines.push(`parent: ${location.parentId}`);
-  if (location.position) lines.push(`position (world units): ${location.position.x}, ${location.position.y}`);
-  if (location.bounds) lines.push(`bounds: x=${location.bounds.x} y=${location.bounds.y} w=${location.bounds.width} h=${location.bounds.height}`);
+  if (location.position)
+    lines.push(`position (world units): ${location.position.x}, ${location.position.y}`);
+  if (location.bounds)
+    lines.push(
+      `bounds: x=${location.bounds.x} y=${location.bounds.y} w=${location.bounds.width} h=${location.bounds.height}`,
+    );
   lines.push('');
   lines.push('Territory path:');
   lines.push(`  ${hierarchy.path.join(' / ')}`);
@@ -125,13 +140,19 @@ export function renderInspection(service, id) {
   if (territory) lines.push(`Territory: ${territory.name} (${territory.type})`);
   lines.push('');
   lines.push(`Tags: ${(location.tags ?? []).join(', ') || '(none)'}`);
-  lines.push(`Assets: ${refs.assets.length ? refs.assets.map((a) => `${a.assetId} [${a.reviewStatus}]`).join(', ') : '(none)'}`);
+  lines.push(
+    `Assets: ${refs.assets.length ? refs.assets.map((a) => `${a.assetId} [${a.reviewStatus}]`).join(', ') : '(none)'}`,
+  );
   if (Object.keys(metadata.metadata).length) {
     lines.push(`Metadata: ${JSON.stringify(metadata.metadata)}`);
   }
   const children = service.getChildren(id);
-  lines.push(`Children: ${children.length ? children.map((c) => `${c.name} (${c.id})`).join(', ') : '(none)'}`);
-  lines.push(`Connections: ${routes.length ? routes.map((r) => `${r.connectionId} [${r.type}]`).join(', ') : '(none)'}`);
+  lines.push(
+    `Children: ${children.length ? children.map((c) => `${c.name} (${c.id})`).join(', ') : '(none)'}`,
+  );
+  lines.push(
+    `Connections: ${routes.length ? routes.map((r) => `${r.connectionId} [${r.type}]`).join(', ') : '(none)'}`,
+  );
   const neighbours = service.getNeighbours(id);
   lines.push(`Departures: ${neighbours.length ? neighbours.join(', ') : '(none)'}`);
   lines.push(`Arrivals from: ${service.getIncoming(id).join(', ') || '(none)'}`);
@@ -149,7 +170,9 @@ export function renderList(entries) {
   if (entries.length === 0) return 'No locations matched.\n';
   const lines = ['ID                                    TYPE              STATUS     NAME'];
   for (const entry of entries) {
-    lines.push(`${entry.id.padEnd(36)}  ${entry.type.padEnd(16)}  ${entry.status.padEnd(9)}  ${entry.name}`);
+    lines.push(
+      `${entry.id.padEnd(36)}  ${entry.type.padEnd(16)}  ${entry.status.padEnd(9)}  ${entry.name}`,
+    );
   }
   return `${lines.join('\n')}\n`;
 }

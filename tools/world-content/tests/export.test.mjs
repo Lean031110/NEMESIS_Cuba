@@ -57,10 +57,16 @@ test('a version 1 bundle is still readable but reported as legacy', async () => 
   const dir = await mkdtemp(path.join(tmpdir(), 'nemesis-legacy-'));
   try {
     const file = path.join(dir, 'legacy.bundle.json');
-    const legacy = { ...exportBundle(bundle), schemaVersion: 1, bundleFormat: 'nemesis.world-bundle/1' };
+    const legacy = {
+      ...exportBundle(bundle),
+      schemaVersion: 1,
+      bundleFormat: 'nemesis.world-bundle/1',
+    };
     await writeFile(file, `${JSON.stringify(legacy, null, 2)}\n`, 'utf8');
     const loaded = await loadValidatedCatalog(file);
-    assert.ok(findingCodes(loaded.validation.findings, 'pending').includes('SCHEMA_VERSION_LEGACY'));
+    assert.ok(
+      findingCodes(loaded.validation.findings, 'pending').includes('SCHEMA_VERSION_LEGACY'),
+    );
     assert.equal(loaded.bundle.schemaVersion, 1);
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -71,7 +77,11 @@ test('an exported reference pack keeps its role and provenance', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'nemesis-reference-'));
   try {
     const file = path.join(dir, 'reference.bundle.json');
-    const reference = exportBundle({ ...bundle, catalogRole: 'reference', dataProvenance: 'official-reference' });
+    const reference = exportBundle({
+      ...bundle,
+      catalogRole: 'reference',
+      dataProvenance: 'official-reference',
+    });
     await writeFile(file, `${JSON.stringify(reference, null, 2)}\n`, 'utf8');
     const loaded = await loadValidatedCatalog(file);
     assert.equal(loaded.catalogRole, 'reference');
@@ -89,7 +99,10 @@ test('a rejected bundle cannot be exported through the validated API', async () 
     const invalid = exportBundle(bundle);
     invalid.locations = invalid.locations.filter((location) => location.id !== 'demo-mercado');
     await writeFile(file, `${JSON.stringify(invalid, null, 2)}\n`, 'utf8');
-    await assert.rejects(() => loadValidatedCatalog(file), (error) => error.code === 'BLOCKING_ERRORS');
+    await assert.rejects(
+      () => loadValidatedCatalog(file),
+      (error) => error.code === 'BLOCKING_ERRORS',
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

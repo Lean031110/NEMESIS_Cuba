@@ -20,7 +20,8 @@ export function baseCatalog() {
     schemaVersion: 2,
     id: BASE_ID,
     name: 'World Content — fixtures baseline',
-    description: 'Smallest catalog that exercises the territorial chain, one scene and a connected route graph.',
+    description:
+      'Smallest catalog that exercises the territorial chain, one scene and a connected route graph.',
     contentVersion: '1.0.0',
     status: 'draft',
     dataProvenance: 'synthetic',
@@ -81,7 +82,8 @@ export function baseCatalog() {
         publisher: 'Oficina Nacional de Estadística e Información (ONEI)',
         url: 'https://redatam.onei.gob.cu/redatam/ONEI/DPA.PDF',
         accessDate: '2026-12-08',
-        claim: 'Reference for the numbering used by the administrative reference pack; no geometry is taken from it.',
+        claim:
+          'Reference for the numbering used by the administrative reference pack; no geometry is taken from it.',
       },
     ],
   };
@@ -192,7 +194,12 @@ function findConnection(bundle, id) {
  * Cases then break exactly one aspect of that valid portal.
  */
 function withPortal(bundle) {
-  const scene = makeScene('fx-scene-2', 'Fixture interior', { x: 220, y: 0, width: 160, height: 200 });
+  const scene = makeScene('fx-scene-2', 'Fixture interior', {
+    x: 220,
+    y: 0,
+    width: 160,
+    height: 200,
+  });
   bundle.scenes.push(scene);
   bundle.connections.push(
     makeConnection('fx-route-portal', 'fx-scene', 'fx-scene-2', {
@@ -200,7 +207,11 @@ function withPortal(bundle) {
       fromNodeType: 'scene',
       toNodeType: 'scene',
       distance: 1,
-      metadata: { portalId: 'fx-portal-1', fromGatewayId: 'fx-scene-gate', toGatewayId: 'fx-scene-2-gate' },
+      metadata: {
+        portalId: 'fx-portal-1',
+        fromGatewayId: 'fx-scene-gate',
+        toGatewayId: 'fx-scene-2-gate',
+      },
     }),
   );
   const first = bundle.scenes.find((candidate) => candidate.id === 'fx-scene');
@@ -219,7 +230,8 @@ function withPortal(bundle) {
 export const CASES = [
   {
     name: 'valid-minimal',
-    description: 'The baseline itself: a complete territorial chain, one scene and a connected route graph.',
+    description:
+      'The baseline itself: a complete territorial chain, one scene and a connected route graph.',
     severity: 'error',
     expect: [],
     build: (bundle) => bundle,
@@ -233,7 +245,8 @@ export const CASES = [
   },
   {
     name: 'valid-parcel-interior',
-    description: 'Municipality > parcel > building > interior chain, with the new territorial levels connected.',
+    description:
+      'Municipality > parcel > building > interior chain, with the new territorial levels connected.',
     severity: 'error',
     expect: [],
     build: (bundle) => {
@@ -261,7 +274,9 @@ export const CASES = [
     severity: 'error',
     expect: ['DUPLICATE_LOCATION_ID'],
     build: (bundle) => {
-      bundle.locations.push(makeLocation('fx-shop', 'business', 'fx-neighborhood', 'Duplicate shop'));
+      bundle.locations.push(
+        makeLocation('fx-shop', 'business', 'fx-neighborhood', 'Duplicate shop'),
+      );
       return bundle;
     },
   },
@@ -297,24 +312,45 @@ export const CASES = [
   },
   {
     name: 'special-municipality-as-province',
-    description: 'Isla de la Juventud modelled as a province child instead of a first-level special municipality.',
+    description:
+      'Isla de la Juventud modelled as a province child instead of a first-level special municipality.',
     severity: 'error',
     expect: ['SPECIAL_MUNICIPALITY_AS_PROVINCE'],
     build: (bundle) => {
       bundle.locations.push(
-        makeLocation('fx-special', 'special-municipality', 'fx-province', 'Fixture special municipality'),
+        makeLocation(
+          'fx-special',
+          'special-municipality',
+          'fx-province',
+          'Fixture special municipality',
+        ),
       );
       return bundle;
     },
   },
   {
     name: 'special-municipality-contains-municipality',
-    description: 'A special municipality contains a municipality, which would double-count the 168.',
+    description:
+      'A special municipality contains a municipality, which would double-count the 168.',
     severity: 'error',
     expect: ['SPECIAL_MUNICIPALITY_CONTAINS_MUNICIPALITY'],
     build: (bundle) => {
-      bundle.locations.push(makeLocation('fx-special', 'special-municipality', 'fx-country', 'Fixture special municipality'));
-      bundle.locations.push(makeLocation('fx-inner-municipality', 'municipality', 'fx-special', 'Fixture inner municipality'));
+      bundle.locations.push(
+        makeLocation(
+          'fx-special',
+          'special-municipality',
+          'fx-country',
+          'Fixture special municipality',
+        ),
+      );
+      bundle.locations.push(
+        makeLocation(
+          'fx-inner-municipality',
+          'municipality',
+          'fx-special',
+          'Fixture inner municipality',
+        ),
+      );
       return bundle;
     },
   },
@@ -402,7 +438,10 @@ export const CASES = [
     expect: ['PORTAL_MISSING_PAIR'],
     build: (bundle) => {
       withPortal(bundle);
-      findConnection(bundle, 'fx-route-portal').metadata = { fromGatewayId: 'fx-scene-gate', toGatewayId: 'fx-scene-2-gate' };
+      findConnection(bundle, 'fx-route-portal').metadata = {
+        fromGatewayId: 'fx-scene-gate',
+        toGatewayId: 'fx-scene-2-gate',
+      };
       return bundle;
     },
   },
@@ -412,7 +451,9 @@ export const CASES = [
     severity: 'error',
     expect: ['CYCLE_NOT_ALLOWED'],
     build: (bundle) => {
-      bundle.connections.push(makeConnection('fx-route-house-house2', 'fx-house', 'fx-house-2', { distance: 60 }));
+      bundle.connections.push(
+        makeConnection('fx-route-house-house2', 'fx-house', 'fx-house-2', { distance: 60 }),
+      );
       return bundle;
     },
   },
@@ -422,10 +463,18 @@ export const CASES = [
     severity: 'error',
     expect: [],
     build: (bundle) => {
-      bundle.connections = bundle.connections.filter((connection) => connection.id !== 'fx-route-house-shop');
+      bundle.connections = bundle.connections.filter(
+        (connection) => connection.id !== 'fx-route-house-shop',
+      );
       bundle.connections.push(
-        makeConnection('fx-route-house-to-shop', 'fx-house', 'fx-shop', { bidirectional: false, distance: 10 }),
-        makeConnection('fx-route-shop-to-house', 'fx-shop', 'fx-house', { bidirectional: false, distance: 10 }),
+        makeConnection('fx-route-house-to-shop', 'fx-house', 'fx-shop', {
+          bidirectional: false,
+          distance: 10,
+        }),
+        makeConnection('fx-route-shop-to-house', 'fx-shop', 'fx-house', {
+          bidirectional: false,
+          distance: 10,
+        }),
       );
       return bundle;
     },
@@ -474,7 +523,9 @@ export const CASES = [
     severity: 'error',
     expect: ['DUPLICATE_CONNECTION_ID'],
     build: (bundle) => {
-      bundle.connections.push(makeConnection('fx-route-house-shop', 'fx-shop', 'fx-house-2', { distance: 7 }));
+      bundle.connections.push(
+        makeConnection('fx-route-house-shop', 'fx-shop', 'fx-house-2', { distance: 7 }),
+      );
       return bundle;
     },
   },
@@ -500,19 +551,24 @@ export const CASES = [
   },
   {
     name: 'closed-route-warning',
-    description: 'A closed redundant connection is reported as a warning without breaking connectivity.',
+    description:
+      'A closed redundant connection is reported as a warning without breaking connectivity.',
     severity: 'warning',
     expect: ['ROUTE_CLOSED'],
     build: (bundle) => {
       bundle.connections.push(
-        makeConnection('fx-route-house-shop-closed', 'fx-house', 'fx-shop', { distance: 12, status: 'closed' }),
+        makeConnection('fx-route-house-shop-closed', 'fx-house', 'fx-shop', {
+          distance: 12,
+          status: 'closed',
+        }),
       );
       return bundle;
     },
   },
   {
     name: 'planned-route-is-pending',
-    description: 'A planned connection is not traversable and is reported as pending, not as an error on its own.',
+    description:
+      'A planned connection is not traversable and is reported as pending, not as an error on its own.',
     severity: 'pending',
     expect: ['ROUTE_PLANNED'],
     build: (bundle) => {

@@ -22,11 +22,7 @@
       "description": "Nodo raíz de la referencia territorial administrativa de Cuba. No es un mapa ni contiene geometría.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "country"
-      ],
+      "tags": ["reference", "administrative", "country"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -57,11 +53,7 @@
       "description": "Unidad territorial administrativa de referencia: Artemisa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -93,11 +85,7 @@
       "description": "Unidad territorial administrativa de referencia: Alquízar. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -129,11 +117,7 @@
       "description": "Unidad territorial administrativa de referencia: Artemisa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -165,11 +149,7 @@
       "description": "Unidad territorial administrativa de referencia: Bahía Honda. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -201,11 +181,7 @@
       "description": "Unidad territorial administrativa de referencia: Bauta. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -237,11 +213,7 @@
       "description": "Unidad territorial administrativa de referencia: Caimito. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -273,11 +245,7 @@
       "description": "Unidad territorial administrativa de referencia: Candelaria. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -309,11 +277,7 @@
       "description": "Unidad territorial administrativa de referencia: Guanajay. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -345,11 +309,7 @@
       "description": "Unidad territorial administrativa de referencia: Güira de Melena. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -381,11 +341,7 @@
       "description": "Unidad territorial administrativa de referencia: Mariel. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -417,11 +373,7 @@
       "description": "Unidad territorial administrativa de referencia: San Antonio de los Baños. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -453,11 +405,7 @@
       "description": "Unidad territorial administrativa de referencia: San Cristóbal. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -489,11 +437,7 @@
       "description": "Unidad territorial administrativa de referencia: Camagüey. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -525,11 +469,7 @@
       "description": "Unidad territorial administrativa de referencia: Camagüey. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -561,11 +501,7 @@
       "description": "Unidad territorial administrativa de referencia: Carlos M. de Céspedes. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -597,11 +533,7 @@
       "description": "Unidad territorial administrativa de referencia: Esmeralda. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -633,11 +565,7 @@
       "description": "Unidad territorial administrativa de referencia: Florida. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -669,11 +597,7 @@
       "description": "Unidad territorial administrativa de referencia: Guáimaro. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -705,11 +629,7 @@
       "description": "Unidad territorial administrativa de referencia: Jimaguayú. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -741,11 +661,7 @@
       "description": "Unidad territorial administrativa de referencia: Minas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -777,11 +693,7 @@
       "description": "Unidad territorial administrativa de referencia: Najasa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -813,11 +725,7 @@
       "description": "Unidad territorial administrativa de referencia: Nuevitas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -849,11 +757,7 @@
       "description": "Unidad territorial administrativa de referencia: Santa Cruz del Sur. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -885,11 +789,7 @@
       "description": "Unidad territorial administrativa de referencia: Sibanicú. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -921,11 +821,7 @@
       "description": "Unidad territorial administrativa de referencia: Sierra de Cubitas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -957,11 +853,7 @@
       "description": "Unidad territorial administrativa de referencia: Vertientes. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -993,11 +885,7 @@
       "description": "Unidad territorial administrativa de referencia: Ciego de Ávila. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1029,11 +917,7 @@
       "description": "Unidad territorial administrativa de referencia: Baraguá. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1065,11 +949,7 @@
       "description": "Unidad territorial administrativa de referencia: Bolivia. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1101,11 +981,7 @@
       "description": "Unidad territorial administrativa de referencia: Chambas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1137,11 +1013,7 @@
       "description": "Unidad territorial administrativa de referencia: Ciego de Ávila. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1173,11 +1045,7 @@
       "description": "Unidad territorial administrativa de referencia: Ciro Redondo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1209,11 +1077,7 @@
       "description": "Unidad territorial administrativa de referencia: Florencia. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1245,11 +1109,7 @@
       "description": "Unidad territorial administrativa de referencia: Majagua. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1281,11 +1141,7 @@
       "description": "Unidad territorial administrativa de referencia: Morón. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1317,11 +1173,7 @@
       "description": "Unidad territorial administrativa de referencia: Primero de Enero. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1353,11 +1205,7 @@
       "description": "Unidad territorial administrativa de referencia: Venezuela. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1389,11 +1237,7 @@
       "description": "Unidad territorial administrativa de referencia: Cienfuegos. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1425,11 +1269,7 @@
       "description": "Unidad territorial administrativa de referencia: Abreus. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1461,11 +1301,7 @@
       "description": "Unidad territorial administrativa de referencia: Aguada de Pasajeros. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1497,11 +1333,7 @@
       "description": "Unidad territorial administrativa de referencia: Cienfuegos. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1533,11 +1365,7 @@
       "description": "Unidad territorial administrativa de referencia: Cruces. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1569,11 +1397,7 @@
       "description": "Unidad territorial administrativa de referencia: Cumanayagua. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1605,11 +1429,7 @@
       "description": "Unidad territorial administrativa de referencia: Lajas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1641,11 +1461,7 @@
       "description": "Unidad territorial administrativa de referencia: Palmira. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1677,11 +1493,7 @@
       "description": "Unidad territorial administrativa de referencia: Rodas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1713,11 +1525,7 @@
       "description": "Unidad territorial administrativa de referencia: Granma. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1749,11 +1557,7 @@
       "description": "Unidad territorial administrativa de referencia: Bartolomé Masó. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1786,11 +1590,7 @@
       "description": "Unidad territorial administrativa de referencia: Bayamo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1822,11 +1622,7 @@
       "description": "Unidad territorial administrativa de referencia: Buey Arriba. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1858,11 +1654,7 @@
       "description": "Unidad territorial administrativa de referencia: Campechuela. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1894,11 +1686,7 @@
       "description": "Unidad territorial administrativa de referencia: Cauto Cristo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1930,11 +1718,7 @@
       "description": "Unidad territorial administrativa de referencia: Guisa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -1966,11 +1750,7 @@
       "description": "Unidad territorial administrativa de referencia: Jiguaní. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2002,11 +1782,7 @@
       "description": "Unidad territorial administrativa de referencia: Manzanillo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2038,11 +1814,7 @@
       "description": "Unidad territorial administrativa de referencia: Media Luna. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2074,11 +1846,7 @@
       "description": "Unidad territorial administrativa de referencia: Niquero. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2110,11 +1878,7 @@
       "description": "Unidad territorial administrativa de referencia: Pilón. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2146,11 +1910,7 @@
       "description": "Unidad territorial administrativa de referencia: Río Cauto. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2182,11 +1942,7 @@
       "description": "Unidad territorial administrativa de referencia: Yara. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2218,11 +1974,7 @@
       "description": "Unidad territorial administrativa de referencia: Guantánamo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2254,11 +2006,7 @@
       "description": "Unidad territorial administrativa de referencia: Baracoa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2290,11 +2038,7 @@
       "description": "Unidad territorial administrativa de referencia: Caimanera. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2326,11 +2070,7 @@
       "description": "Unidad territorial administrativa de referencia: El Salvador. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2362,11 +2102,7 @@
       "description": "Unidad territorial administrativa de referencia: Guantánamo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2398,11 +2134,7 @@
       "description": "Unidad territorial administrativa de referencia: Imias. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2434,11 +2166,7 @@
       "description": "Unidad territorial administrativa de referencia: Maisí. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2470,11 +2198,7 @@
       "description": "Unidad territorial administrativa de referencia: Manuel Tames. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2506,11 +2230,7 @@
       "description": "Unidad territorial administrativa de referencia: Niceto Pérez. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2542,11 +2262,7 @@
       "description": "Unidad territorial administrativa de referencia: San Antonio del Sur. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2578,11 +2294,7 @@
       "description": "Unidad territorial administrativa de referencia: Yateras. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2614,11 +2326,7 @@
       "description": "Unidad territorial administrativa de referencia: Holguín. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2650,11 +2358,7 @@
       "description": "Unidad territorial administrativa de referencia: Antilla. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2687,11 +2391,7 @@
       "description": "Unidad territorial administrativa de referencia: Báguanos. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2723,11 +2423,7 @@
       "description": "Unidad territorial administrativa de referencia: Banes. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2759,11 +2455,7 @@
       "description": "Unidad territorial administrativa de referencia: Cacocum. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2795,11 +2487,7 @@
       "description": "Unidad territorial administrativa de referencia: Calixto García. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2831,11 +2519,7 @@
       "description": "Unidad territorial administrativa de referencia: Cueto. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2867,11 +2551,7 @@
       "description": "Unidad territorial administrativa de referencia: Frank País. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2903,11 +2583,7 @@
       "description": "Unidad territorial administrativa de referencia: Gibara. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2939,11 +2615,7 @@
       "description": "Unidad territorial administrativa de referencia: Holguín. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -2975,11 +2647,7 @@
       "description": "Unidad territorial administrativa de referencia: Mayarí. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3011,11 +2679,7 @@
       "description": "Unidad territorial administrativa de referencia: Moa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3047,11 +2711,7 @@
       "description": "Unidad territorial administrativa de referencia: Rafael Freyre. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3083,11 +2743,7 @@
       "description": "Unidad territorial administrativa de referencia: Sagua de Tánamo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3119,11 +2775,7 @@
       "description": "Unidad territorial administrativa de referencia: Urbano Noris. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3155,11 +2807,7 @@
       "description": "Unidad territorial administrativa de referencia: Isla de la Juventud. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "special-municipality"
-      ],
+      "tags": ["reference", "administrative", "special-municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3192,11 +2840,7 @@
       "description": "Unidad territorial administrativa de referencia: La Habana. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3228,11 +2872,7 @@
       "description": "Unidad territorial administrativa de referencia: Arroyo Naranjo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3264,11 +2904,7 @@
       "description": "Unidad territorial administrativa de referencia: Boyeros. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3300,11 +2936,7 @@
       "description": "Unidad territorial administrativa de referencia: Centro Habana. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3336,11 +2968,7 @@
       "description": "Unidad territorial administrativa de referencia: Cerro. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3372,11 +3000,7 @@
       "description": "Unidad territorial administrativa de referencia: Cotorro. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3408,11 +3032,7 @@
       "description": "Unidad territorial administrativa de referencia: Diez de Octubre. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3444,11 +3064,7 @@
       "description": "Unidad territorial administrativa de referencia: Guanabacoa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3480,11 +3096,7 @@
       "description": "Unidad territorial administrativa de referencia: La Habana del Este. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3516,11 +3128,7 @@
       "description": "Unidad territorial administrativa de referencia: La Habana Vieja. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3552,11 +3160,7 @@
       "description": "Unidad territorial administrativa de referencia: La Lisa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3588,11 +3192,7 @@
       "description": "Unidad territorial administrativa de referencia: Marianao. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3624,11 +3224,7 @@
       "description": "Unidad territorial administrativa de referencia: Playa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3660,11 +3256,7 @@
       "description": "Unidad territorial administrativa de referencia: Plaza de la Revolución. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3696,11 +3288,7 @@
       "description": "Unidad territorial administrativa de referencia: Regla. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3732,11 +3320,7 @@
       "description": "Unidad territorial administrativa de referencia: San Miguel del Padrón. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3768,11 +3352,7 @@
       "description": "Unidad territorial administrativa de referencia: Las Tunas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3804,11 +3384,7 @@
       "description": "Unidad territorial administrativa de referencia: Amancio. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3840,11 +3416,7 @@
       "description": "Unidad territorial administrativa de referencia: Colombia. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3876,11 +3448,7 @@
       "description": "Unidad territorial administrativa de referencia: Jesús Menéndez. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3912,11 +3480,7 @@
       "description": "Unidad territorial administrativa de referencia: Jobabo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3948,11 +3512,7 @@
       "description": "Unidad territorial administrativa de referencia: Las Tunas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -3984,11 +3544,7 @@
       "description": "Unidad territorial administrativa de referencia: Majibacoa. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4020,11 +3576,7 @@
       "description": "Unidad territorial administrativa de referencia: Manatí. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4056,11 +3608,7 @@
       "description": "Unidad territorial administrativa de referencia: Puerto Padre. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4092,11 +3640,7 @@
       "description": "Unidad territorial administrativa de referencia: Matanzas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4128,11 +3672,7 @@
       "description": "Unidad territorial administrativa de referencia: Calimete. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4164,11 +3704,7 @@
       "description": "Unidad territorial administrativa de referencia: Cárdenas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4200,11 +3736,7 @@
       "description": "Unidad territorial administrativa de referencia: Ciénaga de Zapata. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4236,11 +3768,7 @@
       "description": "Unidad territorial administrativa de referencia: Colón. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4272,11 +3800,7 @@
       "description": "Unidad territorial administrativa de referencia: Jagüey Grande. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4308,11 +3832,7 @@
       "description": "Unidad territorial administrativa de referencia: Jovellanos. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4344,11 +3864,7 @@
       "description": "Unidad territorial administrativa de referencia: Limonar. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4380,11 +3896,7 @@
       "description": "Unidad territorial administrativa de referencia: Los Arabos. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4416,11 +3928,7 @@
       "description": "Unidad territorial administrativa de referencia: Martí. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4452,11 +3960,7 @@
       "description": "Unidad territorial administrativa de referencia: Matanzas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4488,11 +3992,7 @@
       "description": "Unidad territorial administrativa de referencia: Pedro Betancourt. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4524,11 +4024,7 @@
       "description": "Unidad territorial administrativa de referencia: Perico. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4560,11 +4056,7 @@
       "description": "Unidad territorial administrativa de referencia: Unión de Reyes. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4596,11 +4088,7 @@
       "description": "Unidad territorial administrativa de referencia: Mayabeque. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4632,11 +4120,7 @@
       "description": "Unidad territorial administrativa de referencia: Batabanó. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4668,11 +4152,7 @@
       "description": "Unidad territorial administrativa de referencia: Bejucal. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4704,11 +4184,7 @@
       "description": "Unidad territorial administrativa de referencia: Güines. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4740,11 +4216,7 @@
       "description": "Unidad territorial administrativa de referencia: Jaruco. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4776,11 +4248,7 @@
       "description": "Unidad territorial administrativa de referencia: Madruga. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4812,11 +4280,7 @@
       "description": "Unidad territorial administrativa de referencia: Melena del Sur. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4848,11 +4312,7 @@
       "description": "Unidad territorial administrativa de referencia: Nueva Paz. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4884,11 +4344,7 @@
       "description": "Unidad territorial administrativa de referencia: Quivicán. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4920,11 +4376,7 @@
       "description": "Unidad territorial administrativa de referencia: San José de las Lajas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4956,11 +4408,7 @@
       "description": "Unidad territorial administrativa de referencia: San Nicolás. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -4992,11 +4440,7 @@
       "description": "Unidad territorial administrativa de referencia: Santa Cruz del Norte. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5028,11 +4472,7 @@
       "description": "Unidad territorial administrativa de referencia: Pinar del Río. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5064,11 +4504,7 @@
       "description": "Unidad territorial administrativa de referencia: Consolación del Sur. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5100,11 +4536,7 @@
       "description": "Unidad territorial administrativa de referencia: Guane. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5136,11 +4568,7 @@
       "description": "Unidad territorial administrativa de referencia: La Palma. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5172,11 +4600,7 @@
       "description": "Unidad territorial administrativa de referencia: Los Palacios. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5208,11 +4632,7 @@
       "description": "Unidad territorial administrativa de referencia: Mantua. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5244,11 +4664,7 @@
       "description": "Unidad territorial administrativa de referencia: Minas de Matahambre. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5280,11 +4696,7 @@
       "description": "Unidad territorial administrativa de referencia: Pinar del Río. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5316,11 +4728,7 @@
       "description": "Unidad territorial administrativa de referencia: San Juan y Martínez. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5352,11 +4760,7 @@
       "description": "Unidad territorial administrativa de referencia: San Luis. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5388,11 +4792,7 @@
       "description": "Unidad territorial administrativa de referencia: Sandino. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5424,11 +4824,7 @@
       "description": "Unidad territorial administrativa de referencia: Viñales. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5460,11 +4856,7 @@
       "description": "Unidad territorial administrativa de referencia: Sancti Spíritus. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5496,11 +4888,7 @@
       "description": "Unidad territorial administrativa de referencia: Cabaiguán. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5532,11 +4920,7 @@
       "description": "Unidad territorial administrativa de referencia: Fomento. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5568,11 +4952,7 @@
       "description": "Unidad territorial administrativa de referencia: Jatibonico. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5604,11 +4984,7 @@
       "description": "Unidad territorial administrativa de referencia: La Sierpe. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5640,11 +5016,7 @@
       "description": "Unidad territorial administrativa de referencia: Sancti Spíritus. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5676,11 +5048,7 @@
       "description": "Unidad territorial administrativa de referencia: Taguasco. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5712,11 +5080,7 @@
       "description": "Unidad territorial administrativa de referencia: Trinidad. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5748,11 +5112,7 @@
       "description": "Unidad territorial administrativa de referencia: Yaguajay. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5784,11 +5144,7 @@
       "description": "Unidad territorial administrativa de referencia: Santiago de Cuba. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5820,11 +5176,7 @@
       "description": "Unidad territorial administrativa de referencia: Contramaestre. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5856,11 +5208,7 @@
       "description": "Unidad territorial administrativa de referencia: Guamá. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5892,11 +5240,7 @@
       "description": "Unidad territorial administrativa de referencia: Mella. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5928,11 +5272,7 @@
       "description": "Unidad territorial administrativa de referencia: Palma Soriano. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -5964,11 +5304,7 @@
       "description": "Unidad territorial administrativa de referencia: San Luis. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6000,11 +5336,7 @@
       "description": "Unidad territorial administrativa de referencia: Santiago de Cuba. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6036,11 +5368,7 @@
       "description": "Unidad territorial administrativa de referencia: Segundo Frente. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6072,11 +5400,7 @@
       "description": "Unidad territorial administrativa de referencia: Songo–La Maya. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6109,11 +5433,7 @@
       "description": "Unidad territorial administrativa de referencia: Tercer Frente. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6145,11 +5465,7 @@
       "description": "Unidad territorial administrativa de referencia: Villa Clara. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "province"
-      ],
+      "tags": ["reference", "administrative", "province"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6181,11 +5497,7 @@
       "description": "Unidad territorial administrativa de referencia: Caibarién. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6217,11 +5529,7 @@
       "description": "Unidad territorial administrativa de referencia: Camajuaní. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6253,11 +5561,7 @@
       "description": "Unidad territorial administrativa de referencia: Cifuentes. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6289,11 +5593,7 @@
       "description": "Unidad territorial administrativa de referencia: Corralillo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6325,11 +5625,7 @@
       "description": "Unidad territorial administrativa de referencia: Encrucijada. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6361,11 +5657,7 @@
       "description": "Unidad territorial administrativa de referencia: Manicaragua. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6397,11 +5689,7 @@
       "description": "Unidad territorial administrativa de referencia: Placetas. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6433,11 +5721,7 @@
       "description": "Unidad territorial administrativa de referencia: Quemado de Güines. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6469,11 +5753,7 @@
       "description": "Unidad territorial administrativa de referencia: Ranchuelo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6505,11 +5785,7 @@
       "description": "Unidad territorial administrativa de referencia: Remedios. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6541,11 +5817,7 @@
       "description": "Unidad territorial administrativa de referencia: Sagua la Grande. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6577,11 +5849,7 @@
       "description": "Unidad territorial administrativa de referencia: Santa Clara. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",
@@ -6613,11 +5881,7 @@
       "description": "Unidad territorial administrativa de referencia: Santo Domingo. Sin geometría, sin límites y sin contenido jugable.",
       "position": null,
       "bounds": null,
-      "tags": [
-        "reference",
-        "administrative",
-        "municipality"
-      ],
+      "tags": ["reference", "administrative", "municipality"],
       "status": "draft",
       "contentVersion": "1.0.0",
       "dataProvenance": "official-reference",

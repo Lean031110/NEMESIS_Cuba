@@ -13,10 +13,7 @@
     "cpus": 2,
     "cpuModel": "unknown",
     "totalMemoryMb": 4096,
-    "argv": [
-      "--repeats",
-      "5"
-    ]
+    "argv": ["--repeats", "5"]
   },
   "scenarios": [
     {
@@ -39,13 +36,7 @@
           "cache": "cold, once per process"
         },
         "generate": {
-          "samples": [
-            1.72,
-            0.84,
-            1.02,
-            1.33,
-            0.32
-          ],
+          "samples": [1.72, 0.84, 1.02, 1.33, 0.32],
           "count": 5,
           "cold": 1.72,
           "median": 1.02,
@@ -58,13 +49,7 @@
           "cache": "none"
         },
         "schemaValidation": {
-          "samples": [
-            31.93,
-            25.77,
-            31.81,
-            25.13,
-            21.26
-          ],
+          "samples": [31.93, 25.77, 31.81, 25.13, 21.26],
           "count": 5,
           "cold": 31.93,
           "median": 25.77,
@@ -77,13 +62,7 @@
           "cache": "none (compiled schema reused)"
         },
         "indexCatalogs": {
-          "samples": [
-            0.89,
-            0.23,
-            0.22,
-            0.23,
-            0.23
-          ],
+          "samples": [0.89, 0.23, 0.22, 0.23, 0.23],
           "count": 5,
           "cold": 0.89,
           "median": 0.23,
@@ -96,13 +75,7 @@
           "cache": "none"
         },
         "graphBuild": {
-          "samples": [
-            0.33,
-            0.12,
-            0.11,
-            0.11,
-            0.11
-          ],
+          "samples": [0.33, 0.12, 0.11, 0.11, 0.11],
           "count": 5,
           "cold": 0.33,
           "median": 0.11,
@@ -115,13 +88,7 @@
           "cache": "none"
         },
         "fullValidation": {
-          "samples": [
-            33.51,
-            18.92,
-            17.84,
-            20.57,
-            19.26
-          ],
+          "samples": [33.51, 18.92, 17.84, 20.57, 19.26],
           "count": 5,
           "cold": 33.51,
           "median": 19.26,
@@ -138,12 +105,7 @@
           "cache": "cold (memoised inside RouteGraph)"
         },
         "graphFindingsWarm": {
-          "samples": [
-            0.01,
-            0,
-            0,
-            0
-          ],
+          "samples": [0.01, 0, 0, 0],
           "count": 4,
           "cold": 0.01,
           "median": 0,
@@ -156,13 +118,7 @@
           "cache": "warm (memoised)"
         },
         "shortestPath": {
-          "samples": [
-            1.52,
-            0.82,
-            0.77,
-            0.65,
-            0.78
-          ],
+          "samples": [1.52, 0.82, 0.77, 0.65, 0.78],
           "count": 5,
           "cold": 1.52,
           "median": 0.78,
@@ -175,13 +131,7 @@
           "cache": "none (distinct node pair per sample)"
         },
         "contentHash": {
-          "samples": [
-            13.87,
-            11.57,
-            7.99,
-            7.11,
-            7.7
-          ],
+          "samples": [13.87, 11.57, 7.99, 7.11, 7.7],
           "count": 5,
           "cold": 13.87,
           "median": 7.99,
@@ -261,13 +211,7 @@
           "cache": "cold, once per process"
         },
         "generate": {
-          "samples": [
-            2.11,
-            8.02,
-            2.89,
-            6.23,
-            2.54
-          ],
+          "samples": [2.11, 8.02, 2.89, 6.23, 2.54],
           "count": 5,
           "cold": 2.11,
           "median": 2.89,
@@ -280,13 +224,7 @@
           "cache": "none"
         },
         "schemaValidation": {
-          "samples": [
-            165.56,
-            115.17,
-            124.04,
-            119.71,
-            115.88
-          ],
+          "samples": [165.56, 115.17, 124.04, 119.71, 115.88],
           "count": 5,
           "cold": 165.56,
           "median": 119.71,
@@ -299,13 +237,7 @@
           "cache": "none (compiled schema reused)"
         },
         "indexCatalogs": {
-          "samples": [
-            1.18,
-            1.16,
-            1.11,
-            1.05,
-            1.25
-          ],
+          "samples": [1.18, 1.16, 1.11, 1.05, 1.25],
           "count": 5,
           "cold": 1.18,
           "median": 1.16,
@@ -318,13 +250,7 @@
           "cache": "none"
         },
         "graphBuild": {
-          "samples": [
-            2.44,
-            0.64,
-            0.47,
-            0.32,
-            0.32
-          ],
+          "samples": [2.44, 0.64, 0.47, 0.32, 0.32],
           "count": 5,
           "cold": 2.44,
           "median": 0.47,
@@ -337,13 +263,7 @@
           "cache": "none"
         },
         "fullValidation": {
-          "samples": [
-            154.67,
-            133.32,
-            129.79,
-            129.02,
-            121.55
-          ],
+          "samples": [154.67, 133.32, 129.79, 129.02, 121.55],
           "count": 5,
           "cold": 154.67,
           "median": 129.79,
@@ -360,12 +280,7 @@
           "cache": "cold (memoised inside RouteGraph)"
         },
         "graphFindingsWarm": {
-          "samples": [
-            0,
-            0,
-            0,
-            0
-          ],
+          "samples": [0, 0, 0, 0],
           "count": 4,
           "cold": 0,
           "median": 0,
@@ -378,13 +293,7 @@
           "cache": "warm (memoised)"
         },
         "shortestPath": {
-          "samples": [
-            3.21,
-            1.29,
-            1.47,
-            1.26,
-            1.6
-          ],
+          "samples": [3.21, 1.29, 1.47, 1.26, 1.6],
           "count": 5,
           "cold": 3.21,
           "median": 1.47,
@@ -397,13 +306,7 @@
           "cache": "none (distinct node pair per sample)"
         },
         "contentHash": {
-          "samples": [
-            38.76,
-            41.8,
-            44.24,
-            42.46,
-            43.38
-          ],
+          "samples": [38.76, 41.8, 44.24, 42.46, 43.38],
           "count": 5,
           "cold": 38.76,
           "median": 42.46,
@@ -483,13 +386,7 @@
           "cache": "cold, once per process"
         },
         "generate": {
-          "samples": [
-            11.56,
-            21.18,
-            8.49,
-            38.73,
-            10.53
-          ],
+          "samples": [11.56, 21.18, 8.49, 38.73, 10.53],
           "count": 5,
           "cold": 11.56,
           "median": 11.56,
@@ -502,13 +399,7 @@
           "cache": "none"
         },
         "schemaValidation": {
-          "samples": [
-            578.79,
-            571.69,
-            559.21,
-            551.5,
-            561.29
-          ],
+          "samples": [578.79, 571.69, 559.21, 551.5, 561.29],
           "count": 5,
           "cold": 578.79,
           "median": 561.29,
@@ -521,13 +412,7 @@
           "cache": "none (compiled schema reused)"
         },
         "indexCatalogs": {
-          "samples": [
-            6.49,
-            6.83,
-            6.79,
-            6.29,
-            5.92
-          ],
+          "samples": [6.49, 6.83, 6.79, 6.29, 5.92],
           "count": 5,
           "cold": 6.49,
           "median": 6.49,
@@ -540,13 +425,7 @@
           "cache": "none"
         },
         "graphBuild": {
-          "samples": [
-            3.19,
-            6.35,
-            2.31,
-            2.47,
-            2.51
-          ],
+          "samples": [3.19, 6.35, 2.31, 2.47, 2.51],
           "count": 5,
           "cold": 3.19,
           "median": 2.51,
@@ -559,13 +438,7 @@
           "cache": "none"
         },
         "fullValidation": {
-          "samples": [
-            688.74,
-            604.55,
-            583.16,
-            587.63,
-            596.1
-          ],
+          "samples": [688.74, 604.55, 583.16, 587.63, 596.1],
           "count": 5,
           "cold": 688.74,
           "median": 596.1,
@@ -582,12 +455,7 @@
           "cache": "cold (memoised inside RouteGraph)"
         },
         "graphFindingsWarm": {
-          "samples": [
-            0.01,
-            0.01,
-            0,
-            0
-          ],
+          "samples": [0.01, 0.01, 0, 0],
           "count": 4,
           "cold": 0.01,
           "median": 0,
@@ -600,13 +468,7 @@
           "cache": "warm (memoised)"
         },
         "shortestPath": {
-          "samples": [
-            21.26,
-            17.26,
-            15.75,
-            19.14,
-            18.73
-          ],
+          "samples": [21.26, 17.26, 15.75, 19.14, 18.73],
           "count": 5,
           "cold": 21.26,
           "median": 18.73,
@@ -619,13 +481,7 @@
           "cache": "none (distinct node pair per sample)"
         },
         "contentHash": {
-          "samples": [
-            194.44,
-            198.59,
-            193.82,
-            206.1,
-            192.89
-          ],
+          "samples": [194.44, 198.59, 193.82, 206.1, 192.89],
           "count": 5,
           "cold": 194.44,
           "median": 194.44,

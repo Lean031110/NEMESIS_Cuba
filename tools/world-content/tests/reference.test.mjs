@@ -1,14 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  REFERENCE_CATALOG,
-  REFERENCE_DIR,
-  findingCodes,
-  loadValidated,
-} from './helpers.mjs';
+import { REFERENCE_CATALOG, REFERENCE_DIR, findingCodes, loadValidated } from './helpers.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { buildReferenceCatalog, referenceCounts, renderReference } from '../reference/cuba-administrative/build-reference.mjs';
+import {
+  buildReferenceCatalog,
+  referenceCounts,
+  renderReference,
+} from '../reference/cuba-administrative/build-reference.mjs';
 import { EXPECTED, TERRITORIES } from '../reference/cuba-administrative/source.mjs';
 import { contentHash, exportBundle } from '../src/catalog.mjs';
 import { loadValidatedCatalog } from '../src/pipeline.mjs';
@@ -69,7 +68,10 @@ test('no municipality is assigned to two provinces', () => {
   for (const municipality of municipalities) {
     const parent = parents.get(municipality.parentId);
     assert.ok(parent, `${municipality.id} parent exists`);
-    assert.ok(['province', 'country'].includes(parent.type), `${municipality.id} parent type is ${parent.type}`);
+    assert.ok(
+      ['province', 'country'].includes(parent.type),
+      `${municipality.id} parent type is ${parent.type}`,
+    );
   }
 });
 
@@ -88,23 +90,34 @@ test('every territorial parent exists and every province answers to the country'
 });
 
 test('the per-province municipality counts match the ONEI table', () => {
-  const expected = new Map(TERRITORIES.map((territory) => [territory.name, territory.municipalities.length]));
+  const expected = new Map(
+    TERRITORIES.map((territory) => [territory.name, territory.municipalities.length]),
+  );
   const actual = new Map();
   for (const municipality of byType('municipality')) {
-    const parent = validated.bundle.locations.find((location) => location.id === municipality.parentId);
+    const parent = validated.bundle.locations.find(
+      (location) => location.id === municipality.parentId,
+    );
     actual.set(parent.name, (actual.get(parent.name) ?? 0) + 1);
   }
-  assert.deepEqual(Object.fromEntries([...actual].sort()), Object.fromEntries([...expected].sort()));
+  assert.deepEqual(
+    Object.fromEntries([...actual].sort()),
+    Object.fromEntries([...expected].sort()),
+  );
 });
 
 test('administrative codes are unique and match the ONEI numbering', () => {
-  const codes = validated.bundle.locations.map((location) => location.administrativeCode).filter(Boolean);
+  const codes = validated.bundle.locations
+    .map((location) => location.administrativeCode)
+    .filter(Boolean);
   assert.equal(new Set(codes).size, codes.length, 'no duplicate administrative code');
   assert.equal(codes.length, 183, 'every unit except the country carries a numeric code');
 
   const camaguey = validated.bundle.locations.find((location) => location.id === 'cu-camaguey');
   assert.equal(camaguey.administrativeCode, '30');
-  const santaCruz = validated.bundle.locations.find((location) => location.name === 'Santa Cruz del Sur');
+  const santaCruz = validated.bundle.locations.find(
+    (location) => location.name === 'Santa Cruz del Sur',
+  );
   assert.equal(santaCruz.administrativeCode, '3013');
   const special = byType('special-municipality')[0];
   assert.equal(special.administrativeCode, '4001');
@@ -143,7 +156,10 @@ test('official names keep Spanish accents and characters', () => {
     assert.ok(names.has(expected), `missing official name with its accents: ${expected}`);
   }
   for (const asciiOnly of ['Camaguey', 'Ciego de Avila', 'Sancti Spiritus', 'Guines', 'Alquizar']) {
-    assert.ok(!names.has(asciiOnly), `ASCII-only spelling must not be used as the official name: ${asciiOnly}`);
+    assert.ok(
+      !names.has(asciiOnly),
+      `ASCII-only spelling must not be used as the official name: ${asciiOnly}`,
+    );
   }
 });
 
@@ -180,7 +196,7 @@ test('every record cites its source and its confidence', () => {
 
 test('the pack is regenerable and byte-identical', async () => {
   const committed = await readFile(REFERENCE_CATALOG, 'utf8');
-  assert.equal(committed, renderReference());
+  assert.equal(committed, await renderReference());
   assert.deepEqual(referenceCounts().provinces, 15);
   assert.equal(referenceCounts().municipalities, 167);
 });

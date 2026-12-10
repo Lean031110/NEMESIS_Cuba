@@ -14,7 +14,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TERRITORIES, SPECIAL_MUNICIPALITY, EXPECTED, SOURCE_DPA, SOURCE_LEY_110, SOURCE_ANUARIO_2024 } from './source.mjs';
+import {
+  TERRITORIES,
+  SPECIAL_MUNICIPALITY,
+  EXPECTED,
+  SOURCE_DPA,
+  SOURCE_LEY_110,
+  SOURCE_ANUARIO_2024,
+} from './source.mjs';
+import { formatJson } from '../../json-format.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_PATH = path.join(HERE, 'cuba-administrative.json');
@@ -157,8 +165,8 @@ export function buildReferenceCatalog() {
   };
 }
 
-export function renderReference() {
-  return `${JSON.stringify(buildReferenceCatalog(), null, 2)}\n`;
+export async function renderReference() {
+  return formatJson(buildReferenceCatalog());
 }
 
 export function referenceCounts() {
@@ -176,7 +184,7 @@ export function referenceCounts() {
 
 async function main(argv) {
   const check = argv.includes('--check');
-  const content = renderReference();
+  const content = await renderReference();
   if (check) {
     let current = null;
     try {
@@ -185,10 +193,14 @@ async function main(argv) {
       current = null;
     }
     if (current !== content) {
-      process.stderr.write(`stale reference pack; run node reference/cuba-administrative/build-reference.mjs\n`);
+      process.stderr.write(
+        `stale reference pack; run node reference/cuba-administrative/build-reference.mjs\n`,
+      );
       return 1;
     }
-    process.stdout.write(`reference pack up to date (${referenceCounts().total} territorial units)\n`);
+    process.stdout.write(
+      `reference pack up to date (${referenceCounts().total} territorial units)\n`,
+    );
     return 0;
   }
   await mkdir(HERE, { recursive: true });

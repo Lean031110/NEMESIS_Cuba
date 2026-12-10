@@ -20,7 +20,10 @@ test('a manually branded object cannot pose as a validated catalog', () => {
   };
   assert.equal(VALIDATED_INSTANCES.has(forged), false, 'not registered in the module-private set');
   assert.equal(isValidatedCatalog(forged), false);
-  assert.throws(() => createWorldService(forged), (error) => error.code === 'UNVALIDATED_CATALOG');
+  assert.throws(
+    () => createWorldService(forged),
+    (error) => error.code === 'UNVALIDATED_CATALOG',
+  );
 });
 
 test('the validation brand cannot be forged by setting a public property', () => {

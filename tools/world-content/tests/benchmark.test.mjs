@@ -22,7 +22,10 @@ test('the generator is deterministic and produces a valid, connected catalog', a
   const first = generateCatalog({ locations: 1500, scenes: 8, seed: 20261208 });
   const second = generateCatalog({ locations: 1500, scenes: 8, seed: 20261208 });
   assert.equal(contentHash(first), contentHash(second));
-  assert.notEqual(contentHash(first), contentHash(generateCatalog({ locations: 1500, scenes: 8, seed: 7 })));
+  assert.notEqual(
+    contentHash(first),
+    contentHash(generateCatalog({ locations: 1500, scenes: 8, seed: 7 })),
+  );
 
   const validated = await validateBundleObject(first, { id: first.id, name: first.name });
   assert.equal(validated.validation.valid, true);
@@ -41,7 +44,15 @@ test('runBenchmark measures every phase with repeated samples', async () => {
   });
   assert.equal(result.scenarios.length, 1);
   const scenario = result.scenarios[0];
-  for (const phase of ['generate', 'schemaValidation', 'indexCatalogs', 'graphBuild', 'fullValidation', 'shortestPath', 'contentHash']) {
+  for (const phase of [
+    'generate',
+    'schemaValidation',
+    'indexCatalogs',
+    'graphBuild',
+    'fullValidation',
+    'shortestPath',
+    'contentHash',
+  ]) {
     const measured = scenario.timings[phase];
     assert.equal(measured.samples.length, 3, `${phase} must keep every sample`);
     assert.equal(typeof measured.median, 'number');

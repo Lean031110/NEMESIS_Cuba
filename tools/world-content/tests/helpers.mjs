@@ -23,7 +23,11 @@ export async function loadValidated(catalogPath = CATALOG_DIR) {
 export async function validateCase(name) {
   const bundle = buildCase(name);
   try {
-    const validated = await validateBundleObject(bundle, { id: bundle.id, name: bundle.name, allowInvalid: true });
+    const validated = await validateBundleObject(bundle, {
+      id: bundle.id,
+      name: bundle.name,
+      allowInvalid: true,
+    });
     return { ...validated, bundle };
   } catch (error) {
     throw new Error(`case ${name} could not be validated at all: ${error.message}`);
@@ -50,7 +54,9 @@ export function findCodes(findings, severity) {
 }
 
 export function findingCodes(findings, severity) {
-  return [...new Set(findings.filter((f) => !severity || f.severity === severity).map((f) => f.code))].sort();
+  return [
+    ...new Set(findings.filter((f) => !severity || f.severity === severity).map((f) => f.code)),
+  ].sort();
 }
 
 export function runCli(args, { cwd = PACKAGE_ROOT, env = {} } = {}) {

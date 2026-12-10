@@ -10,13 +10,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CASES, buildCase } from './cases.mjs';
+import { formatJson } from '../json-format.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CASES_DIR = path.join(HERE, 'cases');
 const INDEX_PATH = path.join(HERE, 'index.json');
 
-function serialize(value) {
-  return `${JSON.stringify(value, null, 2)}\n`;
+async function serialize(value) {
+  return formatJson(value);
 }
 
 export function buildIndex() {
@@ -36,15 +37,16 @@ export function buildIndex() {
   };
 }
 
-export function renderCase(name) {
+export async function renderCase(name) {
   return serialize(buildCase(name));
 }
 
 async function main(argv) {
   const check = argv.includes('--check');
   const expected = new Map();
-  for (const entry of CASES) expected.set(path.join(CASES_DIR, `${entry.name}.json`), renderCase(entry.name));
-  expected.set(INDEX_PATH, serialize(buildIndex()));
+  for (const entry of CASES)
+    expected.set(path.join(CASES_DIR, `${entry.name}.json`), await renderCase(entry.name));
+  expected.set(INDEX_PATH, await serialize(buildIndex()));
 
   const stale = [];
   if (check) {
@@ -58,7 +60,9 @@ async function main(argv) {
       if (current !== content) stale.push(path.relative(HERE, file));
     }
     if (stale.length > 0) {
-      process.stderr.write(`stale fixtures (run node fixtures/generate-fixtures.mjs):\n${stale.map((file) => `  ${file}`).join('\n')}\n`);
+      process.stderr.write(
+        `stale fixtures (run node fixtures/generate-fixtures.mjs):\n${stale.map((file) => `  ${file}`).join('\n')}\n`,
+      );
       return 1;
     }
     process.stdout.write(`fixtures up to date (${CASES.length} cases)\n`);

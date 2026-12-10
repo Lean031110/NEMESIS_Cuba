@@ -82,9 +82,18 @@ test('validates catalogRole', () => {
 });
 
 test('validates administrative codes without making them identifiers', () => {
-  assert.equal(schema(catalogFile({ locations: [location({ administrativeCode: '3001' })] })).valid, true);
-  assert.equal(schema(catalogFile({ locations: [location({ administrativeCode: 'Camagüey' })] })).valid, false);
-  assert.equal(schema(catalogFile({ locations: [location({ administrativeCode: '1' })] })).valid, false);
+  assert.equal(
+    schema(catalogFile({ locations: [location({ administrativeCode: '3001' })] })).valid,
+    true,
+  );
+  assert.equal(
+    schema(catalogFile({ locations: [location({ administrativeCode: 'Camagüey' })] })).valid,
+    false,
+  );
+  assert.equal(
+    schema(catalogFile({ locations: [location({ administrativeCode: '1' })] })).valid,
+    false,
+  );
 });
 
 test('rejects a missing required property', () => {
@@ -92,12 +101,17 @@ test('rejects a missing required property', () => {
   delete data.kind;
   const result = schema(data);
   assert.equal(result.valid, false);
-  assert.ok(result.errors.some((error) => error.keyword === 'required' && error.path.endsWith('.kind')));
+  assert.ok(
+    result.errors.some((error) => error.keyword === 'required' && error.path.endsWith('.kind')),
+  );
 });
 
 test('rejects an unknown kind and an unknown location type', () => {
   assert.equal(schema(catalogFile({ kind: 'not-a-kind' })).valid, false);
-  assert.equal(schema(catalogFile({ kind: 'locations', locations: [location({ type: 'castle' })] })).valid, false);
+  assert.equal(
+    schema(catalogFile({ kind: 'locations', locations: [location({ type: 'castle' })] })).valid,
+    false,
+  );
 });
 
 test('rejects malformed ids', () => {
@@ -108,7 +122,9 @@ test('rejects malformed ids', () => {
 
 test('rejects a negative or zero footprint dimension', () => {
   for (const width of [-5, 0]) {
-    const result = schema(catalogFile({ locations: [location({ bounds: { x: 0, y: 0, width, height: 10 } })] }));
+    const result = schema(
+      catalogFile({ locations: [location({ bounds: { x: 0, y: 0, width, height: 10 } })] }),
+    );
     assert.equal(result.valid, false, `width ${width} should be rejected`);
   }
 });
@@ -132,7 +148,14 @@ test('applies oneOf to a feature shape (a line needs at least two points)', () =
     name: 'Scene',
     bounds: { x: 0, y: 0, width: 100, height: 100 },
     cells: { origin: { x: 0, y: 0 }, size: { width: 4, height: 4 } },
-    layers: [{ id: 'layer-one', kind: 'walkable', z: 0, features: [{ id: 'f-one', kind: 'line', shape: [{ x: 1, y: 1 }] }] }],
+    layers: [
+      {
+        id: 'layer-one',
+        kind: 'walkable',
+        z: 0,
+        features: [{ id: 'f-one', kind: 'line', shape: [{ x: 1, y: 1 }] }],
+      },
+    ],
     contentVersion: '1.0.0',
     status: 'draft',
     dataProvenance: 'synthetic',
@@ -149,5 +172,8 @@ test('requires connections for the routes kind', () => {
 });
 
 test('refuses to run a schema with unsupported keywords', () => {
-  assert.throws(() => compileSchema({ type: 'object', dependentRequired: { a: ['b'] } }), /unsupported keywords/);
+  assert.throws(
+    () => compileSchema({ type: 'object', dependentRequired: { a: ['b'] } }),
+    /unsupported keywords/,
+  );
 });

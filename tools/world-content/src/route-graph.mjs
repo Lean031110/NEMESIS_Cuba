@@ -71,8 +71,10 @@ export class RouteGraph {
 
   static fromIndex(index) {
     const nodes = new Map();
-    for (const [id, entry] of index.locations) nodes.set(id, { nodeType: 'location', path: entry.path, ...entry });
-    for (const [id, entry] of index.scenes) nodes.set(id, { nodeType: 'scene', path: entry.path, ...entry });
+    for (const [id, entry] of index.locations)
+      nodes.set(id, { nodeType: 'location', path: entry.path, ...entry });
+    for (const [id, entry] of index.scenes)
+      nodes.set(id, { nodeType: 'scene', path: entry.path, ...entry });
     return new RouteGraph(nodes, index.connections, index);
   }
 
@@ -93,10 +95,13 @@ export class RouteGraph {
       if (!this.nodes.has(from) || !this.nodes.has(to)) continue;
       edges.get(from).push({ to, distance: connection.distance, connectionId: connection.id });
       if (connection.bidirectional) {
-        edges.get(to).push({ to: from, distance: connection.distance, connectionId: connection.id });
+        edges
+          .get(to)
+          .push({ to: from, distance: connection.distance, connectionId: connection.id });
       }
     }
-    for (const list of edges.values()) list.sort((a, b) => compareIds(a.to, b.to) || compareIds(a.connectionId, b.connectionId));
+    for (const list of edges.values())
+      list.sort((a, b) => compareIds(a.to, b.to) || compareIds(a.connectionId, b.connectionId));
     this._outEdges = edges;
     return edges;
   }
@@ -107,9 +112,11 @@ export class RouteGraph {
     const edges = new Map();
     for (const id of this.nodes.keys()) edges.set(id, []);
     for (const [from, list] of this.outEdges()) {
-      for (const edge of list) edges.get(edge.to).push({ from, distance: edge.distance, connectionId: edge.connectionId });
+      for (const edge of list)
+        edges.get(edge.to).push({ from, distance: edge.distance, connectionId: edge.connectionId });
     }
-    for (const list of edges.values()) list.sort((a, b) => compareIds(a.from, b.from) || compareIds(a.connectionId, b.connectionId));
+    for (const list of edges.values())
+      list.sort((a, b) => compareIds(a.from, b.from) || compareIds(a.connectionId, b.connectionId));
     this._inEdges = edges;
     return edges;
   }
@@ -219,7 +226,13 @@ export class RouteGraph {
 
     let result;
     if (!this.nodes.has(fromId) || !this.nodes.has(toId)) {
-      result = { reachable: false, reason: 'unknown-node', path: [], distance: null, connectionIds: [] };
+      result = {
+        reachable: false,
+        reason: 'unknown-node',
+        path: [],
+        distance: null,
+        connectionIds: [],
+      };
     } else if (fromId === toId) {
       result = { reachable: true, path: [fromId], distance: 0, connectionIds: [] };
     } else {
@@ -254,7 +267,13 @@ export class RouteGraph {
     }
 
     if (!distances.has(toId)) {
-      return { reachable: false, reason: 'no-directed-path', path: [], distance: null, connectionIds: [] };
+      return {
+        reachable: false,
+        reason: 'no-directed-path',
+        path: [],
+        distance: null,
+        connectionIds: [],
+      };
     }
 
     const path = [toId];
@@ -262,7 +281,14 @@ export class RouteGraph {
     let cursor = toId;
     while (cursor !== fromId) {
       const step = previous.get(cursor);
-      if (!step) return { reachable: false, reason: 'broken-predecessor', path: [], distance: null, connectionIds: [] };
+      if (!step)
+        return {
+          reachable: false,
+          reason: 'broken-predecessor',
+          path: [],
+          distance: null,
+          connectionIds: [],
+        };
       connectionIds.push(step.connectionId);
       cursor = step.from;
       path.push(cursor);
@@ -356,7 +382,8 @@ export class RouteGraph {
       arcs.get(from).push({ to, connectionId: connection.id });
       if (connection.bidirectional) arcs.get(to).push({ to: from, connectionId: connection.id });
     }
-    for (const list of arcs.values()) list.sort((a, b) => compareIds(a.to, b.to) || compareIds(a.connectionId, b.connectionId));
+    for (const list of arcs.values())
+      list.sort((a, b) => compareIds(a.to, b.to) || compareIds(a.connectionId, b.connectionId));
 
     const state = new Map(); // 0 = unvisited, 1 = on stack, 2 = done
     const stack = []; // { node, connectionId } — the arc used to enter `node`
@@ -413,46 +440,110 @@ export class RouteGraph {
 
     for (const { connection, path } of this.entries) {
       if (seenConnectionIds.has(connection.id)) {
-        findings.push(finding(SEVERITY.ERROR, 'DUPLICATE_CONNECTION_ID', path, `duplicate connection id "${connection.id}" (first defined at ${seenConnectionIds.get(connection.id)})`));
+        findings.push(
+          finding(
+            SEVERITY.ERROR,
+            'DUPLICATE_CONNECTION_ID',
+            path,
+            `duplicate connection id "${connection.id}" (first defined at ${seenConnectionIds.get(connection.id)})`,
+          ),
+        );
       } else {
         seenConnectionIds.set(connection.id, path);
       }
 
       const from = connection.from ?? {};
       const to = connection.to ?? {};
-      for (const [slot, endpoint] of [['from', from], ['to', to]]) {
-        const known = endpoint.nodeType === 'scene' ? this.context.scenes.has(endpoint.id) : this.nodes.has(endpoint.id);
+      for (const [slot, endpoint] of [
+        ['from', from],
+        ['to', to],
+      ]) {
+        const known =
+          endpoint.nodeType === 'scene'
+            ? this.context.scenes.has(endpoint.id)
+            : this.nodes.has(endpoint.id);
         if (!known) {
-          findings.push(finding(SEVERITY.ERROR, 'ROUTE_MISSING_ENDPOINT', `${path}.${slot}`, `connection "${connection.id}" points at missing ${endpoint.nodeType} "${endpoint.id}"`));
+          findings.push(
+            finding(
+              SEVERITY.ERROR,
+              'ROUTE_MISSING_ENDPOINT',
+              `${path}.${slot}`,
+              `connection "${connection.id}" points at missing ${endpoint.nodeType} "${endpoint.id}"`,
+            ),
+          );
           continue;
         }
         if (endpoint.nodeType === 'location') {
           const location = this.nodes.get(endpoint.id)?.location;
           if (location?.status === 'retired') {
-            findings.push(finding(SEVERITY.ERROR, 'ROUTE_TO_RETIRED', `${path}.${slot}`, `connection "${connection.id}" ends at retired location "${endpoint.id}"`));
+            findings.push(
+              finding(
+                SEVERITY.ERROR,
+                'ROUTE_TO_RETIRED',
+                `${path}.${slot}`,
+                `connection "${connection.id}" ends at retired location "${endpoint.id}"`,
+              ),
+            );
           }
         }
       }
 
       if (from.id && from.id === to.id) {
-        findings.push(finding(SEVERITY.ERROR, 'SELF_CONNECTION', path, `connection "${connection.id}" links "${from.id}" to itself`));
+        findings.push(
+          finding(
+            SEVERITY.ERROR,
+            'SELF_CONNECTION',
+            path,
+            `connection "${connection.id}" links "${from.id}" to itself`,
+          ),
+        );
       }
 
-      if (connection.bidirectional === false && connection.direction && from.nodeType === 'scene' && to.nodeType === 'scene') {
-        const opposite = { north: 'south', south: 'north', east: 'west', west: 'east', northeast: 'southwest', southwest: 'northeast', northwest: 'southeast', southeast: 'northwest' }[connection.direction];
+      if (
+        connection.bidirectional === false &&
+        connection.direction &&
+        from.nodeType === 'scene' &&
+        to.nodeType === 'scene'
+      ) {
+        const opposite = {
+          north: 'south',
+          south: 'north',
+          east: 'west',
+          west: 'east',
+          northeast: 'southwest',
+          southwest: 'northeast',
+          northwest: 'southeast',
+          southeast: 'northwest',
+        }[connection.direction];
         const declared = connection.metadata?.oppositeDirection;
         if (declared && declared !== opposite) {
-          findings.push(finding(SEVERITY.WARNING, 'DIRECTION_INCONSISTENT', `${path}.direction`, `connection "${connection.id}" direction "${connection.direction}" and oppositeDirection "${declared}" are inconsistent`));
+          findings.push(
+            finding(
+              SEVERITY.WARNING,
+              'DIRECTION_INCONSISTENT',
+              `${path}.direction`,
+              `connection "${connection.id}" direction "${connection.direction}" and oppositeDirection "${declared}" are inconsistent`,
+            ),
+          );
         }
       }
 
       // Duplicate detection keeps direction: A->B and B->A are two different
       // routes unless a single bidirectional connection covers both.
       if (from.nodeType === 'location' && to.nodeType === 'location') {
-        const pair = connection.bidirectional ? [from.id, to.id].sort(compareIds).join('<->') : `${from.id}->${to.id}`;
+        const pair = connection.bidirectional
+          ? [from.id, to.id].sort(compareIds).join('<->')
+          : `${from.id}->${to.id}`;
         const key = `${pair}|${connection.type}`;
         if (routeKeys.has(key)) {
-          findings.push(finding(SEVERITY.WARNING, 'DUPLICATE_ROUTE', path, `connection "${connection.id}" duplicates "${routeKeys.get(key)}" (same endpoints, direction and type)`));
+          findings.push(
+            finding(
+              SEVERITY.WARNING,
+              'DUPLICATE_ROUTE',
+              path,
+              `connection "${connection.id}" duplicates "${routeKeys.get(key)}" (same endpoints, direction and type)`,
+            ),
+          );
         } else {
           routeKeys.set(key, connection.id);
         }
@@ -460,13 +551,34 @@ export class RouteGraph {
 
       if (connection.type === 'portal') {
         if (from.nodeType !== 'scene' || to.nodeType !== 'scene') {
-          findings.push(finding(SEVERITY.ERROR, 'PORTAL_NOT_BETWEEN_SCENES', path, `portal "${connection.id}" must connect scene to scene`));
+          findings.push(
+            finding(
+              SEVERITY.ERROR,
+              'PORTAL_NOT_BETWEEN_SCENES',
+              path,
+              `portal "${connection.id}" must connect scene to scene`,
+            ),
+          );
         }
         const portalId = connection.metadata?.portalId;
         if (!portalId) {
-          findings.push(finding(SEVERITY.ERROR, 'PORTAL_MISSING_PAIR', path, `portal "${connection.id}" has no portalId, so its sides cannot be paired`));
+          findings.push(
+            finding(
+              SEVERITY.ERROR,
+              'PORTAL_MISSING_PAIR',
+              path,
+              `portal "${connection.id}" has no portalId, so its sides cannot be paired`,
+            ),
+          );
         } else if (portalIds.has(portalId)) {
-          findings.push(finding(SEVERITY.ERROR, 'DUPLICATE_PORTAL_ID', path, `portalId "${portalId}" is used by both "${portalIds.get(portalId)}" and "${connection.id}"`));
+          findings.push(
+            finding(
+              SEVERITY.ERROR,
+              'DUPLICATE_PORTAL_ID',
+              path,
+              `portalId "${portalId}" is used by both "${portalIds.get(portalId)}" and "${connection.id}"`,
+            ),
+          );
         } else {
           portalIds.set(portalId, connection.id);
         }
@@ -479,11 +591,25 @@ export class RouteGraph {
           const sceneEntry = this.context.scenes.get(side.sceneId);
           const gateway = findGateway(sceneEntry?.scene, side.gatewayId);
           if (!gateway) {
-            findings.push(finding(SEVERITY.ERROR, 'PORTAL_GATEWAY_MISSING', `${path}.metadata.${side.slot}GatewayId`, `portal "${connection.id}" references gateway "${side.gatewayId}" which does not exist in scene "${side.sceneId}"`));
+            findings.push(
+              finding(
+                SEVERITY.ERROR,
+                'PORTAL_GATEWAY_MISSING',
+                `${path}.metadata.${side.slot}GatewayId`,
+                `portal "${connection.id}" references gateway "${side.gatewayId}" which does not exist in scene "${side.sceneId}"`,
+              ),
+            );
             continue;
           }
           if (gateway.metadata?.portalId !== portalId) {
-            findings.push(finding(SEVERITY.ERROR, 'PORTAL_SIDE_MISMATCH', `${path}.metadata.${side.slot}GatewayId`, `gateway "${side.gatewayId}" declares portalId "${gateway.metadata?.portalId ?? '(none)'}", expected "${portalId}"`));
+            findings.push(
+              finding(
+                SEVERITY.ERROR,
+                'PORTAL_SIDE_MISMATCH',
+                `${path}.metadata.${side.slot}GatewayId`,
+                `gateway "${side.gatewayId}" declares portalId "${gateway.metadata?.portalId ?? '(none)'}", expected "${portalId}"`,
+              ),
+            );
           }
           const key = `${side.sceneId}|${side.gatewayId}`;
           sortedPush(portalSides, key, connection.id);
@@ -498,9 +624,23 @@ export class RouteGraph {
           if (!portalId) continue;
           const used = portalSides.get(`${sceneId}|${feature.id}`) ?? [];
           if (used.length === 0) {
-            findings.push(finding(SEVERITY.ERROR, 'UNPAIRED_PORTAL', `${entry.path}`, `gateway "${feature.id}" in scene "${sceneId}" declares portalId "${portalId}" but no portal connection uses it`));
+            findings.push(
+              finding(
+                SEVERITY.ERROR,
+                'UNPAIRED_PORTAL',
+                `${entry.path}`,
+                `gateway "${feature.id}" in scene "${sceneId}" declares portalId "${portalId}" but no portal connection uses it`,
+              ),
+            );
           } else if (used.length > 1) {
-            findings.push(finding(SEVERITY.ERROR, 'PORTAL_GATEWAY_REUSED', `${entry.path}`, `gateway "${feature.id}" in scene "${sceneId}" is used by ${used.length} portals (${used.join(', ')})`));
+            findings.push(
+              finding(
+                SEVERITY.ERROR,
+                'PORTAL_GATEWAY_REUSED',
+                `${entry.path}`,
+                `gateway "${feature.id}" in scene "${sceneId}" is used by ${used.length} portals (${used.join(', ')})`,
+              ),
+            );
           }
         }
       }
@@ -520,21 +660,49 @@ export class RouteGraph {
     const groups = this.passableComponents();
     if (groups.length > 1) {
       const detail = groups.map((group) => `[${group.join(', ')}]`).join(' ');
-      findings.push(finding(SEVERITY.ERROR, 'DISCONNECTED_GRAPH', 'connections', `walkable network has ${groups.length} disconnected components: ${detail}`));
+      findings.push(
+        finding(
+          SEVERITY.ERROR,
+          'DISCONNECTED_GRAPH',
+          'connections',
+          `walkable network has ${groups.length} disconnected components: ${detail}`,
+        ),
+      );
     }
     const adjacency = this.undirectedAdjacency();
     for (const id of this.connectableIds()) {
       if ((adjacency.get(id)?.size ?? 0) === 0) {
-        findings.push(finding(SEVERITY.ERROR, 'ISOLATED_LOCATION', 'connections', `location "${id}" has no passable connection`));
+        findings.push(
+          finding(
+            SEVERITY.ERROR,
+            'ISOLATED_LOCATION',
+            'connections',
+            `location "${id}" has no passable connection`,
+          ),
+        );
       }
     }
 
     for (const { connection, path } of this.entries) {
       if (connection.status === 'planned') {
-        findings.push(finding(SEVERITY.PENDING, 'ROUTE_PLANNED', path, `connection "${connection.id}" is planned and not traversable`));
+        findings.push(
+          finding(
+            SEVERITY.PENDING,
+            'ROUTE_PLANNED',
+            path,
+            `connection "${connection.id}" is planned and not traversable`,
+          ),
+        );
       }
       if (connection.status === 'closed') {
-        findings.push(finding(SEVERITY.WARNING, 'ROUTE_CLOSED', path, `connection "${connection.id}" is closed and not traversable`));
+        findings.push(
+          finding(
+            SEVERITY.WARNING,
+            'ROUTE_CLOSED',
+            path,
+            `connection "${connection.id}" is closed and not traversable`,
+          ),
+        );
       }
     }
 
@@ -552,24 +720,35 @@ export class RouteGraph {
     return {
       nodes: this.nodes.size,
       connections: this.entries.length,
-      passableConnections: this.entries.filter(({ connection }) => this.isPassable(connection)).length,
+      passableConnections: this.entries.filter(({ connection }) => this.isPassable(connection))
+        .length,
       directionallyPassableArcs: [...out.values()].reduce((total, list) => total + list.length, 0),
       connectableNodes: this.connectableIds().length,
       components: components.map((group) => ({ size: group.length, ids: group })),
       passableComponents: passableComponents.map((group) => ({ size: group.length, ids: group })),
-      forbiddenLoops: this.cycles().map((cycle) => ({ nodes: cycle.nodes, connectionIds: cycle.connectionIds })),
-      directedCycles: this.directedCycles().map((cycle) => ({ nodes: cycle.nodes, connectionIds: cycle.connectionIds })),
+      forbiddenLoops: this.cycles().map((cycle) => ({
+        nodes: cycle.nodes,
+        connectionIds: cycle.connectionIds,
+      })),
+      directedCycles: this.directedCycles().map((cycle) => ({
+        nodes: cycle.nodes,
+        connectionIds: cycle.connectionIds,
+      })),
       topDegree: degrees.slice(0, 10),
     };
   }
 
   toJSON() {
     const out = {};
-    for (const [id, list] of [...this.outEdges().entries()].sort((a, b) => compareIds(a[0], b[0]))) {
+    for (const [id, list] of [...this.outEdges().entries()].sort((a, b) =>
+      compareIds(a[0], b[0]),
+    )) {
       out[id] = list.map((edge) => edge.to);
     }
     const adjacency = {};
-    for (const [id, set] of [...this.undirectedAdjacency().entries()].sort((a, b) => compareIds(a[0], b[0]))) {
+    for (const [id, set] of [...this.undirectedAdjacency().entries()].sort((a, b) =>
+      compareIds(a[0], b[0]),
+    )) {
       adjacency[id] = [...set].sort(compareIds);
     }
     return {
@@ -641,8 +820,10 @@ class MinHeap {
         const left = i * 2 + 1;
         const right = left + 1;
         let smallest = i;
-        if (left < this.items.length && compareHeap(this.items[left], this.items[smallest]) < 0) smallest = left;
-        if (right < this.items.length && compareHeap(this.items[right], this.items[smallest]) < 0) smallest = right;
+        if (left < this.items.length && compareHeap(this.items[left], this.items[smallest]) < 0)
+          smallest = left;
+        if (right < this.items.length && compareHeap(this.items[right], this.items[smallest]) < 0)
+          smallest = right;
         if (smallest === i) break;
         [this.items[smallest], this.items[i]] = [this.items[i], this.items[smallest]];
         i = smallest;

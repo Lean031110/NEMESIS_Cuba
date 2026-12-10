@@ -56,22 +56,42 @@ function assertManifest(manifest, filePath, { requireFiles = true } = {}) {
     );
   }
   if (!SUPPORTED_SCHEMA_VERSIONS.includes(manifest.schemaVersion)) {
-    throw new CatalogFormatError(`${filePath}: "schemaVersion" must be one of ${SUPPORTED_SCHEMA_VERSIONS.join(', ')}`, 'BAD_MANIFEST');
+    throw new CatalogFormatError(
+      `${filePath}: "schemaVersion" must be one of ${SUPPORTED_SCHEMA_VERSIONS.join(', ')}`,
+      'BAD_MANIFEST',
+    );
   }
   if (manifest.catalogRole !== undefined && !CATALOG_ROLES.includes(manifest.catalogRole)) {
-    throw new CatalogFormatError(`${filePath}: "catalogRole" must be one of ${CATALOG_ROLES.join(', ')}`, 'BAD_MANIFEST');
+    throw new CatalogFormatError(
+      `${filePath}: "catalogRole" must be one of ${CATALOG_ROLES.join(', ')}`,
+      'BAD_MANIFEST',
+    );
   }
   if (typeof manifest.id !== 'string' || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.id)) {
-    throw new CatalogFormatError(`${filePath}: "id" must be a kebab-case catalog id`, 'BAD_MANIFEST');
+    throw new CatalogFormatError(
+      `${filePath}: "id" must be a kebab-case catalog id`,
+      'BAD_MANIFEST',
+    );
   }
   if (!requireFiles && !Array.isArray(manifest.files)) return;
   if (!Array.isArray(manifest.files) || manifest.files.length === 0) {
-    throw new CatalogFormatError(`${filePath}: "files" must be a non-empty array of JSON file names`, 'BAD_MANIFEST');
+    throw new CatalogFormatError(
+      `${filePath}: "files" must be a non-empty array of JSON file names`,
+      'BAD_MANIFEST',
+    );
   }
   const seen = new Set();
   for (const file of manifest.files) {
-    if (typeof file !== 'string' || file.includes('..') || path.isAbsolute(file) || !file.endsWith('.json')) {
-      throw new CatalogFormatError(`${filePath}: unsafe or unsupported file entry ${JSON.stringify(file)}`, 'BAD_MANIFEST');
+    if (
+      typeof file !== 'string' ||
+      file.includes('..') ||
+      path.isAbsolute(file) ||
+      !file.endsWith('.json')
+    ) {
+      throw new CatalogFormatError(
+        `${filePath}: unsafe or unsupported file entry ${JSON.stringify(file)}`,
+        'BAD_MANIFEST',
+      );
     }
     if (seen.has(file)) {
       throw new CatalogFormatError(`${filePath}: duplicate file entry ${file}`, 'BAD_MANIFEST');
@@ -108,7 +128,10 @@ export async function loadCatalog(input = DEFAULT_CATALOG_PATH, options = {}) {
     for (const file of manifest.files) {
       const filePath = path.join(source, file);
       if (!existsSync(filePath)) {
-        throw new CatalogFormatError(`${manifestPath}: declared file ${file} does not exist`, 'MISSING_FILE');
+        throw new CatalogFormatError(
+          `${manifestPath}: declared file ${file} does not exist`,
+          'MISSING_FILE',
+        );
       }
       const data = await readJson(filePath);
       catalogs.push({ path: file, data, absolutePath: filePath });
@@ -214,7 +237,8 @@ export function bundleToCatalogs(data) {
         kind: 'assets',
         id: `${data.id}-assets`,
         name: `${data.name} — assets`,
-        description: 'Asset registry: ids, review status and provenance. No binary content lives in this package.',
+        description:
+          'Asset registry: ids, review status and provenance. No binary content lives in this package.',
         assets: data.assets ?? [],
       },
     },
@@ -233,7 +257,10 @@ export function bundleToCatalogs(data) {
 }
 
 /** Load a bundle straight from an in-memory object (tests, generators). */
-export function bundleFromObject(data, { id = 'inline', name = 'Inline catalog', schemaPath = DEFAULT_SCHEMA_PATH } = {}) {
+export function bundleFromObject(
+  data,
+  { id = 'inline', name = 'Inline catalog', schemaPath = DEFAULT_SCHEMA_PATH } = {},
+) {
   if (!data || typeof data !== 'object') {
     throw new CatalogFormatError('bundle object must be an object', 'BAD_BUNDLE');
   }

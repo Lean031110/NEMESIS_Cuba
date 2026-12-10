@@ -8,12 +8,6 @@
   "status": "draft",
   "dataProvenance": "synthetic",
   "provenanceNotes": "Todo el contenido jugable de este catálogo es sintético. Los nodos 'Cuba', 'Camagüey (provincia)' y 'Camagüey (municipio)' son referencias ilustrativas: solo repiten nombres y códigos de la División Político-Administrativa pública para probar la jerarquía. Ninguna coordenada, dimensión ni distancia de este catálogo representa un lugar real; las coordenadas son unidades abstractas del mundo de juego inventadas para la demo.",
-  "files": [
-    "world.json",
-    "locations.json",
-    "scenes.json",
-    "assets.json",
-    "routes.json"
-  ],
+  "files": ["world.json", "locations.json", "scenes.json", "assets.json", "routes.json"],
   "catalogRole": "playable"
 }

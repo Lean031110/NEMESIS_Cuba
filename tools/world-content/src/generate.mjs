@@ -24,7 +24,8 @@ const TYPES = ['building', 'business', 'service', 'interaction-point'];
  * @param {{locations?: number, scenes?: number, seed?: number}} options
  */
 export function generateCatalog({ locations = 10000, scenes = 20, seed = 20261208 } = {}) {
-  if (!Number.isInteger(locations) || locations < 5) throw new Error('locations must be an integer >= 5');
+  if (!Number.isInteger(locations) || locations < 5)
+    throw new Error('locations must be an integer >= 5');
   if (!Number.isInteger(scenes) || scenes < 1) throw new Error('scenes must be an integer >= 1');
 
   const random = mulberry32(seed);
@@ -71,9 +72,33 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
 
   // Reference chain
   bundle.locations.push(
-    makeLocation('gen-country', 'country', null, 'Generated country', worldWidth, worldHeight, null),
-    makeLocation('gen-province', 'province', 'gen-country', 'Generated province', worldWidth, worldHeight, null),
-    makeLocation('gen-municipio', 'municipality', 'gen-province', 'Generated municipality', worldWidth, worldHeight, null),
+    makeLocation(
+      'gen-country',
+      'country',
+      null,
+      'Generated country',
+      worldWidth,
+      worldHeight,
+      null,
+    ),
+    makeLocation(
+      'gen-province',
+      'province',
+      'gen-country',
+      'Generated province',
+      worldWidth,
+      worldHeight,
+      null,
+    ),
+    makeLocation(
+      'gen-municipio',
+      'municipality',
+      'gen-province',
+      'Generated municipality',
+      worldWidth,
+      worldHeight,
+      null,
+    ),
   );
 
   // Scenes laid out in a grid; each scene is 240x420 world units and holds up to
@@ -154,9 +179,17 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
     // No bounds: several neighbourhoods share a scene, and reusing the scene
     // rectangle as each neighbourhood's footprint would make siblings overlap.
     bundle.locations.push(
-      makeLocation(id, 'neighborhood', 'gen-municipio', `Generated neighborhood ${i}`, worldWidth, worldHeight, {
-        sceneId: scene.id,
-      }),
+      makeLocation(
+        id,
+        'neighborhood',
+        'gen-municipio',
+        `Generated neighborhood ${i}`,
+        worldWidth,
+        worldHeight,
+        {
+          sceneId: scene.id,
+        },
+      ),
     );
     neighborhoods.push(id);
     bundle.connections.push(edge(`gen-ruta-barrio-${i}`, id, 'gen-municipio', between(200, 400)));
@@ -177,10 +210,13 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
   let created = 3 + neighborhoods.length;
   let index = 0;
   outer: for (const neighborhood of neighborhoods) {
-    const scene = bundle.scenes.find((s) => s.id === bundle.locations.find((l) => l.id === neighborhood).sceneId);
+    const scene = bundle.scenes.find(
+      (s) => s.id === bundle.locations.find((l) => l.id === neighborhood).sceneId,
+    );
     for (let k = 0; k < perCluster; k += 1) {
       if (created >= locations) break outer;
-      const type = k % 7 === 6 ? 'interaction-point' : pick(TYPES.filter((t) => t !== 'interaction-point'));
+      const type =
+        k % 7 === 6 ? 'interaction-point' : pick(TYPES.filter((t) => t !== 'interaction-point'));
       const id = `gen-loc-${index}`;
       // Deterministic slot grid, so generated buildings never overlap.
       const slotColumns = 5;
@@ -194,14 +230,26 @@ export function generateCatalog({ locations = 10000, scenes = 20, seed = 2026120
       };
       const interactionPosition =
         type === 'interaction-point'
-          ? { x: Math.min(position.x + 4, scene.bounds.x + scene.bounds.width - 12), y: scene.bounds.y + 205 }
+          ? {
+              x: Math.min(position.x + 4, scene.bounds.x + scene.bounds.width - 12),
+              y: scene.bounds.y + 205,
+            }
           : null;
       bundle.locations.push(
-        makeLocation(id, type, neighborhood, `Generated ${type} ${index}`, worldWidth, worldHeight, {
-          sceneId: scene.id,
-          position: interactionPosition,
-          bounds: type === 'interaction-point' ? null : { x: position.x, y: position.y, width, height },
-        }),
+        makeLocation(
+          id,
+          type,
+          neighborhood,
+          `Generated ${type} ${index}`,
+          worldWidth,
+          worldHeight,
+          {
+            sceneId: scene.id,
+            position: interactionPosition,
+            bounds:
+              type === 'interaction-point' ? null : { x: position.x, y: position.y, width, height },
+          },
+        ),
       );
       if (type === 'interaction-point') {
         if (!interactionFeatures.has(scene.id)) interactionFeatures.set(scene.id, []);

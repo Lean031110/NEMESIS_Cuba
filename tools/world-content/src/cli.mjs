@@ -52,7 +52,6 @@ single .json bundle file).
 --strict  treat warnings as blocking (exit 1)
 `;
 
-
 async function atomicWriteFile(filePath, content) {
   if (typeof filePath !== 'string' || filePath.includes('\u0000')) {
     throw new Error('invalid output path');
@@ -105,7 +104,11 @@ export async function main(argv = process.argv.slice(2), io = defaultIo()) {
       io.err(`error: ${error.message}\n`);
       return 1;
     }
-    if (error?.name === 'CatalogFormatError' || error?.code === 'READ_FAILED' || error?.code === 'NOT_FOUND') {
+    if (
+      error?.name === 'CatalogFormatError' ||
+      error?.code === 'READ_FAILED' ||
+      error?.code === 'NOT_FOUND'
+    ) {
       io.err(`error: ${error.message}\n`);
       return 3;
     }
@@ -141,7 +144,8 @@ function parseArgs(args) {
         continue;
       }
       if (name === 'path') {
-        if (args[i + 1] === undefined || args[i + 2] === undefined) return { error: '--path needs <from> <to>' };
+        if (args[i + 1] === undefined || args[i + 2] === undefined)
+          return { error: '--path needs <from> <to>' };
         flags.path = [args[i + 1], args[i + 2]];
         i += 2;
         continue;
@@ -238,14 +242,18 @@ async function commandGraph({ positional, flags }, io) {
     const result = graph.shortestPath(from, to);
     if (flags.json) io.out(`${JSON.stringify(result, null, 2)}\n`);
     else if (result.reachable) {
-      io.out(`Path ${from} -> ${to}\n  ${result.path.join(' -> ')}\n  abstract distance: ${result.distance}\n`);
+      io.out(
+        `Path ${from} -> ${to}\n  ${result.path.join(' -> ')}\n  abstract distance: ${result.distance}\n`,
+      );
     } else io.out(`No directed path from ${from} to ${to} (${result.reason})\n`);
     return result.reachable ? 0 : 1;
   }
   if (flags.json) io.out(`${JSON.stringify(graph.toJSON(), null, 2)}\n`);
   else {
     io.out(renderGraphReport(graph));
-    const routeFindings = validation.findings.filter((f) => /^ROUTE|^PORTAL|^CYCLE|^DISCONNECTED|^ISOLATED|^DUPLICATE_CONNECTION|^SELF/.test(f.code));
+    const routeFindings = validation.findings.filter((f) =>
+      /^ROUTE|^PORTAL|^CYCLE|^DISCONNECTED|^ISOLATED|^DUPLICATE_CONNECTION|^SELF/.test(f.code),
+    );
     if (routeFindings.length) {
       io.out(`Route findings: ${routeFindings.length}\n`);
       for (const f of routeFindings) io.out(`  [${f.severity}] ${f.code}: ${f.message}\n`);

@@ -53,7 +53,10 @@ test('D: a self-loop is detected and classified', async () => {
     makeConnection('b', 'fx-shop', 'fx-house-2', { bidirectional: true }),
   ]);
   const findings = validated.graph.findings();
-  assert.ok(findings.some((f) => f.code === 'SELF_CONNECTION'), 'self connection reported');
+  assert.ok(
+    findings.some((f) => f.code === 'SELF_CONNECTION'),
+    'self connection reported',
+  );
 });
 
 test('E: a one-way connection is not treated as bidirectional', async () => {
@@ -61,7 +64,11 @@ test('E: a one-way connection is not treated as bidirectional', async () => {
     makeConnection('one', 'fx-house', 'fx-shop', { bidirectional: false }),
     makeConnection('two', 'fx-shop', 'fx-house-2', { bidirectional: true }),
     makeConnection('three', 'fx-house-2', 'fx-neighborhood', { bidirectional: true }),
-    makeConnection('four', 'fx-neighborhood', 'fx-scene', { fromNodeType: 'location', toNodeType: 'scene', bidirectional: true }),
+    makeConnection('four', 'fx-neighborhood', 'fx-scene', {
+      fromNodeType: 'location',
+      toNodeType: 'scene',
+      bidirectional: true,
+    }),
   ]);
   const g = validated.graph;
   assert.deepEqual(g.neighbours('fx-shop'), ['fx-house-2']);
@@ -74,7 +81,11 @@ test('F: a closed connection is not usable for routing', async () => {
     makeConnection('closed', 'fx-house', 'fx-shop', { status: 'closed', bidirectional: false }),
     makeConnection('two', 'fx-shop', 'fx-house-2', { bidirectional: true }),
     makeConnection('three', 'fx-house-2', 'fx-neighborhood', { bidirectional: true }),
-    makeConnection('four', 'fx-neighborhood', 'fx-scene', { fromNodeType: 'location', toNodeType: 'scene', bidirectional: true }),
+    makeConnection('four', 'fx-neighborhood', 'fx-scene', {
+      fromNodeType: 'location',
+      toNodeType: 'scene',
+      bidirectional: true,
+    }),
   ]);
   const conn = validated.bundle.connections.find((c) => c.id === 'closed');
   const g = validated.graph;
@@ -88,7 +99,11 @@ test('G: a planned connection is not usable as a route', async () => {
     makeConnection('planned', 'fx-house', 'fx-shop', { status: 'planned', bidirectional: true }),
     makeConnection('two', 'fx-shop', 'fx-house-2', { bidirectional: true }),
     makeConnection('three', 'fx-house-2', 'fx-neighborhood', { bidirectional: true }),
-    makeConnection('four', 'fx-neighborhood', 'fx-scene', { fromNodeType: 'location', toNodeType: 'scene', bidirectional: true }),
+    makeConnection('four', 'fx-neighborhood', 'fx-scene', {
+      fromNodeType: 'location',
+      toNodeType: 'scene',
+      bidirectional: true,
+    }),
   ]);
   const conn = validated.bundle.connections.find((c) => c.id === 'planned');
   const g = validated.graph;

@@ -5,27 +5,13 @@
   "description": "A self-contained catalog file. One file = one scope (a world-pack of locations) or one routes file (the route graph). Schema version 2 adds the special municipality, parcel and interior territorial levels, the catalogRole discriminator and administrative codes. Version 1 catalogs remain readable through schemas/world-catalog.v1.schema.json.",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "schemaVersion",
-    "kind",
-    "id",
-    "name",
-    "contentVersion",
-    "status",
-    "dataProvenance"
-  ],
+  "required": ["schemaVersion", "kind", "id", "name", "contentVersion", "status", "dataProvenance"],
   "properties": {
     "schemaVersion": {
       "$ref": "#/$defs/schemaVersion"
     },
     "kind": {
-      "enum": [
-        "world",
-        "locations",
-        "scenes",
-        "assets",
-        "routes"
-      ]
+      "enum": ["world", "locations", "scenes", "assets", "routes"]
     },
     "id": {
       "$ref": "#/$defs/id"
@@ -43,11 +29,7 @@
       "$ref": "#/$defs/publishStatus"
     },
     "dataProvenance": {
-      "enum": [
-        "synthetic",
-        "illustrative",
-        "official-reference"
-      ]
+      "enum": ["synthetic", "illustrative", "official-reference"]
     },
     "catalogRole": {
       "$ref": "#/$defs/catalogRole"
@@ -101,14 +83,10 @@
             "const": "world"
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "then": {
-        "required": [
-          "worlds"
-        ]
+        "required": ["worlds"]
       }
     },
     {
@@ -118,14 +96,10 @@
             "const": "locations"
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "then": {
-        "required": [
-          "locations"
-        ]
+        "required": ["locations"]
       }
     },
     {
@@ -135,14 +109,10 @@
             "const": "scenes"
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "then": {
-        "required": [
-          "scenes"
-        ]
+        "required": ["scenes"]
       }
     },
     {
@@ -152,14 +122,10 @@
             "const": "routes"
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "then": {
-        "required": [
-          "connections"
-        ]
+        "required": ["connections"]
       }
     },
     {
@@ -169,31 +135,21 @@
             "const": "assets"
           }
         },
-        "required": [
-          "kind"
-        ]
+        "required": ["kind"]
       },
       "then": {
-        "required": [
-          "assets"
-        ]
+        "required": ["assets"]
       }
     }
   ],
   "$defs": {
     "schemaVersion": {
       "type": "integer",
-      "enum": [
-        1,
-        2
-      ]
+      "enum": [1, 2]
     },
     "catalogRole": {
       "description": "playable: geography, scenes and routes the game can load. reference: territorial or content reference data that is never loaded as playable geography.",
-      "enum": [
-        "playable",
-        "reference"
-      ],
+      "enum": ["playable", "reference"],
       "default": "playable"
     },
     "contentVersion": {
@@ -222,12 +178,7 @@
       "uniqueItems": true
     },
     "publishStatus": {
-      "enum": [
-        "draft",
-        "review",
-        "published",
-        "retired"
-      ]
+      "enum": ["draft", "review", "published", "retired"]
     },
     "locationType": {
       "description": "Territorial levels follow docs/05: country > province or special municipality > municipality > settlement > district/neighborhood > parcel > building > interior. Playable content types (business, service, landmark, interaction-point, other) hang below the territorial chain.",
@@ -251,21 +202,12 @@
       ]
     },
     "relationToParent": {
-      "enum": [
-        "contains",
-        "located-in",
-        "part-of",
-        "entrance-of",
-        "operates-in"
-      ]
+      "enum": ["contains", "located-in", "part-of", "entrance-of", "operates-in"]
     },
     "point": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "x",
-        "y"
-      ],
+      "required": ["x", "y"],
       "properties": {
         "x": {
           "type": "number"
@@ -278,12 +220,7 @@
     "aabb": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "x",
-        "y",
-        "width",
-        "height"
-      ],
+      "required": ["x", "y", "width", "height"],
       "properties": {
         "x": {
           "type": "number"
@@ -304,10 +241,7 @@
     "localizedText": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "lang",
-        "text"
-      ],
+      "required": ["lang", "text"],
       "properties": {
         "lang": {
           "type": "string",
@@ -321,9 +255,7 @@
     "localization": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "contentLang"
-      ],
+      "required": ["contentLang"],
       "properties": {
         "contentLang": {
           "type": "string",
@@ -350,10 +282,7 @@
     "assetRef": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "assetId",
-        "role"
-      ],
+      "required": ["assetId", "role"],
       "properties": {
         "assetId": {
           "$ref": "#/$defs/id"
@@ -370,25 +299,14 @@
           ]
         },
         "reviewStatus": {
-          "enum": [
-            "unreviewed",
-            "pending",
-            "rejected"
-          ]
+          "enum": ["unreviewed", "pending", "rejected"]
         }
       }
     },
     "source": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "title",
-        "publisher",
-        "url",
-        "accessDate",
-        "claim"
-      ],
+      "required": ["id", "title", "publisher", "url", "accessDate", "claim"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -418,13 +336,7 @@
     "world": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "name",
-        "contentVersion",
-        "coordinateSystem",
-        "dataProvenance"
-      ],
+      "required": ["id", "name", "contentVersion", "coordinateSystem", "dataProvenance"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -442,21 +354,12 @@
           "$ref": "#/$defs/publishStatus"
         },
         "dataProvenance": {
-          "enum": [
-            "synthetic",
-            "illustrative",
-            "official-reference"
-          ]
+          "enum": ["synthetic", "illustrative", "official-reference"]
         },
         "coordinateSystem": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "units",
-            "pixelsPerUnit",
-            "origin",
-            "bounds"
-          ],
+          "required": ["units", "pixelsPerUnit", "origin", "bounds"],
           "properties": {
             "units": {
               "const": "world-unit"
@@ -471,10 +374,7 @@
             "bounds": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "width",
-                "height"
-              ],
+              "required": ["width", "height"],
               "properties": {
                 "width": {
                   "type": "number",
@@ -598,11 +498,7 @@
           "$ref": "#/$defs/contentVersion"
         },
         "dataProvenance": {
-          "enum": [
-            "synthetic",
-            "illustrative",
-            "official-reference"
-          ]
+          "enum": ["synthetic", "illustrative", "official-reference"]
         },
         "localization": {
           "$ref": "#/$defs/localization"
@@ -650,12 +546,7 @@
         "bounds": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "x",
-            "y",
-            "width",
-            "height"
-          ],
+          "required": ["x", "y", "width", "height"],
           "properties": {
             "x": {
               "type": "number"
@@ -674,26 +565,17 @@
           }
         },
         "background": {
-          "enum": [
-            "transparent",
-            "flat"
-          ]
+          "enum": ["transparent", "flat"]
         },
         "cells": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "origin",
-            "size"
-          ],
+          "required": ["origin", "size"],
           "properties": {
             "origin": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "x",
-                "y"
-              ],
+              "required": ["x", "y"],
               "properties": {
                 "x": {
                   "type": "number"
@@ -706,10 +588,7 @@
             "size": {
               "type": "object",
               "additionalProperties": false,
-              "required": [
-                "width",
-                "height"
-              ],
+              "required": ["width", "height"],
               "properties": {
                 "width": {
                   "type": "number",
@@ -741,11 +620,7 @@
           "$ref": "#/$defs/publishStatus"
         },
         "dataProvenance": {
-          "enum": [
-            "synthetic",
-            "illustrative",
-            "official-reference"
-          ]
+          "enum": ["synthetic", "illustrative", "official-reference"]
         },
         "localization": {
           "$ref": "#/$defs/localization"
@@ -762,12 +637,7 @@
     "layer": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "kind",
-        "z",
-        "features"
-      ],
+      "required": ["id", "kind", "z", "features"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -800,24 +670,13 @@
     "feature": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "kind",
-        "shape"
-      ],
+      "required": ["id", "kind", "shape"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
         },
         "kind": {
-          "enum": [
-            "rect",
-            "area",
-            "line",
-            "gateway",
-            "interaction-point",
-            "landmark"
-          ]
+          "enum": ["rect", "area", "line", "gateway", "interaction-point", "landmark"]
         },
         "shape": {
           "oneOf": [
@@ -844,11 +703,7 @@
           ]
         },
         "gatewayRole": {
-          "enum": [
-            "entrance",
-            "exit",
-            "both"
-          ]
+          "enum": ["entrance", "exit", "both"]
         },
         "direction": {
           "enum": [
@@ -874,43 +729,21 @@
     "connection": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "type",
-        "from",
-        "to",
-        "bidirectional",
-        "distance",
-        "status"
-      ],
+      "required": ["id", "type", "from", "to", "bidirectional", "distance", "status"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
         },
         "type": {
-          "enum": [
-            "pedestrian",
-            "street",
-            "alley",
-            "path",
-            "portal",
-            "stair",
-            "service-corridor"
-          ]
+          "enum": ["pedestrian", "street", "alley", "path", "portal", "stair", "service-corridor"]
         },
         "from": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "nodeType",
-            "id"
-          ],
+          "required": ["nodeType", "id"],
           "properties": {
             "nodeType": {
-              "enum": [
-                "location",
-                "scene"
-              ]
+              "enum": ["location", "scene"]
             },
             "id": {
               "$ref": "#/$defs/id"
@@ -920,16 +753,10 @@
         "to": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "nodeType",
-            "id"
-          ],
+          "required": ["nodeType", "id"],
           "properties": {
             "nodeType": {
-              "enum": [
-                "location",
-                "scene"
-              ]
+              "enum": ["location", "scene"]
             },
             "id": {
               "$ref": "#/$defs/id"
@@ -960,10 +787,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "kind",
-              "value"
-            ],
+            "required": ["kind", "value"],
             "properties": {
               "kind": {
                 "enum": [
@@ -986,12 +810,7 @@
           "default": false
         },
         "status": {
-          "enum": [
-            "open",
-            "closed",
-            "seasonal",
-            "planned"
-          ]
+          "enum": ["open", "closed", "seasonal", "planned"]
         },
         "tags": {
           "$ref": "#/$defs/tags"
@@ -1005,13 +824,7 @@
     "asset": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "kind",
-        "status",
-        "contentVersion",
-        "dataProvenance"
-      ],
+      "required": ["id", "kind", "status", "contentVersion", "dataProvenance"],
       "properties": {
         "id": {
           "$ref": "#/$defs/id"
@@ -1029,12 +842,7 @@
           ]
         },
         "status": {
-          "enum": [
-            "unreviewed",
-            "pending",
-            "approved",
-            "rejected"
-          ]
+          "enum": ["unreviewed", "pending", "approved", "rejected"]
         },
         "description": {
           "$ref": "#/$defs/text"
@@ -1055,12 +863,7 @@
           "$ref": "#/$defs/contentVersion"
         },
         "dataProvenance": {
-          "enum": [
-            "synthetic",
-            "illustrative",
-            "official-reference",
-            "imported"
-          ]
+          "enum": ["synthetic", "illustrative", "official-reference", "imported"]
         }
       }
     }

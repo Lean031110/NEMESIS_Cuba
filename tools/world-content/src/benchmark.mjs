@@ -28,6 +28,7 @@ import { bundleFromObject, loadSchema } from './loader.mjs';
 import { compileSchema } from './json-schema.mjs';
 import { indexCatalogs, validateCatalogBundle } from './validator.mjs';
 import { RouteGraph } from './route-graph.mjs';
+import { formatJson } from '../json-format.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = path.resolve(HERE, '..');
@@ -82,7 +83,11 @@ export function summarizeSamples(samples) {
 function runPhase(repeats, fn, { warmup = 0, maxMemory = null } = {}) {
   // Discarded warm-up iterations so JIT/caches do not distort the first sample.
   for (let index = 0; index < warmup; index += 1) {
-    try { fn(-1 - index); } catch { /* warm-up failures are not reported */ }
+    try {
+      fn(-1 - index);
+    } catch {
+      /* warm-up failures are not reported */
+    }
   }
   const samples = [];
   let last;
@@ -106,7 +111,9 @@ function diagnostics(validation, graph) {
     const key = `${finding.severity}:${finding.code}`;
     byCode[key] = (byCode[key] ?? 0) + 1;
   }
-  const sortedCodes = Object.fromEntries(Object.entries(byCode).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const sortedCodes = Object.fromEntries(
+    Object.entries(byCode).sort(([a], [b]) => (a < b ? -1 : 1)),
+  );
   const stats = graph.stats();
   return {
     valid: validation.valid,
@@ -117,14 +124,23 @@ function diagnostics(validation, graph) {
       walkableNodes: stats.connectableNodes,
       allNodeComponents: stats.components.length,
       walkableComponents: stats.passableComponents.length,
-      largestWalkableComponent: Math.max(0, ...stats.passableComponents.map((component) => component.size)),
+      largestWalkableComponent: Math.max(
+        0,
+        ...stats.passableComponents.map((component) => component.size),
+      ),
       forbiddenLoops: stats.forbiddenLoops.length,
       directedCycles: stats.directedCycles.length,
     },
   };
 }
 
-export async function runBenchmark({ repeats = 30, seed = 20261208, only = null, scenarios = SCENARIOS, warmup = 3 } = {}) {
+export async function runBenchmark({
+  repeats = 30,
+  seed = 20261208,
+  only = null,
+  scenarios = SCENARIOS,
+  warmup = 3,
+} = {}) {
   const schemaRoot = await loadSchema();
   const schemaCompile = measure(() => compileSchema(schemaRoot));
   const schema = schemaCompile.value;
@@ -134,11 +150,19 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
   for (const scenario of scenarios) {
     if (only && scenario.name !== only) continue;
 
-    const generateRuns = runPhase(repeats, () => generateCatalog({ locations: scenario.locations, scenes: scenario.scenes, seed }), { warmup, maxMemory });
+    const generateRuns = runPhase(
+      repeats,
+      () => generateCatalog({ locations: scenario.locations, scenes: scenario.scenes, seed }),
+      { warmup, maxMemory },
+    );
     const bundle = generateRuns.value;
 
     // Generation determinism: a second, independent generation must hash the same.
-    const regenerated = generateCatalog({ locations: scenario.locations, scenes: scenario.scenes, seed });
+    const regenerated = generateCatalog({
+      locations: scenario.locations,
+      scenes: scenario.scenes,
+      seed,
+    });
     const determinism = {
       sameGeneratedHash: contentHash(bundle) === contentHash(regenerated),
       contentHash: contentHash(bundle),
@@ -147,22 +171,36 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
     const { catalogs } = bundleFromObject(bundle, { id: bundle.id, name: bundle.name });
     const canonicalBytes = normalizedBytes(bundle);
 
-    const schemaRuns = runPhase(repeats, () => {
-      let errors = 0;
-      for (const catalog of catalogs) errors += schema(catalog.data).errors.length;
-      return errors;
-    }, { warmup, maxMemory });
+    const schemaRuns = runPhase(
+      repeats,
+      () => {
+        let errors = 0;
+        for (const catalog of catalogs) errors += schema(catalog.data).errors.length;
+        return errors;
+      },
+      { warmup, maxMemory },
+    );
 
     const indexRuns = runPhase(repeats, () => indexCatalogs(catalogs), { warmup, maxMemory });
-    const graphRuns = runPhase(repeats, () => RouteGraph.fromIndex(indexRuns.value), { warmup, maxMemory });
+    const graphRuns = runPhase(repeats, () => RouteGraph.fromIndex(indexRuns.value), {
+      warmup,
+      maxMemory,
+    });
 
-    const validationRuns = runPhase(repeats, () =>
-      validateCatalogBundle(catalogs, schema, { graph: graphRuns.value, index: indexRuns.value }), { warmup, maxMemory });
+    const validationRuns = runPhase(
+      repeats,
+      () =>
+        validateCatalogBundle(catalogs, schema, { graph: graphRuns.value, index: indexRuns.value }),
+      { warmup, maxMemory },
+    );
 
     // Cold vs warm: RouteGraph memoises findings().
     const findingsCold = measure(() => graphRuns.value.findings());
     const findingsWarm = summarizeSamples(
-      Array.from({ length: Math.max(1, repeats - 1) }, () => measure(() => graphRuns.value.findings()).ms),
+      Array.from(
+        { length: Math.max(1, repeats - 1) },
+        () => measure(() => graphRuns.value.findings()).ms,
+      ),
     );
 
     const nodeIds = bundle.locations.map((location) => location.id);
@@ -171,10 +209,14 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
       const to = nodeIds[nodeIds.length - 1 - index];
       return [from, to];
     });
-    const pathRuns = runPhase(repeats, (index) => {
-      const [from, to] = pathPairs[index];
-      return graphRuns.value.shortestPath(from, to);
-    }, { warmup, maxMemory });
+    const pathRuns = runPhase(
+      repeats,
+      (index) => {
+        const [from, to] = pathPairs[index];
+        return graphRuns.value.shortestPath(from, to);
+      },
+      { warmup, maxMemory },
+    );
 
     const hashRuns = runPhase(repeats, () => contentHash(bundle), { warmup, maxMemory });
     const memory = process.memoryUsage();
@@ -215,7 +257,8 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
       },
       determinism: {
         ...determinism,
-        sameHashEveryRun: new Set(hashRuns.summary.samples.length ? [contentHash(bundle)] : []).size === 1,
+        sameHashEveryRun:
+          new Set(hashRuns.summary.samples.length ? [contentHash(bundle)] : []).size === 1,
       },
       memory: {
         rssMb: mb(memory.rss),
@@ -227,7 +270,7 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
         maxObservedRssMb: mb(maxMemory.rss),
         maxObservedHeapUsedMb: mb(maxMemory.heapUsed),
         peakRssNote:
-          'process.resourceUsage().maxRSS is a process high-water mark (includes earlier scenarios); maxObserved* are the maxima sampled during this scenario\'s measured iterations and are not a true peak',
+          "process.resourceUsage().maxRSS is a process high-water mark (includes earlier scenarios); maxObserved* are the maxima sampled during this scenario's measured iterations and are not a true peak",
       },
     });
   }
@@ -238,8 +281,10 @@ export async function runBenchmark({ repeats = 30, seed = 20261208, only = null,
       repeats,
       warmup,
       seed,
-      percentiles: 'nearest-rank over the sorted samples; p95/p90 are only meaningful with enough samples (>=30 recommended)',
-      memory: 'instant RSS/heap from process.memoryUsage(); process peak from process.resourceUsage().maxRSS',
+      percentiles:
+        'nearest-rank over the sorted samples; p95/p90 are only meaningful with enough samples (>=30 recommended)',
+      memory:
+        'instant RSS/heap from process.memoryUsage(); process peak from process.resourceUsage().maxRSS',
       caching:
         'schema compiled once per process and measured separately; graph findings reported cold and warm; shortest paths use a different node pair per sample',
     },
@@ -264,7 +309,9 @@ export function renderMarkdown(result) {
   const lines = [];
   lines.push('# Benchmark — World Content Registry');
   lines.push('');
-  lines.push('Measured by `node tools/world-content/src/benchmark.mjs`. No number below is estimated.');
+  lines.push(
+    'Measured by `node tools/world-content/src/benchmark.mjs`. No number below is estimated.',
+  );
   lines.push('');
   lines.push(`- Generated at: ${result.generatedAt}`);
   lines.push(`- Node.js: ${result.environment.node} on ${result.environment.platform}`);
@@ -282,7 +329,9 @@ export function renderMarkdown(result) {
     lines.push(`| Locations | ${scenario.input.locations} |`);
     lines.push(`| Scenes | ${scenario.input.scenes} |`);
     lines.push(`| Connections | ${scenario.input.connections} |`);
-    lines.push(`| Canonical size | ${scenario.input.canonicalMb} MB (${scenario.input.canonicalBytes} bytes) |`);
+    lines.push(
+      `| Canonical size | ${scenario.input.canonicalMb} MB (${scenario.input.canonicalBytes} bytes) |`,
+    );
     lines.push('');
     lines.push('| Phase | median ms | min | max | p95 | cache |');
     lines.push('| --- | ---: | ---: | ---: | ---: | --- |');
@@ -309,12 +358,16 @@ export function renderMarkdown(result) {
       lines.push(`- \`${code}\`: ${count}`);
     }
     lines.push('');
-    lines.push(`Memory: RSS ${scenario.memory.rssMb} MB, heap used ${scenario.memory.heapUsedMb} MB, ` +
-      `heap total ${scenario.memory.heapTotalMb} MB, process peak RSS ${scenario.memory.peakRssMb} MB.`);
+    lines.push(
+      `Memory: RSS ${scenario.memory.rssMb} MB, heap used ${scenario.memory.heapUsedMb} MB, ` +
+        `heap total ${scenario.memory.heapTotalMb} MB, process peak RSS ${scenario.memory.peakRssMb} MB.`,
+    );
     lines.push('');
   }
 
-  lines.push('These are observations of one process on one machine, not a cross-platform guarantee.');
+  lines.push(
+    'These are observations of one process on one machine, not a cross-platform guarantee.',
+  );
   lines.push('');
   return `${lines.join('\n')}`;
 }
@@ -332,13 +385,15 @@ async function main(argv) {
   }
   const result = await runBenchmark(args);
   await mkdir(REPORTS, { recursive: true });
-  await writeFile(path.join(REPORTS, 'benchmark.json'), `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+  await writeFile(path.join(REPORTS, 'benchmark.json'), await formatJson(result), 'utf8');
   await writeFile(path.join(REPORTS, 'benchmark.md'), renderMarkdown(result), 'utf8');
   if (args.json) {
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   } else {
     process.stdout.write(renderMarkdown(result));
-    process.stdout.write(`\nWrote ${path.relative(process.cwd(), path.join(REPORTS, 'benchmark.json'))} and benchmark.md\n`);
+    process.stdout.write(
+      `\nWrote ${path.relative(process.cwd(), path.join(REPORTS, 'benchmark.json'))} and benchmark.md\n`,
+    );
   }
   return result.scenarios.every((scenario) => scenario.diagnostics.valid) ? 0 : 1;
 }
