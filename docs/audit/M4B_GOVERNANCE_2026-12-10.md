@@ -59,6 +59,7 @@ GET /repos/Lean031110/NEMESIS_Cuba/dependency-graph/sbom   -> 200
 - `README.md`: sección «Licencia y derechos».
 - `docs/status/CURRENT_STATUS.md`: estado de gobierno y licencia.
 - `MIGRATION.md`, `brand/BRAND.md`, `MASTER_PROMPT.md`, `docs/03_TECHNICAL_ARCHITECTURE.md`, `docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md`: referencias de visibilidad/titularidad.
+- `docs/implementation/46`, `48`, `49`, `51`, `53` y `54`: se actualizaron las instrucciones vigentes y se añadieron notas de vigencia a los informes históricos para que «repositorio privado» no se lea como política actual.
 - `docs/DECISION_LOG.md`: `LEG-001` a `LEG-005`.
 
 ### PR #54 — línea base de seguridad

@@ -117,7 +117,7 @@
 | #43 | `feature/national-territory-frontend` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; migración 0023 colisiona con #42. |
 | #44 | `feature/frontend-progressive-development` | `main` | Draft | Preparar integración | Merge limpio; CI 12/12; coordinar migraciones 0018–0019 con #39. |
 | #52 | `maintenance/audit-2026-12-10` | `main` | Draft | Integrar tras revisión | Registro central de auditoría; CI 12/12; 8 archivos. |
-| #53 | `maintenance/docs-truth-2026-12-10` | `maintenance/audit-2026-12-10` | Draft | Integrar tras #52 | Verdad documental y registro de M3; CI 12/12; 38 archivos. |
+| #53 | `maintenance/docs-truth-2026-12-10` | `maintenance/audit-2026-12-10` | Draft | Integrar tras #52 | Verdad documental, M3 y M4b (licencia/gobierno); CI en curso; 47 archivos. |
 | #54 | `maintenance/security-baseline-2026-12-10` | `main` | Draft | Integrar tras revisión | `SECURITY.md`, plantilla PR, Dependabot y pinning de Actions; CI 12/12; 10 archivos. |
 | #55 | `maintenance/m4b-governance-2026-12-10` | `maintenance/security-baseline-2026-12-10` | Draft | Integrar tras #54 | `CODEOWNERS`, E2E PR/nocturno/pre-release, Dependency Review y Vitest 5.1.2; CI 13/13; 18 archivos. |
 
@@ -126,7 +126,7 @@
 | Rama | PR | Base | Estado | Contenido |
 |---|---|---|---|---|
 | `maintenance/audit-2026-12-10` | #52 | `main` | Draft, CI 12/12 | Estado, inventario, hallazgos, plan y evidencia de la auditoría. |
-| `maintenance/docs-truth-2026-12-10` | #53 | `maintenance/audit-2026-12-10` | Draft, CI 12/12 | Alineación documental y registro de M3. |
+| `maintenance/docs-truth-2026-12-10` | #53 | `maintenance/audit-2026-12-10` | Draft, CI en curso | Alineación documental, registro de M3 y M4b (licencia/gobierno). |
 | `maintenance/security-baseline-2026-12-10` | #54 | `main` | Draft, CI 12/12 | `SECURITY.md`, plantilla de PR, Dependabot y Actions fijadas a SHA. |
 | `maintenance/m4b-governance-2026-12-10` | #55 | `maintenance/security-baseline-2026-12-10` | Draft, CI 13/13 | `CODEOWNERS`, E2E, Dependency Review y actualización de Vitest. |
 

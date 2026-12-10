@@ -53,8 +53,8 @@ HTTP es el canal de comandos y consultas. WebSocket transmite eventos/snapshots 
 ### 2.5 Infraestructura y despliegue
 
 - Desarrollo: Docker Compose local con API, worker y PostgreSQL; datos sintéticos.
-- Preview frontend: Cloudflare Workers Builds + Workers Static Assets, conectados al repositorio privado independiente. Cada push a branch/PR permitido genera una preview aislada; el push siguiente actualiza la preview de esa rama. Workers Builds Free dispone de 3.000 minutos/mes, un build simultáneo y timeout de 20 minutos según documentación oficial consultada.
-- CI: GitHub Actions en cada PR para formato, lint, typecheck, pruebas, migraciones y build. En repositorio privado se respeta la cuota incluida del plan.
+- Preview frontend: Cloudflare Workers Builds + Workers Static Assets, conectados al repositorio independiente. Cada push a branch/PR permitido genera una preview aislada; el push siguiente actualiza la preview de esa rama. Workers Builds Free dispone de 3.000 minutos/mes, un build simultáneo y timeout de 20 minutos según documentación oficial consultada.
+- CI: GitHub Actions en cada PR para formato, lint, typecheck, pruebas, migraciones y build. En el repositorio actual se respeta la cuota incluida del plan.
 - Backend de staging: VPS o entorno separado de bajo coste, con base de datos independiente y datos sintéticos. Workers Static Assets solo entrega el frontend; no aloja el scheduler durable, PostgreSQL ni el proceso persistente del MMO.
 - Producción: no se configura hasta medir concurrencia, latencia, coste mensual, recuperación y SLO. Una sola instancia no garantiza cero interrupciones.
 - Secretos: nunca se empaquetan en el frontend ni en variables públicas tipo VITE_. Preview y producción usan secretos y bases de datos separados.
@@ -193,7 +193,7 @@ Mínimos:
 
 ## 11. Orden de implementación obligatorio
 
-1. Repositorio privado independiente ya creado; faltan decisión de licencia/avisos, estructura de producción, protección de ramas y CI.
+1. Repositorio independiente ya creado y público; licencia PolyForm Strict 1.0.0 adoptada, estructura de producción, protección de ramas y CI en curso.
 2. Modelo de datos, contratos, migraciones y núcleo de reglas puro.
 3. Identidad/sesiones, seguridad, permisos, auditoría y telemetría.
 4. Ledger autoritativo, doble partida, idempotencia real, reconciliación y simulador de economía.
@@ -223,7 +223,7 @@ Se conserva como referencia visual y funcional. El agente hará una evaluación 
 
 ## 13. Gates que se mantienen abiertos deliberadamente
 
-- Verificar acceso del agente, protección de `main`, licencia/avisos y CI en el repositorio privado.
+- Verificar acceso del agente, protección de `main`, licencia/avisos y CI en el repositorio independiente.
 - Elegir y documentar licencia/avisos comerciales definitivos y política de contribución.
 - Revisar legalidad, proveedores, territorios, fiscalidad, reembolsos y canal de distribución antes de cualquier pago/donación.
 - Obtener derechos de música por pista y territorio antes de radio comercial.
