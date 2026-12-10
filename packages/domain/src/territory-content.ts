@@ -19,7 +19,7 @@ export type ContentTerritoryLevel = 'province' | 'special-municipality' | 'munic
  * `OriginTerritoryId` a nivel de nombre y de validación, aunque ambos sean
  * cadenas en tiempo de ejecución.
  */
-export type ContentTerritoryId = string;
+export type ContentTerritoryId = (typeof CONTENT_TERRITORY_IDS)[number];
 
 const CONTENT_SET: ReadonlySet<string> = new Set(CONTENT_TERRITORY_IDS);
 

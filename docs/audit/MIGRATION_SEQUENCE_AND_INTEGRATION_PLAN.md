@@ -33,11 +33,11 @@ propietario.
 ## 2. Colisiones reales
 
 - `0018`: #39 (`notifications`) y #44 (`public_portal`).
-- `0023`: #40, #41 (`metabolism_food`), #42 (`npc_phase6`) y #43
-  (`character_origin_territory`).
-- `0024`: #40/#41 (`food_catalog_base`) y #43 (`origin_territory_reference`).
-- `0025`: #40/#41 (`player_institutions`).
-- `0026`: #40 (`mission_windows`).
+- `0023`: #40 (`metabolism_food`), #42 (`npc_phase6`) y #43
+  (`character_origin_territory`). #41 hereda la de #40 por dependencia.
+- `0024`: #40 (`food_catalog_base`) y #43 (`origin_territory_reference`).
+- `0025`: #40 (`player_institutions`).
+- `0026`: #41 (`mission_windows`).
 
 Ninguna migración ya publicada en `main` se renumera. Las no integradas sí.
 
@@ -49,7 +49,7 @@ Ninguna migración ya publicada en `main` se renumera. Las no integradas sí.
 - #39 debe renumerar sus cinco migraciones a `0019`–`0023`.
 - #43, que depende de #39, hereda el desplazamiento y sus dos migraciones pasan a
   `0024`–`0025`.
-- #41 pasa a `0026`–`0028`, #40 a `0029` y #42 a `0030`.
+- #40 pasa a `0026`–`0028`, #41 a `0029` y #42 a `0030`.
 - Hay que reescribir el ejecutor y las pruebas de #39 y volver a ejecutar su CI,
   más el de #43, #40, #41 y #42.
 
@@ -59,8 +59,8 @@ Ninguna migración ya publicada en `main` se renumera. Las no integradas sí.
 - #44 renumera una sola migración: `0018_public_portal` → `0023_public_portal`.
 - #43, ya basada en #39, conserva sus números relativos y pasa a
   `0024_character_origin_territory` y `0025_origin_territory_reference`.
-- #41 → `0026`–`0028`; #40 → `0029_mission_windows` (sus 0023–0025 son las de
-  #41); #42 → `0030_npc_phase6`.
+- #40 → `0026`–`0028`; #41 → `0029_mission_windows` (hereda las 0023–0025 de
+  #40); #42 → `0030_npc_phase6`.
 - Solo se renumera un archivo de #44 y no se toca la cadena backend de #39.
 
 **Recomendación:** alternativa 2. Producen la misma secuencia final
@@ -84,8 +84,8 @@ onboarding al router y a los tokens compartidos cuando el orden se autorice.
 | 1 | #39 | `0018_notifications` … `0022_npc_needs_economy_institutions` | Integrar sin renumerar |
 | 2 | #44 | `0023_public_portal` | Renumerar `0018_public_portal`; adaptar diseño a #39 |
 | 3 | #43 | `0024_character_origin_territory`, `0025_origin_territory_reference` | Merge no destructivo de #39; renumerar `0023`/`0024` |
-| 4 | #41 | `0026_metabolism_food`, `0027_food_catalog_base`, `0028_player_institutions` | Renumerar `0023`–`0025` |
-| 5 | #40 | `0029_mission_windows` | Conservar 0023–0025 de #41; renumerar `0026` |
+| 4 | #40 | `0026_metabolism_food`, `0027_food_catalog_base`, `0028_player_institutions` | Renumerar `0023`–`0025` |
+| 5 | #41 | `0029_mission_windows` | Conservar 0023–0025 de #40; renumerar `0026` |
 | 6 | #42 | `0030_npc_phase6` | Renumerar `0023` |
 
 Reglas de ejecución:
