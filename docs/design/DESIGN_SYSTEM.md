@@ -63,7 +63,7 @@ Ejecuta:
 npm run design:check
 ```
 
-El verificador falla si encuentra colores literales en CSS de aplicaciones o estilos inline React. El workflow CI ejecuta este control. No se aceptan exclusiones globales ni cambios para silenciar falsos positivos sin añadir una prueba que documente la excepción técnica.
+El verificador falla si encuentra colores literales, medidas de UI no tokenizadas en CSS o estilos inline React dentro de las aplicaciones. El workflow CI ejecuta este control. No se aceptan exclusiones globales ni cambios para silenciar falsos positivos sin añadir una prueba que documente la excepción técnica.
 
 ## Criterios de aceptación
 
@@ -71,6 +71,6 @@ El verificador falla si encuentra colores literales en CSS de aplicaciones o est
 - [ ] Los tokens existen en un único archivo canónico.
 - [ ] Los componentes compartidos se exportan desde un único punto de entrada.
 - [ ] No hay paletas duplicadas en las apps.
-- [ ] El control automático detecta hex, RGB/HSL y colores inline fuera del archivo de tokens.
+- [ ] El control automático detecta hex, RGB/HSL, nombres de color, medidas visuales no tokenizadas y estilos inline React.
 - [ ] CI ejecuta el control.
 - [ ] AGENTS.md obliga a todos los agentes a consultar y reutilizar el sistema.
