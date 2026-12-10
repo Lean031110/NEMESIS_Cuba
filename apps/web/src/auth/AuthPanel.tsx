@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type JSX } from 'react';
-import { Button, Field } from '../../../../packages/design-system';
+import { Button, Card, Field, Section } from '../../../../packages/design-system';
 import {
   errorMessage,
   forgotPassword,
@@ -127,8 +127,8 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   }
 
   return (
-    <section className="auth-panel" data-testid="auth-panel" aria-live="polite">
-      <div className="auth-card">
+    <Section className="auth-panel" data-testid="auth-panel" aria-live="polite">
+      <Card className="auth-card">
         <h2>
           {mode === 'register'
             ? 'Crear cuenta'
@@ -152,6 +152,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             {token?.kind === 'verify' && (
               <Button
                 type="button"
+                variant="primary"
                 onClick={handleVerify}
                 disabled={busy}
                 data-testid="verify-button"
@@ -167,7 +168,6 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="username"
                   required
                   data-testid="identifier"
-
                 />
               </Field>
               <Field label="Contraseña">
@@ -178,10 +178,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="current-password"
                   required
                   data-testid="password"
-
                 />
               </Field>
-              <Button type="submit" disabled={busy} data-testid="login-submit">
+              <Button type="submit" variant="primary" disabled={busy} data-testid="login-submit">
                 {busy ? 'Entrando…' : 'Entrar'}
               </Button>
             </form>
@@ -219,7 +218,6 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   pattern="[A-Za-z0-9_]{3,32}"
                   required
                   data-testid="username"
-
                 />
               </Field>
               <Field label="Correo electrónico">
@@ -230,7 +228,6 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="email"
                   required
                   data-testid="email"
-
                 />
               </Field>
               <Field label="Contraseña (mínimo 12 caracteres)">
@@ -243,10 +240,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   maxLength={128}
                   required
                   data-testid="new-password"
-
                 />
               </Field>
-              <Button type="submit" disabled={busy} data-testid="register-submit">
+              <Button type="submit" variant="primary" disabled={busy} data-testid="register-submit">
                 {busy ? 'Creando…' : 'Crear cuenta'}
               </Button>
             </form>
@@ -274,10 +270,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   autoComplete="email"
                   required
                   data-testid="email"
-
                 />
               </Field>
-              <Button type="submit" disabled={busy} data-testid="forgot-submit">
+              <Button type="submit" variant="primary" disabled={busy} data-testid="forgot-submit">
                 Enviar enlace
               </Button>
             </form>
@@ -306,7 +301,6 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="new-password"
-
               />
             </Field>
             <Field label="Repite la contraseña">
@@ -319,10 +313,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 maxLength={128}
                 required
                 data-testid="repeat-password"
-
               />
             </Field>
-            <Button type="submit" disabled={busy} data-testid="reset-submit">
+            <Button type="submit" variant="primary" disabled={busy} data-testid="reset-submit">
               Cambiar contraseña
             </Button>
           </form>
@@ -361,7 +354,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
             </Button>
           </div>
         )}
-      </div>
-    </section>
+      </Card>
+    </Section>
   );
 }
