@@ -3,13 +3,13 @@
 .onboarding-shell {
   display: grid;
   gap: var(--nc-space-5);
-  max-width: 1180px;
+  max-width: var(--nc-content-width-wide);
   margin: 0 auto;
   padding: var(--nc-space-4) 0 var(--nc-space-10);
 }
 
 .onboarding-head {
-  max-width: 76ch;
+  max-width: var(--nc-reading-width-wide);
 }
 
 .onboarding-head__eyebrow {
@@ -22,7 +22,7 @@
 
 .onboarding-head__title {
   margin: 0 0 var(--nc-space-3);
-  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  font-size: var(--nc-font-size-display-xl);
 }
 
 .onboarding-head__text {
@@ -55,7 +55,7 @@
   place-items: center;
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: var(--nc-radius-circle);
   background: var(--nc-surface-raised);
   font-size: var(--nc-text-xs);
   font-weight: 700;
@@ -69,7 +69,7 @@
 .stepper__item--active {
   color: var(--nc-secondary);
   border-color: var(--nc-secondary);
-  background: rgb(63 184 168 / 10%);
+  background: var(--nc-color-secondary-a10);
 }
 
 .onboarding-grid {
@@ -141,7 +141,7 @@
 
 .avatar-preview {
   width: 100%;
-  max-width: 220px;
+  max-width: var(--nc-width-avatar-lg);
   height: auto;
   border: 1px solid var(--nc-border-strong);
   border-radius: var(--nc-radius-md);
@@ -218,7 +218,7 @@
 
 .appearance-option--active {
   border-color: var(--nc-secondary);
-  background: rgb(63 184 168 / 12%);
+  background: var(--nc-color-secondary-a12);
   color: var(--nc-text);
 }
 
@@ -228,7 +228,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--nc-radius-sm);
-  border: 1px solid rgb(0 0 0 / 30%);
+  border: 1px solid var(--nc-color-black-a30);
   font-size: var(--nc-text-xs);
   font-weight: 700;
   color: var(--nc-text-inverse);
@@ -273,7 +273,7 @@
 }
 
 .onboarding-success {
-  max-width: 72ch;
+  max-width: var(--nc-reading-width);
   padding: var(--nc-space-6);
   border: 1px solid var(--nc-border-strong);
   border-radius: var(--nc-radius-lg);
@@ -282,7 +282,7 @@
 
 .onboarding-success h1 {
   margin: 0;
-  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  font-size: var(--nc-font-size-display-md);
 }
 
 @media (max-width: 940px) {
@@ -296,7 +296,7 @@
   }
 
   .avatar-preview {
-    max-width: 180px;
+    max-width: var(--nc-width-avatar-sm);
   }
 }
 
@@ -308,4 +308,47 @@
   .stepper__item {
     padding: var(--nc-space-1) var(--nc-space-2);
   }
+}
+
+.appearance-option__swatch[data-swatch='skin-mamey'] {
+  background: var(--nc-color-skin-mamey);
+}
+.appearance-option__swatch[data-swatch='skin-canela'] {
+  background: var(--nc-color-skin-canela);
+}
+.appearance-option__swatch[data-swatch='skin-trigueno'] {
+  background: var(--nc-color-skin-trigueno);
+}
+.appearance-option__swatch[data-swatch='skin-jaguey'] {
+  background: var(--nc-color-skin-jaguey);
+}
+.appearance-option__swatch[data-swatch='skin-ebano'] {
+  background: var(--nc-color-skin-ebano);
+}
+.appearance-option__swatch[data-swatch='haircolor-negro'] {
+  background: var(--nc-color-hair-negro);
+}
+.appearance-option__swatch[data-swatch='haircolor-castano'] {
+  background: var(--nc-color-hair-castano);
+}
+.appearance-option__swatch[data-swatch='haircolor-rubio'] {
+  background: var(--nc-color-hair-rubio);
+}
+.appearance-option__swatch[data-swatch='haircolor-cano'] {
+  background: var(--nc-color-hair-cano);
+}
+.appearance-option__swatch[data-swatch='haircolor-tinte'] {
+  background: var(--nc-color-hair-tinte);
+}
+.appearance-option__swatch[data-swatch='outfit-guayabera'] {
+  background: var(--nc-color-outfit-guayabera);
+}
+.appearance-option__swatch[data-swatch='outfit-camiseta'] {
+  background: var(--nc-color-outfit-camiseta);
+}
+.appearance-option__swatch[data-swatch='outfit-vestido'] {
+  background: var(--nc-color-outfit-vestido);
+}
+.appearance-option__swatch[data-swatch='outfit-uniforme'] {
+  background: var(--nc-color-outfit-uniforme);
 }

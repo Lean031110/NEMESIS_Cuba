@@ -24,7 +24,7 @@ vi.mock('../../character/onboardingApi', () => ({
 
 import * as authApi from '../authApi';
 import { onboardingApi } from '../../character/onboardingApi';
-import { LoginPage, RegisterPage, VerifyEmailPage } from './AuthPages';
+import { LoginPage, RegisterPage, ResetPasswordPage, VerifyEmailPage } from './AuthPages';
 
 const SESSION: AuthSession = {
   account: {
@@ -98,6 +98,26 @@ describe('registro', () => {
     );
 
     await waitFor(() => expect(authApi.verifyEmail).toHaveBeenCalledTimes(1));
+  });
+
+  it('quita el token de restablecimiento de la URL antes de enviar', async () => {
+    vi.mocked(authApi.resetPassword).mockResolvedValue({ ok: true, data: { reset: true } });
+    renderPage(<ResetPasswordPage />, '/restablecer?token=token-de-prueba');
+
+    await waitFor(() => expect(window.location.search).toBe(''));
+    fireEvent.change(screen.getByLabelText('Contraseña nueva'), {
+      target: { value: 'doce-caracteres-ok' },
+    });
+    fireEvent.change(screen.getByLabelText('Repite la contraseña'), {
+      target: { value: 'doce-caracteres-ok' },
+    });
+    fireEvent.submit(
+      screen.getByRole('button', { name: 'Cambiar contraseña' }).closest('form') as HTMLFormElement,
+    );
+
+    await waitFor(() =>
+      expect(authApi.resetPassword).toHaveBeenCalledWith('token-de-prueba', 'doce-caracteres-ok'),
+    );
   });
 
   it('conserva el resultado de la verificación al recargar la URL', () => {

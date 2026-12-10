@@ -1,7 +1,6 @@
 import type { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app.js';
-import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
 import {
   parseDebateQuery,
@@ -244,9 +243,14 @@ describe('rutas públicas', () => {
     const status = await app.inject({ method: 'GET', url: '/public/status' });
     const stats = await app.inject({ method: 'GET', url: '/public/stats' });
     expect(status.statusCode).toBe(200);
+    expect(status.headers['cache-control']).toContain('public');
     expect(status.json()).toMatchObject({ status: 'operational' });
     expect(stats.statusCode).toBe(200);
+    expect(stats.headers['cache-control']).toContain('public');
     expect(stats.json().territories.registered).toBe(184);
+    const suggestions = await app.inject({ method: 'GET', url: '/public/suggestions' });
+    expect(suggestions.statusCode).toBe(200);
+    expect(suggestions.headers['cache-control']).toBe('no-store');
   });
 
   it('lista debates y devuelve 400 con consulta inválida', async () => {
@@ -359,33 +363,26 @@ describe('rutas públicas', () => {
     expect(vote.json().error).toBe('suggestion_own_vote');
   });
 
-  it('protege la moderación con un administrador real', async () => {
+  it('no expone endpoints administrativos en la superficie pública', async () => {
     const app = buildApp({
       pool: fakePool(),
       nodeEnv: 'test',
       logger: false,
       expectedMigrations: [],
-      portal: {
-        service: fakePortal(),
-        principals: PRINCIPALS,
-        admins: new StaticAdminResolver({ 'admin-token': 'admin' }),
-      },
+      portal: { service: fakePortal(), principals: PRINCIPALS },
     });
-    const forbidden = await app.inject({
-      method: 'POST',
-      url: '/public/admin/debates/mi-debate-1234abcd/moderate',
-      headers: { authorization: 'Bearer player-token' },
-      payload: { action: 'hide' },
-    });
-    expect(forbidden.statusCode).toBe(403);
-
-    const allowed = await app.inject({
-      method: 'POST',
-      url: '/public/admin/debates/mi-debate-1234abcd/moderate',
-      headers: { authorization: 'Bearer admin-token' },
-      payload: { action: 'hide' },
-    });
-    expect(allowed.statusCode).toBe(200);
+    for (const headers of [
+      { authorization: 'Bearer player-token' },
+      { authorization: 'Bearer admin-token' },
+    ]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/public/admin/debates/mi-debate-1234abcd/moderate',
+        headers,
+        payload: { action: 'hide' },
+      });
+      expect(response.statusCode).toBe(404);
+    }
   });
 });
 
@@ -446,12 +443,14 @@ describe('onboarding del personaje', () => {
       url: `/worlds/${WORLD}/players/me/onboarding`,
     });
     expect(anonymous.statusCode).toBe(401);
+    expect(anonymous.headers['cache-control']).toBe('no-store');
     const response = await app.inject({
       method: 'GET',
       url: `/worlds/${WORLD}/players/me/onboarding`,
       headers: { authorization: 'Bearer player-token' },
     });
     expect(response.statusCode).toBe(200);
+    expect(response.headers['cache-control']).toBe('no-store');
     expect(response.json().onboarding).toMatchObject({ characterId: CHARACTER, completed: false });
   });
 

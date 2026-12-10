@@ -99,8 +99,8 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 | Misiones | `GET .../missions`, `POST .../claim` | PENDING |
 | Eventos | `GET /worlds/:id/events` | PENDING |
 | NPC | Estado, decisiones, acciones | PENDING |
-| Políticas | Administración | BLOCKED (requiere rol admin) |
-| Administración | Auditoría, reloj, economía, social, chat | BLOCKED (`apps/admin` + RBAC) |
+| Políticas | Administración | COMPLETED en `/admin` con sesión MFA y RBAC |
+| Administración | Auditoría, reloj, economía, social, chat, editorial | COMPLETED en `/admin`; extracción a `apps/admin` pendiente |
 
 ---
 
@@ -108,7 +108,10 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 
 La suite E2E (`tools/e2e/run.mjs`) levanta PostgreSQL real, la API real y el frontend compilado en cinco viewports (360×640, 390×844, 768×1024, 1280×720, 1366×768). Comprueba:
 
+- Portal público completo, navegación, estado, estadísticas, noticias, anuncios y eventos.
 - Registro, verificación por correo de pruebas, login y cookie de sesión.
+- Recuperación de contraseña con enlace real, cambio y login con la contraseña nueva.
+- Onboarding del personaje en seis pasos y persistencia tras recargar.
 - Posición autoritativa y movimiento por teclado y táctil.
 - Persistencia de posición tras recarga.
 - **Estado del jugador:** la energía y la saciedad mostradas coinciden con `life`; el saldo CUP coincide con `economy/me`; el reloj se muestra; «Actualizar» provoca una nueva petición.
@@ -131,7 +134,7 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 | Iniciar/terminar siesta | `POST /rest` existe, pero no se ha diseñado la interacción | Entrega de vida |
 | Precios y compras | Contratos de economía existen, pero requieren flujo de confirmación | Entrega de economía |
 | Notificaciones en tiempo real | No hay contrato de notificaciones | Entrega social |
-| Administración | Falta autenticación administrativa y RBAC | `apps/admin` |
+| Administración | La consola funciona en `/admin`, pero `apps/admin` sigue siendo un shell sin integrar | Extraer la consola sin duplicarla |
 | Inventario paginado | `GET inventory` devuelve la lista completa | Añadir contrato de paginación si crece |
 | Subida de avatar | Solo existe `avatarKey` del catálogo; no hay endpoint de archivos | No inventar una subida; mantener la clave |
 

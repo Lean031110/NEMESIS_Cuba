@@ -305,15 +305,8 @@ export function CharacterOnboardingPage(): JSX.Element {
                           onClick={() => chooseAppearance(category.id, option.key)}
                         >
                           <span
-                            className="appearance-option__swatch"
-                            style={{
-                              background:
-                                category.id === 'skin' ||
-                                category.id === 'hairColor' ||
-                                category.id === 'outfit'
-                                  ? option.preview
-                                  : 'var(--nc-surface-sunken)',
-                            }}
+                            className={`appearance-option__swatch appearance-option__swatch--${category.id}`}
+                            data-swatch={option.key}
                             aria-hidden="true"
                           >
                             {category.id === 'hairStyle' || category.id === 'accessory'

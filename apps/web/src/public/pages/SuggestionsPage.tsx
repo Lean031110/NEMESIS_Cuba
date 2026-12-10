@@ -124,6 +124,7 @@ export function SuggestionsPage(): JSX.Element {
       );
       event.currentTarget.reset();
       own.reload();
+      suggestions.reload();
     } else {
       setError(portalErrorMessage(result));
     }

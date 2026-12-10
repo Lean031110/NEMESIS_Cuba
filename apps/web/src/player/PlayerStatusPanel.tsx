@@ -147,9 +147,9 @@ export function PlayerStatusPanel({
     >
       {loading && status === null && (
         <div className="player-status__loading" data-testid="player-status-loading">
-          <span className="nc-skeleton" style={{ width: '60%' }} />
-          <span className="nc-skeleton" style={{ width: '85%' }} />
-          <span className="nc-skeleton" style={{ width: '45%' }} />
+          <span className="nc-skeleton nc-skeleton--60" />
+          <span className="nc-skeleton nc-skeleton--85" />
+          <span className="nc-skeleton nc-skeleton--45" />
           <p className="nc-field__hint">Consultando vida, cartera y reloj del mundo…</p>
         </div>
       )}

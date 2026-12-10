@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
@@ -22,6 +22,7 @@ import { AdminAuthStore } from '../../services/api/dist/adminAuth.js';
 import { EditorialStore } from '../../services/api/dist/editorial.js';
 import {
   encryptSecret,
+  generateRecoveryCodes,
   generateTotpSecret,
   totpCode,
 } from '../../services/api/dist/adminCrypto.js';
@@ -83,12 +84,37 @@ async function main() {
 
   const adminAuth = new AdminAuthStore({ pool, secretKey: SECRET_KEY });
   const editorial = new EditorialStore(pool, adminAuth);
+  const MODERATOR_SECRET = generateTotpSecret();
+  const RECOVERY_SECRET = generateTotpSecret();
+  const recoveryCodes = generateRecoveryCodes(2);
+  const recoveryHashes = recoveryCodes.map((code) =>
+    createHash('sha256').update(code.trim().toUpperCase()).digest('hex'),
+  );
   await pool.query(
     `INSERT INTO admin_account
        (admin_id, username, username_normalized, password_hash, role,
         totp_secret_encrypted, totp_confirmed_at)
      VALUES ($1, 'editora', 'editora', $2, 'superadmin', $3, now())`,
     [randomUUID(), await hash(PASSWORD), encryptSecret(SECRET_KEY, TOTP_SECRET)],
+  );
+  await pool.query(
+    `INSERT INTO admin_account
+       (admin_id, username, username_normalized, password_hash, role,
+        totp_secret_encrypted, totp_confirmed_at)
+     VALUES ($1, 'moderadora', 'moderadora', $2, 'moderator', $3, now())`,
+    [randomUUID(), await hash(PASSWORD), encryptSecret(SECRET_KEY, MODERATOR_SECRET)],
+  );
+  await pool.query(
+    `INSERT INTO admin_account
+       (admin_id, username, username_normalized, password_hash, role,
+        totp_secret_encrypted, totp_confirmed_at, recovery_code_hashes)
+     VALUES ($1, 'recuperadora', 'recuperadora', $2, 'auditor', $3, now(), $4)`,
+    [
+      randomUUID(),
+      await hash(PASSWORD),
+      encryptSecret(SECRET_KEY, RECOVERY_SECRET),
+      recoveryHashes,
+    ],
   );
 
   const app = buildApp({
@@ -144,6 +170,127 @@ async function main() {
       assert.equal(response.statusCode, 200);
       assert.equal(response.json().admin.role, 'superadmin');
     });
+    await test('un token Bearer de despliegue no abre sesión administrativa', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/overview',
+        headers: { authorization: 'Bearer admin-token' },
+      });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('una cookie de jugador no abre sesión administrativa', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/overview',
+        headers: { cookie: '__Host-nemesis_session=cookie-de-jugador' },
+      });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('un rol sin permiso de contenido recibe 403', async () => {
+      const code = totpCode(MODERATOR_SECRET, Math.floor(Date.now() / 30_000));
+      const login = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { username: 'moderadora', password: PASSWORD, totp: code },
+      });
+      assert.equal(login.statusCode, 200, login.body);
+      const moderatorJar = cookies(login);
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/content/news',
+        headers: {
+          cookie: cookieHeader(moderatorJar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': login.json().csrfToken,
+        },
+        payload: {
+          slug: 'sin-permiso',
+          title: 'Sin permiso',
+          summary: 'No debe crearse',
+          bodyMarkdown: 'Texto',
+          category: 'anuncio',
+          author: 'Equipo',
+          status: 'draft',
+          metadata: { featured: false, readingMinutes: 3 },
+        },
+      });
+      assert.equal(response.statusCode, 403);
+    });
+    await test('el código de recuperación se consume una sola vez', async () => {
+      const recoveryCode = recoveryCodes[0];
+      const first = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { username: 'recuperadora', password: PASSWORD, recoveryCode },
+      });
+      assert.equal(first.statusCode, 200, first.body);
+      const second = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { username: 'recuperadora', password: PASSWORD, recoveryCode },
+      });
+      assert.equal(second.statusCode, 401);
+    });
+    await test('dos usos concurrentes del mismo código dejan una sola sesión', async () => {
+      const payload = {
+        username: 'recuperadora',
+        password: PASSWORD,
+        recoveryCode: recoveryCodes[1],
+      };
+      const [left, right] = await Promise.all([
+        app.inject({
+          method: 'POST',
+          url: '/admin/auth/login',
+          headers: { origin: ORIGIN },
+          payload,
+          remoteAddress: '10.10.0.1',
+        }),
+        app.inject({
+          method: 'POST',
+          url: '/admin/auth/login',
+          headers: { origin: ORIGIN },
+          payload,
+          remoteAddress: '10.10.0.1',
+        }),
+      ]);
+      const statuses = [left.statusCode, right.statusCode].sort();
+      assert.deepEqual(statuses, [200, 401]);
+    });
+    await test('el logout revoca la sesión administrativa', async () => {
+      const logoutJar = new Map(jar);
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/logout',
+        headers: {
+          cookie: cookieHeader(logoutJar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': csrf,
+        },
+      });
+      assert.equal(response.statusCode, 204);
+      const session = await app.inject({
+        method: 'GET',
+        url: '/admin/auth/session',
+        headers: { cookie: cookieHeader(logoutJar) },
+      });
+      assert.equal(session.statusCode, 401);
+    });
+    await test('vuelve a iniciar sesión para el CMS', async () => {
+      const code = totpCode(TOTP_SECRET, Math.floor(Date.now() / 30_000));
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { username: 'editora', password: PASSWORD, totp: code },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      jar = cookies(response);
+      csrf = response.json().csrfToken;
+    });
+
     await test('rechaza mutaciones sin CSRF', async () => {
       const response = await app.inject({
         method: 'POST',

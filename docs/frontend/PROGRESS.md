@@ -25,8 +25,8 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | E2E con backend real | COMPLETED | 3 viewports, 9 pasos |
 | Revisión visual | COMPLETED | capturas 360/390/768/1366 |
 | PWA | PENDING | Etapa 7 |
-| Router | PENDING | Se resolvió la segunda superficie con vista local; ver ADR-013 |
-| `apps/admin` | BLOCKED | RBAC/MFA |
+| Router | COMPLETED | Superado por la Entrega 3: `app/router.tsx` con History API |
+| `apps/admin` | PENDING | Shell separado; la consola real vive en `/admin` de `apps/web` con sesión MFA y RBAC |
 
 ---
 
@@ -104,10 +104,10 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | Reportes privados con seguimiento | COMPLETED | `public_report`, código `NC-XXXXXXXX` |
 | Estado del servicio real | COMPLETED | `GET /public/status` (API, base de datos, migraciones, kernel) |
 | Estadísticas agregadas | COMPLETED | `GET /public/stats`, regla de presencia explícita |
-| Moderación administrativa | COMPLETED | `BearerTokenAdminResolver`, sin RBAC de jugador |
-| Noticias, anuncios, eventos y ayuda | COMPLETED | Fuente editorial en `apps/web/src/content/*` |
+| Moderación administrativa | COMPLETED | Sesión `/admin` con MFA, RBAC, CSRF y auditoría; códigos de recuperación de un solo uso |
+| Noticias, anuncios, eventos y ayuda | COMPLETED | CMS editorial en PostgreSQL (`editorial_entry`), siembra idempotente y lectura pública saneada |
 | SEO básico | COMPLETED | Títulos, descripción, Open Graph, 404, enlaces reales |
-| Sitemap y robots | PENDING | Depende del dominio definitivo de despliegue |
+| Sitemap y robots | COMPLETED | `apps/web/public/sitemap.xml`, `robots.txt`; rutas privadas fuera del sitemap |
 | Correo de producción | BLOCKED | Requiere `SMTP_URL`; sin él el registro informa `email_unavailable` |
 
 ### Datos y contratos
@@ -120,39 +120,39 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
   cliente no decide valores válidos.
 - La configuración del personaje se bloquea después del primer guardado
   (`409 onboarding_locked`) y es idempotente con el mismo cuerpo.
+- Las respuestas privadas (`/auth/*`, onboarding, reportes, sugerencias y detalle
+  de debate personalizado) llevan `Cache-Control: no-store`.
 
 ### Verificación ejecutada
 
 | Fecha | Comprobación | Resultado |
 |---|---|---|
 | 2026-12-10 | `npm run typecheck` | PASS |
-| 2026-12-10 | `npm test -w @nemesis/web` | PASS 119/119, 19 archivos |
-| 2026-12-10 | `npm test -w @nemesis/api` | PASS 90/90, 11 archivos |
-| 2026-12-10 | `npm test` (todas las suites) | PASS |
+| 2026-12-10 | `npm test -w @nemesis/web` | PASS 123/123, 20 archivos |
+| 2026-12-10 | `npm test -w @nemesis/api` | PASS 102/102, 13 archivos |
+| 2026-12-10 | `npm test` (todas las suites) | PASS 457/457, 63 archivos |
 | 2026-12-10 | `node tools/portal-lab/run.mjs` | PASS 17/17 contra PostgreSQL 17.12 |
-| 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 16 pasos |
+| 2026-12-10 | `npm run test:e2e` | PASS 5 viewports, 19 pasos; artefactos en `artifacts/e2e/mxhuo8oi_7vb1` |
 | 2026-12-10 | axe-core (WCAG 2.2 AA) en `/`, `/registro`, `/mundo`, `/ayuda`, `/estado` | PASS sin violaciones críticas ni serias |
 | 2026-12-10 | `npx eslint` sobre frontend, API y herramientas | PASS |
 | 2026-12-10 | `npx prettier --check` sobre los archivos tocados | PASS |
-| 2026-12-10 | Bundle inicial | 270 kB (84 kB gzip); Phaser aislado en `GameSurface` (1,4 MB) |
+| 2026-12-10 | Bundle inicial | 276 kB (86 kB gzip); Phaser aislado en `GameSurface` (1,4 MB) |
 
 ### Deuda real y bloqueos
 
 1. **Correo de producción:** el registro público solo es plenamente operativo con
    `MAIL_TRANSPORT=smtp` y `SMTP_URL`. Con `capture` funciona en desarrollo; con
    `disabled` la API responde `email_unavailable` y la UI lo informa.
-2. **Sitemap y `robots.txt`:** falta el dominio canónico de producción.
-3. **Moderación:** existe acción administrativa por token, pero no una consola
-   web de moderación. No se improvisó un panel.
-4. **Noticias y eventos:** el contenido es editorial en archivos, no una base de
-   datos con flujo de publicación. Es mantenible, pero no permite autoría desde
-   la web.
-5. **Presencia:** `onlineNow` cuenta sesiones con actividad en los últimos 5
-   minutos; no hay medición de sockets por usuario.
-6. **Avatares:** la vista previa es una composición vectorial propia de la UI, no
+2. **Moderación:** la consola existe en `/admin` de `apps/web`; su extracción a
+   `apps/admin` sigue pendiente y no se usa una sesión de jugador como permiso.
+3. **`apps/admin`:** el shell separado no comparte todavía la consola; no se
+   duplicó una segunda implementación.
+4. **Presencia:** `onlineNow` usa heartbeat de 25 s con caducidad de 90 s; no hay
+   medición de sockets por usuario.
+5. **Avatares:** la vista previa es una composición vectorial propia de la UI, no
    un sprite del juego. No se inventaron claves fuera del catálogo del servidor.
-7. **`apps/admin`:** sigue bloqueada por RBAC/MFA; el token de administración no
-   se usa como autorización de jugador.
+6. **Mapa:** el catálogo territorial no contiene geometría; no se dibujan límites
+   ni se presentan municipios registrados como ciudades jugables.
 
 ---
 

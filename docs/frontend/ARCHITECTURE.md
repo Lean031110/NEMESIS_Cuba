@@ -153,11 +153,19 @@ No se usan datos de ejemplo en producción. Los fixtures viven en pruebas (`*.te
 
 ## 7. Decisiones pendientes
 
-- **Router:** no se introduce todavía. La segunda superficie se resolvió con `view: 'world' | 'character'`; la URL solo transporta `?verify=` y `?reset=`. Se añadirá cuando el doc 47 fije rutas y deep-linking.
-- **Estado global:** no se justifica aún. La sesión y la vista viven en `App`; perfil e inventario cargan por panel. Si economía, misiones y social comparten estado, se evaluará un store por dominio.
-- **PWA:** manifest y service worker pendientes. La estrategia no debe cachear operaciones autoritativas.
-- **`apps/admin`:** no comparte esta base todavía; requiere autenticación administrativa y RBAC.
-- **Inventario paginado:** el contrato actual devuelve la lista completa; se añadirá paginación o virtualización cuando el volumen lo exija.
+- **Router:** implementado en `app/router.tsx` (ADR-017). Las rutas profundas
+  recargan directamente; el hosting debe devolver `index.html` en rutas no
+  encontradas.
+- **Estado global:** no se justifica aún. `SessionProvider` conserva la sesión y
+  cada página usa `useApi` con cancelación. Si economía, misiones y social
+  comparten estado, se evaluará un store por dominio.
+- **PWA:** manifest y service worker pendientes. La estrategia no debe cachear
+  operaciones autoritativas ni respuestas personalizadas.
+- **`apps/admin`:** el shell separado sigue pendiente; la consola real vive en
+  `/admin` de `apps/web` con sesión MFA, RBAC, CSRF y auditoría.
+- **Inventario paginado:** el contrato actual devuelve la lista completa; se
+  añadirá paginación o virtualización cuando el volumen lo exija.
+- **Mapa territorial:** no hay geometría en el catálogo; no se dibujan límites.
 
 ---
 

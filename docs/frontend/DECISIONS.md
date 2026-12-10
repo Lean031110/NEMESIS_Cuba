@@ -181,3 +181,19 @@ siempre de la API.
 **Consecuencia:** el contenido es versionado, revisable y no inventa cifras. La
 publicación requiere un cambio de código; cuando exista un CMS se sustituirá la
 fuente sin cambiar las páginas.
+
+---
+
+## ADR-021 — CMS editorial en PostgreSQL (sustituye a ADR-020)
+
+**Contexto:** noticias, anuncios y eventos necesitan autoría, versiones y
+publicación programada sin recompilar el portal. ADR-020 los mantenía en
+módulos TypeScript.
+**Decisión:** mover el contenido editorial a `editorial_entry` con estado
+`draft/published/scheduled`, versión optimista y auditoría. La lectura pública
+solo devuelve entradas publicadas o programadas ya vencidas, con HTML saneado
+en el servidor. La siembra es idempotente y no sobrescribe cambios.
+**Consecuencia:** el contenido se publica sin desplegar el frontend. La
+moderación administrativa requiere sesión `/admin` con MFA y RBAC; no se usa un
+token de jugador como permiso. La ayuda y los tutoriales pueden seguir en
+archivos si no necesitan flujo editorial.

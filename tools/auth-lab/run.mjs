@@ -509,7 +509,7 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(forgot.statusCode, 202);
-          const token = tokenFromMail(mail, 'reset');
+          const token = tokenFromMail(mail, 'token');
 
           const reset = await app.inject({
             method: 'POST',
@@ -551,7 +551,7 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(expiring.statusCode, 202);
-          const expiredToken = tokenFromMail(mail, 'reset');
+          const expiredToken = tokenFromMail(mail, 'token');
           advance(2 * 60 * 60 * 1_000);
           const expired = await app.inject({
             method: 'POST',

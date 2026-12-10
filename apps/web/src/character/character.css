@@ -32,7 +32,7 @@
 }
 
 .character-page__intro {
-  max-width: 62ch;
+  max-width: var(--nc-reading-width-compact);
   margin: var(--nc-space-2) 0 0;
   color: var(--nc-text-muted);
 }
@@ -84,7 +84,7 @@
   display: flex;
   align-items: center;
   gap: var(--nc-space-3);
-  min-height: 6rem;
+  min-height: var(--nc-control-height-6rem);
   color: var(--nc-text-muted);
 }
 
@@ -115,7 +115,7 @@
 
 .profile-preview__bio {
   margin: 0;
-  max-width: 70ch;
+  max-width: var(--nc-reading-width);
   font-size: var(--nc-text-md);
   white-space: pre-wrap;
 }
@@ -294,4 +294,14 @@
   .inventory-card {
     padding: var(--nc-space-2);
   }
+}
+
+.nc-skeleton--60 {
+  width: var(--nc-size-half);
+}
+.nc-skeleton--85 {
+  width: var(--nc-width-skeleton-wide);
+}
+.nc-skeleton--45 {
+  width: var(--nc-width-skeleton-compact);
 }

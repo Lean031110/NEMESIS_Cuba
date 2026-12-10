@@ -160,12 +160,15 @@ export class AdminAuthStore {
 
     if (recoveryCode !== null) {
       const digest = hashToken(recoveryCode.trim().toUpperCase());
-      const match = row.recovery_code_hashes.find((entry) => sameHex(entry, digest));
-      if (match === undefined) return 'invalid_mfa';
-      await this.#pool.query(
-        `UPDATE admin_account SET recovery_code_hashes = $2, updated_at = $3 WHERE admin_id = $1`,
-        [row.admin_id, row.recovery_code_hashes.filter((entry) => entry !== match), now],
+      const consumed = await this.#pool.query(
+        `UPDATE admin_account
+            SET recovery_code_hashes = array_remove(recovery_code_hashes, $2),
+                updated_at = $3
+          WHERE admin_id = $1 AND $2 = ANY(recovery_code_hashes)
+          RETURNING admin_id`,
+        [row.admin_id, digest, now],
       );
+      if (consumed.rowCount === 0) return 'invalid_mfa';
     } else {
       let secret: string;
       try {

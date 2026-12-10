@@ -441,25 +441,23 @@ async function main() {
         assert.ok(!debates.body.includes('Botón fuera de la tarjeta'));
       });
 
-      await t.test('solo la administración real puede moderar', async () => {
+      await t.test('la moderación no se expone en la superficie pública', async () => {
         const list = await app.inject({ method: 'GET', url: '/public/debates' });
         const slug = list.json().items[0].slug;
-        const forbidden = await post(app, jar, `/public/admin/debates/${slug}/moderate`, {
+        const asPlayer = await post(app, jar, `/public/admin/debates/${slug}/moderate`, {
           action: 'hide',
         });
-        assert.equal(forbidden.statusCode, 403);
-        const allowed = await app.inject({
+        assert.equal(asPlayer.statusCode, 404);
+        const asToken = await app.inject({
           method: 'POST',
           url: `/public/admin/debates/${slug}/moderate`,
           remoteAddress: '127.0.0.1',
           headers: { origin: ORIGIN, authorization: `Bearer ${ADMIN_TOKEN}` },
           payload: { action: 'hide' },
         });
-        assert.equal(allowed.statusCode, 200, allowed.body);
+        assert.equal(asToken.statusCode, 404);
         const after = await app.inject({ method: 'GET', url: `/public/debates/${slug}` });
-        assert.equal(after.statusCode, 404);
-        const rows = await pool.query('SELECT count(*)::int AS count FROM community_thread');
-        assert.equal(rows.rows[0].count, 1);
+        assert.equal(after.statusCode, 200);
       });
     });
   });

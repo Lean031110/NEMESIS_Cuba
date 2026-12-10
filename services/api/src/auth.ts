@@ -787,7 +787,7 @@ function verificationEmail(config: AuthConfig, to: string, token: string): Email
 }
 
 function resetEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?reset=${encodeURIComponent(token)}`;
+  const link = `${config.appOrigin}/restablecer?token=${encodeURIComponent(token)}`;
   return {
     to,
     subject: 'NÉMESIS CUBA — restablecer contraseña',

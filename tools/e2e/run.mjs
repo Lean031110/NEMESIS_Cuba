@@ -68,6 +68,7 @@ const selected = (process.env['E2E_VIEWPORTS'] ?? '')
 const VIEWPORTS =
   selected.length === 0 ? ALL_VIEWPORTS : ALL_VIEWPORTS.filter((v) => selected.includes(v.name));
 const PASSWORD = 'clave-de-prueba-2026';
+const NEW_PASSWORD = 'clave-nueva-de-prueba-2026';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -546,16 +547,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       });
 
       const energy = Number(
-        await page
-          .getByTestId('meter-energy')
-          .locator('[role="progressbar"]')
-          .getAttribute('aria-valuenow'),
+        await page.getByTestId('meter-energy').locator('progress').getAttribute('aria-valuenow'),
       );
       const hunger = Number(
-        await page
-          .getByTestId('meter-hunger')
-          .locator('[role="progressbar"]')
-          .getAttribute('aria-valuenow'),
+        await page.getByTestId('meter-hunger').locator('progress').getAttribute('aria-valuenow'),
       );
       assert.equal(
         energy,
@@ -753,6 +748,28 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
       const after = await page.evaluate(async () => (await fetch('/auth/session')).status);
       assert.equal(after, 401, 'la sesión revocada ya no es válida');
+    });
+
+    await step('recuperacion-contrasena', async () => {
+      await page.goto('/recuperar');
+      await page.getByTestId('forgot-email').fill(email);
+      await page.getByTestId('forgot-submit').click();
+      await page
+        .getByText('Si el correo existe, recibirás un enlace para restablecer la contraseña.')
+        .waitFor({ timeout: 20_000 });
+      const token = await mailboxToken(mailboxBase, 'token');
+      await page.goto(`/restablecer?token=${encodeURIComponent(token)}`);
+      await page.getByTestId('reset-password').fill(NEW_PASSWORD);
+      await page.getByTestId('reset-confirm').fill(NEW_PASSWORD);
+      await page.getByTestId('reset-submit').click();
+      await page.waitForURL(/\/entrar\?reset=1/, { timeout: 20_000 });
+      await page.getByText('Contraseña actualizada. Entra con la nueva.').waitFor();
+      await page.getByTestId('identifier').fill(email);
+      await page.getByTestId('password').fill(NEW_PASSWORD);
+      await page.getByTestId('login-submit').click();
+      await page.waitForURL(/\/juego/, { timeout: 20_000 });
+      await page.getByTestId('logout-button').click();
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
     });
 
     await step('ruta-protegida-sin-sesion', async () => {

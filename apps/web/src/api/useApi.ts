@@ -23,14 +23,21 @@ export function useApi<T>(
   useEffect(() => {
     const controller = new AbortController();
     setState({ status: 'loading' });
-    void loadRef.current(controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      if (result.ok) {
-        setState({ status: 'ready', data: result.data });
-      } else {
-        setState({ status: 'error', failure: result });
-      }
-    });
+    void loadRef
+      .current(controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        if (result.ok) {
+          setState({ status: 'ready', data: result.data });
+        } else {
+          setState({ status: 'error', failure: result });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setState({ status: 'error', failure: { ok: false, status: 0, error: 'transport' } });
+        }
+      });
     return () => controller.abort();
     // `deps` lo decide el llamador: la lista es dinámica a propósito.
   }, [tick, ...deps]);

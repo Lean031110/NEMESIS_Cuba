@@ -3,7 +3,7 @@
 .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: var(--nc-viewport-height);
 }
 
 .skip-link {
@@ -52,17 +52,17 @@
   color: var(--nc-text-inverse);
   font-family: var(--nc-font-mono);
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--nc-letter-spacing-heading);
 }
 
 .brand__title {
   margin: 0;
   font-size: var(--nc-text-lg);
-  letter-spacing: 0.08em;
+  letter-spacing: var(--nc-letter-spacing-wide);
 }
 
 .brand__subtitle {
-  margin: 2px 0 0;
+  margin: var(--nc-space-half) 0 0;
   color: var(--nc-text-muted);
   font-size: var(--nc-text-sm);
 }
@@ -84,7 +84,7 @@
   align-items: center;
   gap: var(--nc-space-1);
   width: fit-content;
-  max-width: 100%;
+  max-width: var(--nc-viewport-full);
   padding: var(--nc-space-1);
   border: 1px solid var(--nc-border);
   border-radius: var(--nc-radius-lg);
@@ -154,7 +154,7 @@
 .auth-panel__intro {
   display: grid;
   gap: var(--nc-space-3);
-  max-width: 540px;
+  max-width: var(--nc-width-panel-sm);
 }
 
 .auth-panel__eyebrow {
@@ -168,7 +168,7 @@
 
 .auth-panel__title {
   margin: 0;
-  font-size: clamp(var(--nc-text-xl), 4vw, var(--nc-text-2xl));
+  font-size: var(--nc-font-size-display-sm);
   line-height: var(--nc-leading-tight);
 }
 
@@ -179,7 +179,7 @@
 
 .auth-panel__facts {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: var(--nc-space-5);
   display: grid;
   gap: var(--nc-space-1);
   color: var(--nc-text-faint);
@@ -190,14 +190,14 @@
   display: grid;
   gap: var(--nc-space-4);
   width: 100%;
-  max-width: 560px;
+  max-width: var(--nc-width-panel);
   min-width: 0;
-  margin-inline: auto;
+  margin-inline: var(--nc-layout-center);
 }
 
 @media (min-width: 900px) {
   .auth-card {
-    max-width: none;
+    max-width: var(--nc-size-none);
     margin-inline: 0;
   }
 }
@@ -426,7 +426,7 @@
 
 .protocol-note ul {
   margin: var(--nc-space-2) 0 0;
-  padding-left: 1.1rem;
+  padding-left: var(--nc-space-5);
   display: grid;
   gap: var(--nc-space-1);
 }
@@ -445,7 +445,7 @@
   }
 
   .touch-controls button {
-    min-height: 60px;
+    min-height: var(--nc-control-height-touch-large);
   }
 
   .session-bar {

@@ -1,46 +1,11 @@
-/* Primitivas compartidas. Consumen exclusivamente tokens de tokens.css. */
-
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: var(--nc-font-ui);
-  font-size: var(--nc-text-md);
-  line-height: var(--nc-leading);
-  color: var(--nc-text);
-  background:
-    radial-gradient(1200px 600px at 15% -10%, var(--nc-bg-glow), transparent 60%), var(--nc-bg);
-  -webkit-font-smoothing: antialiased;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-
-a {
-  color: var(--nc-secondary);
-}
-
-:focus-visible {
-  outline: 2px solid var(--nc-focus);
-  outline-offset: 2px;
-}
+/* Componentes compartidos. Solo tokens --nc-*; sin reset global duplicado. */
 
 .nc-sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
+  margin: var(--nc-border-offset-negative);
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
@@ -120,11 +85,11 @@ a {
 }
 
 .nc-button--danger:hover:not(:disabled) {
-  background: rgb(224 93 93 / 12%);
+  background: var(--nc-color-danger-a12);
 }
 
 .nc-button--sm {
-  min-height: 36px;
+  min-height: var(--nc-size-chip);
   padding: 0 var(--nc-space-3);
   font-size: var(--nc-text-sm);
 }
@@ -182,7 +147,7 @@ a {
   display: inline-flex;
   align-items: center;
   gap: var(--nc-space-1);
-  padding: 2px var(--nc-space-2);
+  padding: var(--nc-space-half) var(--nc-space-2);
   border-radius: var(--nc-radius-pill);
   border: 1px solid var(--nc-border-strong);
   background: var(--nc-surface-sunken);
@@ -242,34 +207,58 @@ a {
   color: var(--nc-text);
 }
 
-.nc-meter__track {
-  height: 8px;
+.nc-meter__progress {
+  width: var(--nc-viewport-full);
+  height: var(--nc-space-2);
+  appearance: none;
+  border: var(--nc-border-width) solid var(--nc-border);
   border-radius: var(--nc-radius-pill);
   background: var(--nc-surface-sunken);
-  border: 1px solid var(--nc-border);
   overflow: hidden;
 }
 
-.nc-meter__fill {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--nc-secondary);
-  transition: width var(--nc-transition);
+.nc-meter__progress::-webkit-progress-bar {
+  background: var(--nc-surface-sunken);
 }
 
-.nc-meter__fill--energy {
+.nc-meter__progress::-webkit-progress-value {
+  background: var(--nc-secondary);
+  transition: inline-size var(--nc-transition);
+}
+
+.nc-meter__progress::-moz-progress-bar {
+  background: var(--nc-secondary);
+}
+
+.nc-meter__progress--energy::-webkit-progress-value {
   background: var(--nc-gold);
 }
 
-.nc-meter__fill--warning {
+.nc-meter__progress--warning::-webkit-progress-value {
   background: var(--nc-warning);
 }
 
-.nc-meter__fill--danger {
+.nc-meter__progress--danger::-webkit-progress-value {
   background: var(--nc-danger);
 }
 
-.nc-meter__fill--success {
+.nc-meter__progress--success::-webkit-progress-value {
+  background: var(--nc-success);
+}
+
+.nc-meter__progress--energy::-moz-progress-bar {
+  background: var(--nc-gold);
+}
+
+.nc-meter__progress--warning::-moz-progress-bar {
+  background: var(--nc-warning);
+}
+
+.nc-meter__progress--danger::-moz-progress-bar {
+  background: var(--nc-danger);
+}
+
+.nc-meter__progress--success::-moz-progress-bar {
   background: var(--nc-success);
 }
 
@@ -393,7 +382,7 @@ a {
   height: 1.25rem;
   border: 2px solid var(--nc-border-strong);
   border-top-color: var(--nc-secondary);
-  border-radius: 50%;
+  border-radius: var(--nc-radius-circle);
   animation: nc-spin 700ms linear infinite;
 }
 
@@ -520,7 +509,7 @@ a {
   align-items: center;
   width: 2.75rem;
   height: 1.5rem;
-  padding: 0.1875rem;
+  padding: var(--nc-space-1);
   border-radius: var(--nc-radius-pill);
   border: 1px solid var(--nc-border-strong);
   background: var(--nc-surface-sunken);
@@ -558,9 +547,9 @@ a {
 }
 
 .nc-avatar--sprite {
-  border-radius: 0.4rem;
+  border-radius: var(--nc-radius-sm);
   overflow: hidden;
-  background: #0c2029;
+  background: var(--nc-bg-glow);
   padding: 0;
 }
 
@@ -572,7 +561,7 @@ a {
 
 .pixel-avatar {
   display: block;
-  max-width: 100%;
+  max-width: var(--nc-viewport-full);
   height: auto;
   image-rendering: pixelated;
 }

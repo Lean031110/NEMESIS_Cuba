@@ -122,7 +122,7 @@ export function StatusPage(): JSX.Element {
                 <dd>{stats.state.data.sessionsActive}</dd>
               </div>
               <div>
-                <dt>En línea (5 min)</dt>
+                <dt>En línea (90 s)</dt>
                 <dd>{stats.state.data.onlineNow}</dd>
               </div>
               <div>

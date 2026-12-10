@@ -149,6 +149,17 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     bodyLimit: 64 * 1024,
   });
 
+  app.addHook('onSend', async (request, reply, payload) => {
+    const path = request.url.split('?')[0] ?? request.url;
+    const privateSurface =
+      /^\/(?:auth|admin)(?:\/|$)/.test(path) ||
+      /^\/worlds\/[^/]+\/players\/me(?:\/|$)/.test(path) ||
+      /^\/public\/(?:reports|suggestions)(?:\/|$)/.test(path) ||
+      /^\/public\/debates\/[^/]+$/.test(path);
+    if (privateSurface) reply.header('cache-control', 'no-store');
+    return payload;
+  });
+
   if (options.auth !== undefined) {
     registerAuthGuard(app, options.auth);
   }

@@ -336,7 +336,7 @@ export function RegisterPage(): JSX.Element {
 export function VerifyEmailPage(): JSX.Element {
   const query = useQuery();
   const { navigate } = useRouter();
-  const token = query.get('token');
+  const [token] = useState(query.get('token'));
   const sent = query.get('sent') === '1';
   const ok = query.get('ok') === '1';
   const failed = query.get('error') === '1';
@@ -356,6 +356,10 @@ export function VerifyEmailPage(): JSX.Element {
   );
   const [resendEmail, setResendEmail] = useState(email);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (query.get('token') !== null) navigate(ROUTES.verify, { replace: true });
+  }, [query, navigate]);
 
   useEffect(() => {
     if (token === null || token === '' || status !== 'idle' || attempted.current) return;
@@ -451,10 +455,17 @@ export function ForgotPasswordPage(): JSX.Element {
       <form className="auth-form-fields" onSubmit={(event) => void submit(event)}>
         <Field id="forgot-email" label="Correo electrónico">
           {(control) => (
-            <input {...control} name="email" type="email" autoComplete="email" required />
+            <input
+              {...control}
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              data-testid="forgot-email"
+            />
           )}
         </Field>
-        <Button type="submit" variant="primary" block loading={busy}>
+        <Button type="submit" variant="primary" block loading={busy} data-testid="forgot-submit">
           Enviar enlace
         </Button>
       </form>
@@ -468,11 +479,15 @@ export function ForgotPasswordPage(): JSX.Element {
 export function ResetPasswordPage(): JSX.Element {
   const query = useQuery();
   const { navigate } = useRouter();
-  const token = query.get('token');
+  const [token] = useState(query.get('token'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+
+  useEffect(() => {
+    if (query.get('token') !== null) navigate(ROUTES.reset, { replace: true });
+  }, [query, navigate]);
 
   const valid = password.length >= 12 && password.length <= 128 && password === confirm;
 
@@ -520,6 +535,7 @@ export function ResetPasswordPage(): JSX.Element {
               maxLength={128}
               value={password}
               onChange={setPassword}
+              testId="reset-password"
             />
           )}
         </Field>
@@ -539,10 +555,18 @@ export function ResetPasswordPage(): JSX.Element {
               maxLength={128}
               value={confirm}
               onChange={setConfirm}
+              testId="reset-confirm"
             />
           )}
         </Field>
-        <Button type="submit" variant="primary" block loading={busy} disabled={!valid}>
+        <Button
+          type="submit"
+          variant="primary"
+          block
+          loading={busy}
+          disabled={!valid}
+          data-testid="reset-submit"
+        >
           Cambiar contraseña
         </Button>
       </form>

@@ -233,7 +233,6 @@ const app = buildApp({
   portal: {
     service: portal,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
-    admins: adminResolver,
     kernel,
     expectedMigrations,
   },

@@ -23,7 +23,6 @@ import {
   TERRITORY_SCENE_LINKS,
   firstLevelTerritories,
 } from '@nemesis/territory';
-import type { AdminResolver } from './admin.js';
 import type { PlayerPrincipalResolver } from './identity.js';
 
 // ---------------------------------------------------------------------------
@@ -273,7 +272,6 @@ export interface SuggestionQuery {
 export interface PortalRouteOptions {
   readonly service: PublicPortalService;
   readonly principals: PlayerPrincipalResolver;
-  readonly admins?: AdminResolver;
   readonly kernel?: { snapshot(): KernelSnapshot };
   readonly expectedMigrations?: readonly MigrationIdentity[];
   readonly now?: () => Date;
@@ -1253,7 +1251,7 @@ export function registerPortalRoutes(
   app: FastifyInstance,
   options: PortalRouteOptions & { readonly pool: Pool },
 ): void {
-  const { service, principals, admins, pool } = options;
+  const { service, principals, pool } = options;
   const now = options.now ?? (() => new Date());
 
   app.get('/public/status', async (_request, reply) => {
@@ -1436,7 +1434,8 @@ export function registerPortalRoutes(
       const query = parseSuggestionQuery(request.query);
       if (query === null) return reply.code(400).send({ error: 'invalid_query' });
       const viewerId = await optionalPrincipal(request, principals);
-      reply.header('cache-control', 'public, max-age=15');
+      // La respuesta incluye estado personal (voto y autoría): no se cachea.
+      reply.header('cache-control', 'no-store');
       return service.listSuggestions(query, viewerId);
     },
   );
@@ -1508,80 +1507,6 @@ export function registerPortalRoutes(
       );
       if (result === 'not_found') return reply.code(404).send({ error: 'suggestion_not_found' });
       return { consentPublic: body['consentPublic'] };
-    },
-  );
-
-  const adminRequired = async (request: FastifyRequest): Promise<boolean> => {
-    if (admins === undefined) return false;
-    return (await admins.resolve(request)) !== null;
-  };
-
-  app.post<{ Params: { slug: string }; Body: unknown }>(
-    '/public/admin/debates/:slug/moderate',
-    async (request, reply) => {
-      if (!(await adminRequired(request))) return reply.code(403).send({ error: 'forbidden' });
-      const body =
-        typeof request.body === 'object' && request.body !== null
-          ? (request.body as Record<string, unknown>)
-          : {};
-      const action = body['action'];
-      if (
-        !exactKeys(body, ['action']) ||
-        !['hide', 'publish', 'restore', 'lock', 'unlock', 'pin', 'unpin'].includes(String(action))
-      ) {
-        return reply.code(400).send({ error: 'invalid_request' });
-      }
-      const ok = await service.moderateDebate(
-        request.params.slug,
-        action as 'hide' | 'publish' | 'restore' | 'lock' | 'unlock' | 'pin' | 'unpin',
-      );
-      return ok ? { ok: true } : reply.code(404).send({ error: 'debate_not_found' });
-    },
-  );
-
-  app.post<{ Params: { trackingCode: string }; Body: unknown }>(
-    '/public/admin/reports/:trackingCode/status',
-    async (request, reply) => {
-      if (!(await adminRequired(request))) return reply.code(403).send({ error: 'forbidden' });
-      const body =
-        typeof request.body === 'object' && request.body !== null
-          ? (request.body as Record<string, unknown>)
-          : {};
-      const status = body['status'];
-      if (
-        !exactKeys(body, ['status']) ||
-        !['open', 'triaged', 'resolved', 'closed'].includes(String(status))
-      ) {
-        return reply.code(400).send({ error: 'invalid_request' });
-      }
-      const ok = await service.setReportStatus(request.params.trackingCode, status as ReportStatus);
-      return ok ? { ok: true } : reply.code(404).send({ error: 'report_not_found' });
-    },
-  );
-
-  app.post<{ Params: { suggestionId: string }; Body: unknown }>(
-    '/public/admin/suggestions/:suggestionId/status',
-    async (request, reply) => {
-      if (!(await adminRequired(request))) return reply.code(403).send({ error: 'forbidden' });
-      if (!UUID_PATTERN.test(request.params.suggestionId)) {
-        return reply.code(404).send({ error: 'suggestion_not_found' });
-      }
-      const body =
-        typeof request.body === 'object' && request.body !== null
-          ? (request.body as Record<string, unknown>)
-          : {};
-      const status = body['status'];
-      if (
-        !exactKeys(body, ['status']) ||
-        !SUGGESTION_STATUSES.includes(status as SuggestionStatus)
-      ) {
-        return reply.code(400).send({ error: 'invalid_request' });
-      }
-      const ok = await service.setSuggestionStatus(
-        request.params.suggestionId,
-        status as SuggestionStatus,
-      );
-      return ok ? { ok: true } : reply.code(404).send({ error: 'suggestion_not_found' });
     },
   );
 }

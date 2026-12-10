@@ -33,11 +33,13 @@ async function walk(directory) {
           { label: 'color RGB/HSL', regex: /\b(?:rgba?|hsla?)\(\s*[^)]*\)/gi },
           {
             label: 'nombre de color CSS',
-            regex: /\b(?:color|background-color|border-color|outline-color)\s*:\s*(?!\s*(?:var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b))[a-zA-Z]+(?=\s*[;}])/g,
+            regex:
+              /\b(?:color|background-color|border-color|outline-color)\s*:\s*(?!\s*(?:var\(|inherit\b|initial\b|unset\b|currentColor\b|transparent\b))[a-zA-Z]+(?=\s*[;}])/g,
           },
           {
             label: 'medida visual fuera de tokens',
-            regex: /(?:^|[;{]\s*)(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!\s*(?:0(?:\s|;)|var\())[^;]+/g,
+            regex:
+              /(?:^|[;{]\s*)(?:padding(?:-[a-z]+)?|margin(?:-[a-z]+)?|gap|row-gap|column-gap|font-size|border-radius|border-width|letter-spacing|min-height|max-height|min-width|max-width)\s*:\s*(?!\s*(?:0(?:\s|;)|var\())[^;]+/g,
           },
         ]
       : [
@@ -72,10 +74,14 @@ async function verifyAppEntrypoints() {
       try {
         const source = await readFile(filePath, 'utf8');
         if (!source.includes(requiredText)) {
-          findings.push(`apps/${appName}/src/${filePath === mainPath ? 'main.tsx' : 'App.tsx'}: falta ${label}`);
+          findings.push(
+            `apps/${appName}/src/${filePath === mainPath ? 'main.tsx' : 'App.tsx'}: falta ${label}`,
+          );
         }
       } catch {
-        findings.push(`apps/${appName}/src/: falta ${filePath === mainPath ? 'main.tsx' : 'App.tsx'}`);
+        findings.push(
+          `apps/${appName}/src/: falta ${filePath === mainPath ? 'main.tsx' : 'App.tsx'}`,
+        );
       }
     }
   }
@@ -87,9 +93,7 @@ await verifyAppEntrypoints();
 if (findings.length > 0) {
   console.error('❌ Se detectaron estilos o aplicaciones fuera del sistema de diseño:');
   for (const finding of findings) console.error(`  - ${finding}`);
-  console.error(
-    `\nCorrige usando variables --nc-* y componentes de ${allowedTokenFile}.`,
-  );
+  console.error(`\nCorrige usando variables --nc-* y componentes de ${allowedTokenFile}.`);
   process.exitCode = 1;
 } else {
   console.log('✅ Sistema de diseño: tokens, medidas y entrypoints compartidos verificados.');

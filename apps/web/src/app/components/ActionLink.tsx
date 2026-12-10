@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from 'react';
 import { Link, type LinkProps } from '../router';
-import { cx } from '../../ui/cx';
+import { cx } from '../../ui';
 
 export interface ActionLinkProps extends Omit<LinkProps, 'children'> {
   readonly variant?: 'primary' | 'secondary' | 'quiet' | 'danger';

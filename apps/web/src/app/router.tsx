@@ -36,7 +36,11 @@ export function matchPath(pattern: string, pathname: string): RouteMatch | null 
     const actual = pathParts[index]!;
     if (expected.startsWith(':')) {
       if (actual === '') return null;
-      params[expected.slice(1)] = decodeURIComponent(actual);
+      try {
+        params[expected.slice(1)] = decodeURIComponent(actual);
+      } catch {
+        return null;
+      }
     } else if (expected !== actual) {
       return null;
     }

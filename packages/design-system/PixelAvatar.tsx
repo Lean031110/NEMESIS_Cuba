@@ -30,9 +30,8 @@ export function PixelAvatar({
       role="img"
       aria-label={label ?? `Personaje pixel-art: ${avatarLabel(appearance)}`}
       shapeRendering="crispEdges"
-      style={{ imageRendering: 'pixelated' }}
     >
-      <rect width={sprite.width} height={sprite.height} fill="#0c2029" />
+      <rect width={sprite.width} height={sprite.height} fill="var(--nc-bg-glow)" />
       {sprite.pixels.map((row, y) =>
         row.map((pixel, x) => {
           if (pixel === '.') return null;

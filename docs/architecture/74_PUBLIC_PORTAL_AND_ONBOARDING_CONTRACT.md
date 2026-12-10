@@ -90,9 +90,14 @@ Códigos de error estables: `invalid_request`, `invalid_query`, `invalid_consent
 
 ## 4. Moderación
 
-`POST /public/admin/debates/:slug/moderate` exige `Authorization: Bearer` con el
-token de despliegue. Acciones: `hide`, `restore`, `lock`, `unlock`, `pin`,
-`unpin`. La sesión de un jugador nunca concede permisos administrativos.
+La moderación vive únicamente en la API administrativa:
+
+- `POST /admin/debates/:slug/moderate` con sesión administrativa, permiso
+  `moderation.write`, `Origin` válido y `x-admin-csrf-token`.
+- Acciones: `hide`, `publish`, `restore`, `lock`, `unlock`, `pin`, `unpin`.
+- La sesión de jugador y un `Authorization: Bearer` de despliegue no conceden
+  permisos administrativos.
+- La API pública no expone rutas `/public/admin/*`.
 
 Los hilos ocultos dejan de aparecer en listados y devuelven `404` en detalle. No
 se borran filas: se conserva la auditoría y el historial.

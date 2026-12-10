@@ -4,8 +4,9 @@ import { AuthLayout } from './app/layouts/AuthLayout';
 import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
 import { PublicLayout } from './app/layouts/PublicLayout';
 import { matchPath, RouterProvider, useRouter } from './app/router';
-import { ROUTES, titleFor } from './app/routes';
+import { descriptionFor, ROUTES, titleFor } from './app/routes';
 import { SessionProvider, useSession } from './session/SessionProvider';
+import { Section } from '../../../packages/design-system';
 import { ErrorBoundary, Spinner } from './ui';
 import { NotFoundPage } from './public/pages/NotFoundPage';
 
@@ -134,10 +135,10 @@ const AdminPage = lazy(async () => {
 
 function PageLoading({ label = 'Cargando la página…' }: { readonly label?: string }): JSX.Element {
   return (
-    <div className="page-loading" role="status" aria-live="polite">
+    <Section className="page-loading" role="status" aria-live="polite">
       <Spinner label={label} />
       <p>{label}</p>
-    </div>
+    </Section>
   );
 }
 
@@ -153,13 +154,18 @@ function metaTag(attribute: 'name' | 'property', key: string): HTMLMetaElement {
 
 function applyDocumentMeta(pathname: string): void {
   document.title = titleFor(pathname);
-  const description =
-    'NÉMESIS CUBA: simulador de vida persistente inspirado en la Cuba contemporánea. Prototipo con identidad, mundo autoritativo y comunidad.';
+  const description = descriptionFor(pathname);
   metaTag('name', 'description').content = description;
   metaTag('property', 'og:title').content = document.title;
   metaTag('property', 'og:description').content = description;
+  metaTag('property', 'og:type').content =
+    pathname.startsWith('/noticias/') || pathname.startsWith('/anuncios/') ? 'article' : 'website';
   const canonicalUrl = `${window.location.origin}${pathname}`;
   metaTag('property', 'og:url').content = canonicalUrl;
+  metaTag('property', 'og:image').content = `${window.location.origin}/og-image.svg`;
+  metaTag('name', 'twitter:title').content = document.title;
+  metaTag('name', 'twitter:description').content = description;
+  metaTag('name', 'twitter:image').content = `${window.location.origin}/og-image.svg`;
   let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (canonical === null) {
     canonical = document.createElement('link');
@@ -233,11 +239,19 @@ function CharacterRoute(): JSX.Element {
 }
 
 function Routes(): JSX.Element {
-  const { pathname } = useRouter();
+  const { pathname, search, navigate } = useRouter();
 
   useEffect(() => {
     applyDocumentMeta(pathname);
   }, [pathname]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(search);
+    const legacy = params.get('reset');
+    if (legacy !== null && legacy.length > 20 && !params.has('token')) {
+      navigate(`${ROUTES.reset}?token=${encodeURIComponent(legacy)}`, { replace: true });
+    }
+  }, [search, navigate]);
 
   const newsArticle = matchPath(ROUTES.newsArticle, pathname);
   if (newsArticle !== null) {
