@@ -1,227 +1,152 @@
-# Inventario de ramas y Pull Requests — 2026-12-08
+# Inventario de ramas y Pull Requests — 2026-12-10
 
-**Repositorio:** `Lean031110/NEMESIS_Cuba`
-**Base de integración:** `main` @ `5c16356` (PR #34, chat) /
-`1ee106a` (PR #30, docs) / `63a4c48` (PR #29, pruebas/docs)
-**Ramas de integración:** `integration/verified-backend-foundation` (PR #23),
-`feature/game-core-life-admin` (PR #25) y `feature/policy-engine` (PR #27)
-**Método:** `git ls-remote`, `git merge-base --is-ancestor`, `git rev-list --count`,
-`git diff --stat main...rama`, `git ls-tree`, `gh pr list --state all` y
-`gh pr view`. No se usó el nombre de la rama como prueba: se comprobó ancestría y contenido.
+**Base:** `main` @ `71e9eaeb981a7027ad5f6744954c4d604479e075`.
+**Método:** `git for-each-ref`, `git merge-base`, `git merge-tree --write-tree`, `git diff --name-status`, comparación de blobs contra `main`, `git cherry` y API de GitHub para PR, check-runs y workflows.
+**Regla:** «archivos exclusivos» = archivos presentes en la rama y ausentes en `main`; «divergentes» = archivos presentes en ambos con contenido distinto. Un número alto de divergentes no implica trabajo único: `main` puede ser una versión posterior del mismo archivo. La clasificación se apoya en el conjunto de archivos exclusivos, la ancestría, la equivalencia de contenido y el estado de CI.
 
-## 0. Rama P0 en curso
+## 1. Resumen
 
-| Rama | Base | Trabajo | Estado |
-|---|---|---|---|
-| `feature/p0-rewards-clock-integrity` | `3ab2f1a` | recompensas de misión cableadas, offset de siesta persistido, recuperación de reclamo, validación social, `PolicyGate` + `game_policy_decision`, Dockerfile, `/health/live` y `/health/ready` | MERGED vía PR #28 (`022c0aa`); rama remota eliminada |
+- 43 ramas remotas: `main` + 42 ramas de trabajo.
+- 41 PR: 27 abiertas (24 Draft), 14 cerradas/fusionadas.
+- Clasificación de las 42 ramas: **A** 1 · **B** 6 · **C** 4 · **D** 18 · **E** 12 · **F** 1 · **G** 0.
+- La mayor parte del trabajo histórico está integrada por squash en `main`; las ramas `D` no contienen archivos exclusivos y no deben re-fusionarse.
+- Las ramas con contenido exclusivo real son: `art/...` (F), `feature/frontend-progressive-development` (A), `feature/world-content-registry` (B), la cadena `feature/notification-system-completion` → `#40`/`#41`/`#42`/`#43` (B/C), `feature/world-kernel-foundation` (B), `governance/nc-reconciliation` (B) y las ramas documentales `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap` (B).
 
-No se ha borrado ninguna rama histórica. Las ramas con commits exclusivos
-siguen documentadas abajo y no se cierran hasta integrar o justificar su
-trabajo.
+## 2. Leyenda de clasificación
 
-## 0.2. Actualización 2026-12-08 — PR #31
+| Código | Significado | Acción por defecto |
+|---|---|---|
+| **A** | Lista para integrar: trabajo útil, CI en verde y merge limpio | Revisión final del titular y PR |
+| **B** | Necesita correcciones: trabajo útil con defectos concretos | Misión de corrección; no fusionar aún |
+| **C** | En desarrollo: trabajo legítimo incompleto o apilado | Mantener; rebase y CI antes de promover |
+| **D** | Redundante: contenido ya integrado o contenido en otra rama | Cerrar PR y eliminar rama tras autorización |
+| **E** | Obsoleta: implementación sustituida o andamiaje sin producto | Cerrar y eliminar tras preservar evidencia |
+| **F** | Protegida — assets: recursos gráficos | No fusionar; Fase V |
+| **G** | Bloqueada: falta decisión, permiso o dependencia | Escalar al titular |
 
-La rama `feature/social-network-kernel-lifecycle` se fusionó en `main` como
-`05808af` (squash). Aporta:
+## 3. Inventario de las 42 ramas
 
-- migración `0014_social_network.sql`: `game_profile`, `game_friend_request` y
-  `game_profile_visit`;
-- perfiles con visibilidad por campo, solicitudes idempotentes, amistad
-  bilateral atómica, bloqueo, visitas diarias y administración social auditada;
-- `Kernel` de ciclo de vida integrado en `services/api/src/server.ts`, con
-  `/health/kernel` y readiness condicionada;
-- 443 pruebas de workspace + laboratorios, E2E con kernel `READY` y demo
-  reproducible.
-
-La rama remota se eliminó tras la fusión. No se borró ninguna rama histórica.
-
-## 0.3. Actualización 2026-12-08 — PR #33 y chat
-
-| PR | Rama | Estado | Contenido |
-|---|---|---|---|
-| #33 | `fix/social-kernel-integrity` | MERGED (`5fcd8ad`) | kernel con reintentos/recuperación/tipos, salud real de módulos, auditoría social transaccional, versión optimista, `show_province`, migración 0015 |
-| #34 | `feat/multilevel-chat-main` | MERGED (`5c16356`) | chat privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada, WebSocket y migración 0016 |
-
-`feat/multilevel-chat-main` se creó desde `main` después de fusionar #33 para
-que el PR #34 contuviera solo el chat; GitHub eliminó esa rama tras el squash.
-La rama antigua `feat/multilevel-chat` conserva el mismo trabajo más el commit
-de #33 y queda como **integrada por equivalencia de parche**, pendiente de
-cierre manual. La evidencia es `npm run test:all` con 474 pruebas de
-workspace/laboratorio, E2E y demo, y auditoría de producción con 0
-vulnerabilidades.
-
-## 0. Hecho fundamental
-
-El **PR #23** se fusionó en `main` el 2026-12-08 (squash
-`00a8872b2e9bd43dd69ce2ccab3d53dacbd2f8f1`). Después se fusionaron el **PR #25**
-(`8ec606c`, núcleo lúdico, NPC, misiones, eventos y social) y el **PR #27**
-(`3dde162`, motor de políticas). `main` contiene el backend ejecutable, las
-migraciones `0001`–`0011`, el demo y los laboratorios. Las ramas históricas
-siguen auditadas abajo; su cierre requiere autorización del propietario.
-
-## 0.1. Estado de Pull Requests al 2026-12-08
-
-| PR | Rama | Estado | Decisión |
-|---|---|---|---|
-| #31 | `feature/social-network-kernel-lifecycle` | MERGED (`05808af`) | perfiles, amistad bilateral, visitas, admin social, migración 0014 y ciclo de vida del kernel |
-| #30 | `docs/audit-pr-29` | MERGED (`1ee106a`) | registro de PR #29 en auditoría |
-| #29 | `test/policy-gate-market` | MERGED (`63a4c48`) | gate en mercado estatal + robustez del test de heartbeat |
-| #28 | `feature/p0-rewards-clock-integrity` | MERGED (`022c0aa`) | recompensas, siesta, social, gate y Docker |
-| #23 | `integration/verified-backend-foundation` | MERGED (`00a8872`) | base backend integrada |
-| #24 | `docs/final-status-2026-12-08` | MERGED | documentación |
-| #25 | `feature/game-core-life-admin` | MERGED (`8ec606c`) | vida, NPC, misiones, eventos y social |
-| #27 | `feature/policy-engine` | MERGED (`3dde162`) | motor de políticas |
-| #26 | `feat/kernel-delivery-schema` | OPEN | necesita rebase: su `0003_kernel_event_deliveries.sql` choca con `0003_player_state.sql`; el outbox durable ya vive en `0002_outbox_durable_lease.sql`. No fusionar sin rediseñar la migración |
-| #21 | `feature/economy-core` | OPEN | no fusionado; base histórica de #23; comparar antes de cerrar |
-| #19 | `feature/world-kernel-foundation` | OPEN | no fusionado; comparar antes de cerrar |
-| #18 | `feature/p2-account-auth-browser-e2e` | OPEN | no fusionado; comparar antes de cerrar |
-| #17 | `feature/p2-authoritative-player-movement` | OPEN | no fusionado; comparar antes de cerrar |
-| #15 | `feat/p1-api-migrations-worker` | OPEN | no fusionado; comparar antes de cerrar |
-| #14 | `feature/ui-002-notification-queue-management` | OPEN | UI; fuera del alcance backend |
-| #12 | `hardening/outbox-lease-expiry-heartbeat` | OPEN | superado por `0002` en `main` |
-| #11 | `feature/web-visual-notifications` | OPEN | UI; fuera del alcance backend |
-| #9 | `hardening/outbox-durable-lease-pg17` | OPEN | superado por `0002` en `main` |
-| #8 | `docs/provincial-institutions-and-release-roadmap` | OPEN | documentación; revisar antes de integrar |
-| #7 | `infra/neon-cloudflare-foundation` | OPEN | infraestructura; parte ya documentada en `docs/operations` |
-| #6 | `feature/foundation-phase1-runtime` | OPEN | no fusionado; comparar antes de cerrar |
-
-No se borró ninguna rama con commits exclusivos. Las ramas históricas se
-conservan hasta que el propietario autorice su cierre.
-
-
-## 0.4. Actualización 2026-12-07 — PR de integridad del chat
-
-Rama `fix/chat-access-and-websocket-integrity`, basada en `main` @ `26f5acc`.
-No reescribe historia ni elimina ramas. Contenido:
-
-- migración `0017_chat_admin_announcements.sql`;
-- amistad bilateral obligatoria en privados, historial protegido;
-- no leídos reales, paginación `beforeSeq`/`hasMore`, cursores validados;
-- límite global por jugador con lock de asesoría;
-- avisos oficiales con `sender_kind='admin'` y ruta administrativa;
-- WebSocket con `Origin` obligatorio, revalidación de sesión y deduplicación
-  por `seq`;
-- auditoría obligatoria en mutaciones de chat y prueba de rollback;
-- pruebas nuevas en `tools/game-core/run.mjs` y `tools/migrations/run.mjs`.
-
-Estado: lista para revisión; no se fusiona hasta que CI y revisión aprueben.
-
-## 1. Leyenda de clasificación
-
-| Código | Significado |
-|---|---|
-| A | Lista para integrar (CI verde y mergeable) |
-| B | Necesita correcciones o revisión |
-| C | Necesita completar pruebas |
-| D | Depende de otra rama |
-| E | Tiene conflictos |
-| F | Trabajo duplicado o superado por otra rama |
-| G | Experimento que debe quedar fuera de producción |
-| H | No contiene trabajo útil adicional |
-| I | Ya integrada; puede cerrarse tras autorización |
-
-## 2. Ramas contenidas en la base verificada
-
-Estas ramas son **ancestras** de `feature/economy-core` (`git merge-base --is-ancestor`
-= sí). Su trabajo ya está dentro de la base; no se volvieron a fusionar.
-
-| Rama | HEAD | PR | Evidencia | Clasificación | Acción |
-|---|---|---|---|---|---|
-| `feature/phase-a-foundation` | `3d48639` | #1 | 39 commits, 87 archivos; ancestra de runtime | I | Cerrar #1 cuando el propietario autorice |
-| `feature/foundation-phase1-runtime` | `ef69810` | #6 | 32 commits, 23 archivos; ancestra de P1 | I | Cerrar #6 tras autorización |
-| `feature/p2-authoritative-player-movement` | `b6fe7dc` | #17 | Movimiento autoritativo + Phaser 4; ancestra de P2.1 | I | Cerrar #17 tras autorización |
-| `feature/p2-account-auth-browser-e2e` | `9482d18` | #18 | Identidad propia, sesiones y E2E; ancestra de economía | I | Cerrar #18 tras autorización |
-| `hardening/outbox-durable-lease-pg17` | `4703907` | #9 | Lease durable y fencing; ancestra | I | Cerrar #9 tras autorización |
-| `hardening/outbox-lease-expiry-heartbeat` | `e88aa26` | #12 | Heartbeat/expiración; ancestra | I | Cerrar #12 tras autorización |
-| `hardening/runtime-pg17-evidence` | — | — | Evidencia PG17; ancestra | I | Cerrar sin PR si no aporta más |
-| `docs/agent-guide-full-implementation-mode` | `f7ef2aa` | #16 | Fusionada en `main`; `main` se integró en esta rama | I | Ya integrada |
-| `main` | `e7fb013` | — | Documentación canónica; merge resuelto y registrado | I | Base destino |
-
-## 3. Ramas integradas por esta rama
-
-| Rama | HEAD | PR | Qué aporta | Verificación | Clasificación |
-|---|---|---|---|---|---|
-| `feature/economy-core` | `4899ba4` | #21 | Núcleo económico, ledger, CADECA, mercados, impuestos, vivienda, worker, API, web, CI | CI del PR en verde; 46/46 laboratorio PG17 reproducido en esta rama | A (base) |
-| `feature/world-kernel-foundation` | `5f18112` | #19 | `@nemesis/kernel`: registry, buses, orquestador, health, laboratorio causal TEST_ONLY | Merge + corrección de 8 errores de lint; build y 211 pruebas de workspace | I (integrada) |
-| `infra/neon-cloudflare-foundation` | `8a52ab2` | #7 | Documentación Neon/Cloudflare y placeholders de entorno | Merge documental; no hay despliegue ni configuración Wrangler | I (solo documentación) |
-
-## 4. Ramas pendientes o divergentes
-
-| Rama | Relación con la base | Evidencia | Clasificación | Acción recomendada |
-|---|---|---|---|---|
-| `feature/economy-simulation-lab` | 2 commits únicos, 97 archivos | El laboratorio ya está presente en `economy-core` (`tools/economy-lab`: 95 archivos frente a 92); los commits son anteriores y divergentes | F | Cerrar como superada por #21; conservar resultados |
-| `feat/p1-api-migrations-worker` | 1 commit único | El commit `ce11808` es solo documentación (7 archivos, 280 líneas); el código P1 ya está en la base | F | Cherry-pick documental si el propietario lo quiere; luego cerrar |
-| `feature/economy-core-assembled` | 2 commits, 7 archivos | Versión temprana del núcleo económico, anterior a #21 | F | Cerrar como superada |
-| `feature/economy-lab-merge` | 3 commits | Rama auxiliar de merge del laboratorio | H | Cerrar sin integrar |
-| `transport/report` | 3 commits, 1 archivo | Solo `report-transport.txt` | H | Cerrar sin integrar |
-| `transport/sync-p2` | 5 commits | Workflow temporal de transporte | H | Cerrar sin integrar |
-| `transport/sync-p21` | 8 commits | Documentación de estado y transporte | H | Cerrar sin integrar |
-| `probe/app-permissions` | 1 commit | Workflow de sondeo de permisos | H | Cerrar sin integrar |
-| `docs/daily-review-2026-12-06` | 5 commits | Revisión diaria; `main` tiene documentación posterior | H | Cerrar sin integrar |
-| `docs/daily-review-2026-12-07` | 6 commits | Revisión diaria; `main` tiene documentación posterior | H | Cerrar sin integrar |
-| `docs/national-economy-world-foundation` | 69 commits, 128 archivos | Documentación económica nacional + laboratorio; conflictos documentales | B/D/E | Revisión del propietario; no es código de backend |
-| `docs/provincial-institutions-and-release-roadmap` | 30 commits, 21 archivos | Documentación provincial; conflictos documentales | B/E | Revisión del propietario |
-| `governance/nc-reconciliation` | 5 commits, 20 archivos | Reconciliación de IDs NC; necesaria por la colisión NC-074/075 | B | Integrar tras decisión del propietario |
-| `art/visual-foundation-pack-2026-12-04` | 52 commits, 897 archivos, ~89k líneas | Paquete visual y assets; revisión estética humana pendiente | G | Mantener fuera del backend; fase visual posterior |
-| `feature/ui-002-notification-queue-management` | 11 commits, 14 archivos | UI de notificaciones; depende de la web | B/D | Revisar en fase frontend |
-| `feature/web-visual-notifications` | 5 commits, 9 archivos | Notificaciones visuales; depende de la web | B/D | Revisar en fase frontend |
-
-## 5. Orden de integración restante
-
-1. Autorización del propietario para fusionar la cadena verificada (AGENT_GUIDE §2).
-2. `governance/nc-reconciliation`: resolver la colisión NC-074/075 antes de congelar decisiones.
-3. `docs/national-economy-world-foundation` y `docs/provincial-institutions-and-release-roadmap`: integrar solo documentación aprobada, regenerando índices y estados.
-4. Fase frontend: `feature/web-visual-notifications` y `feature/ui-002-notification-queue-management`.
-5. Fase visual: `art/visual-foundation-pack-2026-12-04`, tras revisión estética y de licencias.
-6. Cerrar ramas I y H con evidencia de que su trabajo está contenido o no aporta código.
-
-## 6. Reglas de cierre aplicadas
-
-- No se borró ninguna rama.
-- No se hizo `force-push`.
-- No se fusionó a `main`.
-- No se declaró integrada una rama sin comprobar ancestría o contenido.
-- Los conflictos documentales se resolvieron conservando ambos lados y registrando la colisión.
-- La única rama con correcciones de código fue `feature/world-kernel-foundation`; se corrigieron 8 errores de lint y se volvió a ejecutar la suite.
-
-## 7. Actualización 2026-12-07 — misión maestra
-
-Esta sesión no creó ni borró ramas. Trabajó sobre
-`integration/verified-backend-foundation` y dejó los cambios listos para commit.
-No se pudo consultar ni modificar GitHub (403 por permisos de la integración), por
-lo que el inventario de PRs de las secciones 2–4 sigue siendo el último snapshot
-verificado.
-
-| Rama | Estado actual | Último commit | Diferencia con `main` | Trabajo útil | Clasificación | Acción |
+| Rama | HEAD | Última actividad | PR | Exclusivos / divergentes | Clase | Diagnóstico y acción |
 |---|---|---|---|---|---|---|
-| `integration/verified-backend-foundation` | activa; commit local `1f8e957`; push remoto 403 | `1f8e957` | contiene la cadena completa | correcciones P0/P1, migración 0006, demo, pruebas y documentación | A/B | commit + PR cuando haya permiso |
-| `feature/economy-core` | base de la integración | `4899ba4` | ancestra | economía, API, worker | I | conservar; PR #21 |
-| `feature/world-kernel-foundation` | integrada | `5f18112` | ancestra | kernel | I | conservar |
-| `infra/neon-cloudflare-foundation` | integrada (docs) | `8a52ab2` | ancestra | documentación Neon/Cloudflare | I | actualizar con la plantilla nueva |
-| `feature/economy-simulation-lab` | divergente | — | 2 commits únicos | resultados de simulación | F | conservar resultados; no re-fusionar |
-| `governance/nc-reconciliation` | pendiente | — | 5 commits | reconciliación NC | B | revisar antes de congelar |
-| `art/visual-foundation-pack-2026-12-04` | pendiente | — | 52 commits | assets visuales | G | fuera del backend |
+| `art/visual-foundation-pack-2026-12-04` | `dd7a20e` | 2026-12-06 | #2 Draft | 890 / 36 | **F** | 890 archivos exclusivos, 794 de ellos media; PR #2. No fusionar. Auditoría visual/licencias en Fase V. |
+| `docs/agent-guide-full-implementation-mode` | `f7ef2aa` | 2026-12-06 | #16 Cerrada | 0 / 2 | **D** | 0 archivos exclusivos; PR #16 fusionada. Contenido ya en main. |
+| `docs/daily-review-2026-12-06` | `682988c` | 2026-12-06 | #13 Draft | 0 / 1 | **E** | 1 archivo de estado; revisión diaria superada por revisiones posteriores. PR #13. |
+| `docs/daily-review-2026-12-07` | `8ecc8c5` | 2026-12-07 | #20 Draft | 0 / 1 | **E** | 1 archivo de estado; revisión diaria superada. PR #20. |
+| `docs/final-status-2026-12-08` | `e5b7389` | 2026-12-08 | #24 Cerrada | 0 / 5 | **E** | 0 archivos exclusivos; PR #24 fusionada; estado superado. |
+| `docs/national-economy-world-foundation` | `a51e317` | 2026-12-04 | #5 Draft | 4 / 71 | **B** | 4 documentos exclusivos (54–57) y 71 archivos con contenido divergente; conflictos documentales. PR #5. |
+| `docs/provincial-institutions-and-release-roadmap` | `c0f453b` | 2026-12-05 | #8 Draft | 3 / 79 | **B** | 3 documentos exclusivos y 79 archivos divergentes; conflictos documentales. PR #8. |
+| `feat/kernel-delivery-schema` | `dcb45f9` | 2026-12-08 | #26 Draft | 1 / 74 | **E** | 1 migración exclusiva (0003_kernel_event_deliveries) que colisiona con 0003_player_state; superada por 0002_outbox_durable_lease. PR #26. |
+| `feat/multilevel-chat` | `123838e` | 2026-12-08 | — | 0 / 15 | **D** | 0 archivos exclusivos; chat ya en main (#34/#36). Sin PR. |
+| `feat/p1-api-migrations-worker` | `ce11808` | 2026-12-07 | #15 Draft | 0 / 59 | **D** | 0 archivos exclusivos; P1 ya en main (#23). PR #15. |
+| `feature/economy-core` | `4899ba4` | 2026-12-07 | #21 Draft | 0 / 66 | **D** | 0 archivos exclusivos; economía ya en main (#23). PR #21. |
+| `feature/economy-core-assembled` | `aae67b5` | 2026-12-07 | — | 1 / 65 | **E** | 1 archivo exclusivo (currencies.ts); versión temprana superada por #23. Sin PR. |
+| `feature/economy-lab-merge` | `f747ca1` | 2026-12-07 | — | 2 / 42 | **E** | 2 documentos exclusivos (54/55); rama auxiliar de merge del laboratorio. Sin PR. |
+| `feature/economy-simulation-lab` | `92695e2` | 2026-12-04 | #4 Draft | 2 / 42 | **E** | 2 documentos exclusivos (54/55); laboratorio ya presente en main. PR #4. |
+| `feature/foundation-phase1-runtime` | `ef69810` | 2026-12-05 | #6 Draft | 0 / 47 | **D** | 0 archivos exclusivos; integrada por #23. PR #6. |
+| `feature/frontend-progressive-development` | `462fdff` | 2026-12-10 | #44 Draft | 145 / 36 | **A** | 181 archivos; merge limpio; CI 12/12 en 462fdff. PR #44 Draft. Requiere coordinar migraciones 0018–0019 con #39. |
+| `feature/game-core-life-admin` | `d8e0c85` | 2026-12-08 | #25 Cerrada | 0 / 36 | **D** | 0 archivos exclusivos; integrada por #25. |
+| `feature/metabolism-nutrition` | `b3a3e51` | 2026-12-09 | #40 Draft | 103 / 69 | **C** | 103 archivos exclusivos; apilada sobre #39; 5 conflictos; migraciones 0023–0025. PR #40 sin checks publicados. |
+| `feature/mission-windows-tutorial` | `9b49f57` | 2026-12-10 | #41 Draft | 109 / 72 | **C** | 109 archivos exclusivos; apilada sobre #40; 5 conflictos; migración 0026. PR #41. |
+| `feature/national-territory-frontend` | `4a4bf8c` | 2026-12-10 | #43 Draft | 194 / 66 | **C** | 194 archivos exclusivos; apilada sobre #39; 5 conflictos; migración 0023 colisiona con #42. PR #43. |
+| `feature/notification-system-completion` | `c7597c2` | 2026-12-09 | #39 Abierta | 84 / 63 | **B** | 84 archivos exclusivos; 5 conflictos con main; CSS de notificaciones fuera del sistema de diseño; migraciones 0018–0022 colisionan con #44. PR #39. |
+| `feature/p2-account-auth-browser-e2e` | `9482d18` | 2026-12-07 | #18 Draft | 0 / 60 | **D** | 0 archivos exclusivos; integrada por #23. PR #18. |
+| `feature/p2-authoritative-player-movement` | `b6fe7dc` | 2026-12-07 | #17 Draft | 0 / 61 | **D** | 0 archivos exclusivos; integrada por #23. PR #17. |
+| `feature/phase-6-npc-ai` | `7f4d215` | 2026-12-10 | #42 Draft | 96 / 65 | **C** | 96 archivos exclusivos; apilada sobre #39; 5 conflictos; migración 0023 colisiona con #43. PR #42. |
+| `feature/phase-a-foundation` | `3d48639` | 2026-12-03 | #1 Draft | 0 / 32 | **D** | 0 archivos exclusivos; integrada por #23. PR #1. |
+| `feature/policy-engine` | `7640f19` | 2026-12-08 | #27 Cerrada | 0 / 21 | **D** | 0 archivos exclusivos; integrada por #27. |
+| `feature/two-player-phone-experience` | `516330d` | 2026-12-09 | #38 Draft | 32 / 28 | **D** | Contenida en #39 (ancestro directo); PR #38. |
+| `feature/ui-002-notification-queue-management` | `0da9d92` | 2026-12-07 | #14 Draft | 8 / 35 | **D** | Archivos de notificaciones idénticos a #39; PR #14. |
+| `feature/web-visual-notifications` | `df38430` | 2026-12-06 | #11 Draft | 6 / 33 | **D** | Archivos de notificaciones idénticos a #39; PR #11. |
+| `feature/world-content-registry` | `1de2f81` | 2026-12-08 | #37 Draft | 88 / 0 | **B** | 88 archivos exclusivos; merge limpio; CI 11/12: formato falla en 67 archivos. PR #37. |
+| `feature/world-kernel-foundation` | `c617e13` | 2026-12-08 | #19 Draft | 4 / 76 | **B** | 4 archivos exclusivos (store de entregas, migración 0003, doc y prueba); colisión de migración; PR #19. |
+| `governance/nc-reconciliation` | `641c4b8` | 2026-12-04 | — | 1 / 0 | **B** | 1 documento exclusivo; merge limpio; integrar tras revisión. Sin PR. |
+| `hardening/outbox-durable-lease-pg17` | `4703907` | 2026-12-05 | #9 Draft | 0 / 64 | **D** | 0 archivos exclusivos; superada por 0002 en main. PR #9. |
+| `hardening/outbox-lease-expiry-heartbeat` | `362d3c9` | 2026-12-06 | #12 Draft | 0 / 60 | **D** | 0 archivos exclusivos; superada por 0002 en main. PR #12. |
+| `hardening/runtime-pg17-evidence` | `487928c` | 2026-12-05 | — | 0 / 64 | **D** | 0 archivos exclusivos; evidencia ya en main. Sin PR. |
+| `infra/neon-cloudflare-foundation` | `8a52ab2` | 2026-12-04 | #7 Draft | 0 / 32 | **D** | 0 archivos exclusivos; documentación ya en main. PR #7. |
+| `integration/notifications-phone` | `75411ec` | 2026-12-09 | — | 62 / 49 | **E** | Rama de integración intermedia; 62 archivos exclusivos; superada por #39. Sin PR. |
+| `integration/verified-backend-foundation` | `8d2b1c7` | 2026-12-08 | #23 Cerrada | 0 / 49 | **D** | 0 archivos exclusivos; integrada por #23. |
+| `probe/app-permissions` | `2b7341e` | 2026-12-07 | — | 1 / 69 | **E** | 1 workflow de sondeo de permisos; no aporta producto. Sin PR. |
+| `transport/report` | `840cd01` | 2026-12-07 | — | 1 / 57 | **E** | 1 archivo report-transport.txt; no aporta producto. Sin PR. |
+| `transport/sync-p2` | `24d80b3` | 2026-12-07 | — | 1 / 57 | **E** | 1 workflow de transporte con contents: write; eliminar. Sin PR. |
+| `transport/sync-p21` | `7da5425` | 2026-12-07 | — | 1 / 0 | **E** | 1 workflow de transporte con contents: write; eliminar. Sin PR. |
 
-### Cambios de esta sesión que afectan la integración
+## 4. Inventario de Pull Requests
 
-- `db/migrations/0006_ledger_integrity.sql`: triggers de cuadre, inmutabilidad,
-  reconciliación y marca de bootstrap.
-- `packages/economy/src/{rulePolicy,money}.ts`: activación de reglas y aritmética
-  exacta.
-- `packages/economy-store/src/store.ts`: bootstrap atómico, cartera ausente como
-  corrupción, presión de mercado, reposición acotada.
-- `services/api`: `WORLD_ID`, gating de reglas, bootstrap al arrancar.
-- `services/worker`: ciclos programados antes del bucle, recuperación acotada.
-- `tools/ledger-hardening`, `tools/demo`: pruebas y demo reproducibles.
-- Documentación: `docs/architecture`, `docs/database`, `docs/economy`,
-  `docs/testing`, `docs/roadmap`, `docs/operations`.
+| PR | Rama | Base | Estado | Decisión | Justificación |
+|---|---|---|---|---|---|
+| #1 | `feature/phase-a-foundation` | `main` | Draft | Cerrar tras autorización | Integrada por #23 (squash). 0 archivos exclusivos. |
+| #2 | `art/visual-foundation-pack-2026-12-04` | `feature/phase-a-foundation` | Draft | Conservar (assets) | Rama protegida F; 890 archivos exclusivos, 794 media. Fase V. |
+| #4 | `feature/economy-simulation-lab` | `main` | Draft | Cerrar tras preservar docs | Laboratorio ya en main; solo docs 54/55 exclusivos. |
+| #5 | `docs/national-economy-world-foundation` | `feature/economy-simulation-lab` | Draft | Revisar e integrar docs | 4 docs exclusivos; conflictos documentales. |
+| #6 | `feature/foundation-phase1-runtime` | `feature/phase-a-foundation` | Draft | Cerrar tras autorización | Integrada por #23. |
+| #7 | `infra/neon-cloudflare-foundation` | `feature/phase-a-foundation` | Draft | Cerrar tras autorización | Documentación ya en main; 0 exclusivos. |
+| #8 | `docs/provincial-institutions-and-release-roadmap` | `hardening/runtime-pg17-evidence` | Draft | Revisar e integrar docs | 3 docs exclusivos; conflictos documentales. |
+| #9 | `hardening/outbox-durable-lease-pg17` | `hardening/runtime-pg17-evidence` | Draft | Cerrar | Superada por 0002_outbox_durable_lease en main. |
+| #11 | `feature/web-visual-notifications` | `feature/phase-a-foundation` | Draft | Cerrar | Contenido idéntico ya presente en #39. |
+| #12 | `hardening/outbox-lease-expiry-heartbeat` | `hardening/outbox-durable-lease-pg17` | Draft | Cerrar | Superada por 0002 en main. |
+| #13 | `docs/daily-review-2026-12-06` | `main` | Draft | Cerrar | Revisión diaria superada. |
+| #14 | `feature/ui-002-notification-queue-management` | `feature/web-visual-notifications` | Draft | Cerrar | Contenido idéntico ya presente en #39. |
+| #15 | `feat/p1-api-migrations-worker` | `hardening/outbox-lease-expiry-heartbeat` | Draft | Cerrar tras autorización | P1 integrada por #23. |
+| #16 | `docs/agent-guide-full-implementation-mode` | `main` | Fusionada | Hecho | Fusionada 2026-12-06. |
+| #17 | `feature/p2-authoritative-player-movement` | `feat/p1-api-migrations-worker` | Draft | Cerrar tras autorización | Integrada por #23. |
+| #18 | `feature/p2-account-auth-browser-e2e` | `feature/p2-authoritative-player-movement` | Draft | Cerrar tras autorización | Integrada por #23. |
+| #19 | `feature/world-kernel-foundation` | `hardening/outbox-durable-lease-pg17` | Draft | Corregir | 4 archivos exclusivos; migración 0003 colisiona. Rediseñar numeración e integrar store de entregas. |
+| #20 | `docs/daily-review-2026-12-07` | `main` | Draft | Cerrar | Revisión diaria superada. |
+| #21 | `feature/economy-core` | `feature/p2-account-auth-browser-e2e` | Draft | Cerrar tras autorización | Economía integrada por #23. |
+| #23 | `integration/verified-backend-foundation` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #24 | `docs/final-status-2026-12-08` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #25 | `feature/game-core-life-admin` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #26 | `feat/kernel-delivery-schema` | `feature/world-kernel-foundation` | Draft | Cerrar | Migración 0003 colisiona; superada por 0002. |
+| #27 | `feature/policy-engine` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #28 | `feature/p0-rewards-clock-integrity` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #29 | `test/policy-gate-market` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #30 | `docs/final-audit-2026-12-08` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #31 | `feature/social-network-kernel-lifecycle` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #32 | `docs/pr31-audit` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #33 | `fix/social-kernel-integrity` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #34 | `feat/multilevel-chat-main` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #35 | `docs/post-merge-chat` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #36 | `fix/chat-access-and-websocket-integrity` | `main` | Fusionada | Hecho | Fusionada 2026-12-08. |
+| #37 | `feature/world-content-registry` | `main` | Draft | Corregir y preparar | Formato falla en 67 archivos; merge limpio; 88 exclusivos. |
+| #38 | `feature/two-player-phone-experience` | `main` | Draft | Cerrar tras #39 | Contenida en #39 (ancestro). |
+| #39 | `feature/notification-system-completion` | `main` | Abierta | Corregir | Rebase, conflictos, design:check y numeración de migraciones. |
+| #40 | `feature/metabolism-nutrition` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; sin checks publicados; migraciones 0023–0025. |
+| #41 | `feature/mission-windows-tutorial` | `feature/metabolism-nutrition` | Draft | En desarrollo | Apilada sobre #40; migración 0026. |
+| #42 | `feature/phase-6-npc-ai` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; migración 0023 colisiona con #43. |
+| #43 | `feature/national-territory-frontend` | `feature/notification-system-completion` | Draft | En desarrollo | Apilada sobre #39; migración 0023 colisiona con #42. |
+| #44 | `feature/frontend-progressive-development` | `main` | Draft | Preparar integración | Merge limpio; CI 12/12; coordinar migraciones 0018–0019 con #39. |
 
-### Reglas de cierre mantenidas
+## 5. Rama protegida de assets
 
-- No se borró ninguna rama.
-- No se hizo `force-push`.
-- En la sesión del 2026-12-07 no se fusionó a `main`; la integración se completó
-  en el PR #31 (2026-12-08).
-- No se declaró integrada una rama sin ancestría o contenido.
-- Las ramas con commits exclusivos (`governance/nc-reconciliation`,
-  `art/...`, `docs/...`) se conservan.
+**Rama:** `art/visual-foundation-pack-2026-12-04` (PR #2, Draft, base `feature/phase-a-foundation`).
+
+- 890 archivos exclusivos; 794 con extensión de media (PNG, SVG, etc.).
+- Catálogo `assets/catalog/ASSET_CATALOG.json` con 844 recursos y estados `PROPOSAL`, `CONCEPT`, `IN_PROGRESS`, `IMPLEMENTATION_READY`, `REVIEW_REQUIRED`, `APPROVED`.
+- Procedencia declarada: pipeline artístico original del proyecto; licencia general del titular, con `NOTICE.md` y `THIRD_PARTY_NOTICES.md`.
+- **No se fusiona en `main` durante esta operación.** La revisión individual, técnica y de licencias es la Fase V (`ASSET_AUDIT_SCOPE.md`).
+- No se elimina ni se reescribe su historia.
+
+## 6. Orden de integración propuesto
+
+El orden definitivo depende de una decisión del titular sobre la prioridad entre la línea de producto (#44) y la línea de juego/notificaciones (#39). Propuesta técnica:
+
+1. **M2 — Documentación:** corregir la deriva documental de `main` (no bloquea código).
+2. **M3 — #37 `feature/world-content-registry`:** corregir formato, rebase sobre `main`, CI completo y fusión. Es una adición pura, sin migraciones y con merge limpio.
+3. **M4 — Seguridad de GitHub:** protección de `main`, pinning de Actions, retirada de workflows de transporte, Dependabot y `SECURITY.md`. Requiere aprobación del titular para cambios de configuración.
+4. **M5 — #44 `feature/frontend-progressive-development`:** ya está basada en `main`, con CI 12/12 y merge limpio. Si se integra primero, reserva las migraciones 0018–0019; #39 debe renumerar.
+5. **M6 — Cadena #39:** rebase sobre la base resultante, migración al sistema de diseño, resolución de conflictos, renumeración de migraciones y CI completo. Después, promover #40–#43 en orden de dependencia, una por una.
+6. **M7 — #19/#26 Kernel de entregas:** rediseñar la migración (no puede ser `0003`), rebase y pruebas; cerrar #26 por superada.
+7. **M8 — Limpieza:** cerrar PR redundantes y eliminar ramas D/E tras autorización, conservando assets.
+8. **M9 — Auditoría final de `main` (Fase IV).**
+9. **M10 — Fase V de assets** (rama F, sin fusión).
+
+Si el titular prefiere integrar primero #39, el paso 4 y el 5 se intercambian y es #44 quien renumera sus migraciones. En ningún caso se fusionan ambas líneas sin resolver la numeración.
+
+## 7. Reglas de cierre aplicadas
+
+- No se ha borrado ninguna rama ni se ha hecho `force-push`.
+- No se ha fusionado nada a `main` en esta misión.
+- Las ramas D/E se proponen para cierre, pero no se eliminan hasta que el titular lo autorice y exista evidencia de que su contenido está en `main` o en la rama que lo sustituye.
+- Las ramas con trabajo exclusivo (A/B/C/F) se conservan.
+- Los comentarios de revisión se publican en las PR activas; los hallazgos sin PR se registran en `FINDINGS_REGISTER.md`.
