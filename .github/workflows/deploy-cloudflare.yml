@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       backend_origin:
-        description: URL HTTPS del backend (vacío usa wrangler.toml)
-        required: false
+        description: URL HTTPS exacta del backend Render
+        required: true
         type: string
       site_origin:
-        description: Origen público canónico (vacío usa el de cada preview)
+        description: Origen público canónico (opcional; workers.dev por defecto)
         required: false
         type: string
 
@@ -27,21 +27,18 @@ jobs:
     timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # Variable de Environment; si falta, el paso de resolución la obtiene
-      # con la API usando el token.
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      NEMESIS_EDGE_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
       BACKEND_ORIGIN: ${{ inputs.backend_origin }}
       SITE_ORIGIN: ${{ inputs.site_origin }}
     steps:
-      - name: Comprobar secretos
+      - name: Comprobar token de Cloudflare
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Falta el secreto CLOUDFLARE_API_TOKEN."
+            echo "::error::Falta CLOUDFLARE_API_TOKEN en el Environment staging."
             exit 1
           fi
-          if [ -z "$NEMESIS_EDGE_SECRET" ]; then
-            echo "::error::Falta el secreto EDGE_PROXY_SECRET (el mismo que usa Render)."
+          if [ -z "$BACKEND_ORIGIN" ]; then
+            echo "::error::Indica el hostname HTTPS real del backend Render."
             exit 1
           fi
 
@@ -67,26 +64,14 @@ jobs:
             node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!j.result?.[0])process.exit(1);console.log(j.result[0].id)})")
           echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
 
-      - name: Crear o actualizar el Worker
-        run: |
-          args=()
-          if [ -n "$BACKEND_ORIGIN" ]; then args+=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN"); fi
-          if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
-          npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}"
-
-      - name: Publicar secreto compartido
-        run: printf '%s' "$NEMESIS_EDGE_SECRET" | npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
-
-      - name: Desplegar versión con el secreto
+      - name: Desplegar Worker y assets
         id: deploy
         run: |
-          # El secreto se publica sobre el Worker y se vuelve a desplegar para
-          # que la versión activa lo incluya desde el primer request.
-          args=()
-          if [ -n "$BACKEND_ORIGIN" ]; then args+=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN"); fi
+          set -euo pipefail
+          args=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN")
           if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
           npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}" 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | tail -1)
+          url=$(grep -oE 'https://[A-Za-z0-9._-]+\\.workers\\.dev' deploy.log | tail -1)
           if [ -z "$url" ]; then
             echo "::error::No se pudo determinar la URL del Worker."
             exit 1
