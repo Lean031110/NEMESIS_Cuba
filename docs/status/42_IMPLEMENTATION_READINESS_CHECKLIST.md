@@ -1,6 +1,6 @@
 # 42 — Lista maestra de preparación para implementación
 
-> **Aviso de estado (2026-12-10):** las secciones F0–F10 y el addendum NC-067 son **CONTEXTO HISTÓRICO** (2026-12-02/03). No describen `main` actual. El estado vigente está en §0 y en `CURRENT_STATUS.md`.
+> **Aviso de estado (2026-12-10):** las secciones F0–F10 y el addendum NC-067 son **CONTEXTO HISTÓRICO** (2026-12-02/03) y se conservan para trazabilidad. Varias filas se anotan con el estado 2026-12-10; ante cualquier duda, prevalece §0 y `CURRENT_STATUS.md`.
 
 ## 0. Snapshot de aceptación — 2026-12-10
 
