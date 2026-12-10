@@ -93,7 +93,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
   }, [api]);
 
   return (
-    <Section className="game-shell">
+    <Section>
       <div className="game-hud">
         <Badge>HUD React</Badge>
         <span data-testid="movement-status">{status}</span>
