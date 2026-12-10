@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import { Button } from '../../../../packages/design-system';
 import {
   AuthoritativeMovementClient,
   type AuthoritativeState,
@@ -105,7 +106,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
       <div ref={hostRef} className="game-canvas" aria-label="Zona de prueba de movimiento" />
       <div className="touch-controls" role="group" aria-label="Controles táctiles">
         {CONTROLS.map(({ direction, label }) => (
-          <button
+          <Button
             key={direction}
             type="button"
             aria-label={`mover al ${direction}`}
@@ -115,7 +116,7 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
             }}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
     </section>
