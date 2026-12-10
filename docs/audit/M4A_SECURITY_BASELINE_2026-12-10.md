@@ -53,7 +53,7 @@ seguridad de GitHub.
 | `npm run build` | 0 errores |
 | `npx prettier --check` sobre YAML y Markdown nuevos | OK |
 | Escaneo de secretos | 0 hallazgos en 493 archivos |
-| CI del PR | pendiente |
+| CI del PR sobre `a0636b1` | 12/12 checks en success |
 
 ## 5. Bloqueado por decisión del titular o administrador (M4b)
 
@@ -97,7 +97,7 @@ con valores de producción.
 - [x] Dependabot configurado para npm y GitHub Actions.
 - [x] Actions fijadas a SHA en todos los workflows.
 - [x] Sin cambios en `main`, licencia, visibilidad ni protección de ramas.
-- [ ] CI del PR en verde.
+- [x] CI del PR en verde (`a0636b1`, 12/12).
 - [ ] Fusionar tras autorización.
 
 ## 8. Siguiente paso
