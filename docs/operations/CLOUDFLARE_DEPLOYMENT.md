@@ -44,7 +44,7 @@ No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
 
 ## 3. Secreto compartido del borde
 
-`NEMESIS_EDGE_SECRET` debe ser **idéntico** en el Worker y en Render.
+`NEMESIS_EDGE_SECRET` debe ser **idéntico** en el Worker y en Render. Se genera y provisiona mediante las integraciones de cada cuenta; no se introduce en GitHub ni en el repositorio.
 
 - La API exige `x-nemesis-edge-secret` en todas las rutas salvo `/health`,
   `/health/live` y `/ready`.
@@ -73,7 +73,7 @@ Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
    `Account Settings:Read`, guardado como secreto de GitHub.
-2. Environment `staging` en GitHub con `EDGE_PROXY_SECRET` como Environment secret (pendiente de cargar). El workflow usa ese Environment.
+2. Environment `staging` en GitHub con `CLOUDFLARE_API_TOKEN` como Environment secret. El workflow ya no necesita `EDGE_PROXY_SECRET`.
 3. `BACKEND_ORIGIN` apuntando a Render y `APP_ORIGIN` en Render apuntando al
    Worker. Son el mismo origen visto desde cada lado.
 
@@ -88,7 +88,7 @@ En CI:
 Actions → Desplegar borde en Cloudflare → Run workflow
 ```
 
-El workflow compila, despliega, publica el secreto y verifica `/health`,
+El workflow compila, despliega el Worker (sin escribir ni leer secretos) y verifica `/health`,
 `/robots.txt`, `/sitemap.xml` y `/public/status` (200 solo a través del Worker).
 
 ## 6. Verificación manual
