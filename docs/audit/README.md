@@ -10,6 +10,7 @@
 | `MASTER_PLAN.md` | Plan maestro de misiones `M1`–`M10`, dependencias y criterios de terminación. | Vigente |
 | `TEST_EVIDENCE_2026-12-10.md` | Comandos, resultados locales, CI remoto y limitaciones de la auditoría. | Evidencia |
 | `ASSET_AUDIT_SCOPE.md` | Alcance de la Fase V sobre la rama protegida de assets. | SPECIFIED |
+| `PR_COMMENTS_2026-12-10.md` | Comentarios de auditoría publicados en PR, con URL y tema. | Evidencia |
 | `INTEGRATION_EVIDENCE_2026-12-07.md` | Evidencia histórica de la integración del backend. | CONTEXTO |
 | `NEON_EDGE_EVIDENCE_2026-12-08.md` | Evidencia histórica de Neon/Cloudflare. | CONTEXTO |
 
