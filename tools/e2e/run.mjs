@@ -244,6 +244,19 @@ async function assertNoHorizontalOverflow(page, label) {
   const layout = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     innerWidth: document.documentElement.clientWidth,
+    body: {
+      scrollWidth: document.body.scrollWidth,
+      clientWidth: document.body.clientWidth,
+    },
+    scrollers: [...document.querySelectorAll('body *')]
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .slice(0, 8)
+      .map((element) => ({
+        tag: element.tagName,
+        className: typeof element.className === 'string' ? element.className : '',
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      })),
     offenders: [...document.querySelectorAll('body *')]
       .map((element) => ({
         tag: element.tagName,
@@ -257,7 +270,7 @@ async function assertNoHorizontalOverflow(page, label) {
   }));
   assert.ok(
     layout.scrollWidth <= layout.innerWidth + 1,
-    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px ${JSON.stringify(layout.offenders)}`,
+    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px ${JSON.stringify(layout.offenders)} ${JSON.stringify(layout.body)} ${JSON.stringify(layout.scrollers)}`,
   );
 }
 
@@ -407,6 +420,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page
         .getByRole('heading', { name: 'Eventos programados', exact: true })
         .waitFor({ timeout: 20_000 });
+    });
+
+    await step('anuncio-detalle', async () => {
+      await page.goto('/anuncios');
+      const link = page.getByRole('link', { name: 'Leer el comunicado' }).first();
+      await link.waitFor({ timeout: 20_000 });
+      await link.click();
+      await page.waitForURL(/\/anuncios\/.+/, { timeout: 20_000 });
+      await page.locator('article.article h1').waitFor({ timeout: 20_000 });
+      assert.ok(
+        new URL(page.url()).pathname.startsWith('/anuncios/'),
+        'el detalle del anuncio debe tener URL propia',
+      );
     });
 
     await step('registro', async () => {
@@ -809,6 +835,20 @@ async function main() {
     client.release();
   }
   await pool.end();
+
+  const seed = spawnSync(
+    process.execPath,
+    ['--experimental-strip-types', 'tools/content/seed-editorial.ts'],
+    {
+      cwd: REPO_ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+    },
+  );
+  if (seed.status !== 0) {
+    throw new Error(`no se pudo sembrar el CMS editorial: ${seed.stderr}`);
+  }
+  console.log(seed.stdout.trim());
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
   const api = spawn('node', ['services/api/dist/server.js'], {

@@ -62,6 +62,10 @@ const AnnouncementsPage = lazy(async () => {
   const module = await import('./public/pages/AnnouncementsPage');
   return { default: module.AnnouncementsPage };
 });
+const AnnouncementDetailPage = lazy(async () => {
+  const module = await import('./public/pages/AnnouncementsPage');
+  return { default: module.AnnouncementDetailPage };
+});
 const EventsPage = lazy(async () => {
   const module = await import('./public/pages/EventsPage');
   return { default: module.EventsPage };
@@ -240,6 +244,15 @@ function Routes(): JSX.Element {
     return (
       <Public>
         <NewsArticlePage slug={newsArticle.params['slug'] ?? ''} />
+      </Public>
+    );
+  }
+
+  const announcement = matchPath(ROUTES.announcement, pathname);
+  if (announcement !== null) {
+    return (
+      <Public>
+        <AnnouncementDetailPage slug={announcement.params['slug'] ?? ''} />
       </Public>
     );
   }

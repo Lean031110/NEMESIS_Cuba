@@ -6,7 +6,7 @@
   padding: var(--nc-space-6) var(--nc-space-4) var(--nc-space-12);
   display: grid;
   gap: var(--nc-space-8);
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .portal-page > * {
@@ -297,11 +297,20 @@
 
 .feature-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--nc-space-4);
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.feature-grid > *,
+.feature-card {
+  min-width: 0;
+}
+
+.feature-card .nc-badge {
+  white-space: normal;
 }
 
 .feature-card,
@@ -992,6 +1001,23 @@
 .event-list {
   display: grid;
   gap: var(--nc-space-4);
+}
+
+.announcement-list > li,
+.event-list > li {
+  min-width: 0;
+}
+
+.announcement-card {
+  min-width: 0;
+}
+
+.feature-card__head > * {
+  min-width: 0;
+}
+
+.announcement-card .nc-badge {
+  white-space: normal;
 }
 
 .announcement-card h2 {

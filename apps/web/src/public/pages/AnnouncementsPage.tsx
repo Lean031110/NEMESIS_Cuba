@@ -1,8 +1,12 @@
 import { useCallback, type JSX } from 'react';
+import { ROUTES } from '../../app/routes';
+import { ActionLink } from '../../app/components/ActionLink';
 import { publicApi, type EditorialEntry } from '../../api/publicApi';
 import { useApi } from '../../api/useApi';
 import { Badge, Card } from '../../ui';
 import {
+  Breadcrumbs,
+  EmptyBlock,
   ErrorBlock,
   formatContentDate,
   LoadingBlock,
@@ -94,12 +98,12 @@ export function AnnouncementsPage(): JSX.Element {
                         </Badge>
                       </div>
                       <p>{entry.summary}</p>
-                      <div className="prose" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
                       <p className="muted">
                         {expiresAt(entry) === null
                           ? 'Sin fecha de caducidad publicada.'
                           : `Vigente hasta ${formatContentDate(expiresAt(entry) ?? '')}.`}
                       </p>
+                      <ActionLink to={`/anuncios/${entry.slug}`}>Leer el comunicado</ActionLink>
                     </Card>
                   </li>
                 ))}
@@ -120,6 +124,7 @@ export function AnnouncementsPage(): JSX.Element {
                       </p>
                       <h3>{entry.title}</h3>
                       <p>{entry.summary}</p>
+                      <ActionLink to={`/anuncios/${entry.slug}`}>Leer el comunicado</ActionLink>
                     </Card>
                   </li>
                 ))}
@@ -128,6 +133,75 @@ export function AnnouncementsPage(): JSX.Element {
           )}
         </>
       )}
+    </div>
+  );
+}
+
+export function AnnouncementDetailPage({ slug }: { readonly slug: string }): JSX.Element {
+  const load = useCallback(
+    (signal: AbortSignal) => publicApi.editorialEntry('announcement', slug, signal),
+    [slug],
+  );
+  const announcement = useApi(load, [slug]);
+
+  if (announcement.state.status === 'loading') {
+    return (
+      <div className="portal-page">
+        <LoadingBlock label="Cargando el comunicado…" />
+      </div>
+    );
+  }
+
+  if (announcement.state.status === 'error') {
+    return (
+      <div className="portal-page">
+        <Breadcrumbs
+          items={[
+            { label: 'Inicio', to: ROUTES.home },
+            { label: 'Anuncios', to: ROUTES.announcements },
+            { label: 'No encontrado' },
+          ]}
+        />
+        <EmptyBlock
+          title="Comunicado no encontrado"
+          text="El enlace no corresponde a ningún anuncio publicado."
+          action={<ActionLink to={ROUTES.announcements}>Ver todos los anuncios</ActionLink>}
+        />
+      </div>
+    );
+  }
+
+  const entry = announcement.state.data;
+  return (
+    <div className="portal-page">
+      <Breadcrumbs
+        items={[
+          { label: 'Inicio', to: ROUTES.home },
+          { label: 'Anuncios', to: ROUTES.announcements },
+          { label: entry.title },
+        ]}
+      />
+      <article className="article">
+        <header className="article__head">
+          <Badge tone={priority(entry) === 'critical' ? 'danger' : 'warning'}>
+            {PRIORITY_LABEL[priority(entry)] ?? priority(entry)}
+          </Badge>
+          <h1>{entry.title}</h1>
+          <p className="article__lead">{entry.summary}</p>
+          <p className="muted">
+            <time dateTime={entry.publishedAt ?? ''}>
+              {formatContentDate(entry.publishedAt ?? '')}
+            </time>{' '}
+            · {CATEGORY_LABEL[entry.category] ?? entry.category} · {entry.author}
+          </p>
+        </header>
+        <div className="prose" dangerouslySetInnerHTML={{ __html: entry.bodyHtml }} />
+        <p className="muted">
+          {expiresAt(entry) === null
+            ? 'Sin fecha de caducidad publicada.'
+            : `Vigente hasta ${formatContentDate(expiresAt(entry) ?? '')}.`}
+        </p>
+      </article>
     </div>
   );
 }
