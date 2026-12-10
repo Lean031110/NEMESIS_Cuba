@@ -118,7 +118,7 @@ button:disabled {
   background: transparent;
   color: var(--nc-color-info);
   font-size: var(--nc-font-size-caption);
-  font-weight: 400;
+  font-weight: var(--nc-font-weight-normal);
   text-decoration: underline;
 }
 
