@@ -22,11 +22,12 @@ concurrency:
 jobs:
   deploy:
     name: Worker + assets
+    environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
       NEMESIS_EDGE_SECRET: ${{ secrets.EDGE_PROXY_SECRET }}
       BACKEND_ORIGIN: ${{ inputs.backend_origin }}
       SITE_ORIGIN: ${{ inputs.site_origin }}
