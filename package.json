@@ -37,7 +37,9 @@
     "test:economy-lab": "npm ci --prefix tools/economy-lab --silent && npm --prefix tools/economy-lab run check",
     "test:all": "npm run build && npm run test && npm run test:tools && npm run test:pg-p1 && npm run test:pg-p2 && npm run test:auth && npm run test:notifications && npm run test:npc && npm run test:ledger && npm run test:economy-core && npm run test:game && npm run test:migrations && npm run test:e2e && npm run demo",
     "demo": "npm run build && node tools/demo/run.mjs",
-    "test:migrations": "node tools/migrations/run.mjs"
+    "test:migrations": "node tools/migrations/run.mjs",
+    "territory:export": "node tools/world-content/src/territory-export.mjs",
+    "territory:check": "node tools/world-content/src/territory-export.mjs --check"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",

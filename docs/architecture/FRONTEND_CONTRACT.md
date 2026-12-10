@@ -546,3 +546,27 @@ búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`
 `chat-app`, `chat-socket-status`, `conversation-<id>`, `search-result-<id>`,
 `friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
 pública.
+
+## 16. Contenido territorial (2026-12-09)
+
+El frontend consume el catálogo territorial como **paquete estático validado en
+la construcción**, no como una API. No hay endpoints territoriales nuevos y este
+documento no los autoriza.
+
+| Elemento | Contrato |
+|---|---|
+| Paquete | `apps/web/src/territory/data/cuba-territories.json`, formato `nemesis.territory-client/1` |
+| Origen | `tools/world-content/reference/cuba-administrative/` tras `loadValidatedCatalog` |
+| Integridad | `contentHash` SHA-256 y `contentVersion` viajan en el paquete; `npm run territory:check` falla si hay deriva |
+| Contenido | 184 registros: 1 país, 15 provincias, 167 municipios y el municipio especial; sin geometría |
+| Identificadores | `id` estables del catálogo; el código administrativo es referencia, nunca clave |
+| Ubicación actual | Sigue siendo autoridad del servidor (`/players/me/position`). El cliente no la escribe ni la deduce del catálogo |
+| Territorio de origen | **Sin contrato todavía**. No existe campo en `/auth/register`, `/auth/session` ni en el perfil; el selector del cliente no persiste nada |
+
+Cuando el propietario apruebe el territorio de origen, el cambio debe ser un
+campo tipado del personaje, validado contra los ids del catálogo, con migración
+aditiva, CSRF, autorización e idempotencia, además de pruebas de contrato. No se
+añade `localStorage` como autoridad ni se reutilizan `city`/`province` del perfil
+social.
+
+Referencia completa: `docs/world-content/CLIENT_INTEGRATION.md`.

@@ -1,0 +1,242 @@
+.territory-app {
+  display: grid;
+  gap: 12px;
+}
+
+.territory-notice {
+  margin: 0;
+  padding: 9px 11px;
+  border-left: 3px solid var(--amber, #ffb454);
+  background: rgba(255, 180, 84, 0.08);
+  color: #f4dcc0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.territory-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  color: #9aa8ba;
+}
+
+.territory-breadcrumb > span:last-child {
+  color: #ffe7bf;
+}
+
+.territory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.territory-card {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 231, 191, 0.14);
+  border-radius: 10px;
+  background: rgba(18, 24, 33, 0.72);
+  color: inherit;
+  text-align: left;
+}
+
+.territory-card:hover,
+.territory-card:focus-visible {
+  border-color: rgba(255, 180, 84, 0.5);
+  background: rgba(255, 180, 84, 0.08);
+}
+
+.territory-card strong {
+  font-size: 0.8rem;
+  color: #ffe7bf;
+}
+
+.territory-card small {
+  font-size: 0.64rem;
+  color: #9aa8ba;
+  line-height: 1.35;
+}
+
+.territory-card__code {
+  font-family: monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: #7f9a72;
+}
+
+.territory-card--special {
+  border-style: dashed;
+  border-color: rgba(124, 195, 255, 0.45);
+}
+
+.territory-special .panel-heading h3 {
+  color: #bcdcff;
+}
+
+.territory-ficha {
+  display: grid;
+  gap: 10px;
+}
+
+.territory-ficha__head h3 {
+  margin: 4px 0 2px;
+  font-size: 1.05rem;
+  color: #ffe7bf;
+}
+
+.territory-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.territory-facts dt {
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #7f8c9f;
+}
+
+.territory-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  color: #f4dcc0;
+}
+
+.territory-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9aa8ba;
+}
+
+.territory-scenes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.territory-scenes li {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid rgba(124, 195, 255, 0.18);
+  border-radius: 9px;
+  background: rgba(12, 18, 26, 0.6);
+  font-size: 0.7rem;
+}
+
+.territory-scenes__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.territory-scene-state {
+  font-size: 0.62rem;
+  color: #f2c14e;
+}
+
+.territory-availability {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.territory-availability li {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 6px;
+  align-items: start;
+  font-size: 0.7rem;
+}
+
+.territory-availability li > span {
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+.territory-availability li.is-on > span {
+  color: #8fd18a;
+}
+
+.territory-availability li.is-off {
+  opacity: 0.62;
+}
+
+.territory-availability small {
+  display: block;
+  color: #9aa8ba;
+  font-size: 0.62rem;
+  line-height: 1.4;
+}
+
+.territory-source {
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 231, 191, 0.1);
+  line-height: 1.45;
+}
+
+.territory-note {
+  margin: 0;
+  font-size: 0.68rem;
+  color: #f2c14e;
+}
+
+.territory-origin-preview summary {
+  cursor: pointer;
+  font-size: 0.74rem;
+  color: #ffe7bf;
+}
+
+.origin-selector {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.origin-field {
+  display: grid;
+  gap: 4px;
+  font-size: 0.7rem;
+  color: #9aa8ba;
+}
+
+.origin-field select {
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 231, 191, 0.2);
+  border-radius: 9px;
+  background: #0d131b;
+  color: #ffe7bf;
+  font-size: 0.76rem;
+}
+
+.origin-field select:focus-visible {
+  outline: 2px solid rgba(255, 180, 84, 0.6);
+  outline-offset: 1px;
+}
+
+.link-action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffcf8f;
+  font: inherit;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

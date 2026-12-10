@@ -14,6 +14,36 @@ necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
+## 0. Sistema territorial y frontend nacional (2026-12-09)
+
+- Rama `feature/national-territory-frontend`, creada sobre el HEAD de la PR #39
+  (`c7597c2`) e integrando de forma explícita la PR #37 (`1de2f81`). No modifica
+  las ramas de otros agentes ni `main`.
+- El registro territorial de la PR #37 se revalidó desde cero: `npm --prefix
+  tools/world-content run verify` → **173/173 pruebas**, sin errores ni avisos
+  bloqueantes. El paquete de referencia conserva 184 registros (15 provincias,
+  167 municipios y el municipio especial).
+- Nuevo paquete estático `apps/web/src/territory/data/cuba-territories.json`
+  (64 KB) generado tras validar el catálogo, con `contentHash` y detección de
+  deriva (`npm run territory:check`). No se añaden endpoints ni se simula una
+  API territorial.
+- App «País» del teléfono: explorador país → provincia o municipio especial →
+  municipio, fichas con código, jerarquía, fuente y seis estados de
+  disponibilidad separados. El municipio especial se distingue de las
+  provincias y no se presenta como jugable.
+- Plantillas de escena por datos (`urban-base`, `coastal-base`, `interior-base`),
+  prefabs compartidos por arquetipo (VIS-001) y validación sin Phaser. El barrio
+  piloto `Barrio Primer Encuentro` ya se dibuja desde su config; sigue siendo
+  sintético, en desarrollo y **no verificado**.
+- Selector de territorio de origen (16 territorios, grupos separados, validación
+  y conservación ante error) listo como componente. **BLOCKED** el guardado: el
+  servidor no tiene campo de origen y no se inventa el contrato.
+- Evidencia: 173 pruebas del registro, 25 pruebas del catálogo y el explorador,
+  11 pruebas de plantillas y prefabs, typecheck y build web, y revisión visual
+  del explorador y de la escena piloto en navegador real.
+- Límites: no hay geometría administrativa (el explorador es un selector
+  honesto), solo existe una escena sintética y no se importó arte de la PR #2.
+
 ## 0. Entrega de identidad privada (2026-12-09)
 
 - `GET/PUT /auth/account/private`: el dueño de la sesión consulta y actualiza

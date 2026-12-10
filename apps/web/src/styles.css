@@ -240,9 +240,9 @@ h3 {
 }
 .phone__dock {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 2px;
-  padding: 8px 6px 10px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  padding: 8px 4px 10px;
   border-top: 1px solid var(--line);
   background: rgba(6, 9, 14, 0.92);
 }

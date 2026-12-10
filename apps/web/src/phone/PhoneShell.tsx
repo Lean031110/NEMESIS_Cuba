@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useCallback,
   useEffect,
   useMemo,
@@ -26,11 +28,18 @@ import { SocialApp } from './SocialApp';
 import { WorldApp } from './WorldApp';
 import { havanaTime } from './format';
 
+const TerritoryExplorer = lazy(() =>
+  import('../territory/TerritoryExplorer').then((module) => ({
+    default: module.TerritoryExplorer,
+  })),
+);
+
 type AppId =
   | 'home'
   | 'social'
   | 'chat'
   | 'world'
+  | 'territory'
   | 'economy'
   | 'inventory'
   | 'missions'
@@ -42,6 +51,7 @@ const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
   { id: 'social', label: 'Gente', icon: '◎' },
   { id: 'chat', label: 'Chat', icon: '✉' },
   { id: 'world', label: 'Mundo', icon: '⌖' },
+  { id: 'territory', label: 'País', icon: '⬢' },
   { id: 'economy', label: 'Cartera', icon: '$' },
   { id: 'profile', label: 'Perfil', icon: '☺' },
 ];
@@ -51,6 +61,7 @@ const TITLES: Record<AppId, string> = {
   social: 'Gente',
   chat: 'Mensajes',
   world: 'El mundo',
+  territory: 'Territorio nacional',
   economy: 'Economía',
   inventory: 'Inventario',
   missions: 'Misiones',
@@ -404,6 +415,11 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                   onNavigate={navigate}
                 />
               </div>
+            )}
+            {app === 'territory' && (
+              <Suspense fallback={<p className="loading">Cargando el catálogo territorial…</p>}>
+                <TerritoryExplorer />
+              </Suspense>
             )}
             {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
             {app === 'inventory' && <InventoryApp api={api} />}

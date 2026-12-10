@@ -1,0 +1,329 @@
+/**
+ * Renderizador de una escena territorial a partir de su configuración.
+ *
+ * Phaser solo dibuja lo que dice el config. No hay coordenadas provinciales ni
+ * nombres de archivo dispersos: los edificios se pintan con el prefab de su
+ * arquetipo (VIS-001) y las capas siguen la plantilla.
+ */
+import type Phaser from 'phaser';
+import {
+  SCENE_TEMPLATES,
+  type BuildingSpec,
+  type CoastalFeature,
+  type Decoration,
+  type LayerId,
+  type TerritorySceneConfig,
+} from './sceneModel';
+import { drawPrefab, drawParkPrefab } from './prefabs';
+
+const GROUND = 0x3d3326;
+const DIRT = 0x5b4a35;
+const GROUND_LINE = 0x4a3d2c;
+const SIDEWALK = 0x8b7c68;
+const ROAD = 0x252a31;
+const ROAD_BASE = 0x2b2f35;
+const CURB = 0x9a8a73;
+const SEA = 0x2e6f8e;
+const FOAM = 0xd8ecf2;
+const SAND = 0xd9c39a;
+
+const DEPTH: Readonly<Record<LayerId, number>> = Object.freeze({
+  ground: 0,
+  roads: 1,
+  parks: 2,
+  coastal: 3,
+  buildings: 4,
+  'street-furniture': 5,
+  'interaction-points': 9,
+});
+
+export function drawTerritoryScene(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  const template = SCENE_TEMPLATES[config.templateId];
+  const px = (value: number): number => value * config.pixelsPerUnit;
+  const width = px(config.size.width);
+  const height = px(config.size.height);
+
+  for (const layer of template.layers) {
+    switch (layer) {
+      case 'ground':
+        drawGround(scene, config, width, height);
+        break;
+      case 'roads':
+        drawRoads(scene, config, width, height);
+        break;
+      case 'parks':
+        drawParks(scene, config);
+        break;
+      case 'coastal':
+        drawCoastal(scene, config);
+        break;
+      case 'buildings':
+        drawBuildings(scene, config);
+        break;
+      case 'street-furniture':
+        drawDecorations(scene, config);
+        break;
+      case 'interaction-points':
+        drawInteractionPoints(scene, config);
+        break;
+    }
+  }
+}
+
+function drawGround(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  width: number,
+  height: number,
+): void {
+  const px = (value: number): number => value * config.pixelsPerUnit;
+  const g = scene.add.graphics().setDepth(DEPTH.ground);
+  g.fillStyle(GROUND, 1).fillRect(0, 0, width, height);
+  if (config.ground.dirtEdge === true) {
+    // Borde de tierra, no una playa: el conjunto INLAND no tiene litoral.
+    g.fillStyle(DIRT, 1).fillRect(0, 0, width, 10);
+  }
+  for (let y = 0; y < height; y += 24) {
+    g.fillStyle(GROUND_LINE, 0.18).fillRect(0, y, width, 1);
+  }
+  for (const building of config.buildings) {
+    g.fillStyle(SIDEWALK, 0.5).fillRoundedRect(
+      px(building.x) - 7,
+      px(building.y) - 7,
+      px(building.width) + 14,
+      px(building.height) + 14,
+      3,
+    );
+  }
+}
+
+function drawRoads(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  width: number,
+  height: number,
+): void {
+  const px = (value: number): number => value * config.pixelsPerUnit;
+  const g = scene.add.graphics().setDepth(DEPTH.roads);
+  for (const road of config.roads) {
+    const at = px(road.at);
+    const size = px(road.width);
+    const sidewalk = px(road.sidewalk);
+    if (road.orientation === 'horizontal') {
+      if (sidewalk > 0) g.fillStyle(CURB, 0.95).fillRect(0, at - sidewalk, width, sidewalk);
+      g.fillStyle(ROAD_BASE, 1).fillRect(0, at, width, size);
+      g.fillStyle(ROAD, 1).fillRect(0, at + size * 0.38, width, 2);
+      g.lineStyle(1, 0xf0c674, 0.55);
+      for (let x = 8; x < width; x += 34) {
+        g.lineBetween(x, at + size / 2, x + 16, at + size / 2);
+      }
+      if (sidewalk > 0) {
+        g.fillStyle(CURB, 0.95).fillRect(0, at + size, width, sidewalk);
+        g.fillStyle(0xe7d7b8, 0.8);
+        for (let x = 12; x < width; x += 62) {
+          g.fillRect(x, at + size + sidewalk - 3, 8, 3);
+        }
+      }
+    } else {
+      if (sidewalk > 0) g.fillStyle(CURB, 0.95).fillRect(at - sidewalk, 0, sidewalk, height);
+      g.fillStyle(ROAD_BASE, 1).fillRect(at, 0, size, height);
+      g.fillStyle(ROAD, 1).fillRect(at + size * 0.48, 0, 2, height);
+      g.lineStyle(1, 0xf0c674, 0.55);
+      for (let y = 8; y < height; y += 34) {
+        g.lineBetween(at + size / 2, y, at + size / 2, y + 16);
+      }
+      if (sidewalk > 0) {
+        g.fillStyle(CURB, 0.95).fillRect(at + size, 0, sidewalk, height);
+        g.fillStyle(0xe7d7b8, 0.8);
+        for (let y = 12; y < height; y += 62) {
+          g.fillRect(at + size + sidewalk - 8, y, 3, 8);
+        }
+      }
+    }
+  }
+}
+
+function drawParks(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  if (config.parks.length === 0) return;
+  const g = scene.add.graphics().setDepth(DEPTH.parks);
+  for (const park of config.parks) {
+    const x = park.x * config.pixelsPerUnit;
+    const y = park.y * config.pixelsPerUnit;
+    drawParkPrefab(g, { x: x - 34, y: y - 24, width: 68, height: 48 });
+  }
+}
+
+function drawCoastal(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  if (config.coastal.length === 0) return;
+  const g = scene.add.graphics().setDepth(DEPTH.coastal);
+  for (const feature of config.coastal) {
+    drawCoastalFeature(g, feature, config.pixelsPerUnit);
+  }
+}
+
+function drawCoastalFeature(
+  g: Phaser.GameObjects.Graphics,
+  feature: CoastalFeature,
+  pixelsPerUnit: number,
+): void {
+  const x = feature.x * pixelsPerUnit;
+  const y = feature.y * pixelsPerUnit;
+  if (feature.kind === 'sea') {
+    g.fillStyle(SEA, 1).fillRect(
+      x,
+      y,
+      feature.width * pixelsPerUnit,
+      feature.height * pixelsPerUnit,
+    );
+    g.fillStyle(FOAM, 0.55).fillRect(x, y, feature.width * pixelsPerUnit, 2);
+    return;
+  }
+  if (feature.kind === 'beach') {
+    g.fillStyle(SAND, 1).fillRect(
+      x,
+      y,
+      feature.width * pixelsPerUnit,
+      feature.height * pixelsPerUnit,
+    );
+    g.fillStyle(FOAM, 0.5).fillRect(x, y, feature.width * pixelsPerUnit, 2);
+    return;
+  }
+  g.fillStyle(0x6d4d32, 1).fillRect(x, y, feature.length * pixelsPerUnit, 6);
+  g.fillStyle(0x8f6b4f, 1).fillRect(x, y + 6, feature.length * pixelsPerUnit, 2);
+}
+
+function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  const g = scene.add.graphics().setDepth(DEPTH.buildings);
+  config.buildings.forEach((building: BuildingSpec, index: number) => {
+    const rect = {
+      x: building.x * config.pixelsPerUnit,
+      y: building.y * config.pixelsPerUnit,
+      width: building.width * config.pixelsPerUnit,
+      height: building.height * config.pixelsPerUnit,
+    };
+    drawPrefab(g, building.archetype, rect);
+    scene.add
+      .text(
+        rect.x + rect.width / 2,
+        rect.y + rect.height + 4,
+        `${index + 1} · ${building.archetype.toUpperCase()}`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '15px',
+          color: '#f9e7c7',
+          backgroundColor: '#1b1209aa',
+          padding: { x: 2, y: 1 },
+        },
+      )
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH['street-furniture'])
+      .setAlpha(0.8);
+  });
+}
+
+function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  const g = scene.add.graphics().setDepth(DEPTH['street-furniture']);
+  for (const decoration of config.decorations) {
+    const x = decoration.x * config.pixelsPerUnit;
+    const y = decoration.y * config.pixelsPerUnit;
+    drawDecoration(g, decoration, x, y);
+  }
+}
+
+function drawDecoration(
+  g: Phaser.GameObjects.Graphics,
+  decoration: Decoration,
+  x: number,
+  y: number,
+): void {
+  switch (decoration.kind) {
+    case 'palm': {
+      const height = 14 + (decoration.variant % 3) * 4;
+      g.fillStyle(0x7a5230, 1).fillRect(x, y - height, 2, height);
+      g.fillStyle(0x3f7d3b, 1);
+      for (let i = 0; i < 5; i += 1) {
+        const angle = (Math.PI * 2 * i) / 5 + decoration.variant * 0.4;
+        g.fillTriangle(
+          x + 1,
+          y - height,
+          x + 1 + Math.cos(angle) * 9,
+          y - height + Math.sin(angle) * 4,
+          x + 1 + Math.cos(angle + 0.45) * 7,
+          y - height + Math.sin(angle + 0.45) * 4 + 3,
+        );
+      }
+      g.fillStyle(0x5a8f4d, 1).fillCircle(x + 1, y - height, 3);
+      break;
+    }
+    case 'lamp': {
+      g.fillStyle(0x2c2924, 1).fillRect(x, y, 2, 14);
+      g.fillStyle(0xf2c14e, 0.9).fillCircle(x + 1, y, 4);
+      g.fillStyle(0xf2c14e, 0.15).fillCircle(x + 1, y, 11);
+      break;
+    }
+    case 'car': {
+      g.fillStyle(0x1a1410, 0.35).fillEllipse(x + 11, y + 7, 24, 5);
+      g.fillStyle(decoration.color, 1).fillRoundedRect(x, y, 22, 6, 2);
+      g.fillStyle(0x9bc7cd, 1)
+        .fillRect(x + 5, y + 1, 5, 3)
+        .fillRect(x + 13, y + 1, 5, 3);
+      g.fillStyle(0x1f2933, 1)
+        .fillCircle(x + 5, y + 7, 2)
+        .fillCircle(x + 17, y + 7, 2);
+      break;
+    }
+    case 'clothesline': {
+      g.lineStyle(1, 0xb9a88f, 0.8);
+      g.lineBetween(x, y, x + 100, y + 6);
+      const clothes = [0xe06b4f, 0x4f9ad6, 0xd9b44a, 0x7cb342];
+      clothes.forEach((color, index) => {
+        g.fillStyle(color, 0.9).fillRect(x + 8 + index * 22, y + 2, 10, 8);
+      });
+      break;
+    }
+    case 'crates': {
+      for (let i = 0; i < 5; i += 1) {
+        g.fillStyle(0x9b5d3e, 1).fillRect(x + i * 18, y, 4, 5);
+        g.fillStyle(0x6f9a57, 1).fillCircle(x + 2 + i * 18, y - 2, 3);
+      }
+      break;
+    }
+    case 'cart': {
+      g.fillStyle(0x7b4b2d, 1).fillRect(x, y, 18, 8);
+      g.fillStyle(0xf5e6c8, 1).fillRect(x, y - 4, 18, 3);
+      g.fillStyle(0x2c2924, 1)
+        .fillCircle(x + 2, y + 9, 2)
+        .fillCircle(x + 16, y + 9, 2);
+      g.fillStyle(0xb4473f, 1).fillRect(x + 4, y - 2, 3, 2);
+      break;
+    }
+    case 'domino': {
+      g.fillStyle(0x6d4d32, 1).fillRect(x, y, 15, 6);
+      g.fillStyle(0x2c2924, 1)
+        .fillRect(x + 3, y + 6, 2, 4)
+        .fillRect(x + 10, y + 6, 2, 4);
+      g.fillStyle(0xe7d7b8, 1).fillCircle(x + 7, y, 1);
+      break;
+    }
+  }
+}
+
+function drawInteractionPoints(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  for (const point of config.interactionPoints) {
+    const x = point.x * config.pixelsPerUnit;
+    const y = point.y * config.pixelsPerUnit;
+    scene.add
+      .circle(x, y, 7, 0x38bdf8, 0.9)
+      .setStrokeStyle(1, 0xfff1d2)
+      .setDepth(DEPTH['interaction-points']);
+    scene.add
+      .text(x + 7, y - 8, point.label, {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#fff1d2',
+        backgroundColor: '#1b1209cc',
+        padding: { x: 3, y: 1 },
+      })
+      .setDepth(DEPTH['interaction-points'] + 1);
+  }
+}
