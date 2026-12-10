@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider } from '../../app/router';
@@ -81,6 +82,22 @@ describe('registro', () => {
       target: { value: 'doce-caracteres-ok' },
     });
     expect(submit.disabled).toBe(false);
+  });
+
+  it('verifica una sola vez aunque React monte el efecto dos veces', async () => {
+    vi.mocked(authApi.verifyEmail).mockResolvedValue({ ok: true, data: { verified: true } });
+    window.history.replaceState({}, '', '/verificar-correo?token=token-de-prueba');
+    render(
+      <StrictMode>
+        <RouterProvider>
+          <SessionProvider>
+            <VerifyEmailPage />
+          </SessionProvider>
+        </RouterProvider>
+      </StrictMode>,
+    );
+
+    await waitFor(() => expect(authApi.verifyEmail).toHaveBeenCalledTimes(1));
   });
 
   it('conserva el resultado de la verificación al recargar la URL', () => {

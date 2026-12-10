@@ -126,7 +126,7 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | Fecha | Comprobación | Resultado |
 |---|---|---|
 | 2026-12-10 | `npm run typecheck` | PASS |
-| 2026-12-10 | `npm test -w @nemesis/web` | PASS 118/118, 19 archivos |
+| 2026-12-10 | `npm test -w @nemesis/web` | PASS 119/119, 19 archivos |
 | 2026-12-10 | `npm test -w @nemesis/api` | PASS 90/90, 11 archivos |
 | 2026-12-10 | `npm test` (todas las suites) | PASS |
 | 2026-12-10 | `node tools/portal-lab/run.mjs` | PASS 17/17 contra PostgreSQL 17.12 |

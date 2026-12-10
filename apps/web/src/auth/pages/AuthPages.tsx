@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type JSX, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type JSX, type ReactNode } from 'react';
 import { Link, useQuery, useRouter } from '../../app/router';
 import { ROUTES } from '../../app/routes';
 import {
@@ -335,6 +335,7 @@ export function VerifyEmailPage(): JSX.Element {
   const [status, setStatus] = useState<'idle' | 'busy' | 'ok' | 'error'>(
     ok ? 'ok' : failed ? 'error' : 'idle',
   );
+  const attempted = useRef(false);
   const [message, setMessage] = useState<string | null>(
     ok
       ? 'Correo verificado. Ya puedes entrar.'
@@ -348,7 +349,8 @@ export function VerifyEmailPage(): JSX.Element {
   const [resendNotice, setResendNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (token === null || token === '' || status !== 'idle') return;
+    if (token === null || token === '' || status !== 'idle' || attempted.current) return;
+    attempted.current = true;
     setStatus('busy');
     void verifyEmail(token).then((result) => {
       if (result.ok) {
