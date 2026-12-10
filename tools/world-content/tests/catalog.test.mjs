@@ -53,7 +53,11 @@ test('every location reaches a country root without cycles', () => {
 test('all demo content is declared synthetic or illustrative', () => {
   for (const location of bundle.locations) {
     assert.ok(['synthetic', 'illustrative'].includes(location.dataProvenance));
-    assert.equal(location.metadata?.synthetic, true, `${location.id} must be marked synthetic in metadata`);
+    assert.equal(
+      location.metadata?.synthetic,
+      true,
+      `${location.id} must be marked synthetic in metadata`,
+    );
   }
   for (const scene of bundle.scenes) {
     assert.equal(scene.dataProvenance, 'illustrative');
@@ -81,7 +85,11 @@ test('the content hash is stable, includes the schema version and ignores record
   assert.equal(contentHash(bundle), hash);
   assert.match(hash, /^[0-9a-f]{64}$/);
 
-  const reordered = { ...bundle, locations: [...bundle.locations].reverse(), connections: [...bundle.connections].reverse() };
+  const reordered = {
+    ...bundle,
+    locations: [...bundle.locations].reverse(),
+    connections: [...bundle.connections].reverse(),
+  };
   assert.equal(contentHash(reordered), hash, 'record order must not change the digest');
 
   const bumped = { ...bundle, schemaVersion: 1 };

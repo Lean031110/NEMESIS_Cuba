@@ -43,7 +43,8 @@ export function renderCase(name) {
 async function main(argv) {
   const check = argv.includes('--check');
   const expected = new Map();
-  for (const entry of CASES) expected.set(path.join(CASES_DIR, `${entry.name}.json`), renderCase(entry.name));
+  for (const entry of CASES)
+    expected.set(path.join(CASES_DIR, `${entry.name}.json`), renderCase(entry.name));
   expected.set(INDEX_PATH, serialize(buildIndex()));
 
   const stale = [];
@@ -58,7 +59,9 @@ async function main(argv) {
       if (current !== content) stale.push(path.relative(HERE, file));
     }
     if (stale.length > 0) {
-      process.stderr.write(`stale fixtures (run node fixtures/generate-fixtures.mjs):\n${stale.map((file) => `  ${file}`).join('\n')}\n`);
+      process.stderr.write(
+        `stale fixtures (run node fixtures/generate-fixtures.mjs):\n${stale.map((file) => `  ${file}`).join('\n')}\n`,
+      );
       return 1;
     }
     process.stdout.write(`fixtures up to date (${CASES.length} cases)\n`);

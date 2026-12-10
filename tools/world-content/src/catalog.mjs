@@ -66,13 +66,23 @@ export function mergeCatalogs(manifest, catalogs) {
     catalogRole: manifest.catalogRole,
     provenanceNotes: manifest.provenanceNotes,
   });
-  const seen = { worlds: new Set(), locations: new Set(), scenes: new Set(), assets: new Set(), connections: new Set(), sources: new Set() };
+  const seen = {
+    worlds: new Set(),
+    locations: new Set(),
+    scenes: new Set(),
+    assets: new Set(),
+    connections: new Set(),
+    sources: new Set(),
+  };
   for (const catalog of catalogs) {
     const data = catalog.data ?? {};
     // A file may narrow the role (a routes file inside a reference pack is still
     // reference content); it may never silently promote content to playable.
     if (data.catalogRole === 'playable' && bundle.catalogRole !== 'playable') {
-      throw new CatalogFormatError(`${catalog.path}: catalogRole "playable" conflicts with the manifest role "${bundle.catalogRole}"`, 'ROLE_CONFLICT');
+      throw new CatalogFormatError(
+        `${catalog.path}: catalogRole "playable" conflicts with the manifest role "${bundle.catalogRole}"`,
+        'ROLE_CONFLICT',
+      );
     }
     for (const key of ['worlds', 'locations', 'scenes', 'assets', 'connections', 'sources']) {
       for (const item of data[key] ?? []) {
@@ -170,7 +180,8 @@ export function summarize(bundle, validation) {
     byType[location.type] = (byType[location.type] ?? 0) + 1;
     byStatus[location.status] = (byStatus[location.status] ?? 0) + 1;
   }
-  const sorted = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const sorted = (object) =>
+    Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
   return {
     bundleFormat: BUNDLE_FORMAT,
     schemaVersion: bundle.schemaVersion ?? SCHEMA_VERSION,
@@ -190,7 +201,11 @@ export function summarize(bundle, validation) {
       locationsByStatus: sorted(byStatus),
     },
     findings: validation
-      ? { errors: validation.counts.errors, warnings: validation.counts.warnings, pending: validation.counts.pending }
+      ? {
+          errors: validation.counts.errors,
+          warnings: validation.counts.warnings,
+          pending: validation.counts.pending,
+        }
       : undefined,
     contentHash: contentHash(bundle),
   };

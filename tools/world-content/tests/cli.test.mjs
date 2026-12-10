@@ -46,11 +46,18 @@ test('validate exits 1 with blocking errors and still explains them', () => {
   const result = runCli(['validate', casePath('missing-parent'), '--json']);
   assert.equal(result.status, 1);
   const payload = JSON.parse(result.stdout);
-  assert.ok(payload.findings.some((finding) => finding.code === 'MISSING_PARENT' && finding.severity === 'error'));
+  assert.ok(
+    payload.findings.some(
+      (finding) => finding.code === 'MISSING_PARENT' && finding.severity === 'error',
+    ),
+  );
 });
 
 test('validate --strict turns warnings into a failure', () => {
-  assert.equal(runCli(['validate', casePath('official-reference-in-playable-catalog'), '--strict']).status, 1);
+  assert.equal(
+    runCli(['validate', casePath('official-reference-in-playable-catalog'), '--strict']).status,
+    1,
+  );
   assert.equal(runCli(['validate', casePath('official-reference-in-playable-catalog')]).status, 0);
 });
 
@@ -100,7 +107,14 @@ test('graph prints directed departures and answers a path query', () => {
 });
 
 test('graph reports a non-directed path as unreachable with exit 1', () => {
-  const result = runCli(['graph', casePath('valid-minimal'), '--path', 'not-a-node', 'fx-house', '--json']);
+  const result = runCli([
+    'graph',
+    casePath('valid-minimal'),
+    '--path',
+    'not-a-node',
+    'fx-house',
+    '--json',
+  ]);
   assert.equal(result.status, 1);
   assert.equal(JSON.parse(result.stdout).reason, 'unknown-node');
 });

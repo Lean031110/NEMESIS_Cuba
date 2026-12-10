@@ -14,7 +14,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TERRITORIES, SPECIAL_MUNICIPALITY, EXPECTED, SOURCE_DPA, SOURCE_LEY_110, SOURCE_ANUARIO_2024 } from './source.mjs';
+import {
+  TERRITORIES,
+  SPECIAL_MUNICIPALITY,
+  EXPECTED,
+  SOURCE_DPA,
+  SOURCE_LEY_110,
+  SOURCE_ANUARIO_2024,
+} from './source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const OUTPUT_PATH = path.join(HERE, 'cuba-administrative.json');
@@ -185,10 +192,14 @@ async function main(argv) {
       current = null;
     }
     if (current !== content) {
-      process.stderr.write(`stale reference pack; run node reference/cuba-administrative/build-reference.mjs\n`);
+      process.stderr.write(
+        `stale reference pack; run node reference/cuba-administrative/build-reference.mjs\n`,
+      );
       return 1;
     }
-    process.stdout.write(`reference pack up to date (${referenceCounts().total} territorial units)\n`);
+    process.stdout.write(
+      `reference pack up to date (${referenceCounts().total} territorial units)\n`,
+    );
     return 0;
   }
   await mkdir(HERE, { recursive: true });

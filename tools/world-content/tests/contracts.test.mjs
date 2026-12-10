@@ -51,7 +51,10 @@ test('an invalid catalog cannot be turned into a service either', async () => {
   invalid.locations.find((location) => location.id === 'fx-house').parentId = 'fx-ghost';
   const bad = await validateBundle(invalid);
   assert.equal(bad.validation.valid, false);
-  assert.throws(() => createWorldService(bad), (error) => error.code === 'UNVALIDATED_CATALOG');
+  assert.throws(
+    () => createWorldService(bad),
+    (error) => error.code === 'UNVALIDATED_CATALOG',
+  );
 });
 
 test('no getter exposes a mutable reference to the catalog', () => {
@@ -118,7 +121,11 @@ test('no getter exposes a mutable reference to the catalog', () => {
   stats.components[0].ids.push('mutated');
   stats.components.length = 0;
 
-  assert.equal(snapshot(), before, 'the catalog answers exactly the same after every returned value was mutated');
+  assert.equal(
+    snapshot(),
+    before,
+    'the catalog answers exactly the same after every returned value was mutated',
+  );
   assert.equal(contentHash(validated.bundle), hashBefore, 'the underlying bundle was not modified');
 });
 
@@ -165,7 +172,10 @@ test('getDescendants walks the tree with depth', () => {
   assert.ok(all.length >= 15);
   assert.equal(all[0].depth, 1);
   const shallow = service.getDescendants('demo-distrito-norte', { maxDepth: 1 });
-  assert.deepEqual(shallow.map((entry) => entry.id), ['demo-barrio-almendros', 'demo-barrio-centro']);
+  assert.deepEqual(
+    shallow.map((entry) => entry.id),
+    ['demo-barrio-almendros', 'demo-barrio-centro'],
+  );
 });
 
 test('listLocations filters by type, scene and tag', () => {
@@ -176,7 +186,10 @@ test('listLocations filters by type, scene and tag', () => {
   const synthetic = service.listLocations({ tag: 'synthetic' });
   assert.ok(synthetic.length > 0);
   assert.ok(synthetic.every((entry) => entry.tags.includes('synthetic')));
-  assert.ok(synthetic.length < validated.bundle.locations.length, 'reference nodes carry different tags');
+  assert.ok(
+    synthetic.length < validated.bundle.locations.length,
+    'reference nodes carry different tags',
+  );
 });
 
 test('scene dimensions expose world units and cell size, never pixels as geometry', () => {
@@ -193,7 +206,10 @@ test('world and scene coordinates convert exactly', () => {
   assert.deepEqual(local, { x: 60, y: 210 });
   assert.deepEqual(service.sceneToWorld('demo-escena-barrio', local), world);
   assert.deepEqual(service.worldToCell('demo-escena-barrio', world), { column: 15, row: 52 });
-  assert.deepEqual(service.resolvePosition(world, 'demo-escena-barrio').pixels, { x: 960, y: 3360 });
+  assert.deepEqual(service.resolvePosition(world, 'demo-escena-barrio').pixels, {
+    x: 960,
+    y: 3360,
+  });
 });
 
 test('scene entrances and portals are queryable and marked traversable', () => {
@@ -201,7 +217,10 @@ test('scene entrances and portals are queryable and marked traversable', () => {
   assert.equal(entrances.length, 3);
   assert.ok(entrances.some((gateway) => gateway.portalId === 'portal-escuela'));
   const connections = service.getSceneConnections('demo-escena-barrio');
-  assert.deepEqual(connections.map((entry) => entry.toSceneId).sort(), ['demo-escena-centro', 'demo-escena-escuela']);
+  assert.deepEqual(connections.map((entry) => entry.toSceneId).sort(), [
+    'demo-escena-centro',
+    'demo-escena-escuela',
+  ]);
   assert.ok(connections.every((entry) => entry.ownGatewayId && entry.farGatewayId));
   assert.ok(connections.every((entry) => typeof entry.traversable === 'boolean'));
 });
@@ -229,7 +248,10 @@ test('an incoming one-way connection is not reported as a departure', async () =
   const local = createWorldService(incoming);
   assert.deepEqual(local.getNeighbours('fx-shop'), ['fx-house-2']);
   assert.deepEqual(local.getIncoming('fx-shop'), ['fx-house', 'fx-house-2']);
-  assert.deepEqual(local.getRoutes('fx-shop').find((route) => route.connectionId === 'one-way').canDepart, false);
+  assert.deepEqual(
+    local.getRoutes('fx-shop').find((route) => route.connectionId === 'one-way').canDepart,
+    false,
+  );
   assert.equal(local.routes.isTraversable('one-way'), true);
   assert.equal(local.findPath('fx-shop', 'fx-house').reachable, false);
 });
@@ -241,11 +263,20 @@ test('building metadata and content references are defensive copies', () => {
   assert.equal(service.getBuildingMetadata('demo-mercado').metadata.synthetic, true);
 
   const refs = service.getContentRefs('demo-mercado');
-  assert.deepEqual(refs.assets.map((asset) => asset.assetId), ['asset-icono-mercado']);
+  assert.deepEqual(
+    refs.assets.map((asset) => asset.assetId),
+    ['asset-icono-mercado'],
+  );
   assert.equal(refs.assets[0].reviewStatus, 'pending');
 });
 
 test('unknown ids raise a typed contract error', () => {
-  assert.throws(() => service.getLocation('nope'), (error) => error.code === 'UNKNOWN_LOCATION');
-  assert.throws(() => service.getSceneDimensions('nope'), (error) => error.code === 'UNKNOWN_SCENE');
+  assert.throws(
+    () => service.getLocation('nope'),
+    (error) => error.code === 'UNKNOWN_LOCATION',
+  );
+  assert.throws(
+    () => service.getSceneDimensions('nope'),
+    (error) => error.code === 'UNKNOWN_SCENE',
+  );
 });

@@ -36,7 +36,10 @@ test('cursor pagination reaches the end', () => {
 });
 
 test('an invalid cursor is rejected', () => {
-  assert.throws(() => service.listLocations({ cursor: 'does-not-exist' }), (e) => e.code === 'INVALID_CURSOR');
+  assert.throws(
+    () => service.listLocations({ cursor: 'does-not-exist' }),
+    (e) => e.code === 'INVALID_CURSOR',
+  );
 });
 
 test('filters remain consistent across pages', () => {
@@ -49,5 +52,8 @@ test('filters remain consistent across pages', () => {
     cursor = page.nextCursor;
   } while (cursor);
   assert.equal(paged.length, buildings.length);
-  assert.deepEqual(paged.map((e) => e.id), buildings.map((e) => e.id));
+  assert.deepEqual(
+    paged.map((e) => e.id),
+    buildings.map((e) => e.id),
+  );
 });

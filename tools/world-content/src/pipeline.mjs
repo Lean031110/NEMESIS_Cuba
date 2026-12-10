@@ -69,7 +69,8 @@ export async function validateBundleObject(bundle, options = {}) {
  * Exported so the CLI and tests cannot accidentally fork the pipeline.
  */
 export function buildValidated(loaded, compiledSchema, schemaPath, options = {}) {
-  const validateSchema = typeof compiledSchema === 'function' ? compiledSchema : compileSchema(compiledSchema);
+  const validateSchema =
+    typeof compiledSchema === 'function' ? compiledSchema : compileSchema(compiledSchema);
   const index = indexCatalogs(loaded.catalogs);
   const graph = RouteGraph.fromIndex(index);
   const validation = validateCatalogBundle(loaded.catalogs, validateSchema, {

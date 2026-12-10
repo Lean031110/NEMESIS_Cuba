@@ -28,7 +28,8 @@ export const SOURCE_DPA = {
 
 export const SOURCE_LEY_110 = {
   id: 'src-ley-110',
-  title: 'Ley No. 110 «Modificativa de la Ley No. 1304 de 3 de julio de 1976 de la División Político-Administrativa» (Gaceta Oficial No. 023/2010)',
+  title:
+    'Ley No. 110 «Modificativa de la Ley No. 1304 de 3 de julio de 1976 de la División Político-Administrativa» (Gaceta Oficial No. 023/2010)',
   publisher: 'Asamblea Nacional del Poder Popular de la República de Cuba',
   url: 'http://juriscuba.com/wp-content/uploads/2015/10/Ley-No.-110-De-la-Division-Politica-Administrativa.pdf',
   accessDate: '2026-12-08',
@@ -245,7 +246,14 @@ export const TERRITORIES = [
       ['01', 'Gibara'],
       ['02', 'Rafael Freyre'],
       ['03', 'Banes'],
-      ['04', 'Antilla', { nameNote: 'La extracción de texto del PDF de la ONEI muestra «Antillas»; la grafía oficial del municipio es «Antilla».' }],
+      [
+        '04',
+        'Antilla',
+        {
+          nameNote:
+            'La extracción de texto del PDF de la ONEI muestra «Antillas»; la grafía oficial del municipio es «Antilla».',
+        },
+      ],
       ['05', 'Báguanos'],
       ['06', 'Holguín'],
       ['07', 'Calixto García'],
@@ -272,7 +280,14 @@ export const TERRITORIES = [
       ['08', 'Media Luna'],
       ['09', 'Niquero'],
       ['10', 'Pilón'],
-      ['11', 'Bartolomé Masó', { nameNote: 'El PDF de la ONEI extrae «Bartolome Masó» sin tilde; la grafía oficial es «Bartolomé Masó».' }],
+      [
+        '11',
+        'Bartolomé Masó',
+        {
+          nameNote:
+            'El PDF de la ONEI extrae «Bartolome Masó» sin tilde; la grafía oficial es «Bartolomé Masó».',
+        },
+      ],
       ['12', 'Buey Arriba'],
       ['13', 'Guisa'],
     ],
@@ -285,7 +300,14 @@ export const TERRITORIES = [
       ['02', 'Mella'],
       ['03', 'San Luis'],
       ['04', 'Segundo Frente'],
-      ['05', 'Songo–La Maya', { nameNote: 'El PDF de la ONEI extrae «Songo - La Maya»; la grafía oficial usa raya: «Songo–La Maya».' }],
+      [
+        '05',
+        'Songo–La Maya',
+        {
+          nameNote:
+            'El PDF de la ONEI extrae «Songo - La Maya»; la grafía oficial usa raya: «Songo–La Maya».',
+        },
+      ],
       ['06', 'Santiago de Cuba'],
       ['07', 'Palma Soriano'],
       ['08', 'Tercer Frente'],

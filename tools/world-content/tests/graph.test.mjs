@@ -158,5 +158,8 @@ test('graph JSON output is stable and separates directed from weak adjacency', a
   assert.ok(json.directed);
   assert.ok(json.adjacency);
   assert.ok(json.stats.passableComponents.length >= 1);
-  assert.equal(json.routes.filter((route) => route.traversable).length, json.stats.passableConnections);
+  assert.equal(
+    json.routes.filter((route) => route.traversable).length,
+    json.stats.passableConnections,
+  );
 });

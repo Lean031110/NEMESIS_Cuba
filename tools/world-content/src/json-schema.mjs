@@ -17,13 +17,42 @@
 import { canonicalize } from './canonical.mjs';
 
 const SUPPORTED = new Set([
-  '$schema', '$id', '$defs', '$comment',
-  '$ref', 'type', 'enum', 'const', 'allOf', 'anyOf', 'oneOf', 'not',
-  'if', 'then', 'else', 'required', 'properties', 'additionalProperties',
-  'items', 'minItems', 'maxItems', 'uniqueItems', 'minProperties',
-  'maxProperties', 'minLength', 'maxLength', 'pattern', 'minimum', 'maximum',
-  'exclusiveMinimum', 'exclusiveMaximum', 'multipleOf', 'format',
-  'title', 'description', 'default',
+  '$schema',
+  '$id',
+  '$defs',
+  '$comment',
+  '$ref',
+  'type',
+  'enum',
+  'const',
+  'allOf',
+  'anyOf',
+  'oneOf',
+  'not',
+  'if',
+  'then',
+  'else',
+  'required',
+  'properties',
+  'additionalProperties',
+  'items',
+  'minItems',
+  'maxItems',
+  'uniqueItems',
+  'minProperties',
+  'maxProperties',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'minimum',
+  'maximum',
+  'exclusiveMinimum',
+  'exclusiveMaximum',
+  'multipleOf',
+  'format',
+  'title',
+  'description',
+  'default',
 ]);
 
 export class SchemaCompileError extends Error {
@@ -60,7 +89,10 @@ function deepEqual(a, b) {
 function resolvePointer(root, ref) {
   if (ref === '#') return root;
   if (!ref.startsWith('#/')) return undefined;
-  const parts = ref.slice(2).split('/').map((p) => p.replace(/~1/g, '/').replace(/~0/g, '~'));
+  const parts = ref
+    .slice(2)
+    .split('/')
+    .map((p) => p.replace(/~1/g, '/').replace(/~0/g, '~'));
   let node = root;
   for (const part of parts) {
     if (node === null || typeof node !== 'object' || !(part in node)) return undefined;
@@ -330,7 +362,9 @@ export function compileSchema(root) {
         });
       }
       if (schema.items !== undefined) {
-        value.forEach((entry, index) => check(entry, schema.items, `${path}[${index}]`, errors, refStack));
+        value.forEach((entry, index) =>
+          check(entry, schema.items, `${path}[${index}]`, errors, refStack),
+        );
       }
     }
 
