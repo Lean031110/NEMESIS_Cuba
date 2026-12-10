@@ -328,6 +328,17 @@ export async function runTwoPlayer(browser, options) {
     assert.ok(privateA, 'A debe tener un privado con B');
     const conversationId = privateA.conversationId;
     await pageA.getByTestId(`conversation-${conversationId}`).waitFor({ timeout: 20_000 });
+    // La app puede haber seleccionado el canal nacional al abrirse; el hilo
+    // privado se elige explícitamente antes de escribir.
+    await pageA.getByTestId(`conversation-${conversationId}`).click();
+    await pageA.waitForFunction(
+      () => {
+        const input = document.querySelector('[data-testid="chat-input"]');
+        return input !== null && 'disabled' in input && input.disabled === false;
+      },
+      undefined,
+      { timeout: 20_000 },
+    );
 
     const firstBody = `Hola B ${suffix}`;
     await pageA.getByTestId('chat-input').fill(firstBody);
