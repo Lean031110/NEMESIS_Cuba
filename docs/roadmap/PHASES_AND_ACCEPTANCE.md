@@ -88,7 +88,7 @@ cuando el código está integrado, probado y `main` sigue compilando.
 - Outbox durable y consumidores idempotentes.
 - Contratos API probados.
 - Recorrido vertical sin estados parciales.
-- Misiones, lectura de eventos y relaciones implementadas; emisión de dominio y reputación pendientes.
+- Misiones con progreso, ventanas, catálogo tutorial y reclamo idempotente; lectura de eventos y relaciones implementadas. Emisión de eventos de mundo y reputación pendientes.
 
 ### Fase 8 — Infraestructura
 

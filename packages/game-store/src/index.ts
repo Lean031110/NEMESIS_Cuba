@@ -126,7 +126,7 @@ export type {
   NpcWageView,
   NpcWalletView,
 } from './npc-economy.js';
-export { MissionStore, MissionError } from './mission.js';
+export { MissionStore, MissionError, TUTORIAL_MISSION_CATALOG } from './mission.js';
 export type {
   MissionClaimView,
   MissionCondition,
@@ -164,6 +164,8 @@ export interface GameStoreOptions {
   readonly policies?: PolicyStore;
   /** Puerto durable de notificaciones compartido por chat, social y misiones. */
   readonly notifications?: NotificationEventPort;
+  /** Reloj autoritativo inyectable para pruebas; por defecto Date.now(). */
+  readonly now?: () => number;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -199,6 +201,7 @@ export class GameStore {
       pool: options.pool,
       ...(options.rewards === undefined ? {} : { rewards: options.rewards }),
       ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+      ...(options.now === undefined ? {} : { now: options.now }),
     });
   }
 
@@ -606,6 +609,10 @@ export class GameStore {
 
   async upsertMission(input: MissionUpsertInput): Promise<MissionDefinition> {
     return this.missions.upsert(input);
+  }
+
+  async ensureTutorialMissions(worldId: string): Promise<MissionDefinition[]> {
+    return this.missions.ensureTutorialMissions(worldId);
   }
 
   async listMissions(worldId: string, characterId: string): Promise<MissionProgressView[]> {

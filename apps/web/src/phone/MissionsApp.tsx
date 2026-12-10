@@ -4,6 +4,10 @@ import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
 import { formatMinor } from './format';
 
+function dateLabel(ms: number): string {
+  return new Date(ms).toLocaleDateString('es-CU');
+}
+
 export function MissionsApp({
   api,
   onChanged,
@@ -70,6 +74,12 @@ export function MissionsApp({
                 <div>
                   <strong>{mission.title}</strong>
                   <p className="muted small">{mission.description}</p>
+                  {mission.startsAtMs !== null && mission.availability === 'scheduled' && (
+                    <p className="muted small">Disponible desde {dateLabel(mission.startsAtMs)}.</p>
+                  )}
+                  {mission.expiresAtMs !== null && (
+                    <p className="muted small">Caduca el {dateLabel(mission.expiresAtMs)}.</p>
+                  )}
                 </div>
                 <span className="tag">{formatMinor(mission.rewardCupMinor)}</span>
               </div>
@@ -82,6 +92,10 @@ export function MissionsApp({
                 </small>
                 {mission.claimStatus === 'paid' ? (
                   <span className="tag tag--ok">pagada</span>
+                ) : mission.availability === 'expired' ? (
+                  <span className="tag tag--danger">caducada</span>
+                ) : mission.availability === 'scheduled' ? (
+                  <small>programada</small>
                 ) : mission.completed ? (
                   <button
                     type="button"

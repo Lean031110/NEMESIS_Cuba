@@ -7,7 +7,7 @@
 
 | Suite | Pruebas | Resultado |
 |---|---:|---|
-| Workspaces (`npm test`, 14 workspaces) | 489 | PASS |
+| Workspaces (`npm test`, 14 workspaces) | 499 | PASS |
 | Runtime (incluido en workspaces) | 74 | PASS |
 | Economía pura (incluida en workspaces) | 39 | PASS |
 | Identidad (auth lab) | 16 | PASS |
@@ -17,13 +17,13 @@
 | Autonomía NPC | 16 | PASS |
 | Ledger hardening | 17 | PASS |
 | Economía core | 46 | PASS |
-| Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 80 | PASS |
+| Núcleo lúdico + metabolismo + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas (game lab) | 85 | PASS |
 | Instituciones y membresías (PostgreSQL real) | 35 | PASS |
 | Benchmark metabolismo 100/1.000/10.000 | 3 poblaciones | MEDIDO |
 | E2E navegador | recorrido completo × 3 viewports | PASS |
 | E2E dos jugadores | 1 escenario | PASS |
 
-Total de pruebas de workspace + laboratorios: **762** (489 + 273 de laboratorios).
+Total de pruebas de workspace + laboratorios: **777** (499 + 278 de laboratorios).
 El E2E y el benchmark se ejecutan aparte. El E2E valida registro, verificación,
 login, apertura de las apps (Inicio, Gente, Cartera, Perfil, Misiones,
 Inventario, Instituciones), consulta de necesidades, consumo de un alimento con
@@ -37,15 +37,15 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|
-| `packages/domain` (vida, saciedad, siesta, instituciones) | 55 | — | — | PASS |
+| `packages/domain` (vida, saciedad, siesta, instituciones, misiones) | 60 | — | — | PASS |
 | `packages/economy` (ledger, CADECA, mercados, dinero) | 39 | 46 economy + 17 ledger | doble gasto, replay, manipulación | PASS |
 | `packages/economy-store` | — | 46 + 17 | concurrencia, idempotencia | PASS |
 | `packages/runtime` | 74 | P1 | lease, recuperación | PASS |
 | `packages/kernel` | 23 | causal lab + ciclo de vida | TEST_ONLY | PASS |
-| `services/api` (auth, movimiento, economía, vida, alimentación, instituciones, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 108 | auth + P2 + game + instituciones | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo, principal derivado, aislamiento por mundo | PASS |
-| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, instituciones, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 11 | game lab 80 + instituciones 35 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, creación/invitación idempotente, rangos, bloqueo `FOR UPDATE`, auditoría transaccional, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
+| `services/api` (auth, movimiento, economía, vida, alimentación, instituciones, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas, admin, salud, kernel) | 110 | auth + P2 + game + instituciones | sesión, CSRF, rate limit, admin token, privacidad, búsqueda, buzón de pruebas, bloqueo de sockets, idempotencia de consumo, principal derivado, aislamiento por mundo | PASS |
+| `packages/game-store` (reloj, vida, metabolismo, alimentación, inventario, instituciones, auditoría, NPC, misiones, eventos, social, perfiles, visitas, chat, políticas) | 11 | game lab 85 + instituciones 35 | concurrencia, pausa, metabolismo por lotes, idempotencia de consumo, inventario, creación/invitación idempotente, rangos, bloqueo `FOR UPDATE`, auditoría transaccional, NPC, recompensa idempotente, eventos, relaciones, privacidad, versión optimista, chat idempotente, cursor, moderación, WebSocket, políticas | PASS |
 | `services/worker` | 13 | economy + metabolismo | ciclos, dedupe, lote y reinicio | PASS |
-| `apps/web` | 107 | E2E 3 viewports + dos jugadores | teléfono, instituciones, reintento idempotente, estados de error | PASS |
+| `apps/web` | 110 | E2E 3 viewports + dos jugadores | teléfono, instituciones, reintento idempotente, estados de error | PASS |
 | `apps/admin` | 2 | — | — | PASS |
 | `packages/config` | 9 | — | — | PASS |
 | `packages/contracts` | 5 | — | — | PASS |
@@ -142,7 +142,12 @@ reinicio de API) en 360×640, 768×1024 y 1280×720.
 - reclamo repetido devuelve el mismo diario;
 - dos reclamos concurrentes no duplican el pago;
 - misión incompleta rechazada;
-- recompensa 0 no crea asiento.
+- recompensa 0 no crea asiento;
+- ventana programada no permite reclamar;
+- ventana caducada no permite reclamar y un pago previo se reproduce;
+- ventana invertida no se escribe;
+- catálogo tutorial idempotente sin cambio de versión;
+- condición de comida avanza con un consumo real.
 
 ### Eventos
 

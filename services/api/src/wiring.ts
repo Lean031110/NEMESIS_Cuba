@@ -9,6 +9,7 @@ export interface GameStoreWiringOptions {
   readonly policies?: PolicyStore;
   readonly tickMs?: number;
   readonly notifications?: NotificationEventPort;
+  readonly now?: () => number;
 }
 
 /**
@@ -22,5 +23,6 @@ export function createGameStore(options: GameStoreWiringOptions): GameStore {
     ...(options.policies === undefined ? {} : { policies: options.policies }),
     ...(options.tickMs === undefined ? {} : { tickMs: options.tickMs }),
     ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    ...(options.now === undefined ? {} : { now: options.now }),
   });
 }

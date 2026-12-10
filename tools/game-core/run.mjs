@@ -670,6 +670,131 @@ async function main() {
         assert.equal(after.balances.CUP, before.balances.CUP + 100);
       });
 
+      await test('las ventanas programadas y caducadas no permiten reclamar', async () => {
+        let nowMs = 1_000_000;
+        const wired = createGameStore({ pool, economy, now: () => nowMs });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'ventana-programada',
+          title: 'Ventana programada',
+          condition: { type: 'purchase_count', min: 1 },
+          startsAtMs: 1_100_000,
+          expiresAtMs: 1_900_000,
+        });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'ventana-caducada',
+          title: 'Ventana caducada',
+          condition: { type: 'purchase_count', min: 1 },
+          expiresAtMs: 900_000,
+        });
+        const scheduled = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          scheduled.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'scheduled',
+        );
+        await assert.rejects(
+          () => wired.claimMission(WORLD, characterId, 'ventana-programada'),
+          /aún no está disponible/,
+        );
+        await assert.rejects(
+          () => wired.claimMission(WORLD, characterId, 'ventana-caducada'),
+          /ha caducado/,
+        );
+        nowMs = 1_500_000;
+        const available = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          available.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'available',
+        );
+        const paid = await wired.claimMission(WORLD, characterId, 'ventana-programada');
+        assert.equal(paid.status, 'paid');
+        nowMs = 2_000_000;
+        const expired = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          expired.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'expired',
+        );
+        const replay = await wired.claimMission(WORLD, characterId, 'ventana-programada');
+        assert.equal(replay.replayed, true);
+        assert.equal(replay.journalId, paid.journalId);
+      });
+
+      await test('rechaza una ventana invertida sin escribir la definición', async () => {
+        await assert.rejects(
+          () =>
+            game.upsertMission({
+              worldId: WORLD,
+              missionId: 'ventana-invertida',
+              title: 'Ventana invertida',
+              condition: { type: 'purchase_count', min: 1 },
+              startsAtMs: 200,
+              expiresAtMs: 100,
+            }),
+          /expiresAtMs debe ser posterior/,
+        );
+        const rows = await pool.query(
+          `SELECT 1 FROM game_mission WHERE world_id = $1 AND mission_id = 'ventana-invertida'`,
+          [WORLD],
+        );
+        assert.equal(rows.rowCount, 0);
+      });
+
+      await test('siembra el catálogo tutorial sin duplicar ni versionar al reiniciar', async () => {
+        const wired = createGameStore({ pool, economy });
+        const first = await wired.ensureTutorialMissions(WORLD);
+        const second = await wired.ensureTutorialMissions(WORLD);
+        const firstVersions = new Map(first.map((mission) => [mission.missionId, mission.version]));
+        const tutorialIds = ['primera-comida', 'primera-compra', 'primera-siesta', 'primer-paseo'];
+        const tutorial = second.filter((mission) => tutorialIds.includes(mission.missionId));
+        assert.equal(tutorial.length, 4);
+        for (const mission of tutorial) {
+          assert.equal(mission.version, firstVersions.get(mission.missionId));
+          assert.equal(mission.active, true);
+          assert.equal(mission.rewardCupMinor, 0);
+        }
+        assert.deepEqual(tutorial.map((mission) => mission.missionId).sort(), [
+          'primer-paseo',
+          'primera-comida',
+          'primera-compra',
+          'primera-siesta',
+        ]);
+      });
+
+      await test('la condición de comida avanza con un consumo real', async () => {
+        const foodUser = await identity.register(
+          {
+            username: 'mission_food_user',
+            email: 'mission_food_user@example.invalid',
+            password: await hashPassword('Game-Password-2026!'),
+            worldId: WORLD,
+          },
+          NOW,
+        );
+        assert.equal(foodUser.ok, true);
+        const foodCharacterId = foodUser.character.characterId;
+        await game.ensureFoodCatalog(WORLD);
+        await pool.query(
+          `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+           VALUES ($1, 'character', $2, 'pan', 1)
+           ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+           DO UPDATE SET units = 1`,
+          [WORLD, foodCharacterId],
+        );
+        await game.getLife(WORLD, foodCharacterId, 50_000_000);
+        await game.eat(
+          WORLD,
+          foodCharacterId,
+          { productId: 'pan' },
+          'mission-food-eat',
+          50_000_000,
+        );
+        const missions = await game.listMissions(WORLD, foodCharacterId);
+        const foodMission = missions.find((mission) => mission.missionId === 'primera-comida');
+        assert.equal(foodMission?.current, 1);
+        assert.equal(foodMission?.completed, true);
+      });
+
       await test('el cableado del servidor usa el ledger real para recompensas', async () => {
         const wired = createGameStore({ pool, economy });
         await wired.upsertMission({
@@ -2362,6 +2487,69 @@ async function main() {
         assert.ok(claimed.json().journalId);
         const after = await economy.getWallet(WORLD, characterId);
         assert.equal(after.balances.CUP, before.balances.CUP + 31);
+      });
+
+      await test('la API de misiones rechaza ventanas inválidas, futuras y caducadas', async () => {
+        const invalid = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-invalid`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana inválida',
+            condition: { type: 'purchase_count', min: 1 },
+            startsAtMs: 200,
+            expiresAtMs: 100,
+          },
+        });
+        assert.equal(invalid.statusCode, 400);
+        assert.equal(invalid.json().error, 'invalid_window');
+
+        const scheduled = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-future`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana futura',
+            condition: { type: 'purchase_count', min: 1 },
+            startsAtMs: Date.now() + 3_600_000,
+          },
+        });
+        assert.equal(scheduled.statusCode, 200);
+        const listed = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/missions`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(
+          listed.json().items.find((item) => item.missionId === 'api-window-future')?.availability,
+          'scheduled',
+        );
+        const early = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/missions/api-window-future/claim`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(early.statusCode, 409);
+        assert.equal(early.json().error, 'mission_not_available');
+
+        const expired = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-expired`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana caducada',
+            condition: { type: 'purchase_count', min: 1 },
+            expiresAtMs: Date.now() - 1_000,
+          },
+        });
+        assert.equal(expired.statusCode, 200);
+        const late = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/missions/api-window-expired/claim`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(late.statusCode, 409);
+        assert.equal(late.json().error, 'mission_expired');
       });
 
       await test('la API de eventos responde autenticada', async () => {
