@@ -14,7 +14,30 @@ necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
-## 0. Segunda pasada territorial (2026-12-10)
+## 0. Tercera pasada territorial (2026-12-10)
+
+- PR #43 (Draft), rama `feature/national-territory-frontend`, base PR #39. No
+  se fusionó nada ni se modificaron `main`, #39 o #37.
+- Integridad del origen: migración aditiva `0024` con lista cerrada de 16 ids y
+  clave foránea. PostgreSQL rechaza municipios subordinados e ids inventados
+  aunque no se use la API.
+- El origen es inmutable: repetir la misma selección es idempotente y cambiarlo
+  devuelve `409 origin_already_set`. Dos solicitudes simultáneas no se
+  sobrescriben. El personaje no cambia de posición.
+- Onboarding obligatorio de personaje antes del mundo; los personajes antiguos
+  con `NULL` reciben el mismo paso sin perder cuenta, inventario ni posición.
+- El modelo y validador de escenas viven en `@nemesis/domain`. El renderizador
+  parsea `unknown`, comprueba sombra, techo, acera, etiquetas, mar, playa,
+  muelle y marcadores, y rechaza configuraciones inválidas.
+- Los obstáculos del dominio tienen `visualId`; el contenido del piloto se
+  carga del registro exportado y se asocia por id.
+- Pipeline de contenido: fuente autorada → validación compartida → paquete
+  `nemesis.playable-scenes/1` → hash → detección de deriva en CI.
+- 15 arquetipos visuales y cinco perfiles de vivienda VIS-001 (sin arte
+  aprobado). Registro de activos solo con placeholders `draft`.
+- Informe de entrega: [90_NATIONAL_TERRITORY_PASS3.md](90_NATIONAL_TERRITORY_PASS3.md).
+
+## 0.1 Segunda pasada territorial (2026-12-10)
 
 - PR #43 (Draft) sobre la PR #39; la PR #37 ya estaba incorporada y no se
   integra otra vez. `main` y las demás ramas no se modifican.
@@ -34,7 +57,7 @@ Las cinco categorías de vivienda de VIS-001 siguen **pendientes**.
 - Evidencia actual en
 [88_NATIONAL_TERRITORY_PASS2.md](88_NATIONAL_TERRITORY_PASS2.md).
 
-## 0.1 Sistema territorial y frontend nacional (2026-12-09)
+## 0.1b Sistema territorial y frontend nacional (2026-12-09)
 
 - Rama `feature/national-territory-frontend`, creada sobre el HEAD de la PR #39
   (`c7597c2`) e integrando de forma explícita la PR #37 (`1de2f81`). No modifica

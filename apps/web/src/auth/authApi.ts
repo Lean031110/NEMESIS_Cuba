@@ -1,3 +1,5 @@
+import type { OriginTerritoryId } from '@nemesis/domain';
+
 /**
  * Cliente HTTP de identidad.
  *
@@ -27,7 +29,7 @@ export interface CharacterSummary {
   readonly name: string;
   readonly worldId: string;
   /** Id del catálogo de primer nivel, o null si aún no se eligió. */
-  readonly originTerritoryId?: string | null;
+  readonly originTerritoryId?: OriginTerritoryId | null;
 }
 
 export interface AuthSession {
@@ -45,6 +47,7 @@ export type AuthError =
   | 'invalid_token'
   | 'invalid_csrf'
   | 'forbidden_origin'
+  | 'origin_already_set'
   | 'rate_limited'
   | 'invalid_request'
   | 'unauthenticated'
@@ -137,7 +140,7 @@ export function register(input: {
 
 export interface CharacterOrigin {
   readonly characterId: string;
-  readonly originTerritoryId: string | null;
+  readonly originTerritoryId: OriginTerritoryId | null;
 }
 
 export function getCharacterOrigin(): Promise<AuthResult<CharacterOrigin>> {
@@ -145,7 +148,7 @@ export function getCharacterOrigin(): Promise<AuthResult<CharacterOrigin>> {
 }
 
 export function updateCharacterOrigin(
-  originTerritoryId: string,
+  originTerritoryId: OriginTerritoryId,
 ): Promise<AuthResult<CharacterOrigin>> {
   return call<CharacterOrigin>('/auth/character/origin', {
     method: 'PUT',
@@ -214,6 +217,8 @@ export function errorMessage(error: AuthError): string {
     case 'invalid_csrf':
     case 'forbidden_origin':
       return 'La petición no se pudo verificar. Recarga la página.';
+    case 'origin_already_set':
+      return 'Tu territorio de origen ya está establecido y no se puede cambiar.';
     case 'rate_limited':
       return 'Demasiados intentos. Espera unos minutos.';
     case 'invalid_request':

@@ -585,16 +585,31 @@ export class IdentityStore {
         };
   }
 
+  /**
+   * Establece el origen una sola vez. Es un dato histórico: no se sobrescribe.
+   *
+   * La condición `origin_territory_id IS NULL` vive en el UPDATE, así que dos
+   * solicitudes simultáneas no pueden escribir dos valores distintos: una gana
+   * y la otra comprueba el valor ya guardado. Repetir la misma selección es
+   * idempotente; un valor distinto devuelve `conflict`.
+   */
   async setCharacterOrigin(
     characterId: string,
     originTerritoryId: OriginTerritoryId,
-  ): Promise<boolean> {
-    const result = await this.#pool.query(
+  ): Promise<'set' | 'unchanged' | 'conflict' | 'missing'> {
+    const updated = await this.#pool.query(
       `UPDATE character SET origin_territory_id = $2, updated_at = now()
-        WHERE character_id = $1`,
+        WHERE character_id = $1 AND origin_territory_id IS NULL`,
       [characterId, originTerritoryId],
     );
-    return (result.rowCount ?? 0) > 0;
+    if ((updated.rowCount ?? 0) > 0) return 'set';
+    const current = await this.#pool.query<{ origin_territory_id: string | null }>(
+      'SELECT origin_territory_id FROM character WHERE character_id = $1',
+      [characterId],
+    );
+    const row = current.rows[0];
+    if (row === undefined) return 'missing';
+    return row.origin_territory_id === originTerritoryId ? 'unchanged' : 'conflict';
   }
 
   async getPrivateProfile(accountId: string): Promise<PrivateProfileView | null> {
@@ -1133,7 +1148,13 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       session.character.characterId,
       body.originTerritoryId,
     );
-    if (!saved) return reply.code(404).send({ error: 'character_not_found' });
+    if (saved === 'missing') return reply.code(404).send({ error: 'character_not_found' });
+    if (saved === 'conflict') {
+      return reply.code(409).send({
+        error: 'origin_already_set',
+        reason: 'el origen ya está establecido y no se puede cambiar desde el juego',
+      });
+    }
     return reply.send({
       characterId: session.character.characterId,
       originTerritoryId: body.originTerritoryId,

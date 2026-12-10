@@ -480,6 +480,107 @@ async function main() {
       });
     });
 
+    await group('origen del personaje', async (suite) => {
+      await suite.test('se establece una vez, es idempotente y rechaza cambios', async () => {
+        await withApp(async ({ app, mail, pool }) => {
+          const session = await createVerified(
+            app,
+            mail,
+            '10.0.13.1',
+            'origen_uno',
+            'origen@example.com',
+          );
+          const put = (id, extra = {}) =>
+            app.inject({
+              method: 'PUT',
+              url: '/auth/character/origin',
+              remoteAddress: '10.0.13.1',
+              headers: {
+                origin: ORIGIN,
+                cookie: cookieHeader(session.jar),
+                'x-csrf-token': session.jar.get(CSRF_COOKIE) ?? '',
+                ...extra,
+              },
+              payload: { originTerritoryId: id },
+            });
+          const position = () =>
+            app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              remoteAddress: '10.0.13.1',
+              headers: { cookie: cookieHeader(session.jar) },
+            });
+
+          const before = await position();
+          assert.equal(before.statusCode, 200);
+
+          const first = await put('cu-camaguey');
+          assert.equal(first.statusCode, 200, first.body);
+          assert.equal(first.json().originTerritoryId, 'cu-camaguey');
+          const repeated = await put('cu-camaguey');
+          assert.equal(repeated.statusCode, 200, 'repetir la misma selección es idempotente');
+          const change = await put('cu-la-habana');
+          assert.equal(change.statusCode, 409);
+          assert.equal(change.json().error, 'origin_already_set');
+          const invalid = await put('cu-camaguey-camaguey');
+          assert.equal(invalid.statusCode, 400, 'un municipio subordinado no es origen válido');
+          const missingCsrf = await app.inject({
+            method: 'PUT',
+            url: '/auth/character/origin',
+            remoteAddress: '10.0.13.1',
+            headers: { origin: ORIGIN, cookie: cookieHeader(session.jar) },
+            payload: { originTerritoryId: 'cu-holguin' },
+          });
+          assert.equal(missingCsrf.statusCode, 403);
+
+          const after = await position();
+          assert.equal(after.statusCode, 200);
+          assert.equal(after.json().x, before.json().x, 'el origen no altera la posición');
+          assert.equal(after.json().y, before.json().y);
+          const stored = await pool.query(
+            'SELECT origin_territory_id FROM character WHERE character_id = $1',
+            [session.body.character.characterId],
+          );
+          assert.equal(stored.rows[0].origin_territory_id, 'cu-camaguey');
+        });
+      });
+
+      await suite.test('dos solicitudes simultáneas no se sobrescriben', async () => {
+        await withApp(async ({ app, mail, pool }) => {
+          const session = await createVerified(
+            app,
+            mail,
+            '10.0.13.2',
+            'origen_dos',
+            'origen-dos@example.com',
+          );
+          const put = (id) =>
+            app.inject({
+              method: 'PUT',
+              url: '/auth/character/origin',
+              remoteAddress: '10.0.13.2',
+              headers: {
+                origin: ORIGIN,
+                cookie: cookieHeader(session.jar),
+                'x-csrf-token': session.jar.get(CSRF_COOKIE) ?? '',
+              },
+              payload: { originTerritoryId: id },
+            });
+          const responses = await Promise.all([put('cu-camaguey'), put('cu-holguin')]);
+          const statuses = responses.map((response) => response.statusCode).sort();
+          assert.deepEqual(statuses, [200, 409], 'solo una escritura puede ganar');
+          const stored = await pool.query(
+            'SELECT origin_territory_id FROM character WHERE character_id = $1',
+            [session.body.character.characterId],
+          );
+          assert.ok(
+            ['cu-camaguey', 'cu-holguin'].includes(stored.rows[0].origin_territory_id),
+            'el valor guardado es uno de los dos, no una mezcla',
+          );
+        });
+      });
+    });
+
     await group('contraseñas y recuperación', async (suite) => {
       await suite.test('credenciales incorrectas no distinguen cuenta inexistente', async () => {
         await withApp(async ({ app, mail }) => {

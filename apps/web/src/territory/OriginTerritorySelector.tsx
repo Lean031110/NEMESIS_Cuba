@@ -1,8 +1,9 @@
 import { useMemo, useState, type JSX } from 'react';
+import { isOriginTerritoryId, type OriginTerritoryId } from '@nemesis/domain';
 import { firstLevelTerritories, typeLabel } from './catalog';
 
 export interface OriginSelection {
-  readonly territoryId: string;
+  readonly territoryId: OriginTerritoryId;
   readonly name: string;
   readonly type: 'province' | 'special-municipality';
 }
@@ -11,7 +12,7 @@ export type OriginSubmitResult =
   { readonly ok: true } | { readonly ok: false; readonly message: string };
 
 export interface OriginTerritorySelectorProps {
-  readonly initialTerritoryId?: string | null;
+  readonly initialTerritoryId?: OriginTerritoryId | null;
   /**
    * Guarda la selección en el servidor. Si no se proporciona, el selector
    * funciona como vista previa y lo indica: no persiste nada.
@@ -40,7 +41,7 @@ export function OriginTerritorySelector({
   const territories = useMemo(() => firstLevelTerritories(), []);
   const provinces = territories.filter((territory) => territory.type === 'province');
   const special = territories.filter((territory) => territory.type === 'special-municipality');
-  const [selectedId, setSelectedId] = useState<string>(initialTerritoryId ?? '');
+  const [selectedId, setSelectedId] = useState<OriginTerritoryId | ''>(initialTerritoryId ?? '');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,6 +57,10 @@ export function OriginTerritorySelector({
     }
     if (selected.type !== 'province' && selected.type !== 'special-municipality') {
       setError('El origen debe ser un territorio de primer nivel.');
+      return;
+    }
+    if (!isOriginTerritoryId(selected.id)) {
+      setError('El catálogo del cliente no reconoce ese territorio como origen válido.');
       return;
     }
     const selection: OriginSelection = {
@@ -98,7 +103,7 @@ export function OriginTerritorySelector({
           value={selectedId}
           disabled={disabled || busy}
           onChange={(event) => {
-            setSelectedId(event.target.value);
+            setSelectedId(isOriginTerritoryId(event.target.value) ? event.target.value : '');
             setError(null);
             setNotice(null);
           }}

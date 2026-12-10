@@ -28,6 +28,12 @@ export interface ZoneRect {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+  /**
+   * Id visual estable del obstáculo, cuando la zona tiene una escena dibujada.
+   * No participa en las colisiones: sirve para asociar el edificio del dominio
+   * con su descripción de escena por id, no por posición ni por orden.
+   */
+  readonly visualId?: string;
 }
 
 export interface MovementZone {

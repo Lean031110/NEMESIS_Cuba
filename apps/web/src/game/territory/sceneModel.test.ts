@@ -3,9 +3,11 @@ import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import { fichaOf } from '../../territory/catalog';
 import { PREFAB_BY_ARCHETYPE, prefabFor } from './prefabs';
 import { PILOT_BUILDINGS, PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './pilotScene';
+import { listPlayableSceneIds, loadPlayableScene } from './playableScenes';
 import {
   SCENE_TEMPLATES,
   blockingFindings,
+  parseSceneConfig,
   validateSceneConfig,
   type TerritorySceneConfig,
 } from './sceneModel';
@@ -95,13 +97,13 @@ describe('prefabs compartidos (VIS-001)', () => {
     const camaguey = {
       ...pilotNeighborhoodScene(),
       sceneId: 'escena-camaguey',
-      territoryId: 'cu-camaguey',
+      territoryId: 'cu-camaguey' as const,
       buildings: [
         {
           id: 'banco-camaguey',
           archetype: 'banco' as const,
-          x: 100,
-          y: 100,
+          x: 1_000,
+          y: 1_000,
           width: 200,
           height: 120,
         },
@@ -112,13 +114,13 @@ describe('prefabs compartidos (VIS-001)', () => {
     const habana = {
       ...pilotNeighborhoodScene(),
       sceneId: 'escena-la-habana',
-      territoryId: 'cu-la-habana',
+      territoryId: 'cu-la-habana' as const,
       buildings: [
         {
           id: 'banco-la-habana',
           archetype: 'banco' as const,
-          x: 100,
-          y: 100,
+          x: 1_000,
+          y: 1_000,
           width: 200,
           height: 120,
         },
@@ -255,9 +257,15 @@ describe('validación de configuraciones', () => {
     expect(codes({ ...empty, decorations: [{ kind: 'palm', x: 0, y: 0, variant: 1 }] })).toContain(
       'DECORATION_OUTSIDE_SCENE',
     );
-    expect(codes({ ...empty, decorations: [{ kind: 'car', x: 200, y: 200, color: 0 }] })).toEqual(
-      [],
-    );
+    expect(
+      blockingFindings(
+        validateSceneConfig({
+          ...base,
+          ...empty,
+          decorations: [{ kind: 'car', x: 200, y: 200, color: 0 }],
+        }),
+      ),
+    ).toEqual([]);
     expect(
       codes({
         ...empty,
@@ -408,5 +416,111 @@ describe('validación de configuraciones', () => {
       }),
     ).toContain('BUILDING_OUTSIDE_SCENE');
     expect(codes({ size: { width: 0, height: 100 } })).toContain('NON_POSITIVE_SIZE');
+  });
+});
+
+describe('registro de contenido jugable', () => {
+  it('exporta el barrio piloto y una configuración por plantilla', () => {
+    const ids = listPlayableSceneIds();
+    expect(ids).toContain('barrio-primer-encuentro');
+    const templates = new Set(ids.map((id) => loadPlayableScene(id).templateId));
+    expect([...templates].sort()).toEqual(['coastal-base', 'interior-base', 'urban-base']);
+  });
+
+  it('valida cada escena cargada del paquete', () => {
+    for (const id of listPlayableSceneIds()) {
+      expect(blockingFindings(validateSceneConfig(loadPlayableScene(id)))).toEqual([]);
+    }
+  });
+
+  it('separa las escenas sintéticas de los territorios reales', () => {
+    const comercial = loadPlayableScene('zona-comercial-sintetica');
+    const costera = loadPlayableScene('costa-sintetica');
+    const interior = loadPlayableScene('interior-bodega-sintetico');
+    expect(comercial.territoryId).toBeNull();
+    expect(costera.territoryId).toBeNull();
+    expect(interior.territoryId).toBeNull();
+    expect(costera.coastal.length).toBeGreaterThan(0);
+    expect(interior.buildings).toHaveLength(0);
+  });
+});
+
+describe('frontera de parsing de escenas', () => {
+  it('rechaza datos que no son un objeto', () => {
+    expect(parseSceneConfig(null).ok).toBe(false);
+    expect(parseSceneConfig('escena').ok).toBe(false);
+    expect(parseSceneConfig([]).ok).toBe(false);
+  });
+
+  it('detecta listas y campos obligatorios ausentes antes del validador', () => {
+    const parsed = parseSceneConfig({ sceneId: 'x', templateId: 'urban-base' });
+    expect(parsed.ok).toBe(false);
+    if (!parsed.ok) {
+      expect(parsed.findings.map((finding) => finding.code)).toContain('MALFORMED_SCENE_CONFIG');
+    }
+  });
+
+  it('acepta una configuración completa', () => {
+    const parsed = parseSceneConfig(pilotNeighborhoodScene());
+    expect(parsed.ok).toBe(true);
+  });
+});
+
+describe('huellas visuales de renderizado', () => {
+  const base = pilotNeighborhoodScene();
+
+  it('rechaza un edificio cuya sombra o acera sale de la escena', () => {
+    const findings = validateSceneConfig({
+      ...base,
+      buildings: [
+        {
+          id: 'borde',
+          archetype: 'casa',
+          x: 0,
+          y: 0,
+          width: 1_000,
+          height: 1_000,
+        },
+      ],
+      parks: [],
+      decorations: [],
+      interactionPoints: [],
+    });
+    expect(findings.map((finding) => finding.code)).toContain('BUILDING_VISUAL_OUTSIDE_SCENE');
+  });
+
+  it('rechaza una etiqueta de interacción que no cabe', () => {
+    const findings = validateSceneConfig({
+      ...base,
+      buildings: [],
+      parks: [],
+      decorations: [],
+      interactionPoints: [
+        {
+          id: 'etiqueta-larga',
+          locationId: 'etiqueta-larga',
+          x: 100,
+          y: 1_000,
+          radius: 10,
+          label: 'x'.repeat(200),
+          app: 'social',
+        },
+      ],
+    });
+    expect(findings.map((finding) => finding.code)).toContain('INTERACTION_LABEL_TOO_WIDE');
+  });
+
+  it('rechaza un muelle cuya altura dibujada sale de la escena', () => {
+    const findings = validateSceneConfig({
+      ...base,
+      templateId: 'coastal-base',
+      environmentProfile: 'COASTAL',
+      buildings: [],
+      parks: [],
+      decorations: [],
+      interactionPoints: [],
+      coastal: [{ kind: 'jetty', x: 10, y: base.size.height - 0.1, length: 10 }],
+    });
+    expect(findings.map((finding) => finding.code)).toContain('JETTY_OUTSIDE_SCENE');
   });
 });

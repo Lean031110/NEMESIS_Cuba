@@ -7,10 +7,17 @@
  */
 import type Phaser from 'phaser';
 import {
+  BUILDING_LABEL_PX,
+  BUILDING_VISUAL_PAD_PX,
   DECORATION_FOOTPRINTS_PX,
+  INTERACTION_MARKER_PX,
+  JETTY_HEIGHT_PX,
   PARK_FOOTPRINT_PX,
   SCENE_TEMPLATES,
   blockingFindings,
+  buildingLabelText,
+  interactionLabelBox,
+  parseSceneConfig,
   validateSceneConfig,
   type BuildingSpec,
   type CoastalFeature,
@@ -41,7 +48,19 @@ const DEPTH: Readonly<Record<LayerId, number>> = Object.freeze({
   'interaction-points': 9,
 });
 
-export function drawTerritoryScene(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+/**
+ * Dibuja una escena. Acepta datos sin tipar a propósito: el renderizador nunca
+ * consume una configuración sin pasar por el parsing estructural y el
+ * validador semántico compartido.
+ */
+export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
+  const parsed = parseSceneConfig(input);
+  if (!parsed.ok) {
+    throw new Error(
+      `config de escena malformada: ${parsed.findings.map((finding) => finding.code).join(', ')}`,
+    );
+  }
+  const config = parsed.config;
   // Misma validación que se usa fuera de Phaser: si hay un error bloqueante,
   // no se dibuja nada fuera de la escena.
   const blocking = blockingFindings(validateSceneConfig(config));
@@ -100,10 +119,10 @@ function drawGround(
   }
   for (const building of config.buildings) {
     g.fillStyle(SIDEWALK, 0.5).fillRoundedRect(
-      px(building.x) - 7,
-      px(building.y) - 7,
-      px(building.width) + 14,
-      px(building.height) + 14,
+      px(building.x) - BUILDING_VISUAL_PAD_PX.left,
+      px(building.y) - BUILDING_VISUAL_PAD_PX.left,
+      px(building.width) + BUILDING_VISUAL_PAD_PX.left + BUILDING_VISUAL_PAD_PX.right,
+      px(building.height) + BUILDING_VISUAL_PAD_PX.left + BUILDING_VISUAL_PAD_PX.right,
       3,
     );
   }
@@ -205,8 +224,8 @@ function drawCoastalFeature(
     g.fillStyle(FOAM, 0.5).fillRect(x, y, feature.width * pixelsPerUnit, 2);
     return;
   }
-  g.fillStyle(0x6d4d32, 1).fillRect(x, y, feature.length * pixelsPerUnit, 6);
-  g.fillStyle(0x8f6b4f, 1).fillRect(x, y + 6, feature.length * pixelsPerUnit, 2);
+  g.fillStyle(0x6d4d32, 1).fillRect(x, y, feature.length * pixelsPerUnit, JETTY_HEIGHT_PX - 2);
+  g.fillStyle(0x8f6b4f, 1).fillRect(x, y + JETTY_HEIGHT_PX - 2, feature.length * pixelsPerUnit, 2);
 }
 
 function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void {
@@ -222,8 +241,8 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
     scene.add
       .text(
         rect.x + rect.width / 2,
-        rect.y + rect.height + 4,
-        `${index + 1} · ${building.archetype.toUpperCase()}`,
+        rect.y + rect.height + BUILDING_LABEL_PX.offsetY,
+        buildingLabelText(building, index),
         {
           fontFamily: 'monospace',
           fontSize: '15px',
@@ -333,15 +352,19 @@ function drawDecoration(
 }
 
 function drawInteractionPoints(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+  const sceneWidthPx = config.size.width * config.pixelsPerUnit;
   for (const point of config.interactionPoints) {
     const x = point.x * config.pixelsPerUnit;
     const y = point.y * config.pixelsPerUnit;
+    // La etiqueta usa la misma caja calculada por el validador. Si no cabe a la
+    // derecha, se desplaza: el recorte es explícito y no depende de Phaser.
+    const label = interactionLabelBox(point, config.pixelsPerUnit, sceneWidthPx);
     scene.add
-      .circle(x, y, 7, 0x38bdf8, 0.9)
-      .setStrokeStyle(1, 0xfff1d2)
+      .circle(x, y, INTERACTION_MARKER_PX.radius, 0x38bdf8, 0.9)
+      .setStrokeStyle(INTERACTION_MARKER_PX.stroke, 0xfff1d2)
       .setDepth(DEPTH['interaction-points']);
     scene.add
-      .text(x + 7, y - 8, point.label, {
+      .text(label.x, label.y, point.label, {
         fontFamily: 'monospace',
         fontSize: '15px',
         color: '#fff1d2',

@@ -73,6 +73,8 @@ export function errorLabel(error: unknown): string {
         return 'Este canal es de solo lectura.';
       case 'idempotency_conflict':
         return 'La operación ya se envió con otro contenido.';
+      case 'origin_already_set':
+        return 'Tu territorio de origen ya está establecido y no se puede cambiar.';
       case 'transport':
         return 'No se pudo contactar con el servidor.';
       default:

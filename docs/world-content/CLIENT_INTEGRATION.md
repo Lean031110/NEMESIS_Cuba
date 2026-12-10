@@ -124,14 +124,16 @@ sección de municipios subordinados.
 
 ## 7. Plantillas de escena y prefabs
 
-Modelo en `apps/web/src/game/territory/`:
+Modelo compartido en `packages/domain/src/scene.ts`; el cliente solo reexporta:
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `sceneModel.ts` | Tipos del config, plantillas y validación sin Phaser. |
+| `packages/domain/src/scene.ts` | Tipos del config, plantillas, huellas visuales, parsing `unknown` y validación sin Phaser. |
+| `apps/web/src/game/territory/sceneModel.ts` | Reexporta el contrato; no tiene copia local. |
 | `prefabs.ts` | Un prefab por arquetipo, reutilizado en todo el país (VIS-001). |
-| `drawTerritoryScene.ts` | Renderiza el config por capas en Phaser. |
-| `pilotScene.ts` | Config del barrio piloto a partir de la geometría del dominio. |
+| `drawTerritoryScene.ts` | Parsea, valida y renderiza por capas; rechaza `unknown` inválido. |
+| `playableScenes.ts` | Carga y revalida el paquete estático de escenas. |
+| `pilotScene.ts` | Carga el piloto del paquete y contrasta ids y geometría con el dominio. |
 
 Tres plantillas justificadas: `urban-base` (INLAND), `coastal-base` (COASTAL) e
 `interior-base`. Una zona comercial o residencial es una configuración de
@@ -144,13 +146,47 @@ Reglas aplicadas y probadas:
 - Un edificio del mismo arquetipo usa el mismo `prefab-*` en cualquier
   territorio (probado con el banco de Camagüey y el de La Habana, mismo
   `prefab-banco`).
-- `PILOT_BUILDINGS` asigna id y arquetipo explícitos; el orden de los obstáculos
-  del dominio no decide el prefab.
+- Los obstáculos del dominio tienen `visualId`; el contenido se asocia por id,
+  no por posición ni por índice. El dominio conserva la autoridad de colisión.
 - Huellas fuera de la escena, ids duplicados en cualquier categoría, valores no
   finitos, carreteras mal orientadas y capas no admitidas bloquean.
-- El validador y el renderizador comparten `PARK_FOOTPRINT_PX` y
-  `DECORATION_FOOTPRINTS_PX`; el renderizador rechaza configs inválidas.
+- El validador y el renderizador comparten las huellas de edificio (techo,
+  sombra y acera), parque, decoraciones, muelle, marcador y etiqueta. La
+  etiqueta de interacción usa una caja común con recorte explícito.
+- `parseSceneConfig(unknown)` detecta JSON incompleto o malformado antes del
+  validador semántico. El renderizador nunca dibuja datos sin validar.
 - `NeighborhoodScene` ya no dibuja nada: delega en `drawTerritoryScene`.
+
+## 7b. Pipeline de contenido jugable
+
+| Paso | Herramienta |
+| --- | --- |
+| 1. Autoría | `tools/world-content/content/playable-scenes/scenes.json` |
+| 2. Parsing y validación semántica | `@nemesis/domain` (`parseSceneConfig`, `validateSceneConfig`) |
+| 3. Referencias | territorios de primer nivel, ids únicos, paridad del piloto con `FIRST_NEIGHBORHOOD` |
+| 4. Separación | una escena sintética no puede apuntar a un territorio real (salvo el piloto documentado) |
+| 5. Exportación | `node tools/world-content/src/scene-export.mjs` |
+| 6. Hash y versión | `contentHash` SHA-256 y `contentVersion` en el paquete |
+| 7. Deriva | `npm run scenes:check` en CI |
+| 8. Carga | `playableScenes.ts` revalida y no usa Node ni el filesystem |
+
+Las tres configuraciones de demostración son `zona-comercial-sintetica`
+(`urban-base`), `costa-sintetica` (`coastal-base`) e
+`interior-bodega-sintetico` (`interior-base`). No se asignan a municipios
+reales. El registro administrativo sigue sin escenas.
+
+## 7c. Arquetipos, vivienda y activos
+
+- 15 arquetipos visuales: bodega, CADECA, mercado, escuela, consultorio,
+  hospital, farmacia, postal, delegación, banco, restaurante, cafetería,
+  vivienda (`casa`), parque y transporte. Tener prefab no da funcionalidad.
+- `HOUSING_VISUAL_PROFILES` define las cinco categorías VIS-001 con
+  `housingVisualTier`, `visualPrefabId`, `footprintId`, `interiorTemplateId`,
+  versión y reglas de colocación. Las fachadas siguen siendo placeholders; no
+  se declaran aprobadas ni se inventan precios.
+- `tools/world-content/content/assets/registry.json` registra procedencia y
+  licencia. Todos los prefabs actuales son `code-drawn-placeholder` en estado
+  `draft`; ningún activo está `approved`.
 
 ## 8. Estado y límites
 
@@ -162,8 +198,11 @@ Implementado y probado:
 - Prefab nacional de banco (`prefab-banco`), compartido por Camagüey y La Habana.
 - Contador de 15 provincias en la sección «Provincias».
 - Contrato de territorio de origen: campo aditivo
-  `character.origin_territory_id`, ids cerrados de primer nivel, `GET/PUT
-  /auth/character/origin` con sesión y CSRF, selector conectado.
+  `character.origin_territory_id`, ids cerrados de primer nivel, lista cerrada
+  con clave foránea (`0024`), `GET/PUT /auth/character/origin` con sesión y
+  CSRF, origen inmutable (`409 origin_already_set`) y onboarding obligatorio.
+- Contenido jugable exportado desde el registro; el piloto se carga del paquete
+  y se contrasta con el dominio por `visualId`.
 
 Verificado visualmente: explorador, ficha de provincia, lista y ficha de
 municipio, ficha del municipio especial, regreso entre niveles y selector de
@@ -172,21 +211,21 @@ origen a 360×640, 768×1024 y 1280×720. Detalle en
 
 **No implementado:**
 
-1. **Fachadas de vivienda de VIS-001.** Las cinco categorías (`ECONOMY`,
-   `STANDARD`, `FAMILY`, `UPPER`, `LUXURY`) están aprobadas como catálogo visual,
-   pero no tienen prefab, huella ni prueba en esta rama. VIS-001 no está
-   completamente implementada.
+1. **Fachadas de vivienda finales de VIS-001.** Las cinco categorías tienen
+   perfil visual y reglas, pero las fachadas siguen siendo placeholders de
+   Phaser sin arte aprobado. VIS-001 permanece parcial.
 2. **Geometría administrativa.** No hay límites, polígonos ni barrios oficiales.
    El explorador es un selector honesto, no un mapa.
 3. **Escenas por municipio.** Solo existe una zona de prueba sintética. Los otros
    167 municipios están registrados, no desarrollados.
 4. **Assets aprobados.** No se importó arte de la PR #2 ni se marcó nada como
-   `approved`.
+   `approved`; el registro solo contiene placeholders en `draft`.
 5. **Servicios territoriales** (banco, CADECA, hospital…). Sin contrato ni
-   backend funcional no se muestran como operativos; el banco solo tiene prefab
+   backend funcional no se muestran como operativos; solo existe el prefab
    visual compartido.
-6. **Escena piloto verificada.** Sigue sin una prueba reproducible dentro del
-   juego con sesión y navegación autoritativa; `verified` permanece en `false`.
+6. **Escena piloto verificada.** El E2E navega la escena con sesión, pero el
+   criterio de verificación visual sigue pendiente; `verified` permanece en
+   `false`.
 
 ## 9. Evidencia ejecutada
 

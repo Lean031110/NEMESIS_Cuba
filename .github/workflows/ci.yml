@@ -47,6 +47,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Escenas y catálogo territorial sin deriva
+        run: |
+          npm run territory:check
+          npm run scenes:check
+
+      - name: Pruebas del contenido jugable
+        run: npm run test:territory-content
+
       - name: Pruebas
         run: npm test
 

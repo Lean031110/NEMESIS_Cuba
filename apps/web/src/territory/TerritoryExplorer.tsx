@@ -12,8 +12,7 @@ import {
   typeLabel,
   TERRITORY_CATALOG,
 } from './catalog';
-import { OriginTerritorySelector } from './OriginTerritorySelector';
-import { getCharacterOrigin, saveCharacterOrigin } from './originApi';
+import { getCharacterOrigin } from './originApi';
 import type { TerritoryFicha, TerritoryRecord } from './types';
 import './territory.css';
 
@@ -181,51 +180,63 @@ function FichaCard({
   );
 }
 
-function OriginPreview(): JSX.Element {
-  const [initialId, setInitialId] = useState<string | null>(null);
+/**
+ * Ficha de consulta del origen guardado.
+ *
+ * El origen es un dato histórico e inmutable para el jugador. El único lugar
+ * donde se elige es el onboarding de personaje; aquí solo se muestra lo que ya
+ * está guardado y no se ofrece ninguna forma de cambiarlo.
+ */
+function OriginFicha(): JSX.Element {
+  const [originId, setOriginId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [loadNote, setLoadNote] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     void getCharacterOrigin()
       .then((view) => {
-        if (active) setInitialId(view.originTerritoryId);
+        if (!active) return;
+        setOriginId(view.originTerritoryId);
+        setLoaded(true);
       })
       .catch((error: unknown) => {
-        if (active) setLoadNote(`No se pudo leer el origen guardado: ${errorLabel(error)}`);
+        if (!active) return;
+        setLoadNote(`No se pudo leer el origen guardado: ${errorLabel(error)}`);
+        setLoaded(true);
       });
     return () => {
       active = false;
     };
   }, []);
 
+  const territory = originId === null ? null : getTerritory(originId);
+
   return (
-    <>
+    <div data-testid="origin-ficha">
       <p className="muted small">
-        El documento 47 pide este selector durante la creación del personaje. El origen se guarda en
-        el personaje con un campo tipado del catálogo; no cambia su ubicación actual, que sigue
-        siendo autoridad del servidor.
+        El origen describe de dónde procede tu personaje. No es tu ubicación actual. Se elige una
+        sola vez al crear el personaje y no se puede cambiar desde el juego.
       </p>
+      {!loaded && <p className="muted small">Leyendo el origen guardado…</p>}
       {loadNote !== null && (
         <p className="muted small" data-testid="origin-load-note">
           {loadNote}
         </p>
       )}
-      <OriginTerritorySelector
-        key={initialId ?? 'sin-origen'}
-        initialTerritoryId={initialId}
-        onSubmit={async (selection) => {
-          try {
-            const saved = await saveCharacterOrigin(selection.territoryId);
-            return saved.originTerritoryId === selection.territoryId
-              ? { ok: true }
-              : { ok: false, message: 'El servidor no confirmó el origen elegido.' };
-          } catch (error) {
-            return { ok: false, message: `No se pudo guardar: ${errorLabel(error)}` };
-          }
-        }}
-      />
-    </>
+      {loaded && loadNote === null && (
+        <p className="small" data-testid="origin-saved">
+          {territory === null ? (
+            'Tu personaje todavía no tiene un territorio de origen.'
+          ) : (
+            <>
+              Origen guardado: <strong>{territory.name}</strong> (
+              {typeLabel(territory.type).toLowerCase()}).
+            </>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -307,8 +318,8 @@ function CountryView({ onOpen }: { readonly onOpen: (id: string) => void }): JSX
       )}
 
       <details className="panel territory-origin-preview">
-        <summary>Selector de territorio de origen</summary>
-        <OriginPreview />
+        <summary>Territorio de origen del personaje</summary>
+        <OriginFicha />
       </details>
     </div>
   );

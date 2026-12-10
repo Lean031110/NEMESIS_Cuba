@@ -547,26 +547,31 @@ búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`
 `friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
 pública.
 
-## 16. Contenido territorial (2026-12-09)
+## 16. Contenido territorial y escenas (tercera pasada, 2026-12-10)
 
-El frontend consume el catálogo territorial como **paquete estático validado en
-la construcción**, no como una API. No hay endpoints territoriales nuevos y este
-documento no los autoriza.
+El frontend consume dos paquetes estáticos validados en la construcción, nunca
+un endpoint territorial nuevo. El catálogo administrativo y el contenido
+jugable son fuentes distintas y no se mezclan.
 
 | Elemento | Contrato |
 |---|---|
-| Paquete | `apps/web/src/territory/data/cuba-territories.json`, formato `nemesis.territory-client/1` |
-| Origen | `tools/world-content/reference/cuba-administrative/` tras `loadValidatedCatalog` |
-| Integridad | `contentHash` SHA-256 y `contentVersion` viajan en el paquete; `npm run territory:check` falla si hay deriva |
-| Contenido | 184 registros: 1 país, 15 provincias, 167 municipios y el municipio especial; sin geometría |
-| Identificadores | `id` estables del catálogo; el código administrativo es referencia, nunca clave |
-| Ubicación actual | Sigue siendo autoridad del servidor (`/players/me/position`). El cliente no la escribe ni la deduce del catálogo |
-| Territorio de origen | **Sin contrato todavía**. No existe campo en `/auth/register`, `/auth/session` ni en el perfil; el selector del cliente no persiste nada |
+| Catálogo administrativo | `apps/web/src/territory/data/cuba-territories.json`, formato `nemesis.territory-client/1`; 184 registros sin geometría |
+| Contenido jugable | `apps/web/src/game/territory/data/playable-scenes.json`, formato `nemesis.playable-scenes/1`; 4 escenas, 3 plantillas |
+| Autoría | `tools/world-content/content/playable-scenes/scenes.json`; el navegador no lee esta carpeta |
+| Validación | Un solo validador en `packages/domain/src/scene.ts`; el renderizador y el exportador lo importan |
+| Integridad | `contentHash` SHA-256 y `contentVersion`; `npm run territory:check` y `npm run scenes:check` fallan ante deriva |
+| Identificadores | `id` estables; el código administrativo es referencia, nunca clave |
+| Ubicación actual | Autoridad del servidor (`/players/me/position`). El cliente no la escribe ni la deduce del catálogo |
+| Origen del personaje | `character.origin_territory_id` (nullable), FK a `origin_territory_reference` (migración `0024`) |
+| API de origen | `GET /auth/character/origin`; `PUT /auth/character/origin` con sesión, cookie CSRF y `x-csrf-token` |
+| Inmutabilidad | Sin origen: se establece. Misma selección: `200` idempotente. Origen distinto: `409 origin_already_set`. No mueve al personaje |
+| Tipos | `OriginTerritoryId` en `@nemesis/domain`, usado por API, `authApi.ts`, `originApi.ts` y el selector |
+| Onboarding | Paso obligatorio antes del mundo cuando `originTerritoryId` es `null`; sin origen no se monta `PhoneShell` |
+| Límite de cambios | **No existe** un límite de 20 modificaciones por hora del origen. El origen no se cambia desde el juego |
 
-Cuando el propietario apruebe el territorio de origen, el cambio debe ser un
-campo tipado del personaje, validado contra los ids del catálogo, con migración
-aditiva, CSRF, autorización e idempotencia, además de pruebas de contrato. No se
-añade `localStorage` como autoridad ni se reutilizan `city`/`province` del perfil
-social.
+La tabla `origin_territory_reference` es una lista cerrada de autorización del
+origen, no el catálogo administrativo ni contenido jugable. PostgreSQL rechaza
+por clave foránea un municipio subordinado o un id inventado aunque la
+escritura no pase por la API.
 
 Referencia completa: `docs/world-content/CLIENT_INTEGRATION.md`.

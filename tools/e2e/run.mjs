@@ -308,6 +308,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
+      // Doc 47: el origen se elige al crear el personaje, antes de entrar al
+      // mundo. Sin origen no se monta la escena.
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('nav-world').count(),
+        0,
+        'no se puede entrar al mundo antes de confirmar el origen',
+      );
+      await page.getByTestId('origin-select').selectOption('cu-camaguey');
+      await page.getByRole('button', { name: 'Confirmar origen' }).click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       await page.getByTestId('nav-world').click();
       const session = await page.evaluate(async () => ({
@@ -447,28 +457,70 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
     });
 
-    await step('selector-origen', async () => {
-      await page.getByText('Selector de territorio de origen').click();
-      await page.getByTestId('origin-select').selectOption('cu-camaguey');
-      await page.getByRole('button', { name: 'Confirmar origen' }).click();
-      await page.getByTestId('origin-notice').waitFor({ timeout: 10_000 });
-      const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
-      assert.equal(saved.originTerritoryId, 'cu-camaguey', 'el origen debe persistir');
-      // La comprobación de CSRF se hace fuera de la página para no ensuciar la
-      // consola del navegador con un 403 deliberado.
+    await step('origen-inmutable', async () => {
+      await page.getByTestId('nav-territory').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
+      await page.getByText('Territorio de origen del personaje').click();
+      await page.getByTestId('origin-saved').waitFor({ timeout: 10_000 });
+      const ficha = (await page.getByTestId('origin-saved').textContent()) ?? '';
+      assert.ok(ficha.includes('Camagüey'), 'la ficha debe mostrar el origen guardado');
+      // La ficha no ofrece ningún botón para cambiarlo.
+      assert.equal(
+        await page.getByRole('button', { name: 'Confirmar origen' }).count(),
+        0,
+        'el explorador no puede ser una segunda forma de cambiar el origen',
+      );
       const cookies = await context.cookies();
       const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+      const csrf = cookies.find((cookie) => cookie.name === '__Host-nemesis_csrf');
+      assert.ok(csrf !== undefined, 'debe existir la cookie CSRF');
       const rejected = await fetch(`http://127.0.0.1:${API_PORT}/auth/character/origin`, {
         method: 'PUT',
         headers: {
           'content-type': 'application/json',
           cookie: cookieHeader,
+          'x-csrf-token': csrf.value,
           origin: WEB_ORIGIN,
         },
         body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
       });
-      assert.equal(rejected.status, 403, 'la mutación sin CSRF debe rechazarse');
+      assert.equal(rejected.status, 409, 'el origen ya establecido no se puede cambiar');
       await page.getByTestId('nav-home').click();
+    });
+
+    await step('onboarding-personaje-antiguo', async () => {
+      // Simula un personaje creado antes de 0023: la cuenta, la posición y el
+      // inventario siguen intactos y solo falta el origen. Se escribe NULL
+      // directamente en la base como haría un procedimiento administrativo.
+      const characterId = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return session.character.characterId;
+      });
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      try {
+        await pool.query(
+          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
+          [characterId],
+        );
+      } finally {
+        await pool.end();
+      }
+      await page.reload();
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      await page.getByTestId('origin-select').selectOption('cu-isla-de-la-juventud');
+      await page.getByRole('button', { name: 'Confirmar origen' }).click();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
+      assert.equal(
+        saved.originTerritoryId,
+        'cu-isla-de-la-juventud',
+        'el personaje antiguo conserva su cuenta y recibe el origen elegido',
+      );
+      assert.equal(
+        await page.getByTestId('nav-world').count(),
+        1,
+        'tras completar el origen se entra al mundo',
+      );
     });
 
     await step('identidad-privada', async () => {

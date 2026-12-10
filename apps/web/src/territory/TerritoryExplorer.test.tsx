@@ -9,14 +9,11 @@ const getCharacterOrigin = vi.fn(async () => ({
   characterId: 'char-1',
   originTerritoryId: null as string | null,
 }));
-const saveCharacterOrigin = vi.fn(async (id: string) => ({
-  characterId: 'char-1',
-  originTerritoryId: id,
-}));
-
 vi.mock('./originApi', () => ({
   getCharacterOrigin: () => getCharacterOrigin(),
-  saveCharacterOrigin: (id: string) => saveCharacterOrigin(id),
+  saveCharacterOrigin: () => {
+    throw new Error('el explorador no debe guardar el origen');
+  },
 }));
 
 afterEach(() => {
@@ -124,25 +121,16 @@ describe('TerritoryExplorer', () => {
     expect(availability.textContent).not.toMatch(/✓Escena jugable verificada/);
   });
 
-  it('conecta el selector de origen con el contrato del servidor', async () => {
+  it('muestra el origen guardado como ficha de consulta, sin poder cambiarlo', async () => {
     getCharacterOrigin.mockResolvedValueOnce({
       characterId: 'char-1',
       originTerritoryId: 'cu-camaguey',
     });
     render(<TerritoryExplorer />);
-    // El componente se remonta al cargar el origen guardado: se vuelve a leer
-    // el nodo dentro del waitFor.
     await waitFor(() =>
-      expect((screen.getByTestId('origin-select') as HTMLSelectElement).value).toBe('cu-camaguey'),
+      expect(screen.getByTestId('origin-saved').textContent).toContain('Camagüey'),
     );
-    const select = screen.getByTestId('origin-select') as HTMLSelectElement;
-
-    fireEvent.change(select, { target: { value: 'cu-isla-de-la-juventud' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Confirmar origen' }));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('origin-notice').textContent).toContain('Origen guardado'),
-    );
-    expect(saveCharacterOrigin).toHaveBeenCalledWith('cu-isla-de-la-juventud');
+    expect(screen.queryByTestId('origin-select')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirmar origen' })).toBeNull();
   });
 });

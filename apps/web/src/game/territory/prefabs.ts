@@ -14,22 +14,36 @@ import type { ArchetypeId } from './sceneModel';
 
 export type PrefabId =
   | 'prefab-bodega'
+  | 'prefab-cadeca'
   | 'prefab-consultorio'
   | 'prefab-escuela'
   | 'prefab-casa'
   | 'prefab-mercado'
   | 'prefab-delegacion'
   | 'prefab-banco'
+  | 'prefab-hospital'
+  | 'prefab-farmacia'
+  | 'prefab-postal'
+  | 'prefab-restaurante'
+  | 'prefab-cafeteria'
+  | 'prefab-transporte'
   | 'prefab-parque';
 
 export const PREFAB_BY_ARCHETYPE: Readonly<Record<ArchetypeId, PrefabId>> = Object.freeze({
   bodega: 'prefab-bodega',
+  cadeca: 'prefab-cadeca',
   consultorio: 'prefab-consultorio',
   escuela: 'prefab-escuela',
   casa: 'prefab-casa',
   mercado: 'prefab-mercado',
   delegacion: 'prefab-delegacion',
   banco: 'prefab-banco',
+  hospital: 'prefab-hospital',
+  farmacia: 'prefab-farmacia',
+  postal: 'prefab-postal',
+  restaurante: 'prefab-restaurante',
+  cafeteria: 'prefab-cafeteria',
+  transporte: 'prefab-transporte',
   parque: 'prefab-parque',
 });
 
@@ -40,6 +54,7 @@ export function prefabFor(archetype: ArchetypeId): PrefabId {
 /** Color de referencia del arquetipo, común a todo el país. */
 export const PREFAB_COLORS: Readonly<Record<ArchetypeId, number>> = Object.freeze({
   bodega: 0xe8a33d,
+  cadeca: 0xd9b44a,
   consultorio: 0x5bb7c9,
   escuela: 0xc38b4f,
   parque: 0x6f9a57,
@@ -47,6 +62,12 @@ export const PREFAB_COLORS: Readonly<Record<ArchetypeId, number>> = Object.freez
   casa: 0xd58b72,
   delegacion: 0x7f8fa6,
   banco: 0x6d8fb8,
+  hospital: 0xe4e6e8,
+  farmacia: 0x62a86b,
+  postal: 0x4d7fae,
+  restaurante: 0xc46a45,
+  cafeteria: 0xa8785a,
+  transporte: 0x7d8a8f,
 });
 
 export interface PixelRect {
@@ -144,6 +165,66 @@ export function drawPrefab(
       g.fillStyle(0x8fa6bd, 1).fillRect(x + w - 22, y + 18, 14, 9);
       break;
     }
+    case 'cadeca': {
+      g.fillStyle(0xf6f1e5, 1).fillRect(x + 5, y + 9, w - 10, 6);
+      g.fillStyle(0x9b6a1f, 1).fillRect(x + 8, y + 16, 10, 3);
+      g.fillTriangle(x + 19, y + 14, x + 25, y + 19, x + 19, y + 24);
+      g.fillStyle(0x9b6a1f, 1).fillRect(x + w - 18, y + 16, 10, 3);
+      g.fillTriangle(x + w - 9, y + 14, x + w - 15, y + 19, x + w - 9, y + 24);
+      g.fillStyle(0x6d4d32, 1).fillRect(x + 6, y + h - 14, 10, 14);
+      break;
+    }
+    case 'hospital': {
+      g.fillStyle(0xb4473f, 1).fillRect(x + 4, y + 11, w - 8, 4);
+      g.fillStyle(0xc84a3c, 1).fillRect(x + w / 2 - 2, y + 15, 4, 12);
+      g.fillRect(x + w / 2 - 7, y + 19, 14, 4);
+      g.fillStyle(0x8a9aa6, 1).fillRect(x + 7, y + h - 16, 12, 16);
+      g.fillStyle(0xd9e4ea, 1).fillRect(x + w - 22, y + 16, 12, 8);
+      break;
+    }
+    case 'farmacia': {
+      g.fillStyle(0xf2f7f2, 1).fillRect(x + 5, y + 9, w - 10, 5);
+      g.fillStyle(0x3f7d3b, 1).fillRect(x + w / 2 - 2, y + 16, 4, 11);
+      g.fillRect(x + w / 2 - 7, y + 19, 14, 4);
+      g.fillStyle(0x4f6b3f, 1).fillRect(x + 7, y + h - 14, 11, 14);
+      break;
+    }
+    case 'postal': {
+      g.fillStyle(0xf4f1e6, 1).fillRect(x + 6, y + 11, w - 12, 9);
+      g.lineStyle(1, 0x4d7fae, 0.9).strokeRect(x + 6, y + 11, w - 12, 9);
+      g.lineBetween(x + 6, y + 11, x + w / 2, y + 17);
+      g.lineBetween(x + w - 6, y + 11, x + w / 2, y + 17);
+      g.fillStyle(0x6d4d32, 1).fillRect(x + 7, y + h - 14, 10, 14);
+      break;
+    }
+    case 'restaurante': {
+      for (let i = 0; i < 5; i += 1) {
+        g.fillStyle(i % 2 === 0 ? 0xf4e6c8 : 0xb4473f, 1).fillRect(
+          x + 4 + i * ((w - 8) / 5),
+          y + 9,
+          (w - 8) / 5,
+          5,
+        );
+      }
+      g.fillStyle(0xf6f1e5, 1).fillRect(x + w / 2 - 10, y + 16, 20, 5);
+      g.fillStyle(0x5b3824, 1).fillRect(x + 7, y + h - 15, 11, 15);
+      g.fillStyle(0x3f6d4a, 1).fillRect(x + w - 20, y + 18, 12, 8);
+      break;
+    }
+    case 'cafeteria': {
+      g.fillStyle(0x7b4b2d, 1).fillRect(x + 4, y + 9, w - 8, 4);
+      g.fillStyle(0xf4e6c8, 1).fillRect(x + w / 2 - 10, y + 15, 20, 4);
+      g.fillStyle(0x6d4d32, 1).fillRect(x + 6, y + h - 14, 10, 14);
+      g.fillStyle(0xe7d7b8, 1).fillRect(x + w - 22, y + 16, 12, 7);
+      break;
+    }
+    case 'transporte': {
+      g.fillStyle(0x3b4a52, 1).fillRect(x + 4, y + 10, w - 8, h - 18);
+      g.fillStyle(0x9bc7cd, 1).fillRect(x + 8, y + 14, w - 16, 8);
+      g.fillStyle(0xd9b44a, 1).fillRect(x + w / 2 - 9, y + h - 15, 18, 6);
+      g.fillStyle(0xe7d7b8, 1).fillRect(x + 5, y + 26, w - 10, 2);
+      break;
+    }
     case 'parque': {
       drawParkPrefab(g, rect);
       break;
@@ -166,11 +247,10 @@ export function drawPrefab(
   }
 
   if (
-    archetype !== 'bodega' &&
-    archetype !== 'mercado' &&
-    archetype !== 'casa' &&
-    archetype !== 'banco' &&
-    archetype !== 'parque'
+    archetype === 'consultorio' ||
+    archetype === 'escuela' ||
+    archetype === 'delegacion' ||
+    archetype === 'hospital'
   ) {
     g.fillStyle(0x26333a, 1);
     for (let i = 0; i < 3; i += 1) {

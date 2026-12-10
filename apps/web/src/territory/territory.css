@@ -240,3 +240,45 @@
   text-underline-offset: 2px;
   cursor: pointer;
 }
+
+/* Onboarding de personaje: paso obligatorio antes del mundo. */
+.origin-onboarding {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100dvh;
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+.origin-onboarding__card {
+  width: min(560px, 100%);
+  padding: 20px 18px;
+  border: 1px solid rgba(255, 231, 191, 0.16);
+  border-radius: 16px;
+  background: #101720;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.origin-onboarding__card h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.3;
+}
+
+.origin-onboarding__card .origin-selector {
+  margin-top: 6px;
+}
+
+.origin-onboarding__error,
+.origin-onboarding__conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.origin-onboarding__card button {
+  min-height: 44px;
+}

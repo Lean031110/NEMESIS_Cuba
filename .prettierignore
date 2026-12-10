@@ -14,3 +14,5 @@ tools/runtime-hardening-pg17/evidence-*.json
 
 # Catálogo de contenido: JSON generado/validado por scripts; su formato lo fija el generador
 tools/world-content/**/*.json
+
+apps/web/src/game/territory/data/playable-scenes.json
