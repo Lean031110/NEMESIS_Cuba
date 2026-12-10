@@ -59,7 +59,7 @@ button:disabled {
 .nc-page__title {
   margin: 0;
   font-size: var(--nc-font-size-display);
-  letter-spacing: 0.04em;
+  letter-spacing: var(--nc-letter-spacing-heading);
 }
 
 .nc-page__subtitle {
@@ -94,7 +94,7 @@ button:disabled {
   border-radius: var(--nc-radius-sm);
   background: var(--nc-color-surface-raised);
   color: var(--nc-color-text);
-  font-weight: 600;
+  font-weight: var(--nc-font-weight-semibold);
   text-decoration: none;
   touch-action: manipulation;
 }
@@ -124,7 +124,7 @@ button:disabled {
   background: var(--nc-color-brand-700);
   color: var(--nc-color-text-inverse);
   font-size: var(--nc-font-size-xs);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--nc-letter-spacing-badge);
 }
 
 .nc-field {
