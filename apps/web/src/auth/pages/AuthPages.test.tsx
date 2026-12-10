@@ -23,7 +23,7 @@ vi.mock('../../character/onboardingApi', () => ({
 
 import * as authApi from '../authApi';
 import { onboardingApi } from '../../character/onboardingApi';
-import { LoginPage, RegisterPage } from './AuthPages';
+import { LoginPage, RegisterPage, VerifyEmailPage } from './AuthPages';
 
 const SESSION: AuthSession = {
   account: {
@@ -81,6 +81,16 @@ describe('registro', () => {
       target: { value: 'doce-caracteres-ok' },
     });
     expect(submit.disabled).toBe(false);
+  });
+
+  it('conserva el resultado de la verificación al recargar la URL', () => {
+    renderPage(<VerifyEmailPage />, '/verificar-correo?ok=1');
+    expect(screen.getByText('Correo verificado. Ya puedes entrar.')).toBeTruthy();
+  });
+
+  it('explica un enlace caducado sin filtrar detalles internos', () => {
+    renderPage(<VerifyEmailPage />, '/verificar-correo?error=1');
+    expect(screen.getByText(/no es válido o caducó/)).toBeTruthy();
   });
 
   it('envía el registro y navega a la verificación sin guardar el token', async () => {

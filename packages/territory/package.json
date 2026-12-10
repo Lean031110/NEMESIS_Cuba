@@ -6,7 +6,9 @@
   "description": "Catálogo administrativo de Cuba (referencia ONEI) compartido por la API y la web. Sin geometría ni escenas inventadas.",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

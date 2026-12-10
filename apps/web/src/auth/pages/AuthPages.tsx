@@ -329,10 +329,20 @@ export function VerifyEmailPage(): JSX.Element {
   const { navigate } = useRouter();
   const token = query.get('token');
   const sent = query.get('sent') === '1';
+  const ok = query.get('ok') === '1';
+  const failed = query.get('error') === '1';
   const email = query.get('email') ?? '';
-  const [status, setStatus] = useState<'idle' | 'busy' | 'ok' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'busy' | 'ok' | 'error'>(
+    ok ? 'ok' : failed ? 'error' : 'idle',
+  );
   const [message, setMessage] = useState<string | null>(
-    sent ? 'Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.' : null,
+    ok
+      ? 'Correo verificado. Ya puedes entrar.'
+      : failed
+        ? 'El enlace no es válido o caducó. Solicita uno nuevo.'
+        : sent
+          ? 'Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.'
+          : null,
   );
   const [resendEmail, setResendEmail] = useState(email);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
