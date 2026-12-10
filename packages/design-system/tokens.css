@@ -35,12 +35,16 @@
   --nc-font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --nc-font-size-xs: 0.72rem;
   --nc-font-size-sm: 0.82rem;
+  --nc-font-size-form-label: 0.85rem;
+  --nc-font-size-caption: 0.9rem;
   --nc-font-size-base: 1rem;
+  --nc-font-size-touch: 1.25rem;
   --nc-font-size-lg: 1.125rem;
   --nc-font-size-xl: 1.5rem;
   --nc-font-size-display: clamp(1.5rem, 4vw, 2rem);
 
   /* Spacing — 4px scale */
+  --nc-space-half: 2px;
   --nc-space-1: 4px;
   --nc-space-2: 8px;
   --nc-space-3: 12px;
@@ -62,10 +66,12 @@
   --nc-focus-ring: 0 0 0 3px rgb(59 130 246 / 35%);
 
   /* Layout */
+  --nc-viewport-min: 320px;
   --nc-content-width: 1040px;
   --nc-auth-width: 460px;
   --nc-control-height: 44px;
   --nc-control-height-touch: 52px;
+  --nc-control-height-touch-large: 60px;
   --nc-layer-base: 0;
   --nc-layer-sticky: 10;
   --nc-layer-overlay: 100;
