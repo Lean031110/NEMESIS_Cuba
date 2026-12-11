@@ -1,6 +1,7 @@
 /**
- * Verifica la migración 0017 sobre una base que ya contiene 0001–0016 y datos
- * de chat, además de comprobar la reejecución/checksum del historial.
+ * Verifica las migraciones 0017 a 0022 sobre una base que ya contiene 0001–0016
+ * y datos de chat, además de comprobar la actualización desde 0021 con datos
+ * NPC existentes y la reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
 import assert from 'node:assert/strict';
@@ -28,8 +29,18 @@ async function main() {
   const files = loadMigrations(path.join(REPO_ROOT, 'db', 'migrations'));
   const before = files.filter((file) => file.version < '0017');
   const upgrade = files.filter((file) => file.version === '0017');
+  const notifications = files.filter((file) => file.version === '0018');
+  const retention = files.filter((file) => file.version === '0019');
+  const npcAutonomy = files.filter((file) => file.version === '0020');
+  const leaseFencing = files.filter((file) => file.version === '0021');
+  const npcEconomy = files.filter((file) => file.version === '0022');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
+  assert.equal(notifications.length, 1, 'debe existir 0018');
+  assert.equal(retention.length, 1, 'debe existir 0019');
+  assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
+  assert.equal(leaseFencing.length, 1, 'debe existir 0021');
+  assert.equal(npcEconomy.length, 1, 'debe existir 0022');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -76,7 +87,10 @@ async function main() {
       [conversationId, worldId],
     );
 
-    await runMigrations(sqlClientFrom(client), files);
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((file) => file.version !== '0022'),
+    );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
       [conversationId],
@@ -109,11 +123,143 @@ async function main() {
       /chat_message_admin_shape_check/,
     );
 
+    const notificationTables = await client.query(
+      `SELECT to_regclass('public.notification') AS notification,
+              to_regclass('public.notification_event') AS event,
+              to_regclass('public.notification_preference') AS preference,
+              to_regclass('public.notification_event_archive') AS archive`,
+    );
+    assert.equal(notificationTables.rows[0].notification, 'notification');
+    assert.equal(notificationTables.rows[0].event, 'notification_event');
+    assert.equal(notificationTables.rows[0].preference, 'notification_preference');
+    assert.equal(notificationTables.rows[0].archive, 'notification_event_archive');
+    const columns = await client.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND ((table_name = 'notification_event' AND column_name IN ('reviewed_at', 'reviewed_by'))
+            OR (table_name = 'chat_conversation_member' AND column_name = 'notify_muted_until'))`,
+    );
+    assert.equal(columns.rows.length, 3, 'columnas aditivas de 0019 presentes');
+    const notification = await client.query(
+      `INSERT INTO notification
+         (world_id, character_id, category, topic, kind, title, body, origin_type,
+          origin_id, dedupe_key, expires_at)
+       SELECT $1, character_id, 'chat', 'chat_private', 'migration_check',
+              'Migración 0018', 'fila de prueba', 'chat_message', 'migration-message',
+              'migration-0018', now() + interval '24 hours'
+         FROM character WHERE world_id = $1 LIMIT 1
+       RETURNING notification_id`,
+      [worldId],
+    );
+    assert.ok(notification.rows[0].notification_id);
+    const archived = await client.query(
+      `INSERT INTO notification_event_archive
+         (event_id, world_id, event_type, dedupe_key, occurred_at, status, attempts,
+          archive_reason)
+       VALUES (gen_random_uuid(), $1, 'social.friend_request.created', 'migration-archive',
+               now(), 'done', 1, 'done_retention')
+       RETURNING archive_id`,
+      [worldId],
+    );
+    assert.ok(archived.rows[0].archive_id);
+
+    const npcTables = await client.query(
+      `SELECT to_regclass('public.npc_routine') AS routine,
+              to_regclass('public.npc_provision') AS provision,
+              to_regclass('public.npc_simulation_run') AS run`,
+    );
+    assert.equal(npcTables.rows[0].routine, 'npc_routine');
+    assert.equal(npcTables.rows[0].provision, 'npc_provision');
+    assert.equal(npcTables.rows[0].run, 'npc_simulation_run');
+    const npcColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_agent'
+          AND column_name IN ('position_x', 'activity_kind', 'routine_id', 'simulation_level')`,
+    );
+    assert.equal(npcColumns.rows.length, 4, 'columnas aditivas de 0020 presentes');
+    const fencingColumn = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_simulation_run'
+          AND column_name = 'lease_token'`,
+    );
+    assert.equal(fencingColumn.rows.length, 1, 'columna de fencing de 0021 presente');
+
+    await client.query(
+      `INSERT INTO npc_agent
+         (world_id, npc_id, display_name, location_id, state, activity_started_ms)
+       VALUES ($1, 'migration-npc', 'NPC previo a 0022', 'casa-de-barrio',
+               '{"needs":[]}'::jsonb, $2)`,
+      [worldId, 1_700_000_000_000],
+    );
+    await client.query(
+      `INSERT INTO npc_provision (world_id, npc_id, product_id, units)
+       VALUES ($1, 'migration-npc', 'pan', 4)`,
+      [worldId],
+    );
+    await client.query(
+      `INSERT INTO npc_agent
+         (world_id, npc_id, display_name, location_id, state, activity_started_ms)
+       VALUES ($1, 'migration-npc-zero', 'NPC sin inicio', 'casa-de-barrio',
+               '{"needs":[]}'::jsonb, 0)`,
+      [worldId],
+    );
+
     await runMigrations(sqlClientFrom(client), files);
+    const npcUpgrade = await client.query(
+      `SELECT a.display_name, a.needs_updated_at_ms,
+              p.unit_price_minor,
+              to_regclass('public.institution') AS institution,
+              to_regclass('public.institution_member') AS membership,
+              to_regclass('public.npc_economy_profile') AS profile,
+              to_regclass('public.npc_purchase') AS purchase
+         FROM npc_agent a
+         JOIN npc_provision p
+           ON p.world_id = a.world_id AND p.npc_id = a.npc_id AND p.product_id = 'pan'
+        WHERE a.world_id = $1 AND a.npc_id = 'migration-npc'`,
+      [worldId],
+    );
+    assert.equal(npcUpgrade.rows[0].display_name, 'NPC previo a 0022', 'datos NPC preservados');
+    assert.equal(Number(npcUpgrade.rows[0].needs_updated_at_ms), 1_700_000_000_000);
+    assert.equal(Number(npcUpgrade.rows[0].unit_price_minor), 1_200);
+    const zeroStart = await client.query(
+      `SELECT needs_updated_at_ms FROM npc_agent
+        WHERE world_id = $1 AND npc_id = 'migration-npc-zero'`,
+      [worldId],
+    );
+    assert.ok(
+      Number(zeroStart.rows[0].needs_updated_at_ms) > 1_000_000_000_000,
+      'un NPC sin actividad no decae desde epoch',
+    );
+    assert.equal(npcUpgrade.rows[0].institution, 'institution');
+    assert.equal(npcUpgrade.rows[0].membership, 'institution_member');
+    assert.equal(npcUpgrade.rows[0].profile, 'npc_economy_profile');
+    assert.equal(npcUpgrade.rows[0].purchase, 'npc_purchase');
+    const ownerKinds = await client.query(
+      `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+        WHERE conrelid = 'economy_account'::regclass AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%owner_kind%'`,
+    );
+    assert.ok(
+      ownerKinds.rows.some((row) => row.definition.includes("'npc'")),
+      'economy_account acepta owner_kind npc',
+    );
+    await client.query(
+      `INSERT INTO institution
+         (world_id, institution_id, place_id, name, kind, description)
+       VALUES ($1, 'migration-bodega', 'bodega-la-esquina', 'Bodega migración',
+               'bodega', 'prueba')`,
+      [worldId],
+    );
+    await client.query(
+      `INSERT INTO institution_member (world_id, institution_id, npc_id, role)
+       VALUES ($1, 'migration-bodega', 'migration-npc', 'dependiente')`,
+      [worldId],
+    );
+
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0017, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0022, actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();

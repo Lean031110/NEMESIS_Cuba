@@ -30,9 +30,17 @@
   --nc-color-warning: #fcd34d;
   --nc-color-danger: #fca5a5;
 
+  /* Semantic surfaces for dense overlays */
+  --nc-color-info-soft: color-mix(in srgb, var(--nc-color-info) 16%, var(--nc-color-canvas));
+  --nc-color-success-soft: color-mix(in srgb, var(--nc-color-success) 16%, var(--nc-color-canvas));
+  --nc-color-warning-soft: color-mix(in srgb, var(--nc-color-warning) 16%, var(--nc-color-canvas));
+  --nc-color-danger-soft: color-mix(in srgb, var(--nc-color-danger) 16%, var(--nc-color-canvas));
+  --nc-color-brand-soft: color-mix(in srgb, var(--nc-color-brand-500) 18%, var(--nc-color-canvas));
+
   /* Typography */
   --nc-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   --nc-font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --nc-font-size-2xs: 0.64rem;
   --nc-font-size-xs: 0.72rem;
   --nc-font-size-sm: 0.82rem;
   --nc-font-size-form-label: 0.85rem;
@@ -57,8 +65,10 @@
   --nc-space-6: 24px;
   --nc-space-8: 32px;
   --nc-space-10: 40px;
+  --nc-space-12: 48px;
 
   /* Shape */
+  --nc-radius-xs: 4px;
   --nc-radius-sm: 8px;
   --nc-radius-md: 10px;
   --nc-radius-lg: 12px;
@@ -66,6 +76,7 @@
 
   /* Borders and elevation */
   --nc-border-width: 1px;
+  --nc-border-width-strong: 2px;
   --nc-shadow-card: 0 8px 24px rgb(0 0 0 / 20%);
   --nc-focus-ring: 0 0 0 3px rgb(59 130 246 / 35%);
 
@@ -77,9 +88,15 @@
   --nc-control-height-auto: auto;
   --nc-content-width: 1040px;
   --nc-auth-width: 460px;
+  --nc-control-height-compact: 32px;
   --nc-control-height: 44px;
   --nc-control-height-touch: 52px;
   --nc-control-height-touch-large: 60px;
+  --nc-phone-width: 390px;
+  --nc-phone-height: 680px;
+  --nc-phone-radius: 30px;
+  --nc-phone-max-height: min(680px, calc(100vh - 96px));
+  --nc-overlay-max-height: min(90vh, 45rem);
   --nc-layer-base: 0;
   --nc-layer-sticky: 10;
   --nc-layer-overlay: 100;

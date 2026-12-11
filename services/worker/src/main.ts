@@ -10,6 +10,8 @@ import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
+import { NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 
 const { env, issues } = parseWorkerEnv(process.env);
@@ -19,6 +21,8 @@ if (!env) {
   }
   process.exit(1);
 }
+
+const shutdownTimeoutMs = env.shutdownTimeoutMs;
 
 let economyRuleSet;
 try {
@@ -45,6 +49,25 @@ const pool = createPgPool({
 
 // El worker necesita una conexión dedicada: sus operaciones abren transacción
 // y el handler se ejecuta dentro de ella.
+const notificationStore = new NotificationStore({ pool });
+const notificationDispatcher = new NotificationDispatcher({
+  pool,
+  owner: env.owner,
+  leaseMs: env.notificationLeaseMs,
+  batchSize: env.notificationBatch,
+  maxNotificationsPerMinute: env.notificationMaxPerMinute,
+  logger: log,
+});
+const npcEconomy = new NpcEconomyStore({ pool });
+const npcAutonomy = new NpcAutonomyStore({
+  pool,
+  owner: env.owner,
+  leaseMs: env.npcSimulationLeaseMs,
+  batchSize: env.npcSimulationBatch,
+  cycleMs: env.npcSimulationCycleMs,
+  tickMs: env.tickMs,
+  economy: npcEconomy,
+});
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
@@ -63,6 +86,9 @@ const worker = new DurableWorker({
 
 const controller = new AbortController();
 let finishing = false;
+let lastNotificationPurgeMs = 0;
+let lastNotificationArchiveMs = 0;
+let forceExit: NodeJS.Timeout | null = null;
 
 async function stop(signal: string): Promise<void> {
   if (finishing) {
@@ -70,6 +96,13 @@ async function stop(signal: string): Promise<void> {
   }
   finishing = true;
   log.info({ event: 'worker.shutdown', signal });
+  // El límite de apagado solo se arma al recibir la señal; si se armara al
+  // arrancar, el worker se mataría a sí mismo durante operación normal.
+  forceExit = setTimeout(() => {
+    log.error({ event: 'worker.shutdown_timeout' });
+    process.exit(1);
+  }, shutdownTimeoutMs + 5_000);
+  forceExit.unref();
   controller.abort();
 }
 
@@ -79,15 +112,10 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   });
 }
 
-const forceExit = setTimeout(() => {
-  log.error({ event: 'worker.shutdown_timeout' });
-  process.exit(1);
-}, env.shutdownTimeoutMs + 5_000);
-forceExit.unref();
-
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
+  await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -117,18 +145,55 @@ try {
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
       await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      if (env.npcSimulationEnabled) {
+        try {
+          await npcAutonomy.scheduleDue(env.worldId, Date.now());
+          const report = await npcAutonomy.processDue(env.worldId, Date.now());
+          if (report.claimed > 0 || report.recovered > 0) {
+            log.info({ event: 'npc.simulation', ...report });
+          }
+        } catch (error) {
+          log.error({ event: 'npc.simulation_failed', error: String(error) });
+        }
+      }
+      if (env.notificationsEnabled) {
+        try {
+          const report = await notificationDispatcher.dispatchOnce();
+          if (report.claimed > 0) {
+            log.info({ event: 'notification.dispatch', ...report });
+          }
+          const nowMs = Date.now();
+          if (nowMs - lastNotificationPurgeMs >= 60_000) {
+            lastNotificationPurgeMs = nowMs;
+            const purged = await notificationStore.purgeExpired();
+            if (purged > 0) log.info({ event: 'notification.purged', purged });
+          }
+          if (nowMs - lastNotificationArchiveMs >= env.notificationArchiveIntervalMs) {
+            lastNotificationArchiveMs = nowMs;
+            const archived = await notificationStore.archiveProcessed(env.worldId, {
+              doneRetentionDays: env.notificationDoneRetentionDays,
+              deadRetentionDays: env.notificationDeadRetentionDays,
+            });
+            if (archived.archivedDone > 0 || archived.archivedDead > 0) {
+              log.info({ event: 'notification.events_archived', ...archived });
+            }
+          }
+        } catch (error) {
+          log.error({ event: 'notification.dispatch_failed', error: String(error) });
+        }
+      }
     },
     log,
   });
 
   log.info({ event: 'worker.stopped', ...report });
-  clearTimeout(forceExit);
+  if (forceExit !== null) clearTimeout(forceExit);
   client.release();
   await pool.end();
   process.exit(0);
 } catch (error) {
   log.error({ event: 'worker.fatal', error: String(error) });
-  clearTimeout(forceExit);
+  if (forceExit !== null) clearTimeout(forceExit);
   client.release();
   await pool.end().catch(() => undefined);
   process.exit(1);

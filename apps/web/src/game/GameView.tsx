@@ -1,38 +1,76 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
+import type { LifeSnapshot, NpcView } from '../api/types';
+import { havanaTime } from '../phone/format';
 import {
   AuthoritativeMovementClient,
   type AuthoritativeState,
   type MovementApi,
   type MovementDirection,
 } from './movementClient';
-import { TestZoneScene } from './TestZoneScene';
+import { NeighborhoodScene } from './NeighborhoodScene';
 
 export interface GameViewProps {
   readonly api: MovementApi;
-  /** La sesión dejó de ser válida: vuelve a la pantalla de entrada. */
+  readonly active?: boolean;
   readonly onUnauthorized?: () => void;
+  readonly npcs?: readonly NpcView[];
+  readonly playerName?: string;
+  readonly clockMs?: number | null;
+  readonly locationName?: string;
+  readonly life?: LifeSnapshot | null;
+  readonly selectedNpc?: NpcView | null;
+  readonly onSelectNpc?: (npc: NpcView | null) => void;
+  readonly onOpenPhone?: () => void;
 }
 
-const CONTROLS: readonly { direction: MovementDirection; label: string }[] = [
-  { direction: 'north', label: '▲' },
-  { direction: 'west', label: '◀' },
-  { direction: 'south', label: '▼' },
-  { direction: 'east', label: '▶' },
+const CONTROLS: readonly { direction: MovementDirection; label: string; name: string }[] = [
+  { direction: 'north', label: '▲', name: 'mover al norte' },
+  { direction: 'west', label: '◀', name: 'mover al oeste' },
+  { direction: 'south', label: '▼', name: 'mover al sur' },
+  { direction: 'east', label: '▶', name: 'mover al este' },
 ];
 
-export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
+function worldClockLabel(clockMs: number | null | undefined): string {
+  if (clockMs === null || clockMs === undefined) return '—';
+  return new Date(clockMs).toLocaleTimeString('es-CU', {
+    timeZone: 'America/Havana',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function GameView({
+  api,
+  active = true,
+  onUnauthorized,
+  npcs = [],
+  playerName = 'Jugador',
+  clockMs = null,
+  locationName = 'Barrio Primer Encuentro',
+  life = null,
+  selectedNpc = null,
+  onSelectNpc = () => undefined,
+  onOpenPhone = () => undefined,
+}: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
+  const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const activeRef = useRef(active);
   unauthorizedRef.current = onUnauthorized;
+  activeRef.current = active;
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [status, setStatus] = useState('sincronizando…');
+  const [havana, setHavana] = useState(() => havanaTime());
 
   useEffect(() => {
-    // El cliente se crea dentro del efecto: en StrictMode el montaje se repite
-    // y un cliente ya destruido no debe reutilizarse.
+    const timer = setInterval(() => setHavana(havanaTime()), 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     const client = new AuthoritativeMovementClient({
       api,
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
@@ -44,8 +82,8 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
         setState(next);
         setStatus(
           reason === 'version'
-            ? 'conflicto de versión: reconciliado con el servidor'
-            : 'secuencia desordenada: reconciliado con el servidor',
+            ? 'conflicto de versión: reconciliado'
+            : 'secuencia desordenada: reconciliado',
         );
       },
       onRejected: (reason) => {
@@ -69,47 +107,98 @@ export function GameView({ api, onUnauthorized }: GameViewProps): JSX.Element {
     });
 
     const host = hostRef.current;
-    if (host === null) {
-      return undefined;
-    }
+    if (host === null) return undefined;
+    const scene = new NeighborhoodScene(
+      client,
+      () => activeRef.current,
+      (npc) => onSelectNpc(npc),
+      npcs,
+    );
+    sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: host,
       width: 960,
       height: 640,
-      backgroundColor: '#0b0f16',
+      backgroundColor: '#16120f',
       scale: {
         mode: Phaser.Scale.FIT,
         autoCenter: Phaser.Scale.CENTER_BOTH,
       },
-      scene: [new TestZoneScene(client)],
+      scene,
     });
 
     return () => {
       game.destroy(true);
+      sceneRef.current = null;
       client.dispose();
       clientRef.current = null;
     };
+    // La escena se monta una vez; los NPC llegan por `setNpcs`.
   }, [api]);
 
+  useEffect(() => {
+    sceneRef.current?.setNpcs(npcs);
+  }, [npcs]);
+
+  const energy = life?.energy ?? null;
+  const hunger = life?.hunger ?? null;
+
   return (
-    <Section>
-      <div className="game-hud">
-        <Badge>HUD React</Badge>
-        <span data-testid="movement-status">{status}</span>
+    <Section className="game-shell">
+      <div className="game-hud" data-testid="game-hud">
+        <div className="hud-identity">
+          <Badge>HUD</Badge>
+          <strong data-testid="hud-player">{playerName}</strong>
+          <small data-testid="hud-connection">{status}</small>
+          <span className="hud-status" data-testid="movement-status">
+            {status}
+          </span>
+        </div>
+        <div className="hud-chips">
+          <span data-testid="hud-havana">🇨🇺 {havana}</span>
+          <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
+          <span data-testid="hud-location">{locationName}</span>
+          <span data-testid="hud-life">
+            ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
+            {hunger === null ? '—' : Math.round(hunger)}
+          </span>
+          <Button type="button" className="hud-phone" data-testid="hud-phone" onClick={onOpenPhone}>
+            ☎ Teléfono
+          </Button>
+        </div>
         <span className="hud-metrics" data-testid="hud-metrics">
           {state === null
             ? 'v— · seq—'
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
-      <div ref={hostRef} className="game-canvas" aria-label="Zona de prueba de movimiento" />
+      <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
+      <div className="hud-vitals" aria-hidden="true">
+        <div>
+          <span>Energía</span>
+          <progress max={100} value={energy ?? 0} />
+        </div>
+        <div>
+          <span>Saciedad</span>
+          <progress max={100} value={hunger ?? 0} />
+        </div>
+      </div>
+      {selectedNpc !== null && (
+        <div className="npc-selection" data-testid="npc-selection">
+          <strong>{selectedNpc.displayName}</strong>
+          <span>{selectedNpc.activityLabel}</span>
+          <Button type="button" variant="quiet" className="small" onClick={() => onSelectNpc(null)}>
+            Cerrar
+          </Button>
+        </div>
+      )}
       <div className="touch-controls" role="group" aria-label="Controles táctiles">
-        {CONTROLS.map(({ direction, label }) => (
+        {CONTROLS.map(({ direction, label, name }) => (
           <Button
             key={direction}
             type="button"
-            aria-label={`mover al ${direction}`}
+            aria-label={name}
             data-testid={`touch-${direction}`}
             onClick={() => {
               void clientRef.current?.intend(direction);

@@ -5,7 +5,15 @@ describe('vida y siesta', () => {
   it('aplica desgaste fuera de la siesta', () => {
     const result = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
     expect(result.state.energy).toBe(97);
-    expect(result.state.hunger).toBe(100);
+    expect(result.state.hunger).toBe(96);
+  });
+
+  it('la saciedad baja con el tiempo activo y no permanece saciada', () => {
+    const first = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
+    const second = advanceLife(first.state, first.siesta, first.lastAppliedMs, 2 * 3_600_000);
+    expect(first.state.hunger).toBe(96);
+    expect(second.state.hunger).toBe(92);
+    expect(second.state.hunger).toBeLessThan(first.state.hunger);
   });
 
   it('no consume vida durante la siesta', () => {

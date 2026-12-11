@@ -38,6 +38,19 @@ button:disabled {
   opacity: 0.6;
 }
 
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: var(--nc-letter-spacing-heading);
+}
+
 :focus-visible {
   outline: none;
   box-shadow: var(--nc-focus-ring);

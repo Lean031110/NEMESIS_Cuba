@@ -1,0 +1,498 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type JSX,
+} from 'react';
+import type { AuthSession } from '../auth/authApi';
+import { ApiError } from '../api/client';
+import { PhoneApi } from '../api/phoneApi';
+import type { SocialSummary } from '../api/types';
+import { useNotify } from '../notifications/NotificationCenter';
+import { NotificationInboxStore } from '../notifications/inboxStore';
+import type { InboxNotification } from '../notifications/notificationApi';
+import { parseNotificationAction } from '../notifications/navigation';
+import { ChatApp } from './ChatApp';
+import { EconomyApp } from './EconomyApp';
+import { HomeApp } from './HomeApp';
+import { InventoryApp } from './InventoryApp';
+import { MissionsApp } from './MissionsApp';
+import { ProfileApp } from './ProfileApp';
+import { NotificationsApp } from './NotificationsApp';
+import { SocialApp } from './SocialApp';
+import { WorldApp } from './WorldApp';
+import { havanaTime } from './format';
+
+type AppId =
+  | 'home'
+  | 'social'
+  | 'chat'
+  | 'world'
+  | 'economy'
+  | 'inventory'
+  | 'missions'
+  | 'profile'
+  | 'notifications';
+
+const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
+  { id: 'home', label: 'Inicio', icon: '⌂' },
+  { id: 'social', label: 'Gente', icon: '◎' },
+  { id: 'chat', label: 'Chat', icon: '✉' },
+  { id: 'world', label: 'Mundo', icon: '⌖' },
+  { id: 'economy', label: 'Cartera', icon: '$' },
+  { id: 'profile', label: 'Perfil', icon: '☺' },
+];
+
+const TITLES: Record<AppId, string> = {
+  home: 'NÉMESIS CUBA',
+  social: 'Gente',
+  chat: 'Mensajes',
+  world: 'El mundo',
+  economy: 'Economía',
+  inventory: 'Inventario',
+  missions: 'Misiones',
+  profile: 'Perfil',
+  notifications: 'Avisos',
+};
+
+export interface PhoneShellProps {
+  readonly session: AuthSession;
+  readonly onSignOut: () => void;
+  readonly onUnauthorized?: () => void;
+}
+
+function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'WARNING' | 'ERROR' {
+  if (notification.priority === 'urgent' || notification.category === 'system') return 'ERROR';
+  if (notification.priority === 'high' || notification.category === 'admin') return 'WARNING';
+  if (notification.category === 'economy' || notification.category === 'mission') return 'SUCCESS';
+  return 'INFO';
+}
+
+export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellProps): JSX.Element {
+  const api = useMemo(
+    () =>
+      new PhoneApi({
+        worldId: session.character.worldId,
+        characterId: session.character.characterId,
+        onUnauthorized: onSignOut,
+      }),
+    [onSignOut, session.character.characterId, session.character.worldId],
+  );
+  const [app, setApp] = useState<AppId>('home');
+  const appRef = useRef<AppId>('home');
+  appRef.current = app;
+  const [worldMounted, setWorldMounted] = useState(false);
+  const [chatTarget, setChatTarget] = useState<string | null>(null);
+  const [chatConversation, setChatConversation] = useState<{
+    conversationId: string;
+    messageId: string | null;
+  } | null>(null);
+  const [socialTab, setSocialTab] = useState<'amigos' | 'solicitudes' | 'buscar'>('amigos');
+  const [notificationTab, setNotificationTab] = useState<'inbox' | 'preferences'>('inbox');
+  const [summary, setSummary] = useState<SocialSummary | null>(null);
+  const [unread, setUnread] = useState(0);
+  const [toast, setToast] = useState<string | null>(null);
+  const [clock, setClock] = useState(() => havanaTime());
+  const notify = useNotify();
+  const seenNotifications = useRef<Set<string> | null>(null);
+  const inbox = useMemo(
+    () =>
+      new NotificationInboxStore({
+        worldId: session.character.worldId,
+        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: onUnauthorized }),
+      }),
+    [onUnauthorized, session.character.worldId],
+  );
+  const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
+  const mountedRef = useRef(true);
+  const summaryRequestRef = useRef(0);
+  const unreadRequestRef = useRef(0);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const refreshSummary = useCallback(async (): Promise<void> => {
+    const requestId = ++summaryRequestRef.current;
+    try {
+      const next = await api.socialSummary();
+      if (mountedRef.current && requestId === summaryRequestRef.current) setSummary(next);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) onSignOut();
+      // El resumen es una ayuda visual; las apps muestran su propio error.
+    }
+  }, [api, onSignOut]);
+
+  useEffect(() => {
+    void refreshSummary();
+    const timer = setInterval(() => setClock(havanaTime()), 30_000);
+    return () => clearInterval(timer);
+  }, [refreshSummary]);
+
+  useEffect(() => {
+    void inbox.load();
+    void inbox.loadPreferences();
+    const timer = setInterval(() => void inbox.syncNew(), 15_000);
+    const onOnline = (): void => void inbox.syncNew();
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') void inbox.syncNew();
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVisible);
+      inbox.dispose();
+    };
+  }, [inbox]);
+
+  useEffect(() => {
+    // El worker puede confirmar una notificación justo después de la primera
+    // carga. Reintenta una vez si la bandeja llegó vacía.
+    if (!inboxState.hydrated || inboxState.loading || inboxState.items.length > 0) return undefined;
+    const retry = window.setTimeout(() => void inbox.syncNew(), 1_500);
+    return () => window.clearTimeout(retry);
+  }, [inbox, inboxState.hydrated, inboxState.items.length, inboxState.loading]);
+
+  useEffect(() => {
+    if (!inboxState.hydrated) return;
+    if (seenNotifications.current === null) {
+      seenNotifications.current = new Set(
+        inboxState.items
+          .filter((item) => item.sequence <= inboxState.popupFloorSequence)
+          .map((item) => item.notificationId),
+      );
+    }
+    const seen = seenNotifications.current;
+    for (const item of inboxState.items) {
+      if (seen.has(item.notificationId)) continue;
+      seen.add(item.notificationId);
+      if (item.sequence <= inboxState.popupFloorSequence) continue;
+      if (!item.popup || item.readAt !== null) continue;
+      const options = {
+        durationMs: 7_000,
+        dedupeKey: item.notificationId,
+        ...(item.priority === 'urgent' ? { priority: 'CRITICAL' as const } : {}),
+      };
+      switch (toastCategory(item)) {
+        case 'SUCCESS':
+          notify.success(item.title, item.body, options);
+          break;
+        case 'WARNING':
+          notify.warning(item.title, item.body, options);
+          break;
+        case 'ERROR':
+          notify.error(item.title, item.body, options);
+          break;
+        default:
+          notify.info(item.title, item.body, options);
+      }
+    }
+  }, [inboxState.items, inboxState.hydrated, inboxState.popupFloorSequence, notify]);
+
+  useEffect(() => {
+    if (toast === null) return undefined;
+    const timer = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const openChat = useCallback((targetId: string): void => {
+    setChatTarget(targetId);
+    setApp('chat');
+  }, []);
+
+  const copyId = useCallback((id: string): void => {
+    void navigator.clipboard
+      .writeText(id)
+      .then(() => {
+        if (mountedRef.current) setToast('ID copiado. Compártelo con la otra persona.');
+      })
+      .catch(() => {
+        if (mountedRef.current) setToast('No se pudo copiar; selecciona el ID manualmente.');
+      });
+  }, []);
+
+  const onSummary = useCallback((next: SocialSummary): void => {
+    setSummary(next);
+  }, []);
+
+  const navigate = useCallback(
+    (next: AppId): void => {
+      if (next === 'world') setWorldMounted(true);
+      if (next === 'notifications') {
+        setNotificationTab('inbox');
+        void inbox.syncNew();
+      }
+      setApp(next);
+    },
+    [inbox],
+  );
+
+  const consumeTarget = useCallback((): void => {
+    setChatTarget(null);
+  }, []);
+
+  const consumeConversationTarget = useCallback((): void => {
+    setChatConversation(null);
+  }, []);
+
+  const openNotification = useCallback((notification: InboxNotification): void => {
+    const destination = parseNotificationAction(notification.actionUrl);
+    if (destination === null) return;
+    switch (destination.app) {
+      case 'social':
+        setSocialTab(destination.tab);
+        setApp('social');
+        break;
+      case 'chat':
+        if (destination.conversationId !== null) {
+          setChatTarget(null);
+          setChatConversation({
+            conversationId: destination.conversationId,
+            messageId: destination.messageId,
+          });
+          setApp('chat');
+        }
+        break;
+      case 'notifications':
+        setNotificationTab(destination.tab);
+        setApp('notifications');
+        break;
+      case 'world':
+        setWorldMounted(true);
+        setApp('world');
+        break;
+      default:
+        setApp(destination.app);
+    }
+  }, []);
+
+  useEffect(() => {
+    const refreshUnread = (): void => {
+      if (appRef.current === 'chat') return;
+      const requestId = ++unreadRequestRef.current;
+      void api
+        .conversations()
+        .then((response) => {
+          if (!mountedRef.current || requestId !== unreadRequestRef.current) return;
+          setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0));
+        })
+        .catch((error: unknown) => {
+          if (error instanceof ApiError && error.status === 401) onSignOut();
+        });
+    };
+    // El chat abierto ya reporta el contador exacto; este sondeo mantiene el
+    // badge cuando otra app está visible y no compite cada pocos segundos.
+    refreshUnread();
+    const timer = setInterval(refreshUnread, 15_000);
+    return () => clearInterval(timer);
+  }, [api, onSignOut]);
+
+  return (
+    <div className="portal">
+      <header className="portal-head">
+        <div>
+          <p className="portal-kicker">NÉMESIS CUBA · prototipo jugable</p>
+          <h1>La Habana, en tu bolsillo</h1>
+          <p className="portal-sub">
+            Dos personas, un mundo persistente y un teléfono que no promete más de lo que el
+            servidor puede cumplir.
+          </p>
+        </div>
+        <div className="portal-account">
+          <span data-testid="session-user">
+            {session.account.username} · personaje {session.character.name}
+          </span>
+          <button
+            type="button"
+            className="ghost small"
+            data-testid="logout-button"
+            onClick={onSignOut}
+          >
+            Cerrar sesión
+          </button>
+        </div>
+      </header>
+
+      <div className="phone-stage">
+        <div className="phone">
+          <div className="phone__notch" aria-hidden="true" />
+          <div className="phone__status">
+            <span>{clock}</span>
+            <span className="phone__carrier">CUBACEL · 4G</span>
+            <span>▮▮▮</span>
+          </div>
+          <div className="phone__bar">
+            {app !== 'home' ? (
+              <button
+                type="button"
+                className="phone__back"
+                onClick={() => navigate('home')}
+                aria-label="Volver"
+              >
+                ‹
+              </button>
+            ) : (
+              <span className="phone__brand">N</span>
+            )}
+            <strong>{TITLES[app]}</strong>
+            <div className="phone__bar-right">
+              <span className="phone__battery">100%</span>
+              <button
+                type="button"
+                className={`phone__bell ${inboxState.unreadCount > 0 ? 'is-unread' : ''}`}
+                data-testid="phone-bell"
+                aria-label={`Abrir notificaciones. ${inboxState.unreadCount} sin leer`}
+                onClick={() => navigate('notifications')}
+              >
+                <span aria-hidden="true">🔔</span>
+                {inboxState.unreadCount > 0 && (
+                  <span className="dock-badge" data-testid="notification-badge">
+                    {inboxState.unreadCount > 99 ? '99+' : inboxState.unreadCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div className="phone__screen">
+            {app === 'home' && (
+              <HomeApp
+                api={api}
+                session={session}
+                summary={summary}
+                onNavigate={navigate}
+                onCopyId={copyId}
+              />
+            )}
+            {app === 'social' && (
+              <SocialApp
+                api={api}
+                session={session}
+                initialTab={socialTab}
+                onOpenChat={openChat}
+                onCopyId={copyId}
+                onSummary={onSummary}
+              />
+            )}
+            {app === 'chat' && (
+              <ChatApp
+                api={api}
+                session={session}
+                targetId={chatTarget}
+                onTargetConsumed={consumeTarget}
+                conversationTarget={chatConversation}
+                onConversationConsumed={consumeConversationTarget}
+                onUnread={setUnread}
+                onSessionRevoked={onSignOut}
+              />
+            )}
+            {worldMounted && (
+              <div className="keepalive" hidden={app !== 'world'} data-testid="world-keepalive">
+                <WorldApp
+                  api={api}
+                  session={session}
+                  active={app === 'world'}
+                  onUnauthorized={onSignOut}
+                  onNavigate={navigate}
+                />
+              </div>
+            )}
+            {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
+            {app === 'inventory' && <InventoryApp api={api} />}
+            {app === 'missions' && (
+              <MissionsApp api={api} onChanged={() => void refreshSummary()} />
+            )}
+            {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
+            {app === 'notifications' && (
+              <NotificationsApp
+                state={inboxState}
+                store={inbox}
+                now={Date.now()}
+                initialTab={notificationTab}
+                onOpen={openNotification}
+                onRefresh={() => void inbox.load({ silent: true })}
+              />
+            )}
+          </div>
+
+          <nav className="phone__dock" aria-label="Aplicaciones">
+            {DOCK.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={app === item.id ? 'is-active' : ''}
+                data-testid={`nav-${item.id}`}
+                onClick={() => navigate(item.id)}
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+                {item.id === 'chat' && unread > 0 && (
+                  <i className="dock-badge" data-testid="chat-unread">
+                    {unread}
+                  </i>
+                )}
+                {item.id === 'social' && (summary?.pendingIncoming ?? 0) > 0 && (
+                  <i className="dock-badge">{summary?.pendingIncoming}</i>
+                )}
+              </button>
+            ))}
+          </nav>
+        </div>
+
+        <aside className="portal-side">
+          <section className="side-card">
+            <p className="eyebrow">Tu personaje</p>
+            <h2>{session.character.name}</h2>
+            <p className="muted small">Mundo {session.character.worldId}</p>
+            <div className="side-actions">
+              <button type="button" className="primary small" onClick={() => navigate('chat')}>
+                Abrir chat
+              </button>
+              <button type="button" className="ghost small" onClick={() => navigate('inventory')}>
+                Inventario
+              </button>
+              <button type="button" className="ghost small" onClick={() => navigate('missions')}>
+                Misiones
+              </button>
+            </div>
+          </section>
+          <section className="side-card side-card--note">
+            <p className="eyebrow">Cómo probar con dos personas</p>
+            <ol>
+              <li>Abre esta web en dos navegadores o dos ventanas privadas.</li>
+              <li>Crea una cuenta en cada una y verifica el correo local.</li>
+              <li>En Gente, busca a la otra persona por su nombre de personaje o usuario.</li>
+              <li>Envía la solicitud, acéptala y abran un privado.</li>
+            </ol>
+            <p className="tiny muted">
+              El chat privado exige amistad bilateral. Los avisos nacionales son de solo lectura.
+            </p>
+          </section>
+          <section className="side-card side-card--warning">
+            <p className="eyebrow">Límites reales</p>
+            <p className="small">
+              Zona de prueba, no mapa de Cuba. El WebSocket es de una instancia. Los NPC y la
+              economía siguen siendo sintéticos y auditables, no producción.
+            </p>
+          </section>
+        </aside>
+      </div>
+
+      {toast !== null && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

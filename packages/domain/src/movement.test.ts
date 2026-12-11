@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEST_ZONE, moveWithinZone, pathIsClear } from './movement.js';
+import { TEST_ZONE, findPath, moveWithinZone, pathIsClear } from './movement.js';
 
 const spawn = TEST_ZONE.spawn;
 
@@ -81,6 +81,23 @@ describe('movement — zona de prueba', () => {
     expect(pathIsClear(thinZone, from, to, 32)).toBe(true);
     expect(pathIsClear(thinZone, from, to)).toBe(false);
     expect(pathIsClear(thinZone, { x: 1_000, y: 1_500 }, { x: 2_500, y: 1_500 })).toBe(true);
+  });
+
+  it('encuentra una ruta transitable alrededor de un obstáculo', () => {
+    const from = { x: 7_000, y: 4_500 };
+    const to = { x: 13_000, y: 4_500 };
+    const route = findPath(TEST_ZONE, from, to, 400);
+    expect(route).not.toBeNull();
+    expect(route!.length).toBeGreaterThan(2);
+    for (let index = 1; index < route!.length; index += 1) {
+      expect(pathIsClear(TEST_ZONE, route![index - 1]!, route![index]!)).toBe(true);
+    }
+    expect(route![0]).toEqual(from);
+    expect(route!.at(-1)).toEqual(to);
+  });
+
+  it('no inventa una ruta fuera del mapa', () => {
+    expect(findPath(TEST_ZONE, spawn, { x: -400, y: 2_000 }, 400)).toBeNull();
   });
 
   it('varios movimientos acumulan la posición persistida', () => {

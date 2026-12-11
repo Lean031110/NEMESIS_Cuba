@@ -17,6 +17,7 @@ import { spawn, spawnSync } from 'node:child_process';
 /* global document */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
@@ -28,6 +29,8 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
+import { runTwoPlayer } from './two-player.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -160,6 +163,25 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     });
     createReadStream(file).pipe(response);
   });
+  server.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url ?? '/', 'http://localhost');
+    if (url.pathname !== '/ws/chat') {
+      socket.destroy();
+      return;
+    }
+    const upstream = net.connect(apiPort, '127.0.0.1', () => {
+      const lines = [`${request.method ?? 'GET'} ${request.url ?? '/'} HTTP/1.1`];
+      for (let index = 0; index < request.rawHeaders.length; index += 2) {
+        lines.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
+      }
+      upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
+      if (head.length > 0) upstream.write(head);
+      upstream.pipe(socket);
+      socket.pipe(upstream);
+    });
+    upstream.on('error', () => socket.destroy());
+    socket.on('error', () => upstream.destroy());
+  });
   return new Promise((resolve) => {
     server.listen(webPort, '127.0.0.1', () => resolve(server));
   });
@@ -212,7 +234,7 @@ async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   );
 }
 
-async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
+async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSession) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
@@ -225,7 +247,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   page.on('response', (response) => {
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/')) {
-      network.push({ method: response.request().method(), url, status: response.status() });
+      const entry = { method: response.request().method(), url, status: response.status() };
+      network.push(entry);
+      if (response.status() >= 400 && url.includes('/movement')) {
+        void response
+          .text()
+          .then((body) => {
+            entry.body = body.slice(0, 500);
+          })
+          .catch(() => undefined);
+      }
     }
   });
   page.on('requestfailed', (request) => {
@@ -242,7 +273,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       consoleErrors.push(message.text());
     }
   });
-  page.on('pageerror', (error) => consoleErrors.push(String(error)));
+  page.on('pageerror', (error) => consoleErrors.push(error.stack ?? String(error)));
 
   const suffix = `${viewport.width}`;
   const username = `e2e_${suffix}_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
@@ -278,6 +309,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       const session = await page.evaluate(async () => ({
         status: (await fetch('/auth/session')).status,
         cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
@@ -314,6 +346,85 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('apps', async () => {
+      const canvas = page.locator('.game-canvas canvas').first();
+      await canvas.evaluate((element) => {
+        element.setAttribute('data-e2e-engine', 'same');
+      });
+      const apps = [
+        ['nav-social', 'social-app'],
+        ['nav-economy', 'economy-app'],
+        ['nav-profile', 'profile-app'],
+      ];
+      for (const [nav, panel] of apps) {
+        await page.getByTestId(nav).click();
+        await page.getByTestId(panel).waitFor({ state: 'visible', timeout: 20_000 });
+      }
+      const worldFrom = network.length;
+      await page.getByTestId('nav-social').click();
+      await page.getByTestId('social-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.keyboard.press('d');
+      await sleep(700);
+      assert.equal(
+        network.slice(worldFrom).some((entry) => entry.url.includes('/movement')),
+        false,
+        'la escena oculta no debe aceptar movimiento del teclado',
+      );
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('quick-missions').click();
+      await page.getByTestId('missions-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('neighborhood-places').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Abrir la bodega' }).click();
+      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      assert.equal(
+        await page.locator('.game-canvas canvas').count(),
+        1,
+        'debe existir una sola instancia de Phaser',
+      );
+      assert.equal(
+        await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
+        'same',
+        'la escena debe conservarse al cambiar de aplicación',
+      );
+    });
+
+    await step('identidad-privada', async () => {
+      await page.getByTestId('nav-profile').click();
+      await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });
+      await page.getByTestId('private-full-name').fill('Ana María Pérez');
+      await page.getByTestId('private-phone').fill('+53 5555 1234');
+      await page.getByRole('button', { name: 'Guardar datos privados' }).click();
+      await page.getByText('Datos privados guardados.').waitFor({ timeout: 20_000 });
+      const stored = await page.evaluate(async () => {
+        const [privateResponse, sessionResponse] = await Promise.all([
+          fetch('/auth/account/private'),
+          fetch('/auth/session'),
+        ]);
+        return {
+          privateStatus: privateResponse.status,
+          private: await privateResponse.json(),
+          session: await sessionResponse.json(),
+        };
+      });
+      assert.equal(stored.privateStatus, 200);
+      assert.equal(stored.private.fullName, 'Ana María Pérez');
+      assert.equal(stored.private.phone, '+53 5555 1234');
+      assert.equal(Object.hasOwn(stored.session.account, 'phone'), false);
+      assert.equal(Object.hasOwn(stored.session.account, 'fullName'), false);
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ timeout: 20_000 });
+    });
+
     await step('escena-phaser', async () => {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
@@ -322,6 +433,47 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
+    });
+
+    await step('npc-autonomia', async () => {
+      await page.getByTestId('npcs-panel').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('[data-testid="npcs-count"]')?.textContent ?? '0';
+          return Number(text) >= 5;
+        },
+        undefined,
+        { timeout: 20_000 },
+      );
+      const npcState = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        const response = await fetch(`/worlds/${world}/npcs`);
+        return { status: response.status, body: await response.json() };
+      });
+      assert.equal(npcState.status, 200);
+      assert.ok(npcState.body.items.length >= 5, 'el barrio debe tener al menos cinco NPC');
+      for (const npc of npcState.body.items) {
+        assert.ok(npc.displayName.length > 0);
+        assert.ok(npc.activityLabel.length > 0);
+        assert.ok(npc.positionX > 0 && npc.positionY > 0);
+        assert.ok(npc.routineId.length > 0);
+      }
+      const first = npcState.body.items[0];
+      await page.getByTestId(`npc-${first.npcId}`).click();
+      await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
+      assert.ok(
+        (await page.getByTestId('npc-detail').textContent())?.includes(first.displayName),
+        'la selección debe mostrar el NPC elegido',
+      );
+      await page.getByTestId('hud-player').waitFor({ timeout: 10_000 });
+      await page.getByTestId('hud-havana').waitFor({ timeout: 10_000 });
+      await page.getByTestId('hud-location').waitFor({ timeout: 10_000 });
+      const canvas = page.locator('.game-canvas canvas');
+      await sleep(800);
+      const shot = await canvas.screenshot();
+      const stats = pixels(shot);
+      assert.ok(stats.colors > 12, `la escena debe mostrar el barrio (${stats.colors} colores)`);
+      await page.screenshot({ path: path.join(ARTIFACTS, `${viewport.name}-barrio.png`) });
     });
 
     const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
@@ -355,16 +507,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         { timeout: 20_000 },
       );
       const from = network.length;
-      await page.getByTestId('touch-south').click();
+      await page.getByTestId('touch-east').click();
       const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200);
+      assert.equal(response.status, 200, `movimiento táctil rechazado: ${response.body ?? ''}`);
       await page.waitForFunction(
-        (y) => {
+        (x) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\(-?\d+,\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) > y;
+          const match = /\((-?\d+),/.exec(text);
+          return match !== null && Number(match[1]) > x;
         },
-        beforeTouch?.y ?? 0,
+        beforeTouch?.x ?? 0,
         { timeout: 20_000 },
       );
     });
@@ -374,6 +526,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('recarga-y-persistencia', async () => {
       await page.reload();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
       await page.waitForFunction(
         () =>
           document
@@ -391,6 +544,74 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const hud = hudPosition(await page.getByTestId('hud-metrics').textContent());
       assert.deepEqual(hud, { x: authoritative.body.x, y: authoritative.body.y });
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
+    });
+
+    await step('notificacion-social', async () => {
+      const target = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return { world: session.character.worldId, characterId: session.character.characterId };
+      });
+      const created = await fetch(
+        `http://127.0.0.1:${API_PORT}/worlds/${target.world}/players/me/friend-requests`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: `__Host-nemesis_session=${senderSession.token}; __Host-nemesis_csrf=${senderSession.csrfToken}`,
+            'x-csrf-token': senderSession.csrfToken,
+            origin: WEB_ORIGIN,
+          },
+          body: JSON.stringify({
+            targetId: target.characterId,
+            message: 'Solicitud E2E de notificaciones',
+          }),
+        },
+      );
+      assert.equal(
+        created.status,
+        201,
+        `la solicitud debe crearse: ${created.status} ${await created.text()}`,
+      );
+
+      await page.getByTestId('notification-badge').waitFor({ timeout: 30_000 });
+      const badge = await page.getByTestId('notification-badge').textContent();
+      assert.ok(Number(badge) >= 1, 'el badge debe mostrar no leídas');
+      await page.getByTestId('phone-bell').click();
+      await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
+      await page
+        .getByRole('button', { name: /No leída: Nueva solicitud de amistad/ })
+        .waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /No leída: Nueva solicitud de amistad/ }).click();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).waitFor();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).click();
+      await page.getByTestId('social-tab-solicitudes').waitFor({ timeout: 10_000 });
+      await page.getByTestId('phone-bell').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="notification-badge"]') === null,
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('nav-home').click();
+
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.locator('[data-testid="notification-badge"]').count(),
+        0,
+        'la lectura persiste tras recargar',
+      );
+      await page.getByTestId('phone-bell').click();
+      await page
+        .locator('[data-testid="notification-list"]')
+        .getByText('Nueva solicitud de amistad')
+        .waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
+      await page.waitForFunction(
+        () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('nav-home').click();
     });
 
     await step('logout', async () => {
@@ -473,29 +694,95 @@ async function main() {
   } finally {
     client.release();
   }
+  const identity = new IdentityStore(pool);
+  const sender = await identity.register(
+    {
+      username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
+      email: `e2e_sender_${RUN_ID}@example.test`,
+      password: await hashPassword(PASSWORD),
+      worldId: 'nemesis-cuba',
+    },
+    new Date(),
+  );
+  assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
+  const senderSession = await identity.createSession(
+    sender.account.accountId,
+    sender.character.characterId,
+    new Date(),
+    60 * 60 * 1_000,
+    null,
+  );
   await pool.end();
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
-  const api = spawn('node', ['services/api/dist/server.js'], {
+  let api = null;
+  let apiOutput = '';
+  const startApi = () => {
+    api = spawn('node', ['services/api/dist/server.js'], {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        PORT: String(API_PORT),
+        DATABASE_URL: databaseUrl,
+        APP_ORIGIN: WEB_ORIGIN,
+        MAIL_TRANSPORT: 'capture',
+        MIGRATIONS_DIR: migrationsDir,
+        SESSION_TTL_MS: String(60 * 60 * 1_000),
+        // El escenario siembra >50 mensajes para probar la paginación.
+        CHAT_RATE_LIMIT_PER_MINUTE: '120',
+      },
+    });
+    api.stdout.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+    api.stderr.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+  };
+  const stopApi = async () => {
+    if (api === null || api.exitCode !== null) return;
+    const exited = new Promise((resolve) => api.once('exit', resolve));
+    api.kill('SIGTERM');
+    await Promise.race([exited, sleep(5_000)]);
+    if (api.exitCode === null) api.kill('SIGKILL');
+  };
+  const restartApi = async () => {
+    await stopApi();
+    startApi();
+    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`, 120, 250);
+  };
+  startApi();
+
+  const workerLog = path.join(ARTIFACTS, 'worker.log');
+  const worker = spawn('node', ['services/worker/dist/main.js'], {
     cwd: REPO_ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
       NODE_ENV: 'test',
-      PORT: String(API_PORT),
       DATABASE_URL: databaseUrl,
-      APP_ORIGIN: WEB_ORIGIN,
-      MAIL_TRANSPORT: 'capture',
-      MIGRATIONS_DIR: migrationsDir,
-      SESSION_TTL_MS: String(60 * 60 * 1_000),
+      WORLD_ID: 'nemesis-cuba',
+      WORKER_OWNER: `e2e-worker-${RUN_ID}`,
+      NOTIFICATIONS_ENABLED: 'true',
+      TICK_MS: '1000',
+      WORKER_POLL_MS: '1000',
+      WORKER_HEARTBEAT_MS: '1000',
+      WORKER_MAX_CATCHUP_TICKS: '1',
+      WORKER_MAX_MESSAGES: '20',
+      WORKER_MAX_JOBS_PER_ITERATION: '20',
+      SHUTDOWN_TIMEOUT_MS: '3000',
+      NPC_SIMULATION_CYCLE_MS: '5000',
+      NPC_SIMULATION_BATCH: '50',
     },
   });
-  let apiOutput = '';
-  api.stdout.on('data', (chunk) => {
-    apiOutput += String(chunk);
+  let workerOutput = '';
+  worker.stdout.on('data', (chunk) => {
+    workerOutput += String(chunk);
   });
-  api.stderr.on('data', (chunk) => {
-    apiOutput += String(chunk);
+  worker.stderr.on('data', (chunk) => {
+    workerOutput += String(chunk);
   });
 
   let web = null;
@@ -520,8 +807,15 @@ async function main() {
     browser = await launchBrowser();
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
-      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN, senderSession);
     }
+    console.log('\n▶ dos jugadores');
+    await runTwoPlayer(browser, {
+      webOrigin: WEB_ORIGIN,
+      artifacts: ARTIFACTS,
+      restartApi,
+      password: PASSWORD,
+    });
 
     writeFileSync(
       path.join(ARTIFACTS, 'summary.json'),
@@ -531,6 +825,24 @@ async function main() {
     console.log('RESULTADO: E2E OK');
     process.exitCode = 0;
   } catch (error) {
+    try {
+      const probe = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      const events = await probe.query(
+        `SELECT world_id, event_type, status, attempts, last_error, dedupe_key, payload
+           FROM notification_event ORDER BY created_at DESC LIMIT 10`,
+      );
+      const notifications = await probe.query(
+        `SELECT character_id, category, kind, title, read_at, archived_at
+           FROM notification ORDER BY created_at DESC LIMIT 10`,
+      );
+      writeFileSync(
+        path.join(ARTIFACTS, 'notification-probe.json'),
+        JSON.stringify({ events: events.rows, notifications: notifications.rows }, null, 2),
+      );
+      await probe.end();
+    } catch (probeError) {
+      writeFileSync(path.join(ARTIFACTS, 'notification-probe.json'), String(probeError));
+    }
     writeFileSync(apiLog, apiOutput);
     console.error(`\nRESULTADO: E2E FALLÓ — ${error.message}`);
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
@@ -542,14 +854,14 @@ async function main() {
     if (web !== null) {
       await new Promise((resolve) => web.close(resolve));
     }
-    if (api.exitCode === null) {
-      const exited = new Promise((resolve) => api.once('exit', resolve));
-      api.kill('SIGTERM');
-      await Promise.race([exited, sleep(5_000)]);
-      if (api.exitCode === null) {
-        api.kill('SIGKILL');
-      }
+    writeFileSync(workerLog, workerOutput);
+    if (worker.exitCode === null) {
+      const workerExited = new Promise((resolve) => worker.once('exit', resolve));
+      worker.kill('SIGTERM');
+      await Promise.race([workerExited, sleep(5_000)]);
+      if (worker.exitCode === null) worker.kill('SIGKILL');
     }
+    await stopApi();
     if (server !== null) {
       await server.stop().catch(() => undefined);
     }

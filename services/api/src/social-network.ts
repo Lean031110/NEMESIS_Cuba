@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type {
   FriendRequestDirection,
   FriendRequestView,
+  PlayerSearchResult,
   ProfileUpdateInput,
   ProfileView,
   PublicProfileView,
@@ -16,6 +17,7 @@ import type { AdminResolver } from './admin.js';
 import { GAME_WORLD_ID_PATTERN } from './game.js';
 import type { PlayerPrincipalResolver } from './identity.js';
 import type { SocialAuditPort } from './social.js';
+import { SearchWindowLimiter } from './searchLimiter.js';
 
 export interface SocialNetworkService {
   getProfile(worldId: string, characterId: string): Promise<ProfileView>;
@@ -27,6 +29,12 @@ export interface SocialNetworkService {
   ): Promise<ProfileView>;
   publicProfile(worldId: string, viewerId: string, targetId: string): Promise<PublicProfileView>;
   listFriends(worldId: string, characterId: string): Promise<RelationshipView[]>;
+  searchPlayers(
+    worldId: string,
+    viewerId: string,
+    query: string,
+    limit?: number,
+  ): Promise<PlayerSearchResult[]>;
   sendFriendRequest(
     worldId: string,
     fromId: string,
@@ -180,6 +188,7 @@ export function registerSocialNetworkRoutes(
 ): void {
   const now = options.now ?? (() => Date.now());
   const admins = options.admins;
+  const searchLimiter = new SearchWindowLimiter({ now });
 
   app.get<{ Params: { worldId: string } }>(
     '/worlds/:worldId/players/me/profile',
@@ -218,6 +227,41 @@ export function registerSocialNetworkRoutes(
       }
     },
   );
+
+  app.get<{
+    Params: { worldId: string };
+    Querystring: { q?: string; limit?: string };
+  }>('/worlds/:worldId/players/search', async (request, reply) => {
+    const { worldId } = request.params;
+    if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+      return reply.code(404).send({ error: 'world_not_found' });
+    }
+    const auth = await authorize(request, options.principals, worldId);
+    if (!auth.ok) return authFailure(reply, auth.status);
+    const rawQuery = request.query.q;
+    const rawLimit = request.query.limit;
+    if (typeof rawQuery !== 'string' || (rawLimit !== undefined && typeof rawLimit !== 'string')) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    const query = rawQuery.trim();
+    if (query.length < 2 || query.length > 40) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    const limit = rawLimit === undefined ? 20 : Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 20) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    if (!searchLimiter.consume(auth.playerId)) {
+      return reply.code(429).send({ error: 'rate_limited' });
+    }
+    try {
+      return {
+        items: await options.service.searchPlayers(worldId, auth.playerId, query, limit),
+      };
+    } catch (error) {
+      return reply.code(errorStatus(errorCode(error))).send({ error: errorCode(error) });
+    }
+  });
 
   app.get<{ Params: { worldId: string; targetId: string } }>(
     '/worlds/:worldId/players/:targetId/profile',
@@ -260,8 +304,13 @@ export function registerSocialNetworkRoutes(
       if (!auth.ok) return authFailure(reply, auth.status);
       const body = request.body as Record<string, unknown> | null;
       const targetId = body?.['targetId'];
-      const message = parseOptionalText(body?.['message'], 280);
-      if (typeof targetId !== 'string' || !UUID_PATTERN.test(targetId) || message === undefined) {
+      const rawMessage = body?.['message'];
+      const message = parseOptionalText(rawMessage, 280);
+      if (
+        typeof targetId !== 'string' ||
+        !UUID_PATTERN.test(targetId) ||
+        (rawMessage !== undefined && message === undefined)
+      ) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
       try {

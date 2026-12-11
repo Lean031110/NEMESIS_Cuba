@@ -10,6 +10,7 @@ export default defineConfig({
       '/worlds': 'http://localhost:3000',
       '/health': 'http://localhost:3000',
       '/ready': 'http://localhost:3000',
+      '/ws': { target: 'http://localhost:3000', ws: true },
     },
   },
 });

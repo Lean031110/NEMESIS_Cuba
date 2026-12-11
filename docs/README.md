@@ -71,6 +71,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
 | 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
 | 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
+| 85 | Cierre de la experiencia de dos jugadores | Amistad, chat WS, no leídos, bloqueo, E2E y límites | VALIDATED en rama (status/) |
 
 | 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
 | 64 | Laboratorio causal del World Kernel | Cadena TEST_ONLY energía→fábrica→inventario→mercado→hogar→indicadores→gobierno | IMPLEMENTACIÓN / EVIDENCIA |
@@ -125,6 +126,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
+| `status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` | Cierre y evidencia de la experiencia de dos jugadores |
+| `status/87_NOTIFICATION_SYSTEM_CLOSURE.md` | Cierre, auditoría y evidencia verificable del sistema de notificaciones NC-022 |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
@@ -309,6 +312,9 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
 | `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
+| `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
+| `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
 | `economy/ACCOUNTING.md` | doble partida y reglas contables |

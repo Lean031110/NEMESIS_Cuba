@@ -1,0 +1,226 @@
+:root {
+  --nemesis-ink: var(--nc-color-text);
+  --nemesis-panel: var(--nc-color-surface);
+  --nemesis-coral: var(--nc-color-danger);
+  --nemesis-gold: var(--nc-color-warning);
+  --nemesis-teal: var(--nc-color-success);
+  --nemesis-muted: var(--nc-color-text-subtle);
+}
+
+.notification-center {
+  position: fixed;
+  z-index: 1000;
+  inset: auto 1rem 1rem auto;
+  display: grid;
+  width: min(24rem, calc(100vw - 2rem));
+  max-height: var(--nc-overlay-max-height);
+  gap: var(--nc-space-3);
+  overflow: auto;
+  pointer-events: none;
+}
+
+.notification-center__announcer {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notification-card {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: var(--nc-space-3);
+  align-items: start;
+  padding: var(--nc-space-3) var(--nc-space-3) var(--nc-space-3) var(--nc-space-4);
+  color: var(--nemesis-ink);
+  background: var(--nemesis-panel);
+  border: 1px solid var(--nemesis-gold);
+  border-left: 0.3rem solid var(--nemesis-teal);
+  border-radius: var(--nc-radius-sm);
+  box-shadow: var(--nc-shadow-card);
+  pointer-events: auto;
+  animation: notification-in 180ms ease-out both;
+}
+
+.notification-card--success {
+  border-left-color: var(--nc-color-success);
+}
+.notification-card--info {
+  border-left-color: var(--nemesis-teal);
+}
+.notification-card--warning {
+  border-left-color: var(--nc-color-warning);
+}
+.notification-card--error {
+  border-left-color: var(--nemesis-coral);
+}
+
+.notification-card__symbol {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  color: var(--nc-color-success);
+  background: var(--nc-color-success-soft);
+  border-radius: var(--nc-radius-pill);
+  font-weight: 800;
+}
+
+.notification-card--success .notification-card__symbol {
+  background: var(--nc-color-success-soft);
+  color: var(--nc-color-success);
+}
+.notification-card--warning .notification-card__symbol {
+  background: var(--nc-color-warning-soft);
+  color: var(--nc-color-warning);
+}
+.notification-card--error .notification-card__symbol {
+  background: var(--nc-color-danger-soft);
+  color: var(--nc-color-danger);
+}
+
+.notification-card__body {
+  min-width: 0;
+}
+.notification-card__category {
+  margin: 0 0 var(--nc-space-half);
+  color: var(--nemesis-muted);
+  font-size: var(--nc-font-size-xs);
+  font-weight: 700;
+  letter-spacing: var(--nc-letter-spacing-heading);
+  text-transform: uppercase;
+}
+.notification-card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nc-space-1) var(--nc-space-2);
+  align-items: baseline;
+}
+.notification-card h2,
+.notification-card__body > p:last-child {
+  overflow-wrap: anywhere;
+}
+.notification-card h2 {
+  margin: 0;
+  font-size: var(--nc-font-size-base);
+  line-height: 1.25;
+}
+.notification-card__body > p:last-child {
+  margin: var(--nc-space-1) 0 0;
+  font-size: var(--nc-font-size-sm);
+  line-height: 1.35;
+}
+.notification-card__priority {
+  color: var(--nemesis-muted);
+  font-size: var(--nc-font-size-xs);
+  font-weight: 700;
+}
+
+.notification-card__close,
+.notification-center__pending-toggle,
+.notification-center__overflow button {
+  color: var(--nemesis-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--nc-radius-xs);
+  cursor: pointer;
+}
+.notification-card__close {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  place-items: center;
+  font-size: var(--nc-font-size-xl);
+  line-height: 1;
+}
+.notification-card__close:hover,
+.notification-center__pending-toggle:hover,
+.notification-center__overflow button:hover {
+  background: color-mix(in srgb, var(--nc-color-warning) 16%, transparent);
+}
+.notification-card__close:focus-visible,
+.notification-center__pending-toggle:focus-visible,
+.notification-center__overflow button:focus-visible {
+  outline: 3px solid var(--nemesis-coral);
+  outline-offset: 2px;
+}
+
+.notification-center__pending-toggle,
+.notification-center__overflow {
+  width: 100%;
+  padding: var(--nc-space-2) var(--nc-space-3);
+  color: var(--nemesis-ink);
+  background: var(--nemesis-panel);
+  border-color: var(--nemesis-gold);
+  font-size: var(--nc-font-size-sm);
+  font-weight: 700;
+  pointer-events: auto;
+}
+
+.notification-center__overflow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--nc-space-2);
+  align-items: center;
+  justify-content: space-between;
+  border-left: 0.3rem solid var(--nemesis-coral);
+}
+.notification-center__overflow button {
+  padding: var(--nc-space-1) var(--nc-space-2);
+  font-size: var(--nc-font-size-xs);
+  font-weight: 700;
+}
+
+.notification-center__pending {
+  display: grid;
+  gap: var(--nc-space-2);
+  padding: var(--nc-space-3);
+  background: color-mix(in srgb, var(--nc-color-surface) 96%, transparent);
+  border: 1px solid var(--nemesis-gold);
+  border-radius: var(--nc-radius-sm);
+  pointer-events: auto;
+}
+.notification-center__pending h2 {
+  margin: 0;
+  font-size: var(--nc-font-size-sm);
+}
+.notification-center__pending [role='list'] {
+  display: grid;
+  gap: var(--nc-space-2);
+}
+.notification-center__pending .notification-card {
+  box-shadow: none;
+}
+
+@keyframes notification-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 36rem) {
+  .notification-center {
+    inset: auto 0.65rem 0.65rem;
+    width: auto;
+    max-height: var(--nc-overlay-max-height);
+  }
+  .notification-card {
+    grid-template-columns: 1.8rem 1fr auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notification-card {
+    animation: none;
+  }
+}

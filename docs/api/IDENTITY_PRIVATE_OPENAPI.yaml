@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info:
+  title: NÉMESIS CUBA — identidad privada
+  version: 0.1.0
+  description: |
+    Perfil privado de la cuenta autenticada. La sesión viaja en cookie HttpOnly;
+    `PUT` exige `X-CSRF-Token`. Nombre completo y teléfono son opcionales.
+servers:
+  - url: http://localhost:3000
+paths:
+  /auth/account/private:
+    get:
+      summary: Consulta los datos privados del dueño de la sesión
+      responses:
+        '200':
+          description: Perfil privado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateProfile' }
+        '401':
+          description: Sin sesión válida
+        '404':
+          description: Cuenta inexistente
+    put:
+      summary: Actualiza nombre completo y teléfono
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                fullName:
+                  type: [string, 'null']
+                  minLength: 2
+                  maxLength: 120
+                  example: Ana María Pérez
+                phone:
+                  type: [string, 'null']
+                  minLength: 7
+                  maxLength: 32
+                  example: '+53 5555 1234'
+      responses:
+        '200':
+          description: Perfil actualizado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PrivateProfile' }
+        '400':
+          description: Cuerpo o valores inválidos
+        '401':
+          description: Sin sesión válida
+        '403':
+          description: CSRF u origen inválido
+        '429':
+          description: Límite de 20 cambios por cuenta y hora
+components:
+  schemas:
+    PrivateProfile:
+      type: object
+      required: [username, email, emailVerified, fullName, phone]
+      properties:
+        username: { type: string }
+        email: { type: string, format: email }
+        emailVerified: { type: boolean }
+        fullName: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
