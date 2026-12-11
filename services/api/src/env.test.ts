@@ -422,3 +422,4 @@ describe('parseApiEnv — correo Brevo y borde', () => {
     expect(short.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
   });
 });
+
