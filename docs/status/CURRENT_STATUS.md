@@ -22,6 +22,10 @@ Integra la experiencia de dos jugadores de la PR #38, las correcciones de
 notificaciones NC-022, la autonomía NPC del primer barrio y la persistencia de
 necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
 `main` no contiene esta entrega.
+**Rama Fase 6:** `feature/phase-6-npc-ai`, basada en el HEAD `c7597c2` de la
+rama de notificaciones. Añade percepción/memoria persistidas, carga selectiva,
+agregado provincial, producción NPC y gobierno con autorización. **No está
+fusionada en `main`.**
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
 
@@ -129,32 +133,68 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
   (443 pruebas de workspace), migraciones `0016 → 0022` con actualización desde
   0021 y datos NPC preservados, E2E en 360×640, 768×1024 y 1280×720.
 
+## 0.5. Fase 6 — IA NPC, agregado, producción y gobierno (2026-12-10)
+
+- Migración aditiva `0023_npc_phase6.sql`: nivel base de simulación,
+  `npc_perception_snapshot`, `npc_region_population`, `npc_aggregate_run`,
+  `npc_enterprise`, `npc_inventory`, `npc_production_run`,
+  `government_proposal` y `government_decision`. No edita 0020–0022.
+- Percepción y memoria: `observeNpcWorld` convierte personas, eventos y lugar
+  en memoria persistente; cada ciclo deja una instantánea auditable. El motor
+  determinista sigue decidiendo.
+- Carga selectiva: `planNpcSimulation` reparte cupos detallados/lote por ciclo;
+  el excedente se difiere. `base_simulation_level` conserva la configuración
+  aunque un ciclo degrade el nivel efectivo.
+- Agregado provincial: dos regiones semilla, avance determinista de alimento,
+  necesidades, descontento e infraestructura. Es idempotente por región/ciclo y
+  no crea NPC visibles ni posiciones.
+- Producción NPC: dos empresas semilla transforman insumos en `npc_inventory` y
+  reflejan alimentos en `npc_provision`; no toca carteras de jugador.
+- Gobierno: propuestas regladas o de asesor, aprobación/rechazo administrativo y
+  aplicación idempotente. Un asesor externo nunca aprueba ni aplica; un asesor
+  de acción solo puede señalar acciones ya percibidas.
+- API administrativa: agregado, producción, lista de propuestas, decisión y
+  aplicación. Sin `ADMIN_TOKEN` responde 403; aplicar sin aprobación responde
+  409.
+- Evidencia: `packages/npc/tests/phase6.test.ts` (12), `npm run test:npc`
+  (23 PostgreSQL reales), `npm test` (457), migraciones `0016 → 0023`,
+  E2E en 360×640, 768×1024 y 1280×720 y demo con 23 migraciones.
+- Documento de cierre: `docs/status/88_PHASE_6_NPC_AI_CLOSURE.md`.
+
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0022 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0023 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
 - La experiencia de dos jugadores está cerrada en la rama: registro y login en
   dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
   desbloqueo, persistencia y reinicio de API.
-- `npm run test:all` termina en 0: build, **443 pruebas Vitest de workspace**,
-  **8 pruebas del escáner de secretos**, **222 pruebas de laboratorio
-  PostgreSQL**, migraciones `0016 → 0022`, E2E de navegador (3 viewports + dos
-  jugadores + barrio + NPC) y demo con reinicio (22 migraciones).
-- El backend base está en `main`; esta rama añade correcciones de integración
-  del teléfono y del WebSocket, aislamiento por conversación, paginación de
-  backlog, cierre centralizado de sesión ante 401 y la autonomía NPC. Está
-  publicada en `feature/notification-system-completion`, con la PR
-  **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
-- Verificación final del 2026-12-09 (`npm run test:all` → EXIT 0): build,
+- `npm run test:all` termina en 0: build, **457 pruebas Vitest de workspace**,
+  **8 pruebas del escáner de secretos**, **229 pruebas de laboratorio
+  PostgreSQL**, migraciones `0016 → 0023`, E2E de navegador (3 viewports + dos
+  jugadores + barrio + NPC) y demo con reinicio (23 migraciones).
+- El backend base está en `main`. La rama `feature/notification-system-completion`
+  añade correcciones de integración del teléfono y del WebSocket, aislamiento
+  por conversación, paginación de backlog, cierre centralizado de sesión ante
+  401 y la autonomía NPC; está publicada en la PR **#39**:
+  https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
+- La Fase 6 vive en `feature/phase-6-npc-ai`, apilada sobre el HEAD `c7597c2`
+  de la PR #39. No se fusiona ni se despliega desde esta sesión.
+- Verificación histórica del 2026-12-09 (`npm run test:all` → EXIT 0): build,
   formato, lint, tipos, 443 pruebas Vitest de workspace, 8 del escáner de
   secretos, 222 de laboratorio PostgreSQL, migraciones `0016 → 0022` y E2E
   completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
   `npc-autonomia` y el recorrido de dos jugadores.
-  Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en
-  `artifacts/e2e/mxghb0r6_3ppn/`.
+  Artefactos: `artifacts/e2e/mxghb0r6_3ppn/`.
+- Verificación Fase 6 del 2026-12-10 (`npm run test:all` → EXIT 0): 457
+  pruebas Vitest, 229 de laboratorio PostgreSQL, `npm run test:npc` 23/23,
+  migraciones `0016 → 0023`, E2E en tres viewports y demo con 23 migraciones.
+  Artefacto E2E: `artifacts/e2e/mxgudjum_6pjb/`.
+- CI de Fase 6 en `d37e095`: **12/12 checks PASS** (Node 22, secretos,
+  contenedor/Compose, Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio del
+  runtime PG17/PG18 y Chromium con tres viewports).
 - CI de `62ec930`: **12/12 checks PASS** (Node 22, secretos, contenedor,
   Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio PG17/PG18 y Chromium con
   tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`
@@ -182,6 +222,7 @@ suites; no apareció un defecto reproducible adicional en esta pasada.
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
 | Necesidades NPC, nómina, provisiones e instituciones | PASS (16 lab NPC + 8 API + migración 0022) |
+| Fase 6: percepción, carga selectiva, agregado, producción y gobierno | PASS (12 unit + 23 lab NPC + 10 API + migración 0023) |
 | Migraciones y bootstrap atómico | PASS |
 | E2E web (3 viewports) | PASS |
 | E2E dos jugadores | PASS (amistad, chat WS, no leídos, bloqueo, reinicio) |

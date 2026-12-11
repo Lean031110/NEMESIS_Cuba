@@ -11,7 +11,15 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import {
+  NpcAggregateStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  NpcGovernmentStore,
+  NpcProductionStore,
+  PolicyGate,
+  PolicyStore,
+} from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -99,6 +107,9 @@ const npcAutonomy = new NpcAutonomyStore({
   cycleMs: 60_000,
   economy: npcEconomy,
 });
+const npcAggregate = new NpcAggregateStore({ pool });
+const npcProduction = new NpcProductionStore({ pool });
+const npcGovernment = new NpcGovernmentStore({ pool });
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
@@ -168,6 +179,8 @@ kernel.register({
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
     await npcAutonomy.ensureFirstNeighborhood(env.worldId);
+    await npcAggregate.ensureRegions(env.worldId, Date.now());
+    await npcProduction.ensureEnterprises(env.worldId);
   },
   health: databaseHealth,
 });
@@ -226,6 +239,9 @@ const app = buildApp({
     audit: gameStore,
     autonomy: npcAutonomy,
     institutions: npcAutonomy,
+    aggregate: npcAggregate,
+    production: npcProduction,
+    government: npcGovernment,
   },
   missions: {
     service: gameStore,

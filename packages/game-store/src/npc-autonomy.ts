@@ -14,8 +14,13 @@ import {
   decayNeeds,
   decide,
   evaluateRoutine,
+  observeNpcWorld,
+  planNpcSimulation,
   remember,
+  sanitizeAdvisorHint,
   type NpcAction,
+  type NpcAdvisor,
+  type NpcPerception,
   type NpcRoutine,
   type NpcState,
   type RoutineSelection,
@@ -32,6 +37,12 @@ export interface NpcAutonomyOptions {
   readonly cycleMs: number;
   readonly tickMs?: number;
   readonly now?: () => number;
+  /** Presupuesto de NPC detallados por ciclo. */
+  readonly detailedBudget?: number;
+  /** Presupuesto de NPC en lote por ciclo. */
+  readonly batchBudget?: number;
+  /** Asesor opcional; solo puede señalar acciones ya percibidas. */
+  readonly advisor?: NpcAdvisor;
   /** Cartera y salario NPC. Si falta, la simulación funciona sin economía. */
   readonly economy?: NpcEconomyStore;
   /** Punto de extensión para instrumentar o pausar antes de ejecutar un run. */
@@ -217,6 +228,9 @@ export class NpcAutonomyStore {
   readonly #cycleMs: number;
   readonly #tickMs: number;
   readonly #now: () => number;
+  readonly #detailedBudget: number;
+  readonly #batchBudget: number;
+  readonly #advisor: NpcAdvisor | undefined;
   readonly #economy: NpcEconomyStore | undefined;
   readonly #hooks: NpcAutonomyOptions['hooks'];
 
@@ -237,6 +251,15 @@ export class NpcAutonomyStore {
     this.#cycleMs = options.cycleMs;
     this.#tickMs = options.tickMs ?? 60_000;
     this.#now = options.now ?? (() => Date.now());
+    this.#detailedBudget = options.detailedBudget ?? 500;
+    this.#batchBudget = options.batchBudget ?? 500;
+    if (!Number.isSafeInteger(this.#detailedBudget) || this.#detailedBudget < 0) {
+      throw new Error('detailedBudget inválido para NPC');
+    }
+    if (!Number.isSafeInteger(this.#batchBudget) || this.#batchBudget < 0) {
+      throw new Error('batchBudget inválido para NPC');
+    }
+    this.#advisor = options.advisor;
     this.#economy = options.economy;
     this.#hooks = options.hooks;
   }
@@ -323,20 +346,39 @@ export class NpcAutonomyStore {
     const worldTimeMs = worldTimeAt(clock, nowMs);
     const bucket = Math.floor(worldTimeMs / this.#cycleMs);
     const cycleKey = `sim:${bucket}`;
-    const agents = await this.#pool.query<{ npc_id: string }>(
-      `SELECT npc_id FROM npc_agent
+    const agents = await this.#pool.query<{
+      npc_id: string;
+      visible: boolean;
+      configured_level: 'detailed' | 'batch' | 'aggregate';
+    }>(
+      `SELECT npc_id, visible,
+              COALESCE(base_simulation_level, simulation_level) AS configured_level
+         FROM npc_agent
         WHERE world_id = $1 AND active
         ORDER BY npc_id`,
       [worldId],
     );
+    const plan = planNpcSimulation(
+      agents.rows.map((agent) => ({
+        npcId: agent.npc_id,
+        level: agent.configured_level,
+        visible: agent.visible,
+      })),
+      { detailed: this.#detailedBudget, batch: this.#batchBudget },
+    );
     let inserted = 0;
-    for (const agent of agents.rows) {
+    for (const assignment of plan.assignments) {
+      await this.#pool.query(
+        `UPDATE npc_agent SET simulation_level = $3
+          WHERE world_id = $1 AND npc_id = $2 AND simulation_level <> $3`,
+        [worldId, assignment.npcId, assignment.level],
+      );
       const result = await this.#pool.query(
         `INSERT INTO npc_simulation_run
            (world_id, run_id, npc_id, cycle_key, scheduled_for_ms, status, correlation_id)
          VALUES ($1, $2, $3, $4, $5, 'pending', $6)
          ON CONFLICT (world_id, npc_id, cycle_key) DO NOTHING`,
-        [worldId, randomUUID(), agent.npc_id, cycleKey, bucket * this.#cycleMs, randomUUID()],
+        [worldId, randomUUID(), assignment.npcId, cycleKey, bucket * this.#cycleMs, randomUUID()],
       );
       inserted += result.rowCount ?? 0;
     }
@@ -683,7 +725,7 @@ export class NpcAutonomyStore {
       const clock = await this.#clockTx(client, worldId, nowMs);
       const worldTimeMs = worldTimeAt(clock, nowMs);
       const elapsedMs = Math.max(0, worldTimeMs - Number(agent.needs_updated_at_ms));
-      const state: NpcState = {
+      let state: NpcState = {
         ...agent.state,
         needs: decayNeeds(agent.state.needs, elapsedMs),
       };
@@ -716,6 +758,19 @@ export class NpcAutonomyStore {
           ORDER BY sequence DESC LIMIT 8`,
         [worldId],
       );
+      const observed = observeNpcWorld(
+        state,
+        {
+          nearbyNpcIds: nearby.rows.map((row) => row.npc_id),
+          recentEventIds: recentEvents.rows.map((row) => row.id),
+          placeId: agent.location_id,
+          foodUnits,
+          moneyMinor,
+        },
+        nowMs,
+      );
+      state = { ...state, memory: observed.memory };
+      agent.state = state;
       const selected = evaluateRoutine(routine, {
         worldTimeMs,
         currentLocationId: agent.location_id,
@@ -725,6 +780,14 @@ export class NpcAutonomyStore {
       });
       if (selected === null) {
         await this.#saveIdleState(client, worldId, agent, worldTimeMs, nowMs);
+        await this.#savePerceptionSnapshot(
+          client,
+          worldId,
+          run,
+          nowMs,
+          { nowMs, worldTimeMs, locationId: agent.location_id },
+          state.memory,
+        );
         await this.#finishRun(client, worldId, run, {
           perception: { nowMs, worldTimeMs, locationId: agent.location_id },
           decision: null,
@@ -745,16 +808,25 @@ export class NpcAutonomyStore {
         moneyMinor,
       });
       const decision = decide(state, built.perception);
+      const advisorHint = await this.#advisorHint(state, built.perception);
       const action = built.perception.availableActions.find(
         (candidate) => candidate.id === decision.actionId,
       );
       if (action === undefined) {
         await this.#saveIdleState(client, worldId, agent, worldTimeMs, nowMs);
+        await this.#savePerceptionSnapshot(
+          client,
+          worldId,
+          run,
+          nowMs,
+          built.perception,
+          state.memory,
+        );
         await this.#finishRun(client, worldId, run, {
           perception: built.perception,
           decision,
           action: null,
-          result: { activity: 'idle', reason: decision.reason },
+          result: { activity: 'idle', reason: decision.reason, advisorHint },
         });
         await client.query('COMMIT');
         return;
@@ -769,6 +841,15 @@ export class NpcAutonomyStore {
         nowMs,
         position,
         place,
+        advisorHint,
+      );
+      await this.#savePerceptionSnapshot(
+        client,
+        worldId,
+        run,
+        nowMs,
+        built.perception,
+        state.memory,
       );
       await this.#finishRun(client, worldId, run, {
         perception: built.perception,
@@ -870,6 +951,7 @@ export class NpcAutonomyStore {
     nowMs: number,
     position: { x: number; y: number },
     currentPlace: NeighborhoodPlace | null,
+    advisorHint: { readonly actionId: string; readonly rationale: string } | null = null,
   ): Promise<Record<string, JsonValue>> {
     let nextPosition = position;
     if (action.targetLocationId !== undefined) {
@@ -1005,6 +1087,7 @@ export class NpcAutonomyStore {
           locationId: state.locationId,
           activity,
           targetPlaceId: selected.slot.placeId,
+          advisorHint,
         }),
       ],
     );
@@ -1020,7 +1103,45 @@ export class NpcAutonomyStore {
       energy: state.needs.find((need) => need.key === 'energy')?.value ?? null,
       social: state.needs.find((need) => need.key === 'social')?.value ?? null,
       purpose: state.needs.find((need) => need.key === 'purpose')?.value ?? null,
+      advisorHint,
     } as unknown as Record<string, JsonValue>;
+  }
+
+  async #advisorHint(
+    state: NpcState,
+    perception: NpcPerception,
+  ): Promise<{ readonly actionId: string; readonly rationale: string } | null> {
+    if (this.#advisor === undefined) return null;
+    try {
+      return sanitizeAdvisorHint(await this.#advisor.suggest({ state, perception }), perception);
+    } catch {
+      return null;
+    }
+  }
+
+  async #savePerceptionSnapshot(
+    client: PoolClient,
+    worldId: string,
+    run: RunRow,
+    observedAtMs: number,
+    perception: unknown,
+    memory: unknown,
+  ): Promise<void> {
+    await client.query(
+      `INSERT INTO npc_perception_snapshot
+         (world_id, snapshot_id, npc_id, cycle_key, observed_at_ms, perception, memory)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+       ON CONFLICT (world_id, npc_id, cycle_key) DO NOTHING`,
+      [
+        worldId,
+        randomUUID(),
+        run.npc_id,
+        run.cycle_key,
+        observedAtMs,
+        JSON.stringify(perception),
+        JSON.stringify(memory),
+      ],
+    );
   }
 
   async #finishRun(

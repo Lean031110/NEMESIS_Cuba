@@ -34,6 +34,7 @@ async function main() {
   const npcAutonomy = files.filter((file) => file.version === '0020');
   const leaseFencing = files.filter((file) => file.version === '0021');
   const npcEconomy = files.filter((file) => file.version === '0022');
+  const phase6 = files.filter((file) => file.version === '0023');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -41,6 +42,7 @@ async function main() {
   assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
   assert.equal(leaseFencing.length, 1, 'debe existir 0021');
   assert.equal(npcEconomy.length, 1, 'debe existir 0022');
+  assert.equal(phase6.length, 1, 'debe existir 0023');
 
   const server = await startPostgres({ database: `migration_${RUN_ID}` });
   const pool = createPgPool({
@@ -89,7 +91,7 @@ async function main() {
 
     await runMigrations(
       sqlClientFrom(client),
-      files.filter((file) => file.version !== '0022'),
+      files.filter((file) => file.version !== '0022' && file.version !== '0023'),
     );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
@@ -204,7 +206,10 @@ async function main() {
       [worldId],
     );
 
-    await runMigrations(sqlClientFrom(client), files);
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((file) => file.version !== '0023'),
+    );
     const npcUpgrade = await client.query(
       `SELECT a.display_name, a.needs_updated_at_ms,
               p.unit_price_minor,
@@ -243,6 +248,33 @@ async function main() {
       ownerKinds.rows.some((row) => row.definition.includes("'npc'")),
       'economy_account acepta owner_kind npc',
     );
+
+    // Actualización 0022 -> 0023 con datos NPC existentes.
+    await runMigrations(sqlClientFrom(client), files);
+    const phase6Tables = await client.query(
+      `SELECT
+         to_regclass('public.npc_perception_snapshot') AS perception,
+         to_regclass('public.npc_region_population') AS regions,
+         to_regclass('public.npc_aggregate_run') AS aggregate,
+         to_regclass('public.npc_enterprise') AS enterprise,
+         to_regclass('public.npc_inventory') AS inventory,
+         to_regclass('public.npc_production_run') AS production,
+         to_regclass('public.government_proposal') AS proposal,
+         to_regclass('public.government_decision') AS decision`,
+    );
+    for (const [key, value] of Object.entries(phase6Tables.rows[0])) {
+      assert.ok(value, `tabla de Fase 6 ausente: ${key}`);
+    }
+    const preserved = await client.query(
+      `SELECT a.display_name, p.units
+         FROM npc_agent a
+         JOIN npc_provision p
+           ON p.world_id = a.world_id AND p.npc_id = a.npc_id AND p.product_id = 'pan'
+        WHERE a.world_id = $1 AND a.npc_id = 'migration-npc'`,
+      [worldId],
+    );
+    assert.equal(preserved.rows[0].display_name, 'NPC previo a 0022');
+    assert.equal(Number(preserved.rows[0].units), 4);
     await client.query(
       `INSERT INTO institution
          (world_id, institution_id, place_id, name, kind, description)
@@ -259,7 +291,7 @@ async function main() {
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0022, actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0023, actualización desde 0022 con datos preservados',
     );
   } finally {
     client.release();

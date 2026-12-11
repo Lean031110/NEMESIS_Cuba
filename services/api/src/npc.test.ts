@@ -3,7 +3,13 @@ import type { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
-import type { InstitutionPort, NpcService } from './npc.js';
+import type {
+  GovernmentPort,
+  InstitutionPort,
+  NpcAggregatePort,
+  NpcProductionPort,
+  NpcService,
+} from './npc.js';
 import type { NpcAgentView, NpcPublicView } from '@nemesis/game-store';
 
 const PUBLIC: NpcPublicView = {
@@ -91,7 +97,43 @@ function fakeInstitutions(): InstitutionPort {
   };
 }
 
-function appWith(service: NpcService, institutions?: InstitutionPort) {
+function fakePhase6(): {
+  aggregate: NpcAggregatePort;
+  production: NpcProductionPort;
+  government: GovernmentPort;
+} {
+  return {
+    aggregate: {
+      listRegions: vi.fn(async () => [
+        { regionId: 'la-habana', population: 2_100_000, foodUnits: 1_800_000 },
+      ]),
+    },
+    production: {
+      listEnterprises: vi.fn(async () => [
+        { enterpriseId: 'ent-bodega-pan', productId: 'pan', inputUnitsAvailable: 20 },
+      ]),
+    },
+    government: {
+      list: vi.fn(async () => [
+        { proposalId: '00000000-0000-4000-8000-000000000001', status: 'proposed' },
+      ]),
+      decide: vi.fn(async () => ({
+        proposalId: '00000000-0000-4000-8000-000000000001',
+        status: 'approved',
+      })),
+      apply: vi.fn(async () => ({
+        proposalId: '00000000-0000-4000-8000-000000000001',
+        status: 'applied',
+      })),
+    },
+  };
+}
+
+function appWith(
+  service: NpcService,
+  institutions?: InstitutionPort,
+  phase6?: ReturnType<typeof fakePhase6>,
+) {
   return buildApp({
     pool: {} as Pool,
     nodeEnv: 'test',
@@ -105,6 +147,7 @@ function appWith(service: NpcService, institutions?: InstitutionPort) {
       }),
       admins: new StaticAdminResolver({ 'admin-token': 'admin' }),
       ...(institutions === undefined ? {} : { institutions }),
+      ...(phase6 === undefined ? {} : phase6),
       now: () => 1_000,
     },
   });
@@ -283,6 +326,79 @@ describe('services/api — NPC', () => {
       headers: { authorization: 'Bearer admin-token' },
     });
     expect(ok.statusCode).toBe(200);
+    await app.close();
+  });
+
+  it('expone agregado y producción solo con administración', async () => {
+    const app = appWith(fakeService(), undefined, fakePhase6());
+    const aggregateDenied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/aggregate',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(aggregateDenied.statusCode).toBe(403);
+    const aggregate = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/aggregate',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(aggregate.statusCode).toBe(200);
+    expect(aggregate.json().regions[0].regionId).toBe('la-habana');
+    const production = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/npcs/production',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(production.statusCode).toBe(200);
+    expect(production.json().enterprises[0].enterpriseId).toBe('ent-bodega-pan');
+    await app.close();
+  });
+
+  it('gobierno exige administración, valida estado y aplica solo propuestas aprobadas', async () => {
+    const phase6 = fakePhase6();
+    const app = appWith(fakeService(), undefined, phase6);
+    const denied = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/government/proposals',
+      headers: { authorization: 'Bearer token-ana' },
+    });
+    expect(denied.statusCode).toBe(403);
+    const invalid = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/government/proposals?status=inventado',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(invalid.statusCode).toBe(400);
+    const list = await app.inject({
+      method: 'GET',
+      url: '/worlds/cuba/admin/government/proposals?status=proposed',
+      headers: { authorization: 'Bearer admin-token' },
+    });
+    expect(list.statusCode).toBe(200);
+    expect(list.json().items[0].status).toBe('proposed');
+    const proposalId = '00000000-0000-4000-8000-000000000001';
+    const decide = await app.inject({
+      method: 'POST',
+      url: `/worlds/cuba/admin/government/proposals/${proposalId}/decide`,
+      headers: { authorization: 'Bearer admin-token' },
+      payload: { decision: 'approve', reason: 'revisión administrativa' },
+    });
+    expect(decide.statusCode).toBe(200);
+    expect(phase6.government.decide).toHaveBeenCalledWith(
+      'cuba',
+      proposalId,
+      'admin',
+      'approve',
+      'revisión administrativa',
+    );
+    const apply = await app.inject({
+      method: 'POST',
+      url: `/worlds/cuba/admin/government/proposals/${proposalId}/apply`,
+      headers: { authorization: 'Bearer admin-token' },
+      payload: { reason: 'ejecutar acuerdo' },
+    });
+    expect(apply.statusCode).toBe(200);
+    expect(phase6.government.apply).toHaveBeenCalled();
     await app.close();
   });
 });

@@ -42,6 +42,26 @@ export interface InstitutionPort {
   getInstitution(worldId: string, institutionId: string): Promise<unknown>;
 }
 
+export interface NpcAggregatePort {
+  listRegions(worldId: string): Promise<unknown[]>;
+}
+
+export interface NpcProductionPort {
+  listEnterprises(worldId: string): Promise<unknown[]>;
+}
+
+export interface GovernmentPort {
+  list(worldId: string, status?: string): Promise<unknown[]>;
+  decide(
+    worldId: string,
+    proposalId: string,
+    actorId: string,
+    decision: 'approve' | 'reject',
+    reason: string,
+  ): Promise<unknown>;
+  apply(worldId: string, proposalId: string, actorId: string, reason?: string): Promise<unknown>;
+}
+
 export interface NpcRouteOptions {
   readonly service: NpcService;
   readonly principals: PlayerPrincipalResolver;
@@ -49,10 +69,16 @@ export interface NpcRouteOptions {
   readonly audit?: NpcAuditPort;
   readonly autonomy?: NpcAutonomyPort;
   readonly institutions?: InstitutionPort;
+  readonly aggregate?: NpcAggregatePort;
+  readonly production?: NpcProductionPort;
+  readonly government?: GovernmentPort;
   readonly now?: () => number;
 }
 
 const NPC_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,127}$/;
+const PROPOSAL_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PROPOSAL_STATUSES = new Set(['proposed', 'approved', 'rejected', 'applied']);
 
 async function authorizePlayer(
   request: FastifyRequest,
@@ -72,6 +98,24 @@ function parseLimit(value: unknown): number | null {
   if (typeof value !== 'string' || !/^\d{1,3}$/.test(value)) return null;
   const parsed = Number(value);
   return parsed >= 1 && parsed <= 100 ? parsed : null;
+}
+
+function governmentError(
+  reply: { code(status: number): { send(body: unknown): unknown } },
+  error: unknown,
+): unknown {
+  const message = error instanceof Error ? error.message : '';
+  if (message === 'government_proposal_not_found') {
+    return reply.code(404).send({ error: 'government_proposal_not_found' });
+  }
+  if (
+    message === 'government_proposal_not_pending' ||
+    message === 'government_proposal_not_approved' ||
+    message === 'government_region_mismatch'
+  ) {
+    return reply.code(409).send({ error: message });
+  }
+  return reply.code(400).send({ error: 'invalid_request' });
 }
 
 export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions): void {
@@ -176,6 +220,113 @@ export function registerNpcRoutes(app: FastifyInstance, options: NpcRouteOptions
         queue: await options.autonomy.queueStats(worldId),
         runs: await options.autonomy.recentRuns(worldId, limit),
       };
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/admin/npcs/aggregate',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.aggregate === undefined) {
+        return reply.code(503).send({ error: 'aggregate_unavailable' });
+      }
+      return { worldId, regions: await options.aggregate.listRegions(worldId) };
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/admin/npcs/production',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.production === undefined) {
+        return reply.code(503).send({ error: 'production_unavailable' });
+      }
+      return { worldId, enterprises: await options.production.listEnterprises(worldId) };
+    },
+  );
+
+  app.get<{ Params: { worldId: string }; Querystring: { status?: string } }>(
+    '/worlds/:worldId/admin/government/proposals',
+    async (request, reply) => {
+      const { worldId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.government === undefined) {
+        return reply.code(503).send({ error: 'government_unavailable' });
+      }
+      const status = request.query.status;
+      if (status !== undefined && !PROPOSAL_STATUSES.has(status)) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      return { worldId, items: await options.government.list(worldId, status) };
+    },
+  );
+
+  app.post<{ Params: { worldId: string; proposalId: string }; Body: unknown }>(
+    '/worlds/:worldId/admin/government/proposals/:proposalId/decide',
+    async (request, reply) => {
+      const { worldId, proposalId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !PROPOSAL_ID_PATTERN.test(proposalId)) {
+        return reply.code(404).send({ error: 'government_proposal_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.government === undefined) {
+        return reply.code(503).send({ error: 'government_unavailable' });
+      }
+      const body = request.body as Record<string, unknown> | null;
+      const decision = body?.['decision'];
+      const reason = typeof body?.['reason'] === 'string' ? body['reason'].trim() : '';
+      if (
+        (decision !== 'approve' && decision !== 'reject') ||
+        reason.length < 1 ||
+        reason.length > 500
+      ) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      try {
+        return await options.government.decide(worldId, proposalId, actor, decision, reason);
+      } catch (error) {
+        return governmentError(reply, error);
+      }
+    },
+  );
+
+  app.post<{ Params: { worldId: string; proposalId: string }; Body: unknown }>(
+    '/worlds/:worldId/admin/government/proposals/:proposalId/apply',
+    async (request, reply) => {
+      const { worldId, proposalId } = request.params;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId) || !PROPOSAL_ID_PATTERN.test(proposalId)) {
+        return reply.code(404).send({ error: 'government_proposal_not_found' });
+      }
+      const actor = options.admins === undefined ? null : await options.admins.resolve(request);
+      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
+      if (options.government === undefined) {
+        return reply.code(503).send({ error: 'government_unavailable' });
+      }
+      const body = request.body as Record<string, unknown> | null;
+      const reason = typeof body?.['reason'] === 'string' ? body['reason'].trim() : undefined;
+      if (reason !== undefined && (reason.length < 1 || reason.length > 500)) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      try {
+        return await options.government.apply(worldId, proposalId, actor, reason);
+      } catch (error) {
+        return governmentError(reply, error);
+      }
     },
   );
 

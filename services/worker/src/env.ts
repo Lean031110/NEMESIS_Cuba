@@ -29,6 +29,13 @@ export interface WorkerEnv {
   npcSimulationCycleMs: number;
   npcSimulationBatch: number;
   npcSimulationLeaseMs: number;
+  /** Carga selectiva: cupos por ciclo para detallado y lote. */
+  npcDetailedBudget: number;
+  npcBatchBudget: number;
+  /** Fase 6: agregado regional, producción y propuestas de gobierno. */
+  npcAggregateEnabled: boolean;
+  npcProductionEnabled: boolean;
+  npcGovernmentEnabled: boolean;
 }
 
 export interface WorkerEnvIssue {
@@ -64,6 +71,21 @@ function integer(
     return fallback;
   }
   return value;
+}
+
+function booleanValue(
+  source: Record<string, string | undefined>,
+  field: string,
+  fallback: boolean,
+  issues: WorkerEnvIssue[],
+): boolean {
+  const raw = source[field]?.trim().toLowerCase();
+  if (raw === undefined || raw === '') return fallback;
+  if (raw !== 'true' && raw !== 'false') {
+    issues.push({ field, message: `se esperaba true o false, recibido: ${raw}` });
+    return fallback;
+  }
+  return raw === 'true';
 }
 
 /**
@@ -207,6 +229,11 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       600_000,
       issues,
     ),
+    npcDetailedBudget: integer(source, 'NPC_DETAILED_BUDGET', 20, 0, 500, issues),
+    npcBatchBudget: integer(source, 'NPC_BATCH_BUDGET', 20, 0, 500, issues),
+    npcAggregateEnabled: booleanValue(source, 'NPC_AGGREGATE_ENABLED', true, issues),
+    npcProductionEnabled: booleanValue(source, 'NPC_PRODUCTION_ENABLED', true, issues),
+    npcGovernmentEnabled: booleanValue(source, 'NPC_GOVERNMENT_ENABLED', true, issues),
   };
 
   return { env: issues.length === 0 ? env : null, issues };

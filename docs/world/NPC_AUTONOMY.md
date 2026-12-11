@@ -1,17 +1,17 @@
 # Autonomía NPC y barrio jugable
 
-**Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
-**Rama:** `feature/notification-system-completion`
-**Base:** `main` @ `38f53d2`; `main` actual integrado: `cf2d85c`
-**Evidencia:** `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas
-fencing, dead-letter, necesidades, economía e instituciones), `tools/e2e/run.mjs`
-y `artifacts/e2e/mxghb0r6_3ppn/` de `test:all`; E2E final en
-`artifacts/e2e/mxghb0r6_3ppn/`.
+**Estado:** IMPLEMENTED + VERIFIED — Fase 6 (2026-12-10)
+**Rama:** `feature/phase-6-npc-ai`
+**Base:** `feature/notification-system-completion` @ `c7597c2`; `main` @ `cf2d85c`
+**Evidencia:** `packages/npc/tests/phase6.test.ts` (12 pruebas unitarias),
+`tools/npc-lab/run.mjs` (23 pruebas PostgreSQL reales, incluidas percepción,
+memoria, carga selectiva, agregado, producción, gobierno, concurrencia y
+fencing), `npm test`, `npm run test:migrations` y E2E en tres viewports.
 
-Este documento describe la simulación autónoma del primer barrio. La economía
-NPC y las instituciones base ya existen; la población nacional agregada sigue
-PLANNED. El cliente dibuja y transmite intenciones; el servidor decide y
-persiste.
+Este documento describe la simulación autónoma del primer barrio y el núcleo de
+la Fase 6: percepción y memoria persistidas, carga selectiva, agregado regional,
+producción NPC y propuestas de gobierno con autorización. El cliente dibuja y
+transmite intenciones; el servidor decide y persiste.
 
 ## 1. Principio de autoridad
 
@@ -29,7 +29,7 @@ persiste.
 |---|---|---|
 | Detallado visible | IMPLEMENTED + VERIFIED | Los seis NPC del barrio tienen nombre, rutina, posición, actividad y necesidades. Se simulan cada `NPC_SIMULATION_CYCLE_MS`. |
 | Lote fuera de cámara | IMPLEMENTED + VERIFIED | `active = true`, `visible = false`; la cola los simula sin enviarlos al cliente. El benchmark de 24 y 50 NPC usa este camino. |
-| Agregado nacional | PLANNED | Población por ciudad/sector; no se inventa en esta entrega. |
+| Agregado nacional | IMPLEMENTED + VERIFIED | Población por provincia en `npc_region_population`; avance determinista por ciclo en `npc_aggregate_run`, sin crear NPC individuales ni posiciones. |
 
 La cola programa todos los NPC activos. La API pública filtra `visible = true`
 para no exponer población de relleno.
@@ -37,8 +37,9 @@ para no exponer población de relleno.
 ## 3. Modelo de datos
 
 Migraciones aditivas `db/migrations/0020_npc_autonomy.sql`,
-`db/migrations/0021_npc_lease_fencing.sql` y
-`db/migrations/0022_npc_needs_economy_institutions.sql`:
+`db/migrations/0021_npc_lease_fencing.sql`,
+`db/migrations/0022_npc_needs_economy_institutions.sql` y
+`db/migrations/0023_npc_phase6.sql`:
 
 | Tabla/columna | Función |
 |---|---|
@@ -56,6 +57,11 @@ Migraciones aditivas `db/migrations/0020_npc_autonomy.sql`,
 | `npc_economy_profile` | Salario diario y último día pagado por NPC. |
 | `npc_purchase` | Compra de provisión idempotente por NPC/ciclo, ligada a un diario. |
 | `institution` / `institution_member` | Instituciones del barrio, lugar, rol y membresía NPC. |
+| `npc_agent.base_simulation_level` | Nivel configurado; el nivel efectivo puede degradarse por presupuesto sin perder la configuración. |
+| `npc_perception_snapshot` | Instantánea auditable de percepción y memoria por NPC/ciclo. |
+| `npc_region_population` / `npc_aggregate_run` | Población agregada por provincia, avance determinista e idempotente. |
+| `npc_enterprise` / `npc_inventory` / `npc_production_run` | Empresas NPC, inventario físico y producción auditada por ciclo. |
+| `government_proposal` / `government_decision` | Propuestas, aprobación/rechazo y aplicación autorizada. |
 
 ### Por qué no se escribe en `runtime_events`
 
@@ -81,6 +87,14 @@ log de eventos`. Por eso la actividad NPC usa su propia tabla y publica en
 - La percepción incluye `moneyMinor` desde la cartera NPC real y
   `capabilities.money = true`. La compra de provisiones se hace antes de la
   decisión, con asiento de doble partida contra el mercado estatal.
+- `observeNpcWorld` convierte personas cercanas, eventos recientes y el lugar
+  actual en memoria persistente; `npc_perception_snapshot` guarda la traza.
+- La carga selectiva usa `planNpcSimulation`: visibles y cercanos consumen el
+  cupo detallado; el resto pasa a lote; el excedente se difiere. El nivel
+  configurado (`base_simulation_level`) no se pierde al degradar un ciclo.
+- Un asesor opcional (`NpcAdvisor`) solo puede señalar una acción ya presente
+  en la percepción; `sanitizeAdvisorHint` descarta cualquier otra. El motor
+  determinista sigue siendo la autoridad.
 - La ruta se valida con `findPath` (cuadrícula ortogonal de 400 miliunidades).
   Si no hay ruta transitable, la ejecución falla, revierte y entra en reintento;
   no atraviesa edificios.
@@ -110,6 +124,11 @@ Flujo real:
    ciclo no queda eternamente en `failed`.
 
 Estados: `pending`, `processing`, `done`, `failed`, `dead`.
+
+Presupuestos de carga por ciclo: `NPC_DETAILED_BUDGET` y `NPC_BATCH_BUDGET`
+(0–500). El planner prioriza visibles y cercanos; lo que excede ambos cupos se
+queda pendiente para el ciclo siguiente. La simulación regional tiene su propio
+ciclo idempotente y no compite por los cupos individuales.
 
 ### Cercado de leases (migración 0021)
 
@@ -150,7 +169,14 @@ intento pasa a dead, no queda en failed eterno` cubre la recuperación final.
   dispatcher de notificaciones y resolver destinatarios en servidor.
 - **Economía:** integrada para estipendio, nómina diaria y compra de
   provisiones. Usa el ledger existente con `owner_kind = npc`; no crea un ledger
-  paralelo. Ventas, producción y empresas NPC siguen PLANNED.
+  paralelo. La producción física transforma insumos en `npc_inventory` y
+  refleja alimentos en `npc_provision`; no toca carteras de jugador.
+- **Producción/empresas:** `npc_enterprise`, `npc_inventory` y
+  `npc_production_run` con idempotencia por empresa/ciclo. Dos workers no
+  duplican la misma producción.
+- **Gobierno:** `government_proposal` nace de reglas o de un asesor opcional.
+  Solo un administrador puede aprobar/rechazar; solo una propuesta aprobada se
+  aplica. La aplicación es idempotente y afecta únicamente la región.
 - **Chat:** no se crean conversaciones para NPC. No hay mensajes artificiales.
 - **Instituciones:** `institution` e `institution_member` existen con roles y
   API de lectura autenticada. No hay canales de institución ni notificaciones
@@ -171,6 +197,13 @@ intento pasa a dead, no queda en failed eterno` cubre la recuperación final.
 - `GET /worlds/:worldId/admin/npcs/simulation?limit=N` exige administración.
   Devuelve contadores de cola y ejecuciones recientes. Si no hay autonomía
   cableada responde `503 simulation_unavailable`.
+- `GET /worlds/:worldId/admin/npcs/aggregate` y
+  `GET /worlds/:worldId/admin/npcs/production` exponen agregado y empresas.
+- `GET /worlds/:worldId/admin/government/proposals?status=...` lista propuestas.
+- `POST /worlds/:worldId/admin/government/proposals/:id/decide` exige
+  administración, `decision=approve|reject` y motivo.
+- `POST /worlds/:worldId/admin/government/proposals/:id/apply` solo aplica una
+  propuesta aprobada; repetir la llamada es idempotente.
 - La semilla es idempotente en el arranque de API y worker.
 
 ### Teléfono
@@ -204,6 +237,14 @@ intento pasa a dead, no queda en failed eterno` cubre la recuperación final.
 - Nómina diaria idempotente y compra de provisiones con asiento balanceado.
 - Instituciones y membresías aisladas por mundo.
 - Carteras de jugador e inventario ajeno sin cambios.
+- Percepción y memoria persistidas, con instantánea auditable.
+- Carga selectiva con cupos detallados/lote y excedente diferido.
+- Agregado regional idempotente y aislado por mundo; dos workers concurrentes.
+- Producción NPC con insumos, salida, idempotencia y carteras de jugador intactas.
+- Gobierno: propuesta, rechazo de aplicación sin aprobación, aplicación única y
+  aislamiento por mundo.
+- Asesor externo: solo crea propuestas saneadas y pendientes; nunca aprueba.
+- Asesor de acción: no puede saltarse la percepción ni el motor determinista.
 - Benchmark 24 NPC × 3 ciclos y 50 NPC × 1 ciclo.
 
 Resultado de referencia del 2026-12-09:
@@ -242,18 +283,27 @@ Variables del worker:
 | `NPC_SIMULATION_CYCLE_MS` | `60000` | 1 s–24 h |
 | `NPC_SIMULATION_BATCH` | `20` | 1–500 |
 | `NPC_SIMULATION_LEASE_MS` | `30000` | 1 s–10 min |
+| `NPC_DETAILED_BUDGET` | `20` | 0–500 |
+| `NPC_BATCH_BUDGET` | `20` | 0–500 |
+| `NPC_AGGREGATE_ENABLED` | `true` | `true`/`false` |
+| `NPC_PRODUCTION_ENABLED` | `true` | `true`/`false` |
+| `NPC_GOVERNMENT_ENABLED` | `true` | `true`/`false` |
 
 Un ciclo mayor reduce CPU; uno menor hace el barrio más vivo. El E2E usa 5 s.
 
 ## 10. Límites y trabajo pendiente
 
-- **PARTIAL:** los NPC cobran nómina y compran `npc_provision` con asientos
-  reales, pero no venden, no producen ni tienen inventario económico propio.
+- **PARTIAL:** los NPC cobran nómina, compran provisiones y producen bienes
+  físicos, pero no venden, no fijan precios ni tienen contabilidad de empresa
+  completa.
 - **PARTIAL:** el pathfinding es de cuadrícula y recalcula por movimiento; no
   cachea rutas ni reserva puertas.
-- **PLANNED:** población agregada nacional, clima, interiores, vehículos,
-  producción/empresas NPC y precios dinámicos.
-- **PLANNED:** canales institucionales y notificaciones originadas por NPC.
+- **IMPLEMENTED + VERIFIED:** población agregada provincial, producción y
+  propuestas de gobierno. El agregado no crea posiciones ni NPC visibles.
+- **PLANNED:** clima, interiores, vehículos, precios dinámicos, ventas de
+  empresa y canales institucionales.
+- **PLANNED:** más barrios jugables; la Fase 6 cubre el núcleo de IA y el
+  agregado provincial, no la producción de contenido de mapas.
 - **BLOCKED:** multijugador masivo y bus distribuido; esta entrega mantiene un
   worker con PostgreSQL y no introduce Redis/Kafka.
 - La escena usa geometría vectorial Phaser, no un atlas pixel-art definitivo.
