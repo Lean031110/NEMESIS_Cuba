@@ -14,6 +14,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import type { PolicyGate } from './policy.js';
 import {
   EconomyError,
@@ -128,17 +129,21 @@ export interface EconomyStoreOptions {
   readonly allowTestOnly?: boolean;
   /** Políticas activas que deben permitir la operación antes de confirmarla. */
   readonly policyGate?: PolicyGate;
+  /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
+  readonly notifications?: NotificationEventPort;
 }
 
 export class EconomyStore implements EconomyService {
   readonly #pool: Pool;
   readonly #rules: EconomyRuleSet;
   readonly #policyGate: PolicyGate | undefined;
+  readonly #notifications: NotificationEventPort | undefined;
 
   constructor(options: EconomyStoreOptions) {
     this.#pool = options.pool;
     this.#rules = options.ruleSet ?? ECONOMY_RULE_SET_V0;
     this.#policyGate = options.policyGate;
+    this.#notifications = options.notifications;
     if (options.nodeEnv !== undefined) {
       assertRuleSetAllowed(this.#rules, {
         nodeEnv: options.nodeEnv,
@@ -149,6 +154,21 @@ export class EconomyStore implements EconomyService {
 
   get rules(): EconomyRuleSet {
     return this.#rules;
+  }
+
+  async #publishNotification(
+    client: PoolClient,
+    worldId: string,
+    draft: {
+      eventType: string;
+      actorId: string;
+      aggregateId: string;
+      dedupeKey: string;
+      payload: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    if (this.#notifications === undefined) return;
+    await this.#notifications.publish(client, { worldId, ...draft });
   }
 
   async bootstrap(worldId: string): Promise<void> {
@@ -856,6 +876,13 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.transfer.posted',
+        actorId: characterId,
+        aggregateId: journalId,
+        dedupeKey: `economy-transfer:${journalId}`,
+        payload: { journalId, fromCharacterId: characterId, toCharacterId, amountMinor },
+      });
       return view;
     });
   }
@@ -1179,6 +1206,19 @@ export class EconomyStore implements EconomyService {
       };
       void nemJournal;
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, result);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.conversion.confirmed',
+        actorId: characterId,
+        aggregateId: conversionId,
+        dedupeKey: `economy-conversion:${conversionId}`,
+        payload: {
+          conversionId,
+          characterId,
+          nemMinor: result.nemMinor,
+          netCuprMinor: result.netCuprMinor,
+          feeCuprMinor: result.feeCuprMinor,
+        },
+      });
       return result;
     });
   }
@@ -1326,6 +1366,20 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.purchase.confirmed',
+        actorId: characterId,
+        aggregateId: journalId,
+        dedupeKey: `economy-purchase:${purchaseId}`,
+        payload: {
+          journalId,
+          characterId,
+          productId,
+          units,
+          totalMinor: plan.totalMinor,
+          channel: 'state',
+        },
+      });
       return view;
     });
   }
@@ -1620,6 +1674,34 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, buyerId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.purchase.confirmed',
+        actorId: buyerId,
+        aggregateId: journalId,
+        dedupeKey: `economy-purchase:${journalId}:${buyerId}`,
+        payload: {
+          journalId,
+          characterId: buyerId,
+          productId: listing.product_id,
+          units,
+          totalMinor: plan.grossMinor,
+          channel: 'revolico',
+        },
+      });
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.sale.confirmed',
+        actorId: buyerId,
+        aggregateId: journalId,
+        dedupeKey: `economy-sale:${journalId}:${listing.seller_id}`,
+        payload: {
+          journalId,
+          sellerId: listing.seller_id,
+          buyerId,
+          productId: listing.product_id,
+          units,
+          netMinor: plan.sellerNetMinor,
+        },
+      });
       return view;
     });
   }

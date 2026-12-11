@@ -18,6 +18,7 @@
     "@nemesis/economy-store": "*",
     "@nemesis/game-store": "*",
     "@nemesis/kernel": "*",
+    "@nemesis/notifications": "*",
     "@nemesis/runtime": "*",
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.0.0",

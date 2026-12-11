@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import { AuditStore, type AppendAuditInput, type AuditEntry } from './audit.js';
 import { EventStore, type WorldEventView } from './events.js';
 import { SocialStore, type RelationshipKind, type RelationshipView } from './social.js';
@@ -26,6 +27,7 @@ import {
   type NpcAgentView,
   type NpcDecisionLog,
   type NpcDecisionView,
+  type NpcPublicView,
   type NpcUpsertInput,
 } from './npc.js';
 import {
@@ -68,6 +70,7 @@ export type {
   FriendRequestDirection,
   FriendRequestStatus,
   FriendRequestView,
+  PlayerSearchResult,
   ProfileUpdateInput,
   ProfileView,
   PublicProfileView,
@@ -86,6 +89,14 @@ export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
 export { LifeStore, advanceLife } from './life.js';
 export { NpcStore } from './npc.js';
+export { NpcAutonomyStore } from './npc-autonomy.js';
+export { NpcEconomyStore } from './npc-economy.js';
+export type {
+  NpcEconomyOptions,
+  NpcPurchaseView,
+  NpcWageView,
+  NpcWalletView,
+} from './npc-economy.js';
 export { MissionStore, MissionError } from './mission.js';
 export type {
   MissionClaimView,
@@ -95,7 +106,21 @@ export type {
   MissionRewardPort,
   MissionUpsertInput,
 } from './mission.js';
-export type { NpcAgentView, NpcDecisionLog, NpcDecisionView, NpcUpsertInput } from './npc.js';
+export type {
+  NpcAgentView,
+  NpcDecisionLog,
+  NpcDecisionView,
+  NpcPublicView,
+  NpcUpsertInput,
+} from './npc.js';
+export type {
+  InstitutionMemberView,
+  InstitutionView,
+  NpcAutonomyOptions,
+  NpcQueueStats,
+  NpcSimulationReport,
+  NpcSimulationRunView,
+} from './npc-autonomy.js';
 export type { LifeView } from './life.js';
 
 export interface LifeSnapshot extends LifeView {
@@ -108,6 +133,8 @@ export interface GameStoreOptions {
   readonly tickMs?: number;
   readonly rewards?: MissionRewardPort;
   readonly policies?: PolicyStore;
+  /** Puerto durable de notificaciones compartido por chat, social y misiones. */
+  readonly notifications?: NotificationEventPort;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -129,13 +156,20 @@ export class GameStore {
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
-    this.social = new SocialStore({ pool: options.pool });
-    this.chat = new ChatStore({ pool: options.pool });
+    this.social = new SocialStore({
+      pool: options.pool,
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    });
+    this.chat = new ChatStore({
+      pool: options.pool,
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    });
     this.policies = options.policies ?? new PolicyStore({ pool: options.pool });
     this.npc = new NpcStore({ pool: options.pool });
     this.missions = new MissionStore({
       pool: options.pool,
       ...(options.rewards === undefined ? {} : { rewards: options.rewards }),
+      ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
     });
   }
 
@@ -178,6 +212,10 @@ export class GameStore {
 
   async listFriends(worldId: string, characterId: string) {
     return this.social.listFriends(worldId, characterId);
+  }
+
+  async searchPlayers(worldId: string, viewerId: string, query: string, limit = 20) {
+    return this.social.searchPlayers(worldId, viewerId, query, limit);
   }
 
   async sendFriendRequest(
@@ -356,6 +394,16 @@ export class GameStore {
     return this.chat.muteSelf(worldId, characterId, conversationId, untilMs, { includeTestOnly });
   }
 
+  async setNotificationMute(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    options: { includeTestOnly?: boolean } = {},
+  ) {
+    return this.chat.setNotificationMute(worldId, characterId, conversationId, untilMs, options);
+  }
+
   async reportChatMessage(
     worldId: string,
     reporterId: string,
@@ -466,6 +514,14 @@ export class GameStore {
 
   async getNpc(worldId: string, npcId: string): Promise<NpcAgentView> {
     return this.npc.get(worldId, npcId);
+  }
+
+  async listPublic(worldId: string): Promise<NpcPublicView[]> {
+    return this.npc.listPublic(worldId);
+  }
+
+  async getPublic(worldId: string, npcId: string): Promise<NpcPublicView> {
+    return this.npc.getPublic(worldId, npcId);
   }
 
   async upsertNpc(input: NpcUpsertInput): Promise<NpcAgentView> {

@@ -34,7 +34,16 @@ permisos ni precios: el servidor los deriva de la sesión y de las reglas.
 POST /auth/verify-email   {"token":"..."}
 GET  /auth/session
 POST /auth/logout
+GET  /auth/account/private
+PUT  /auth/account/private
+
+{"fullName":"Ana María Pérez","phone":"+53 5555 1234"}
 ```
+
+`GET/PUT /auth/account/private` devuelve `username`, `email`, `emailVerified`,
+`fullName` y `phone`. Nombre y teléfono son opcionales (`null` los borra) y
+nunca se incluyen en `/auth/session` ni en perfiles públicos. `PUT` exige CSRF
+y permite 20 cambios por cuenta y hora.
 
 En desarrollo con `MAIL_TRANSPORT=capture`, el token se lee de
 `GET /auth/test/mailbox` (solo fuera de producción). El registro no inicia
@@ -56,15 +65,17 @@ If-Match: "<version>"
 Idempotency-Key: <8-128 caracteres>
 Content-Type: application/json
 
-{"destinationId":"zone-02","mode":"walk"}
+{"direction":"east","sequence":7}
 ```
 
 Reglas:
 
 - `If-Match` obligatorio; sin él, `428`.
 - `Idempotency-Key` obligatoria; un reintento devuelve el mismo resultado.
-- El servidor valida distancia, energía, ruta y estado; no confía en el cliente.
-- Respuesta incluye `version`, `locationId`, `energy`, `updatedAt`.
+- `direction` es `north|south|east|west`; el cliente **no** envía coordenadas.
+- El servidor valida tiempo, distancia, colisión, versión y secuencia.
+- Respuesta: `worldId`, `playerId`, `x`, `y`, `facing`, `version`,
+  `sequence`, `updatedAtMs`; el `ETag` es `"<version>"`.
 
 ## 4. Economía
 
@@ -123,10 +134,12 @@ POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
 ```
 
-`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
-`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
-personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
-activa devuelve la misma ventana sin duplicar la recuperación.
+`GET .../life` devuelve energía, saciedad (`hunger`, donde 100 = completamente
+saciado y 0 = hambre extrema), ánimo, la ventana de siesta y `worldTimeMs` del
+personaje. El tiempo activo reduce la saciedad; la siesta no la consume. Durante
+la siesta, `worldTimeMs` no avanza para ese personaje. `POST .../rest` inicia una
+siesta de 30 s; repetirlo mientras está activa devuelve la misma ventana sin
+duplicar la recuperación.
 
 ```json
 {
@@ -168,6 +181,7 @@ Authorization: Bearer <ADMIN_TOKEN>
 GET  /worlds/:worldId/players/me/profile
 PUT  /worlds/:worldId/players/me/profile
 GET  /worlds/:worldId/players/:characterId/profile
+GET  /worlds/:worldId/players/search?q=<2-40>&limit=20
 GET  /worlds/:worldId/players/me/friends
 POST /worlds/:worldId/players/me/friend-requests
 GET  /worlds/:worldId/players/me/friend-requests?direction=incoming|outgoing
@@ -201,6 +215,14 @@ Perfil propio:
 lo cambia. El perfil público **omite** los campos ocultos y nunca devuelve
 correo, teléfono, nombre real, saldos, deuda ni ubicación exacta.
 
+Búsqueda de personas: devuelve solo `characterId`, `name`, `username` y los
+campos públicos del perfil. Excluye al propio personaje y a otros mundos; nunca
+devuelve correo, teléfono, nombre real, saldos ni ubicación exacta. `relationship`
+es `friend|neighbor|blocked|null`; `requestPending` indica una solicitud
+pendiente en cualquier sentido. El frontend usa esto para encontrar a la otra
+persona sin pedirle que comparta el UUID. La búsqueda está limitada a **30
+peticiones por jugador y minuto**; al agotarse responde `429 rate_limited`.
+
 Solicitud:
 
 ```http
@@ -210,7 +232,9 @@ Content-Type: application/json
 {"targetId":"<uuid del personaje>","message":"¿Nos agregamos?"}
 ```
 
-La solicitud es idempotente en la misma dirección. El destinatario acepta o
+`message` es **opcional**; si se omite, la solicitud se crea igual. Si viene,
+debe ser texto no vacío dentro del límite. La solicitud es idempotente en la
+misma dirección. El destinatario acepta o
 rechaza; aceptar crea la amistad bilateral en una transacción. Un bloqueo
 bidireccional impide solicitudes y visitas. Las visitas se cuentan una vez por
 día UTC.
@@ -284,9 +308,22 @@ un `Origin` autorizado (`APP_ORIGIN`). El cliente envía
 `{"type":"subscribe","conversationId":"...","afterSeq":10}` y recibe
 `subscribed` con backlog, `hasMore` y luego `message` por cada mensaje
 confirmado. Los mensajes del backlog y los que lleguen durante la suscripción
-se deduplican por `seq`. Si se reconecta, repite `afterSeq`; el historial se
-puede recuperar por HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor
-cierra con `1008 session_revoked` si la sesión deja de ser válida.
+se deduplican por `(conversationId, seq)`. Si `hasMore` es `true`, el cliente
+reenvía `subscribe` con `afterSeq` de la última secuencia recibida hasta
+terminar el backlog. El servidor guarda el `subscribe` que llegue mientras
+termina de resolver la sesión, de modo que el primer mensaje del cliente no se
+pierde. Si se reconecta, repite `afterSeq`; el historial se puede recuperar por
+HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor cierra con
+`1008 session_revoked` si la sesión deja de ser válida.
+
+El cliente de referencia (`useChatSocket`) reintenta con backoff y, mientras el
+socket no esté `live`, reconcilia por HTTP cada 4 s, al volver a la pestaña y al
+recuperar la red. Mantiene estado, mensajes vistos y pendientes por
+conversación; una respuesta o `subscribed` de otra conversación no puede
+actualizar la activa. `ChatApp` conserva mensajes, borradores y estado de envío
+por hilo y descarta respuestas tardías. La lista de conversaciones se refresca cada 10 s; si la
+conversación activa deja de estar autorizada (bloqueo o pérdida de amistad), se
+descarta y se cierra el socket.
 
 Reglas visibles para el frontend:
 
@@ -298,10 +335,20 @@ Reglas visibles para el frontend:
   mensajes de UI distintos.
 - `senderKind: "admin"` es un aviso oficial, no un personaje; mostrarlo con
   identidad administrativa y no permitir responder como si fuera un par.
+- Un `401` en cualquier llamada del teléfono debe cerrar la sesión local una
+  sola vez y volver a la pantalla de autenticación; no dejar la UI aparentando
+  estar autenticada.
 - El cliente nunca envía `senderId`, `worldId`, `seq` ni estado de moderación.
 - No hay chat global abierto: el canal nacional es de avisos y solo lectura.
 - El frontend no debe mostrar canales municipales/provinciales reales hasta
   que el backend los abra; hoy son `test_only`.
+
+### Notificaciones (PR #39, pendiente de integración)
+
+La PR #39 añade una bandeja persistente con outbox. No forma parte del
+contrato activo de esta rama. Cuando se integre, la bandeja será una app del
+teléfono (no un segundo `PhoneShell`) y conservará su propio endpoint. El plan
+file por file está en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`.
 
 Administración:
 
@@ -425,10 +472,12 @@ El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
-`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` y `services/api/src/policies.test.ts` son la
-referencia ejecutable. Cualquier nuevo
-endpoint debe añadir su prueba y actualizar esta tabla.
+de `services/api/src/app.test.ts`, `services/api/src/game.test.ts`,
+`services/api/src/npc.test.ts`, `services/api/src/missions.test.ts`,
+`services/api/src/events.test.ts`, `services/api/src/social.test.ts`,
+`services/api/src/social-network.ts` (cubierto por `tools/game-core/run.mjs`) y
+`services/api/src/policies.test.ts` son la referencia ejecutable. Cualquier
+nuevo endpoint debe añadir su prueba y actualizar esta tabla.
 
 
 ## 14. Salud y alias estables (2026-12-08)
@@ -447,3 +496,53 @@ mismo mundo. Un UUID inexistente o de otro mundo devuelve
 `relationship_target_not_found`; un bloqueo impide amistad o vecindad en ambas
 direcciones y elimina las relaciones amistosas previas. El cliente no puede
 inventar `targetId`.
+
+
+## 15. Experiencia web actual (2026-12-07)
+
+La web `apps/web` ya no es solo un shell de autenticación. Implementa un
+teléfono jugable en React 19 con estas apps:
+
+| App | Datos reales que usa |
+|---|---|
+| Inicio | sesión, reloj, vida, cartera, resumen social |
+| Gente | perfil, búsqueda de personas, solicitudes, amistad, visitas |
+| Mensajes | conversaciones, historial paginado, envío, lectura y WebSocket |
+| El mundo | reloj, posición, siesta, canvas Phaser y eventos |
+| Economía | cartera, CADECA, bodega estatal y Revolico |
+| Inventario | unidades del personaje |
+| Misiones | progreso y reclamo idempotente |
+| Perfil | edición con versión optimista y visibilidad por campo |
+
+Flujo de dos jugadores:
+
+1. Cada persona registra una cuenta; el registro crea su personaje.
+2. En desarrollo, la propia UI lee `GET /auth/test/mailbox` y verifica el
+   correo local con un botón; en producción se usa el enlace real.
+3. En Gente, una persona busca a la otra por nombre de personaje o usuario.
+4. Envía la solicitud; la otra la acepta.
+5. Desde la ficha de amistad se abre el privado. El canal nacional es de solo
+   lectura y se muestra como aviso oficial.
+6. Los mensajes llegan por `ws://<host>/ws/chat?worldId=...`; Vite proxy
+   reenvía `/ws` al API en desarrollo.
+
+La UI no calcula precios, impuestos, saldos, permisos ni secuencias. Muestra lo
+que devuelve el servidor y deshabilita acciones cuando el contrato indica
+`solo lectura`, bloqueo o falta de amistad. El tipo de cambio y los importes
+viajan en unidades menores; el formateo es solo visual.
+
+El E2E de Chromium entra, verifica, inicia sesión, abre **Mundo**, mueve el
+personaje con teclado y táctil, recarga y comprueba que la posición persistida
+coincide con la del servidor. También comprueba que al cambiar de app queda un
+solo canvas de Phaser, que la escena oculta no acepta input y que al volver se
+conserva el mismo motor.
+
+El escenario de dos jugadores usa dos contextos aislados y valida registro,
+verificación, login, búsqueda, solicitud sin mensaje, aceptación, amistad,
+chat privado, badge de no leídos, lectura, mensajes en vivo por WebSocket,
+recarga, logout/login, reinicio de API, bloqueo, desbloqueo y límite de
+búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`,
+`nav-chat`, `logout-button`, `movement-status`, `hud-metrics`, `social-app`,
+`chat-app`, `chat-socket-status`, `conversation-<id>`, `search-result-<id>`,
+`friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
+pública.

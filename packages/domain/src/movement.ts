@@ -200,3 +200,80 @@ export function moveWithinZone(
 
   return { ok: true, position: target, distance, elapsedMs: boundedElapsed };
 }
+
+/**
+ * Ruta ortogonal por una cuadrícula de 400 miliunidades. Devuelve waypoints
+ * transitables o `null` si no existe ruta. La simulación NPC la usa para no
+ * atravesar edificios; el jugador sigue usando movimiento autoritativo por
+ * intención.
+ */
+export function findPath(
+  zone: MovementZone,
+  from: PlayerPosition,
+  to: PlayerPosition,
+  step = 400,
+): readonly PlayerPosition[] | null {
+  if (step <= 0 || !Number.isSafeInteger(step)) return null;
+  const gridFrom = { x: Math.round(from.x / step) * step, y: Math.round(from.y / step) * step };
+  const gridTo = { x: Math.round(to.x / step) * step, y: Math.round(to.y / step) * step };
+  const cols = Math.floor(zone.width / step) + 1;
+  const rows = Math.floor(zone.height / step) + 1;
+  const key = (x: number, y: number): string => `${x},${y}`;
+  const walkable = (x: number, y: number): boolean =>
+    x >= 0 &&
+    y >= 0 &&
+    x <= cols - 1 &&
+    y <= rows - 1 &&
+    !blocked(zone, { x: x * step, y: y * step });
+  const start = { x: Math.round(gridFrom.x / step), y: Math.round(gridFrom.y / step) };
+  const goal = { x: Math.round(gridTo.x / step), y: Math.round(gridTo.y / step) };
+  if (!walkable(start.x, start.y) || !walkable(goal.x, goal.y)) return null;
+  if (start.x === goal.x && start.y === goal.y) return [from, to];
+  const open: { x: number; y: number; g: number; f: number }[] = [
+    { ...start, g: 0, f: Math.abs(goal.x - start.x) + Math.abs(goal.y - start.y) },
+  ];
+  const best = new Map<string, number>([[key(start.x, start.y), 0]]);
+  const parent = new Map<string, string>();
+  const closed = new Set<string>();
+  while (open.length > 0) {
+    open.sort((a, b) => a.f - b.f || a.y - b.y || a.x - b.x);
+    const current = open.shift();
+    if (current === undefined) break;
+    const currentKey = key(current.x, current.y);
+    if (closed.has(currentKey)) continue;
+    closed.add(currentKey);
+    if (current.x === goal.x && current.y === goal.y) {
+      const path: PlayerPosition[] = [];
+      let cursor: string | undefined = currentKey;
+      while (cursor !== undefined) {
+        const [x, y] = cursor.split(',').map(Number);
+        path.push({ x: (x ?? 0) * step, y: (y ?? 0) * step });
+        cursor = parent.get(cursor);
+      }
+      path.reverse();
+      path[0] = from;
+      path[path.length - 1] = to;
+      return path;
+    }
+    const neighbours = [
+      { x: current.x + 1, y: current.y },
+      { x: current.x - 1, y: current.y },
+      { x: current.x, y: current.y + 1 },
+      { x: current.x, y: current.y - 1 },
+    ];
+    for (const neighbour of neighbours) {
+      if (!walkable(neighbour.x, neighbour.y)) continue;
+      const neighbourKey = key(neighbour.x, neighbour.y);
+      const g = current.g + 1;
+      if (g >= (best.get(neighbourKey) ?? Number.POSITIVE_INFINITY)) continue;
+      best.set(neighbourKey, g);
+      parent.set(neighbourKey, currentKey);
+      open.push({
+        ...neighbour,
+        g,
+        f: g + Math.abs(goal.x - neighbour.x) + Math.abs(goal.y - neighbour.y),
+      });
+    }
+  }
+  return null;
+}

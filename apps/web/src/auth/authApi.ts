@@ -14,6 +14,14 @@ export interface AccountSummary {
   readonly emailVerified: boolean;
 }
 
+export interface PrivateProfile {
+  readonly username: string;
+  readonly email: string;
+  readonly emailVerified: boolean;
+  readonly fullName: string | null;
+  readonly phone: string | null;
+}
+
 export interface CharacterSummary {
   readonly characterId: string;
   readonly name: string;
@@ -39,6 +47,12 @@ export type AuthError =
   | 'invalid_request'
   | 'unauthenticated'
   | 'transport';
+
+export interface DevMailboxMessage {
+  readonly to: string;
+  readonly subject: string;
+  readonly text: string;
+}
 
 export type AuthResult<T> =
   | { readonly ok: true; readonly data: T }
@@ -119,6 +133,20 @@ export function register(input: {
   return call('/auth/register', { method: 'POST', body: JSON.stringify(input) });
 }
 
+export function getPrivateProfile(): Promise<AuthResult<PrivateProfile>> {
+  return call<PrivateProfile>('/auth/account/private');
+}
+
+export function updatePrivateProfile(input: {
+  fullName: string | null;
+  phone: string | null;
+}): Promise<AuthResult<PrivateProfile>> {
+  return call<PrivateProfile>('/auth/account/private', {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+}
+
 export function verifyEmail(token: string): Promise<AuthResult<{ verified: true }>> {
   return call('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
 }
@@ -139,6 +167,10 @@ export function resetPassword(
     method: 'POST',
     body: JSON.stringify({ token, password }),
   });
+}
+
+export function fetchDevMailbox(): Promise<AuthResult<{ messages: DevMailboxMessage[] }>> {
+  return call<{ messages: DevMailboxMessage[] }>('/auth/test/mailbox');
 }
 
 export function logout(): Promise<AuthResult<void>> {

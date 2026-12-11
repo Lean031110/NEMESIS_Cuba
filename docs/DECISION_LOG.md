@@ -25,7 +25,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
 | NC-020 | 2026-12-02 | Red social textual con reels, publicaciones, interacción, promoción y recompensas a creadores | Requisito de diseño aprobado; monetización pendiente | Recompensas CUP presupuestadas por audiencia auténtica; no pagar por seguidores brutos ni alcance comprado con NEM |
 | NC-021 | 2026-12-02 | La Calle, casino, lotería y dominó forman parte del diseño de ocio/bajo mundo | Requisito conceptual aprobado; casino/lotería bloqueados | Priorizar dominó casual; juegos de azar requieren gate legal/edad/plataforma; jamás usar NEM ni premios reales |
-| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | Requisito de diseño aprobado | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline |
+| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | **PARTIAL (2026-12-09): bandeja, API, worker, retención, teléfono y sincronización IMPLEMENTED + VERIFIED; caché PWA offline pendiente** | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline. Evidencia: migraciones `0018_notifications.sql` y `0019_notification_retention_and_chat_mute.sql`, `packages/notifications`, `tools/notifications-lab/run.mjs` (26 pruebas, PostgreSQL real) y `tools/e2e/run.mjs` (3 viewports + dos jugadores + barrio); ver `docs/notifications/README.md` |
 | NC-023 | 2026-12-02 | Teléfono con carpetas reordenables, modo predefinido/personalizado y widgets configurables | Requisito de diseño aprobado | Apps esenciales accesibles; widgets solo muestran fuentes de datos implementadas |
 | NC-024 | 2026-12-02 | Panel de administración con estadísticas, auditoría y herramientas de decisión; anuncios y avisos de actualización explicados | Requisito de diseño aprobado | RBAC, doble control en acciones de alto riesgo y anuncios con límites de frecuencia |
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
@@ -33,7 +33,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
 | NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | Dirección artística aprobada | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; benchmark valida motor, rendimiento y legibilidad, no reabre 2D/cámara |
 | NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Histórica; supersedida por NC-037 y NC-068** | La recomendación provisional Godot de NC-037 queda también supersedida por NC-068. Ver docs 27 y 48. |
-| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | Principio aprobado | NPC cercanos detallados, ciudad por eventos y población nacional agregada; políticas versionadas y auditables |
+| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | **IMPLEMENTED + VERIFIED (2026-12-09): detalle visible y lote fuera de cámara; agregado nacional PLANNED** | Seis NPC con rutinas, percepción, cola durable, lease, idempotencia y pathfinding; el agregado nacional y la economía NPC siguen pendientes. Evidencia: migración `0020`, `tools/npc-lab/run.mjs` y E2E de tres viewports |
 | NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
 | NC-032 | 2026-12-02 | Progresión empresarial ficticia: TCP comienza con hasta 3 negocios; ampliar exige hitos y cambio de categoría MiPyME | Requisito de diseño aprobado | Regla lúdica, no afirmación legal; títulos/responsable cualificado para actividades técnicas |
 | NC-033 | 2026-12-02 | Clasificados tipo Revolico, mercado P2P con escrow, compra estatal finita y alquiler de activos | Requisito de diseño aprobado | Listing único, stock reservado, contratos y ledger; evitar estafa y doble venta |
@@ -162,6 +162,16 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 - **NC-095: reposición estatal acotada y pagada al sector exterior.** La
   Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
   el nivel de referencia del catálogo: no hay grifo infinito.
+- **NC-096: centro de notificaciones y chat son sistemas separados.** La bandeja
+  persistente es la fuente de verdad de los avisos; el chat conserva sus propios
+  contadores y mensajes. Una notificación solo referencia el origen
+  (`origin_type` + `origin_id` + `action_url`) y nunca duplica el mensaje. La
+  generación ocurre en el servidor desde el outbox durable, con deduplicación e
+  idempotencia; el destinatario se resuelve por sesión, no por un `characterId`
+  del cliente. Retención de 24 horas (NC-022), preferencias por tema y avisos
+  obligatorios `official`/`system`. Implementado y verificado en
+  `feature/notification-system-completion` (2026-12-09), que también integra el
+  teléfono de la PR #38. La caché PWA offline de lectura sigue pendiente.
 
 ## Nota de integración (rama `integration/verified-backend-foundation`, 2026-12-07)
 
@@ -183,3 +193,25 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
 | VIS-001 | 2026-12-09 | Todas las provincias y municipios reutilizan los mismos prefabs para estructuras del mismo arquetipo. El entorno se clasifica como interior o costero; el costero incorpora mar, litoral y playas donde la geografía lo respalde. Las viviendas usan cinco categorías visuales comunes (económica, estándar, familiar, alta y lujo): la fachada y huella son iguales para todas las propiedades de una categoría, mientras el interior se personaliza dentro de los límites de esa vivienda. | **Aprobada expresamente por el propietario — SPECIFIED; implementación y verificación pendientes** | Fuente canónica: `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md`. Se armonizan los documentos 05, 14, 21, 24, 28, 30, 48, MASTER_PROMPT y AGENT_GUIDE. No se fijan precios ni umbrales económicos en esta decisión. |
+
+## 2026-12-09 — Autonomía NPC y renovación visual del barrio
+
+- **NC-097: la simulación NPC es server-authoritative y durable.** El cliente
+  solo dibuja posiciones confirmadas. La agenda se interpreta en
+  `America/Havana` desde el reloj del mundo; la cola `npc_simulation_run` usa
+  `(world_id, npc_id, cycle_key)` como idempotencia, `FOR UPDATE SKIP LOCKED`,
+  lease, backoff acotado y estado `dead`. Dos workers no duplican un ciclo.
+- **NC-098: la actividad NPC no contamina `runtime_events`.** El runtime tiene
+  su propio checkpoint y hash encadenado. Los eventos NPC viven en
+  `npc_activity_event` y se publican en `runtime_outbox` con tópico
+  `npc.activity`. Insertar en `runtime_events` sin avanzar `runtime_world`
+  rompe el worker y queda prohibido.
+- **NC-099: los NPC no inventan economía.** `npc_provision` es consumo ficticio
+  de necesidades; no es ledger, no cambia saldos y no autoriza compras. La
+  capacidad `money` se declara `false` hasta que exista una cuenta económica
+  NPC real.
+- **NC-100: el barrio visible es una representación, no una fuente de verdad.**
+  Phaser dibuja la geometría de `@nemesis/domain`; la API entrega nombre,
+  posición, actividad y rutina. La lista de vecinos y el HUD son HTML; la escena
+  no calcula rutinas ni colisiones de NPC. `findPath` valida la ruta antes de
+  mover, y un fallo revierte la transacción.

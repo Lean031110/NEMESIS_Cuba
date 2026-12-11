@@ -11,10 +11,11 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
+import { NotificationEventPublisher, NotificationStore } from '@nemesis/notifications';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -78,18 +79,31 @@ const pool = createPgPool({
 });
 
 const policyStore = new PolicyStore({ pool });
+const notificationEvents = new NotificationEventPublisher();
+const notificationStore = new NotificationStore({ pool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
   nodeEnv: env.nodeEnv,
   allowTestOnly: env.economyRuleSetAllowTestOnly,
   policyGate: new PolicyGate(policyStore),
+  notifications: notificationEvents,
 });
 
+const npcEconomy = new NpcEconomyStore({ pool });
+const npcAutonomy = new NpcAutonomyStore({
+  pool,
+  owner: 'api-seed',
+  leaseMs: 30_000,
+  batchSize: 20,
+  cycleMs: 60_000,
+  economy: npcEconomy,
+});
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
   policies: policyStore,
+  notifications: notificationEvents,
 });
 const adminResolver =
   env.adminToken === null
@@ -153,6 +167,7 @@ kernel.register({
   start: async () => {
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
+    await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   },
   health: databaseHealth,
 });
@@ -209,6 +224,8 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    autonomy: npcAutonomy,
+    institutions: npcAutonomy,
   },
   missions: {
     service: gameStore,
@@ -224,12 +241,23 @@ const app = buildApp({
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     audit: gameStore,
+    onBlocked: (worldId, ownerId, targetId) =>
+      chatHub.closePair(worldId, ownerId, targetId, 'chat_blocked'),
   },
   socialNetwork: {
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    now: () => Date.now(),
+  },
+  notifications: {
+    service: notificationStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    enabled: env.notificationsEnabled,
+    consumeRateLimit: (scope, limit, windowMs, nowMs) =>
+      identity.consumeRateLimit(scope, limit, windowMs, new Date(nowMs)),
     now: () => Date.now(),
   },
   chat: {

@@ -6,7 +6,7 @@
  * tiempo transcurrido y la colisión los decide el servidor.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isMovementDirection, type MovementDirection } from '@nemesis/domain';
+import { FIRST_NEIGHBORHOOD, isMovementDirection, type MovementDirection } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 
 export interface PlayerStateView {
@@ -167,6 +167,33 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
     }
     return value;
   };
+
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/neighborhood',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      return reply.header('Cache-Control', 'private, max-age=60').send({
+        id: FIRST_NEIGHBORHOOD.id,
+        name: FIRST_NEIGHBORHOOD.name,
+        municipality: FIRST_NEIGHBORHOOD.municipality,
+        testOnly: FIRST_NEIGHBORHOOD.testOnly,
+        width: FIRST_NEIGHBORHOOD.width,
+        height: FIRST_NEIGHBORHOOD.height,
+        spawn: FIRST_NEIGHBORHOOD.spawn,
+        obstacles: FIRST_NEIGHBORHOOD.obstacles,
+        places: FIRST_NEIGHBORHOOD.places,
+      });
+    },
+  );
 
   app.get<{ Params: { worldId: string } }>(
     '/worlds/:worldId/players/me/position',
