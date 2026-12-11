@@ -686,28 +686,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
-      // Una casilla puede estar bloqueada por el mundo; se prueba cada
-      // dirección táctil hasta que el servidor confirme un desplazamiento.
-      let confirmed = null;
-      for (const direction of ['south', 'north', 'west', 'east']) {
-        const from = network.length;
-        await page.getByTestId(`touch-${direction}`).click();
-        const response = await waitForMovement(network, from);
-        if (response.status === 200) {
-          confirmed = direction;
-          break;
-        }
-        assert.equal(response.status, 422, `respuesta táctil inesperada: ${response.status}`);
-        await sleep(250);
-      }
-      assert.notEqual(confirmed, null, 'alguna dirección táctil debe confirmarse');
+      // El teclado acaba de avanzar hacia el este: volver al oeste recorre
+      // una casilla ya confirmada y no genera respuestas 422 esperadas.
+      const from = network.length;
+      await page.getByTestId('touch-west').click();
+      const response = await waitForMovement(network, from);
+      assert.equal(response.status, 200);
       await page.waitForFunction(
-        (before) => {
+        (x) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
           const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && (Number(match[1]) !== before.x || Number(match[2]) !== before.y);
+          return match !== null && Number(match[1]) < x;
         },
-        beforeTouch ?? { x: 0, y: 0 },
+        beforeTouch?.x ?? 0,
         { timeout: 20_000 },
       );
     });
