@@ -94,6 +94,13 @@ significa que esté fuera del pack: se puede consumir con
   actualización del registro; hasta entonces el flag debe quedar en `off` en
   producción.
 
+## Evidencias visuales
+
+- [Pack apagado — dock con glifos](evidence/asset-pack-off-apps.png)
+- [Pack encendido — dock con iconos del pack](evidence/asset-pack-on-apps.png)
+- [Pack encendido — barrio con props](evidence/asset-pack-on-barrio.png)
+- [Pack encendido — isotipo en el acceso](evidence/asset-pack-on-brand.png)
+
 ## Pruebas
 
 | Prueba | Comando | Resultado |
