@@ -1278,6 +1278,9 @@
 }
 
 .doc-toc a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--nc-control-height-compact);
   color: var(--nc-text-muted);
   text-decoration: none;
   font-size: var(--nc-text-sm);

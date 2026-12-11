@@ -18,7 +18,12 @@ const session = {
     email: 'lean@example.test',
     emailVerified: true,
   },
-  character: { characterId: 'char-1', name: 'lean', worldId: 'nemesis-cuba', originTerritoryId: null },
+  character: {
+    characterId: 'char-1',
+    name: 'lean',
+    worldId: 'nemesis-cuba',
+    originTerritoryId: null,
+  },
   expiresAt: '2026-12-10T00:00:00.000Z',
 };
 

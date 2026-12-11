@@ -299,9 +299,7 @@ export class CharacterOnboardingStore implements OnboardingService {
       if (originUpdate.rowCount === 0) {
         await client.query('ROLLBACK');
         const currentView = await this.get(worldId, characterId);
-        return currentView === null
-          ? { kind: 'not_found' }
-          : { kind: 'locked', view: currentView };
+        return currentView === null ? { kind: 'not_found' } : { kind: 'locked', view: currentView };
       }
       await client.query(
         `INSERT INTO character_origin

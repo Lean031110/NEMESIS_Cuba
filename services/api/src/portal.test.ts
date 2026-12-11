@@ -418,7 +418,10 @@ describe('onboarding del personaje', () => {
   it('valida el cuerpo completo contra catálogos reales', () => {
     const valid = parseOnboardingInput({
       displayName: 'Lean',
-      origin: { originTerritoryId: 'cu-la-habana', municipalityId: 'cu-la-habana-plaza-de-la-revolucion' },
+      origin: {
+        originTerritoryId: 'cu-la-habana',
+        municipalityId: 'cu-la-habana-plaza-de-la-revolucion',
+      },
       appearance: {
         skin: 'skin-canela',
         hairStyle: 'hair-corto',
