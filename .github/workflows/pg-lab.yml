@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: warn
 
   migration-upgrade:
-    name: Actualización 0017 → 0019 · PostgreSQL ${{ matrix.pg }}
+    name: Actualización 0016 → 0026 · PostgreSQL ${{ matrix.pg }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -121,8 +121,10 @@ jobs:
       - name: Instalación reproducible
         run: npm ci
 
-      - name: Build del runtime
-        run: npm run build -w @nemesis/runtime
+      - name: Build del runtime y del dominio
+        run: |
+          npm run build -w @nemesis/runtime
+          npm run build -w @nemesis/domain
 
       - name: Actualización con datos sintéticos
         run: npm run test:migrations
