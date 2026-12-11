@@ -28,7 +28,7 @@ bundle. No se presenta como release actualizado.
 | `npm run typecheck` | PASS |
 | `npm test` | 478 pruebas PASS (15 archivos API incluidos) |
 | `npm run test:auth` | 16/16 PASS |
-| `npm run test:portal` | 17/17 PASS |
+| `npm run test:portal` | 18/18 PASS |
 | `npm run test:admin` | 17/17 PASS |
 | `npm run test:migrations` | PASS, 0017 → 0019, datos preservados |
 | `npm run test:edge` | 10/10 PASS |
@@ -36,6 +36,8 @@ bundle. No se presenta como release actualizado.
 | `npm run design:check` | PASS |
 | `npm run test:design-system` | 4/4 PASS |
 | `npm run lint` | PASS |
+| `npm run format:check` | PASS |
+| `npm run test:all` | 19/19 comandos PASS |
 | `npm run test:e2e` | PASS en 360x640, 390x844, 768x1024, 1280x720, 1366x768 |
 | `npm run build` | PASS |
 
