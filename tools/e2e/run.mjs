@@ -424,7 +424,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.equal(
         await page.locator('.game-canvas canvas').count(),
         1,
-        'debe existir una sola instancia de Phaser',
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
       );
       assert.equal(
         await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
@@ -633,7 +633,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.equal(
         await page.locator('.game-canvas canvas').count(),
         1,
-        'debe existir una sola instancia de Phaser y un solo canvas',
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
       );
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
@@ -680,7 +680,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.equal(
         await page.locator('.game-canvas canvas').count(),
         1,
-        'debe existir una sola instancia de Phaser y un solo canvas',
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
       );
       const canvas = page.locator('.game-canvas canvas');
       await sleep(800);

@@ -1,11 +1,58 @@
 # Cuarta pasada territorial — preparación para `main`
 
-**Fecha:** 2026-12-10
+## 0. Estado de integración verificado (2026-12-11, tras fusionar #39)
+
+- `main` pasó de `71e9eaeb981a7027ad5f6744954c4d604479e075` a
+  `d93bb5a0e27cca015977f7b5478de839dc830225` (merge de la PR #39).
+- PR #39: **fusionada** con SHA esperado `0b24db6e150cd3dafd48b9dc5fa24427d546edfa`
+  y 12/12 checks en verde sobre `main` `71e9eae`.
+- PR #38: **cerrada como fusionada** por GitHub (`516330d`, 13:27:48Z); sus 20
+  commits ya están en `main` a través de #39.
+- PR #44: **no fusionada**. No se puede actualizar sin resolver antes un
+  conflicto funcional descrito en §0.1.
+- PR #43, #40, #41, #42: sin cambios; siguen pendientes y ninguna se fusionó.
+- Este informe y el plan de migraciones se corrigieron en una rama de trabajo
+  local; no se publicaron ni se fusionaron.
+
+### 0.1 Bloqueo de #44: dos superficies de juego incompatibles
+
+#39 y #44 parten de `main` `71e9eae` y reescriben el mismo producto por caminos
+distintos:
+
+- #39 monta la experiencia jugable completa en `PhoneShell`
+  (`apps/web/src/phone/PhoneShell.tsx`, 498 líneas) con chat de dos jugadores,
+  avisos, inventario, misiones, economía, social y mundo, y un `GameView` con
+  `NeighborhoodScene`, NPC, reloj, vida y saciedad.
+- #44 sustituye ese shell por un portal con router (`/`, `/mundo`, `/admin`,
+  `/crear-personaje`, `/juego`), `GameSurface` + `GameView` propio con
+  apariencia y `PlayerStatusPanel`, y no contiene `apps/web/src/phone` ni
+  `apps/web/src/notifications`.
+
+La fusión de `main` `d93bb5a` en #44 produce 14 archivos en conflicto y obliga a
+decidir cuál es la superficie jugable canónica. Las dos opciones conservan
+alguna funcionalidad y ninguna es una elección mecánica:
+
+1. `PhoneShell` (experiencia de #39) dentro del portal de #44, con apariencia
+   añadida, y adaptar el E2E de #44.
+2. `GameSurface` de #44 como mundo canónico y el teléfono como pantalla aparte,
+   conservando `PhoneShell` en una ruta propia.
+
+No se eligió ninguna: exige una decisión de producto y una ejecución del E2E que
+no se puede validar en este entorno (sin Chromium ni PostgreSQL locales).
+Forzar la fusión habría perdido funcionalidad o habría declarado verificado lo
+que no se comprobó.
+
+Esta pasada documenta el estado real; no afirma ninguna integración posterior a
+#39.
+
+**Fecha:** 2026-12-11
 **Rama:** `feature/national-territory-frontend`
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)
 **HEAD inicial de la pasada:** `b56466914ad83a419171766b96f908890a2882d9`
-**`main` según GitHub:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
-**HEAD final publicado de esta continuación:** `a809fab` (ver commit final de documentación)
+**`main` verificado por API:** `71e9eaeb981a7027ad5f6744954c4d604479e075`
+**HEAD publicado de #43:** `23c64731c537e2d1c41dce4d4c1f8b7b5a597e61`
+**Último commit funcional:** `a809fab`
+**Último commit documental:** `23c6473`
 
 No se fusionó ninguna PR. No se modificaron `main`, #39, #40, #41, #42 ni #44.
 No se cambió la base de #43 ni se salió de Draft.
@@ -44,9 +91,13 @@ En el HEAD de esta pasada (detalle en §7):
   faltantes, 0 sobrantes, hash coincide**.
 - Concurrencia real de origen: prueba PostgreSQL existente en `tools/auth-lab`
   (dos escrituras simultáneas: una 200, una 409).
-- E2E nuevo de dos contextos de navegador con orígenes distintos: añadido a
-  `tools/e2e/run.mjs`; **no ejecutado localmente** por el bloqueo de Chromium
-  descrito en §5. Se ejecutará en CI.
+- E2E de dos contextos de navegador con orígenes distintos: añadido a
+  `tools/e2e/run.mjs`. **PASS en GitHub sobre `23c6473`** (Chromium headless,
+  tres viewports). **No se ejecutó localmente**: Chromium no arranca en esta VM
+  (§5).
+- El texto de la aserción de canvas se corrigió para que describa lo que mide:
+  un solo elemento `canvas` en el DOM dentro de `.game-canvas`. No afirma el
+  número de objetos `Phaser.Game` internos.
 
 ## 3. Qué está verificado visualmente
 
@@ -102,8 +153,8 @@ en un navegador real** en esta sesión. No se declara verificada.
 | 5 | `scenes:check` | OK |
 | 6 | Validación de activos | 20 activos `draft`, 0 bloqueos |
 | 7 | Cobertura reproducible | 184 registrados, 16 origen, 1 en desarrollo, 1 en revisión, 0 verificados |
-| 8 | PostgreSQL 17 | **18/18** identidad/autorización; servidor PostgreSQL 17.12 |
-| 9 | PostgreSQL 18 | No ejecutado en esta VM; CI lo cubre |
+| 8 | PostgreSQL 17 | **18/18** identidad/autorización local; CI de GitHub verde sobre `23c6473` |
+| 9 | PostgreSQL 18 | No ejecutado en esta VM; **PASS en GitHub** sobre `23c6473` |
 | 10 | Identidad/autorización | **18/18** |
 | 11 | Concurrencia | Prueba real en `auth-lab` incluida en 18/18; E2E de dos contextos añadido |
 | 12 | Migraciones base nueva | **OK** `0016` → `0024` |
@@ -113,8 +164,8 @@ en un navegador real** en esta sesión. No se declara verificada.
 | 16 | Formato | **exit 0** (`format:check`); archivos nuevos formateados con Prettier |
 | 17 | Design check | **No existe el comando** en esta base; bloqueado por #44 |
 | 18 | Build | **exit 0** |
-| 19 | E2E Chromium | **FALLÓ localmente**: `sudo` bloqueado al instalar dependencias de Chromium; CI lo ejecuta |
-| 20 | E2E onboarding/dos jugadores | Guion actualizado; no ejecutado localmente; pendiente de CI |
+| 19 | E2E Chromium | **No ejecutado localmente** (`sudo` bloqueado). **PASS en GitHub** sobre `23c6473`, tres viewports |
+| 20 | E2E onboarding/dos jugadores | **PASS en GitHub** sobre `23c6473`; no ejecutado localmente |
 | 21 | Escaneo de secretos | **exit 0** |
 
 ### 7.1 Nota sobre el formato
@@ -215,19 +266,51 @@ metabolismo (0026–0028), #41 mission windows (0029), #42 (0030).
   comprobación de instancia única en E2E.
 
 **Último commit funcional:** `a809fab` (corrección E2E + tipos territoriales).
-**HEAD final publicado de la rama:** `a809fab` (commits de documentación
-posteriores solo actualizan referencias).
+**Último commit documental:** `23c6473`.
+**HEAD publicado de la rama:** `23c64731c537e2d1c41dce4d4c1f8b7b5a597e61`.
 `76fde5f` corresponde a una validación anterior y no es el último código
 validado tras incorporar el generador reproducible y su prueba.
 Rama publicada en `origin/feature/national-territory-frontend`; PR #43 sigue en
 Draft y con la base intacta.
 
-## 14. Veredicto
+## 14. Verificación en GitHub del HEAD publicado
 
-**READY FOR REVIEW, BLOCKED FOR `main`.**
+El 2026-12-11 se consultó la API de GitHub (solo lectura) sobre `23c6473`. Los
+doce checks del commit están en `success`:
 
-El código territorial queda consolidado y probado en lo que no depende de #39 ni
-de #44. No está listo para `main` porque la secuencia de migraciones no está
-autorizada, #39 no está integrada, #44 todavía no aporta el sistema de diseño y
-la verificación visual/E2E local sigue bloqueada. No se declara VIS-001 completo,
-ni geometría disponible, ni escena piloto verificada.
+- Escaneo de secretos.
+- Node 22 — formato, diseño, lint, tipos, pruebas y build.
+- Chromium headless · 3 viewports.
+- Laboratorio PG17 y PG18.
+- Laboratorio P1 · PostgreSQL 17 y 18.
+- Laboratorio P2 · PostgreSQL 17 y 18.
+- Economía PG17 y PG18.
+- Imagen de contenedor y Compose.
+
+El E2E ya no reproduce el canvas duplicado. Esto es una prueba de GitHub, no de
+esta VM.
+
+## 15. Estado de la cadena y bloqueo
+
+- #39 está reconciliada con `main`: su rama contiene `main` (merge `9a421e1`),
+  su base es `main` (`71e9eae`), es mergeable y tiene 12/12 checks verdes. El
+  bloqueo de base descrito en el encargo ya no existe.
+- #44 tiene **dos** migraciones propias (`0018_public_portal`,
+  `0019_admin_presence_editorial`), no una. Eso desplaza la matriz final a
+  `0018`–`0031` o exige una decisión del propietario. Ver
+  `MIGRATION_SEQUENCE_AND_INTEGRATION_PLAN.md` §3.
+- #40 y #42 siguen colgando de commits antiguos de #39.
+- #38 está contenida en #39; #37 no está contenida en ninguna rama integrada.
+- **No hay escritura en GitHub desde este entorno**: no hay `gh` ni token, y
+  `git push` falla por falta de credenciales. La única escritura disponible
+  (`cloud_git push`) apunta a `main` y violaría la protección de ramas. Por eso
+  las fusiones no se ejecutaron y la descripción de #43 no se actualizó.
+
+## 16. Veredicto
+
+**VALIDADO EN GITHUB, NO INTEGRADO.**
+
+El código territorial está probado sobre `23c6473` con CI verde. No se fusionó
+porque este entorno no puede escribir en GitHub y porque la matriz de
+migraciones cambió al aparecer la segunda migración de #44. No se declara
+VIS-001 completo, ni geometría disponible, ni escena piloto verificada.
