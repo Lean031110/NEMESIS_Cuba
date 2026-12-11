@@ -1,5 +1,22 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
+## 0.4. Actualización 2026-12-10 — PR #39 (M5)
+
+La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
+`9a421e1` y resolvió los conflictos de `App.tsx`, `AuthPanel.tsx`, `GameView.tsx`,
+`styles.css` y `package.json`. La entrega de notificaciones, teléfono, barrio y NPC
+queda tokenizada y sin violaciones del sistema de diseño. Evidencia:
+`docs/audit/M5_NOTIFICATIONS_2026-12-10.md`.
+
+| PR | Rama | Estado | Decisión |
+|---|---|---|---|
+| #39 | `feature/notification-system-completion` | OPEN — merge de `main` resuelto; pendiente CI remoto y autorización | Integrar después de revisar el informe M5. No fusionar la rama de assets |
+| #44 | `feat/public-portal-admin` | OPEN — limpia contra `main` anterior | Si #39 entra primero, renumerar `0018`/`0019` a `0023`/`0024` y rebasar |
+| #40–#43 | cadena NPC | OPEN — apiladas | Rebasear después de #39; conservan `0020`–`0022` |
+
+La rama de assets sigue separada y no se modifica en esta misión.
+
+
 **Repositorio:** `Lean031110/NEMESIS_Cuba`
 **Base de integración:** `main` @ `5c16356` (PR #34, chat) /
 `1ee106a` (PR #30, docs) / `63a4c48` (PR #29, pruebas/docs)

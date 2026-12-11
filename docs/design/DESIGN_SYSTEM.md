@@ -46,6 +46,26 @@ No se permiten colores hexadecimales, RGB/HSL, nombres de color ni valores de co
 
 Los colores del motor Phaser, shaders, assets y datos del mundo no son tokens de interfaz. No deben utilizarse para estilos de controles React.
 
+### Extensiones para teléfono y avisos (2026-12-10)
+
+La entrega de notificaciones y el teléfono necesitan superficies densas y estados
+semánticos que no existían en la escala inicial. Se añadieron a `tokens.css`, no a
+las hojas locales:
+
+- `--nc-color-info-soft`, `--nc-color-success-soft`, `--nc-color-warning-soft`,
+  `--nc-color-danger-soft`, `--nc-color-brand-soft`: fondos de badges, símbolos y
+  tarjetas de estado con contraste suficiente.
+- `--nc-font-size-2xs`: etiquetas compactas del HUD y del teléfono.
+- `--nc-space-12`: separación de 48 px para composiciones amplias.
+- `--nc-radius-xs`, `--nc-border-width-strong`: detalles finos y acentos.
+- `--nc-control-height-compact`: controles secundarios de 32 px.
+- `--nc-phone-width`, `--nc-phone-height`, `--nc-phone-radius`,
+  `--nc-phone-max-height`: marco del teléfono.
+- `--nc-overlay-max-height`: altura máxima de paneles flotantes.
+
+Estas extensiones son compartidas y semánticas. No autorizan una paleta local ni
+valores arbitrarios por página.
+
 ## Reglas de consistencia
 
 1. Las aplicaciones web y admin usan el mismo paquete y la misma versión de tokens.

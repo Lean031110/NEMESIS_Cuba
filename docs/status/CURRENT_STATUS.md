@@ -1,5 +1,16 @@
 # Estado actual de NÉMESIS CUBA
 
+## 0.0. Actualización 2026-12-10 — M5, PR #39
+
+La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
+`9a421e1`. Se resolvieron los conflictos de App/Auth/GameView/styles/package.json,
+se eliminó `phone/phone.css`, se tokenizaron las 1.604 líneas de `styles.css` y se
+sustituyeron los medidores inline por `<progress>` accesible. `npm run design:check`,
+typecheck, lint, build, formato y 443 pruebas pasan. El laboratorio PostgreSQL real
+no arranca en este contenedor por falta de `libpq.so.5`/`libicuuc.so.60`; CI lo cubre.
+Detalle: `docs/audit/M5_NOTIFICATIONS_2026-12-10.md`.
+
+
 **Fecha de corte:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
 @ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de

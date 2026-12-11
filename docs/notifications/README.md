@@ -23,6 +23,14 @@ revisado, reintento administrativo y silencio por conversación). El número 001
 era el siguiente libre tras inspeccionar el estado real; las migraciones
 históricas no se modifican.
 
+### Orden de migraciones
+
+`0018`–`0019` pertenecen a esta entrega. La cadena NPC usa `0020`–`0022`.
+La PR #44 (portal público y administración editorial) también propone `0018` y
+`0019`; si #39 se integra primero, #44 debe renumerar a `0023` y `0024` antes de
+rebasar. Si #44 se integra primero, esta rama debe renumerar. No se editan
+migraciones ya fusionadas.
+
 Tablas:
 
 - `notification_event`: outbox durable de eventos de dominio.
