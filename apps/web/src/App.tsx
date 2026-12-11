@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PageLayout } from '../../../packages/design-system';
 import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { NotificationProvider } from './notifications/NotificationCenter';
@@ -68,7 +69,7 @@ export default function App() {
 
   return (
     <NotificationProvider>
-      <main className="app app--portal">
+      <PageLayout className="app app--portal">
         {session === undefined && <p className="loading">Recuperando sesión…</p>}
         {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
         {session !== null &&
@@ -86,7 +87,7 @@ export default function App() {
               onUnauthorized={signedOut}
             />
           )}
-      </main>
+      </PageLayout>
     </NotificationProvider>
   );
 }

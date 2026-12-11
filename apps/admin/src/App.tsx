@@ -1,3 +1,4 @@
+import { Card, PageLayout, Section } from '../../../packages/design-system';
 import { ADMIN_ID, AUTH_NOTE } from './lib/version';
 
 /**
@@ -6,11 +7,17 @@ import { ADMIN_ID, AUTH_NOTE } from './lib/version';
  */
 export default function App() {
   return (
-    <main>
-      <h1>NÉMESIS CUBA — Administración</h1>
-      <p>
-        Superficie <code>{ADMIN_ID}</code> en construcción. {AUTH_NOTE}
-      </p>
-    </main>
+    <PageLayout
+      title="NÉMESIS CUBA — Administración"
+      subtitle="Consola interna · acceso restringido"
+    >
+      <Section title="Estado del panel">
+        <Card>
+          <p>
+            Superficie <code>{ADMIN_ID}</code> en construcción. {AUTH_NOTE}
+          </p>
+        </Card>
+      </Section>
+    </PageLayout>
   );
 }

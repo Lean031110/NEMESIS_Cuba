@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
+import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
 import {
@@ -173,10 +174,10 @@ export function GameView({
   const hunger = life?.hunger ?? null;
 
   return (
-    <section className="game-shell">
+    <Section className="game-shell">
       <div className="game-hud" data-testid="game-hud">
         <div className="hud-identity">
-          <span className="badge">HUD</span>
+          <Badge>HUD</Badge>
           <strong data-testid="hud-player">{playerName}</strong>
           <small data-testid="hud-connection">{status}</small>
           <span className="hud-status" data-testid="movement-status">
@@ -191,9 +192,9 @@ export function GameView({
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
           </span>
-          <button type="button" className="hud-phone" data-testid="hud-phone" onClick={onOpenPhone}>
+          <Button type="button" className="hud-phone" data-testid="hud-phone" onClick={onOpenPhone}>
             ☎ Teléfono
-          </button>
+          </Button>
         </div>
         <span className="hud-metrics" data-testid="hud-metrics">
           {state === null
@@ -216,14 +217,14 @@ export function GameView({
         <div className="npc-selection" data-testid="npc-selection">
           <strong>{selectedNpc.displayName}</strong>
           <span>{selectedNpc.activityLabel}</span>
-          <button type="button" className="ghost small" onClick={() => onSelectNpc(null)}>
+          <Button type="button" variant="quiet" className="small" onClick={() => onSelectNpc(null)}>
             Cerrar
-          </button>
+          </Button>
         </div>
       )}
       <div className="touch-controls" role="group" aria-label="Controles táctiles">
         {CONTROLS.map(({ direction, label, name }) => (
-          <button
+          <Button
             key={direction}
             type="button"
             aria-label={name}
@@ -233,9 +234,9 @@ export function GameView({
             }}
           >
             {label}
-          </button>
+          </Button>
         ))}
       </div>
-    </section>
+    </Section>
   );
 }

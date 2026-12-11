@@ -240,3 +240,12 @@ Antes de comenzar:
 9. Mantén el prompt, arquitectura, stack, orden de fases, criterios de prueba y demás instrucciones de este documento. Esta sección añade el destino de trabajo, no reemplaza ni reduce las instrucciones anteriores.
 
 **URL canónica del repositorio de producción:** https://github.com/Lean031110/NEMESIS_Cuba  
+
+
+---
+
+## Actualización del propietario — 2026-12-10: sistema visual único y estado del repositorio
+
+La instrucción histórica de esta página que exige que el repositorio sea Private está supersedida por el estado verificado del repositorio y la guía vigente. En la comprobación del 2026-12-10, `Lean031110/NEMESIS_Cuba` aparece como **público**, con rama predeterminada `main` y permisos de lectura/escritura. No cambies la visibilidad por iniciativa propia. Trata todos los commits, logs, artefactos, bundles y datos como potencialmente públicos; no subas secretos ni datos reales. No detengas el trabajo solo porque el repositorio sea público. Consulta siempre `AGENT_GUIDE.md` para el estado actual.
+
+**Regla visual obligatoria:** todas las aplicaciones, páginas y agentes usan exclusivamente `packages/design-system/`. Lee `AGENTS.md` y `docs/design/DESIGN_SYSTEM.md`; importa `base.css`, usa `tokens.css` y reutiliza los componentes React compartidos. Está prohibido crear otra paleta, estilos globales, botones, tarjetas, campos o layouts equivalentes por aplicación. Ejecuta `npm run design:check` y `npm run test:design-system`; CI bloquea colores literales, medidas visuales CSS no tokenizadas y estilos inline React. Las excepciones técnicas de Phaser/assets deben permanecer fuera de los estilos de UI.

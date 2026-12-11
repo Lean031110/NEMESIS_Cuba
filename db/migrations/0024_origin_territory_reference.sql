@@ -49,6 +49,9 @@ ALTER TABLE character
   DROP CONSTRAINT IF EXISTS character_origin_territory_id_check;
 
 ALTER TABLE character
+  DROP CONSTRAINT IF EXISTS character_origin_territory_reference_fk;
+
+ALTER TABLE character
   ADD CONSTRAINT character_origin_territory_reference_fk
   FOREIGN KEY (origin_territory_id)
   REFERENCES origin_territory_reference (territory_id)

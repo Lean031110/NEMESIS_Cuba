@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type JSX } from 'react';
+import { Button, Card, Field, Section } from '../../../../packages/design-system';
 import {
   errorMessage,
   fetchDevMailbox,
@@ -167,8 +168,8 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   }
 
   return (
-    <section className="auth-panel" data-testid="auth-panel" aria-live="polite">
-      <div className="auth-card">
+    <Section className="auth-panel" data-testid="auth-panel" aria-live="polite">
+      <Card className="auth-card">
         <h2>
           {mode === 'register'
             ? 'Crear cuenta'
@@ -190,47 +191,48 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'login' && (
           <>
             {token?.kind === 'verify' && (
-              <button
+              <Button
                 type="button"
+                variant="primary"
                 onClick={handleVerify}
                 disabled={busy}
                 data-testid="verify-button"
               >
                 Verificar mi correo
-              </button>
+              </Button>
             )}
             <form onSubmit={handleLogin} className="auth-form">
-              <label>
-                Usuario o correo
+              <Field label="Usuario o correo">
                 <input
+                  className="nc-input"
                   name="identifier"
                   autoComplete="username"
                   required
                   defaultValue={lastEmail}
                   data-testid="identifier"
                 />
-              </label>
-              <label>
-                Contraseña
+              </Field>
+              <Field label="Contraseña">
                 <input
+                  className="nc-input"
                   name="password"
                   type="password"
                   autoComplete="current-password"
                   required
                   data-testid="password"
                 />
-              </label>
-              <button type="submit" disabled={busy} data-testid="login-submit">
+              </Field>
+              <Button type="submit" variant="primary" disabled={busy} data-testid="login-submit">
                 {busy ? 'Entrando…' : 'Entrar'}
-              </button>
+              </Button>
             </form>
             <div className="auth-links">
-              <button type="button" className="link" onClick={() => setMode('register')}>
+              <Button type="button" variant="link" onClick={() => setMode('register')}>
                 Crear una cuenta
-              </button>
-              <button type="button" className="link" onClick={() => setMode('forgot')}>
+              </Button>
+              <Button type="button" variant="link" onClick={() => setMode('forgot')}>
                 ¿Olvidaste tu contraseña?
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -238,9 +240,9 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'register' && (
           <>
             <form onSubmit={handleRegister} className="auth-form">
-              <label>
-                Nombre de usuario
+              <Field label="Nombre de usuario">
                 <input
+                  className="nc-input"
                   name="username"
                   autoComplete="username"
                   minLength={3}
@@ -249,20 +251,20 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   required
                   data-testid="username"
                 />
-              </label>
-              <label>
-                Correo electrónico
+              </Field>
+              <Field label="Correo electrónico">
                 <input
+                  className="nc-input"
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   data-testid="email"
                 />
-              </label>
-              <label>
-                Contraseña (mínimo 12 caracteres)
+              </Field>
+              <Field label="Contraseña (mínimo 12 caracteres)">
                 <input
+                  className="nc-input"
                   name="password"
                   type="password"
                   autoComplete="new-password"
@@ -271,15 +273,15 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                   required
                   data-testid="new-password"
                 />
-              </label>
-              <button type="submit" disabled={busy} data-testid="register-submit">
+              </Field>
+              <Button type="submit" variant="primary" disabled={busy} data-testid="register-submit">
                 {busy ? 'Creando…' : 'Crear cuenta'}
-              </button>
+              </Button>
             </form>
             <div className="auth-links">
-              <button type="button" className="link" onClick={() => setMode('login')}>
+              <Button type="button" variant="link" onClick={() => setMode('login')}>
                 Ya tengo cuenta
-              </button>
+              </Button>
             </div>
           </>
         )}
@@ -287,33 +289,33 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
         {mode === 'forgot' && (
           <>
             <form onSubmit={handleForgot} className="auth-form">
-              <label>
-                Correo electrónico
+              <Field label="Correo electrónico">
                 <input
+                  className="nc-input"
                   name="email"
                   type="email"
                   autoComplete="email"
                   required
                   data-testid="email"
                 />
-              </label>
-              <button type="submit" disabled={busy} data-testid="forgot-submit">
+              </Field>
+              <Button type="submit" variant="primary" disabled={busy} data-testid="forgot-submit">
                 Enviar enlace
-              </button>
+              </Button>
             </form>
             <div className="auth-links">
-              <button type="button" className="link" onClick={() => setMode('login')}>
+              <Button type="button" variant="link" onClick={() => setMode('login')}>
                 Volver al inicio de sesión
-              </button>
+              </Button>
             </div>
           </>
         )}
 
         {mode === 'reset' && token?.kind === 'reset' && (
           <form onSubmit={handleReset} className="auth-form">
-            <label>
-              Contraseña nueva
+            <Field label="Contraseña nueva">
               <input
+                className="nc-input"
                 name="password"
                 type="password"
                 autoComplete="new-password"
@@ -322,10 +324,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 required
                 data-testid="new-password"
               />
-            </label>
-            <label>
-              Repite la contraseña
+            </Field>
+            <Field label="Repite la contraseña">
               <input
+                className="nc-input"
                 name="repeat"
                 type="password"
                 autoComplete="new-password"
@@ -334,10 +336,10 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
                 required
                 data-testid="repeat-password"
               />
-            </label>
-            <button type="submit" disabled={busy} data-testid="reset-submit">
+            </Field>
+            <Button type="submit" variant="primary" disabled={busy} data-testid="reset-submit">
               Cambiar contraseña
-            </button>
+            </Button>
           </form>
         )}
 
@@ -348,16 +350,16 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               {devMailbox ? ' En este entorno local el correo se captura en el servidor.' : ''}
             </p>
             {devMailbox && devKind === 'verify' && (
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 data-testid="dev-verify-button"
                 onClick={handleDevVerify}
               >
                 Verificar automáticamente (bandeja local)
-              </button>
+              </Button>
             )}
-            <button
+            <Button
               type="button"
               disabled={busy}
               data-testid="resend-button"
@@ -373,13 +375,13 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
               }}
             >
               Reenviar verificación
-            </button>
-            <button type="button" className="link" onClick={() => setMode('login')}>
+            </Button>
+            <Button type="button" variant="link" onClick={() => setMode('login')}>
               Volver al inicio de sesión
-            </button>
+            </Button>
           </div>
         )}
-      </div>
-    </section>
+      </Card>
+    </Section>
   );
 }

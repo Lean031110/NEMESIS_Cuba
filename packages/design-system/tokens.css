@@ -1,0 +1,104 @@
+/* NÉMESIS CUBA — única fuente de tokens visuales. No añadir colores/medidas locales. */
+:root {
+  color-scheme: dark;
+
+  /* Brand */
+  --nc-color-brand-50: #eff6ff;
+  --nc-color-brand-100: #dbeafe;
+  --nc-color-brand-400: #60a5fa;
+  --nc-color-brand-500: #3b82f6;
+  --nc-color-brand-600: #2563eb;
+  --nc-color-brand-700: #1d4ed8;
+
+  /* Surfaces */
+  --nc-color-canvas: #070a10;
+  --nc-color-surface: #0b1220;
+  --nc-color-surface-raised: #111827;
+  --nc-color-surface-overlay: #0f172a;
+  --nc-color-border: #1e293b;
+  --nc-color-border-strong: #334155;
+
+  /* Text */
+  --nc-color-text: #e2e8f0;
+  --nc-color-text-muted: #94a3b8;
+  --nc-color-text-subtle: #64748b;
+  --nc-color-text-inverse: #eff6ff;
+
+  /* Semantic */
+  --nc-color-info: #7dd3fc;
+  --nc-color-success: #86efac;
+  --nc-color-warning: #fcd34d;
+  --nc-color-danger: #fca5a5;
+
+  /* Semantic surfaces for dense overlays */
+  --nc-color-info-soft: color-mix(in srgb, var(--nc-color-info) 16%, var(--nc-color-canvas));
+  --nc-color-success-soft: color-mix(in srgb, var(--nc-color-success) 16%, var(--nc-color-canvas));
+  --nc-color-warning-soft: color-mix(in srgb, var(--nc-color-warning) 16%, var(--nc-color-canvas));
+  --nc-color-danger-soft: color-mix(in srgb, var(--nc-color-danger) 16%, var(--nc-color-canvas));
+  --nc-color-brand-soft: color-mix(in srgb, var(--nc-color-brand-500) 18%, var(--nc-color-canvas));
+
+  /* Typography */
+  --nc-font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --nc-font-family-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --nc-font-size-2xs: 0.64rem;
+  --nc-font-size-xs: 0.72rem;
+  --nc-font-size-sm: 0.82rem;
+  --nc-font-size-form-label: 0.85rem;
+  --nc-font-size-caption: 0.9rem;
+  --nc-font-size-base: 1rem;
+  --nc-font-size-touch: 1.25rem;
+  --nc-font-size-lg: 1.125rem;
+  --nc-font-size-xl: 1.5rem;
+  --nc-font-size-display: clamp(1.5rem, 4vw, 2rem);
+  --nc-font-weight-normal: 400;
+  --nc-font-weight-semibold: 600;
+  --nc-letter-spacing-heading: 0.04em;
+  --nc-letter-spacing-badge: 0.06em;
+
+  /* Spacing — 4px scale */
+  --nc-space-half: 2px;
+  --nc-space-1: 4px;
+  --nc-space-2: 8px;
+  --nc-space-3: 12px;
+  --nc-space-4: 16px;
+  --nc-space-5: 20px;
+  --nc-space-6: 24px;
+  --nc-space-8: 32px;
+  --nc-space-10: 40px;
+  --nc-space-12: 48px;
+
+  /* Shape */
+  --nc-radius-xs: 4px;
+  --nc-radius-sm: 8px;
+  --nc-radius-md: 10px;
+  --nc-radius-lg: 12px;
+  --nc-radius-pill: 999px;
+
+  /* Borders and elevation */
+  --nc-border-width: 1px;
+  --nc-border-width-strong: 2px;
+  --nc-shadow-card: 0 8px 24px rgb(0 0 0 / 20%);
+  --nc-focus-ring: 0 0 0 3px rgb(59 130 246 / 35%);
+
+  /* Layout */
+  --nc-viewport-min: 320px;
+  --nc-viewport-full: 100%;
+  --nc-viewport-height: 100vh;
+  --nc-layout-center: auto;
+  --nc-control-height-auto: auto;
+  --nc-content-width: 1040px;
+  --nc-auth-width: 460px;
+  --nc-control-height-compact: 32px;
+  --nc-control-height: 44px;
+  --nc-control-height-touch: 52px;
+  --nc-control-height-touch-large: 60px;
+  --nc-phone-width: 390px;
+  --nc-phone-height: 680px;
+  --nc-phone-radius: 30px;
+  --nc-phone-max-height: min(680px, calc(100vh - 96px));
+  --nc-overlay-max-height: min(90vh, 45rem);
+  --nc-layer-base: 0;
+  --nc-layer-sticky: 10;
+  --nc-layer-overlay: 100;
+  --nc-layer-modal: 200;
+}

@@ -1,6 +1,27 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-10.
+**Fecha de corte:** 2026-12-11.
+
+## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
+
+`main` está en `d93bb5a` con la PR #39 fusionada. La rama
+`feature/national-territory-frontend` integró ese `main` y conserva el teléfono,
+chat, notificaciones, economía, inventario, misiones y mundo de #39, además del
+origen territorial de 16 ids, el catálogo y las escenas. Los conflictos se
+resolvieron por unión de funciones en `App.tsx`, `styles.css` y este documento.
+
+## 0.0b. Actualización 2026-12-10 — M5, PR #39
+
+La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
+`9a421e1`. Se resolvieron los conflictos de App/Auth/GameView/styles/package.json,
+se eliminó `phone/phone.css`, se tokenizaron las 1.604 líneas de `styles.css` y se
+sustituyeron los medidores inline por `<progress>` accesible. `npm run design:check`,
+typecheck, lint, build, formato y 443 pruebas pasan. El laboratorio PostgreSQL real
+no arranca en este contenedor por falta de `libpq.so.5`/`libicuuc.so.60`; CI lo cubre.
+Detalle: `docs/audit/M5_NOTIFICATIONS_2026-12-10.md`.
+
+
+**Fecha de corte previa:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
 @ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de
 documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
