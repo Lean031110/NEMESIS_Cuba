@@ -499,7 +499,7 @@ No se modificó ningún asset, catálogo, script principal, `package.json`, work
 
 ## 16. Enlace a la PR
 
-_PR Draft pendiente de crear al publicar esta rama._ Se abrirá desde `audit/assets-review-2026-12-11` hacia `main` con este informe, el manifiesto, el CSV, el resumen y las herramientas. No se fusionará.
+PR Draft [#59](https://github.com/Lean031110/NEMESIS_Cuba/pull/59), desde `audit/assets-review-2026-12-11` hacia `main`. Incluye este informe, el manifiesto, el CSV, el resumen, el stub de registro y las herramientas. No se fusiona.
 
 ---
 
