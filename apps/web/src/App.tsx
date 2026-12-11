@@ -224,7 +224,11 @@ function GameRoute(): JSX.Element {
     session?.character.originTerritoryId !== undefined;
 
   useEffect(() => {
-    if (session !== null && session !== undefined && !hasOrigin) {
+    if (session === null) {
+      navigate(ROUTES.login, { replace: true });
+      return;
+    }
+    if (session !== undefined && !hasOrigin) {
       navigate(ROUTES.onboarding, { replace: true });
     }
   }, [hasOrigin, navigate, session]);
@@ -248,6 +252,10 @@ function GameRoute(): JSX.Element {
 
 function CharacterRoute(): JSX.Element {
   const { session, signOut } = useSession();
+  const { navigate } = useRouter();
+  useEffect(() => {
+    if (session === null) navigate(ROUTES.login, { replace: true });
+  }, [navigate, session]);
   if (session === null || session === undefined) {
     return <SessionLoading />;
   }
