@@ -27,7 +27,11 @@ describe('services/api — validación de entorno', () => {
     });
 
     expect(result.issues).toEqual([]);
-    expect(result.env).toMatchObject({ nodeEnv: 'production', port: 8080, databaseUrl: VALID_URL });
+    expect(result.env).toMatchObject({
+      nodeEnv: 'production',
+      port: 8080,
+      databaseUrl: VALID_URL,
+    });
   });
 
   it('aplica los límites por defecto de pool y apagado', () => {
@@ -300,7 +304,9 @@ describe('services/api — validación de entorno', () => {
       MAIL_TRANSPORT: 'disabled',
     });
     expect(result.env).toBeNull();
-    expect(result.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+    expect(
+      result.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED'),
+    ).toBe(true);
   });
 
   it('valida SMTP de Gmail con TLS implícito y remitente explícito', () => {
