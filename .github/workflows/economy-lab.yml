@@ -8,7 +8,7 @@ name: Economía — laboratorios contra PostgreSQL 17/18
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/frontend-progressive-development]
 
 permissions:
   contents: read

@@ -5,7 +5,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/frontend-progressive-development]
 
 permissions:
   contents: read
@@ -63,6 +63,9 @@ jobs:
 
       - name: Pruebas
         run: npm test
+
+      - name: Pruebas del borde (Worker)
+        run: npm run test:edge
 
   secret-scan:
     name: Escaneo de secretos (árbol actual)

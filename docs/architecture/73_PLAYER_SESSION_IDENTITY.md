@@ -69,9 +69,9 @@ No se modifican las migraciones 0001–0003. Se probó instalación desde cero y
 
 | Ruta | Comportamiento |
 |---|---|
-| `POST /auth/register` | Crea cuenta + personaje; envía verificación; 201 sin sesión |
+| `POST /auth/register` | Crea cuenta + personaje. Con `EMAIL_VERIFICATION_REQUIRED=true` envía verificación y responde 201 sin sesión; con `false` inicia sesión y responde `verification.required=false` |
 | `POST /auth/verify-email` | Token de un solo uso con expiración; 200 o 400 `invalid_token` |
-| `POST /auth/resend-verification` | 202 uniforme, límites por IP y por correo |
+| `POST /auth/resend-verification` | 202 uniforme, límites por IP y por correo; 409 `verification_not_required` si el despliegue no exige verificación |
 | `POST /auth/login` | Usuario **o** correo + contraseña; 401 uniforme; 403 si el correo no está verificado |
 | `GET /auth/session` | Restaura la sesión desde la cookie (recarga de página) |
 | `POST /auth/logout` | CSRF obligatorio; 204 y revocación |
@@ -89,11 +89,17 @@ qué hacer y está protegido por límites de intentos.
 | Adaptador | Uso | Regla |
 |---|---|---|
 | `capture` | Pruebas y desarrollo | Guarda los mensajes; `GET /auth/test/mailbox` solo responde en bucle local y fuera de producción |
-| `smtp` | Producción | Requiere `SMTP_URL`; el proveedor lo elige el propietario, no se inventan credenciales |
+| `smtp` | Producción | Requiere `SMTP_URL` y `MAIL_FROM`; el proveedor y el remitente los elige el propietario, no se inventan credenciales |
 | `disabled` | Valor por defecto en producción | Registro público y recuperación responden 503 `email_unavailable`; nunca descarta mensajes en silencio |
 
 La falta de correo real **no** impide que el flujo completo se pruebe con el capturador, pero
 impide afirmar que el registro público funciona en producción.
+
+`EMAIL_VERIFICATION_REQUIRED=false` permite operar un despliegue sin correo: el registro crea
+la cuenta y la sesión en una sola transacción lógica. Es una decisión explícita de operación,
+no un valor por defecto silencioso. En producción, si la verificación sigue activa y el correo
+está deshabilitado, el servidor rechaza el registro con `email_unavailable` y no deja cuentas
+a medias.
 
 ## 7. Límites de intentos
 

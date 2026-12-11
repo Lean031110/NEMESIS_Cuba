@@ -22,3 +22,5 @@ artifacts/
 # Configuración local de Cloudflare (no versionar credenciales/estado)
 infrastructure/cloudflare/wrangler.toml
 infrastructure/cloudflare/.wrangler/
+.dev.vars
+.wrangler/

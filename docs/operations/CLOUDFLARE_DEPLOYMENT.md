@@ -1,133 +1,129 @@
-# Despliegue en Cloudflare
+# Despliegue del borde en Cloudflare
 
-**Estado real:** plantilla creada; **no desplegada**. No hay token de Cloudflare
-disponible en esta sesión y la GitHub App de Cloudflare no está autorizada para
-el repositorio. No se declara ninguna URL, preview ni despliegue exitoso.
+**Estado real (2026-12-11):** el Worker `nemesis-cuba-edge` responde en
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev`, el backend Render
+`https://nemesis-cuba-test-api-74wj.onrender.com` está listo (`/ready` con 19
+migraciones aplicadas y base de datos OK) y el secreto compartido del borde
+funciona: `/public/status` devuelve 200 a través del Worker y 403 directamente
+en Render. El `APP_ORIGIN` de Render acepta exactamente el origen del Worker y
+rechaza un origen ajeno.
 
-## 1. Arquitectura elegida
+El bundle estático que sirve el Worker es anterior a los últimos cambios de
+autenticación; por eso el smoke remoto de portada falla hasta ejecutar el
+despliegue. El despliegue automático está implementado, pero el Environment
+`staging` de GitHub no expone `CLOUDFLARE_API_TOKEN` en este entorno de
+ejecución. No se declara el portal como release actualizado hasta completar
+ese despliegue y repetir el smoke.
+
+## 1. Arquitectura
 
 ```mermaid
 graph LR
-  U[Usuario] --> CF[Cloudflare Worker<br/>assets + /api proxy]
-  CF -->|/api/*| API[Backend Fastify<br/>contenedor o VM]
-  API --> PG[(PostgreSQL<br/>Neon u otro)]
-  CF -->|assets| WEB[apps/web/dist]
+  U[Navegador] -->|HTTPS mismo origen| CF[Cloudflare Worker<br/>assets + proxy]
+  CF -->|/auth /worlds /public /admin /ws /health /ready| API[Fastify en Render]
+  API --> PG[(Neon PostgreSQL)]
+  CF -->|resto de rutas| WEB[apps/web/dist + SPA fallback]
 ```
 
-- El **Worker** sirve el frontend y reenvía `/api/*` y `/health/*`.
-- El **backend Fastify** sigue siendo la autoridad y necesita TCP a PostgreSQL.
-  No se ejecuta dentro del Worker: Fastify y `pg` no son un runtime Workers
-  completo sin un adaptador probado.
-- **Neon** es la opción de PostgreSQL gestionado. La URL pooled se usa para la
-  aplicación y la directa para migraciones. Si no hay credenciales, el backend
-  funciona igual contra PostgreSQL local.
+- El **Worker** sirve `apps/web/dist` y reenvía solo las rutas dinámicas.
+- **Fastify** sigue siendo la autoridad: sesiones, CSRF, permisos, economía y
+  persistencia. El Worker no interpreta ni cachea respuestas privadas.
+- **Neon** se conecta solo desde Render. El Worker nunca abre SQL.
+- **Brevo** se llama por HTTPS desde Render; Render Free bloquea SMTP 25/465/587.
 
-### WebSocket
-
-El chat usa `GET /ws/chat`. El Worker actual solo reenvía HTTP; un WebSocket
-requiere una ruta compatible (Durable Object o proxy WebSocket) y no se declara
-desplegado. Mientras no exista esa ruta, el frontend debe usar HTTP y polling
-con `afterSeq`; el historial y los cursores son la fuente de verdad. No se debe
-activar `CHAT_ENABLED` en producción hasta verificar el upgrade WebSocket, el
-límite de conexiones y el aislamiento por mundo.
-
-## 2. Archivos
+## 2. Archivos versionados
 
 | Archivo | Función |
 |---|---|
-| `infrastructure/cloudflare/wrangler.toml.example` | plantilla sin secretos |
-| `infrastructure/cloudflare/src/index.ts` | gateway `/api` y assets |
-| `docs/operations/NEON_CLOUDFLARE_FOUNDATION.md` | estado histórico de Neon/Cloudflare |
+| `wrangler.toml` | nombre, assets, vars no secretas y `run_worker_first` |
+| `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
+| `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
+| `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
+| `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
+| `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
 
-No se versiona `wrangler.toml` real ni secretos. Copia la plantilla a
-`wrangler.toml` solo en tu entorno local/CI.
+No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
+`SITE_ORIGIN` como valores públicos.
 
-## 3. Configuración
+## 3. Secreto compartido del borde
+
+`NEMESIS_EDGE_SECRET` debe ser **idéntico** en el Worker y en Render. Se genera y provisiona mediante las integraciones de cada cuenta; no se introduce en GitHub ni en el repositorio.
+
+- La API exige `x-nemesis-edge-secret` en todas las rutas salvo `/health`,
+  `/health/live` y `/ready`.
+- Sin el secreto, una ruta privada responde `403 forbidden`.
+- Si el Worker no tiene el secreto, responde `503 edge_secret_not_configured`.
+- El navegador nunca ve este secreto: lo añade el Worker al reenviar.
 
 ```bash
-cp infrastructure/cloudflare/wrangler.toml.example infrastructure/cloudflare/wrangler.toml
+npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 ```
 
-Sustituye:
+## 4. Configuración del Worker
 
-- `name`, `routes.pattern`, `zone_name`;
-- `BACKEND_ORIGIN` por la URL HTTPS real del backend;
-- `[assets].directory` si el build del frontend cambia.
+`wrangler.toml` usa:
 
-Secretos:
+- `BACKEND_ORIGIN`: `https://nemesis-cuba-test-api-74wj.onrender.com`, sin barra final.
+  Es el hostname real de Render, no el nombre lógico sin sufijo.
+- `SITE_ORIGIN`: `https://nemesis-cuba-edge.lean031110-lba.workers.dev`.
+- `[assets].directory = "apps/web/dist"`.
+- `not_found_handling = "single-page-application"` para recargas profundas.
+- `run_worker_first` limitado a `/auth/*`, `/worlds/*`, `/public/*`, `/admin/*`,
+  `/ws/*`, `/health*` y `/ready`. `/admin` exacto sigue siendo la SPA.
 
-```bash
-npx wrangler secret put BACKEND_AUTH_TOKEN
-```
+## 5. Despliegue
 
-Nunca escribas el token en `wrangler.toml`, en el repositorio ni en logs.
+Requisitos:
 
-## 4. Backend y base de datos
-
-1. Aprovisiona PostgreSQL (Neon u otro) y guarda `DATABASE_URL` y
-   `DATABASE_URL_DIRECT` como secretos del entorno del backend.
-   Opcionalmente define `ADMIN_TOKEN` (32-256 caracteres) como secreto; sin él
-   los endpoints administrativos responden 403.
-2. Ejecuta `npm run migrate` con la URL directa.
-3. Arranca la API y el worker con `NODE_ENV=production` y una regla
-   `APPROVED`. `ECONOMY_RULE_SET_ALLOW_TEST_ONLY` está prohibida en producción.
-4. Verifica `GET /health/live` y `GET /health/ready` desde el backend.
-5. Solo entonces configura `BACKEND_ORIGIN` en el Worker.
-
-## 5. Despliegue de staging
+1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
+   `Account Settings:Read`, guardado como secreto del Environment `staging`.
+2. `CLOUDFLARE_ACCOUNT_ID` como variable del Environment. Si falta, el workflow
+   la resuelve con la API usando el token; nunca imprime el token.
+3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
+   Worker. Son el mismo origen visto desde cada lado. `render.yaml` fija
+   `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
 ```bash
 npm run build -w @nemesis/web
-# Copiar wrangler.toml.example a wrangler.toml y ajustar BACKEND_ORIGIN.
-npx wrangler deploy --config wrangler.toml
+npx -y wrangler@4 deploy --config wrangler.toml
 ```
 
-Verificación obligatoria:
+En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
+termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
+a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
+PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
+compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
+
+El `preflight` omite el despliegue con un aviso explícito si falta
+`CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
+`workflow_dispatch` mantiene el mismo control de checks y secretos.
+
+## 6. Verificación manual
 
 ```bash
-curl -fsS https://<preview>/health/live
-curl -fsS https://<preview>/health/ready
+curl -fsS https://<worker>/health
+curl -fsS https://<worker>/ready
+curl -fsS https://<worker>/sitemap.xml
+curl -s -o /dev/null -w '%{http_code}\n' https://<worker>/public/status
+curl -s -o /dev/null -w '%{http_code}\n' https://<render>/public/status
 ```
 
-Criterios:
+Resultados esperados:
 
-- `/health/live` responde 200.
-- `/health/ready` responde 200 con migraciones al día.
-- Un `503 backend_not_configured` **no** es un despliegue correcto.
-- No se exponen secretos en la respuesta ni en el bundle.
+- Worker `/public/status` → `200`.
+- Render directo `/public/status` → `403`.
+- Render directo `/health` → `200`.
+- Cualquier `503 backend_not_configured` no es un despliegue correcto.
 
-## 6. Producción
-
-Solo con aprobación del propietario:
-
-```bash
-# Producción solo con BACKEND_ORIGIN real y aprobación del propietario.
-npx wrangler deploy --config wrangler.toml --env production
-```
-
-Antes:
-
-- regla económica `APPROVED` con checksum revisado;
-- migraciones aplicadas y verificadas;
-- backups/restauración probados;
-- rate limiting y CORS revisados;
-- `apps/admin` no publicado hasta tener MFA/RBAC.
-
-## 7. CI
-
-El workflow `ci.yml` valida build, lint, formato y pruebas. La validación de
-Cloudflare requiere un token con permisos mínimos (`Workers Scripts:Edit`,
-`Account Settings:Read`) y debe ejecutarse solo en la rama de despliegue. Si el
-token no existe, el paso queda como `if: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}`
-y no se afirma que el despliegue ocurrió.
-
-## 8. Bloqueos actuales
+## 7. Bloqueos actuales
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Sin `CLOUDFLARE_API_TOKEN` | no se puede crear ni verificar el Worker |
-| GitHub App de Cloudflare no autorizada | Workers Builds no ve el repo |
-| Sin credenciales de Neon en la sesión | no se probó conexión remota |
-| Backend no containerizado en un registry | falta imagen y origen HTTPS |
+| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
+| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
+| Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
 
-Ninguno de estos bloqueos se resuelve inventando una URL o un despliegue.
+El backend, la base de datos, el secreto del borde y el correo de staging sí
+responden. Estos bloqueos son externos y verificables. No se sustituyen por una
+URL inventada ni por un despliegue simulado.

@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches:
+      - feature/frontend-progressive-development
+      - main
       - feature/p2-account-auth-browser-e2e
       - feature/p2-authoritative-player-movement
 

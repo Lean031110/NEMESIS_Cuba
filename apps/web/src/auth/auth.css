@@ -1,0 +1,98 @@
+/* Formularios de acceso: registro, entrada, verificación y recuperación. */
+
+.auth-card {
+  display: grid;
+  gap: var(--nc-space-4);
+  width: 100%;
+}
+
+.auth-card__title {
+  margin: 0;
+  font-size: var(--nc-font-size-display-sm);
+}
+
+.auth-card__subtitle {
+  margin: var(--nc-space-offset-3-vertical);
+  color: var(--nc-text-muted);
+  font-size: var(--nc-text-sm);
+}
+
+.auth-form {
+  display: grid;
+  gap: var(--nc-space-4);
+}
+
+.password-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input input {
+  width: 100%;
+  padding-right: var(--nc-size-avatar-lg);
+}
+
+.password-input__toggle {
+  position: absolute;
+  right: 6px;
+  min-height: var(--nc-size-icon-md);
+  padding: 0 var(--nc-space-3);
+  border: 1px solid var(--nc-border);
+  border-radius: var(--nc-radius-sm);
+  background: var(--nc-surface-raised);
+  color: var(--nc-text-muted);
+  font: inherit;
+  font-size: var(--nc-text-xs);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.password-input__toggle:hover {
+  color: var(--nc-text);
+  border-color: var(--nc-secondary);
+}
+
+.password-rules {
+  display: grid;
+  gap: var(--nc-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--nc-text-muted);
+  font-size: var(--nc-text-sm);
+}
+
+.password-rules li {
+  display: flex;
+  gap: var(--nc-space-2);
+}
+
+.password-rules .is-ok {
+  color: var(--nc-success);
+}
+
+.auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--nc-space-3);
+  padding-top: var(--nc-space-3);
+  border-top: 1px solid var(--nc-border);
+  font-size: var(--nc-text-sm);
+}
+
+.auth-links a {
+  color: var(--nc-secondary);
+  text-decoration: none;
+}
+
+.auth-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 420px) {
+  .password-input input {
+    padding-right: var(--nc-size-control-xl);
+  }
+}
