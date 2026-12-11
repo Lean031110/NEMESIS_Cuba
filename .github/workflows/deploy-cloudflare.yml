@@ -93,11 +93,28 @@ jobs:
             "Laboratorio P2"
             "Economía PG17"
             "Economía PG18"
-            "Actualización 0017"
+            "Actualización 0016 → 0026 · PostgreSQL 17"
+            "Actualización 0016 → 0026 · PostgreSQL 18"
             "Escaneo de secretos"
             "Imagen de contenedor"
           )
           deadline=$((SECONDS + 1800))
+          # Verificación automática: si un nombre requerido no coincide con
+          # ningún check-run del SHA, fallar de inmediato en lugar de esperar
+          # indefinidamente a un check inexistente.
+          payload=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?per_page=100")
+          available=$(printf '%s' "$payload" | jq -r '[.check_runs[].name] | unique | .[]')
+          unknown=()
+          for name in "${required[@]}"; do
+            count=$(printf '%s' "$payload" | jq -r --arg name "$name" '[.check_runs[] | select(.name | startswith($name))] | length')
+            if [ "$count" -eq 0 ]; then unknown+=("$name"); fi
+          done
+          if [ "${#unknown[@]}" -gt 0 ]; then
+            echo "::error::Nombres de checks requeridos sin coincidencia en el SHA: ${unknown[*]}"
+            echo "Checks disponibles:"
+            printf '%s\n' "$available"
+            exit 1
+          fi
           while :; do
             payload=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?per_page=100")
             missing=()

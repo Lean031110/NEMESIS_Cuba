@@ -20,7 +20,7 @@ import {
   type CharacterAppearance,
   type OriginTerritoryId,
 } from '@nemesis/domain';
-import { TERRITORY_CATALOG, originLabel, validateOrigin } from '@nemesis/territory';
+import { TERRITORY_CATALOG, getTerritory, validateOrigin } from '@nemesis/territory';
 import { GAME_WORLD_ID_PATTERN } from './game.js';
 import type { PlayerPrincipalResolver } from './identity.js';
 
@@ -154,14 +154,26 @@ function originView(
   municipalityId: string | null,
 ): CharacterOriginView | null {
   if (!isOriginTerritoryId(originTerritoryId)) return null;
-  const validation = validateOrigin(originTerritoryId, municipalityId);
-  if (!validation.ok) return null;
+  const province = getTerritory(originTerritoryId);
+  if (province === null) return null;
+  let municipality: { name: string } | null = null;
+  if (municipalityId !== null) {
+    const candidate = getTerritory(municipalityId);
+    if (
+      candidate === null ||
+      candidate.type !== 'municipality' ||
+      candidate.parentId !== province.id
+    ) {
+      return null;
+    }
+    municipality = candidate;
+  }
   return {
     originTerritoryId,
     municipalityId,
-    territoryName: validation.province.name,
-    municipalityName: validation.municipality?.name ?? null,
-    label: originLabel(originTerritoryId, municipalityId) ?? validation.province.name,
+    territoryName: province.name,
+    municipalityName: municipality?.name ?? null,
+    label: municipality !== null ? `${municipality.name}, ${province.name}` : province.name,
     catalogVersion: TERRITORY_CATALOG.contentVersion,
   };
 }
@@ -200,7 +212,10 @@ function viewFromRow(worldId: string, characterId: string, row: OnboardingRow): 
     worldId,
     characterId,
     displayName: row.character_name,
-    origin: hasOrigin ? originView(row.origin_territory_id!, row.municipality_id) : null,
+    origin:
+      row.origin_territory_id !== null
+        ? originView(row.origin_territory_id, row.municipality_id)
+        : null,
     appearance: hasAppearance
       ? {
           skin: row.skin!,
@@ -285,21 +300,37 @@ export class CharacterOnboardingStore implements OnboardingService {
           : { kind: 'locked', view: existing };
       }
 
+      // Personajes anteriores (versión previa a 0025) pueden tener
+      // `origin_territory_id` establecido pero sin fila en `character_origin`.
+      // En ese caso se conserva el origen previo y solo se completan los
+      // campos faltantes (municipio, apariencia, nombre). Intentar cambiar
+      // un origen ya establecido se rechaza.
+      const originLocked = row.origin_territory_id !== null;
+      if (originLocked && row.origin_territory_id !== input.originTerritoryId) {
+        await client.query('COMMIT');
+        return { kind: 'locked', view: existing };
+      }
+
       const now = new Date();
       const catalogVersion = TERRITORY_CATALOG.contentVersion;
       // La columna canónica vive en `character`; `character_origin` solo guarda
       // el municipio subordinado. El WHERE evita sobrescribir un origen fijado
-      // por una petición concurrente.
-      const originUpdate = await client.query(
-        `UPDATE character
-            SET origin_territory_id = $3, updated_at = $4
-          WHERE character_id = $1 AND world_id = $2 AND origin_territory_id IS NULL`,
-        [characterId, worldId, input.originTerritoryId, now],
-      );
-      if (originUpdate.rowCount === 0) {
-        await client.query('ROLLBACK');
-        const currentView = await this.get(worldId, characterId);
-        return currentView === null ? { kind: 'not_found' } : { kind: 'locked', view: currentView };
+      // por una petición concurrente. Si el origen ya estaba fijado (personaje
+      // anterior) no se toca.
+      if (!originLocked) {
+        const originUpdate = await client.query(
+          `UPDATE character
+              SET origin_territory_id = $3, updated_at = $4
+            WHERE character_id = $1 AND world_id = $2 AND origin_territory_id IS NULL`,
+          [characterId, worldId, input.originTerritoryId, now],
+        );
+        if (originUpdate.rowCount === 0) {
+          await client.query('ROLLBACK');
+          const currentView = await this.get(worldId, characterId);
+          return currentView === null
+            ? { kind: 'not_found' }
+            : { kind: 'locked', view: currentView };
+        }
       }
       await client.query(
         `INSERT INTO character_origin

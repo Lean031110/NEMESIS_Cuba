@@ -384,6 +384,98 @@ async function main() {
       'cu-camaguey',
       'la actualización conserva los datos válidos',
     );
+
+    // Validación municipal en PostgreSQL (0025).
+    await client.query(
+      `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO UPDATE
+         SET municipality_id = EXCLUDED.municipality_id, catalog_version = EXCLUDED.catalog_version,
+             updated_at = now()`,
+      [worldId, characterId],
+    );
+    const validMuni = await client.query(
+      `SELECT municipality_id FROM character_origin WHERE world_id = $1 AND character_id = $2`,
+      [worldId, characterId],
+    );
+    assert.equal(
+      validMuni.rows[0].municipality_id,
+      'cu-camaguey-camaguey',
+      'municipio válido dentro de su provincia',
+    );
+
+    // Repetición de la misma operación es idempotente.
+    await client.query(
+      `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO UPDATE
+         SET municipality_id = EXCLUDED.municipality_id, catalog_version = EXCLUDED.catalog_version,
+             updated_at = now()`,
+      [worldId, characterId],
+    );
+    const repeated = await client.query(
+      `SELECT municipality_id FROM character_origin WHERE world_id = $1 AND character_id = $2`,
+      [worldId, characterId],
+    );
+    assert.equal(
+      repeated.rows[0].municipality_id,
+      'cu-camaguey-camaguey',
+      'repetición idempotente',
+    );
+
+    // Municipio inexistente.
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-camaguey-narnia', '1.0.0')
+           ON CONFLICT (world_id, character_id) DO UPDATE
+             SET municipality_id = EXCLUDED.municipality_id`,
+          [worldId, characterId],
+        ),
+      /inexistente|foreign key|violates/i,
+      'PostgreSQL rechaza municipio inexistente',
+    );
+
+    // Municipio válido pero de otra provincia.
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-matanzas-matanzas', '1.0.0')
+           ON CONFLICT (world_id, character_id) DO UPDATE
+             SET municipality_id = EXCLUDED.municipality_id`,
+          [worldId, characterId],
+        ),
+      /no pertenece|violates/i,
+      'PostgreSQL rechaza municipio de otra provincia',
+    );
+
+    // Isla de la Juventud: intento de asignar municipio hijo.
+    const islaAccount = await client.query(
+      `INSERT INTO account (account_id, username, username_normalized, email, email_normalized, password_hash)
+       VALUES (gen_random_uuid(), 'isla_player', 'isla_player', 'isla@example.invalid', 'isla@example.invalid', repeat('x', 32))
+       RETURNING account_id`,
+    );
+    const islaChar = await client.query(
+      `INSERT INTO character (character_id, account_id, name, world_id, origin_territory_id)
+       VALUES (gen_random_uuid(), $2, 'Isla', $1, 'cu-isla-de-la-juventud')
+       RETURNING character_id`,
+      [worldId, islaAccount.rows[0].account_id],
+    );
+    const islaId = islaChar.rows[0].character_id;
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-la-habana-playa', '1.0.0')`,
+          [worldId, islaId],
+        ),
+      /no pertenece|violates|inexistente/i,
+      'Isla de la Juventud no acepta municipio hijo',
+    );
+    // Limpieza de la fila de prueba.
+    await client.query(`DELETE FROM character WHERE character_id = $1`, [islaId]);
     const portalTables = await client.query(
       `SELECT to_regclass('public.character_origin') AS origin,
               to_regclass('public.character_appearance') AS appearance,
@@ -408,7 +500,8 @@ async function main() {
     await client.query(
       `INSERT INTO character_origin
          (world_id, character_id, municipality_id, catalog_version)
-       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')`,
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO NOTHING`,
       [worldId, characterId],
     );
     const adminTables = await client.query(

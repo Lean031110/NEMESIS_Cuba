@@ -57,6 +57,7 @@ jobs:
         run: |
           npm run territory:check
           npm run scenes:check
+          npm run territory:parity
 
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
