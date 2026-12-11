@@ -630,12 +630,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     });
 
     await step('escena-phaser', async () => {
+      // Phaser crea el canvas en el primer fotograma tras montar GameView; se
+      // espera a que exista antes de contar, para no medir una carrera.
+      const canvas = page.locator('.game-canvas canvas');
+      await canvas.first().waitFor({ state: 'attached', timeout: 20_000 });
       assert.equal(
-        await page.locator('.game-canvas canvas').count(),
+        await canvas.count(),
         1,
         'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
       );
-      const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
       const shot = await canvas.screenshot();
