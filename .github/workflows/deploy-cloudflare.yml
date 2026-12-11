@@ -28,7 +28,7 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development'
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -85,50 +85,36 @@ jobs:
         run: |
           set -euo pipefail
           required=(
-            "Node 22"
-            "Chromium headless"
-            "Laboratorio PG17"
-            "Laboratorio PG18"
-            "Laboratorio P1"
-            "Laboratorio P2"
+            "Node 22 — formato, diseño, lint, tipos, pruebas y build"
+            "Chromium headless · 3 viewports"
             "Economía PG17"
+            "Laboratorio P1 · PostgreSQL 17"
+            "Laboratorio P2 · PostgreSQL 17"
+            "Laboratorio PG17"
             "Economía PG18"
+            "Laboratorio P1 · PostgreSQL 18"
+            "Laboratorio P2 · PostgreSQL 18"
+            "Laboratorio PG18"
+            "Escaneo de secretos (árbol actual)"
+            "Imagen de contenedor y Compose"
             "Actualización 0016 → 0026 · PostgreSQL 17"
             "Actualización 0016 → 0026 · PostgreSQL 18"
-            "Escaneo de secretos"
-            "Imagen de contenedor"
           )
           deadline=$((SECONDS + 1800))
-          # Verificación automática: si un nombre requerido no coincide con
-          # ningún check-run del SHA, fallar de inmediato en lugar de esperar
-          # indefinidamente a un check inexistente.
-          payload=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?per_page=100")
-          available=$(printf '%s' "$payload" | jq -r '[.check_runs[].name] | unique | .[]')
-          unknown=()
-          for name in "${required[@]}"; do
-            count=$(printf '%s' "$payload" | jq -r --arg name "$name" '[.check_runs[] | select(.name | startswith($name))] | length')
-            if [ "$count" -eq 0 ]; then unknown+=("$name"); fi
-          done
-          if [ "${#unknown[@]}" -gt 0 ]; then
-            echo "::error::Nombres de checks requeridos sin coincidencia en el SHA: ${unknown[*]}"
-            echo "Checks disponibles:"
-            printf '%s\n' "$available"
-            exit 1
-          fi
           while :; do
-            payload=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?per_page=100")
+            payload=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?filter=all&per_page=100")
             missing=()
             failed=()
             for name in "${required[@]}"; do
-              state=$(printf '%s' "$payload" | jq -r --arg name "$name" '
-                [.check_runs[] | select(.name | startswith($name))]
-                | sort_by(.started_at)
+              state=$(printf '%s' "$payload" | jq -r --arg name "$name" --arg sha "$DEPLOY_SHA" '
+                [.[].check_runs[] | select(.name == $name and .app.slug == "github-actions" and .head_sha == $sha)]
+                | sort_by(.id)
                 | last
                 | if . == null then "missing"
                   elif .status != "completed" then "pending"
                   else .conclusion end')
               case "$state" in
-                success|neutral|skipped) ;;
+                success) ;;
                 missing|pending) missing+=("$name:$state") ;;
                 *) failed+=("$name:$state") ;;
               esac

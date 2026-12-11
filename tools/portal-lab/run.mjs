@@ -17,7 +17,7 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { TEST_ZONE } from '../../packages/domain/dist/index.js';
+import { DEFAULT_APPEARANCE, TEST_ZONE } from '../../packages/domain/dist/index.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import {
   CaptureEmailTransport,
@@ -318,6 +318,51 @@ async function main() {
         });
         assert.equal(response.statusCode, 409);
         assert.equal(response.json().error, 'onboarding_locked');
+      });
+    });
+  });
+
+  await group('origen anterior a 0025', async (t) => {
+    await withApp(async ({ app, mail, pool }) => {
+      await t.test('conserva provincia y serializa dos confirmaciones', async () => {
+        const { jar } = await createVerified(app, mail, 'antiguo', 'antiguo@example.test');
+        const url = `/worlds/${WORLD}/players/me/onboarding`;
+        const get = async () => {
+          const response = await app.inject({ method: 'GET', url, headers: authHeaders(jar) });
+          assert.equal(response.statusCode, 200);
+          return response.json().onboarding;
+        };
+        const character = await get();
+        await pool.query(
+          "UPDATE character SET origin_territory_id = 'cu-camaguey' WHERE character_id = $1",
+          [character.characterId],
+        );
+        const before = await get();
+        assert.equal(before.completed, false);
+        assert.equal(before.origin.originTerritoryId, 'cu-camaguey');
+        assert.equal(before.origin.municipalityId, null);
+        const save = (displayName, originTerritoryId, municipalityId) =>
+          app.inject({
+            method: 'PUT',
+            url,
+            headers: authHeaders(jar),
+            payload: {
+              displayName,
+              origin: { originTerritoryId, municipalityId },
+              appearance: DEFAULT_APPEARANCE,
+            },
+          });
+        assert.equal((await save('Cambio', 'cu-matanzas', 'cu-matanzas-matanzas')).statusCode, 409);
+        const confirm = (name) => save(name, 'cu-camaguey', 'cu-camaguey-camaguey');
+        const results = await Promise.all([confirm('Primero'), confirm('Segundo')]);
+        assert.deepEqual(results.map((r) => r.statusCode).sort(), [201, 409]);
+        const winner = results.find((r) => r.statusCode === 201).json().onboarding;
+        const after = await get();
+        assert.equal(after.completed, true);
+        assert.equal(after.displayName, winner.displayName);
+        assert.equal(after.origin.municipalityId, 'cu-camaguey-camaguey');
+        assert.deepEqual(after.appearance, DEFAULT_APPEARANCE);
+        assert.equal((await confirm(after.displayName)).statusCode, 200);
       });
     });
   });

@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
@@ -385,6 +386,22 @@ async function main() {
       'la actualización conserva los datos válidos',
     );
 
+    const catalog = JSON.parse(
+      await readFile(
+        path.join(REPO_ROOT, 'apps/web/src/territory/data/cuba-territories.json'),
+        'utf8',
+      ),
+    );
+    const municipalities = catalog.territories
+      .filter((t) => t.type === 'municipality')
+      .map((t) => ({ municipality_id: t.id, province_id: t.parentId, name: t.name }))
+      .sort((a, b) => (a.municipality_id < b.municipality_id ? -1 : 1));
+    assert.equal(municipalities.length, 167);
+    const references = await client.query(
+      'SELECT municipality_id, province_id, name FROM municipality_reference ORDER BY municipality_id COLLATE "C"',
+    );
+    assert.deepEqual(references.rows, municipalities);
+
     // Validación municipal en PostgreSQL (0025).
     await client.query(
       `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
@@ -422,6 +439,9 @@ async function main() {
       'cu-camaguey-camaguey',
       'repetición idempotente',
     );
+
+    await assert.rejects(() => setOrigin('cu-matanzas'), /no pertenece/);
+    await assert.rejects(() => setOrigin(null), /no pertenece/);
 
     // Municipio inexistente.
     await assert.rejects(

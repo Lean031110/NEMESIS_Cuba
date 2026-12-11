@@ -7,10 +7,9 @@
 //   node tools/world-content/src/territory-consumer-gen.mjs [--out <file>] [--check]
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import os from 'node:os';
+import { format, resolveConfig } from 'prettier';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..', '..');
@@ -42,28 +41,11 @@ function parseArgs(argv) {
   return flags;
 }
 
-async function buildText() {
-  const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
+async function buildText(input) {
+  const canonical = input ?? JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
   const raw = `${HEADER}export const TERRITORY_DATA: TerritoryClientBundle = ${JSON.stringify(canonical, null, 2)};\n`;
   // Normalizar con prettier para que coincida con el estilo del repositorio.
-  const tmp = path.join(os.tmpdir(), `catalogData-${Date.now()}.ts`);
-  await writeFile(tmp, raw, 'utf8');
-  try {
-    execFileSync(
-      'npx',
-      ['prettier', '--write', '--config', path.join(REPO_ROOT, '.prettierrc.json'), tmp],
-      { stdio: 'ignore', cwd: REPO_ROOT },
-    );
-  } catch {
-    // prettier puede no estar disponible; se devuelve el texto sin normalizar
-  }
-  const formatted = await readFile(tmp, 'utf8');
-  try {
-    await (await import('node:fs/promises')).unlink(tmp);
-  } catch {
-    // ignore
-  }
-  return formatted;
+  return format(raw, { ...(await resolveConfig(DEFAULT_OUT)), filepath: DEFAULT_OUT });
 }
 
 async function main(argv) {
@@ -75,7 +57,9 @@ async function main(argv) {
     return 2;
   }
   if (flags.help) {
-    process.stdout.write('Usage: node tools/world-content/src/territory-consumer-gen.mjs [--out <file>] [--check]\n');
+    process.stdout.write(
+      'Usage: node tools/world-content/src/territory-consumer-gen.mjs [--out <file>] [--check]\n',
+    );
     return 0;
   }
 

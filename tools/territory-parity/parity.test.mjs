@@ -1,34 +1,62 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { CONSUMER_PATH, validateSceneLinks } from './check.mjs';
+import {
+  CANONICAL_PATH,
+  CONSUMER_PATH,
+  validateCatalog,
+  validateSceneLinks,
+  checkLinks,
+} from './check.mjs';
 import { buildText } from '../world-content/src/territory-consumer-gen.mjs';
 
-test('el catálogo consumidor coincide exactamente con la fuente canónica', async () => {
-  const generated = await buildText();
-  const committed = await readFile(CONSUMER_PATH, 'utf8');
-  assert.equal(committed, generated, 'deriva del catálogo consumidor detectada');
-});
+const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
+const expected = await buildText();
+const verify = (actual) => validateCatalog(canonical, expected, actual);
 
-test('una modificación deliberada de un nombre se detecta como deriva', async () => {
-  const generated = await buildText();
-  const tampered = generated.replace(/name: 'Cuba'/, "name: 'Cuba Modificada'");
-  assert.notEqual(tampered, generated, 'la deriva de nombre debe cambiar el archivo');
+test('catálogo publicado y enlaces reales válidos', async () => {
+  assert.equal(verify(await readFile(CONSUMER_PATH, 'utf8')).catalogOk, true);
+  assert.deepEqual((await validateSceneLinks()).errors, []);
 });
+for (const [field, value] of Object.entries({
+  name: 'Cambio',
+  parentId: 'cu-matanzas',
+  status: 'published',
+  administrativeCode: '99',
+  type: 'municipality',
+})) {
+  test('rechaza deriva en ' + field, async () => {
+    const modified = structuredClone(canonical);
+    modified.territories[1][field] = value;
+    assert.equal(verify(await buildText(modified)).catalogOk, false);
+  });
+}
+test('rechaza contenido generado adicional', () =>
+  assert.equal(verify(expected + '// extra').catalogOk, false));
+for (const field of ['missing', 'extra'])
+  test('diagnostica ' + field, async () => {
+    const modified = structuredClone(canonical);
+    const id = field === 'missing' ? modified.territories.pop().id : 'cu-extra';
+    if (field === 'extra') modified.territories.push({ ...modified.territories.at(-1), id });
+    const result = verify(await buildText(modified));
+    assert.equal(result.catalogOk, false);
+    assert.deepEqual(result.legacy[field], [id]);
+  });
 
-test('una modificación deliberada de un padre se detecta como deriva', async () => {
-  const generated = await buildText();
-  const tampered = generated.replace(/parentId: 'cu'/, "parentId: 'cu-narnia'");
-  assert.notEqual(tampered, generated, 'la deriva de padre debe cambiar el archivo');
-});
-
-test('una modificación deliberada de un estado se detecta como deriva', async () => {
-  const generated = await buildText();
-  const tampered = generated.replace(/status: 'draft'/, "status: 'published'");
-  assert.notEqual(tampered, generated, 'la deriva de estado debe cambiar el archivo');
-});
-
-test('sceneLinks no se desvía del paquete de escenas canónico', async () => {
-  const { errors } = await validateSceneLinks();
-  assert.deepEqual(errors, [], `deriva en sceneLinks: ${errors.join('; ')}`);
-});
+const link = { territoryId: 'cu-la-habana', sceneId: 'barrio', environmentProfile: 'INLAND' };
+const scenes = { scenes: [link] };
+for (const [reason, links, other] of [
+  ['escena inexistente', [{ ...link, sceneId: 'otra' }]],
+  ['territorio inexistente', [{ ...link, territoryId: 'fantasma' }]],
+  ['escena canónica usa', [{ ...link, territoryId: 'cu-matanzas' }]],
+  ['no aparece', []],
+  ['duplicado', [link, link]],
+  ['environmentProfile', [{ ...link, environmentProfile: 'COASTAL' }]],
+  ['difieren', [link], []],
+])
+  test(reason, () =>
+    assert.match(
+      checkLinks(canonical, scenes, [links, other ?? links]).errors.join(';'),
+      new RegExp(reason),
+    ),
+  );

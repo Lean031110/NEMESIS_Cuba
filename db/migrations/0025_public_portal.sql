@@ -348,7 +348,7 @@ BEGIN
     RETURN NEW;
   END IF;
   SELECT origin_territory_id INTO origin_id
-    FROM character WHERE world_id = NEW.world_id AND character_id = NEW.character_id;
+    FROM character WHERE world_id = NEW.world_id AND character_id = NEW.character_id FOR SHARE;
   SELECT province_id INTO ref_province
     FROM municipality_reference WHERE municipality_id = NEW.municipality_id;
   IF ref_province IS NULL THEN
@@ -373,3 +373,27 @@ ALTER TABLE character_origin
   ADD CONSTRAINT character_origin_municipality_fk
   FOREIGN KEY (municipality_id) REFERENCES municipality_reference (municipality_id)
   ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+-- Una corrección administrativa puede retirar primero el municipio y cambiar
+-- después el origen en la misma transacción. La API bloquea además el origen
+-- confirmado, incluso cuando no hay municipio.
+CREATE FUNCTION validate_character_province_change()
+RETURNS trigger AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM character_origin o
+    JOIN municipality_reference m USING (municipality_id)
+    WHERE o.character_id = OLD.character_id AND o.world_id = OLD.world_id
+      AND (m.province_id IS DISTINCT FROM NEW.origin_territory_id OR NEW.world_id <> OLD.world_id)
+  ) THEN
+    RAISE EXCEPTION 'el municipio asignado no pertenece al nuevo origen';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER character_province_change_check
+  BEFORE UPDATE OF origin_territory_id, world_id ON character
+  FOR EACH ROW WHEN (OLD.origin_territory_id IS DISTINCT FROM NEW.origin_territory_id
+                     OR OLD.world_id IS DISTINCT FROM NEW.world_id)
+  EXECUTE FUNCTION validate_character_province_change();

@@ -54,6 +54,8 @@ jobs:
           npm run test:notifications
           npm run test:migrations
           npm run test:npc
+          npm run test:portal
+          npm run test:admin
       - name: Recorrido completo en navegador real
         run: npm run test:e2e
       - name: Publicar capturas y trazas de red

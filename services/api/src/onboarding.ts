@@ -276,10 +276,13 @@ export class CharacterOnboardingStore implements OnboardingService {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
-      const current = await client.query<OnboardingRow>(`${SELECT_SQL} FOR UPDATE OF c`, [
-        characterId,
-        worldId,
-      ]);
+      // Adquirir primero el bloqueo; el SELECT posterior ve también las filas
+      // subordinadas que haya confirmado la transacción que nos hizo esperar.
+      await client.query(
+        'SELECT character_id FROM character WHERE character_id = $1 AND world_id = $2 FOR UPDATE',
+        [characterId, worldId],
+      );
+      const current = await client.query<OnboardingRow>(SELECT_SQL, [characterId, worldId]);
       const row = current.rows[0];
       if (row === undefined) {
         await client.query('ROLLBACK');
@@ -326,10 +329,7 @@ export class CharacterOnboardingStore implements OnboardingService {
         );
         if (originUpdate.rowCount === 0) {
           await client.query('ROLLBACK');
-          const currentView = await this.get(worldId, characterId);
-          return currentView === null
-            ? { kind: 'not_found' }
-            : { kind: 'locked', view: currentView };
+          return { kind: 'locked', view: existing };
         }
       }
       await client.query(
@@ -386,12 +386,10 @@ export class CharacterOnboardingStore implements OnboardingService {
           }),
         ],
       );
+      const saved = await client.query<OnboardingRow>(SELECT_SQL, [characterId, worldId]);
+      const view = viewFromRow(worldId, characterId, saved.rows[0]!);
       await client.query('COMMIT');
-      const saved = await this.get(worldId, characterId);
-      if (saved === null) {
-        return { kind: 'not_found' };
-      }
-      return { kind: 'saved', view: saved };
+      return { kind: 'saved', view };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;

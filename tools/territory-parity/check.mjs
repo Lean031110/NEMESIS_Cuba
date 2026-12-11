@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 // Paridad territorial completa entre la fuente canónica (`tools/world-content`)
 // y sus consumidores (`packages/territory` y `apps/web`).
 //
@@ -25,7 +26,10 @@ export const CANONICAL_PATH = path.join(
   'apps/web/src/territory/data/cuba-territories.json',
 );
 export const CONSUMER_PATH = path.join(REPO_ROOT, 'packages/territory/src/data/catalogData.ts');
-export const SCENES_PATH = path.join(REPO_ROOT, 'tools/world-content/content/playable-scenes/scenes.json');
+export const SCENES_PATH = path.join(
+  REPO_ROOT,
+  'tools/world-content/content/playable-scenes/scenes.json',
+);
 export const SCENE_LINK_FILES = [
   path.join(REPO_ROOT, 'packages/territory/src/sceneLinks.ts'),
   path.join(REPO_ROOT, 'apps/web/src/territory/sceneLinks.ts'),
@@ -54,41 +58,25 @@ export function compareCatalogs(canonical, otherText) {
   };
 }
 
-function extractSceneLinks(text) {
-  const links = [];
-  const regex = /territoryId:\s*'([^']+)'\s*,\s*sceneId:\s*'([^']+)'/g;
-  let match;
-  while ((match = regex.exec(text)) !== null) {
-    links.push({ territoryId: match[1], sceneId: match[2] });
-  }
-  // El formato actual declara territoryId seguido de sceneId.
-  return links;
+export function validateCatalog(canonical, expected, actual) {
+  const legacy = compareCatalogs(canonical, actual);
+  return {
+    catalogOk: expected === actual && !legacy.missing.length && !legacy.extra.length,
+    legacy,
+  };
 }
 
-export async function validateSceneLinks() {
-  const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
+export function checkLinks(canonical, scenes, consumers) {
   const canonicalIds = new Set(canonical.territories.map((t) => t.id));
-  const scenes = JSON.parse(await readFile(SCENES_PATH, 'utf8'));
   const sceneById = new Map(scenes.scenes.map((s) => [s.sceneId, s]));
   const errors = [];
 
-  const fileLinks = {};
-  for (const file of SCENE_LINK_FILES) {
-    const text = await readFile(file, 'utf8');
-    fileLinks[file] = extractSceneLinks(text);
-  }
-
-  // Los dos consumidores deben coincidir.
-  const keys = Object.keys(fileLinks);
-  const base = JSON.stringify(fileLinks[keys[0]]);
-  for (const key of keys.slice(1)) {
-    if (JSON.stringify(fileLinks[key]) !== base) {
-      errors.push(`sceneLinks difieren entre ${path.relative(REPO_ROOT, keys[0])} y ${path.relative(REPO_ROOT, key)}`);
-    }
-  }
-
-  const links = fileLinks[keys[0]];
+  const [links, other] = consumers;
+  if (!isDeepStrictEqual(links, other)) errors.push('sceneLinks difieren entre consumidores');
+  const seen = new Set();
   for (const link of links) {
+    if (seen.has(link.sceneId)) errors.push(`sceneLink duplicado: ${link.sceneId}`);
+    seen.add(link.sceneId);
     if (!canonicalIds.has(link.territoryId)) {
       errors.push(`sceneLink referencia territorio inexistente: ${link.territoryId}`);
     }
@@ -97,26 +85,36 @@ export async function validateSceneLinks() {
       errors.push(`sceneLink referencia escena inexistente: ${link.sceneId}`);
       continue;
     }
-    if (scene.territoryId !== null && scene.territoryId !== link.territoryId) {
+    if (scene.territoryId !== link.territoryId) {
       errors.push(
         `sceneLink ${link.sceneId} declara ${link.territoryId} pero la escena canónica usa ${scene.territoryId}`,
       );
     }
-    if (scene.environmentProfile !== undefined && scene.environmentProfile !== link.environmentProfile) {
-      // only if we extracted environmentProfile; skip strict here
-    }
+    if (scene.environmentProfile !== link.environmentProfile)
+      errors.push(`environmentProfile incorrecto: ${link.sceneId}`);
   }
 
   // Toda escena con territorio debe tener enlace.
   for (const scene of scenes.scenes) {
     if (scene.territoryId !== null) {
       if (!links.some((l) => l.sceneId === scene.sceneId)) {
-        errors.push(`la escena ${scene.sceneId} tiene territorio ${scene.territoryId} pero no aparece en sceneLinks`);
+        errors.push(
+          `la escena ${scene.sceneId} tiene territorio ${scene.territoryId} pero no aparece en sceneLinks`,
+        );
       }
     }
   }
 
   return { links, errors };
+}
+
+export async function validateSceneLinks() {
+  const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
+  const scenes = JSON.parse(await readFile(SCENES_PATH, 'utf8'));
+  const consumers = await Promise.all(
+    SCENE_LINK_FILES.map(async (file) => (await import(file)).TERRITORY_SCENE_LINKS),
+  );
+  return checkLinks(canonical, scenes, consumers);
 }
 
 async function main() {
@@ -140,14 +138,13 @@ async function main() {
     process.stderr.write(`error: ${error.message}\n`);
     return 1;
   }
-  const catalogOk = generated === consumerText;
 
   // 3. Validación de sceneLinks.
   const { errors: sceneErrors } = await validateSceneLinks();
   const scenesOk = sceneErrors.length === 0;
 
   const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
-  const legacy = compareCatalogs(canonical, consumerText);
+  const { catalogOk, legacy } = validateCatalog(canonical, generated, consumerText);
 
   const ok = catalogOk && scenesOk && legacy.missing.length === 0 && legacy.extra.length === 0;
 
