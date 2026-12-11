@@ -53,7 +53,15 @@ const DEPTH: Readonly<Record<LayerId, number>> = Object.freeze({
  * consume una configuración sin pasar por el parsing estructural y el
  * validador semántico compartido.
  */
-export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
+export interface DrawTerritoryOptions {
+  readonly skipDecorations?: boolean;
+}
+
+export function drawTerritoryScene(
+  scene: Phaser.Scene,
+  input: unknown,
+  options: DrawTerritoryOptions = {},
+): void {
   const parsed = parseSceneConfig(input);
   if (!parsed.ok) {
     throw new Error(
@@ -92,7 +100,7 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown): void {
         drawBuildings(scene, config);
         break;
       case 'street-furniture':
-        drawDecorations(scene, config);
+        if (options.skipDecorations !== true) drawDecorations(scene, config);
         break;
       case 'interaction-points':
         drawInteractionPoints(scene, config);
@@ -257,9 +265,14 @@ function drawBuildings(scene: Phaser.Scene, config: TerritorySceneConfig): void 
   });
 }
 
-function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+export function drawDecorations(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  skipKinds: ReadonlySet<Decoration['kind']> = new Set(),
+): void {
   const g = scene.add.graphics().setDepth(DEPTH['street-furniture']);
   for (const decoration of config.decorations) {
+    if (skipKinds.has(decoration.kind)) continue;
     const x = decoration.x * config.pixelsPerUnit;
     const y = decoration.y * config.pixelsPerUnit;
     drawDecoration(g, decoration, x, y);
@@ -346,6 +359,36 @@ function drawDecoration(
         .fillRect(x + 3, y + 6, 2, 4)
         .fillRect(x + 10, y + 6, 2, 4);
       g.fillStyle(0xe7d7b8, 1).fillCircle(x + 7, y, 1);
+      break;
+    }
+    case 'bench': {
+      const bench = DECORATION_FOOTPRINTS_PX.bench;
+      g.fillStyle(0x8b5a35, 1).fillRect(x, y - 5, bench.width, 3);
+      g.fillStyle(0x6d4528, 1)
+        .fillRect(x + 1, y + 1, 2, 3)
+        .fillRect(x + bench.width - 3, y + 1, 2, 3);
+      break;
+    }
+    case 'trash': {
+      const trash = DECORATION_FOOTPRINTS_PX.trash;
+      g.fillStyle(0x4b5a52, 1).fillRoundedRect(x, y - 8, trash.width, 8, 1);
+      g.fillStyle(0x2c332e, 1).fillRect(x, y - 10, trash.width, 2);
+      break;
+    }
+    case 'bus-stop': {
+      const stop = DECORATION_FOOTPRINTS_PX['bus-stop'];
+      g.fillStyle(0x2c2924, 1).fillRect(x + stop.width / 2, y - 18, 2, 18);
+      g.fillStyle(0x2f6f8f, 1).fillRoundedRect(x + 2, y - 24, stop.width - 4, 7, 2);
+      g.fillStyle(0xe8f3f7, 1).fillRect(x + 5, y - 22, 5, 2);
+      break;
+    }
+    case 'bush': {
+      const bush = DECORATION_FOOTPRINTS_PX.bush;
+      g.fillStyle(0x3f7d3b, 1)
+        .fillCircle(x + 4, y - 5, 4)
+        .fillCircle(x + 10, y - 6, 5)
+        .fillCircle(x + 7, y - 10, 4);
+      g.fillStyle(0x2f5f2d, 1).fillRect(x + 6, y - 1, 2, 2);
       break;
     }
   }

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App';
 import '../../../packages/design-system/base.css';
 import './styles.css';
+import './game/assets/nine-slice.css';
 
 const rootElement = document.getElementById('root');
 

@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ClockView, EconomyWalletView, LifeSnapshot, SocialSummary } from '../api/types';
+import { PackIcon } from '../game/assets/PackIcon';
 import { formatMinor, formatNumber, havanaTime, shortId } from './format';
 
 export interface HomeAppProps {
@@ -93,7 +94,9 @@ export function HomeApp({
           data-testid="quick-social"
           onClick={() => onNavigate('social')}
         >
-          <span className="quick-card__icon">◎</span>
+          <span className="quick-card__icon">
+            <PackIcon assetId="ui-app-098" fallback="◎" size={24} />
+          </span>
           <strong>Gente</strong>
           <small>{summary === null ? 'amistades' : `${summary.friendCount} amigos`}</small>
         </button>
@@ -103,7 +106,9 @@ export function HomeApp({
           data-testid="quick-chat"
           onClick={() => onNavigate('chat')}
         >
-          <span className="quick-card__icon">✉</span>
+          <span className="quick-card__icon">
+            <PackIcon assetId="ui-app-026" fallback="✉" size={24} />
+          </span>
           <strong>Mensajes</strong>
           <small>{summary === null ? 'privados' : `${summary.pendingIncoming} solicitudes`}</small>
         </button>
@@ -113,7 +118,9 @@ export function HomeApp({
           data-testid="quick-world"
           onClick={() => onNavigate('world')}
         >
-          <span className="quick-card__icon">⌖</span>
+          <span className="quick-card__icon">
+            <PackIcon assetId="ui-app-058" fallback="⌖" size={24} />
+          </span>
           <strong>El mundo</strong>
           <small>{clock === null ? 'zona de prueba' : `tick ${formatNumber(clock.tick)}`}</small>
         </button>
@@ -123,7 +130,9 @@ export function HomeApp({
           data-testid="quick-missions"
           onClick={() => onNavigate('missions')}
         >
-          <span className="quick-card__icon">✦</span>
+          <span className="quick-card__icon">
+            <PackIcon assetId="ui-app-066" fallback="✦" size={24} />
+          </span>
           <strong>Misiones</strong>
           <small>progreso y recompensas</small>
         </button>
@@ -133,7 +142,9 @@ export function HomeApp({
           data-testid="quick-inventory"
           onClick={() => onNavigate('inventory')}
         >
-          <span className="quick-card__icon">▧</span>
+          <span className="quick-card__icon">
+            <PackIcon assetId="ui-misc-050" fallback="▧" size={24} />
+          </span>
           <strong>Inventario</strong>
           <small>lo que llevas</small>
         </button>

@@ -124,7 +124,11 @@ export type Decoration =
   | { readonly kind: 'clothesline'; readonly x: number; readonly y: number }
   | { readonly kind: 'crates'; readonly x: number; readonly y: number }
   | { readonly kind: 'cart'; readonly x: number; readonly y: number }
-  | { readonly kind: 'domino'; readonly x: number; readonly y: number };
+  | { readonly kind: 'domino'; readonly x: number; readonly y: number }
+  | { readonly kind: 'bench'; readonly x: number; readonly y: number }
+  | { readonly kind: 'trash'; readonly x: number; readonly y: number }
+  | { readonly kind: 'bus-stop'; readonly x: number; readonly y: number }
+  | { readonly kind: 'bush'; readonly x: number; readonly y: number };
 
 /** Elementos del conjunto costero. Solo son válidos en un perfil COASTAL. */
 export type CoastalFeature =
@@ -274,6 +278,10 @@ export const DECORATION_FOOTPRINTS_PX: Readonly<Record<Decoration['kind'], Pixel
     crates: Object.freeze({ width: 92, height: 10, offsetX: 0, offsetY: -5 }),
     cart: Object.freeze({ width: 20, height: 15, offsetX: 0, offsetY: -4 }),
     domino: Object.freeze({ width: 18, height: 10, offsetX: 0, offsetY: 0 }),
+    bench: Object.freeze({ width: 16, height: 10, offsetX: -8, offsetY: -4 }),
+    trash: Object.freeze({ width: 8, height: 12, offsetX: -4, offsetY: -10 }),
+    'bus-stop': Object.freeze({ width: 24, height: 24, offsetX: -12, offsetY: -20 }),
+    bush: Object.freeze({ width: 16, height: 16, offsetX: -8, offsetY: -12 }),
   });
 
 /** El muelle dibuja 6 px de tablón más 2 px de borde. */

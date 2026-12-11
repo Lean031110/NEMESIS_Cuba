@@ -10,6 +10,16 @@ import Phaser from 'phaser';
 import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
+import { isCategoryEnabled } from './assets/assetPack';
+import { drawApprovedProps, drawMissingProps } from './assets/drawApprovedProps';
+import {
+  emoteForActivity,
+  registerEmoteTextures,
+  registerWind,
+  showEmote,
+  type EmoteFrame,
+} from './assets/emotes';
+import { loadAssetCategory } from './assets/loadPack';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
 
@@ -39,6 +49,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
+  #emotes: ReadonlyMap<string, EmoteFrame> = new Map();
+  #emotesLoading: Promise<void> | null = null;
 
   constructor(
     client: AuthoritativeMovementClient,
@@ -58,7 +70,30 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor('#16120f');
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    drawTerritoryScene(this, pilotNeighborhoodScene());
+    const config = pilotNeighborhoodScene();
+    const propsEnabled = isCategoryEnabled('props');
+    drawTerritoryScene(this, config, { skipDecorations: propsEnabled });
+    if (propsEnabled) {
+      void loadAssetCategory('props')
+        .then((result) => {
+          const rendered = drawApprovedProps(this, config, result.assets);
+          drawMissingProps(this, config, rendered);
+        })
+        .catch(() => drawMissingProps(this, config, new Set()));
+    }
+    if (isCategoryEnabled('wind')) {
+      void loadAssetCategory('wind').then((result) => {
+        if (result.assets.size > 0) {
+          registerWind(
+            this,
+            result.assets,
+            result.metadata,
+            FIRST_NEIGHBORHOOD.width * SCALE,
+            height,
+          );
+        }
+      });
+    }
 
     this.add
       .text(8, 8, 'BARRIO PRIMER ENCUENTRO · FICTICIO · TEST_ONLY', {
@@ -219,11 +254,30 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#onSelect(current);
       for (const [, other] of this.#npcSprites) other.halo.setAlpha(0);
       halo.setAlpha(0.35).setPosition(x, y - 8);
+      const emote = emoteForActivity(npc.activityLabel);
+      void this.#ensureEmotes()?.then(() => showEmote(this, this.#emotes, emote, x, y));
     });
     const label = container.getData('nameText') as Phaser.GameObjects.Text;
     const activity = container.getData('activityText') as Phaser.GameObjects.Text;
     this.#npcSprites.set(npc.npcId, { container, label, activity, halo, npcId: npc.npcId });
     if (this.#selectedNpcId === npc.npcId) halo.setAlpha(0.35).setPosition(x, y - 8);
+  }
+
+  #ensureEmotes(): Promise<void> | null {
+    if (!isCategoryEnabled('emotes')) return null;
+    if (this.#emotes.size > 0) return Promise.resolve();
+    if (this.#emotesLoading !== null) return this.#emotesLoading;
+    this.#emotesLoading = loadAssetCategory('emotes')
+      .then((result) => {
+        this.#emotes = registerEmoteTextures(this, result.assets, result.metadata);
+      })
+      .catch(() => {
+        this.#emotes = new Map();
+      })
+      .finally(() => {
+        this.#emotesLoading = null;
+      });
+    return this.#emotesLoading;
   }
 
   #layoutPlayer(x: number, y: number): void {

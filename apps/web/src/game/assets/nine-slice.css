@@ -1,0 +1,161 @@
+/* Generado desde tools/asset-integration/asset-pack.lock.json. No editar a mano. */
+.ns-frame {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.ns-frame--loaded {
+  border-style: solid;
+  border-width: var(--nc-space-2);
+  border-color: transparent;
+  border-image-slice: 16 fill;
+  border-image-width: var(--nc-space-2);
+  border-image-repeat: stretch;
+}
+
+.pack-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+}
+
+.auth-brand {
+  display: block;
+  width: var(--nc-space-12);
+  height: var(--nc-space-12);
+  margin: 0 auto var(--nc-space-4);
+  image-rendering: pixelated;
+}
+
+.auth-brand--fallback {
+  text-align: center;
+  font-size: var(--nc-font-size-xs);
+  letter-spacing: var(--nc-letter-spacing-badge);
+}
+
+.ns-ui-kit-048 {
+  border-image-source: url('/assets/ui/components/panel/panel-9slice.png');
+}
+.ns-ui-kit-049 {
+  border-image-source: url('/assets/ui/components/panel/panel-elevated-9slice.png');
+}
+.ns-ui-kit-050 {
+  border-image-source: url('/assets/ui/components/panel/panel-oscuro-9slice.png');
+}
+.ns-ui-kit-051 {
+  border-image-source: url('/assets/ui/components/boton/boton-primario-normal-9slice.png');
+}
+.ns-ui-kit-052 {
+  border-image-source: url('/assets/ui/components/boton/boton-primario-hover-9slice.png');
+}
+.ns-ui-kit-053 {
+  border-image-source: url('/assets/ui/components/boton/boton-primario-pressed-9slice.png');
+}
+.ns-ui-kit-054 {
+  border-image-source: url('/assets/ui/components/boton/boton-secundario-normal-9slice.png');
+}
+.ns-ui-kit-055 {
+  border-image-source: url('/assets/ui/components/boton/boton-secundario-hover-9slice.png');
+}
+.ns-ui-kit-056 {
+  border-image-source: url('/assets/ui/components/boton/boton-secundario-pressed-9slice.png');
+}
+.ns-ui-kit-057 {
+  border-image-source: url('/assets/ui/components/boton/boton-destructivo-normal-9slice.png');
+}
+.ns-ui-kit-058 {
+  border-image-source: url('/assets/ui/components/boton/boton-destructivo-hover-9slice.png');
+}
+.ns-ui-kit-059 {
+  border-image-source: url('/assets/ui/components/boton/boton-destructivo-pressed-9slice.png');
+}
+.ns-ui-kit-060 {
+  border-image-source: url('/assets/ui/components/boton/boton-quiet-9slice.png');
+}
+.ns-ui-kit-061 {
+  border-image-source: url('/assets/ui/components/boton/boton-disabled-9slice.png');
+}
+.ns-ui-kit-062 {
+  border-image-source: url('/assets/ui/components/progress/progress-track-9slice.png');
+}
+.ns-ui-kit-063 {
+  border-image-source: url('/assets/ui/components/progress/progress-fill-tile.png');
+}
+.ns-ui-kit-064 {
+  border-image-source: url('/assets/ui/components/progress/progress-fill-cap.png');
+}
+.ns-ui-kit-065 {
+  border-image-source: url('/assets/ui/components/meter/meter-energia-segment.png');
+}
+.ns-ui-kit-066 {
+  border-image-source: url('/assets/ui/components/meter/meter-animo-segment.png');
+}
+.ns-ui-kit-067 {
+  border-image-source: url('/assets/ui/components/meter/meter-salud-segment.png');
+}
+.ns-ui-kit-068 {
+  border-image-source: url('/assets/ui/components/meter/meter-track-segment.png');
+}
+.ns-ui-kit-069 {
+  border-image-source: url('/assets/ui/components/meter/meter-end-cap.png');
+}
+.ns-ui-kit-070 {
+  border-image-source: url('/assets/ui/components/tabs/tab-activa-9slice.png');
+}
+.ns-ui-kit-071 {
+  border-image-source: url('/assets/ui/components/tabs/tab-inactiva-9slice.png');
+}
+.ns-ui-kit-072 {
+  border-image-source: url('/assets/ui/components/chip/chip-notificacion.png');
+}
+.ns-ui-kit-073 {
+  border-image-source: url('/assets/ui/components/toast/toast-9slice.png');
+}
+.ns-ui-kit-074 {
+  border-image-source: url('/assets/ui/components/modal/modal-frame-9slice.png');
+}
+.ns-ui-kit-075 {
+  border-image-source: url('/assets/ui/components/tooltip/tooltip-9slice.png');
+}
+.ns-ui-kit-076 {
+  border-image-source: url('/assets/ui/components/separator/separator-h.png');
+}
+.ns-ui-kit-077 {
+  border-image-source: url('/assets/ui/components/separator/separator-v.png');
+}
+.ns-ui-kit-078 {
+  border-image-source: url('/assets/ui/components/form/checkbox-vacio.png');
+}
+.ns-ui-kit-079 {
+  border-image-source: url('/assets/ui/components/form/checkbox-marcado.png');
+}
+.ns-ui-kit-080 {
+  border-image-source: url('/assets/ui/components/form/radio-vacio.png');
+}
+.ns-ui-kit-081 {
+  border-image-source: url('/assets/ui/components/form/radio-activo.png');
+}
+.ns-ui-kit-082 {
+  border-image-source: url('/assets/ui/components/form/slider-handle.png');
+}
+.ns-ui-kit-083 {
+  border-image-source: url('/assets/ui/components/form/input-9slice.png');
+}
+.ns-ui-kit-084 {
+  border-image-source: url('/assets/ui/components/scroll/scroll-thumb.png');
+}
+.ns-ui-kit-085 {
+  border-image-source: url('/assets/ui/components/scroll/scroll-track.png');
+}
+.ns-ui-kit-086 {
+  border-image-source: url('/assets/ui/components/card/card-elevada-9slice.png');
+}
+.ns-ui-kit-087 {
+  border-image-source: url('/assets/ui/components/dialogo/dialog-bubble-9slice.png');
+}
+.ns-ui-kit-088 {
+  border-image-source: url('/assets/ui/components/frame/frame-dorado-9slice.png');
+}

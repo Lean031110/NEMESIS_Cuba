@@ -31,8 +31,15 @@ test('el lock separa 313 visuales y 8 metadatos, sin los NEM rechazados', () => 
   assert.equal(new Set(LOCK.assets.map((asset) => asset.id)).size, 313);
   assert.equal(new Set(LOCK.metadata.map((metadata) => metadata.id)).size, 8);
   for (const id of EXCLUDED) {
-    assert.equal(LOCK.assets.some((asset) => asset.id === id), false, `${id} no debe estar`);
-    assert.equal(LOCK.metadata.some((metadata) => metadata.id === id), false);
+    assert.equal(
+      LOCK.assets.some((asset) => asset.id === id),
+      false,
+      `${id} no debe estar`,
+    );
+    assert.equal(
+      LOCK.metadata.some((metadata) => metadata.id === id),
+      false,
+    );
     assert.equal(JSON.stringify(LOCK).includes(id), true, 'el lock debe documentar la exclusión');
   }
   assert.deepEqual(

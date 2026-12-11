@@ -63,9 +63,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "ui-app-121"
-      ]
+      "relatedMetadataIds": ["ui-app-121"]
     },
     {
       "id": "UI-APP-002",
@@ -2705,9 +2703,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "ui-misc-149"
-      ]
+      "relatedMetadataIds": ["ui-misc-149"]
     },
     {
       "id": "UI-MISC-102",
@@ -3763,9 +3759,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "ui-misc-053"
-      ]
+      "relatedMetadataIds": ["ui-misc-053"]
     },
     {
       "id": "UI-MISC-002",
@@ -4821,9 +4815,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "ui-misc-099"
-      ]
+      "relatedMetadataIds": ["ui-misc-099"]
     },
     {
       "id": "UI-MISC-056",
@@ -5791,9 +5783,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "ui-kit-089"
-      ]
+      "relatedMetadataIds": ["ui-kit-089"]
     },
     {
       "id": "UI-KIT-049",
@@ -6827,9 +6817,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "fin-006"
-      ]
+      "relatedMetadataIds": ["fin-006"]
     },
     {
       "id": "SPR-EXT-003",
@@ -6851,9 +6839,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "spr-ext-004"
-      ]
+      "relatedMetadataIds": ["spr-ext-004"]
     },
     {
       "id": "CLM2-005",
@@ -6875,9 +6861,7 @@
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
       "ownerSignoffRequired": true,
-      "relatedMetadataIds": [
-        "clm2-006"
-      ]
+      "relatedMetadataIds": ["clm2-006"]
     },
     {
       "id": "BRD-LOGO-001",
@@ -6965,7 +6949,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "ui/icon-master"
     },
     {
       "id": "UI-MISC-053",
@@ -6985,7 +6970,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "ui/icon-master"
     },
     {
       "id": "UI-MISC-099",
@@ -7005,7 +6991,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "ui/icon-master"
     },
     {
       "id": "UI-MISC-149",
@@ -7025,7 +7012,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "ui/icon-master"
     },
     {
       "id": "UI-KIT-089",
@@ -7045,7 +7033,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "ui/component-meta"
     },
     {
       "id": "FIN-006",
@@ -7065,7 +7054,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "sprites/emotes"
     },
     {
       "id": "SPR-EXT-004",
@@ -7085,7 +7075,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "sprites/emotes"
     },
     {
       "id": "CLM2-006",
@@ -7105,7 +7096,8 @@
       "provenance": "original",
       "license": "propietario (proyecto)",
       "publicationBlocker": "license_distribution_pending_F0-003",
-      "ownerSignoffRequired": true
+      "ownerSignoffRequired": true,
+      "category": "clima/viento"
     }
   ]
 }

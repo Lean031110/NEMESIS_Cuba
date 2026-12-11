@@ -9,13 +9,21 @@
  *   node tools/asset-integration/import-pack.mjs --check
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LOCK_PATH = join(ROOT, 'tools/asset-integration/asset-pack.lock.json');
 const RUNTIME_PACK_PATH = join(ROOT, 'apps/web/src/game/assets/pack.generated.json');
+const NINE_SLICE_CSS_PATH = join(ROOT, 'apps/web/src/game/assets/nine-slice.css');
 const EXCLUDED = new Set(['UI-MISC-025', 'UI-MISC-026', 'UI-MISC-027', 'UI-MISC-028']);
 
 function sha256(bytes) {
@@ -77,6 +85,7 @@ function expectedRuntimePack(lock) {
   return {
     format: 'nemesis.asset-pack/1',
     totals: lock.totals,
+    policy: lock.policy,
     assets: lock.assets.map((asset) => ({
       id: asset.id,
       assetId: asset.assetId,
@@ -96,9 +105,70 @@ function expectedRuntimePack(lock) {
       sha256: metadata.sha256,
       bytes: metadata.bytes,
       kind: metadata.kind,
+      category: metadata.category,
       relatedAssetId: metadata.relatedAssetId,
     })),
   };
+}
+
+function expectedNineSliceCss(lock) {
+  const header = [
+    '/* Generado desde tools/asset-integration/asset-pack.lock.json. No editar a mano. */',
+    '.ns-frame {',
+    '  position: relative;',
+    '  box-sizing: border-box;',
+    '}',
+    '',
+    '.ns-frame--loaded {',
+    '  border-style: solid;',
+    '  border-width: var(--nc-space-2);',
+    '  border-color: transparent;',
+    '  border-image-slice: 16 fill;',
+    '  border-image-width: var(--nc-space-2);',
+    '  border-image-repeat: stretch;',
+    '}',
+    '',
+    '.pack-icon-fallback {',
+    '  display: inline-flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  width: 1em;',
+    '  height: 1em;',
+    '  line-height: 1;',
+    '}',
+    '',
+    '.auth-brand {',
+    '  display: block;',
+    '  width: var(--nc-space-12);',
+    '  height: var(--nc-space-12);',
+    '  margin: 0 auto var(--nc-space-4);',
+    '  image-rendering: pixelated;',
+    '}',
+    '',
+    '.auth-brand--fallback {',
+    '  text-align: center;',
+    '  font-size: var(--nc-font-size-xs);',
+    '  letter-spacing: var(--nc-letter-spacing-badge);',
+    '}',
+    '',
+  ];
+  const rules = lock.assets
+    .filter((asset) => asset.assetId.startsWith('ui-kit-'))
+    .map((asset) => [
+      `.ns-${asset.assetId} {`,
+      `  border-image-source: url('${asset.publicPath}');`,
+      '}',
+    ])
+    .flat();
+  return `${[...header, ...rules].join('\n')}\n`;
+}
+
+function validateNineSliceCss(lock) {
+  if (!existsSync(NINE_SLICE_CSS_PATH)) return ['falta nine-slice.css'];
+  const actual = readFileSync(NINE_SLICE_CSS_PATH, 'utf8');
+  return actual === expectedNineSliceCss(lock)
+    ? []
+    : ['nine-slice.css no está sincronizado con el lock'];
 }
 
 function validateRuntimePack(lock) {
@@ -156,7 +226,7 @@ function parseArgs(argv) {
 
 const args = parseArgs(process.argv.slice(2));
 const lock = readLock();
-const errors = [...validateLock(lock), ...validateRuntimePack(lock)];
+const errors = [...validateLock(lock), ...validateRuntimePack(lock), ...validateNineSliceCss(lock)];
 
 if (args.check) {
   for (const record of allRecords(lock)) {
@@ -172,6 +242,7 @@ if (errors.length > 0) {
   if (args.source === undefined) throw new Error('--write requiere --source <worktree PR #2>');
   const sourceRoot = resolve(args.source);
   for (const record of allRecords(lock)) copyRecord(record, sourceRoot);
+  writeFileSync(NINE_SLICE_CSS_PATH, expectedNineSliceCss(lock));
   console.log(
     `✅ Copiados ${lock.totals.files} archivos (${lock.totals.visual} visuales + ${lock.totals.metadata} metadatos), ${lock.totals.bytes} bytes.`,
   );

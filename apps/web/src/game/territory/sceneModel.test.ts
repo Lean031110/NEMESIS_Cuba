@@ -80,6 +80,13 @@ describe('config del barrio piloto', () => {
     expect(ficha?.scenes.every((scene) => scene.verified === false)).toBe(true);
   });
 
+  it('incorpora mobiliario aprobado del pack con huellas válidas', () => {
+    expect(config.decorations.map((decoration) => decoration.kind)).toEqual(
+      expect.arrayContaining(['bench', 'trash', 'bus-stop', 'bush']),
+    );
+    expect(blockingFindings(validateSceneConfig(config))).toEqual([]);
+  });
+
   it('no añade playa ni mar a un perfil interior', () => {
     expect(config.decorations.some((decoration) => decoration.kind === 'palm')).toBe(true);
     expect(config.coastal).toHaveLength(0);

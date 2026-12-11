@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.0.0",
-  "contentHash": "331696047844864992760bd60fdc4c2818db26282ac77b5dd53c967f9ae90862",
+  "contentHash": "abe9f5f46589a425a15edc16c190074487e6a4fa7192e59480e2d6ccf5ce444e",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -226,6 +226,46 @@
           "kind": "domino",
           "x": 11125,
           "y": 8150
+        },
+        {
+          "kind": "bench",
+          "x": 10900,
+          "y": 8600
+        },
+        {
+          "kind": "bench",
+          "x": 12100,
+          "y": 8600
+        },
+        {
+          "kind": "trash",
+          "x": 11500,
+          "y": 8700
+        },
+        {
+          "kind": "bus-stop",
+          "x": 12400,
+          "y": 8100
+        },
+        {
+          "kind": "bush",
+          "x": 10700,
+          "y": 7700
+        },
+        {
+          "kind": "bush",
+          "x": 12300,
+          "y": 7700
+        },
+        {
+          "kind": "bush",
+          "x": 10500,
+          "y": 9000
+        },
+        {
+          "kind": "bush",
+          "x": 12500,
+          "y": 9000
         }
       ],
       "coastal": [],

@@ -9,6 +9,7 @@ import {
   type MovementApi,
   type MovementDirection,
 } from './movementClient';
+import { NineSliceFrame } from './assets/NineSliceFrame';
 import { NeighborhoodScene } from './NeighborhoodScene';
 
 export interface GameViewProps {
@@ -175,7 +176,7 @@ export function GameView({
 
   return (
     <Section className="game-shell">
-      <div className="game-hud" data-testid="game-hud">
+      <NineSliceFrame assetId="ui-kit-048" className="game-hud" data-testid="game-hud">
         <div className="hud-identity">
           <Badge>HUD</Badge>
           <strong data-testid="hud-player">{playerName}</strong>
@@ -201,9 +202,9 @@ export function GameView({
             ? 'v— · seq—'
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
-      </div>
+      </NineSliceFrame>
       <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
-      <div className="hud-vitals" aria-hidden="true">
+      <NineSliceFrame assetId="ui-kit-049" className="hud-vitals" aria-hidden="true">
         <div>
           <span>Energía</span>
           <progress max={100} value={energy ?? 0} />
@@ -212,15 +213,15 @@ export function GameView({
           <span>Saciedad</span>
           <progress max={100} value={hunger ?? 0} />
         </div>
-      </div>
+      </NineSliceFrame>
       {selectedNpc !== null && (
-        <div className="npc-selection" data-testid="npc-selection">
+        <NineSliceFrame assetId="ui-kit-087" className="npc-selection" data-testid="npc-selection">
           <strong>{selectedNpc.displayName}</strong>
           <span>{selectedNpc.activityLabel}</span>
           <Button type="button" variant="quiet" className="small" onClick={() => onSelectNpc(null)}>
             Cerrar
           </Button>
-        </div>
+        </NineSliceFrame>
       )}
       <div className="touch-controls" role="group" aria-label="Controles táctiles">
         {CONTROLS.map(({ direction, label, name }) => (
