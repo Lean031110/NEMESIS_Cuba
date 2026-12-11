@@ -202,7 +202,9 @@ describe('services/api — validación de entorno', () => {
       MAIL_TRANSPORT: 'disabled',
     });
     expect(production.env).toBeNull();
-    expect(production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+    expect(production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(
+      true,
+    );
   });
 
   it('no incluye la cadena en el mensaje de error (no filtra credenciales)', () => {
@@ -288,7 +290,9 @@ describe('services/api — validación de entorno', () => {
     expect(off.issues).toEqual([]);
     expect(off.env?.emailVerificationRequired).toBe(false);
     const invalid = parseApiEnv({ DATABASE_URL: VALID_URL, EMAIL_VERIFICATION_REQUIRED: 'si' });
-    expect(invalid.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+    expect(invalid.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(
+      true,
+    );
   });
 
   it('rechaza producción con verificación exigida y correo deshabilitado', () => {
