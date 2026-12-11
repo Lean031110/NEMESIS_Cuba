@@ -49,6 +49,10 @@ const PUBLIC_PATHS = [
   '/reglas',
   '/registro',
   '/entrar',
+  '/verificar-correo',
+  '/recuperar',
+  '/restablecer',
+  '/crear-personaje',
 ];
 
 if (RAW_BASE === '') {

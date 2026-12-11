@@ -20,6 +20,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { TEST_ZONE } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+import { renderPasswordResetEmail, renderVerificationEmail } from './emailTemplates.js';
 
 export const SESSION_COOKIE = '__Host-nemesis_session';
 export const CSRF_COOKIE = '__Host-nemesis_csrf';
@@ -121,6 +122,7 @@ export interface EmailMessage {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
 }
 
 export interface EmailTransport {
@@ -181,6 +183,7 @@ export class SmtpEmailTransport implements EmailTransport {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.html === undefined ? {} : { html: message.html }),
       });
     };
   }
@@ -233,6 +236,7 @@ export class BrevoApiEmailTransport implements EmailTransport {
           to: [{ email: message.to }],
           subject: message.subject,
           textContent: message.text,
+          ...(message.html === undefined ? {} : { htmlContent: message.html }),
         }),
         signal: controller.signal,
       });
@@ -838,20 +842,16 @@ function resetTtl(config: AuthConfig): number {
 }
 
 function verificationEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?verify=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — verifica tu correo',
-    text: `Para activar tu cuenta abre este enlace (caduca en 24 horas):\n\n${link}\n\nSi no creaste la cuenta, ignora este mensaje.`,
+    ...renderVerificationEmail(config.appOrigin, token, emailTtl(config)),
   };
 }
 
 function resetEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/restablecer?token=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — restablecer contraseña',
-    text: `Para establecer una contraseña nueva abre este enlace (caduca en 1 hora):\n\n${link}\n\nSi no lo pediste, ignora este mensaje: tu contraseña no cambia.`,
+    ...renderPasswordResetEmail(config.appOrigin, token, resetTtl(config)),
   };
 }
 

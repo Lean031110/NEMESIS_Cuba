@@ -216,13 +216,15 @@ async function seedInventory(databaseUrl, worldId, characterId) {
   }
 }
 
-async function mailboxToken(base, field) {
+async function mailboxToken(base, pathname) {
   const response = await fetch(`${base}/auth/test/mailbox`);
   const body = await response.json();
   const messages = body.messages ?? [];
   assert.ok(messages.length > 0, 'el transportista de captura debe tener mensajes');
-  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(messages.at(-1).text);
-  assert.ok(match, `el correo debe contener ${field}`);
+  const match = new RegExp(
+    `${pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?token=([A-Za-z0-9_-]+)`,
+  ).exec(messages.at(-1).text);
+  assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
 }
 
@@ -355,7 +357,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
     await assertNoHorizontalOverflow(page, name);
-    await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+    await page.screenshot({
+      path: path.join(dir, `${name}.png`),
+      fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+    });
   };
 
   try {
@@ -397,6 +402,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           (await page.getByRole('link', { name, exact: true }).count()) > 0,
           `la cabecera debe enlazar a ${name}`,
         );
+      }
+      if (await menu.isVisible()) {
+        await menu.click();
+      }
+    });
+
+    await step('navegacion-cabecera', async () => {
+      const menu = page.getByRole('button', { name: 'Menú' });
+      if (await menu.isVisible()) {
+        await menu.click();
       }
       await page.getByRole('link', { name: 'Crear cuenta', exact: true }).first().click();
       await page.getByTestId('username').waitFor({ timeout: 20_000 });
@@ -452,7 +467,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .waitFor({ timeout: 20_000 });
     });
 
-    const token = await mailboxToken(mailboxBase, 'verify');
+    const token = await mailboxToken(mailboxBase, '/verificar-correo');
 
     await step('verificacion', async () => {
       await page.goto(`/verificar-correo?token=${encodeURIComponent(token)}`);
@@ -760,7 +775,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page
         .getByText('Si el correo existe, recibirás un enlace para restablecer la contraseña.')
         .waitFor({ timeout: 20_000 });
-      const token = await mailboxToken(mailboxBase, 'token');
+      const token = await mailboxToken(mailboxBase, '/restablecer');
       await page.goto(`/restablecer?token=${encodeURIComponent(token)}`);
       await page.getByTestId('reset-password').fill(NEW_PASSWORD);
       await page.getByTestId('reset-confirm').fill(NEW_PASSWORD);

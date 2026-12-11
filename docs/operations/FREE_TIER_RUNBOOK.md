@@ -107,7 +107,7 @@ Variables esperadas en el servicio:
 | `MIGRATION_DATABASE_URL` | Neon directa, rol de migraciones |
 | `APP_ORIGIN` | Origen HTTPS final de Cloudflare |
 | `EDGE_PROXY_SECRET` | Secreto generado y distribuido directamente a Render y Cloudflare por las integraciones; no se guarda en GitHub |
-| `MAIL_TRANSPORT` | `disabled` hasta que Brevo tenga dominio y API key; el backend arranca y responde `email_unavailable` al registro/recuperación |
+| `MAIL_TRANSPORT` | `brevo_api` en staging; el blueprint lo conserva con `sync: false` y no lo sustituye por `disabled` |
 | `EMAIL_VERIFICATION_REQUIRED` | `true` |
 | `BREVO_API_KEY` | API key transaccional de Brevo |
 | `MAIL_FROM` | Remitente de un dominio autenticado |
@@ -122,27 +122,30 @@ No publiques los valores en este runbook. Las variables que se cambien deben gua
 Worker: `nemesis-cuba-edge`.  
 URL workers.dev: `https://nemesis-cuba-edge.lean031110-lba.workers.dev`.
 
-El Worker tiene Static Assets y bindings `ASSETS`, `BACKEND_ORIGIN` y `ENVIRONMENT`. En la revisión se observó que:
-- `BACKEND_ORIGIN` todavía apunta a un origen temporal que no es el backend Render final.
-- No hay un secret binding `NEMESIS_EDGE_SECRET`.
+El Worker tiene Static Assets y bindings `ASSETS`, `BACKEND_ORIGIN`, `SITE_ORIGIN` y `ENVIRONMENT`. La verificación del 2026-12-11 confirma:
+- `BACKEND_ORIGIN` es `https://nemesis-cuba-test-api-74wj.onrender.com`, el hostname real del backend Render.
+- El secreto del borde está configurado: `/public/status` responde 200 a través del Worker y 403 directamente en Render.
 - No hay custom zone/domains asociados en la cuenta inspeccionada; workers.dev sí está habilitado.
 
-Después de crear Render:
-1. Confirmar el hostname real del backend.
-2. Ejecutar **Actions → Desplegar borde en Cloudflare** desde la rama de PR #44.
-3. Pasar el backend HTTPS real por el input `backend_origin`.
-4. El workflow publica `NEMESIS_EDGE_SECRET` desde el secreto GitHub `EDGE_PROXY_SECRET`.
-5. Pasar `site_origin` solo si se define un origen canónico diferente del workers.dev.
-6. El workflow debe demostrar health, sitemap, robots y acceso al estado por el Worker.
+Despliegue:
+1. Confirmar el hostname real del backend en `wrangler.toml`.
+2. Añadir `CLOUDFLARE_API_TOKEN` al Environment `staging` de GitHub.
+3. Ejecutar **Actions → Desplegar staging — Worker y assets** o esperar al evento posterior a CI.
+4. El workflow espera todos los checks del SHA, compila, despliega y ejecuta smoke HTTP + E2E remoto.
+5. No se pasa `BACKEND_ORIGIN` por input: el valor canónico vive en `wrangler.toml`.
+6. El workflow debe demostrar health, sitemap, robots, estado, rutas del portal y `/auth/session` a través del Worker.
 
-No cambies el binding `BACKEND_ORIGIN` al nombre esperado de Render sin comprobar que ese es el hostname que el servicio obtuvo realmente.
+No cambies el binding `BACKEND_ORIGIN` al nombre lógico sin sufijo: no resuelve.
 
-## 6. Brevo — bloqueo de dominio
+## 6. Brevo — estado y verificación
 
-La cuenta Brevo está conectada. En la inspección actual:
-- No hay dominios listados/autenticados.
-- El remitente existente no sustituye la autenticación de un dominio propio.
-- La integración Brevo disponible no expone la API key transaccional necesaria para el runtime de la aplicación.
+La cuenta Brevo está conectada y el backend de staging acepta solicitudes de
+recuperación (`202`), lo que confirma que `MAIL_TRANSPORT` no está en
+`disabled`. La recepción final en un buzón controlado por el propietario sigue
+siendo la comprobación pendiente. En la inspección inicial no había dominios
+listados/autenticados y la integración disponible no exponía la API key
+transaccional; esa situación debe revisarse en el panel antes de declarar el
+correo listo para usuarios reales.
 
 Para activar correo real:
 1. El propietario debe disponer de un dominio cuyo DNS pueda modificar.

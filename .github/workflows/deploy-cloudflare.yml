@@ -1,63 +1,150 @@
-name: Desplegar borde en Cloudflare
+name: Desplegar staging — Worker y assets
 
+# Se ejecuta cuando CI termina en la rama de staging. Antes de desplegar
+# comprueba que *todos* los checks obligatorios del mismo SHA están verdes:
+# CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y
+# escaneo de secretos. Render usa `autoDeployTrigger: checksPass`.
 on:
   workflow_dispatch:
     inputs:
-      backend_origin:
-        description: URL HTTPS exacta del backend Render
-        required: true
-        type: string
       site_origin:
-        description: Origen público canónico (opcional; workers.dev por defecto)
+        description: Origen canónico opcional (por defecto el de wrangler.toml)
         required: false
         type: string
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
+  actions: read
+  checks: read
   contents: read
 
 concurrency:
-  group: cloudflare-edge
+  group: deploy-staging
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Worker + assets
+  preflight:
+    name: Comprobar secretos y rama
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      (github.event.workflow_run.head_branch == 'main' ||
+      github.event.workflow_run.head_branch == 'feature/frontend-progressive-development'))
     environment: staging
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.config.outputs.ready }}
+      sha: ${{ steps.config.outputs.sha }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      BACKEND_ORIGIN: ${{ inputs.backend_origin }}
-      SITE_ORIGIN: ${{ inputs.site_origin }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
     steps:
-      - name: Comprobar token de Cloudflare
+      - name: Comprobar configuración sin imprimir secretos
+        id: config
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
-            echo "::error::Falta CLOUDFLARE_API_TOKEN en el Environment staging."
-            exit 1
+          missing=()
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
+          if [ -z "$DEPLOY_SHA" ]; then missing+=("SHA del commit"); fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::warning::Despliegue omitido: falta ${missing[*]} en el Environment staging."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Token de Cloudflare presente. Account ID: $([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo configurado || echo se resolverá con la API)."
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-          if [ -z "$BACKEND_ORIGIN" ]; then
-            echo "::error::Indica el hostname HTTPS real del backend Render."
-            exit 1
-          fi
+          echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
+  deploy:
+    name: Esperar checks, desplegar y hacer smoke
+    needs: preflight
+    if: needs.preflight.outputs.ready == 'true'
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      DEPLOY_SHA: ${{ needs.preflight.outputs.sha }}
+      SITE_ORIGIN: ${{ inputs.site_origin || vars.STAGING_SITE_ORIGIN || '' }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+      GH_TOKEN: ${{ github.token }}
+      E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - name: Checkout del commit exacto
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
+      - name: Esperar los checks obligatorios del SHA
+        run: |
+          set -euo pipefail
+          required=(
+            "Node 22"
+            "Chromium headless"
+            "Laboratorio PG17"
+            "Laboratorio PG18"
+            "Laboratorio P1"
+            "Laboratorio P2"
+            "Economía PG17"
+            "Economía PG18"
+            "Actualización 0017"
+            "Escaneo de secretos"
+            "Imagen de contenedor"
+          )
+          deadline=$((SECONDS + 1800))
+          while :; do
+            payload=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/check-runs?per_page=100")
+            missing=()
+            failed=()
+            for name in "${required[@]}"; do
+              state=$(printf '%s' "$payload" | jq -r --arg name "$name" '
+                [.check_runs[] | select(.name | startswith($name))]
+                | sort_by(.started_at)
+                | last
+                | if . == null then "missing"
+                  elif .status != "completed" then "pending"
+                  else .conclusion end')
+              case "$state" in
+                success|neutral|skipped) ;;
+                missing|pending) missing+=("$name:$state") ;;
+                *) failed+=("$name:$state") ;;
+              esac
+            done
+            if [ "${#failed[@]}" -gt 0 ]; then
+              echo "::error::Checks fallidos: ${failed[*]}"
+              exit 1
+            fi
+            if [ "${#missing[@]}" -eq 0 ]; then
+              echo "Todos los checks obligatorios están verdes para $DEPLOY_SHA."
+              break
+            fi
+            if [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Tiempo agotado esperando checks: ${missing[*]}"
+              exit 1
+            fi
+            echo "Esperando: ${missing[*]}"
+            sleep 20
+          done
+
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Compilar portal
+      - name: Compilar portal público
         run: npm run build -w @nemesis/web
 
-      - name: Resolver cuenta de Cloudflare
+      - name: Resolver cuenta de Cloudflare si falta el Account ID
         if: env.CLOUDFLARE_ACCOUNT_ID == ''
         run: |
+          set -euo pipefail
           account_id=$(curl -fsS \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             https://api.cloudflare.com/client/v4/accounts |
@@ -68,39 +155,87 @@ jobs:
         id: deploy
         run: |
           set -euo pipefail
-          args=(--var "BACKEND_ORIGIN:$BACKEND_ORIGIN")
+          args=(--config wrangler.toml)
           if [ -n "$SITE_ORIGIN" ]; then args+=(--var "SITE_ORIGIN:$SITE_ORIGIN"); fi
-          npx -y wrangler@4 deploy --config wrangler.toml "${args[@]}" 2>&1 | tee deploy.log
-          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | tail -1)
+          npx -y wrangler@4 deploy "${args[@]}" 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[A-Za-z0-9._-]+\.workers\.dev' deploy.log | tail -1 || true)
+          if [ -z "$url" ] && [ -n "$SITE_ORIGIN" ]; then url="$SITE_ORIGIN"; fi
           if [ -z "$url" ]; then
             echo "::error::No se pudo determinar la URL del Worker."
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Verificar salud, SEO y aislamiento
+      - name: Smoke posterior al despliegue
         env:
           EDGE_URL: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4 5; do
-            if curl -fsS "$EDGE_URL/health" >/dev/null; then break; fi
+          base="${EDGE_URL%/}"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "$base/health" >/dev/null; then break; fi
             sleep 5
           done
-          curl -fsS "$EDGE_URL/health"
-          curl -fsS "$EDGE_URL/robots.txt" | grep -F "Sitemap:"
-          curl -fsS "$EDGE_URL/sitemap.xml" | grep -F "<urlset"
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$EDGE_URL/public/status")
-          if [ "$code" != "200" ]; then
-            echo "::error::/public/status respondió $code"
+          curl -fsS "$base/health" >/dev/null
+          curl -fsS "$base/robots.txt" | grep -F "Sitemap:"
+          curl -fsS "$base/sitemap.xml" | grep -F "<urlset"
+          status_code=$(curl -s -o /dev/null -w '%{http_code}' "$base/public/status")
+          if [ "$status_code" != "200" ]; then
+            echo "::error::/public/status respondió $status_code"
             exit 1
           fi
-          echo "BORDE OK — $EDGE_URL" >> "$GITHUB_STEP_SUMMARY"
+          for path in / /el-juego /mundo /novedades /noticias /anuncios /eventos \
+            /comunidad /comunidad/debates /sugerencias /reportar /estado /ayuda \
+            /tutoriales /documentacion /preguntas-frecuentes /reglas /registro \
+            /entrar /verificar-correo /recuperar /restablecer /crear-personaje /juego; do
+            code=$(curl -s -o /tmp/body -w '%{http_code}' "$base$path")
+            type=$(curl -s -o /dev/null -w '%{content_type}' "$base$path")
+            if [ "$code" != "200" ]; then
+              echo "::error::$path respondió $code"
+              exit 1
+            fi
+            if [[ "$type" != text/html* ]]; then
+              echo "::error::$path no devolvió HTML ($type)"
+              exit 1
+            fi
+          done
+          auth_code=$(curl -s -o /tmp/auth -w '%{http_code}' "$base/auth/session")
+          if [ "$auth_code" != "401" ]; then
+            echo "::error::/auth/session debía responder 401 sin sesión; respondió $auth_code"
+            exit 1
+          fi
+          if ! grep -q 'unauthenticated' /tmp/auth; then
+            echo "::error::/auth/session no devolvió el JSON de la API"
+            exit 1
+          fi
+          echo "SMOKE OK — $base" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Instalar Chromium para el smoke de navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Smoke E2E remoto (público y sesión si hay credenciales)
+        env:
+          E2E_BASE_URL: ${{ steps.deploy.outputs.url }}
+        run: npm run test:e2e:remote
+
+      - name: Resumen del despliegue
+        if: always()
+        run: |
+          {
+            echo "## Despliegue staging"
+            echo "- Commit: \`$DEPLOY_SHA\`"
+            echo "- URL: ${{ steps.deploy.outputs.url }}"
+            echo "- Resultado: ${{ job.status }}"
+            echo "- Checks: todos los obligatorios verificados antes de desplegar"
+            echo "- Render: despliegue automático condicionado a checks verdes"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: cloudflare-deploy
-          path: deploy.log
+          name: staging-deploy-${{ github.run_id }}
+          path: |
+            deploy.log
+            artifacts/e2e-remote
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14

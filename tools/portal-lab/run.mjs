@@ -75,11 +75,12 @@ function setCookies(response) {
 const cookieHeader = (jar) =>
   [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 
-function tokenFromMail(mail, field) {
+function tokenFromMail(mail, pathname) {
   const last = mail.messages.at(-1);
   assert.ok(last, 'el transportista de captura debe tener un mensaje');
-  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(last.text);
-  assert.ok(match, `el correo debe contener ${field}`);
+  const escaped = pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`${escaped}\\?token=([A-Za-z0-9_-]+)`).exec(last.text);
+  assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
 }
 
@@ -186,7 +187,7 @@ async function main() {
       url: '/auth/verify-email',
       remoteAddress: '127.0.0.1',
       headers: { origin: ORIGIN },
-      payload: { token: tokenFromMail(mail, 'verify') },
+      payload: { token: tokenFromMail(mail, '/verificar-correo') },
     });
     assert.equal(verified.statusCode, 200, verified.body);
     const session = await app.inject({

@@ -11,8 +11,8 @@ projects:
             plan: free
             region: ohio
             branch: feature/frontend-progressive-development
-            # Despliegue manual hasta que la protección y CI de la rama estén verificadas.
-            autoDeployTrigger: off
+            # Render solo despliega cuando los checks de GitHub del commit están verdes.
+            autoDeployTrigger: checksPass
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
             startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
@@ -25,8 +25,13 @@ projects:
                 value: '5'
               - key: EMAIL_VERIFICATION_REQUIRED
                 value: 'true'
+              # El transporte real (brevo_api) y sus credenciales viven en el
+              # dashboard. `sync: false` evita que un sync del Blueprint lo
+              # sustituya por `disabled` y rompa el correo ya configurado.
               - key: MAIL_TRANSPORT
-                value: disabled
+                sync: false
+              - key: APP_ORIGIN
+                value: https://nemesis-cuba-edge.lean031110-lba.workers.dev
               - key: ECONOMY_RULE_SET_ALLOW_TEST_ONLY
                 value: 'true'
               - key: ADMIN_SECRET_KEY

@@ -85,7 +85,7 @@ El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el 
 - Build Command: npm ci && npm run build.
 - Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
 - Health Check Path: /ready, no solo /health.
-- Auto-Deploy: off inicialmente; solo despliegue manual hasta que la rama tenga protección y checks obligatorios.
+- Auto-Deploy: `checksPass`; Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
 - Escoger una región razonablemente cercana a Neon y verificar latencia antes de fijarla.
 
@@ -162,7 +162,7 @@ Render (backend), según `render.yaml`:
 | APP_ORIGIN | origen exacto HTTPS de Cloudflare |
 | WORLD_ID | cuba-dev (solo pruebas) |
 | DB_POOL_MAX | 5 en el blueprint; subir solo tras medir |
-| MAIL_TRANSPORT | disabled en staging hasta disponer de Brevo; capture en pruebas locales/CI |
+| MAIL_TRANSPORT | `brevo_api` en staging (verificado: `/auth/password/forgot` responde 202); `capture` en local/CI. `render.yaml` usa `sync: false` para no sustituirlo por `disabled` |
 | EMAIL_VERIFICATION_REQUIRED | true |
 | BREVO_API_KEY | secreto de la API HTTPS de Brevo; nunca en Vite |
 | MAIL_FROM | remitente de un dominio autenticado en Brevo |
@@ -181,8 +181,8 @@ Cloudflare Worker (`wrangler.toml`):
 GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
 - `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
-- `STAGING_BASE_URL` es una Environment variable; se rellena después de verificar el Worker.
-- La PR #44 ya enlaza ambos workflows al Environment `staging`.
+- `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
+- El workflow de despliegue se dispara al terminar CI, espera todos los checks obligatorios y omite el despliegue si falta el token. No hay despliegue simulado.
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
 
 ## 8. Correo: comportamiento definitivo
@@ -191,7 +191,8 @@ Mantener EMAIL_VERIFICATION_REQUIRED=true siempre por defecto.
 
 - Local y CI: MAIL_TRANSPORT=capture y verificación obligatoria. El transporte captura los mensajes para que Playwright/tests extraigan enlaces; no envía correos reales.
 - Staging remoto sin proveedor de correo autenticado/configurado: `MAIL_TRANSPORT=disabled` y `EMAIL_VERIFICATION_REQUIRED=true`. La API arranca, pero registro, reenvío de verificación y recuperación responden `email_unavailable`; no se crea una cuenta a medias. No fingir envío ni desactivar verificación. El cambio de validación de entorno permite este estado solo en staging; producción sigue rechazándolo.
-- Staging remoto en Render Free con correo real: MAIL_TRANSPORT=brevo_api (adaptador por HTTPS/443), EMAIL_VERIFICATION_REQUIRED=true, BREVO_API_KEY y MAIL_FROM válidos.
+- Staging remoto actual: `MAIL_TRANSPORT=brevo_api` (adaptador por HTTPS/443), `EMAIL_VERIFICATION_REQUIRED=true`, `BREVO_API_KEY` y `MAIL_FROM` válidos. El endpoint de recuperación acepta solicitudes (202); la recepción final en un buzón debe comprobarse con una dirección controlada por el propietario.
+- El correo transaccional incluye versión HTML y texto alternativo, enlace canónico `/verificar-correo?token=` o `/restablecer?token=`, caducidad y aviso de seguridad. El token no se registra ni se devuelve por API.
 - SMTP solo para entornos donde la salida SMTP esté permitida; nunca usar 25/465/587 desde Render Free.
 - Producción futura: proveedor transaccional autenticado y verificación obligatoria. Nunca utilizar EMAIL_VERIFICATION_REQUIRED=false para ocultar falta de correo.
 - Fallos de correo deben producir error controlado; nunca responder éxito ficticio.

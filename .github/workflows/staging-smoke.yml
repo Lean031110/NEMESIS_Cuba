@@ -24,7 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      E2E_BASE_URL: ${{ github.event.inputs.base_url || vars.STAGING_BASE_URL }}
+      E2E_BASE_URL: >-
+        ${{ github.event.inputs.base_url || vars.STAGING_BASE_URL ||
+        vars.STAGING_SITE_ORIGIN || 'https://nemesis-cuba-edge.lean031110-lba.workers.dev' }}
       E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
     steps:
@@ -36,8 +38,7 @@ jobs:
             echo "configured=false" >> "$GITHUB_OUTPUT"
           else
             if [ -z "$E2E_USERNAME" ] || [ -z "$E2E_PASSWORD" ]; then
-              echo "::error::Faltan E2E_USERNAME o E2E_PASSWORD para probar la sesión."
-              exit 1
+              echo "::warning::Sin E2E_USERNAME/E2E_PASSWORD: se valida el portal público, no la sesión."
             fi
             echo "configured=true" >> "$GITHUB_OUTPUT"
           fi

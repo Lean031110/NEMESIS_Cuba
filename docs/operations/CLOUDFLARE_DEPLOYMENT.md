@@ -1,16 +1,19 @@
 # Despliegue del borde en Cloudflare
 
-**Estado real (2026-12-10):** existe un Worker previo `nemesis-cuba-edge` en
-`https://nemesis-cuba-edge.lean031110-lba.workers.dev`. La inspección de su
-configuración encontró Static Assets y los bindings de texto, pero
-`BACKEND_ORIGIN` todavía apunta a un origen temporal y no hay
-`NEMESIS_EDGE_SECRET` configurado. Por tanto, **no se considera un staging
-válido ni se debe anunciar como operativo**. La PR #44 incorpora un workflow
-para reemplazar ese estado tras crear el backend Render correcto.
+**Estado real (2026-12-11):** el Worker `nemesis-cuba-edge` responde en
+`https://nemesis-cuba-edge.lean031110-lba.workers.dev`, el backend Render
+`https://nemesis-cuba-test-api-74wj.onrender.com` está listo (`/ready` con 19
+migraciones aplicadas y base de datos OK) y el secreto compartido del borde
+funciona: `/public/status` devuelve 200 a través del Worker y 403 directamente
+en Render. El `APP_ORIGIN` de Render acepta exactamente el origen del Worker y
+rechaza un origen ajeno.
 
-La validación local de la nueva implementación sigue siendo: 10 pruebas del
-Worker y `wrangler deploy --dry-run` (40 assets, Worker 7,80 KiB). Un dry-run
-no equivale a un despliegue remoto funcional.
+El bundle estático que sirve el Worker es anterior a los últimos cambios de
+autenticación; por eso el smoke remoto de portada falla hasta ejecutar el
+despliegue. El despliegue automático está implementado, pero el Environment
+`staging` de GitHub no expone `CLOUDFLARE_API_TOKEN` en este entorno de
+ejecución. No se declara el portal como release actualizado hasta completar
+ese despliegue y repetir el smoke.
 
 ## 1. Arquitectura
 
@@ -36,8 +39,8 @@ graph LR
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | despliegue manual y verificación |
-| `render.yaml` | blueprint del backend y variables |
+| `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
+| `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
 
 No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
 `SITE_ORIGIN` como valores públicos.
@@ -60,8 +63,9 @@ npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 
 `wrangler.toml` usa:
 
-- `BACKEND_ORIGIN`: URL HTTPS de Render, sin barra final.
-- `SITE_ORIGIN`: origen público canónico; vacío usa el origen de la petición.
+- `BACKEND_ORIGIN`: `https://nemesis-cuba-test-api-74wj.onrender.com`, sin barra final.
+  Es el hostname real de Render, no el nombre lógico sin sufijo.
+- `SITE_ORIGIN`: `https://nemesis-cuba-edge.lean031110-lba.workers.dev`.
 - `[assets].directory = "apps/web/dist"`.
 - `not_found_handling = "single-page-application"` para recargas profundas.
 - `run_worker_first` limitado a `/auth/*`, `/worlds/*`, `/public/*`, `/admin/*`,
@@ -72,24 +76,27 @@ npx -y wrangler@4 secret put NEMESIS_EDGE_SECRET --config wrangler.toml
 Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
-   `Account Settings:Read`, guardado como secreto de GitHub.
-2. Environment `staging` en GitHub con `CLOUDFLARE_API_TOKEN` como Environment secret. El workflow ya no necesita `EDGE_PROXY_SECRET`.
-3. `BACKEND_ORIGIN` apuntando a Render y `APP_ORIGIN` en Render apuntando al
-   Worker. Son el mismo origen visto desde cada lado.
+   `Account Settings:Read`, guardado como secreto del Environment `staging`.
+2. `CLOUDFLARE_ACCOUNT_ID` como variable del Environment. Si falta, el workflow
+   la resuelve con la API usando el token; nunca imprime el token.
+3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
+   Worker. Son el mismo origen visto desde cada lado. `render.yaml` fija
+   `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
 ```bash
 npm run build -w @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
 
-En CI:
+En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
+termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
+a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
+PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
+compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
 
-```text
-Actions → Desplegar borde en Cloudflare → Run workflow
-```
-
-El workflow compila, despliega el Worker (sin escribir ni leer secretos) y verifica `/health`,
-`/robots.txt`, `/sitemap.xml` y `/public/status` (200 solo a través del Worker).
+El `preflight` omite el despliegue con un aviso explícito si falta
+`CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
+`workflow_dispatch` mantiene el mismo control de checks y secretos.
 
 ## 6. Verificación manual
 
@@ -112,11 +119,11 @@ Resultados esperados:
 
 | Bloqueo | Consecuencia |
 |---|---|
-| Environment `staging` sin `CLOUDFLARE_API_TOKEN` | el workflow no puede reemplazar/verificar el Worker |
-| Sin `EDGE_PROXY_SECRET` compartido | el proxy no autoriza rutas privadas |
-| Sin backend Render confirmado | el Worker conserva un origen temporal; no se debe desplegar |
-| Sin `BREVO_API_KEY` ni dominio autenticado | correo transaccional real bloqueado |
-| Sin URL del Worker comprobada | `STAGING_BASE_URL` y el smoke remoto no están listos |
+| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
+| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
+| Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
 
-Estos bloqueos son externos y verificables. No se sustituyen por una URL
-inventada ni por un despliegue simulado.
+El backend, la base de datos, el secreto del borde y el correo de staging sí
+responden. Estos bloqueos son externos y verificables. No se sustituyen por una
+URL inventada ni por un despliegue simulado.

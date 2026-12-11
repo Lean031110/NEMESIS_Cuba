@@ -92,11 +92,12 @@ function cookieHeader(jar) {
   return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 }
 
-function tokenFromMail(mail, field) {
+function tokenFromMail(mail, pathname) {
   const last = mail.messages.at(-1);
   assert.ok(last, 'el transportista de captura debe tener un mensaje');
-  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(last.text);
-  assert.ok(match, `el correo debe contener ${field}`);
+  const escaped = pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`${escaped}\\?token=([A-Za-z0-9_-]+)`).exec(last.text);
+  assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
 }
 
@@ -215,7 +216,7 @@ async function main() {
   async function createVerified(app, mail, ip, username, email) {
     const registered = await register(app, ip, { username, email, password: PASSWORD });
     assert.equal(registered.statusCode, 201, registered.body);
-    const verified = await verify(app, ip, tokenFromMail(mail, 'verify'));
+    const verified = await verify(app, ip, tokenFromMail(mail, '/verificar-correo'));
     assert.equal(verified.statusCode, 200);
     const session = await login(app, ip, username);
     assert.equal(session.statusCode, 200, session.body);
@@ -252,7 +253,9 @@ async function main() {
           assert.equal(response.statusCode, 201, response.body);
           assert.deepEqual(response.json().account, { username: 'jugadora_uno' });
           assert.equal(mail.messages.length, 1);
-          assert.match(mail.messages[0].text, /verify=/);
+          assert.match(mail.messages[0].text, /\/verificar-correo\?token=/);
+          assert.match(mail.messages[0].html ?? '', /\/verificar-correo\?token=/);
+          assert.match(mail.messages[0].html ?? '', /Verificar mi correo/);
 
           const rows = await pool.query(
             `SELECT a.username, a.email_normalized, c.name, c.character_id
@@ -321,7 +324,7 @@ async function main() {
             password: PASSWORD,
           });
           assert.equal(registered.statusCode, 201);
-          const token = tokenFromMail(mail, 'verify');
+          const token = tokenFromMail(mail, '/verificar-correo');
 
           const unverified = await login(app, '10.0.1.1', 'verifica');
           assert.equal(unverified.statusCode, 403);
@@ -337,7 +340,7 @@ async function main() {
             password: PASSWORD,
           });
           assert.equal(second.statusCode, 201);
-          const expiredToken = tokenFromMail(mail, 'verify');
+          const expiredToken = tokenFromMail(mail, '/verificar-correo');
           advance(2 * 60 * 60 * 1_000);
           const expired = await verify(app, '10.0.1.2', expiredToken);
           assert.equal(expired.statusCode, 400);
@@ -398,7 +401,7 @@ async function main() {
               password: PASSWORD,
             });
             assert.equal(registered.statusCode, 201);
-            await verify(app, '10.0.3.1', tokenFromMail(mail, 'verify'));
+            await verify(app, '10.0.3.1', tokenFromMail(mail, '/verificar-correo'));
 
             const response = await login(app, '10.0.3.1', 'SESION@example.com');
             assert.equal(response.statusCode, 200, response.body);
@@ -509,7 +512,9 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(forgot.statusCode, 202);
-          const token = tokenFromMail(mail, 'token');
+          assert.match(mail.messages.at(-1)?.html ?? '', /\/restablecer\?token=/);
+          assert.match(mail.messages.at(-1)?.html ?? '', /Crear contraseña nueva/);
+          const token = tokenFromMail(mail, '/restablecer');
 
           const reset = await app.inject({
             method: 'POST',
@@ -551,7 +556,7 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(expiring.statusCode, 202);
-          const expiredToken = tokenFromMail(mail, 'token');
+          const expiredToken = tokenFromMail(mail, '/restablecer');
           advance(2 * 60 * 60 * 1_000);
           const expired = await app.inject({
             method: 'POST',
