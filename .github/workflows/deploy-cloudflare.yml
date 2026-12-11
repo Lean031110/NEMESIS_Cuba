@@ -1,7 +1,7 @@
 name: Desplegar staging — Worker y assets
 
-# Se ejecuta cuando CI termina en la rama de staging. Antes de desplegar
-# comprueba que *todos* los checks obligatorios del mismo SHA están verdes:
+# Se ejecuta en cada push a la rama de staging y espera a que *todos* los
+# checks obligatorios del mismo SHA estén verdes antes de desplegar:
 # CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y
 # escaneo de secretos. Render usa `autoDeployTrigger: checksPass`.
 on:
@@ -11,9 +11,10 @@ on:
         description: Origen canónico opcional (por defecto el de wrangler.toml)
         required: false
         type: string
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
+    branches:
+      - main
+      - feature/frontend-progressive-development
 
 permissions:
   actions: read
@@ -27,11 +28,7 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-      (github.event.workflow_run.head_branch == 'main' ||
-      github.event.workflow_run.head_branch == 'feature/frontend-progressive-development'))
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -41,7 +38,7 @@ jobs:
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      DEPLOY_SHA: ${{ github.sha }}
     steps:
       - name: Comprobar configuración sin imprimir secretos
         id: config
