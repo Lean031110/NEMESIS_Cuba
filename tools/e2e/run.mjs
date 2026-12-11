@@ -575,7 +575,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('perfil-edicion', async () => {
-      await page.goto('/mi-personaje');
+      await page.goto('/personaje');
       await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
       await page.getByTestId('profile-edit').click();
       await assertNoHorizontalOverflow(page, 'editar-perfil');
