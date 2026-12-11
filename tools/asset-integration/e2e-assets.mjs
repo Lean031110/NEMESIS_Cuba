@@ -164,7 +164,7 @@ try {
       items.map(
         (item) =>
           new Promise((resolveImage, rejectImage) => {
-            const image = new Image();
+            const image = new globalThis.Image();
             image.onload = () =>
               resolveImage({ id: item.id, width: image.naturalWidth, height: image.naturalHeight });
             image.onerror = () => rejectImage(new Error(`no decodifica ${item.id}`));

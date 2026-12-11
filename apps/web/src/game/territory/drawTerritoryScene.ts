@@ -383,7 +383,6 @@ function drawDecoration(
       break;
     }
     case 'bush': {
-      const bush = DECORATION_FOOTPRINTS_PX.bush;
       g.fillStyle(0x3f7d3b, 1)
         .fillCircle(x + 4, y - 5, 4)
         .fillCircle(x + 10, y - 6, 5)
