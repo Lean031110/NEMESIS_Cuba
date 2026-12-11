@@ -128,7 +128,7 @@ Estados: `PENDING`, `IN_PROGRESS`, `BLOCKED`, `TESTING`, `COMPLETED`, `FAILED`.
 | Fecha | Comprobación | Resultado |
 |---|---|---|
 | 2026-12-10 | `npm run typecheck` (consolidación PR #44) | PASS |
-| 2026-12-10 | `npm test` (consolidación PR #44) | PASS 471/471, 65 archivos |
+| 2026-12-10 | `npm test` (consolidación PR #44) | PASS 472/472, 65 archivos |
 | 2026-12-10 | `npm run test:e2e` (5 viewports) | PASS; artefactos en `artifacts/e2e/mxi5zcgl_5qvf` |
 | 2026-12-10 | `npm run test:edge` | PASS 10/10 |
 | 2026-12-10 | `node tools/security/scan-secrets.mjs` | PASS; 828 archivos sin secretos |

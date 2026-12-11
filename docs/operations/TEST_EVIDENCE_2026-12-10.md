@@ -73,7 +73,7 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `summary.json`.
 |---|---|
 | `npm run typecheck` | PASS — todos los workspaces |
 | `npm run lint` | PASS — 0 errores |
-| `npm test` | PASS — 471 pruebas, 0 fallos, 65 archivos |
+| `npm test` | PASS — 472 pruebas, 0 fallos, 65 archivos |
 | `npm run test:edge` | PASS — 10/10 |
 | `npm run test:tools` | PASS — 8/8 |
 | `npm run design:check` | PASS |
@@ -84,7 +84,9 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `summary.json`.
 | `npm run test:e2e` | PASS — 5 viewports, 19 pasos por viewport; `artifacts/e2e/mxi5zcgl_5qvf` |
 | `node tools/security/scan-secrets.mjs --root .` | PASS — 828 archivos, 0 secretos |
 
-GitHub Actions sobre `720d6f5`: 14/14 checks en PASS (CI Node 22, E2E Chromium 3 viewports, PostgreSQL 17/18, economía PG17/PG18, P1/P2, imagen de contenedor y escaneo de secretos).
+GitHub Actions sobre `fe4dd71`: 14/14 checks en PASS (CI Node 22, E2E Chromium 3 viewports, PostgreSQL 17/18, economía PG17/PG18, P1/P2, imagen de contenedor y escaneo de secretos).
+
+El HEAD `fe4dd71` incorpora los commits de staging y CI añadidos después de la consolidación: correo deshabilitado en staging con verificación obligatoria, Worker con secreto preaprovisionado, proyecto Render aislado, parseo robusto de la URL del Worker y formato exacto de Prettier.
 
 Los artefactos E2E incluyen capturas por viewport y `summary.json`. No se
 ejecutó `test:e2e:remote` en esta pasada porque el entorno Render/Cloudflare no

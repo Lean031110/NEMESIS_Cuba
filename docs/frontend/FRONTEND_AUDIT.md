@@ -367,7 +367,7 @@ Antes de la Entrega 1 no existían Button, Card, Badge, Meter, Field, StatusBann
 | Comprobación | Resultado |
 |---|---|
 | `npm run typecheck` | PASS |
-| `npm test` | PASS 471/471, 65 archivos |
+| `npm test` | PASS 472/472, 65 archivos |
 | `npm run test:edge` | PASS 10/10 |
 | `npm run test:portal` | PASS 17/17 |
 | `npm run test:admin` | PASS 17/17 |
