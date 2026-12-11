@@ -1,7 +1,7 @@
 # Misión M5 — Consolidación de la entrega de notificaciones (PR #39)
 
 **Fecha:** 2026-12-10
-**Estado:** COMPLETADA en el alcance de notificaciones; CI remoto, E2E y laboratorio PostgreSQL real pendientes de verificación en GitHub. Queda abierto el hallazgo de seguridad M5-09 (P1).
+**Estado:** COMPLETADA en el alcance de notificaciones. CI remoto verde en `9957a2f` (6/6 workflows, incluido E2E y PostgreSQL 17/18). Queda abierto el hallazgo de seguridad M5-09 (P1).
 **Rama:** `feature/notification-system-completion`
 **Commits de código:** `9a421e1` (merge de `main`), `435d167` (formato de los controles de diseño).
 
@@ -52,19 +52,20 @@ ejecutada. No se fusionó `main` ni se modificó la rama de assets.
 | `npm test` | ✅ 443 pruebas en 56 archivos |
 | `npm run test:tools` | ✅ 8/8 |
 | `node tools/security/scan-secrets.mjs --root .` | ✅ sin secretos en 571 archivos |
-| `npm run test:migrations` | ⛔ bloqueado por `libpq.so.5`/`libicuuc.so.60` ausentes en el contenedor; CI lo ejecuta con PostgreSQL embebido |
+| `npm run test:migrations` | ⛔ bloqueado localmente por `libpq.so.5`/`libicuuc.so.60` ausentes; **CI PostgreSQL 17/18 pasó** |
+| CI remoto `9957a2f` | ✅ 6/6 workflows: CI, E2E navegador real, PostgreSQL 17/18, P1, P2 y Economía 17/18 |
 
 ## Regresiones y riesgos
 
-- No se ejecutó E2E de navegador en este contenedor; la cobertura E2E de #39 sigue en CI.
+- No se ejecutó E2E de navegador en este contenedor; el workflow E2E de GitHub pasó en `9957a2f` (Chromium headless, 3 viewports).
 - La validación visual real de los assets no forma parte de esta misión.
 - El cambio de colores literales a tokens puede alterar matices visuales; el control automático y el build pasan, pero la revisión visual en navegador queda pendiente.
 - La fusión de #39 antes que #44 exige renumerar las migraciones de #44; está documentado y no se silencia.
 
 ## Integración
 
-La rama queda lista para PR contra `main`, pero **no se ha fusionado**. Se requiere
-autorización del propietario y CI verde en GitHub. La rama de assets no se tocó.
+La rama queda lista para PR contra `main` y CI verde en GitHub, pero **no se ha
+fusionado**. Se requiere autorización del propietario. La rama de assets no se tocó.
 
 ## Siguiente misión
 
