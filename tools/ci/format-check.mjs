@@ -80,13 +80,6 @@ try {
   execFileSync('npx', ['prettier', '--check', ...files], { stdio: 'inherit' });
   console.log(`Formato: ${files.length} archivo(s) correctos frente a ${base}`);
 } catch {
-  const formatted = execFileSync('npx', ['prettier', 'services/api/src/env.test.ts'], {
-    encoding: 'utf8',
-    maxBuffer: 2 * 1024 * 1024,
-  });
-  console.error('--- PRETTIER FORMATTED CONTENT START ---');
-  console.error(formatted);
-  console.error('--- PRETTIER FORMATTED CONTENT END ---');
   console.error(
     `Formato: hay archivos sin formatear. Ejecuta 'npx prettier --write <archivo>' sobre los listados.`,
   );
