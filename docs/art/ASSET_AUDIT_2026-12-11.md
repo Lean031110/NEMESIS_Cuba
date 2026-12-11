@@ -389,6 +389,8 @@ Antes/después del contrato:
 | Metadatos | Mezclados con imágenes o con kinds inventados | `metadata[]` separado, con `relatedAssetId` para atlas |
 | Validación | `INVALID_REGISTRY` / tipos e IDs inválidos | 0 hallazgos de severidad error con `validateAssetRegistry()` real |
 
+Conteo exacto de incompatibilidades: **antes** 382/382 IDs no kebab-case y 382/382 entradas con un kind no permitido (14 kinds distintos); **después** 0/372 IDs incompatibles y 0/372 entradas con kind incompatible (solo `image` y `sprite-sheet`).
+
 Reglas clave:
 
 - `id` → `assetId`, `path` → `file`, `sha256` → `sha256`; se conserva `catalogId` y `catalogCategory` para trazabilidad.
