@@ -14,6 +14,7 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 import struct
 import sys
 import xml.etree.ElementTree as ET
@@ -44,6 +45,8 @@ ISSUE_ESCALATION = {
     "ATLAS_FRAME_OUT_OF_BOUNDS": "CORREGIR",
     "ATLAS_MISSING_IMAGE": "CORREGIR",
     "ICO_RESOLUTION_MISMATCH": "CORREGIR",
+    "ICO_SIZE_UNREADABLE": "CORREGIR",
+    "GIF_FRAME_UNREADABLE": "CORREGIR",
     "DIMENSION_CONVENTION": "CORREGIR",
     "DIMENSION_MISMATCH": "CORREGIR",
     "MAGENTA_PIXELS": "CORREGIR",
@@ -115,6 +118,94 @@ def parse_ico(path: str) -> dict[str, Any]:
     return {"count": count, "type": kind, "sizes": sizes}
 
 
+def parse_declared_ico_sizes(value: str | None) -> set[tuple[int, int]] | None:
+    if not value:
+        return None
+    text = value.strip().lower()
+    numbers = [int(number) for number in re.findall(r"\d+", text)]
+    if "/" in text and len(numbers) >= 2:
+        return {(number, number) for number in numbers}
+    if "-" in text and len(numbers) >= 2:
+        start, end = numbers[0], numbers[1]
+        sizes = set()
+        side = start
+        while side <= end:
+            sizes.add((side, side))
+            side *= 2
+        sizes.add((end, end))
+        return sizes
+    if "x" in text and len(numbers) >= 2:
+        return {(numbers[0], numbers[1])}
+    if "multires" in text:
+        return None
+    return None
+
+
+def ico_size_issue(declared: str | None, actual_sizes: list[list[int]]) -> dict[str, Any] | None:
+    expected = parse_declared_ico_sizes(declared)
+    actual = {(int(width), int(height)) for width, height in actual_sizes}
+    if expected:
+        missing = sorted(expected - actual)
+        if missing:
+            return {
+                "code": "ICO_RESOLUTION_MISMATCH",
+                "detail": f"declara {declared}; faltan {missing}; real {sorted(actual)}",
+            }
+        return None
+    text = (declared or "").lower()
+    if "multires" in text and len(actual) <= 1:
+        return {
+            "code": "ICO_RESOLUTION_MISMATCH",
+            "detail": f"declara multiresolucion; real {sorted(actual)}",
+        }
+    return None
+
+
+def gif_frame_stats(path: str) -> list[dict[str, Any]]:
+    frames = []
+    with Image.open(path) as image:
+        total = getattr(image, "n_frames", 1)
+        for index in range(total):
+            try:
+                image.seek(index)
+                image.load()
+                rgba = image.convert("RGBA")
+                frames.append(
+                    {
+                        "index": index,
+                        "size": list(rgba.size),
+                        "duration_ms": image.info.get("duration"),
+                        "alpha": alpha_stats(rgba),
+                        "magenta_pixels": magenta_pixels(rgba),
+                        "decoded": True,
+                    }
+                )
+            except Exception as exc:  # pragma: no cover - corrupt frame
+                frames.append({"index": index, "decoded": False, "error": str(exc)})
+    return frames
+
+
+def ico_frame_stats(path: str, sizes: list[list[int]]) -> list[dict[str, Any]]:
+    frames = []
+    for width, height in sizes:
+        try:
+            with Image.open(path) as image:
+                image.size = (width, height)
+                image.load()
+                rgba = image.convert("RGBA")
+                frames.append(
+                    {
+                        "size": [width, height],
+                        "alpha": alpha_stats(rgba),
+                        "magenta_pixels": magenta_pixels(rgba),
+                        "decoded": True,
+                    }
+                )
+        except Exception as exc:  # pragma: no cover - corrupt ICO entry
+            frames.append({"size": [width, height], "decoded": False, "error": str(exc)})
+    return frames
+
+
 def parse_svg(path: str) -> dict[str, Any]:
     root = ET.parse(path).getroot()
     view_box = root.get("viewBox")
@@ -167,8 +258,10 @@ def measure_image(path: str) -> dict[str, Any]:
         }
         if image.format == "ICO":
             info["ico"] = parse_ico(path)
+            info["ico"]["decoded"] = ico_frame_stats(path, info["ico"]["sizes"])
         if image.format == "GIF":
-            info["gif_frames"] = getattr(image, "n_frames", 1)
+            info["gif_frames_total"] = getattr(image, "n_frames", 1)
+            info["gif_frames"] = gif_frame_stats(path)
     return info
 
 
@@ -349,6 +442,17 @@ def catalog_integrity(catalog: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def provenance_class(category: str, rules: dict[str, Any]) -> str:
+    mapping = rules.get("provenance_class_by_category") or {}
+    if category not in mapping:
+        raise SystemExit(f"catalogo sin clasificacion de procedencia explicita: {category}")
+    value = mapping[category]
+    allowed = set((rules.get("provenance_policy") or {}).get("classes") or {})
+    if allowed and value not in allowed:
+        raise SystemExit(f"clase de procedencia desconocida para {category}: {value}")
+    return value
+
+
 def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
     source_root = os.path.abspath(args.source)
     rules = load_json(args.rules)
@@ -400,9 +504,16 @@ def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
                     if record["category"] == "brand/material" and alpha["zero_fraction"] == 0 and alpha["opaque_fraction"] == 0:
                         issues.append({"code": "ALL_SEMITRANSPARENT", "detail": "todas las muestras semitransparentes"})
                     if image["format"] == "ICO":
-                        declared_text = (record.get("dimensions") or "").lower()
-                        if ("multires" in declared_text or "/" in declared_text) and image["ico"]["count"] <= 1:
-                            issues.append({"code": "ICO_RESOLUTION_MISMATCH", "detail": f"declara {record.get('dimensions')} real {image['ico']['sizes']}"})
+                        ico_issue = ico_size_issue(record.get("dimensions"), image["ico"]["sizes"])
+                        if ico_issue:
+                            issues.append(ico_issue)
+                        undecoded = [frame["size"] for frame in image["ico"].get("decoded", []) if not frame.get("decoded")]
+                        if undecoded:
+                            issues.append({"code": "ICO_SIZE_UNREADABLE", "detail": f"no decodifican {undecoded}"})
+                    if image["format"] == "GIF":
+                        undecoded = [frame["index"] for frame in image.get("gif_frames", []) if not frame.get("decoded")]
+                        if undecoded:
+                            issues.append({"code": "GIF_FRAME_UNREADABLE", "detail": f"frames no decodificados: {undecoded}"})
                     issues.extend(convention_issues(record, image, rules))
                 except Exception as exc:  # pragma: no cover - corrupt file
                     issues.append({"code": "UNREADABLE", "detail": str(exc)})
@@ -443,7 +554,7 @@ def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
                 "catalog_state": record.get("estado"),
                 "provenance": record.get("procedencia"),
                 "license": record.get("licencia"),
-                "provenance_class": rules.get("provenance_class_by_category", {}).get(record["category"], "original_declared_project_pipeline"),
+                "provenance_class": provenance_class(record["category"], rules),
                 "license_status": "proprietary_project_distribution_license_pending",
                 "license_class": "original_project_proprietary",
                 "distribution_ready": False,
@@ -544,19 +655,18 @@ def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
     for resource in resources:
         policy = rules["category_policy"].get(resource["category"])
         if not policy:
-            resource["recommended_state"] = "PENDIENTE"
-            resource["state_reason"] = "Categoria sin politica declarada; revisar."
-        else:
-            override = find_override(resource["path"], rules)
-            state, reason = recommend(policy["base_state"], resource["issues"], override)
-            resource["recommended_state"] = state
-            resource["state_reason"] = reason
+            raise SystemExit(f"catalogo sin politica de estado explicita: {resource['category']}")
+        override = find_override(resource["path"], rules)
+        state, reason = recommend(policy["base_state"], resource["issues"], override)
+        resource["recommended_state"] = state
+        resource["state_reason"] = reason
         resource.pop("_atlas", None)
         resource["issues"].sort(key=lambda item: (item["code"], item["detail"]))
 
     unexpected_unregistered, exempt_unregistered = unregistered_files(source_root, {record["path"] for record in records}, rules)
     by_state = collections.Counter(resource["recommended_state"] for resource in resources)
     by_catalog_state = collections.Counter(resource["catalog_state"] for resource in resources)
+    by_provenance = collections.Counter(resource["provenance_class"] for resource in resources)
     by_category: dict[str, dict[str, Any]] = {}
     for resource in resources:
         bucket = by_category.setdefault(
@@ -598,6 +708,7 @@ def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
             "total_bytes": total_size,
             "by_recommended_state": dict(sorted(by_state.items())),
             "by_catalog_state": dict(sorted(by_catalog_state.items())),
+            "by_provenance_class": dict(sorted(by_provenance.items())),
             "by_category": dict(sorted(by_category.items())),
             "issue_counts": dict(sorted(issue_counts.items())),
         },

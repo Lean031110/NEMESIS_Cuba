@@ -1,13 +1,7 @@
 {
   "schema": "nemesis.asset-audit-rules/1",
   "audit_date": "2026-12-11",
-  "allowed_states": [
-    "APPROVED",
-    "CORREGIR",
-    "RECREAR",
-    "RECHAZADO",
-    "PENDIENTE"
-  ],
+  "allowed_states": ["APPROVED", "CORREGIR", "RECREAR", "RECHAZADO", "PENDIENTE"],
   "state_rank": {
     "APPROVED": 0,
     "PENDIENTE": 1,
@@ -313,124 +307,55 @@
   ],
   "dimension_conventions": {
     "sprites/player": {
-      "frame": [
-        16,
-        32
-      ],
-      "kinds": [
-        "sheet"
-      ]
+      "frame": [16, 32],
+      "kinds": ["sheet"]
     },
     "sprites/npc": {
-      "frame": [
-        16,
-        32
-      ],
-      "kinds": [
-        "sheet"
-      ]
+      "frame": [16, 32],
+      "kinds": ["sheet"]
     },
     "sprites/player-layers": {
-      "frame": [
-        16,
-        32
-      ],
-      "kinds": [
-        "sheet"
-      ]
+      "frame": [16, 32],
+      "kinds": ["sheet"]
     },
     "tilesets/terrain": {
-      "tile": [
-        16,
-        16
-      ],
+      "tile": [16, 16],
       "allow_sheets": true
     },
     "tilesets/fachadas": {
-      "tile": [
-        16,
-        16
-      ],
+      "tile": [16, 16],
       "allow_sheets": false
     },
     "ui/icon-app": {
       "sizes": [
-        [
-          16,
-          16
-        ],
-        [
-          32,
-          32
-        ],
-        [
-          48,
-          48
-        ],
-        [
-          64,
-          64
-        ]
+        [16, 16],
+        [32, 32],
+        [48, 48],
+        [64, 64]
       ]
     },
     "ui/icon-hud": {
       "sizes": [
-        [
-          12,
-          12
-        ],
-        [
-          24,
-          24
-        ],
-        [
-          36,
-          36
-        ],
-        [
-          48,
-          48
-        ]
+        [12, 12],
+        [24, 24],
+        [36, 36],
+        [48, 48]
       ]
     },
     "ui/icon-estado": {
       "sizes": [
-        [
-          12,
-          12
-        ],
-        [
-          24,
-          24
-        ],
-        [
-          36,
-          36
-        ],
-        [
-          48,
-          48
-        ]
+        [12, 12],
+        [24, 24],
+        [36, 36],
+        [48, 48]
       ]
     },
     "ui/icon-edificio": {
       "sizes": [
-        [
-          12,
-          12
-        ],
-        [
-          24,
-          24
-        ],
-        [
-          36,
-          36
-        ],
-        [
-          48,
-          48
-        ]
+        [12, 12],
+        [24, 24],
+        [36, 36],
+        [48, 48]
       ]
     }
   },
@@ -441,23 +366,78 @@
   "provenance_class_by_category": {
     "brand/emblem": "original_verified_owner_selected",
     "brand/emblem-master": "original_verified_owner_selected",
-    "brand/logo": "original_verified_project_pipeline",
-    "brand/logo-master": "original_verified_project_pipeline",
+    "brand/logo": "original_declared_project_pipeline",
     "brand/logo-legacy": "original_legacy_archive",
-    "brand/paleta": "original_verified_project_pipeline",
+    "brand/logo-master": "original_declared_project_pipeline",
     "brand/material": "original_declared_project_pipeline",
-    "ui/icon-app": "original_verified_project_pipeline",
-    "ui/icon-hud": "original_verified_project_pipeline",
-    "ui/icon-estado": "original_verified_project_pipeline",
-    "ui/icon-edificio": "original_verified_project_pipeline",
-    "ui/icon-master": "original_verified_project_pipeline",
-    "ui/component": "original_verified_project_pipeline",
-    "ui/component-meta": "original_verified_project_pipeline",
-    "ui/phone": "original_declared_project_pipeline",
+    "brand/paleta": "original_declared_project_pipeline",
+    "clima/ciclo-horario": "original_verified_project_pipeline",
+    "clima/guia": "original_declared_project_pipeline",
+    "clima/lluvia": "original_verified_project_pipeline",
+    "clima/niebla": "original_verified_project_pipeline",
+    "clima/preview": "original_verified_project_pipeline",
+    "clima/viento": "original_verified_project_pipeline",
+    "metadata/atlas": "original_declared_project_pipeline",
+    "samples/arquitectura": "original_verified_project_pipeline",
+    "samples/clima": "original_verified_project_pipeline",
+    "samples/escenas": "original_verified_project_pipeline",
+    "samples/hojas-contacto": "original_verified_project_pipeline",
+    "samples/identidad": "original_legacy_archive",
+    "samples/personajes": "original_verified_project_pipeline",
+    "samples/ui": "original_verified_project_pipeline",
+    "samples/vehiculos": "original_verified_project_pipeline",
+    "sprites/emotes": "original_declared_project_pipeline",
+    "sprites/npc": "original_declared_project_pipeline",
+    "sprites/player": "original_declared_project_pipeline",
+    "sprites/player-layers": "original_declared_project_pipeline",
+    "sprites/preview": "original_declared_project_pipeline",
+    "sprites/vehiculos": "original_declared_project_pipeline",
+    "tilesets/autotiles": "original_declared_project_pipeline",
+    "tilesets/fachadas": "original_declared_project_pipeline",
+    "tilesets/interiores": "original_declared_project_pipeline",
+    "tilesets/preview": "original_declared_project_pipeline",
+    "tilesets/props": "original_declared_project_pipeline",
+    "tilesets/terrain": "original_declared_project_pipeline",
+    "ui/component": "original_declared_project_pipeline",
+    "ui/component-meta": "original_declared_project_pipeline",
+    "ui/icon-app": "original_declared_project_pipeline",
+    "ui/icon-edificio": "original_declared_project_pipeline",
+    "ui/icon-estado": "original_declared_project_pipeline",
+    "ui/icon-hud": "original_declared_project_pipeline",
+    "ui/icon-master": "original_declared_project_pipeline",
     "ui/mockup": "original_declared_project_pipeline",
-    "ui/preview": "original_declared_project_pipeline",
-    "sprites/emotes": "original_verified_project_pipeline",
-    "tilesets/props": "original_verified_project_pipeline",
-    "samples/identidad": "original_legacy_archive"
+    "ui/phone": "original_declared_project_pipeline",
+    "ui/preview": "original_declared_project_pipeline"
+  },
+  "provenance_policy": {
+    "classes": {
+      "original_verified_owner_selected": "Original del proyecto; seleccion y aprobacion del titular documentadas, con exportador reproducible en tools/art/gen_emblema_exports.py.",
+      "original_verified_project_pipeline": "Original del proyecto; existe un generador reproducible en tools/art/ cuyas salidas coinciden con el catalogo.",
+      "original_declared_project_pipeline": "Original declarado en ASSET_CATALOG.json; no se localizo un generador reproducible en la PR #2. No se eleva a verificado.",
+      "original_legacy_archive": "Original conservado como archivo historico o concepto descartado; no es arte de producto."
+    },
+    "rule": "Cada categoria del catalogo debe tener una clase explicita. audit_assets.py y validate_manifest.py fallan si falta una categoria o si la clase no pertenece a esta lista.",
+    "verified_evidence": {
+      "tools/art/gen_emblema_exports.py": ["brand/emblem", "brand/emblem-master"],
+      "tools/art/gen_muestra_clima.py": [
+        "clima/ciclo-horario",
+        "clima/lluvia",
+        "clima/niebla",
+        "clima/viento",
+        "clima/preview"
+      ],
+      "tools/art/gen_muestra_arquitectura.py": ["samples/arquitectura"],
+      "tools/art/gen_muestra_clima.py + tools/art/hojas_contacto.py": [
+        "samples/clima",
+        "samples/hojas-contacto"
+      ],
+      "tools/art/gen_muestra_escenas.py": ["samples/escenas"],
+      "tools/art/gen_muestra_personajes.py + tools/art/gen_muestra_npcs.py": ["samples/personajes"],
+      "tools/art/gen_muestra_ui.py": ["samples/ui"],
+      "tools/art/gen_muestra_vehiculos.py + tools/art/gen_hoja_revision_vehiculos.py": [
+        "samples/vehiculos"
+      ]
+    },
+    "declared_only_rule": "Las categorias de produccion de UI, sprites, tilesets, marca/logotipo, paleta, material, metadata/atlas y clima/guia quedan como declaradas: el catalogo afirma su origen, pero la PR #2 no incluye el generador que lo demuestre."
   }
 }

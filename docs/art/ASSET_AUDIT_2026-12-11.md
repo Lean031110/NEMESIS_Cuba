@@ -2,12 +2,17 @@
 
 - **Fecha:** 2026-12-11 (America/Havana)
 - **Rama de auditoría:** `audit/assets-review-2026-12-11`
-- **Base:** `main` en `d93bb5a0e27cca015977f7b5478de839dc830225`
+- **Base histórica de la auditoría:** `main` en `d93bb5a0e27cca015977f7b5478de839dc830225` (ejecución original)
+- **Main actual tras la integración de la PR #43:** `ffb133182dff1106b03e816789fd5e1c05a79174`
+- **HEAD de esta rama:** el commit que contiene este informe; el SHA final se registra en la descripción de la PR #59 y en `git rev-parse HEAD`.
 - **PR auditada:** [#2](https://github.com/Lean031110/NEMESIS_Cuba/pull/2), Draft, `art/visual-foundation-pack-2026-12-04` en `dd7a20eecf0f1a7c3f4e100f7b2f18c7df2e2785`, base `feature/phase-a-foundation` en `3d48639fe8e629ed34a9fbd763df4d9cb8d6bacb`
 - **Catálogo auditado:** `assets/catalog/ASSET_CATALOG.json`, versión `2026-12-05.7`, `contenido_sha256` `7e9369fcc9da7bc2e47c65675a4fc6ea8faab09198354019e6d30a2a12afe26e`
-- **Manifiesto reproducible:** `docs/art/asset-audit-2026-12-11.manifest.json` (SHA-256 `dbff2dbb100042238b4204f862460b930c8095d97f1a8e845cd1f62ed1402323`)
-- **Resumen tabular:** `docs/art/asset-audit-2026-12-11.csv`
+- **Manifiesto reproducible:** `docs/art/asset-audit-2026-12-11.manifest.json` (SHA-256 `2c6c52e6cf53832365287c79d5b54c37b3ea813f7028f36cda5cbaa5ecf510cd`)
+- **Resumen tabular:** `docs/art/asset-audit-2026-12-11.csv` (SHA-256 `b5cc34eed499158820aefc0991b7142587b26c7037c43a17a281ee401e1f4b26`)
+- **Stub de registro:** `docs/art/asset-registry-stub-2026-12-11.json` (SHA-256 `bf66243ff0a7fcb307e40de465cc42ea77e8466bd1af84a943062c81975efb31`)
 - **Herramientas:** `tools/asset-audit/`
+
+> **Nota de actualización (2026-12-11).** La auditoría original se ejecutó sobre `main@d93bb5a`. La rama se rebasó después sobre `main@ffb13318`, que ya integra la PR #43. Se conserva `d93bb5a` como base histórica de la evidencia y se añade el Anexo D con la situación posterior a #43. La única corrección de datos respecto a la primera entrega es la clasificación de procedencia: 571 recursos quedan como procedencia declarada, no verificada, porque la PR #2 no incluye el generador que la demuestre.
 
 La PR #2 no se ha modificado. La rama de arte se usó solo como fuente de lectura. No se tocaron `main`, las PR #37/#40/#41/#42/#43/#44, el runtime, `services/api`, `services/worker`, migraciones, `package.json`, `package-lock.json` ni workflows.
 
@@ -45,7 +50,7 @@ Conclusión operativa: se puede empezar la integración interna con los 383 apro
 - Los **844 recursos registrados** en el catálogo de la PR #2.
 - Los **855 archivos** del árbol `assets/` + `brand/`: 844 registrados + 11 no registrados y exentos por política (4 documentos, el propio catálogo y 6 hojas/SVG de revisión).
 - El árbol materializado de la PR #2 contiene **896 archivos**: 855 de `assets/` + `brand/` y 41 no gráficos (`tools/art`, `docs/art`, avisos y licencia). Los 41 no se auditaron como assets, pero se usaron como evidencia de procedencia y de pipeline.
-- Revisión visual por categoría mediante **50 hojas de contacto temporales** (categorías, zoom entero y repetición 3×3 para costuras). No se versionan.
+- Revisión visual por categoría mediante **44 hojas de categoría, 38 hojas de frames GIF y 5 hojas de resoluciones ICO** (87 hojas temporales, más el manifiesto de cobertura). Se rasterizaron los **24 SVG** y se decodificaron los **114 frames** de los 38 GIF. No se versionan.
 
 ### 2.2 Cómo se auditó
 
@@ -59,11 +64,14 @@ La herramienta `tools/asset-audit/audit_assets.py` abre cada archivo, mide forma
 - ciclos de caminata con menos frames únicos de los esperados;
 - acciones duplicadas y reutilización de frames entre acciones del jugador;
 - hash de la máscara alfa de los NPC para detectar recolores;
-- resoluciones reales de los ICO frente a las declaradas;
+- resoluciones reales de los ICO frente a las declaradas, con extracción y decodificación de cada tamaño embedded;
+- decodificación de todos los frames GIF, no solo el primero;
+- rasterización temporal de los SVG para la revisión visual;
 - archivos en disco no registrados;
-- integridad canónica del catálogo (`contenido_sha256`, ids y rutas únicos, total).
+- integridad canónica del catálogo (`contenido_sha256`, ids y rutas únicos, total);
+- clasificación explícita de procedencia para las 44 categorías, sin valor por defecto.
 
-La validación posterior (`validate_manifest.py`) vuelve a comprobar que cada ruta existe, que el SHA-256 y el tamaño se reproducen, que las dimensiones coinciden, que los totales cuadran y que ningún `APPROVED` tiene procedencia desconocida.
+La validación posterior (`validate_manifest.py`) vuelve a comprobar que cada entrada del manifiesto corresponde al mismo ID, ruta, categoría, formato, dimensiones y procedencia del registro original; que ids y rutas son únicos; que el SHA-256, el tamaño y las dimensiones se reproducen; que los totales cuadran; que la lista de archivos no registrados y exentos se recalcula desde el árbol; y que ningún `APPROVED` tiene procedencia desconocida. Las pruebas negativas demuestran que rechaza IDs cambiados, rutas cruzadas, duplicados, categorías sin clasificar y archivos inesperados.
 
 ### 2.3 Diferencia con la auditoría interna de la PR #2
 
@@ -92,9 +100,12 @@ La PR #2 ya incluye `tools/art/audit_visual.py` y `docs/art/QA_VISUAL_AUDIT_DATA
 | Archivos > 400 KB | 0 |
 | Duplicados exactos | 1 (alias declarado) |
 | Catálogo `contenido_sha256` | Coincide |
-| SVG válidos | 24 / 24 |
+| SVG válidos y rasterizados | 24 / 24 |
 | GIF válidos | 38 / 38 |
-| ICO revisados | 5; 2 declaran multiresolución y no la contienen |
+| Frames GIF decodificados | 114 / 114 |
+| ICO revisados | 5; los 5 tamaños embedded se extraen y decodifican |
+| ICO con resoluciones declaradas incompletas | 2 |
+| Categorías con procedencia explícita | 44 / 44 |
 
 ### 3.2 Clasificación global
 
@@ -165,23 +176,23 @@ La PR #2 ya incluye `tools/art/audit_visual.py` y `docs/art/QA_VISUAL_AUDIT_DATA
 
 ### 4.1 Aprobados de uso directo (383)
 
-**Interfaz y HUD — 306 recursos**
+**Interfaz y HUD — 306 recursos (301 visuales + 5 metadatos)**
 
 - `ui/icon-app`: 30 glifos × 4 tamaños (16/32/48/64) = 120.
 - `ui/icon-edificio`: 12 glifos × 4 tamaños (12/24/36/48) = 48.
 - `ui/icon-hud`: 12 glifos × 4 tamaños = 48 (se excluyen los 4 NEM).
 - `ui/icon-estado`: 11 glifos × 4 tamaños = 44.
-- `ui/icon-master`: 4 hojas maestras de glifos.
+- `ui/icon-master`: 4 JSON de metadatos maestros de glifos.
 - `ui/component`: 41 piezas 9-slice (paneles, botones, campos, badges, barras, separadores, tooltips, modales, listas).
 - `ui/component-meta`: 1 JSON de metadatos.
 
-**Mundo y personajes — 12 recursos**
+**Mundo y personajes — 12 recursos (9 visuales + 3 metadatos)**
 
 - `tilesets/props`: palma, farola, banco, papelera, arbusto y parada de guagua = 6.
-- `sprites/emotes`: 4 hojas de emotes.
-- `clima/viento`: 2 hojas de viento.
+- `sprites/emotes`: 2 hojas + 2 atlas JSON.
+- `clima/viento`: 1 hoja + 1 atlas JSON.
 
-**Marca y portal — 64 recursos**
+**Marca y portal — 64 recursos (63 visuales + 1 metadato)**
 
 - `brand/emblem`: 24 PNG/ICO derivados del emblema elegido (se excluye el ICO defectuoso).
 - `brand/emblem-master`: 2 SVG maestros.
@@ -189,9 +200,10 @@ La PR #2 ya incluye `tools/art/audit_visual.py` y `docs/art/QA_VISUAL_AUDIT_DATA
 - `brand/logo-master`: 11 SVG maestros.
 - `brand/paleta`: 1 JSON de tokens.
 
-**Metadatos de integración — 1 recurso adicional**
+**Metadatos de integración — 10 recursos (9 ya contados en los bloques anteriores + 1 de clima)**
 
-- `clima/guia`: 1 JSON de integración de Phaser. `ui/component-meta` ya está contado en el bloque de interfaz.
+- 5 de UI (4 `ui/icon-master` + 1 `ui/component-meta`), 3 de mundo (2 atlas de emotes + 1 atlas de viento), 1 de marca (`brand/paleta`) y 1 de clima (`clima/guia`).
+- De los 383 `APPROVED`, **373 son imágenes** y **10 son metadatos**. El stub exporta **372 imágenes** porque excluye el alias duplicado `favicon.svg`.
 
 **Total: 383.**
 
@@ -322,19 +334,27 @@ Clases de procedencia en el manifiesto:
 | Clase | Recursos |
 |---|---:|
 | `original_verified_owner_selected` (emblema elegido por el titular + exportaciones) | 27 |
-| `original_verified_project_pipeline` (generadores y QA del proyecto) | 360 |
-| `original_declared_project_pipeline` (procedencia declarada, soportada por pipeline) | 395 |
+| `original_verified_project_pipeline` (generador reproducible en `tools/art/`) | 184 |
+| `original_declared_project_pipeline` (solo declarada en el catálogo; sin generador en la PR #2) | 571 |
 | `original_legacy_archive` (legado/conceptos conservados) | 62 |
+
+La clasificación es explícita para las **44 categorías**. `audit_assets.py` y `validate_manifest.py` fallan si aparece una categoría sin clase; no existe el valor por defecto `original_declared_project_pipeline` que tenía la primera versión. Los **571** recursos declarados no se presentan como verificados.
 
 ### 10.2 Evidencia revisada
 
 - `LICENSE`: propietario, todos los derechos reservados; la licencia de distribución sigue pendiente (gate F0-003).
 - `NOTICE.md` y `THIRD_PARTY_NOTICES.md`: declaran que no se incorporan assets de terceros.
-- `tools/art/`: generadores reproducibles (`nmart.py`, `nmart_humanoid.py`, `gen_*`) para identidad, UI, sprites, tilesets, clima y muestras.
+- `tools/art/`: generadores reproducibles para el emblema elegido, el clima de producción y las muestras (`gen_emblema_exports.py`, `gen_muestra_*.py`, `hojas_contacto.py`). Las categorías de producción de UI, sprites, tilesets, marca/logotipo, paleta, material, `metadata/atlas` y `clima/guia` **no tienen generador en la PR #2**; quedan como procedencia declarada.
 - Metadatos de imagen: no hay rastros de Midjourney, Stable Diffusion, Adobe, Canva ni similares; no hay fuentes ni binarios de terceros.
 - `tools/art/audit_exceptions.json`: justifica el único alias.
 
-### 10.3 Conclusión de licencia
+### 10.3 Discrepancia entre el registro de `main` y `LICENSE`
+
+El registro existente de `main` (`tools/world-content/content/assets/registry.json`) usa `LicenseRef-Nemesis-Proprietary` con `commercialUse: true` y `modification: true`. El texto canónico de `LICENSE` **no concede** una licencia general de uso, copia, modificación o distribución; solo autoriza lo imprescindible para desarrollo, pruebas y auditoría por el titular y sus agentes.
+
+Para no ampliar derechos por accidente, el stub usa `commercialUse: false`, `modification: false`, `redistribution: false`, `attribution: false`, `distribution_ready: false` y `publication_blocker: license_distribution_pending_F0-003`. La discrepancia queda registrada en `licenseDecision` dentro del stub. No se modifica `LICENSE` ni el registro de `main`; la decisión legal sigue pendiente del titular (F0-003).
+
+### 10.4 Conclusión de licencia
 
 No hay un problema de autoría detectado, pero **sí hay un gate de distribución abierto**. Ningún recurso debe publicarse fuera del repositorio, venderse ni distribuirse hasta que el titular resuelva la licencia. `APPROVED` en este informe significa «apto para integración interna», nunca «listo para distribución pública».
 
@@ -346,24 +366,38 @@ No hay un problema de autoría detectado, pero **sí hay un gate de distribució
 
 | Punto | Observación |
 |---|---|
-| `main` (`d93bb5a`) | `apps/web/src/game/NeighborhoodScene.ts` dibuja con Phaser Graphics. No referencia PNG/JSON del paquete. |
+| `main` actual (`ffb13318`, con #43) | `NeighborhoodScene` delega en `drawTerritoryScene`; el terreno, las carreteras, los parques y los edificios siguen dibujándose con Phaser Graphics. No referencia PNG/JSON del paquete. |
+| Base histórica (`d93bb5a`) | La ejecución original de esta auditoría se hizo aquí; se conserva como evidencia y no se reescribe. |
 | PR #37 | Contrato `docs/world-content/CONTRACTS.md` 2.0.0. El demo usa referencias sintéticas; declara que ningún binario viene de la PR #2. |
-| PR #43 | `tools/world-content/content/assets/registry.json` (`nemesis.asset-registry/1`): 20 entradas, todas `code-drawn-placeholder`, `file: null`, `sha256: null`, `status: draft`. |
-| PR #2 | Catalogo propio v2 (`ASSET_CATALOG.json`), no el formato de registro de PR #43. |
+| PR #43 | Integrada en `main@ffb13318`. `tools/world-content/content/assets/registry.json` (`nemesis.asset-registry/1`): 20 entradas, todas `code-drawn-placeholder`, `file: null`, `sha256: null`, `status: draft`. |
+| PR #2 | Catálogo propio v2 (`ASSET_CATALOG.json`), no el formato de registro de PR #43. |
 
-**Conclusión:** hoy hay **0 / 844** recursos consumidos por el runtime. La integración exige un adaptador de catálogo a registro.
+**Conclusión:** hoy hay **0 / 844** recursos consumidos por el runtime. La integración exige un adaptador de catálogo a registro. La integración de #43 no cambia esa conclusión: el territorio sigue dibujándose por código y el registro sigue en placeholders.
 
 ### 11.2 Contrato de adaptación propuesto
 
-`tools/asset-audit/pipeline_compat.json` contiene el mapeo completo. `tools/asset-audit/export_registry_stub.py` genera un stub de **382 entradas** con `status: review`; el stub está en `docs/art/asset-registry-stub-2026-12-11.json` y no se aplica a la PR #43. Reglas clave:
+`tools/asset-audit/pipeline_compat.json` contiene el mapeo completo. `tools/asset-audit/export_registry_stub.py` genera un stub con el contrato real de `main`: `format: nemesis.asset-registry/1`, `version: 1.0.0` y `assets`. El resultado son **372 assets** (369 `image` + 3 `sprite-sheet`) y **10 metadatos** fuera de `assets`; todas las entradas salen con `status: review`. El stub está en `docs/art/asset-registry-stub-2026-12-11.json` y no se aplica a la PR #43.
 
-- `id` → `assetId`, `path` → `file`, `sha256` → `sha256`.
-- `licencia` → `LicenseRef-Nemesis-Proprietary` con `redistribution: false`.
-- `status` inicial siempre `draft` o `review`; **nunca** `approved` automático.
+Antes/después del contrato:
+
+| Aspecto | Primera versión | Versión corregida |
+|---|---|---|
+| Campo raíz | `entries` | `assets` |
+| Cabecera | `schema` sin `version` | `format` + `version` |
+| Tipos | 14 kinds personalizados (`brand-emblem`, `icon`, `weather-overlay`, `ui-component`, etc.) | Solo `image` y `sprite-sheet` |
+| IDs | IDs originales en mayúsculas, p. ej. `BRD-EMBLEM-016` | Kebab-case determinista, p. ej. `brd-emblem-016`; colisiones detectadas |
+| Metadatos | Mezclados con imágenes o con kinds inventados | `metadata[]` separado, con `relatedAssetId` para atlas |
+| Validación | `INVALID_REGISTRY` / tipos e IDs inválidos | 0 hallazgos de severidad error con `validateAssetRegistry()` real |
+
+Reglas clave:
+
+- `id` → `assetId`, `path` → `file`, `sha256` → `sha256`; se conserva `catalogId` y `catalogCategory` para trazabilidad.
+- `licencia` conservadora: `LicenseRef-Nemesis-Proprietary` con `commercialUse: false`, `modification: false`, `redistribution: false`.
+- `status` inicial siempre `review`; **nunca** `approved` automático.
 - No se exportan `PENDIENTE`, `RECREAR` ni `RECHAZADO`.
-- El alias `favicon.svg` se resuelve como el mismo `assetId` o se excluye.
+- El alias `favicon.svg` se excluye del stub y se conserva en el manifiesto.
 - Los samples y previews no se exportan como assets de runtime.
-- Una entrada por archivo físico; los atlas JSON se registran como metadatos del sprite, no como assets independientes si el contrato lo permite.
+- Una entrada por archivo físico; los atlas JSON y demás metadatos se registran en `metadata[]`, no como imágenes.
 
 ### 11.3 Primer barrio jugable
 
@@ -437,7 +471,7 @@ Faltan maestro, vecina y músico. Los 5 NPC de producción son recolores, así q
 4. **Recrear NPC con siluetas propias.** Usar `nmart_humanoid` y las 4 muestras como referencia. No reutilizar los atlas actuales.
 5. **Corregir el jugador:** separar `trabajar` de `interactuar`, crear `sentado-lateral` propio y completar el ciclo lateral. Añadir animaciones a los 6 atlas de capas.
 6. **Corregir los ICO:** generar `16/32/48/256` reales y actualizar `dimensions` en el catálogo. Verificar con `ico.sizes()`.
-7. **Construir el adaptador de registro** desde `pipeline_compat.json`: `assetId`, `kind`, `file`, `sha256`, licencia y `status: review`. El stub de 382 entradas ya está generado; no escribir `approved` automático.
+7. **Construir el adaptador de registro** desde `pipeline_compat.json`: `assetId`, `kind`, `file`, `sha256`, licencia y `status: review`. El stub de 372 assets + 10 metadatos ya está generado y validado con el validador real de `main`; no escribir `approved` automático.
 8. **Crear los prefabs de los 7 lugares y los 5 niveles VIS-001** en un lote de arte posterior. El kit de fachadas actual puede servir de base, pero no alcanza.
 9. **Integrar en `NeighborhoodScene` detrás de un flag**, sin tocar `App.tsx`/`GameView.tsx` en esta auditoría. Cargar por categoría/distrito y mantener el dibujo por código como fallback.
 10. **Mantener las hojas de contacto fuera del repo.** Son temporales; el manifiesto y el CSV son la evidencia versionada.
@@ -449,21 +483,33 @@ Faltan maestro, vecina y músico. Los 5 NPC de producción son recolores, así q
 
 | Prueba | Resultado |
 |---|---|
-| `python3 -m py_compile` de las 3 herramientas | OK |
+| `npm ci` | OK, 401 paquetes |
+| `FORMAT_BASE=origin/main npm run format:check` | OK, 2 archivos |
+| `npm run design:check` | OK |
+| `npm run test:design-system` | 4 / 4 |
+| `npm run lint` | OK |
+| `npm run typecheck` | OK |
+| `npm run build` | OK (aviso de tamaño de chunk, no error) |
+| `npm test` | OK, 503 pruebas de workspace |
+| `python3 -m py_compile` de las 5 herramientas Python | OK |
 | `audit_assets.py` sobre 844 recursos | OK, 844 revisados |
 | `validate_manifest.py` | **VALIDATION PASS** |
 | Rutas del manifiesto existen | 844 / 844 |
 | SHA-256 reproducidos | 844 / 844 |
 | Tamaños reproducidos | 844 / 844 |
 | Dimensiones reales reproducidas | 844 / 844 |
-| Totales por estado y categoría | Cuadran con el manifiesto |
+| Totales por estado, categoría y procedencia | Cuadran con el manifiesto |
+| Correspondencia manifiesto ↔ catálogo por ID y ruta | 844 / 844 |
 | `contenido_sha256` del catálogo | Coincide |
 | Duplicados exactos | 1, allowlisted |
-| Archivos no registrados inesperados | 0 |
+| Archivos no registrados inesperados | 0, recalculados desde el árbol |
 | `APPROVED` con procedencia desconocida | 0 |
-| Hojas de contacto | 50 generadas; revisión visual por categoría y zoom de tiles |
-| Reproducibilidad | Dos ejecuciones producen manifiesto y CSV byte a byte idénticos (`dbff2dbb…`, `b5cc34ee…`). |
-| Stub de registro | 382 entradas, todas `status: review`, `distribution_ready: false`. |
+| Pruebas negativas del validador | 11 / 11: ID cambiado, ruta cruzada, duplicado, categoría sin clasificar, archivo inesperado, categoría cambiada, ICO incompleto, ICO completo, GIF de 3 frames |
+| Hojas de contacto | 44 de categoría + 38 de frames GIF + 5 de ICO; 24 SVG rasterizados; 114 frames GIF; 5 ICO |
+| Stub de registro | 372 assets + 10 metadatos; `status: review`; `distribution_ready: false` |
+| Stub con `validateAssetRegistry()` real de `main` | 0 hallazgos de severidad error |
+| `node --test tools/asset-audit/test_registry_stub.mjs` | 4 / 4 |
+| Reproducibilidad | Dos ejecuciones producen manifiesto y CSV byte a byte idénticos (`2c6c52e6…`, `b5cc34ee…`). |
 | `git diff --check` | Sin errores |
 
 Limitaciones:
@@ -491,6 +537,8 @@ tools/asset-audit/contact_sheets.py
 tools/asset-audit/validate_manifest.py
 tools/asset-audit/pipeline_compat.json
 tools/asset-audit/export_registry_stub.py
+tools/asset-audit/test_registry_stub.mjs
+tools/asset-audit/test_validate_manifest.py
 ```
 
 No se modificó ningún asset, catálogo, script principal, `package.json`, workflow, servicio ni rama de otro agente.
@@ -514,7 +562,9 @@ PR Draft [#59](https://github.com/Lean031110/NEMESIS_Cuba/pull/59), desde `audit
 | `SVG_SCALE_FACTOR` | 10 | `viewBox` 2× u 8× frente a dimensiones lógicas; informativo. |
 | `ATLAS_NO_ANIMATIONS` | 6 | Atlas de capas sin animaciones declaradas. |
 | `CATEGORY_INCONSISTENT` | 2 | Atlas de médico/chofer en `metadata/atlas`. |
-| `ICO_RESOLUTION_MISMATCH` | 2 | ICO de 16×16 que declaran multiresolución. |
+| `ICO_RESOLUTION_MISMATCH` | 2 | ICO de 16×16 que declaran multiresolución; faltan 32/64/128/256 y 32/48. |
+| `ICO_SIZE_UNREADABLE` | 0 | Los 5 tamaños embedded de los 5 ICO se decodifican. |
+| `GIF_FRAME_UNREADABLE` | 0 | Los 114 frames de los 38 GIF se decodifican. |
 | `DUPLICATE_ALLOWLISTED` | 2 | Alias `favicon.svg` / emblema. |
 | `DUPLICATE_ANIMATION` | 1 | `player-trabajar` == `player-interactuar`. |
 | `DUPLICATE_ACTION_FRAME` | 1 | `player-sentado-lateral` reutiliza `idle-left`. |
@@ -545,3 +595,42 @@ PR Draft [#59](https://github.com/Lean031110/NEMESIS_Cuba/pull/59), desde `audit
 | `brand/logos/exports/favicon.ico` | `16/32/48` | 1 imagen de 16×16 |
 
 La cabecera ICO confirma `count = 1` en ambos casos.
+
+---
+
+## Anexo D. Addendum posterior a la integración de la PR #43
+
+- **Main actual:** `ffb133182dff1106b03e816789fd5e1c05a79174` (merge de #43).
+- **Base histórica de la auditoría:** `d93bb5a0e27cca015977f7b5478de839dc830225`. No se reescribe la evidencia original.
+- **Registro de assets de main:** siguen existiendo **20 entradas `code-drawn-placeholder`**, todas con `file: null` y `sha256: null`, verificadas en el árbol actual.
+- **Escena:** `NeighborhoodScene` ya delega en `drawTerritoryScene`, que todavía usa Phaser Graphics para dibujar terreno, carreteras, parques y edificios. Por tanto, sigue siendo válido afirmar que el paquete de la PR #2 no está integrado como arte real.
+- **Compatibilidad:** la referencia y la descripción se actualizan al main nuevo en `pipeline_compat.json`; la base histórica se conserva.
+
+## Anexo E. Cobertura visual SVG, GIF e ICO
+
+| Tipo | Cobertura |
+|---|---|
+| SVG | 24 / 24 rasterizados con cairosvg a 512 px de ancho para las hojas de categoría; sin errores. |
+| GIF | 38 / 38; 114 frames totales; cada GIF tiene hoja propia con todos sus frames y duración; 0 frames ilegibles. |
+| ICO | 5 / 5; cada resolución embedded se extrae, se decodifica y se muestra en una hoja propia. |
+| ICO incompletos | `nemesis-cuba-emblem-favicon.ico`: declara 16-256, contiene solo 16×16. `favicon.ico`: declara 16/32/48, contiene solo 16×16. |
+
+Los manifiestos de cobertura temporales (`contact-sheets-manifest.json`) registran los conteos y cualquier error de decodificación.
+
+## Anexo F. Validación del stub con el contrato real
+
+- **Validador:** `tools/world-content/src/assets.mjs` de `main@ffb13318`.
+- **Resultado:** `blockingAssetFindings(validateAssetRegistry(stub)) === []`; 0 hallazgos de severidad error.
+- **Estructura:** `format`, `version`, `assets`; 372 assets y 10 metadatos.
+- **Kinds:** solo `image` (369) y `sprite-sheet` (3).
+- **IDs:** 372 IDs kebab-case, únicos; colisiones detectadas por el exportador.
+- **Estado:** todos `review`; ninguno `approved`; `distribution_ready: false`.
+- **Prueba reproducible:** `node --test tools/asset-audit/test_registry_stub.mjs`.
+
+## Anexo G. Procedencia explícita y límites de evidencia
+
+- **27** recursos tienen selección del titular y exportador reproducible (`brand/emblem`, `brand/emblem-master`).
+- **184** tienen generador reproducible en `tools/art/` (clima de producción y muestras).
+- **571** solo tienen procedencia declarada en el catálogo; no se elevan a verificados.
+- **62** son archivo histórico o conceptos descartados.
+- **0** quedan sin clasificación: las 44 categorías tienen clase explícita y el validador falla si falta una.

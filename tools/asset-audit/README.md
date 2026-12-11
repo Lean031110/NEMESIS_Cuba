@@ -8,6 +8,8 @@ no escriben en la rama de arte y no tocan el runtime del juego.
 
 - Python 3.11+
 - Pillow (`python3 -m pip install pillow`)
+- cairosvg (`python3 -m pip install cairosvg`) para rasterizar los SVG en las
+  hojas de contacto. Si falta, la herramienta lo registra como limitacion.
 
 ## Reproducir la auditoria
 
@@ -32,7 +34,7 @@ Salidas:
 
 - `docs/art/asset-audit-2026-12-11.manifest.json`: un registro por recurso con
   ruta, formato, dimensiones, tamano, SHA-256, estado del catalogo, estado
-  recomendado, incidencias y comprobaciones.
+  recomendado, procedencia explicita, incidencias y comprobaciones.
 - `docs/art/asset-audit-2026-12-11.csv`: resumen tabular.
 - `docs/art/asset-audit-2026-12-11.summary.json`: totales, integridad del
   catalogo, duplicados y archivos no registrados.
@@ -46,12 +48,26 @@ no modifica la PR #43.
 ```sh
 python3 tools/asset-audit/export_registry_stub.py \
   --manifest docs/art/asset-audit-2026-12-11.manifest.json \
+  --source /tmp/nemesis-pr2 \
   --out docs/art/asset-registry-stub-2026-12-11.json
+```
+
+El stub usa `format`, `version` y `assets`, solo los kinds `image` y
+`sprite-sheet`, IDs kebab-case y licencia conservadora. Los JSON de guias,
+tokens, metadatos de componentes y sidecars de atlas van en `metadata[]`, fuera
+de `assets[]`.
+
+Validacion con el validador real de `main`:
+
+```sh
+node --test tools/asset-audit/test_registry_stub.mjs
 ```
 
 ## Hojas de contacto temporales
 
-No se versionan. Se generan fuera del repositorio para la revision visual:
+No se versionan. Se generan fuera del repositorio para la revision visual. La
+herramienta incluye PNG, SVG rasterizado, todos los frames de cada GIF y todas
+las resoluciones embedded de cada ICO.
 
 ```sh
 python3 tools/asset-audit/contact_sheets.py \
@@ -66,6 +82,28 @@ python3 tools/asset-audit/contact_sheets.py \
   --zoom 6 --tile-3x3 --cell 120
 ```
 
+Cada ejecucion escribe `contact-sheets-manifest.json` con el numero de SVG
+rasterizados, frames GIF decodificados y resoluciones ICO extraidas.
+
+## Pruebas
+
+```sh
+# Pruebas negativas del validador y de ICO/GIF
+python3 -m unittest tools/asset-audit/test_validate_manifest.py -v
+
+# Contrato real del stub contra tools/world-content/src/assets.mjs de main
+node --test tools/asset-audit/test_registry_stub.mjs
+
+# Formato, tipos, lint, build y pruebas del monorepo
+FORMAT_BASE=origin/main npm run format:check
+npm run design:check
+npm run test:design-system
+npm run lint
+npm run typecheck
+npm run build
+npm test
+```
+
 ## Estados
 
 | Estado | Significado |
@@ -76,9 +114,11 @@ python3 tools/asset-audit/contact_sheets.py \
 | `RECHAZADO` | No debe utilizarse en producto; se conserva como archivo cuando aplica. |
 | `PENDIENTE` | Falta evidencia visual, tecnica o de aprobacion; no se puede aprobar. |
 
-`audit_rules.json` concentra la politica por categoria, las excepciones
-documentadas y la lista de duplicados permitidos. Cualquier cambio de politica
-debe justificarse y volver a ejecutar la auditoria y la validacion.
+`audit_rules.json` concentra la politica por categoria, la clasificacion
+explicita de procedencia, las excepciones documentadas y la lista de duplicados
+permitidos. `audit_assets.py` y `validate_manifest.py` fallan si una categoria
+nueva no tiene politica o clase de procedencia; no existe una clasificacion
+original por defecto.
 
 ## Comprobaciones
 
@@ -92,17 +132,22 @@ debe justificarse y volver a ejecutar la auditoria y la validacion.
 - Ciclos de caminata con menos frames unicos de los esperados.
 - Acciones duplicadas y reutilizacion de frames entre acciones del jugador.
 - Siluetas de NPC: hash de la mascara alfa para detectar recolores.
-- ICO: resoluciones reales frente a las declaradas.
-- Archivos en disco no registrados; excepciones de politica.
+- SVG: `viewBox` valido y rasterizacion temporal para la revision visual.
+- GIF: todos los frames se decodifican; se mide alfa y magenta de cada frame.
+- ICO: cada resolucion embedded se decodifica y se compara con la declarada.
+- Archivos en disco no registrados; excepciones de politica recalculadas.
+- Correspondencia uno a uno entre manifiesto y catalogo por ID y ruta.
 - Integridad del catalogo: `contenido_sha256`, ids y rutas unicos, total.
 
 ## Limitaciones
 
 - La revision estetica es humana y subjetiva; la auditoria aporta evidencia
   tecnica y hojas de contacto, no un veredicto artistico definitivo.
-- La autoría se contrasta con el catalogo, los generadores de `tools/art`, los
+- La autoria se contrasta con el catalogo, los generadores de `tools/art`, los
   avisos de terceros y los metadatos de imagen. No hay peritaje forense de
-  autoría por archivo.
+  autoria por archivo.
+- Las categorias de produccion de UI, sprites y tilesets solo tienen procedencia
+  declarada en el catalogo; la PR #2 no incluye el generador que la demuestre.
 - No se valida en dispositivo movil real ni en navegador.
 - La licencia de distribucion del proyecto sigue pendiente (gate F0-003); la
   auditoria no la resuelve.

@@ -33,6 +33,12 @@
       "IMPLEMENTATION_READY": 560,
       "REVIEW_REQUIRED": 280
     },
+    "by_provenance_class": {
+      "original_declared_project_pipeline": 571,
+      "original_legacy_archive": 62,
+      "original_verified_owner_selected": 27,
+      "original_verified_project_pipeline": 184
+    },
     "by_category": {
       "brand/emblem": {
         "total": 25,
