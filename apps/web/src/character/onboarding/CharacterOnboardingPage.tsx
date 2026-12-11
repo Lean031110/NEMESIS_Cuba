@@ -91,7 +91,7 @@ function SummaryScreen({
 }
 
 export function CharacterOnboardingPage(): JSX.Element {
-  const { session } = useSession();
+  const { session, refresh } = useSession();
   const { navigate } = useRouter();
   const worldId = session?.character.worldId ?? '';
   const load = useCallback((signal: AbortSignal) => onboardingApi.load(worldId, signal), [worldId]);
@@ -151,6 +151,9 @@ export function CharacterOnboardingPage(): JSX.Element {
     });
     setBusy(false);
     if (result.ok) {
+      // GameRoute exige el origen en la sesión; sin refrescar, /juego devuelve
+      // al onboarding aunque el servidor ya lo haya guardado.
+      await refresh();
       setSaved(result.data.onboarding);
       return;
     }
