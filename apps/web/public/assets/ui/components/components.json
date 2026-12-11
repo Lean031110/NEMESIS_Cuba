@@ -1,0 +1,27 @@
+{
+  "tokens": {
+    "superficie": "brand.teal",
+    "superficie-elevada": "brand.sea",
+    "fondo": "brand.deep",
+    "texto": "brand.cream",
+    "accion": "brand.coral",
+    "dinero": "brand.gold",
+    "exito": "ui.success",
+    "aviso": "brand.sun",
+    "error": "brand.coral",
+    "separador": "game.petroleo"
+  },
+  "convencion_9slice": "maestros 24x24 con cortes en 8 y 16; exportados a 2x",
+  "botones": [
+    "primario",
+    "secundario",
+    "quiet",
+    "destructivo"
+  ],
+  "estados": [
+    "normal",
+    "hover",
+    "pressed",
+    "disabled"
+  ]
+}
