@@ -1,0 +1,463 @@
+{
+  "schema": "nemesis.asset-audit-rules/1",
+  "audit_date": "2026-12-11",
+  "allowed_states": [
+    "APPROVED",
+    "CORREGIR",
+    "RECREAR",
+    "RECHAZADO",
+    "PENDIENTE"
+  ],
+  "state_rank": {
+    "APPROVED": 0,
+    "PENDIENTE": 1,
+    "CORREGIR": 2,
+    "RECREAR": 3,
+    "RECHAZADO": 4
+  },
+  "category_policy": {
+    "brand/emblem": {
+      "base_state": "APPROVED",
+      "intended_use": "Marca principal, portal y PWA (emblema elegido por el titular)",
+      "visual_note": "Rasters deterministas del SVG maestro elegido; revisar ICO y tamanos pequenos."
+    },
+    "brand/emblem-master": {
+      "base_state": "APPROVED",
+      "intended_use": "Fuente vectorial maestra del emblema",
+      "visual_note": "SVG maestros del emblema seleccionado."
+    },
+    "brand/logo": {
+      "base_state": "APPROVED",
+      "intended_use": "Sistema de identidad y exportaciones de marca",
+      "visual_note": "Sistema coherente; el ICO declara mas resoluciones de las que contiene."
+    },
+    "brand/logo-legacy": {
+      "base_state": "RECHAZADO",
+      "intended_use": "Solo archivo historico; no usar en producto",
+      "visual_note": "Logotipo legado sustituido por el sistema actual."
+    },
+    "brand/logo-master": {
+      "base_state": "APPROVED",
+      "intended_use": "SVG maestros del sistema de identidad",
+      "visual_note": "Maestros vectoriales reutilizables."
+    },
+    "brand/material": {
+      "base_state": "CORREGIR",
+      "intended_use": "Marketing, portal y pantallas de entrada",
+      "visual_note": "Piezas legibles pero de acabadado provisional; definir arte final de marketing."
+    },
+    "brand/paleta": {
+      "base_state": "APPROVED",
+      "intended_use": "Tokens de paleta compartidos",
+      "visual_note": "JSON de tokens; validar contra el sistema de diseno."
+    },
+    "clima/ciclo-horario": {
+      "base_state": "CORREGIR",
+      "intended_use": "Overlays de hora del mundo",
+      "visual_note": "Overlays con alfa real; requieren prueba de escena y ajuste de contraste."
+    },
+    "clima/guia": {
+      "base_state": "APPROVED",
+      "intended_use": "Guia de integracion de clima",
+      "visual_note": "JSON de instrucciones de Phaser."
+    },
+    "clima/lluvia": {
+      "base_state": "CORREGIR",
+      "intended_use": "Lluvia, salpicaduras, charcos y relampago",
+      "visual_note": "Funcional; la lluvia ligera es muy dispersa y necesita ajuste de densidad."
+    },
+    "clima/niebla": {
+      "base_state": "CORREGIR",
+      "intended_use": "Niebla tileable por densidad",
+      "visual_note": "Alfa bajo; verificar legibilidad en escena movil."
+    },
+    "clima/preview": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Solo referencia de QA",
+      "visual_note": "Hojas de prueba de composicion, no recursos de runtime."
+    },
+    "clima/viento": {
+      "base_state": "APPROVED",
+      "intended_use": "Hoja de viento animada",
+      "visual_note": "Hoja de 4 frames simple y correcta."
+    },
+    "metadata/atlas": {
+      "base_state": "APPROVED",
+      "intended_use": "Metadatos de atlas Phaser",
+      "visual_note": "Atlas de NPC medico/chofer acoplados a sprites que deben recrearse."
+    },
+    "samples/arquitectura": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Candidato a promocion: kit de fachadas por epocas",
+      "visual_note": "Mejor calidad que el kit de produccion; pendiente de revision humana y cierre."
+    },
+    "samples/clima": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Referencia de QA y reconstruccion de clima",
+      "visual_note": "Pruebas de composicion; no son assets finales."
+    },
+    "samples/escenas": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Referencia de composicion de calle e interior",
+      "visual_note": "Escenas de validacion; utiles como objetivo visual, no como runtime."
+    },
+    "samples/hojas-contacto": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Solo revision humana",
+      "visual_note": "Hoja maestra de muestras."
+    },
+    "samples/identidad": {
+      "base_state": "RECHAZADO",
+      "intended_use": "Solo archivo historico; conceptos no elegidos",
+      "visual_note": "Tres conceptos descartados frente al emblema seleccionado; conservar como archivo."
+    },
+    "samples/personajes": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Candidato a promocion: jugador y NPC con siluetas y ciclos completos",
+      "visual_note": "Mejor que los sprites de produccion (4 frames unicos, siluetas distintas); pendiente de revision."
+    },
+    "samples/ui": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Referencia de diseno de interfaz",
+      "visual_note": "Mockups de muestra; no son assets de runtime."
+    },
+    "samples/vehiculos": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Candidato a promocion: vehiculos 3/4",
+      "visual_note": "Vehiculos 3/4 superiores a los sprites de produccion; pendientes de revision."
+    },
+    "sprites/emotes": {
+      "base_state": "APPROVED",
+      "intended_use": "Emotes de personaje",
+      "visual_note": "Iconos legibles y coherentes."
+    },
+    "sprites/npc": {
+      "base_state": "RECREAR",
+      "intended_use": "NPC del barrio",
+      "visual_note": "Las cinco siluetas de produccion son identicas: son variantes de paleta, no NPC distintos."
+    },
+    "sprites/player": {
+      "base_state": "CORREGIR",
+      "intended_use": "Jugador y acciones",
+      "visual_note": "Base usable; acciones duplicadas y ciclo lateral de solo 2 poses unicas."
+    },
+    "sprites/player-layers": {
+      "base_state": "CORREGIR",
+      "intended_use": "Capas de personalizacion del jugador",
+      "visual_note": "Frames correctos; los atlas de capas no declaran animaciones y exigen adaptador."
+    },
+    "sprites/preview": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Solo referencia de QA",
+      "visual_note": "Hojas de prueba de sprites y capas."
+    },
+    "sprites/vehiculos": {
+      "base_state": "RECREAR",
+      "intended_use": "Vehiculos del mundo",
+      "visual_note": "Sprites de perfil muy pobres y fuera de la camara 3/4; las muestras 3/4 son mejores."
+    },
+    "tilesets/autotiles": {
+      "base_state": "CORREGIR",
+      "intended_use": "Transiciones de terreno 16-blob",
+      "visual_note": "Mascaras y piezas funcionales; bordes duros y dithering mejorable."
+    },
+    "tilesets/fachadas": {
+      "base_state": "CORREGIR",
+      "intended_use": "Sistema modular de fachadas",
+      "visual_note": "Componible pero plano y sin profundidad; faltan arquetipos de los 7 lugares del barrio."
+    },
+    "tilesets/interiores": {
+      "base_state": "CORREGIR",
+      "intended_use": "Paredes y mobiliario de interior",
+      "visual_note": "Muebles reconocibles y basicos; requieren acabado y colisiones."
+    },
+    "tilesets/preview": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Solo referencia de QA",
+      "visual_note": "Pruebas de composicion de tiles y fachadas."
+    },
+    "tilesets/props": {
+      "base_state": "APPROVED",
+      "intended_use": "Mobiliario urbano y vegetacion",
+      "visual_note": "Piezas legibles y coherentes con la direccion de arte."
+    },
+    "tilesets/terrain": {
+      "base_state": "CORREGIR",
+      "intended_use": "Suelos base del barrio",
+      "visual_note": "Funcionales pero muy planos; adoquin/asfalto/acera necesitan textura y variantes."
+    },
+    "ui/component": {
+      "base_state": "APPROVED",
+      "intended_use": "Kit 9-slice de interfaz",
+      "visual_note": "Piezas consistentes y con esquinas transparentes correctas."
+    },
+    "ui/component-meta": {
+      "base_state": "APPROVED",
+      "intended_use": "Metadatos del kit de componentes",
+      "visual_note": "JSON de apoyo."
+    },
+    "ui/icon-app": {
+      "base_state": "APPROVED",
+      "intended_use": "Iconos de apps del telefono",
+      "visual_note": "30 glifos x 4 tamanos, consistentes y legibles."
+    },
+    "ui/icon-edificio": {
+      "base_state": "APPROVED",
+      "intended_use": "Iconos de edificios y lugares",
+      "visual_note": "12 glifos x 4 tamanos; faltan consultorio, casa y delegacion como nombres propios."
+    },
+    "ui/icon-estado": {
+      "base_state": "APPROVED",
+      "intended_use": "Iconos de estado",
+      "visual_note": "11 glifos x 4 tamanos; revisar contraste de no-disponible a 12 px."
+    },
+    "ui/icon-hud": {
+      "base_state": "APPROVED",
+      "intended_use": "Iconos de HUD",
+      "visual_note": "13 glifos x 4 tamanos; los glifos NEM son concepto de moneda no aprobada."
+    },
+    "ui/icon-master": {
+      "base_state": "APPROVED",
+      "intended_use": "Hojas maestras de glifos",
+      "visual_note": "Fuente de los sets de iconos."
+    },
+    "ui/mockup": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Referencia de diseno de pantallas",
+      "visual_note": "Mockups de apps; no son assets de runtime."
+    },
+    "ui/phone": {
+      "base_state": "CORREGIR",
+      "intended_use": "Marco y cromo del telefono",
+      "visual_note": "Cascaron plano y barras simples; usable como provisional."
+    },
+    "ui/preview": {
+      "base_state": "PENDIENTE",
+      "intended_use": "Solo referencia de QA",
+      "visual_note": "Hojas de contacto de iconos y revision historica."
+    }
+  },
+  "overrides": [
+    {
+      "glob": "brand/logos/exports/nemesis-cuba-emblem-favicon.ico",
+      "state": "CORREGIR",
+      "reason": "El catalogo declara 16-256 multiresolucion, pero el ICO contiene una sola imagen de 16x16."
+    },
+    {
+      "glob": "brand/logos/exports/favicon.ico",
+      "state": "CORREGIR",
+      "reason": "El catalogo declara 16/32/48, pero el ICO contiene una sola imagen de 16x16."
+    },
+    {
+      "glob": "assets/ui/icons/hud/hud-nem-*.png",
+      "state": "RECHAZADO",
+      "reason": "Glifo de la moneda NEM, no aprobada como activo de producto; no usar hasta decision del titular."
+    },
+    {
+      "glob": "assets/previews/hoja-maestra-revision.png",
+      "state": "RECHAZADO",
+      "reason": "Hoja historica obsoleta retirada del punto de entrada; conservar como archivo."
+    },
+    {
+      "glob": "assets/samples/personajes/player-muestra-calzado-negro-sheet.png",
+      "state": "RECREAR",
+      "reason": "La hoja esta completamente transparente (0 pixeles visibles)."
+    },
+    {
+      "glob": "brand/logos/previews/logo-system-sheet.png",
+      "state": "PENDIENTE",
+      "reason": "Hoja de contacto del sistema de logotipo; referencia de QA, no asset de runtime."
+    },
+    {
+      "glob": "assets/previews/brand-material-sheet.png",
+      "state": "PENDIENTE",
+      "reason": "Hoja de contacto de material de marca; referencia de QA, no asset de runtime."
+    }
+  ],
+  "duplicate_allowlist": [
+    {
+      "a": "brand/logos/nemesis-cuba-emblem-selected.svg",
+      "b": "brand/logos/favicon.svg",
+      "reason": "Alias intencional declarado en el catalogo y en tools/art/audit_exceptions.json."
+    }
+  ],
+  "unregistered_exemptions": [
+    {
+      "glob": "assets/catalog/ASSET_CATALOG.json",
+      "reason": "El propio catalogo"
+    },
+    {
+      "glob": "assets/README.md",
+      "reason": "Documentacion del paquete"
+    },
+    {
+      "glob": "assets/samples/README.md",
+      "reason": "Documentacion de muestras"
+    },
+    {
+      "glob": "brand/BRAND.md",
+      "reason": "Manual de marca"
+    },
+    {
+      "glob": "brand/IDENTITY_MANUAL.md",
+      "reason": "Manual de identidad"
+    },
+    {
+      "glob": "assets/previews/**",
+      "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+    },
+    {
+      "glob": "assets/samples/hojas-contacto/**",
+      "reason": "Hojas de contacto exentas por politica del catalogo"
+    }
+  ],
+  "dimension_conventions": {
+    "sprites/player": {
+      "frame": [
+        16,
+        32
+      ],
+      "kinds": [
+        "sheet"
+      ]
+    },
+    "sprites/npc": {
+      "frame": [
+        16,
+        32
+      ],
+      "kinds": [
+        "sheet"
+      ]
+    },
+    "sprites/player-layers": {
+      "frame": [
+        16,
+        32
+      ],
+      "kinds": [
+        "sheet"
+      ]
+    },
+    "tilesets/terrain": {
+      "tile": [
+        16,
+        16
+      ],
+      "allow_sheets": true
+    },
+    "tilesets/fachadas": {
+      "tile": [
+        16,
+        16
+      ],
+      "allow_sheets": false
+    },
+    "ui/icon-app": {
+      "sizes": [
+        [
+          16,
+          16
+        ],
+        [
+          32,
+          32
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          64,
+          64
+        ]
+      ]
+    },
+    "ui/icon-hud": {
+      "sizes": [
+        [
+          12,
+          12
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "ui/icon-estado": {
+      "sizes": [
+        [
+          12,
+          12
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    },
+    "ui/icon-edificio": {
+      "sizes": [
+        [
+          12,
+          12
+        ],
+        [
+          24,
+          24
+        ],
+        [
+          36,
+          36
+        ],
+        [
+          48,
+          48
+        ]
+      ]
+    }
+  },
+  "limits": {
+    "max_file_bytes": 409600,
+    "sparse_alpha_fraction": 0.001
+  },
+  "provenance_class_by_category": {
+    "brand/emblem": "original_verified_owner_selected",
+    "brand/emblem-master": "original_verified_owner_selected",
+    "brand/logo": "original_verified_project_pipeline",
+    "brand/logo-master": "original_verified_project_pipeline",
+    "brand/logo-legacy": "original_legacy_archive",
+    "brand/paleta": "original_verified_project_pipeline",
+    "brand/material": "original_declared_project_pipeline",
+    "ui/icon-app": "original_verified_project_pipeline",
+    "ui/icon-hud": "original_verified_project_pipeline",
+    "ui/icon-estado": "original_verified_project_pipeline",
+    "ui/icon-edificio": "original_verified_project_pipeline",
+    "ui/icon-master": "original_verified_project_pipeline",
+    "ui/component": "original_verified_project_pipeline",
+    "ui/component-meta": "original_verified_project_pipeline",
+    "ui/phone": "original_declared_project_pipeline",
+    "ui/mockup": "original_declared_project_pipeline",
+    "ui/preview": "original_declared_project_pipeline",
+    "sprites/emotes": "original_verified_project_pipeline",
+    "tilesets/props": "original_verified_project_pipeline",
+    "samples/identidad": "original_legacy_archive"
+  }
+}

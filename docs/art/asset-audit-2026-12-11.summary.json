@@ -1,0 +1,479 @@
+{
+  "source": {
+    "repository": "Lean031110/NEMESIS_Cuba",
+    "branch": "art/visual-foundation-pack-2026-12-04",
+    "head_sha": "dd7a20eecf0f1a7c3f4e100f7b2f18c7df2e2785",
+    "catalog_path": "assets/catalog/ASSET_CATALOG.json",
+    "catalog_version": "2026-12-05.7",
+    "catalog_sha256": "7e9369fcc9da7bc2e47c65675a4fc6ea8faab09198354019e6d30a2a12afe26e"
+  },
+  "base": {
+    "branch": "main",
+    "sha": "d93bb5a0e27cca015977f7b5478de839dc830225",
+    "pull_request": 2
+  },
+  "totals": {
+    "catalog_records": 844,
+    "resources_reviewed": 844,
+    "files_on_disk": 855,
+    "registered_resources": 844,
+    "unregistered_files": 11,
+    "unregistered_unexpected": 0,
+    "unregistered_exempt": 11,
+    "total_bytes": 3391924,
+    "by_recommended_state": {
+      "APPROVED": 383,
+      "CORREGIR": 190,
+      "PENDIENTE": 186,
+      "RECHAZADO": 67,
+      "RECREAR": 18
+    },
+    "by_catalog_state": {
+      "CONCEPT": 4,
+      "IMPLEMENTATION_READY": 560,
+      "REVIEW_REQUIRED": 280
+    },
+    "by_category": {
+      "brand/emblem": {
+        "total": 25,
+        "APPROVED": 24,
+        "CORREGIR": 1,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "brand/emblem-master": {
+        "total": 2,
+        "APPROVED": 2,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "brand/logo": {
+        "total": 28,
+        "APPROVED": 26,
+        "CORREGIR": 1,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 1
+      },
+      "brand/logo-legacy": {
+        "total": 1,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 1,
+        "PENDIENTE": 0
+      },
+      "brand/logo-master": {
+        "total": 11,
+        "APPROVED": 11,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "brand/material": {
+        "total": 11,
+        "APPROVED": 0,
+        "CORREGIR": 10,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 1
+      },
+      "brand/paleta": {
+        "total": 1,
+        "APPROVED": 1,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "clima/ciclo-horario": {
+        "total": 11,
+        "APPROVED": 0,
+        "CORREGIR": 11,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "clima/guia": {
+        "total": 1,
+        "APPROVED": 1,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "clima/lluvia": {
+        "total": 11,
+        "APPROVED": 0,
+        "CORREGIR": 11,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "clima/niebla": {
+        "total": 4,
+        "APPROVED": 0,
+        "CORREGIR": 4,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "clima/preview": {
+        "total": 2,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 2
+      },
+      "clima/viento": {
+        "total": 2,
+        "APPROVED": 2,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "metadata/atlas": {
+        "total": 2,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 2,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "samples/arquitectura": {
+        "total": 45,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 45
+      },
+      "samples/clima": {
+        "total": 7,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 7
+      },
+      "samples/escenas": {
+        "total": 11,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 11
+      },
+      "samples/hojas-contacto": {
+        "total": 1,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 1
+      },
+      "samples/identidad": {
+        "total": 61,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 61,
+        "PENDIENTE": 0
+      },
+      "samples/personajes": {
+        "total": 59,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 1,
+        "RECHAZADO": 0,
+        "PENDIENTE": 58
+      },
+      "samples/ui": {
+        "total": 2,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 2
+      },
+      "samples/vehiculos": {
+        "total": 29,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 29
+      },
+      "sprites/emotes": {
+        "total": 4,
+        "APPROVED": 4,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "sprites/npc": {
+        "total": 8,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 8,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "sprites/player": {
+        "total": 6,
+        "APPROVED": 0,
+        "CORREGIR": 6,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "sprites/player-layers": {
+        "total": 34,
+        "APPROVED": 0,
+        "CORREGIR": 34,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "sprites/preview": {
+        "total": 4,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 4
+      },
+      "sprites/vehiculos": {
+        "total": 7,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 7,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "tilesets/autotiles": {
+        "total": 48,
+        "APPROVED": 0,
+        "CORREGIR": 48,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "tilesets/fachadas": {
+        "total": 27,
+        "APPROVED": 0,
+        "CORREGIR": 27,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "tilesets/interiores": {
+        "total": 20,
+        "APPROVED": 0,
+        "CORREGIR": 20,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "tilesets/preview": {
+        "total": 8,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 8
+      },
+      "tilesets/props": {
+        "total": 6,
+        "APPROVED": 6,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "tilesets/terrain": {
+        "total": 12,
+        "APPROVED": 0,
+        "CORREGIR": 12,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/component": {
+        "total": 41,
+        "APPROVED": 41,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/component-meta": {
+        "total": 1,
+        "APPROVED": 1,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/icon-app": {
+        "total": 120,
+        "APPROVED": 120,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/icon-edificio": {
+        "total": 48,
+        "APPROVED": 48,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/icon-estado": {
+        "total": 44,
+        "APPROVED": 44,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/icon-hud": {
+        "total": 52,
+        "APPROVED": 48,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 4,
+        "PENDIENTE": 0
+      },
+      "ui/icon-master": {
+        "total": 4,
+        "APPROVED": 4,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/mockup": {
+        "total": 12,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 12
+      },
+      "ui/phone": {
+        "total": 5,
+        "APPROVED": 0,
+        "CORREGIR": 5,
+        "RECREAR": 0,
+        "RECHAZADO": 0,
+        "PENDIENTE": 0
+      },
+      "ui/preview": {
+        "total": 6,
+        "APPROVED": 0,
+        "CORREGIR": 0,
+        "RECREAR": 0,
+        "RECHAZADO": 1,
+        "PENDIENTE": 5
+      }
+    },
+    "issue_counts": {
+      "ALL_SEMITRANSPARENT": 1,
+      "ATLAS_NO_ANIMATIONS": 6,
+      "CATEGORY_INCONSISTENT": 2,
+      "DUPLICATE_ACTION_FRAME": 1,
+      "DUPLICATE_ALLOWLISTED": 2,
+      "DUPLICATE_ANIMATION": 1,
+      "FULLY_TRANSPARENT": 1,
+      "GIF_PREVIEW": 38,
+      "ICO_RESOLUTION_MISMATCH": 2,
+      "MISSING_DIMENSIONS": 216,
+      "NPC_RECOLOR": 10,
+      "SPARSE_ALPHA": 1,
+      "SVG_SCALE_FACTOR": 10,
+      "VARIABLE_FRAME_SIZES": 1,
+      "WALK_CYCLE_INCOMPLETE": 14
+    }
+  },
+  "catalog_integrity": {
+    "declared_total": 844,
+    "records": 844,
+    "unique_ids": 844,
+    "unique_paths": 844,
+    "declared_sha256": "7e9369fcc9da7bc2e47c65675a4fc6ea8faab09198354019e6d30a2a12afe26e",
+    "computed_sha256": "7e9369fcc9da7bc2e47c65675a4fc6ea8faab09198354019e6d30a2a12afe26e",
+    "sha256_match": true,
+    "duplicate_ids": [],
+    "duplicate_paths": []
+  },
+  "duplicates": [
+    {
+      "sha256": "b2b29deb2f294b3154ce725ae2957fa3ba1a7b406ae60885b7ee6ee215dc6d35",
+      "paths": [
+        "brand/logos/favicon.svg",
+        "brand/logos/nemesis-cuba-emblem-selected.svg"
+      ],
+      "allowlisted": true,
+      "reason": "Alias intencional declarado en el catalogo y en tools/art/audit_exceptions.json."
+    }
+  ],
+  "unregistered": {
+    "unexpected": [],
+    "exempt": [
+      {
+        "path": "assets/README.md",
+        "reason": "Documentacion del paquete"
+      },
+      {
+        "path": "assets/catalog/ASSET_CATALOG.json",
+        "reason": "El propio catalogo"
+      },
+      {
+        "path": "assets/previews/hoja-emblema-seleccionado.png",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/previews/variantes-camino/hoja-comparativa-camino-v3.png",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/previews/variantes-camino/hoja-variantes-camino.png",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/previews/variantes-camino/variante-1-camino-central.svg",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/previews/variantes-camino/variante-2-camino-serpenteante.svg",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/previews/variantes-camino/variante-3-camino-doble-borde.svg",
+        "reason": "Hojas de contacto y pruebas exentas por politica del catalogo"
+      },
+      {
+        "path": "assets/samples/README.md",
+        "reason": "Documentacion de muestras"
+      },
+      {
+        "path": "brand/BRAND.md",
+        "reason": "Manual de marca"
+      },
+      {
+        "path": "brand/IDENTITY_MANUAL.md",
+        "reason": "Manual de identidad"
+      }
+    ]
+  }
+}
