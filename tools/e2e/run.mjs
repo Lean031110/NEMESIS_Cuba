@@ -731,10 +731,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('phone-bell').click();
       await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
-      await page.getByTestId('nav-inventory').click();
+      await page.getByTestId('quick-inventory').click();
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
-      await page.getByTestId('nav-missions').click();
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-missions').click();
       await page.getByTestId('missions-app').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-chat').click();
+      await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
       await page.getByTestId('nav-economy').click();
       await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
