@@ -300,9 +300,7 @@ describe('services/api — validación de entorno', () => {
       MAIL_TRANSPORT: 'disabled',
     });
     expect(result.env).toBeNull();
-    expect(
-      result.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED'),
-    ).toBe(true);
+    expect(result.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
   });
 
   it('valida SMTP de Gmail con TLS implícito y remitente explícito', () => {
