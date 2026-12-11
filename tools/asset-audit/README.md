@@ -88,7 +88,7 @@ rasterizados, frames GIF decodificados y resoluciones ICO extraidas.
 ## Pruebas
 
 ```sh
-# Pruebas negativas del validador y de ICO/GIF
+# Pruebas del validador: 11 totales (7 negativas/de deteccion y 4 controles positivos)
 python3 -m unittest tools/asset-audit/test_validate_manifest.py -v
 
 # Contrato real del stub contra tools/world-content/src/assets.mjs de main

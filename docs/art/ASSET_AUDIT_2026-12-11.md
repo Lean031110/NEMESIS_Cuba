@@ -71,7 +71,7 @@ La herramienta `tools/asset-audit/audit_assets.py` abre cada archivo, mide forma
 - integridad canónica del catálogo (`contenido_sha256`, ids y rutas únicos, total);
 - clasificación explícita de procedencia para las 44 categorías, sin valor por defecto.
 
-La validación posterior (`validate_manifest.py`) vuelve a comprobar que cada entrada del manifiesto corresponde al mismo ID, ruta, categoría, formato, dimensiones y procedencia del registro original; que ids y rutas son únicos; que el SHA-256, el tamaño y las dimensiones se reproducen; que los totales cuadran; que la lista de archivos no registrados y exentos se recalcula desde el árbol; y que ningún `APPROVED` tiene procedencia desconocida. Las pruebas negativas demuestran que rechaza IDs cambiados, rutas cruzadas, duplicados, categorías sin clasificar y archivos inesperados.
+La validación posterior (`validate_manifest.py`) vuelve a comprobar que cada entrada del manifiesto corresponde al mismo ID, ruta, categoría, formato, dimensiones y procedencia del registro original; que ids y rutas son únicos; que el SHA-256, el tamaño y las dimensiones se reproducen; que los totales cuadran; que la lista de archivos no registrados y exentos se recalcula desde el árbol; y que ningún `APPROVED` tiene procedencia desconocida. Las 7 pruebas negativas/de detección demuestran que rechaza IDs cambiados, rutas cruzadas, duplicados, categorías sin clasificar, archivos inesperados, categorías modificadas e ICO incompletos; las 4 pruebas restantes son controles positivos (manifiesto válido, parseo de tamaños ICO, decodificación de GIF y aceptación de ICO completo).
 
 ### 2.3 Diferencia con la auditoría interna de la PR #2
 
@@ -506,7 +506,7 @@ Faltan maestro, vecina y músico. Los 5 NPC de producción son recolores, así q
 | Duplicados exactos | 1, allowlisted |
 | Archivos no registrados inesperados | 0, recalculados desde el árbol |
 | `APPROVED` con procedencia desconocida | 0 |
-| Pruebas negativas del validador | 11 / 11: ID cambiado, ruta cruzada, duplicado, categoría sin clasificar, archivo inesperado, categoría cambiada, ICO incompleto, ICO completo, GIF de 3 frames |
+| Pruebas del validador | 11/11: 7 negativas/de detección (ID alterado, ruta cruzada, ID duplicado, categoría sin procedencia, archivo inesperado, categoría modificada, ICO incompleto) y 4 controles positivos (manifiesto válido, parseo de tamaños ICO, decodificación de GIF, ICO completo) |
 | Hojas de contacto | 44 de categoría + 38 de frames GIF + 5 de ICO; 24 SVG rasterizados; 114 frames GIF; 5 ICO |
 | Stub de registro | 372 assets + 10 metadatos; `status: review`; `distribution_ready: false` |
 | Stub con `validateAssetRegistry()` real de `main` | 0 hallazgos de severidad error |
