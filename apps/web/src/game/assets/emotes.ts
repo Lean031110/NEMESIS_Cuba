@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { LoadedAsset, LoadedMetadata } from './loadPack';
+import { isSceneDestroyed } from './sceneGuard';
 
 export const EMOTE_SHEETS = Object.freeze([
   { assetId: 'fin-005', metadataId: 'fin-006' },
@@ -33,6 +34,7 @@ export function registerEmoteTextures(
   metadata: ReadonlyMap<string, LoadedMetadata>,
 ): ReadonlyMap<string, EmoteFrame> {
   const result = new Map<string, EmoteFrame>();
+  if (isSceneDestroyed(scene)) return result;
   for (const sheet of EMOTE_SHEETS) {
     const asset = assets.get(sheet.assetId);
     const sidecar = metadata.get(sheet.metadataId);
@@ -71,6 +73,7 @@ export function showEmote(
   x: number,
   y: number,
 ): void {
+  if (isSceneDestroyed(scene)) return;
   const frame = frames.get(name) ?? frames.values().next().value;
   if (frame === undefined) return;
   const sprite = scene.add
@@ -95,6 +98,7 @@ export function registerWind(
   sceneWidth: number,
   sceneHeight: number,
 ): boolean {
+  if (isSceneDestroyed(scene)) return false;
   const asset = assets.get('clm2-005');
   const sidecar = metadata.get('clm2-006');
   if (asset === undefined || sidecar === undefined) return false;

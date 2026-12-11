@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { Decoration, TerritorySceneConfig } from '../territory/sceneModel';
 import { drawDecorations } from '../territory/drawTerritoryScene';
 import type { LoadedAsset } from './loadPack';
+import { isSceneDestroyed } from './sceneGuard';
 
 export const PROP_ASSET_BY_KIND: Readonly<Partial<Record<Decoration['kind'], string>>> =
   Object.freeze({
@@ -25,6 +26,7 @@ export function drawApprovedProps(
   assets: ReadonlyMap<string, LoadedAsset>,
 ): ReadonlySet<Decoration['kind']> {
   const rendered = new Set<Decoration['kind']>();
+  if (isSceneDestroyed(scene)) return rendered;
   for (const decoration of config.decorations) {
     const assetId = PROP_ASSET_BY_KIND[decoration.kind];
     if (assetId === undefined) continue;
@@ -46,5 +48,6 @@ export function drawMissingProps(
   config: TerritorySceneConfig,
   rendered: ReadonlySet<Decoration['kind']>,
 ): void {
+  if (isSceneDestroyed(scene)) return;
   drawDecorations(scene, config, rendered);
 }

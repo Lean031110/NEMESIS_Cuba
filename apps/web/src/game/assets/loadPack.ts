@@ -42,7 +42,9 @@ export interface LoadPackOptions {
   readonly decode?: (bytes: Uint8Array, mime: string) => Promise<DecodedImage>;
 }
 
-const cache = new Map<AssetCategory, Promise<CategoryLoadResult>>();
+const cache = new Map<AssetCategory, CategoryLoadResult>();
+const categoryPromises = new Map<AssetCategory, Promise<CategoryLoadResult>>();
+const retryPromises = new Map<AssetCategory, Promise<CategoryLoadResult>>();
 const assetCache = new Map<string, Promise<LoadedAsset | null>>();
 const warned = new Set<string>();
 
@@ -176,17 +178,92 @@ async function loadCategory(
   };
 }
 
+function retryCategoryFailures(
+  cached: CategoryLoadResult,
+  options: LoadPackOptions,
+): Promise<CategoryLoadResult> {
+  const failed = new Set(cached.failures.map((failure) => failure.id));
+  const assetRecords = ASSETS_BY_CATEGORY[cached.category].filter((asset) => failed.has(asset.id));
+  const metadataRecords = METADATA_BY_CATEGORY[cached.category].filter((metadata) =>
+    failed.has(metadata.id),
+  );
+  if (assetRecords.length === 0 && metadataRecords.length === 0) {
+    return Promise.resolve(cached);
+  }
+  const pending = retryPromises.get(cached.category);
+  if (pending !== undefined) return pending;
+  const promise = Promise.allSettled([
+    ...assetRecords.map((asset) => loadAsset(asset, options)),
+    ...metadataRecords.map((record) => loadMetadata(record, options)),
+  ])
+    .then((results) => {
+      const assets = new Map(cached.assets);
+      const metadata = new Map(cached.metadata);
+      const failures: AssetFailure[] = [];
+      const warnings: string[] = [];
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          if ('asset' in result.value) assets.set(result.value.asset.assetId, result.value);
+          else metadata.set(result.value.metadata.metadataId, result.value);
+          return;
+        }
+        const record =
+          index < assetRecords.length
+            ? assetRecords[index]
+            : metadataRecords[index - assetRecords.length];
+        const failure: AssetFailure = {
+          id: record?.id ?? `índice-${index}`,
+          path: record?.path ?? '',
+          message: result.reason instanceof Error ? result.reason.message : String(result.reason),
+        };
+        failures.push(failure);
+        const warning = `${failure.id}: ${failure.message}; se usa fallback`;
+        warnings.push(warning);
+        warningOnce(warning);
+      });
+      const next: CategoryLoadResult = {
+        ...cached,
+        assets,
+        metadata,
+        failures,
+        warnings,
+        ok: failures.length === 0,
+      };
+      cache.set(cached.category, next);
+      return next;
+    })
+    .finally(() => {
+      retryPromises.delete(cached.category);
+    });
+  retryPromises.set(cached.category, promise);
+  return promise;
+}
+
 export function loadAssetCategory(
   category: AssetCategory,
   options: LoadPackOptions = {},
 ): Promise<CategoryLoadResult> {
   const cached = cache.get(category);
-  if (cached !== undefined) return cached;
-  const promise = loadCategory(category, options).catch((error: unknown) => {
-    cache.delete(category);
-    throw error;
-  });
-  cache.set(category, promise);
+  if (cached !== undefined) {
+    return cached.failures.length === 0
+      ? Promise.resolve(cached)
+      : retryCategoryFailures(cached, options);
+  }
+  const pending = categoryPromises.get(category);
+  if (pending !== undefined) return pending;
+  const promise = loadCategory(category, options)
+    .then((result) => {
+      cache.set(category, result);
+      return result;
+    })
+    .catch((error: unknown) => {
+      categoryPromises.delete(category);
+      throw error;
+    })
+    .finally(() => {
+      categoryPromises.delete(category);
+    });
+  categoryPromises.set(category, promise);
   return promise;
 }
 
@@ -219,15 +296,25 @@ export function disposePackAsset(assetId: string): void {
 export function disposeAssetCategory(category: AssetCategory): void {
   const cached = cache.get(category);
   cache.delete(category);
-  void cached?.then((result) => {
+  retryPromises.delete(category);
+  if (cached !== undefined) {
+    for (const loaded of cached.assets.values()) URL.revokeObjectURL(loaded.objectUrl);
+  }
+  const pending = categoryPromises.get(category);
+  categoryPromises.delete(category);
+  void pending?.then((result) => {
     for (const loaded of result.assets.values()) URL.revokeObjectURL(loaded.objectUrl);
   });
 }
 
 export function resetAssetPackCacheForTests(): void {
-  for (const category of cache.keys()) disposeAssetCategory(category);
+  for (const category of new Set([...cache.keys(), ...categoryPromises.keys()])) {
+    disposeAssetCategory(category);
+  }
   for (const assetId of assetCache.keys()) disposePackAsset(assetId);
   cache.clear();
+  categoryPromises.clear();
+  retryPromises.clear();
   assetCache.clear();
   warned.clear();
 }

@@ -111,7 +111,7 @@ function expectedRuntimePack(lock) {
   };
 }
 
-function expectedNineSliceCss(lock) {
+function expectedNineSliceCss() {
   const header = [
     '/* Generado desde tools/asset-integration/asset-pack.lock.json. No editar a mano. */',
     '.ns-frame {',
@@ -126,6 +126,7 @@ function expectedNineSliceCss(lock) {
     '  border-image-slice: 16 fill;',
     '  border-image-width: var(--nc-space-2);',
     '  border-image-repeat: stretch;',
+    '  border-image-source: var(--ns-source);',
     '}',
     '',
     '.pack-icon-fallback {',
@@ -152,21 +153,13 @@ function expectedNineSliceCss(lock) {
     '}',
     '',
   ];
-  const rules = lock.assets
-    .filter((asset) => asset.assetId.startsWith('ui-kit-'))
-    .map((asset) => [
-      `.ns-${asset.assetId} {`,
-      `  border-image-source: url('${asset.publicPath}');`,
-      '}',
-    ])
-    .flat();
-  return `${[...header, ...rules].join('\n')}\n`;
+  return `${header.join('\n').trimEnd()}\n`;
 }
 
-function validateNineSliceCss(lock) {
+function validateNineSliceCss() {
   if (!existsSync(NINE_SLICE_CSS_PATH)) return ['falta nine-slice.css'];
   const actual = readFileSync(NINE_SLICE_CSS_PATH, 'utf8');
-  return actual === expectedNineSliceCss(lock)
+  return actual === expectedNineSliceCss()
     ? []
     : ['nine-slice.css no está sincronizado con el lock'];
 }
@@ -242,7 +235,7 @@ if (errors.length > 0) {
   if (args.source === undefined) throw new Error('--write requiere --source <worktree PR #2>');
   const sourceRoot = resolve(args.source);
   for (const record of allRecords(lock)) copyRecord(record, sourceRoot);
-  writeFileSync(NINE_SLICE_CSS_PATH, expectedNineSliceCss(lock));
+  writeFileSync(NINE_SLICE_CSS_PATH, expectedNineSliceCss());
   console.log(
     `✅ Copiados ${lock.totals.files} archivos (${lock.totals.visual} visuales + ${lock.totals.metadata} metadatos), ${lock.totals.bytes} bytes.`,
   );

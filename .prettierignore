@@ -18,4 +18,4 @@ tools/world-content/**/*.json
 apps/web/src/game/territory/data/playable-scenes.json
 
 # Pack visual: los JSON de assets son datos con bytes fijados por el lock.
-apps/web/public/assets/
+apps/web/asset-pack/

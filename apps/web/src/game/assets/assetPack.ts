@@ -68,7 +68,11 @@ export const METADATA_BY_CATEGORY: Readonly<Record<AssetCategory, readonly PackM
   });
 
 export function categoryOf(record: PackAsset | PackMetadata): AssetCategory {
-  return CATEGORY_BY_AUDIT[record.category] ?? 'ui-icons';
+  const category = CATEGORY_BY_AUDIT[record.category];
+  if (category === undefined) {
+    throw new Error(`Categoría de asset desconocida: ${record.category}`);
+  }
+  return category;
 }
 
 export function normalizeMode(value: string | undefined): AssetPackMode {

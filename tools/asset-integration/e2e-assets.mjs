@@ -61,13 +61,26 @@ function serve(dist, port) {
   );
 }
 
-function build() {
+function build(mode) {
   const result = spawnSync('npm', ['run', 'build', '-w', '@nemesis/web'], {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, VITE_ASSET_PACK: 'all' },
+    env: { ...process.env, VITE_ASSET_PACK: mode },
   });
-  if (result.status !== 0) throw new Error('falló el build de la web');
+  if (result.status !== 0) throw new Error(`falló el build de la web con VITE_ASSET_PACK=${mode}`);
+}
+
+function assertPackAbsent() {
+  for (const record of [...LOCK.assets, ...LOCK.metadata]) {
+    const file = join(DIST, record.publicPath.replace(/^\/+/, ''));
+    assert.equal(existsSync(file), false, `${record.id} se publicó con VITE_ASSET_PACK=off`);
+  }
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  assert.equal(
+    html.includes('nemesis-cuba-isotipo'),
+    false,
+    'el favicon se publicó con VITE_ASSET_PACK=off',
+  );
 }
 
 async function launch() {
@@ -89,7 +102,9 @@ function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
-build();
+build('off');
+assertPackAbsent();
+build('all');
 assert.ok(existsSync(join(DIST, 'index.html')), 'falta apps/web/dist/index.html');
 
 const port = await freePort();

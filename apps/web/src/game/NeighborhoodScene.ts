@@ -51,6 +51,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #selectedNpcId: string | null = null;
   #emotes: ReadonlyMap<string, EmoteFrame> = new Map();
   #emotesLoading: Promise<void> | null = null;
+  #disposed = false;
 
   constructor(
     client: AuthoritativeMovementClient,
@@ -66,6 +67,15 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.#disposed = false;
+    this.events.once('shutdown', () => {
+      this.#disposed = true;
+      this.#emotes = new Map();
+      this.#emotesLoading = null;
+    });
+    this.events.once('destroy', () => {
+      this.#disposed = true;
+    });
     const height = FIRST_NEIGHBORHOOD.height * SCALE;
     this.cameras.main.setBackgroundColor('#16120f');
 
@@ -76,13 +86,17 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (propsEnabled) {
       void loadAssetCategory('props')
         .then((result) => {
+          if (this.#disposed) return;
           const rendered = drawApprovedProps(this, config, result.assets);
           drawMissingProps(this, config, rendered);
         })
-        .catch(() => drawMissingProps(this, config, new Set()));
+        .catch(() => {
+          if (!this.#disposed) drawMissingProps(this, config, new Set());
+        });
     }
     if (isCategoryEnabled('wind')) {
       void loadAssetCategory('wind').then((result) => {
+        if (this.#disposed) return;
         if (result.assets.size > 0) {
           registerWind(
             this,
@@ -255,7 +269,9 @@ export class NeighborhoodScene extends Phaser.Scene {
       for (const [, other] of this.#npcSprites) other.halo.setAlpha(0);
       halo.setAlpha(0.35).setPosition(x, y - 8);
       const emote = emoteForActivity(npc.activityLabel);
-      void this.#ensureEmotes()?.then(() => showEmote(this, this.#emotes, emote, x, y));
+      void this.#ensureEmotes()?.then(() => {
+        if (!this.#disposed) showEmote(this, this.#emotes, emote, x, y);
+      });
     });
     const label = container.getData('nameText') as Phaser.GameObjects.Text;
     const activity = container.getData('activityText') as Phaser.GameObjects.Text;
@@ -269,7 +285,9 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (this.#emotesLoading !== null) return this.#emotesLoading;
     this.#emotesLoading = loadAssetCategory('emotes')
       .then((result) => {
-        this.#emotes = registerEmoteTextures(this, result.assets, result.metadata);
+        this.#emotes = this.#disposed
+          ? new Map()
+          : registerEmoteTextures(this, result.assets, result.metadata);
       })
       .catch(() => {
         this.#emotes = new Map();

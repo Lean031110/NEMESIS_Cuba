@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { createElement } from 'react';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +14,7 @@ import {
   normalizeMode,
 } from './assetPack';
 import { BrandMark } from './BrandMark';
+import type { PackAsset } from './types';
 import { NineSliceFrame } from './NineSliceFrame';
 import { PackIcon } from './PackIcon';
 import {
@@ -27,12 +28,12 @@ import {
 } from './loadPack';
 
 const EXCLUDED = ['UI-MISC-025', 'UI-MISC-026', 'UI-MISC-027', 'UI-MISC-028'];
-const PUBLIC_ROOT = existsSync(join(process.cwd(), 'apps/web/public'))
-  ? join(process.cwd(), 'apps/web/public')
-  : join(process.cwd(), 'public');
+const PACK_ROOT = existsSync(join(process.cwd(), 'apps/web/asset-pack'))
+  ? join(process.cwd(), 'apps/web/asset-pack')
+  : join(process.cwd(), 'asset-pack');
 
 function publicBytes(path: string): Uint8Array {
-  return new Uint8Array(readFileSync(join(PUBLIC_ROOT, path.replace(/^\//, ''))));
+  return new Uint8Array(readFileSync(join(PACK_ROOT, path.replace(/^\//, ''))));
 }
 
 function stubRevokeObjectURL(): void {
@@ -50,6 +51,8 @@ function stubRevokeObjectURL(): void {
 afterEach(() => {
   cleanup();
   resetAssetPackCacheForTests();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -67,6 +70,12 @@ describe('catálogo de assets', () => {
       expect(ASSET_PACK.assets.some((asset) => asset.id === id)).toBe(false);
       expect(ASSET_PACK.metadata.some((metadata) => metadata.id === id)).toBe(false);
     }
+  });
+
+  it('falla de forma explícita ante una categoría desconocida', () => {
+    expect(() => categoryOf({ category: 'categoria/nueva' } as PackAsset)).toThrow(
+      'Categoría de asset desconocida',
+    );
   });
 
   it('reparte las categorías de consumo sin mezclar metadatos con imágenes', () => {
@@ -165,6 +174,35 @@ describe('carga verificada', () => {
     disposePackAsset('ui-app-054');
   });
 
+  it('reintenta solo los recursos fallidos sin volver a bajar los correctos', async () => {
+    const requested: string[] = [];
+    let offline = true;
+    const fetchImpl = (async (input: RequestInfo | URL) => {
+      const path = String(input);
+      requested.push(path);
+      if (offline && path.includes('hoja-viento-sheet.png')) {
+        return new Response(null, { status: 503 });
+      }
+      return new Response(publicBytes(path).buffer as ArrayBuffer, { status: 200 });
+    }) as typeof fetch;
+    const decode = async (): Promise<{ image: HTMLImageElement; objectUrl: string }> => ({
+      image: document.createElement('img'),
+      objectUrl: 'blob:test',
+    });
+    stubRevokeObjectURL();
+    const first = await loadAssetCategory('wind', { fetchImpl, decode });
+    expect(first.ok).toBe(false);
+    expect(first.failures.map((failure) => failure.id)).toEqual(['CLM2-005']);
+    requested.length = 0;
+    offline = false;
+    const second = await loadAssetCategory('wind', { fetchImpl, decode });
+    expect(second.ok).toBe(true);
+    expect(second.assets.has('clm2-005')).toBe(true);
+    expect(requested).toHaveLength(1);
+    expect(requested[0]).toContain('hoja-viento-sheet.png');
+    disposeAssetCategory('wind');
+  });
+
   it('si un byte falla, conserva el resto y reporta el fallo', async () => {
     const fetchImpl = (async (input: RequestInfo | URL) => {
       const path = String(input);
@@ -190,6 +228,46 @@ describe('componentes con fallback', () => {
   it('PackIcon mantiene el glifo si el flag está apagado', () => {
     render(createElement(PackIcon, { assetId: 'ui-app-001', fallback: '⌂' }));
     expect(screen.getByText('⌂')).toBeTruthy();
+  });
+
+  it('NineSliceFrame no aplica el marco si el hash del recurso falla', async () => {
+    vi.stubEnv('VITE_ASSET_PACK', 'all');
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      const bytes = publicBytes(String(input));
+      bytes[0] = (bytes[0] ?? 0) ^ 0xff;
+      return new Response(bytes.buffer as ArrayBuffer, { status: 200 });
+    });
+    stubRevokeObjectURL();
+    render(createElement(NineSliceFrame, { assetId: 'ui-kit-048' }, 'panel'));
+    await waitFor(() => {
+      expect(screen.getByText('panel').className).not.toContain('ns-frame--loaded');
+    });
+    expect(screen.getByText('panel').getAttribute('data-ns-asset')).toBeNull();
+  });
+
+  it('NineSliceFrame usa el objectUrl verificado cuando el hash coincide', async () => {
+    vi.stubEnv('VITE_ASSET_PACK', 'all');
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
+      return new Response(publicBytes(String(input)).buffer as ArrayBuffer, { status: 200 });
+    });
+    stubRevokeObjectURL();
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: () => 'blob:verified',
+    });
+    Object.defineProperty(HTMLImageElement.prototype, 'decode', {
+      configurable: true,
+      writable: true,
+      value: () => Promise.resolve(),
+    });
+    render(createElement(NineSliceFrame, { assetId: 'ui-kit-048' }, 'panel'));
+    await waitFor(() => {
+      expect(screen.getByText('panel').className).toContain('ns-frame--loaded');
+    });
+    const panel = screen.getByText('panel');
+    expect(panel.getAttribute('data-ns-asset')).toBe('ui-kit-048');
+    expect(panel.style.getPropertyValue('--ns-source')).toContain('blob:verified');
   });
 
   it('NineSliceFrame conserva el contenido y no pinta borde sin asset', () => {
