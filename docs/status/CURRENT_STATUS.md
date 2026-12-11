@@ -1,6 +1,16 @@
 # Estado actual de NÉMESIS CUBA
 
-## 0.0. Actualización 2026-12-10 — M5, PR #39
+**Fecha de corte:** 2026-12-11.
+
+## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
+
+`main` está en `d93bb5a` con la PR #39 fusionada. La rama
+`feature/national-territory-frontend` integró ese `main` y conserva el teléfono,
+chat, notificaciones, economía, inventario, misiones y mundo de #39, además del
+origen territorial de 16 ids, el catálogo y las escenas. Los conflictos se
+resolvieron por unión de funciones en `App.tsx`, `styles.css` y este documento.
+
+## 0.0b. Actualización 2026-12-10 — M5, PR #39
 
 La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
 `9a421e1`. Se resolvieron los conflictos de App/Auth/GameView/styles/package.json,
@@ -11,7 +21,7 @@ no arranca en este contenedor por falta de `libpq.so.5`/`libicuuc.so.60`; CI lo 
 Detalle: `docs/audit/M5_NOTIFICATIONS_2026-12-10.md`.
 
 
-**Fecha de corte:** 2026-12-09.
+**Fecha de corte previa:** 2026-12-09.
 **Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
 @ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de
 documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
@@ -24,6 +34,79 @@ necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
 `main` no contiene esta entrega.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
+
+## 0. Tercera pasada territorial (2026-12-10)
+
+- PR #43 (Draft), rama `feature/national-territory-frontend`, base PR #39. No
+  se fusionó nada ni se modificaron `main`, #39 o #37.
+- Integridad del origen: migración aditiva `0024` con lista cerrada de 16 ids y
+  clave foránea. PostgreSQL rechaza municipios subordinados e ids inventados
+  aunque no se use la API.
+- El origen es inmutable: repetir la misma selección es idempotente y cambiarlo
+  devuelve `409 origin_already_set`. Dos solicitudes simultáneas no se
+  sobrescriben. El personaje no cambia de posición.
+- Onboarding obligatorio de personaje antes del mundo; los personajes antiguos
+  con `NULL` reciben el mismo paso sin perder cuenta, inventario ni posición.
+- El modelo y validador de escenas viven en `@nemesis/domain`. El renderizador
+  parsea `unknown`, comprueba sombra, techo, acera, etiquetas, mar, playa,
+  muelle y marcadores, y rechaza configuraciones inválidas.
+- Los obstáculos del dominio tienen `visualId`; el contenido del piloto se
+  carga del registro exportado y se asocia por id.
+- Pipeline de contenido: fuente autorada → validación compartida → paquete
+  `nemesis.playable-scenes/1` → hash → detección de deriva en CI.
+- 15 arquetipos visuales y cinco perfiles de vivienda VIS-001 (sin arte
+  aprobado). Registro de activos solo con placeholders `draft`.
+- Informe de entrega: [90_NATIONAL_TERRITORY_PASS3.md](90_NATIONAL_TERRITORY_PASS3.md).
+
+## 0.1 Segunda pasada territorial (2026-12-10)
+
+- PR #43 (Draft) sobre la PR #39; la PR #37 ya estaba incorporada y no se
+  integra otra vez. `main` y las demás ramas no se modifican.
+- El municipio especial tiene vista propia: no es provincia, depende
+directamente de Cuba y cuenta como uno de los 168 municipios. La sección
+«Provincias» cuenta 15, no 16.
+- `validateSceneConfig()` comprueba valores finitos, carreteras, huella completa
+de parques, decoraciones, puntos de interacción, costa, ids duplicados entre
+categorías, plantillas y arquetipos desconocidos y capas no admitidas. El
+renderizador comparte las constantes de huella y rechaza configs inválidas.
+- `pilotScene.ts` asigna arquetipos por id y geometría explícitos, no por
+`index % 7`.
+- Prefab nacional de banco (`prefab-banco`) compartido por Camagüey y La Habana.
+Las cinco categorías de vivienda de VIS-001 siguen **pendientes**.
+- Territorio de origen: migración aditiva `0023`, ids cerrados de primer nivel,
+`GET/PUT /auth/character/origin` con CSRF y selector conectado.
+- Evidencia actual en
+[88_NATIONAL_TERRITORY_PASS2.md](88_NATIONAL_TERRITORY_PASS2.md).
+
+## 0.1b Sistema territorial y frontend nacional (2026-12-09)
+
+- Rama `feature/national-territory-frontend`, creada sobre el HEAD de la PR #39
+  (`c7597c2`) e integrando de forma explícita la PR #37 (`1de2f81`). No modifica
+  las ramas de otros agentes ni `main`.
+- El registro territorial de la PR #37 se revalidó desde cero: `npm --prefix
+  tools/world-content run verify` → **173/173 pruebas**, sin errores ni avisos
+  bloqueantes. El paquete de referencia conserva 184 registros (15 provincias,
+  167 municipios y el municipio especial).
+- Nuevo paquete estático `apps/web/src/territory/data/cuba-territories.json`
+  (64 KB) generado tras validar el catálogo, con `contentHash` y detección de
+  deriva (`npm run territory:check`). No se añaden endpoints ni se simula una
+  API territorial.
+- App «País» del teléfono: explorador país → provincia o municipio especial →
+  municipio, fichas con código, jerarquía, fuente y seis estados de
+  disponibilidad separados. El municipio especial se distingue de las
+  provincias y no se presenta como jugable.
+- Plantillas de escena por datos (`urban-base`, `coastal-base`, `interior-base`),
+  prefabs compartidos por arquetipo (VIS-001) y validación sin Phaser. El barrio
+  piloto `Barrio Primer Encuentro` ya se dibuja desde su config; sigue siendo
+  sintético, en desarrollo y **no verificado**.
+- Selector de territorio de origen (16 territorios, grupos separados, validación
+  y conservación ante error). El guardado dejó de estar bloqueado en la segunda
+  pasada: ver sección 0 y `docs/status/88_NATIONAL_TERRITORY_PASS2.md`.
+- Evidencia: 173 pruebas del registro, 25 pruebas del catálogo y el explorador,
+  11 pruebas de plantillas y prefabs, typecheck y build web, y revisión visual
+  del explorador y de la escena piloto en navegador real.
+- Límites: no hay geometría administrativa (el explorador es un selector
+  honesto), solo existe una escena sintética y no se importó arte de la PR #2.
 
 ## 0. Entrega de identidad privada (2026-12-09)
 
@@ -244,3 +327,19 @@ Guías:
 - `docs/operations/CLOUDFLARE_DEPLOYMENT.md`
 - `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
 - `docs/audit/FINAL_AUDIT_2026-12-08.md`
+
+## 6. Cuarta pasada territorial (2026-12-10)
+
+- Origen: conflicto resuelto por código; 409 + `GET` + origen guardado visible.
+- Contratos: `OriginTerritoryId` (16) separado de `ContentTerritoryId` (183).
+- Paquete de escenas: formato, versión, ids y SHA-256 verificados en el cliente.
+- Viviendas: cinco perfiles con prefab, huella y plantilla; arte `draft`.
+- Activos: la publicación exige la cadena escena→arquetipo→prefab→asset.
+- Cobertura: estados derivados, `--as-of` configurable.
+- Fuente única: pipeline `tools/world-content`; paridad 184/184 con #44.
+- Sigue bloqueado: integración de #39 y #44, geometría autorizada, arte final,
+  verificación visual del piloto y E2E local por falta de bibliotecas de
+  Chromium. `design:check` y `test:design-system` existen en `main` y en #44,
+  pero no en esta rama; quedan pendientes hasta integrar #44.
+
+Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.

@@ -1,3 +1,5 @@
+import type { OriginTerritoryId } from '@nemesis/domain';
+
 /**
  * Cliente HTTP de identidad.
  *
@@ -26,6 +28,8 @@ export interface CharacterSummary {
   readonly characterId: string;
   readonly name: string;
   readonly worldId: string;
+  /** Id del catálogo de primer nivel, o null si aún no se eligió. */
+  readonly originTerritoryId?: OriginTerritoryId | null;
 }
 
 export interface AuthSession {
@@ -43,6 +47,7 @@ export type AuthError =
   | 'invalid_token'
   | 'invalid_csrf'
   | 'forbidden_origin'
+  | 'origin_already_set'
   | 'rate_limited'
   | 'invalid_request'
   | 'unauthenticated'
@@ -133,6 +138,24 @@ export function register(input: {
   return call('/auth/register', { method: 'POST', body: JSON.stringify(input) });
 }
 
+export interface CharacterOrigin {
+  readonly characterId: string;
+  readonly originTerritoryId: OriginTerritoryId | null;
+}
+
+export function getCharacterOrigin(): Promise<AuthResult<CharacterOrigin>> {
+  return call<CharacterOrigin>('/auth/character/origin');
+}
+
+export function updateCharacterOrigin(
+  originTerritoryId: OriginTerritoryId,
+): Promise<AuthResult<CharacterOrigin>> {
+  return call<CharacterOrigin>('/auth/character/origin', {
+    method: 'PUT',
+    body: JSON.stringify({ originTerritoryId }),
+  });
+}
+
 export function getPrivateProfile(): Promise<AuthResult<PrivateProfile>> {
   return call<PrivateProfile>('/auth/account/private');
 }
@@ -194,6 +217,8 @@ export function errorMessage(error: AuthError): string {
     case 'invalid_csrf':
     case 'forbidden_origin':
       return 'La petición no se pudo verificar. Recarga la página.';
+    case 'origin_already_set':
+      return 'Tu territorio de origen ya está establecido y no se puede cambiar.';
     case 'rate_limited':
       return 'Demasiados intentos. Espera unos minutos.';
     case 'invalid_request':

@@ -190,7 +190,7 @@
 }
 .phone__dock {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(7, 1fr);
   gap: var(--nc-space-half);
   padding: var(--nc-space-2) var(--nc-space-1) var(--nc-space-2);
   border-top: 1px solid var(--nc-color-border);

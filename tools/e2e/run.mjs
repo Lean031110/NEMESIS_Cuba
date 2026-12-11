@@ -308,6 +308,41 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
+      // Doc 47: el origen se elige al crear el personaje, antes de entrar al
+      // mundo. Sin origen no se monta la escena.
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('nav-world').count(),
+        0,
+        'no se puede entrar al mundo antes de confirmar el origen',
+      );
+      await page.getByTestId('origin-select').selectOption('cu-camaguey');
+      if (viewport.name === '360x640') {
+        // Un fallo del servidor no puede perder la selección: el jugador
+        // reintenta con el mismo valor y el segundo intento sí se guarda.
+        let failed = false;
+        await page.route('**/auth/character/origin', async (route) => {
+          if (!failed && route.request().method() === 'PUT') {
+            failed = true;
+            await route.fulfill({
+              status: 503,
+              contentType: 'application/json',
+              body: JSON.stringify({ error: 'service_unavailable' }),
+            });
+            return;
+          }
+          await route.continue();
+        });
+        await page.getByRole('button', { name: 'Confirmar origen' }).click();
+        await page.getByTestId('origin-error').waitFor({ timeout: 20_000 });
+        assert.equal(
+          await page.getByTestId('origin-select').inputValue(),
+          'cu-camaguey',
+          'la selección debe conservarse tras el error',
+        );
+        await page.unroute('**/auth/character/origin');
+      }
+      await page.getByRole('button', { name: 'Confirmar origen' }).click();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       await page.getByTestId('nav-world').click();
       const session = await page.evaluate(async () => ({
@@ -389,13 +424,182 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.equal(
         await page.locator('.game-canvas canvas').count(),
         1,
-        'debe existir una sola instancia de Phaser',
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
       );
       assert.equal(
         await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
         'same',
         'la escena debe conservarse al cambiar de aplicación',
       );
+    });
+
+    await step('territorio-nacional', async () => {
+      await page.getByTestId('nav-territory').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.getByTestId('province-count').textContent(),
+        '15 provincias',
+        'la sección de provincias no debe contar el municipio especial',
+      );
+      assert.equal(
+        await page.locator('[data-testid^="province-cu-"]').count(),
+        15,
+        'debe haber 15 tarjetas de provincia',
+      );
+      await page.getByTestId('province-cu-camaguey').click();
+      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByTestId('municipality-count').textContent(),
+        '13',
+        'Camagüey debe listar 13 municipios',
+      );
+      const first = await page
+        .locator('[data-testid^="municipality-cu-"]')
+        .first()
+        .getAttribute('data-testid');
+      assert.ok(first !== null, 'debe existir al menos un municipio');
+      await page.getByTestId(first).click();
+      await page.getByTestId('territory-municipality').waitFor({ timeout: 10_000 });
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
+    });
+
+    await step('territorio-municipio-especial', async () => {
+      await page.getByTestId('special-cu-isla-de-la-juventud').click();
+      const special = page.getByTestId('territory-special');
+      await special.waitFor({ timeout: 10_000 });
+      const text = (await special.textContent()) ?? '';
+      assert.ok(text.includes('No es una provincia'), 'debe negar que sea provincia');
+      assert.ok(text.includes('168 municipios'), 'debe explicar el total de municipios');
+      assert.equal(
+        await page.getByTestId('municipality-count').count(),
+        0,
+        'el municipio especial no debe mostrar una lista de municipios subordinados',
+      );
+      await page.getByTestId('territory-back').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
+    });
+
+    await step('origen-inmutable', async () => {
+      await page.getByTestId('nav-territory').click();
+      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
+      await page.getByText('Territorio de origen del personaje').click();
+      await page.getByTestId('origin-saved').waitFor({ timeout: 10_000 });
+      const ficha = (await page.getByTestId('origin-saved').textContent()) ?? '';
+      assert.ok(ficha.includes('Camagüey'), 'la ficha debe mostrar el origen guardado');
+      // La ficha no ofrece ningún botón para cambiarlo.
+      assert.equal(
+        await page.getByRole('button', { name: 'Confirmar origen' }).count(),
+        0,
+        'el explorador no puede ser una segunda forma de cambiar el origen',
+      );
+      const cookies = await context.cookies();
+      const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
+      const csrf = cookies.find((cookie) => cookie.name === '__Host-nemesis_csrf');
+      assert.ok(csrf !== undefined, 'debe existir la cookie CSRF');
+      const rejected = await fetch(`http://127.0.0.1:${API_PORT}/auth/character/origin`, {
+        method: 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          cookie: cookieHeader,
+          'x-csrf-token': csrf.value,
+          origin: WEB_ORIGIN,
+        },
+        body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
+      });
+      assert.equal(rejected.status, 409, 'el origen ya establecido no se puede cambiar');
+      await page.getByTestId('nav-home').click();
+    });
+
+    await step('onboarding-personaje-antiguo', async () => {
+      // Simula un personaje creado antes de 0023: la cuenta, la posición y el
+      // inventario siguen intactos y solo falta el origen. Se escribe NULL
+      // directamente en la base como haría un procedimiento administrativo.
+      const characterId = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return session.character.characterId;
+      });
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      try {
+        await pool.query(
+          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
+          [characterId],
+        );
+      } finally {
+        await pool.end();
+      }
+      await page.reload();
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      await page.getByTestId('origin-select').selectOption('cu-isla-de-la-juventud');
+      await page.getByRole('button', { name: 'Confirmar origen' }).click();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
+      assert.equal(
+        saved.originTerritoryId,
+        'cu-isla-de-la-juventud',
+        'el personaje antiguo conserva su cuenta y recibe el origen elegido',
+      );
+      assert.equal(
+        await page.getByTestId('nav-world').count(),
+        1,
+        'tras completar el origen se entra al mundo',
+      );
+    });
+
+    await step('origen-conflicto-dos-contextos', async () => {
+      // Dos contextos de navegador con la misma sesión eligen orígenes
+      // distintos. El servidor solo puede guardar uno; el otro debe recibir
+      // 409, consultar el origen real y continuar únicamente con ese valor.
+      const characterId = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return session.character.characterId;
+      });
+      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+      try {
+        await pool.query(
+          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
+          [characterId],
+        );
+      } finally {
+        await pool.end();
+      }
+
+      await page.reload();
+      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+      await page.getByTestId('origin-select').selectOption('cu-la-habana');
+
+      const otherContext = await browser.newContext({
+        viewport,
+        ignoreHTTPSErrors: true,
+        baseURL: WEB_ORIGIN,
+      });
+      try {
+        await otherContext.addCookies(await context.cookies());
+        const other = await otherContext.newPage();
+        await other.goto('/');
+        await other.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
+        await other.getByTestId('origin-select').selectOption('cu-holguin');
+
+        await page.getByRole('button', { name: 'Confirmar origen' }).click();
+        await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+
+        // El segundo contexto pierde la carrera: 409 por código, no por texto.
+        await other.getByRole('button', { name: 'Confirmar origen' }).click();
+        await other.getByTestId('origin-conflict').waitFor({ timeout: 20_000 });
+        const saved = (await other.getByTestId('origin-saved-value').textContent()) ?? '';
+        assert.ok(saved.includes('La Habana'), 'el conflicto debe mostrar el origen guardado');
+        assert.equal(
+          await other.getByTestId('origin-select').count(),
+          0,
+          'en conflicto no se puede elegir otro valor',
+        );
+        await other.getByTestId('origin-use-saved').click();
+        await other.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      } finally {
+        await otherContext.close();
+      }
     });
 
     await step('identidad-privada', async () => {
@@ -426,7 +630,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     });
 
     await step('escena-phaser', async () => {
+      // Phaser crea el canvas en el primer fotograma tras montar GameView; se
+      // espera a que exista antes de contar, para no medir una carrera.
       const canvas = page.locator('.game-canvas canvas');
+      await canvas.first().waitFor({ state: 'attached', timeout: 20_000 });
+      assert.equal(
+        await canvas.count(),
+        1,
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
+      );
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
       const shot = await canvas.screenshot();
@@ -468,6 +680,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('hud-player').waitFor({ timeout: 10_000 });
       await page.getByTestId('hud-havana').waitFor({ timeout: 10_000 });
       await page.getByTestId('hud-location').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.locator('.game-canvas canvas').count(),
+        1,
+        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
+      );
       const canvas = page.locator('.game-canvas canvas');
       await sleep(800);
       const shot = await canvas.screenshot();
@@ -626,8 +843,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
     // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
+    // esperados, igual que el 503 provocado para probar el reintento del
+    // onboarding; cualquier otro error de consola es un fallo real.
+    const unexpected = consoleErrors.filter((message) => !/status of (401|503)/.test(message));
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     await context.close();
     return network;

@@ -1,0 +1,666 @@
+{
+  "format": "nemesis.playable-scenes/1",
+  "contentVersion": "1.0.0",
+  "contentHash": "331696047844864992760bd60fdc4c2818db26282ac77b5dd53c967f9ae90862",
+  "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
+  "templateIds": [
+    "coastal-base",
+    "interior-base",
+    "urban-base"
+  ],
+  "scenes": [
+    {
+      "sceneId": "barrio-primer-encuentro",
+      "templateId": "urban-base",
+      "environmentProfile": "INLAND",
+      "territoryId": "cu-la-habana",
+      "synthetic": true,
+      "status": "review",
+      "size": {
+        "width": 24000,
+        "height": 16000
+      },
+      "pixelsPerUnit": 0.04,
+      "ground": {
+        "kind": "urban-earth",
+        "dirtEdge": true
+      },
+      "roads": [
+        {
+          "id": "avenida-central",
+          "orientation": "horizontal",
+          "at": 7150,
+          "width": 880,
+          "sidewalk": 150
+        },
+        {
+          "id": "calle-este",
+          "orientation": "vertical",
+          "at": 11150,
+          "width": 720,
+          "sidewalk": 150
+        }
+      ],
+      "parks": [
+        {
+          "id": "parque-central-parque",
+          "x": 11500,
+          "y": 8000
+        }
+      ],
+      "buildings": [
+        {
+          "id": "edificio-bodega-la-esquina",
+          "archetype": "bodega",
+          "x": 4000,
+          "y": 3000,
+          "width": 3000,
+          "height": 2200
+        },
+        {
+          "id": "edificio-consultorio-28",
+          "archetype": "consultorio",
+          "x": 9000,
+          "y": 3000,
+          "width": 3200,
+          "height": 2400
+        },
+        {
+          "id": "edificio-escuela-republica",
+          "archetype": "escuela",
+          "x": 15000,
+          "y": 3000,
+          "width": 3600,
+          "height": 2600
+        },
+        {
+          "id": "edificio-mercado-agropecuario",
+          "archetype": "mercado",
+          "x": 5000,
+          "y": 10000,
+          "width": 3800,
+          "height": 2600
+        },
+        {
+          "id": "edificio-casa-de-barrio",
+          "archetype": "casa",
+          "x": 13000,
+          "y": 10000,
+          "width": 3000,
+          "height": 2400
+        },
+        {
+          "id": "edificio-delegacion-municipal",
+          "archetype": "delegacion",
+          "x": 18000,
+          "y": 7000,
+          "width": 3000,
+          "height": 2600
+        }
+      ],
+      "decorations": [
+        {
+          "kind": "palm",
+          "x": 2750,
+          "y": 7500,
+          "variant": 0
+        },
+        {
+          "kind": "palm",
+          "x": 7000,
+          "y": 5250,
+          "variant": 1
+        },
+        {
+          "kind": "palm",
+          "x": 10750,
+          "y": 7500,
+          "variant": 2
+        },
+        {
+          "kind": "palm",
+          "x": 15250,
+          "y": 5500,
+          "variant": 3
+        },
+        {
+          "kind": "palm",
+          "x": 19500,
+          "y": 7625,
+          "variant": 4
+        },
+        {
+          "kind": "palm",
+          "x": 22625,
+          "y": 6000,
+          "variant": 5
+        },
+        {
+          "kind": "palm",
+          "x": 3625,
+          "y": 12500,
+          "variant": 6
+        },
+        {
+          "kind": "palm",
+          "x": 9000,
+          "y": 13000,
+          "variant": 7
+        },
+        {
+          "kind": "palm",
+          "x": 16125,
+          "y": 12500,
+          "variant": 8
+        },
+        {
+          "kind": "palm",
+          "x": 21250,
+          "y": 13125,
+          "variant": 9
+        },
+        {
+          "kind": "lamp",
+          "x": 2500,
+          "y": 6200
+        },
+        {
+          "kind": "lamp",
+          "x": 8250,
+          "y": 6200
+        },
+        {
+          "kind": "lamp",
+          "x": 14000,
+          "y": 6200
+        },
+        {
+          "kind": "lamp",
+          "x": 19750,
+          "y": 6200
+        },
+        {
+          "kind": "lamp",
+          "x": 5500,
+          "y": 13700
+        },
+        {
+          "kind": "lamp",
+          "x": 17250,
+          "y": 13700
+        },
+        {
+          "kind": "car",
+          "x": 4750,
+          "y": 7200,
+          "color": 4169100
+        },
+        {
+          "kind": "car",
+          "x": 12500,
+          "y": 7950,
+          "color": 11814719
+        },
+        {
+          "kind": "car",
+          "x": 20500,
+          "y": 7400,
+          "color": 14267466
+        },
+        {
+          "kind": "clothesline",
+          "x": 15500,
+          "y": 5300
+        },
+        {
+          "kind": "crates",
+          "x": 1750,
+          "y": 11100
+        },
+        {
+          "kind": "cart",
+          "x": 7500,
+          "y": 7300
+        },
+        {
+          "kind": "domino",
+          "x": 11125,
+          "y": 8150
+        }
+      ],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "bodega-la-esquina",
+          "locationId": "bodega-la-esquina",
+          "x": 5500,
+          "y": 5700,
+          "radius": 700,
+          "label": "Bodega La Esquina",
+          "app": "economy"
+        },
+        {
+          "id": "consultorio-28",
+          "locationId": "consultorio-28",
+          "x": 10600,
+          "y": 5900,
+          "radius": 700,
+          "label": "Consultorio 28",
+          "app": "profile"
+        },
+        {
+          "id": "escuela-republica",
+          "locationId": "escuela-republica",
+          "x": 16800,
+          "y": 6100,
+          "radius": 700,
+          "label": "Escuela República",
+          "app": "missions"
+        },
+        {
+          "id": "parque-central",
+          "locationId": "parque-central",
+          "x": 11500,
+          "y": 8000,
+          "radius": 900,
+          "label": "Parque Central",
+          "app": "social"
+        },
+        {
+          "id": "mercado-agro",
+          "locationId": "mercado-agro",
+          "x": 6900,
+          "y": 13100,
+          "radius": 800,
+          "label": "Mercado Agropecuario",
+          "app": "economy"
+        },
+        {
+          "id": "casa-de-barrio",
+          "locationId": "casa-de-barrio",
+          "x": 14500,
+          "y": 13000,
+          "radius": 700,
+          "label": "Casa de Barrio",
+          "app": "chat"
+        },
+        {
+          "id": "delegacion-municipal",
+          "locationId": "delegacion-municipal",
+          "x": 19500,
+          "y": 10100,
+          "radius": 800,
+          "label": "Delegación Municipal",
+          "app": "profile"
+        }
+      ]
+    },
+    {
+      "sceneId": "costa-sintetica",
+      "templateId": "coastal-base",
+      "environmentProfile": "COASTAL",
+      "territoryId": null,
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 420,
+        "height": 320
+      },
+      "pixelsPerUnit": 1,
+      "ground": {
+        "kind": "urban-earth",
+        "dirtEdge": false
+      },
+      "roads": [
+        {
+          "id": "calle-malecon",
+          "orientation": "vertical",
+          "at": 260,
+          "width": 36,
+          "sidewalk": 8
+        }
+      ],
+      "parks": [
+        {
+          "id": "parque-costero",
+          "x": 60,
+          "y": 120
+        }
+      ],
+      "buildings": [
+        {
+          "id": "consultorio-costero",
+          "archetype": "consultorio",
+          "x": 40,
+          "y": 180,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "escuela-costera",
+          "archetype": "escuela",
+          "x": 150,
+          "y": 180,
+          "width": 100,
+          "height": 60
+        },
+        {
+          "id": "bodega-costera",
+          "archetype": "bodega",
+          "x": 300,
+          "y": 150,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "transporte-costero",
+          "archetype": "transporte",
+          "x": 300,
+          "y": 230,
+          "width": 90,
+          "height": 60
+        }
+      ],
+      "decorations": [
+        {
+          "kind": "palm",
+          "x": 20,
+          "y": 110,
+          "variant": 0
+        },
+        {
+          "kind": "palm",
+          "x": 400,
+          "y": 120,
+          "variant": 1
+        },
+        {
+          "kind": "lamp",
+          "x": 250,
+          "y": 110
+        },
+        {
+          "kind": "car",
+          "x": 120,
+          "y": 290,
+          "color": 11814719
+        },
+        {
+          "kind": "crates",
+          "x": 250,
+          "y": 300
+        }
+      ],
+      "coastal": [
+        {
+          "kind": "sea",
+          "x": 0,
+          "y": 0,
+          "width": 420,
+          "height": 70
+        },
+        {
+          "kind": "beach",
+          "x": 0,
+          "y": 70,
+          "width": 420,
+          "height": 24
+        },
+        {
+          "kind": "jetty",
+          "x": 170,
+          "y": 70,
+          "length": 90
+        }
+      ],
+      "interactionPoints": [
+        {
+          "id": "consultorio-costero-punto",
+          "locationId": "consultorio-costero",
+          "x": 80,
+          "y": 215,
+          "radius": 12,
+          "label": "Consultorio",
+          "app": "profile"
+        },
+        {
+          "id": "escuela-costera-punto",
+          "locationId": "escuela-costera",
+          "x": 200,
+          "y": 220,
+          "radius": 12,
+          "label": "Escuela",
+          "app": "missions"
+        },
+        {
+          "id": "bodega-costera-punto",
+          "locationId": "bodega-costera",
+          "x": 340,
+          "y": 185,
+          "radius": 12,
+          "label": "Bodega",
+          "app": "economy"
+        },
+        {
+          "id": "transporte-costero-punto",
+          "locationId": "transporte-costero",
+          "x": 345,
+          "y": 275,
+          "radius": 12,
+          "label": "Transporte",
+          "app": "social"
+        }
+      ]
+    },
+    {
+      "sceneId": "interior-bodega-sintetico",
+      "templateId": "interior-base",
+      "environmentProfile": "INLAND",
+      "territoryId": null,
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 20,
+        "height": 14
+      },
+      "pixelsPerUnit": 30,
+      "ground": {
+        "kind": "interior-floor"
+      },
+      "roads": [],
+      "parks": [],
+      "buildings": [],
+      "decorations": [],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "mostrador-bodega",
+          "locationId": "mostrador-bodega",
+          "x": 4,
+          "y": 6,
+          "radius": 1.2,
+          "label": "Mostrador",
+          "app": "economy"
+        },
+        {
+          "id": "salida-bodega",
+          "locationId": "salida-bodega",
+          "x": 17,
+          "y": 12,
+          "radius": 0.8,
+          "label": "Salida",
+          "app": "social"
+        }
+      ]
+    },
+    {
+      "sceneId": "zona-comercial-sintetica",
+      "templateId": "urban-base",
+      "environmentProfile": "INLAND",
+      "territoryId": null,
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 480,
+        "height": 360
+      },
+      "pixelsPerUnit": 1,
+      "ground": {
+        "kind": "urban-earth",
+        "dirtEdge": false
+      },
+      "roads": [
+        {
+          "id": "avenida-comercio",
+          "orientation": "horizontal",
+          "at": 200,
+          "width": 40,
+          "sidewalk": 8
+        },
+        {
+          "id": "calle-mercado",
+          "orientation": "vertical",
+          "at": 300,
+          "width": 36,
+          "sidewalk": 8
+        }
+      ],
+      "parks": [
+        {
+          "id": "plaza-comercial",
+          "x": 250,
+          "y": 90
+        }
+      ],
+      "buildings": [
+        {
+          "id": "bodega-comercio",
+          "archetype": "bodega",
+          "x": 60,
+          "y": 50,
+          "width": 90,
+          "height": 60
+        },
+        {
+          "id": "cadeca-comercio",
+          "archetype": "cadeca",
+          "x": 180,
+          "y": 50,
+          "width": 80,
+          "height": 55
+        },
+        {
+          "id": "banco-comercio",
+          "archetype": "banco",
+          "x": 340,
+          "y": 50,
+          "width": 90,
+          "height": 65
+        },
+        {
+          "id": "mercado-comercio",
+          "archetype": "mercado",
+          "x": 60,
+          "y": 140,
+          "width": 100,
+          "height": 60
+        },
+        {
+          "id": "farmacia-comercio",
+          "archetype": "farmacia",
+          "x": 200,
+          "y": 140,
+          "width": 70,
+          "height": 50
+        },
+        {
+          "id": "restaurante-comercio",
+          "archetype": "restaurante",
+          "x": 340,
+          "y": 150,
+          "width": 95,
+          "height": 60
+        }
+      ],
+      "decorations": [
+        {
+          "kind": "palm",
+          "x": 30,
+          "y": 300,
+          "variant": 1
+        },
+        {
+          "kind": "palm",
+          "x": 420,
+          "y": 300,
+          "variant": 2
+        },
+        {
+          "kind": "lamp",
+          "x": 300,
+          "y": 300
+        },
+        {
+          "kind": "car",
+          "x": 150,
+          "y": 240,
+          "color": 4169100
+        },
+        {
+          "kind": "crates",
+          "x": 60,
+          "y": 330
+        },
+        {
+          "kind": "cart",
+          "x": 260,
+          "y": 330
+        },
+        {
+          "kind": "domino",
+          "x": 400,
+          "y": 250
+        }
+      ],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "bodega-comercio-punto",
+          "locationId": "bodega-comercio",
+          "x": 105,
+          "y": 120,
+          "radius": 12,
+          "label": "Bodega",
+          "app": "economy"
+        },
+        {
+          "id": "banco-comercio-punto",
+          "locationId": "banco-comercio",
+          "x": 385,
+          "y": 125,
+          "radius": 12,
+          "label": "Banco",
+          "app": "economy"
+        },
+        {
+          "id": "mercado-comercio-punto",
+          "locationId": "mercado-comercio",
+          "x": 110,
+          "y": 210,
+          "radius": 12,
+          "label": "Mercado",
+          "app": "economy"
+        },
+        {
+          "id": "farmacia-comercio-punto",
+          "locationId": "farmacia-comercio",
+          "x": 235,
+          "y": 170,
+          "radius": 10,
+          "label": "Farmacia",
+          "app": "profile"
+        }
+      ]
+    }
+  ]
+}

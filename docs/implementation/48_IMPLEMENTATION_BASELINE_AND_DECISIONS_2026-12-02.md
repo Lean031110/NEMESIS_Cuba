@@ -248,3 +248,15 @@ Estos gates no bloquean el desarrollo de infraestructura genérica ni la lógica
 - Documento 49 es el prompt operativo para el agente.
 
 Ante cualquier contradicción, registrar el hallazgo, identificar la regla más reciente y actualizar la fuente secundaria. No inventar un comportamiento para “hacer que compile”.
+
+## Nota de la tercera pasada territorial (2026-12-10)
+
+- El modelo y el validador de escenas son compartidos en `@nemesis/domain`; el
+  cliente no mantiene una copia.
+- El contenido jugable se exporta desde el registro a un paquete estático con
+  hash y detección de deriva; el navegador no usa Node.
+- El origen del personaje es un dato histórico inmutable: lista cerrada con FK
+  en PostgreSQL, `409 origin_already_set` y onboarding obligatorio.
+- La especificación de interfaz de origen sigue siendo el documento 47; cuando
+  no exista en el árbol, este informe y `FRONTEND_CONTRACT.md` §16 son la
+  referencia ejecutable.

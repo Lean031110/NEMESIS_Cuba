@@ -4,6 +4,8 @@ import { AuthPanel } from './auth/AuthPanel';
 import { getSession, logout, type AuthSession } from './auth/authApi';
 import { NotificationProvider } from './notifications/NotificationCenter';
 import { PhoneShell } from './phone/PhoneShell';
+import { OriginOnboarding } from './territory/OriginOnboarding';
+import { TerritoryExplorer } from './territory/TerritoryExplorer';
 
 type SessionState = AuthSession | null | undefined;
 
@@ -47,19 +49,44 @@ export default function App() {
     signedOut();
   }
 
+  async function refreshSession(): Promise<void> {
+    const result = await getSession();
+    setSession(result.ok ? result.data : null);
+  }
+
+  // Solo en desarrollo: permite revisar el explorador territorial y sus
+  // resoluciones sin cuenta. No se incluye en la compilación de producción.
+  if (
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get('preview') === 'territory'
+  ) {
+    return (
+      <main className="app app--portal">
+        <TerritoryExplorer />
+      </main>
+    );
+  }
+
   return (
     <NotificationProvider>
       <PageLayout className="app app--portal">
         {session === undefined && <p className="loading">Recuperando sesión…</p>}
         {session === null && <AuthPanel token={token} onAuthenticated={authenticated} />}
-        {session !== null && session !== undefined && (
-          <PhoneShell
-            key={session.character.characterId}
-            session={session}
-            onSignOut={() => void signOut()}
-            onUnauthorized={signedOut}
-          />
-        )}
+        {session !== null &&
+          session !== undefined &&
+          (session.character.originTerritoryId ?? null) === null && (
+            <OriginOnboarding onCompleted={refreshSession} />
+          )}
+        {session !== null &&
+          session !== undefined &&
+          (session.character.originTerritoryId ?? null) !== null && (
+            <PhoneShell
+              key={session.character.characterId}
+              session={session}
+              onSignOut={() => void signOut()}
+              onUnauthorized={signedOut}
+            />
+          )}
       </PageLayout>
     </NotificationProvider>
   );

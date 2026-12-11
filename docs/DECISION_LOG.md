@@ -215,3 +215,20 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   posición, actividad y rutina. La lista de vecinos y el HUD son HTML; la escena
   no calcula rutinas ni colisiones de NPC. `findPath` valida la ruta antes de
   mover, y un fallo revierte la transacción.
+
+## 2026-12-10 — Segunda pasada del frontend territorial (PR #43)
+
+- **TERR-011: el municipio especial no es una provincia.** Isla de la Juventud
+  tiene vista propia, relación directa con Cuba, cuenta como uno de los 168
+  municipios y no muestra municipios subordinados.
+- **TERR-012: el validador y el renderizador comparten medidas.** Ninguna config
+  válida puede dibujar fuera de la escena; las huellas de parque y decoración
+  viven en el modelo y las usa el renderizador.
+- **TERR-013: la identidad visual de un edificio es un dato.** El arquetipo se
+  asigna por id y geometría explícitos, no por índice de registro.
+- **TERR-014: prefab nacional de banco.** `prefab-banco` se comparte entre
+  provincias; el banco de Camagüey y el de La Habana usan el mismo `prefabId`.
+  VIS-001 sigue parcial: las cinco fachadas de vivienda están pendientes.
+- **TERR-015: territorio de origen tipado.** `character.origin_territory_id`
+  admite solo los 16 ids de primer nivel; `GET/PUT /auth/character/origin` exige
+  sesión y CSRF. Es un dato de procedencia, no la ubicación actual.
