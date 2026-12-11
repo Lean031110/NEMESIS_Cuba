@@ -1,0 +1,38 @@
+/* Generado desde tools/asset-integration/asset-pack.lock.json. No editar a mano. */
+.ns-frame {
+  position: relative;
+  box-sizing: border-box;
+}
+
+.ns-frame--loaded {
+  border-style: solid;
+  border-width: var(--nc-space-2);
+  border-color: transparent;
+  border-image-slice: 16 fill;
+  border-image-width: var(--nc-space-2);
+  border-image-repeat: stretch;
+  border-image-source: var(--ns-source);
+}
+
+.pack-icon-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+}
+
+.auth-brand {
+  display: block;
+  width: var(--nc-space-12);
+  height: var(--nc-space-12);
+  margin: 0 auto var(--nc-space-4);
+  image-rendering: pixelated;
+}
+
+.auth-brand--fallback {
+  text-align: center;
+  font-size: var(--nc-font-size-xs);
+  letter-spacing: var(--nc-letter-spacing-badge);
+}

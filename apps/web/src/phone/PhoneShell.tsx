@@ -17,6 +17,7 @@ import { useNotify } from '../notifications/NotificationCenter';
 import { NotificationInboxStore } from '../notifications/inboxStore';
 import type { InboxNotification } from '../notifications/notificationApi';
 import { parseNotificationAction } from '../notifications/navigation';
+import { PackIcon } from '../game/assets/PackIcon';
 import { ChatApp } from './ChatApp';
 import { EconomyApp } from './EconomyApp';
 import { HomeApp } from './HomeApp';
@@ -46,14 +47,14 @@ type AppId =
   | 'profile'
   | 'notifications';
 
-const DOCK: readonly { id: AppId; label: string; icon: string }[] = [
-  { id: 'home', label: 'Inicio', icon: '⌂' },
-  { id: 'social', label: 'Gente', icon: '◎' },
-  { id: 'chat', label: 'Chat', icon: '✉' },
-  { id: 'world', label: 'Mundo', icon: '⌖' },
-  { id: 'territory', label: 'País', icon: '⬢' },
-  { id: 'economy', label: 'Cartera', icon: '$' },
-  { id: 'profile', label: 'Perfil', icon: '☺' },
+const DOCK: readonly { id: AppId; label: string; icon: string; assetId: string }[] = [
+  { id: 'home', label: 'Inicio', icon: '⌂', assetId: 'ui-app-054' },
+  { id: 'social', label: 'Gente', icon: '◎', assetId: 'ui-app-098' },
+  { id: 'chat', label: 'Chat', icon: '✉', assetId: 'ui-app-026' },
+  { id: 'world', label: 'Mundo', icon: '⌖', assetId: 'ui-app-058' },
+  { id: 'territory', label: 'País', icon: '⬢', assetId: 'ui-app-114' },
+  { id: 'economy', label: 'Cartera', icon: '$', assetId: 'ui-app-014' },
+  { id: 'profile', label: 'Perfil', icon: '☺', assetId: 'ui-app-082' },
 ];
 
 const TITLES: Record<AppId, string> = {
@@ -449,7 +450,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                 onClick={() => navigate(item.id)}
               >
                 <span className="dock-icon" aria-hidden="true">
-                  {item.icon}
+                  <PackIcon assetId={item.assetId} fallback={item.icon} size={18} />
                 </span>
                 <span>{item.label}</span>
                 {item.id === 'chat' && unread > 0 && (

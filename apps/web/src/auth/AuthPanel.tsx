@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type JSX } from 'react';
 import { Button, Card, Field, Section } from '../../../../packages/design-system';
+import { BrandMark } from '../game/assets/BrandMark';
 import {
   errorMessage,
   fetchDevMailbox,
@@ -170,6 +171,7 @@ export function AuthPanel({ token, onAuthenticated }: AuthPanelProps): JSX.Eleme
   return (
     <Section className="auth-panel" data-testid="auth-panel" aria-live="polite">
       <Card className="auth-card">
+        <BrandMark />
         <h2>
           {mode === 'register'
             ? 'Crear cuenta'
