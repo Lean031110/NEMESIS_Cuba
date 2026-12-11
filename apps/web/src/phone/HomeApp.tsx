@@ -70,16 +70,12 @@ export function HomeApp({
         <article className="vital vital--energy">
           <span>Energía</span>
           <strong>{life === null ? '—' : Math.round(life.energy)}%</strong>
-          <div className="meter">
-            <i style={{ width: `${life?.energy ?? 0}%` }} />
-          </div>
+          <progress className="meter" max={100} value={life?.energy ?? 0} aria-label="Energía" />
         </article>
         <article className="vital vital--hunger">
           <span>Saciedad</span>
           <strong>{life === null ? '—' : Math.round(life.hunger)}%</strong>
-          <div className="meter">
-            <i style={{ width: `${life?.hunger ?? 0}%` }} />
-          </div>
+          <progress className="meter" max={100} value={life?.hunger ?? 0} aria-label="Saciedad" />
         </article>
         <article className="vital vital--cup">
           <span>Cartera CUP</span>

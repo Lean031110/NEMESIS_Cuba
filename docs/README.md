@@ -262,16 +262,19 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 ~~~text
 NEMESIS_Cuba/                 # raíz del repositorio público de producción
 ├── README.md
+├── AGENTS.md                    # reglas obligatorias para agentes
+├── CLAUDE.md                    # delega en AGENTS.md
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
 ├── brand/                       # marca original y guía
 ├── apps/                        # React/Vite: web del jugador y admin (shells)
 ├── services/                    # API Fastify y worker (esqueletos)
-├── packages/                    # config, contratos y dominio puro
+├── packages/                    # config, contratos, dominio y design-system compartido
 ├── db/migrations/               # migraciones SQL versionadas
 ├── tests/                       # pruebas transversales
 ├── assets/                      # recursos con licencias registradas
 └── docs/
+    ├── design/                   # sistema visual compartido
     ├── 01–35*.md                 # visión, sistemas, auditorías y dominios iniciales
     ├── social/                   # 36
     ├── economy/                  # 37, 41

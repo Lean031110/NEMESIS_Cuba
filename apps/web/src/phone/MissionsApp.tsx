@@ -73,9 +73,12 @@ export function MissionsApp({
                 </div>
                 <span className="tag">{formatMinor(mission.rewardCupMinor)}</span>
               </div>
-              <div className="meter meter--wide">
-                <i style={{ width: `${percent}%` }} />
-              </div>
+              <progress
+                className="meter meter--wide"
+                max={100}
+                value={percent}
+                aria-label={`Progreso de ${mission.title}`}
+              />
               <div className="mission-card__foot">
                 <small>
                   {mission.current} / {mission.target}
