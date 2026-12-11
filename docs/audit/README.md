@@ -8,5 +8,7 @@
   evidencia ejecutada sobre `integration/verified-backend-foundation`.
 - `FINAL_AUDIT_2026-12-08.md` — auditoría final de la rama de dos jugadores:
   defectos de WebSocket, bloqueo y privacidad, correcciones y evidencia.
+- `M5_1_VITEST_2026-12-10.md` — actualización de Vitest/tinypool, cierre de
+  alertas Dependabot y evidencia de la rama `maintenance/vitest-4-2026-12-10`.
 
 Regla: `main` no se modifica sin autorización del propietario (AGENT_GUIDE §2).
