@@ -23,8 +23,8 @@
     "@electric-sql/pglite": "^0.2.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
-    "@vitest/coverage-v8": "^3.0.0",
+    "@vitest/coverage-v8": "^4.1.12",
     "typescript": "^5.5.0",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.12"
   }
 }
