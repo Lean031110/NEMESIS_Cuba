@@ -1,0 +1,248 @@
+{
+  "generatedBy": "fixtures/generate-fixtures.mjs",
+  "source": "fixtures/cases.mjs",
+  "note": "Cada caso parte de fixtures/cases.mjs baseCatalog() y aplica solo la mutación que provoca el defecto. No editar a mano: regenerar con node fixtures/generate-fixtures.mjs.",
+  "count": 30,
+  "fixtures": [
+    {
+      "name": "valid-minimal",
+      "description": "The baseline itself: a complete territorial chain, one scene and a connected route graph.",
+      "expect": [],
+      "severity": "error",
+      "valid": true,
+      "file": "fixtures/cases/valid-minimal.json"
+    },
+    {
+      "name": "valid-portal",
+      "description": "A portal correctly paired with one gateway on each scene.",
+      "expect": [],
+      "severity": "error",
+      "valid": true,
+      "file": "fixtures/cases/valid-portal.json"
+    },
+    {
+      "name": "valid-parcel-interior",
+      "description": "Municipality > parcel > building > interior chain, with the new territorial levels connected.",
+      "expect": [],
+      "severity": "error",
+      "valid": true,
+      "file": "fixtures/cases/valid-parcel-interior.json"
+    },
+    {
+      "name": "duplicate-location-id",
+      "description": "Two locations share an id.",
+      "expect": ["DUPLICATE_LOCATION_ID"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/duplicate-location-id.json"
+    },
+    {
+      "name": "missing-parent",
+      "description": "A location references a parent that does not exist.",
+      "expect": ["MISSING_PARENT"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/missing-parent.json"
+    },
+    {
+      "name": "circular-hierarchy",
+      "description": "Two territorial nodes become each other’s parent.",
+      "expect": ["HIERARCHY_CYCLE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/circular-hierarchy.json"
+    },
+    {
+      "name": "invalid-parent-type",
+      "description": "A municipality hangs directly from the country, skipping the province level.",
+      "expect": ["INVALID_PARENT_TYPE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/invalid-parent-type.json"
+    },
+    {
+      "name": "special-municipality-as-province",
+      "description": "Isla de la Juventud modelled as a province child instead of a first-level special municipality.",
+      "expect": ["SPECIAL_MUNICIPALITY_AS_PROVINCE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/special-municipality-as-province.json"
+    },
+    {
+      "name": "special-municipality-contains-municipality",
+      "description": "A special municipality contains a municipality, which would double-count the 168.",
+      "expect": ["SPECIAL_MUNICIPALITY_CONTAINS_MUNICIPALITY"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/special-municipality-contains-municipality.json"
+    },
+    {
+      "name": "duplicate-administrative-code",
+      "description": "Two territorial units claim the same official code.",
+      "expect": ["DUPLICATE_ADMINISTRATIVE_CODE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/duplicate-administrative-code.json"
+    },
+    {
+      "name": "out-of-bounds-coordinates",
+      "description": "A location sits outside the scene that contains it.",
+      "expect": ["COORDINATES_OUTSIDE_SCENE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/out-of-bounds-coordinates.json"
+    },
+    {
+      "name": "bounds-outside-scene",
+      "description": "A location footprint exceeds the scene bounds.",
+      "expect": ["BOUNDS_OUTSIDE_SCENE"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/bounds-outside-scene.json"
+    },
+    {
+      "name": "negative-dimensions",
+      "description": "A scene declares a non-positive width.",
+      "expect": ["NON_POSITIVE_DIMENSION"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/negative-dimensions.json"
+    },
+    {
+      "name": "route-missing-target",
+      "description": "A connection points at a location that does not exist.",
+      "expect": ["ROUTE_MISSING_ENDPOINT"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/route-missing-target.json"
+    },
+    {
+      "name": "disconnected-graph",
+      "description": "A playable location with no passable connection.",
+      "expect": ["ISOLATED_LOCATION", "DISCONNECTED_GRAPH"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/disconnected-graph.json"
+    },
+    {
+      "name": "unpaired-portal",
+      "description": "A gateway declares a portal id that no portal connection uses.",
+      "expect": ["UNPAIRED_PORTAL"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/unpaired-portal.json"
+    },
+    {
+      "name": "portal-missing-pair",
+      "description": "A portal connection carries no portal id, so its two sides cannot be paired.",
+      "expect": ["PORTAL_MISSING_PAIR"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/portal-missing-pair.json"
+    },
+    {
+      "name": "cycle-not-allowed",
+      "description": "A three-connection loop where one connection does not allow cycles.",
+      "expect": ["CYCLE_NOT_ALLOWED"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/cycle-not-allowed.json"
+    },
+    {
+      "name": "two-way-street-is-not-a-cycle",
+      "description": "One-way A->B plus one-way B->A is a two-way street, not a forbidden loop.",
+      "expect": [],
+      "severity": "error",
+      "valid": true,
+      "file": "fixtures/cases/two-way-street-is-not-a-cycle.json"
+    },
+    {
+      "name": "missing-asset",
+      "description": "A location references an asset that is not in the registry.",
+      "expect": ["MISSING_ASSET"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/missing-asset.json"
+    },
+    {
+      "name": "rejected-asset",
+      "description": "A location references an asset the owner rejected.",
+      "expect": ["ASSET_REJECTED"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/rejected-asset.json"
+    },
+    {
+      "name": "malformed-content",
+      "description": "A location misses a required property, so the schema rejects the file.",
+      "expect": ["SCHEMA"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/malformed-content.json"
+    },
+    {
+      "name": "duplicate-connection-id",
+      "description": "Two connections share an id.",
+      "expect": ["DUPLICATE_CONNECTION_ID"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/duplicate-connection-id.json"
+    },
+    {
+      "name": "route-to-retired",
+      "description": "A connection ends at a retired location.",
+      "expect": ["ROUTE_TO_RETIRED"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/route-to-retired.json"
+    },
+    {
+      "name": "closed-route-disconnects",
+      "description": "A closed connection is not traversable and splits the network.",
+      "expect": ["DISCONNECTED_GRAPH", "ISOLATED_LOCATION"],
+      "severity": "error",
+      "valid": false,
+      "file": "fixtures/cases/closed-route-disconnects.json"
+    },
+    {
+      "name": "closed-route-warning",
+      "description": "A closed redundant connection is reported as a warning without breaking connectivity.",
+      "expect": ["ROUTE_CLOSED"],
+      "severity": "warning",
+      "valid": true,
+      "file": "fixtures/cases/closed-route-warning.json"
+    },
+    {
+      "name": "planned-route-is-pending",
+      "description": "A planned connection is not traversable and is reported as pending, not as an error on its own.",
+      "expect": ["ROUTE_PLANNED"],
+      "severity": "pending",
+      "valid": true,
+      "file": "fixtures/cases/planned-route-is-pending.json"
+    },
+    {
+      "name": "official-reference-in-playable-catalog",
+      "description": "A playable catalog claims official-reference provenance for one node.",
+      "expect": ["OFFICIAL_CLAIM_IN_PLAYABLE_CATALOG"],
+      "severity": "warning",
+      "valid": true,
+      "file": "fixtures/cases/official-reference-in-playable-catalog.json"
+    },
+    {
+      "name": "legacy-schema-version",
+      "description": "A schemaVersion 1 file is still readable but reported as legacy.",
+      "expect": ["SCHEMA_VERSION_LEGACY"],
+      "severity": "pending",
+      "valid": true,
+      "file": "fixtures/cases/legacy-schema-version.json"
+    },
+    {
+      "name": "reference-catalog-role",
+      "description": "The same official-reference node is legitimate inside a reference catalog.",
+      "expect": [],
+      "severity": "error",
+      "valid": true,
+      "file": "fixtures/cases/reference-catalog-role.json"
+    }
+  ]
+}

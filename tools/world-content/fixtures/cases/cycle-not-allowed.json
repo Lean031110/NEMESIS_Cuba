@@ -1,0 +1,411 @@
+{
+  "bundleFormat": "nemesis.world-bundle/2",
+  "schemaVersion": 2,
+  "id": "fixtures-base",
+  "name": "World Content — fixtures baseline",
+  "description": "Smallest catalog that exercises the territorial chain, one scene and a connected route graph.",
+  "contentVersion": "1.0.0",
+  "status": "draft",
+  "dataProvenance": "synthetic",
+  "catalogRole": "playable",
+  "provenanceNotes": "Synthetic baseline for validation fixtures. Not geography, not an official dataset, no approved art.",
+  "worlds": [
+    {
+      "id": "fx-world",
+      "name": "Fixture world",
+      "description": "Abstract 400x400 world used only by validation fixtures.",
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "synthetic",
+      "coordinateSystem": {
+        "units": "world-unit",
+        "pixelsPerUnit": 8,
+        "origin": "top-left",
+        "bounds": {
+          "width": 400,
+          "height": 400
+        }
+      }
+    }
+  ],
+  "locations": [
+    {
+      "id": "fx-country",
+      "type": "country",
+      "worldId": "fx-world",
+      "parentId": null,
+      "relationToParent": null,
+      "sceneId": null,
+      "name": "Fixture country",
+      "description": "Synthetic country used by validation fixtures.",
+      "position": null,
+      "bounds": null,
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-province",
+      "type": "province",
+      "worldId": "fx-world",
+      "parentId": "fx-country",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Fixture province",
+      "description": "Synthetic province used by validation fixtures.",
+      "position": null,
+      "bounds": null,
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-municipality",
+      "type": "municipality",
+      "worldId": "fx-world",
+      "parentId": "fx-province",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Fixture municipality",
+      "description": "Synthetic municipality used by validation fixtures.",
+      "position": null,
+      "bounds": null,
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-settlement",
+      "type": "settlement",
+      "worldId": "fx-world",
+      "parentId": "fx-municipality",
+      "relationToParent": "contains",
+      "sceneId": null,
+      "name": "Fixture settlement",
+      "description": "Synthetic settlement used by validation fixtures.",
+      "position": null,
+      "bounds": null,
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-neighborhood",
+      "type": "neighborhood",
+      "worldId": "fx-world",
+      "parentId": "fx-settlement",
+      "relationToParent": "contains",
+      "sceneId": "fx-scene",
+      "name": "Fixture neighborhood",
+      "description": "Synthetic neighborhood used by validation fixtures.",
+      "position": null,
+      "bounds": null,
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-house",
+      "type": "building",
+      "worldId": "fx-world",
+      "parentId": "fx-neighborhood",
+      "relationToParent": "contains",
+      "sceneId": "fx-scene",
+      "name": "Fixture house",
+      "description": "Synthetic building used by validation fixtures.",
+      "position": {
+        "x": 20,
+        "y": 160
+      },
+      "bounds": {
+        "x": 20,
+        "y": 160,
+        "width": 10,
+        "height": 10
+      },
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-shop",
+      "type": "business",
+      "worldId": "fx-world",
+      "parentId": "fx-neighborhood",
+      "relationToParent": "contains",
+      "sceneId": "fx-scene",
+      "name": "Fixture shop",
+      "description": "Synthetic business used by validation fixtures.",
+      "position": {
+        "x": 60,
+        "y": 160
+      },
+      "bounds": {
+        "x": 60,
+        "y": 160,
+        "width": 10,
+        "height": 10
+      },
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    },
+    {
+      "id": "fx-house-2",
+      "type": "building",
+      "worldId": "fx-world",
+      "parentId": "fx-neighborhood",
+      "relationToParent": "contains",
+      "sceneId": "fx-scene",
+      "name": "Fixture second house",
+      "description": "Synthetic building used by validation fixtures.",
+      "position": {
+        "x": 100,
+        "y": 160
+      },
+      "bounds": {
+        "x": 100,
+        "y": 160,
+        "width": 10,
+        "height": 10
+      },
+      "tags": ["fixture"],
+      "status": "draft",
+      "contentVersion": "1.0.0",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "metadata": {
+        "synthetic": true
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "id": "fx-scene",
+      "worldId": "fx-world",
+      "name": "Fixture scene",
+      "description": "Synthetic scene with one walkable street and one gateway.",
+      "bounds": {
+        "x": 0,
+        "y": 0,
+        "width": 200,
+        "height": 200
+      },
+      "background": "flat",
+      "cells": {
+        "origin": {
+          "x": 0,
+          "y": 0
+        },
+        "size": {
+          "width": 4,
+          "height": 4
+        }
+      },
+      "tags": ["fixture"],
+      "contentVersion": "1.0.0",
+      "status": "draft",
+      "dataProvenance": "synthetic",
+      "localization": {
+        "contentLang": "es-CU",
+        "displayLang": "es-CU"
+      },
+      "assets": [],
+      "layers": [
+        {
+          "id": "fx-scene-street",
+          "kind": "walkable",
+          "z": 0,
+          "features": [
+            {
+              "id": "fx-scene-street-area",
+              "kind": "area",
+              "shape": {
+                "x": 0,
+                "y": 150,
+                "width": 200,
+                "height": 30
+              },
+              "linkedLocationId": null
+            }
+          ]
+        },
+        {
+          "id": "fx-scene-gates",
+          "kind": "gateway",
+          "z": 1,
+          "features": [
+            {
+              "id": "fx-scene-gate",
+              "kind": "gateway",
+              "shape": {
+                "x": 190,
+                "y": 150,
+                "width": 10,
+                "height": 30
+              },
+              "gatewayRole": "both",
+              "direction": "east",
+              "linkedLocationId": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "assets": [],
+  "connections": [
+    {
+      "id": "fx-route-house-shop",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "fx-house"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "fx-shop"
+      },
+      "bidirectional": true,
+      "distance": 10,
+      "status": "open"
+    },
+    {
+      "id": "fx-route-shop-house2",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "fx-shop"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "fx-house-2"
+      },
+      "bidirectional": true,
+      "distance": 10,
+      "status": "open"
+    },
+    {
+      "id": "fx-route-house-hood",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "fx-house"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "fx-neighborhood"
+      },
+      "bidirectional": true,
+      "distance": 5,
+      "status": "open"
+    },
+    {
+      "id": "fx-route-hood-scene",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "fx-neighborhood"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "fx-scene"
+      },
+      "bidirectional": true,
+      "distance": 5,
+      "status": "open"
+    },
+    {
+      "id": "fx-route-house-house2",
+      "type": "pedestrian",
+      "from": {
+        "nodeType": "location",
+        "id": "fx-house"
+      },
+      "to": {
+        "nodeType": "location",
+        "id": "fx-house-2"
+      },
+      "bidirectional": true,
+      "distance": 60,
+      "status": "open"
+    }
+  ],
+  "sources": [
+    {
+      "id": "fx-source-dpa",
+      "title": "Cuba. División Político-Administrativa (DPA)",
+      "publisher": "Oficina Nacional de Estadística e Información (ONEI)",
+      "url": "https://redatam.onei.gob.cu/redatam/ONEI/DPA.PDF",
+      "accessDate": "2026-12-08",
+      "claim": "Reference for the numbering used by the administrative reference pack; no geometry is taken from it."
+    }
+  ]
+}
