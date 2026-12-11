@@ -1,7 +1,7 @@
 # Misión M5 — Consolidación de la entrega de notificaciones (PR #39)
 
 **Fecha:** 2026-12-10
-**Estado:** COMPLETADA en código y pruebas locales; CI remoto, E2E y laboratorio PostgreSQL real pendientes de verificación en GitHub.
+**Estado:** COMPLETADA en el alcance de notificaciones; CI remoto, E2E y laboratorio PostgreSQL real pendientes de verificación en GitHub. Queda abierto el hallazgo de seguridad M5-09 (P1).
 **Rama:** `feature/notification-system-completion`
 **Commits de código:** `9a421e1` (merge de `main`), `435d167` (formato de los controles de diseño).
 
@@ -23,6 +23,7 @@ ejecutada. No se fusionó `main` ni se modificó la rama de assets.
 | M5-06 | Alias locales (`--ink`, `--panel`, `--amber`, etc.) y reset propio en `styles.css` | Inspección de la hoja | Eliminados; se consumen tokens compartidos y `base.css` conserva el reset común |
 | M5-07 | Colores de estado claros usados como fondo con texto claro (badges y símbolos) | Revisión de contraste de `notificationCenter.css`, `notifications.css` y `styles.css` | Se añadieron superficies semánticas `--nc-color-*-soft` y texto semántico para mantener contraste |
 | M5-08 | El laboratorio de migraciones no arranca en este contenedor | `npm run test:migrations`: `libpq.so.5`/`libicuuc.so.60` ausentes | Bloqueo de entorno, no del repositorio. CI instala el PostgreSQL embebido y ejecuta el laboratorio; se registra como no validado localmente |
+| M5-09 | 21 alertas Dependabot abiertas en la rama predeterminada: 2 críticas y 19 medias | API de Dependabot (`state=open`): `tinypool` RCE por prototype pollution (GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr); `vitest`, `@vitest/mocker`, `glob` y `minimatch` con avisos medios | **No resuelto en M5.** Afecta a dependencias de desarrollo de Vitest 3.2.7. Requiere actualizar `vitest` a `>=4.1.12` (y `tinypool >=2.1.2`) en las 14 workspaces y revalidar la batería. Se propone como misión M5.1 (P1) |
 
 ## Cambios principales
 
@@ -67,7 +68,11 @@ autorización del propietario y CI verde en GitHub. La rama de assets no se toc�
 
 ## Siguiente misión
 
-**M6 — Portal público y administración editorial (PR #44):** rebasar sobre `main`
-con #39 ya integrado, renumerar migraciones a `0023`–`0024` si corresponde,
-resolver los conflictos de `apps/web/src/App.tsx`, `styles.css` y los nuevos
-componentes de portal, y ejecutar la misma batería.
+**M5.1 — Saneamiento de dependencias de pruebas (P1):** actualizar Vitest a
+`>=4.1.12` y `tinypool` a `>=2.1.2` en todas las workspaces, regenerar el
+lockfile, ejecutar typecheck, lint, build y la batería completa, y confirmar el
+cierre de las 21 alertas Dependabot. Después, **M6 — Portal público y
+administración editorial (PR #44):** rebasar sobre `main` con #39 ya integrado,
+renumerar migraciones a `0023`–`0024` si corresponde, resolver los conflictos de
+`apps/web/src/App.tsx`, `styles.css` y los nuevos componentes de portal, y
+ejecutar la misma batería.
