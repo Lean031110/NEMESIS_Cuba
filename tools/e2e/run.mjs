@@ -513,6 +513,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByText('Confirmar y guardar', { exact: true }).click();
       await page.getByText(/Tu historia empieza en Playa, La Habana/).waitFor({ timeout: 20_000 });
       await page.getByText('Entrar al mundo', { exact: true }).click();
+      await page.waitForURL(/\/juego/, { timeout: 20_000 });
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       // El runtime canónico monta el mundo al abrir la app Mundo del teléfono.
       await page.getByTestId('nav-world').click();
