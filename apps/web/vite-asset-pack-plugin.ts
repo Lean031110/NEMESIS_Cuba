@@ -61,10 +61,13 @@ function copyPack(outDir: string, records: readonly PackRecord[]): void {
   }
 }
 
+type PackLock = { assets: PackRecord[]; metadata: PackRecord[] };
+
 export function assetPackPlugin(): Plugin {
-  const lock = JSON.parse(readFileSync(LOCK_PATH, 'utf8')) as {
-    assets: PackRecord[];
-    metadata: PackRecord[];
+  let lock: PackLock | null = null;
+  const readLock = (): PackLock => {
+    lock ??= JSON.parse(readFileSync(LOCK_PATH, 'utf8')) as PackLock;
+    return lock;
   };
   let mode = normalizeMode(process.env.VITE_ASSET_PACK);
   let outDir = resolve(HERE, 'dist');
@@ -76,13 +79,15 @@ export function assetPackPlugin(): Plugin {
       outDir = resolve(config.root, config.build.outDir);
     },
     configureServer(server: ViteDevServer) {
+      if (mode === 'off') return;
+      const devLock = readLock();
       server.middlewares.use((request, response, next) => {
         const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
         if (!pathname.startsWith('/assets/') && !pathname.startsWith('/brand/')) {
           next();
           return;
         }
-        const record = [...lock.assets, ...lock.metadata].find(
+        const record = [...devLock.assets, ...devLock.metadata].find(
           (item) => item.publicPath === pathname,
         );
         if (record === undefined || !isEnabled(record, mode)) {
@@ -115,7 +120,7 @@ export function assetPackPlugin(): Plugin {
     },
     closeBundle() {
       if (mode === 'off') return;
-      copyPack(outDir, enabledRecords(lock, mode));
+      copyPack(outDir, enabledRecords(readLock(), mode));
     },
   };
 }
