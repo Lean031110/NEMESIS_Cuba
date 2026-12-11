@@ -45,6 +45,19 @@ El E2E local recorre registro, verificación por enlace, login, creación del
 personaje, juego, persistencia tras recarga, logout, recuperación de contraseña
 y ruta protegida sin sesión.
 
+## CI remoto
+
+Sobre `8b2a683`, los workflows de la rama ejecutaron 16 checks: 15 en PASS y el
+job de despliegue en `skipped` porque el Environment `staging` no tiene
+`CLOUDFLARE_API_TOKEN`. Pasaron CI, E2E Chromium, PostgreSQL 17/18, P1, P2,
+economía PG17/PG18, migraciones 0017 → 0019, contenedor/Compose y escaneo de
+secretos. El despliegue no se declara ejecutado.
+
+`workflow_run` no se registra desde una rama no predeterminada; por eso el
+workflow de Cloudflare ahora se activa en cada push a
+`feature/frontend-progressive-development` y espera los checks del mismo SHA
+antes de desplegar.
+
 Evidencia visual en `docs/evidence/2026-12-11/`:
 
 - `360x640-portada.png`, `390x844-portada.png`, `768x1024-portada.png`,
@@ -74,9 +87,9 @@ Evidencia visual en `docs/evidence/2026-12-11/`:
 ## Despliegue continuo
 
 - Render: `autoDeployTrigger: checksPass`.
-- Cloudflare: workflow disparado por CI, espera CI/E2E/PostgreSQL 17/18/P1/P2/
-  economía/migraciones/contenedor/secretos del mismo SHA, compila, despliega y
-  ejecuta smoke HTTP + E2E remoto.
+- Cloudflare: workflow disparado por push a la rama de staging, espera
+  CI/E2E/PostgreSQL 17/18/P1/P2/economía/migraciones/contenedor/secretos del
+  mismo SHA, compila, despliega y ejecuta smoke HTTP + E2E remoto.
 - Si falta `CLOUDFLARE_API_TOKEN`, el `preflight` omite el despliegue con aviso;
   no simula éxito.
 - El Environment `staging` de GitHub no expone el token en este entorno, por lo
