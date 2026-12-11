@@ -23,5 +23,5 @@ test('design-system checker requires every app to import shared CSS and componen
 });
 
 test('design-system checker exempts only the canonical token file', () => {
-  assert.ok(checker.includes("packages/design-system/tokens.css"));
+  assert.ok(checker.includes('packages/design-system/tokens.css'));
 });
