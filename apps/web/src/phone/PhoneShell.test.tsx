@@ -145,6 +145,52 @@ describe('PhoneShell', () => {
     expect(logout).toHaveBeenCalledTimes(1);
   });
 
+  it('detiene vida y contador de avisos antes de revocar la cookie y los reanuda tras un 403', async () => {
+    const original = fetch;
+    const held = new Map<string, AbortSignal | null | undefined>();
+    const cancelledAtLogout: string[] = [];
+    const recovered = new Set<string>();
+    let closing = false;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/auth/session'))
+        return Promise.resolve(
+          Response.json({
+            ...session,
+            character: { ...session.character, originTerritoryId: 'habana' },
+          }),
+        );
+      const path = ['/players/me/life', '/notifications/unread-count'].find((suffix) =>
+        url.endsWith(suffix),
+      );
+      if (path && !closing) {
+        held.set(path, init?.signal);
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new Error('abort')), { once: true });
+        });
+      }
+      if (url.endsWith('/auth/logout')) {
+        closing = true;
+        for (const [key, signal] of held) if (signal?.aborted) cancelledAtLogout.push(key);
+        return Promise.resolve(Response.json({ error: 'invalid_csrf' }, { status: 403 }));
+      }
+      if (path && closing && init?.signal && !init.signal.aborted) recovered.add(path);
+      return original(input, init);
+    });
+    window.history.replaceState({}, '', '/juego');
+    try {
+      render(<App />);
+      await waitFor(() => expect(held.size).toBe(2));
+      fireEvent.click(screen.getByTestId('logout-button'));
+      await screen.findByRole('alert');
+      expect(cancelledAtLogout.sort()).toEqual(['/notifications/unread-count', '/players/me/life']);
+      await waitFor(() => expect(recovered.size).toBe(2));
+      await waitFor(() => expect(screen.getByTestId('notification-badge').textContent).toBe('1'));
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
+
   it('si falla el cierre automático conserva el teléfono y permite reintentar manualmente', async () => {
     const original = fetch;
     const logout = vi

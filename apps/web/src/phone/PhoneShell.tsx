@@ -413,6 +413,7 @@ export function PhoneShell({
           <div className="phone__screen">
             {app === 'home' && (
               <HomeApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 summary={summary}

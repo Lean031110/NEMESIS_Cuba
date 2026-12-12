@@ -13,6 +13,7 @@ function lowClass(value: number | null | undefined): string {
 
 export interface HomeAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal;
   readonly session: AuthSession;
   readonly summary: SocialSummary | null;
   readonly onNavigate: (
@@ -23,6 +24,7 @@ export interface HomeAppProps {
 
 export function HomeApp({
   api,
+  sessionSignal,
   session,
   summary,
   onNavigate,
@@ -36,7 +38,7 @@ export function HomeApp({
   const generation = useRef(0);
   const loading = useRef(false);
   const load = useCallback(async (): Promise<void> => {
-    if (loading.current) return;
+    if (sessionSignal?.aborted || loading.current) return;
     loading.current = true;
     const request = ++generation.current;
     try {
@@ -45,18 +47,18 @@ export function HomeApp({
         api.life(),
         api.wallet(),
       ]);
-      if (request !== generation.current) return;
+      if (sessionSignal?.aborted || request !== generation.current) return;
       setClock(nextClock);
       setLife(nextLife);
       setWallet(nextWallet);
       setError(null);
     } catch {
-      if (request !== generation.current) return;
+      if (sessionSignal?.aborted || request !== generation.current) return;
       setError('No se pudo leer el estado del personaje.');
     } finally {
       if (request === generation.current) loading.current = false;
     }
-  }, [api]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
