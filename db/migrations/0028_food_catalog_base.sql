@@ -14,7 +14,7 @@ CREATE OR REPLACE FUNCTION initialize_game_food_effect() RETURNS trigger LANGUAG
 BEGIN
   INSERT INTO game_food_effect(world_id,product_id,satiety_per_unit,energy_per_unit,description,test_only)
   SELECT NEW.world_id,product_id,satiety,energy,description,false FROM game_food_default
-  WHERE product_id = NEW.product_id ON CONFLICT DO NOTHING;
+  WHERE length(NEW.world_id) BETWEEN 1 AND 64 AND product_id = NEW.product_id ON CONFLICT DO NOTHING;
   RETURN NEW;
 END $$;
 CREATE OR REPLACE TRIGGER economy_product_food_effect AFTER INSERT ON economy_state_product
@@ -23,8 +23,8 @@ FOR EACH ROW EXECUTE FUNCTION initialize_game_food_effect();
 -- Install the default world even before its first service starts. Other worlds
 -- already present in the economy or character store receive missing products.
 WITH worlds AS (
-  SELECT 'nemesis-cuba' AS world_id UNION SELECT world_id FROM economy_state_product
-  UNION SELECT world_id FROM character
+  SELECT 'nemesis-cuba' AS world_id UNION SELECT world_id FROM economy_state_product WHERE length(world_id) BETWEEN 1 AND 64
+  UNION SELECT world_id FROM character WHERE length(world_id) BETWEEN 1 AND 64
 ), products(id,name,unit,price,stock,restock,cap) AS (VALUES
   ('pan','Pan (unidad)','u',100,500,100,5),
   ('arroz','Arroz (libra)','lb',4800,300,60,4),
@@ -37,4 +37,5 @@ ON CONFLICT DO NOTHING;
 INSERT INTO game_food_effect(world_id,product_id,satiety_per_unit,energy_per_unit,description,test_only)
 SELECT p.world_id,d.product_id,d.satiety,d.energy,d.description,false
 FROM economy_state_product p JOIN game_food_default d USING(product_id)
+WHERE length(p.world_id) BETWEEN 1 AND 64
 ON CONFLICT DO NOTHING;

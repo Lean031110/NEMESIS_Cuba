@@ -581,7 +581,15 @@ async function main() {
       "INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer) VALUES($1,'pan','Pan local','alimentos','u',77,9,1,1)",
       [worldId],
     );
+    const addLegacyProduct = (product) =>
+      client.query(
+        `INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer)
+       VALUES($1,$2,'Producto legado','alimentos','u',77,9,1,1)`,
+        ['x'.repeat(65), product],
+      );
+    await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
     await runMigrations(sqlClientFrom(client), files);
+    await addLegacyProduct('arroz'); // Después de 0028: trigger.
     assert.equal(
       (
         await client.query(
@@ -598,6 +606,20 @@ async function main() {
     assert.deepEqual(
       food.rows.map((r) => r.product_id),
       ['aceite', 'arroz', 'frijol', 'pan'],
+    );
+    const legacyWorld = 'x'.repeat(65);
+    const legacy = await client.query(
+      `SELECT product_id FROM economy_state_product WHERE world_id=$1 ORDER BY product_id`,
+      [legacyWorld],
+    );
+    assert.deepEqual(
+      legacy.rows.map((row) => row.product_id),
+      ['arroz', 'pan'],
+    );
+    assert.equal(
+      (await client.query('SELECT 1 FROM game_food_effect WHERE world_id=$1', [legacyWorld]))
+        .rowCount,
+      0,
     );
     assert.equal(
       (await client.query("SELECT to_regclass('player_institution_membership') AS name")).rows[0]
