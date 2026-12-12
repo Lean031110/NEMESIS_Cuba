@@ -12,9 +12,11 @@ vi.mock('phaser', () => ({
     Scale: {},
   },
 }));
+const { setPlaceSelection } = vi.hoisted(() => ({ setPlaceSelection: vi.fn() }));
 vi.mock('./NeighborhoodScene', () => ({
   NeighborhoodScene: class {
     setNpcs() {}
+    setPlaceSelection = setPlaceSelection;
   },
 }));
 afterEach(cleanup);
@@ -24,6 +26,14 @@ it('no muestra cantidades de vida hasta conocerlas y conserva los ceros confirma
   expect(screen.getByText('Energía: —')).toBeTruthy();
   expect(screen.getByText('Saciedad: —')).toBeTruthy();
   expect(view.container.querySelector('progress')).toBeNull();
-  view.rerender(<GameView api={api} life={{ energy: 0, hunger: 0 } as LifeSnapshot} />);
+  view.rerender(
+    <GameView
+      api={api}
+      life={{ energy: 0, hunger: 0 } as LifeSnapshot}
+      selectedPlaceId="bodega-la-esquina"
+      placeAvailable
+    />,
+  );
+  expect(setPlaceSelection).toHaveBeenLastCalledWith('bodega-la-esquina', true);
   expect(screen.getAllByText('0/100')).toHaveLength(2);
 });
