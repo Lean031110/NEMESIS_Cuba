@@ -154,6 +154,16 @@ describe('InventoryApp', () => {
     expect(screen.getByTestId('inventory-vitals').querySelector('[aria-valuenow]')).toBeNull();
   });
 
+  it('conserva el medidor accesible cuando el servidor confirma cero', async () => {
+    const api = fakeApi(vi.fn());
+    vi.mocked(api.life).mockResolvedValue({ ...LIFE, energy: 0, hunger: 0 });
+    render(<InventoryApp api={api} />);
+    for (const name of ['Energía', 'Saciedad'])
+      expect((await screen.findByRole('progressbar', { name })).getAttribute('aria-valuenow')).toBe(
+        '0',
+      );
+  });
+
   it('consume y reutiliza la clave aunque sessionStorage falle y el componente se remonte', async () => {
     const keys: string[] = [];
     let stock = 2;
