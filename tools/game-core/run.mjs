@@ -1345,6 +1345,7 @@ async function main() {
         await game.getClock(world, T);
         const url = new URL(pool.options.connectionString);
         url.searchParams.set('statement_timeout', '0');
+        url.searchParams.set('lock_timeout', '0');
         const slow = createPgPool({
           connectionString: url.href,
           maxConnections: 1,
@@ -1357,14 +1358,35 @@ async function main() {
           await holder.query('SELECT 1 FROM game_world_clock WHERE world_id=$1 FOR UPDATE', [
             world,
           ]);
+          let failure;
+          const observed = {
+            connect: async () => {
+              const client = await slow.connect();
+              return {
+                query: async (...args) => {
+                  try {
+                    return await client.query(...args);
+                  } catch (e) {
+                    failure = { sql: String(args[0]), code: e.code };
+                    throw e;
+                  }
+                },
+                release: (discard) => client.release(discard),
+              };
+            },
+          };
           const result = await Promise.race([
-            new LifeStore({ pool: slow }).processMetabolism(world, T, { statementTimeoutMs: 200 }),
+            new LifeStore({ pool: observed }).processMetabolism(world, T, {
+              statementTimeoutMs: 200,
+            }),
             new Promise((_, reject) => {
               timer = setTimeout(() => reject(new Error('el worker no abandonó la espera')), 3000);
             }),
           ]);
           assert.equal(result.errors, 1);
           assert.equal(result.scanned, 0);
+          assert.equal(failure?.code, '57014');
+          assert.match(failure.sql, /game_world_clock/);
           assert.equal((await slow.query('SHOW statement_timeout')).rows[0].statement_timeout, '0');
         } finally {
           clearTimeout(timer);
@@ -1374,6 +1396,46 @@ async function main() {
         }
       });
 
+      await test('descarta la conexión si falla el rollback después de escribir vida', async () => {
+        const world = 'metab-rollback-unknown',
+          id = await registerCharacter('lost_rollback', world);
+        await game.getLife(world, id, T);
+        let discarded = false,
+          begins = 0,
+          writes = 0;
+        const wrapped = {
+          connect: async () => {
+            const c = await pool.connect();
+            return {
+              query: async (...args) => {
+                const sql = String(args[0]);
+                if (sql === 'BEGIN') begins++;
+                if (sql === 'ROLLBACK') throw Error('lost rollback');
+                const res = await c.query(...args);
+                if (sql.includes('UPDATE game_character_life')) {
+                  writes++;
+                  throw Error('lost update response');
+                }
+                return res;
+              },
+              release: (discard) => {
+                discarded = discard;
+                c.release(discard);
+              },
+            };
+          },
+        };
+        const report = await new LifeStore({ pool: wrapped }).processMetabolism(world, T + HOUR, {
+          batchSize: 2,
+        });
+        assert.equal(report.errors, 1);
+        assert.equal(report.processed, 0);
+        assert.equal(writes, 1);
+        assert.equal(begins, 1);
+        assert.equal(discarded, true);
+        await persisted(world, id, T);
+        assert.equal((await game.processMetabolism(world, T + HOUR)).processed, 1);
+      });
       await test('cancelar al devolver candidatos revierte incluso la inicialización del reloj', async () => {
         const world = 'metab-cancel-candidate';
         const controller = new AbortController();

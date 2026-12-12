@@ -272,3 +272,18 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
 
   return { env: issues.length === 0 ? env : null, issues };
 }
+
+/** Bound seeding as well as the batch: pg gives URL parameters priority over pool settings. */
+export function metabolismConnectionString(raw: string, deadlineMs: number): string {
+  const url = new URL(raw);
+  const configured = Number(url.searchParams.get('statement_timeout'));
+  url.searchParams.set(
+    'statement_timeout',
+    String(
+      Number.isSafeInteger(configured) && configured > 0
+        ? Math.min(configured, deadlineMs)
+        : deadlineMs,
+    ),
+  );
+  return url.href;
+}

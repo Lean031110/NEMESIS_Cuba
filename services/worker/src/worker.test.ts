@@ -1,13 +1,29 @@
 import type { DurableWorker } from '@nemesis/runtime';
 import { describe, expect, it } from 'vitest';
 import { describeWorker } from './index.js';
-import { parseWorkerEnv } from './env.js';
+import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { PublishAbortedError, createJsonlPublisher } from './handlers.js';
 import { runWorkerLoop } from './loop.js';
 
 const VALID = { DATABASE_URL: 'postgres://user:pass@localhost:5432/nemesis' };
 
 describe('services/worker — configuración', () => {
+  it('limita la siembra incluso cuando la URL desactiva el plazo', () => {
+    for (const [value, want] of [
+      ['0', '200'],
+      ['900', '200'],
+      ['100', '100'],
+    ]) {
+      const url = new URL(
+        metabolismConnectionString(
+          `postgres://localhost/game?statement_timeout=${value}&sslmode=require`,
+          200,
+        ),
+      );
+      expect(url.searchParams.get('statement_timeout')).toBe(want);
+      expect(url.searchParams.get('sslmode')).toBe('require');
+    }
+  });
   it('exige DATABASE_URL y acepta valores por defecto', () => {
     expect(parseWorkerEnv({}).env).toBeNull();
 

@@ -776,6 +776,7 @@ export class LifeStore {
     let lagMs = 0;
     let policyError: MetabolismReport['policyError'];
     const client = await this.#pool.connect();
+    let discard = false;
     try {
       if (options.signal?.aborted) return empty;
       for (let i = 0; i < batchSize && !options.signal?.aborted; i++) {
@@ -866,8 +867,14 @@ export class LifeStore {
             skipped += 1;
           }
         } catch (error) {
-          await client.query('ROLLBACK').catch(() => undefined);
           errors += 1;
+          try {
+            await client.query('ROLLBACK');
+          } catch {
+            // A timed-out write may still be running; never reuse this transaction.
+            discard = true;
+            break;
+          }
           if (error instanceof MetabolismError && error.status === 503) {
             if (
               error.code === 'invalid_metabolism_policy' ||
@@ -896,7 +903,7 @@ export class LifeStore {
         }
       }
     } finally {
-      client.release();
+      client.release(discard);
     }
     return { scanned, processed, skipped, errors, lagMs, ...(policyError && { policyError }) };
   }

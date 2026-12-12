@@ -168,10 +168,15 @@ async function attachExternal(url, database) {
   }
 
   server.stop = async () => {
-    const cleanup = makeClient(server, 'postgres');
-    await cleanup.connect();
+    const url = new URL(externalDatabaseUrl(server, 'postgres'));
+    url.searchParams.set('connect_timeout', '5');
+    const cleanup = new Client({ connectionString: url.href, connectionTimeoutMillis: 5000 });
     try {
-      await cleanup.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
+      await cleanup.connect();
+      await cleanup.query({
+        text: `DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`,
+        query_timeout: 5000,
+      });
     } finally {
       await cleanup.end();
     }

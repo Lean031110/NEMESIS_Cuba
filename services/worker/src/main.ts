@@ -5,7 +5,7 @@ import {
   createPgPool,
   sqlClientFrom,
 } from '@nemesis/runtime';
-import { parseWorkerEnv } from './env.js';
+import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
@@ -52,7 +52,7 @@ const pool = createPgPool({
 // resto del trabajador.
 const metabolismDeadlineMs = Math.min(5000, shutdownTimeoutMs);
 const metabolismPool = createPgPool({
-  connectionString: env.databaseUrl,
+  connectionString: metabolismConnectionString(env.databaseUrl, metabolismDeadlineMs),
   maxConnections: 2,
   applicationName: 'nemesis-worker-metabolism',
   statementTimeoutMs: metabolismDeadlineMs,
