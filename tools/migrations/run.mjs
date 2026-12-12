@@ -192,23 +192,6 @@ async function main() {
         ).rows,
         [{ price_minor: '200', max_per_buyer: 2, satiety_per_unit: 12 }],
       );
-      const missionWindowColumns = await client.query(
-        `SELECT column_name FROM information_schema.columns
-        WHERE table_schema = 'public' AND table_name = 'game_mission'
-          AND column_name IN ('starts_at_ms', 'expires_at_ms')`,
-      );
-      assert.equal(missionWindowColumns.rows.length, 2, 'columnas de ventana de 0031 presentes');
-      await assert.rejects(
-        () =>
-          client.query(
-            `INSERT INTO game_mission
-             (world_id, mission_id, title, condition, starts_at_ms, expires_at_ms)
-           VALUES ($1, 'ventana-invalida', 'Ventana inválida', '{"type":"movement_count","min":1}'::jsonb, 200, 200)`,
-            [worldId],
-          ),
-        /game_mission_window_order_check/,
-      );
-
       const history = async () =>
         (await firstPool.query('SELECT * FROM schema_migrations ORDER BY version')).rows;
       const before = await history();
@@ -938,6 +921,23 @@ async function main() {
         .name,
       'player_institution_membership',
     );
+    const missionWindowColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'game_mission'
+          AND column_name IN ('starts_at_ms', 'expires_at_ms')`,
+    );
+    assert.equal(missionWindowColumns.rows.length, 2, 'columnas de ventana de 0031 presentes');
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO game_mission
+             (world_id, mission_id, title, condition, starts_at_ms, expires_at_ms)
+           VALUES ($1, 'ventana-invalida', 'Ventana inválida', '{"type":"movement_count","min":1}'::jsonb, 200, 200)`,
+          [worldId],
+        ),
+      /game_mission_window_order_check/,
+    );
+
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     const editorial = await client.query(
