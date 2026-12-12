@@ -546,15 +546,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       // El runtime canónico monta el mundo al abrir la app Mundo del teléfono.
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-keepalive').waitFor({ timeout: 20_000 });
-      const session = await page.evaluate(async () => ({
-        status: (await fetch('/auth/session')).status,
-        cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
-      }));
-      assert.equal(
-        session.status,
-        200,
-        `la cookie de sesión debe servir tras el login (${JSON.stringify(session)})`,
-      );
+      const sessionStatus = await page.evaluate(async () => (await fetch('/auth/session')).status);
+      assert.equal(sessionStatus, 200, 'la sesión debe servir tras el login');
       await sleep(1200);
       const diagnostic = await page.evaluate(async () => {
         let probe;
@@ -1031,6 +1024,48 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('nav-economy').click();
       await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
+    });
+
+    await step('siesta-y-reconexion', async () => {
+      await page.getByTestId('nav-world').click();
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().endsWith('/players/me/rest') && r.request().method() === 'POST',
+        ),
+        page.getByRole('button', { name: 'Descansar', exact: true }).click(),
+      ]);
+      assert.ok(response.ok(), 'el servidor confirmó la siesta');
+      const started = await response.json();
+      assert.ok(started.siesta.endsAtMs > started.siesta.startedAtMs);
+      await page.getByRole('button', { name: 'En siesta' }).waitFor();
+      await context.setOffline(true);
+      try {
+        assert.equal(
+          await page.evaluate(async () => {
+            try {
+              await fetch('/auth/session', { cache: 'no-store' });
+              return false;
+            } catch {
+              return true;
+            }
+          }),
+          true,
+          'el navegador perdió la conexión',
+        );
+      } finally {
+        await context.setOffline(false);
+      }
+      await page.reload();
+      await page.getByTestId('nav-world').click();
+      await page.getByRole('button', { name: 'En siesta' }).waitFor();
+      const resumed = await page.evaluate(async (worldId) => {
+        const resp = await fetch('/worlds/' + encodeURIComponent(worldId) + '/players/me/life');
+        if (!resp.ok) throw new Error('no se pudo recuperar la vida');
+        return resp.json();
+      }, started.worldId);
+      assert.equal(resumed.characterId, started.characterId);
+      assert.deepEqual(resumed.siesta, started.siesta);
+      assert.equal(resumed.worldTimeMs, started.worldTimeMs, 'el reloj personal sigue detenido');
     });
 
     await step('logout', async () => {
