@@ -344,6 +344,23 @@ describe('PhoneApi — economía nacional viva', () => {
     vi.unstubAllGlobals();
   });
 
+  it('no duplica reservas si se pierde la respuesta y permite otra tras la confirmación', async () => {
+    const keys: (string | null)[] = [];
+    vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key'));
+      if (keys.length === 1) throw new TypeError('respuesta perdida');
+      return response(201, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'character-1' });
+    const reserve = () => api.economyReserveInventory('muebles_coop', 'madera', 3);
+    await expect(reserve()).rejects.toThrow();
+    await reserve();
+    await reserve();
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it('usa las rutas de empresa y envía Idempotency-Key en mutaciones', async () => {
     const calls: { url: string; init?: RequestInit }[] = [];
     vi.stubGlobal(
