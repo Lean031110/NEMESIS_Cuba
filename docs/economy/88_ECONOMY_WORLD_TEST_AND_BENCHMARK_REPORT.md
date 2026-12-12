@@ -53,7 +53,7 @@ Cuatro ciclos diarios completos (producción, reposición, nómina, hogares,
 precios e indicadores) sobre PostgreSQL real:
 
 ```
-benchmark: 4 ciclos en 2.021 ms
+benchmark: 4 ciclos en 1.980 ms
 empresas activas: 11
 producción acumulada: 58.451 unidades
 consumo acumulado: 1.712 unidades
@@ -104,7 +104,7 @@ planificadores puros, incluida la pérdida de insumos declarada por receta.
 
 `apps/web/src/phone/EconomyApp.test.tsx`: 2/2 pruebas de la pestaña `negocios`
 (empresas, tablero, inventario y recepción de envíos). La suite web completa
-queda en 275/275 pruebas, incluidas las rutas e idempotencia de las mutaciones
+queda en 293/293 pruebas, incluidas las rutas e idempotencia de las mutaciones
 económicas.
 
 ## 5. Pruebas globales
@@ -123,7 +123,7 @@ npm run test:portal        → 18/18
 npm run test:admin         → 17/17
 ```
 
-La API completa queda en 147/147 pruebas; `@nemesis/web` en 275/275; el
+La API completa queda en 147/147 pruebas; `@nemesis/web` en 293/293; el
 worker en 13/13.
 
 ## 6. Pruebas de migración

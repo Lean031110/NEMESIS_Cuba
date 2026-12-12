@@ -2,11 +2,9 @@
 
 **Fecha:** 2026-12-12
 **Rama local:** `feat/omega-economy`
-**Commit local:** HEAD de `feat/omega-economy`; cambios funcionales en `4cb8d63`
-**PR existente:** #72, abierta sobre el SHA remoto `baceda8`
-**Estado remoto:** los commits locales no pudieron publicarse; GitHub devolvió `403`
-para el token disponible. La integración en `main` sigue pendiente de un
-token con permiso de escritura.
+**Commit funcional:** `4cb8d63`
+**PR:** #72, `feat/omega-economy` → `main`
+**Estado remoto:** rama publicada y actualizada con `main`; CI y merge en curso.
 
 ## 1. Alcance implementado
 
@@ -110,11 +108,11 @@ npm run test:e2e                          E2E OK en 5 viewports
 node tools/economy-world/run.mjs          20/20
 ```
 
-Totales de `npm test`: API 147/147, web 275/275, worker 13/13,
+Totales de `npm test`: API 147/147, web 293/293, worker 13/13,
 `economy-world` 9/9.
 
 Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
-`2,021 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
+`1,980 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
 146 envíos y deriva contable/inventario `0/0`.
 
 ## 7. Integridad y seguridad
@@ -138,8 +136,8 @@ Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
   se libere espacio; no bloquea otros pedidos.
 - La integración con mapas, vehículos y territorios jugables queda para la
   siguiente misión; la logística usa rutas abstractas.
-- El commit local no está publicado por falta de credenciales de escritura.
-  No se declara integrado en `main`.
+- El merge final depende de que los checks obligatorios de `main` pasen sobre
+  el SHA definitivo.
 
 ## 9. Veredicto
 
@@ -147,6 +145,5 @@ Implementado y validado en local: economía productiva, empresas, empleo,
 hogares, inventario con reservas, proveedores, logística, precios, Estado,
 comercio exterior, ciclos, API, interfaz y observabilidad.
 
-Integrado en `main`: pendiente. El PR #72 sigue abierto sobre `baceda8`; el
-commit `1b245e4` necesita un token de GitHub con permiso de escritura para
-actualizar la rama y completar la integración.
+Integrado en `main`: en curso mediante el PR #72. No se declara cerrado hasta
+verificar CI y el SHA resultante de `main`.
