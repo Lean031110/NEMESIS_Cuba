@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
-import type { PhoneApi } from '../api/phoneApi';
+import type { InstitutionsApi } from './InstitutionsApp';
 import type {
   PlayerInstitutionInvitationView,
   PlayerInstitutionMemberView,
@@ -70,7 +70,7 @@ const INVITATION: PlayerInstitutionInvitationView = {
   expired: false,
 };
 
-function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
+function fakeApi(overrides: Partial<InstitutionsApi> = {}): InstitutionsApi {
   return {
     characterId: MEMBER.characterId,
     myInstitutions: vi.fn(async () => ({ items: [INSTITUTION] })),
@@ -85,16 +85,16 @@ function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
     createInstitution: vi.fn(async () => ({ ...INSTITUTION, name: 'Nueva' })),
     inviteToInstitution: vi.fn(async () => INVITATION),
     respondInvitation: vi.fn(async () => ({
-      invitation: { ...INVITATION, status: 'accepted' },
+      invitation: { ...INVITATION, status: 'accepted' as const },
       membership: MEMBER,
       replayed: false,
     })),
     changeInstitutionMemberRole: vi.fn(async () => MEMBER),
     removeInstitutionMember: vi.fn(async () => ({ removed: true })),
     leaveInstitution: vi.fn(async () => ({ left: true })),
-    archiveInstitution: vi.fn(async () => ({ ...INSTITUTION, status: 'archived' })),
+    archiveInstitution: vi.fn(async () => ({ ...INSTITUTION, status: 'archived' as const })),
     ...overrides,
-  } as unknown as PhoneApi;
+  };
 }
 
 describe('InstitutionsApp', () => {
@@ -477,7 +477,7 @@ describe('InstitutionsApp', () => {
       respondInvitation: vi.fn(async () => {
         accepted = true;
         return {
-          invitation: { ...INVITATION, status: 'accepted' },
+          invitation: { ...INVITATION, status: 'accepted' as const },
           membership: MEMBER,
           replayed: false,
         };
@@ -492,10 +492,12 @@ describe('InstitutionsApp', () => {
   });
 
   it('refresca el directorio con los filtros actuales cuando termina una mutación', async () => {
-    let complete!: (value: Awaited<ReturnType<PhoneApi['respondInvitation']>>) => void;
-    const pending = new Promise<Awaited<ReturnType<PhoneApi['respondInvitation']>>>((resolve) => {
-      complete = resolve;
-    });
+    let complete!: (value: Awaited<ReturnType<InstitutionsApi['respondInvitation']>>) => void;
+    const pending = new Promise<Awaited<ReturnType<InstitutionsApi['respondInvitation']>>>(
+      (resolve) => {
+        complete = resolve;
+      },
+    );
     const list = vi.fn(async () => ({ items: [INSTITUTION], total: 1 }));
     const api = fakeApi({
       myInvitations: vi.fn(async () => ({ items: [INVITATION] })),

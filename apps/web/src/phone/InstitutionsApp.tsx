@@ -1,4 +1,4 @@
-import { Button, Field, Section } from '../ui';
+import { Badge, Button, Field, Section } from '../ui';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import {
   assignableInstitutionRoles,
@@ -18,6 +18,22 @@ import type {
   PlayerInstitutionView,
 } from '../api/types';
 
+export type InstitutionsApi = Pick<
+  PhoneApi,
+  | 'archiveInstitution'
+  | 'changeInstitutionMemberRole'
+  | 'characterId'
+  | 'createInstitution'
+  | 'institution'
+  | 'institutionMembers'
+  | 'institutions'
+  | 'inviteToInstitution'
+  | 'leaveInstitution'
+  | 'myInstitutions'
+  | 'myInvitations'
+  | 'removeInstitutionMember'
+  | 'respondInvitation'
+>;
 const KIND_LABELS: Record<InstitutionKind, string> = {
   hospital: 'Hospital',
   enterprise: 'Empresa',
@@ -38,12 +54,12 @@ function dateLabel(iso: string): string {
 }
 
 // Subscribers share the authenticated API instance across phone navigation.
-const membershipChanges = new WeakMap<PhoneApi, Set<(id: string) => void>>();
+const membershipChanges = new WeakMap<InstitutionsApi, Set<(id: string) => void>>();
 export function InstitutionsApp({
   api,
   sessionSignal,
 }: {
-  readonly api: PhoneApi;
+  readonly api: InstitutionsApi;
   readonly sessionSignal?: AbortSignal | undefined;
 }): JSX.Element {
   const tabId = useId();
@@ -699,9 +715,10 @@ export function InstitutionsApp({
                     invita {invitation.invitedByName}
                   </p>
                 </div>
-                <span className={`tag${invitation.expired ? ' tag--danger' : ''}`}>
+                <Badge tone={invitation.expired ? 'danger' : 'neutral'}>
+                  {' '}
                   {invitation.expired ? 'vencida' : `vence ${dateLabel(invitation.expiresAt)}`}
-                </span>
+                </Badge>
               </div>
               <div className="mission-card__foot">
                 <Button
