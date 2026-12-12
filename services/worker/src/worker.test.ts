@@ -39,6 +39,15 @@ describe('services/worker — configuración', () => {
     ]);
   });
 
+  it('nombra la variable de desgaste que aportó el valor inválido', () => {
+    const alias = 'METABOLISM_HUNGER_GAIN_PER_HOUR';
+    const canonical = 'METABOLISM_SATIETY_DECAY_PER_HOUR';
+    for (const source of [{ [alias]: 'x' }, { [canonical]: 'x', [alias]: '0' }]) {
+      expect(parseWorkerEnv({ ...VALID, ...source }).issues.map((i) => i.field)).toEqual([
+        canonical in source ? canonical : alias,
+      ]);
+    }
+  });
   it('acepta tasas de metabolismo y el alias antiguo de hambre', () => {
     const result = parseWorkerEnv({
       ...VALID,

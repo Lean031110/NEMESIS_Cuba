@@ -250,12 +250,11 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       issues,
     ),
     metabolismSatietyDecayPerHour: integer(
-      {
-        ...source,
-        METABOLISM_SATIETY_DECAY_PER_HOUR:
-          source['METABOLISM_SATIETY_DECAY_PER_HOUR'] ?? source['METABOLISM_HUNGER_GAIN_PER_HOUR'],
-      },
-      'METABOLISM_SATIETY_DECAY_PER_HOUR',
+      source,
+      source['METABOLISM_SATIETY_DECAY_PER_HOUR'] === undefined &&
+        source['METABOLISM_HUNGER_GAIN_PER_HOUR'] !== undefined
+        ? 'METABOLISM_HUNGER_GAIN_PER_HOUR'
+        : 'METABOLISM_SATIETY_DECAY_PER_HOUR',
       4,
       0,
       20,

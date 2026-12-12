@@ -326,6 +326,29 @@ describe('API de instituciones', () => {
     await app.close();
   });
 
+  it.each([
+    `${INSTITUTION_ID}/archive`,
+    `me/invitations/${INVITATION_ID}/accept`,
+    `me/invitations/${INVITATION_ID}/decline`,
+  ])('rechaza identidad inyectada en %s', async (path) => {
+    const service = fakeService();
+    const app = build(service);
+    try {
+      const args = {
+        method: 'POST' as const,
+        url: '/worlds/cuba/player-institutions/' + path,
+        headers: { ...auth, 'idempotency-key': 'spoof-check' },
+      };
+      expect(
+        (await app.inject({ ...args, payload: { characterId: CHARACTER_B } })).statusCode,
+      ).toBe(400);
+      expect(service.archive).not.toHaveBeenCalled();
+      expect(service.respondInvitation).not.toHaveBeenCalled();
+      expect((await app.inject({ ...args, payload: {} })).statusCode).toBe(200);
+    } finally {
+      await app.close();
+    }
+  });
   it('responde invitaciones con el personaje de la sesión', async () => {
     const service = fakeService();
     const app = build(service);

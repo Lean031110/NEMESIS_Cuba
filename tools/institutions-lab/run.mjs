@@ -83,17 +83,37 @@ function countingPool(pool) {
   };
 }
 
-async function waitForBlockedSession(pool, pid) {
+// The lock holder can observe its own blockers: no second pool checkout can delay the deadline.
+async function waitForBlockedSession(observer, pid) {
   const deadline = performance.now() + 10000;
-  do {
-    const r = await pool.query(
-      'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
-      [pid],
-    );
-    if (r.rows[0].waiting) return;
+  while (performance.now() < deadline) {
+    const r = await observer.query({
+      text: 'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+      values: [pid],
+      query_timeout: Math.max(1, Math.ceil(deadline - performance.now())),
+    });
+    if (r.rows[0].waiting && performance.now() < deadline) return;
     await new Promise((resolve) => setTimeout(resolve, 25));
-  } while (performance.now() < deadline);
+  }
   throw new Error('no se observó la espera por la fila antes del plazo');
+}
+
+async function finishLock(client, open, outcome, primary, restore) {
+  let error;
+  try {
+    if (open) await client.query('ROLLBACK');
+  } catch (e) {
+    error = e;
+  } finally {
+    client.release(Boolean(error));
+  }
+  if (outcome) await Promise.allSettled([outcome]);
+  try {
+    if (restore) await restore();
+  } catch (e) {
+    error ??= e;
+  }
+  if (error && !primary) throw error;
 }
 
 async function main() {
@@ -538,9 +558,12 @@ async function main() {
           );
           let clock = NOW;
           const lock = await pool.connect();
-          let outcome;
+          let outcome,
+            primary,
+            open = false;
           try {
             await lock.query('BEGIN');
+            open = true;
             await lock.query(
               'SELECT 1 FROM player_institution WHERE institution_id=$1 FOR UPDATE',
               [communityId],
@@ -571,15 +594,13 @@ async function main() {
                     410,
                   );
             void outcome.catch(() => undefined);
-            await waitForBlockedSession(pool, pid);
+            await waitForBlockedSession(lock, pid);
             clock = Date.parse(offer.expiresAt) + 1;
+          } catch (e) {
+            primary = e;
+            throw e;
           } finally {
-            try {
-              await lock.query('ROLLBACK');
-            } finally {
-              lock.release();
-            }
-            if (outcome) await Promise.allSettled([outcome]);
+            await finishLock(lock, open, outcome, primary);
           }
           await outcome;
           assert.equal(
@@ -769,9 +790,13 @@ async function main() {
 
       await test('la revocación concurrente no entrega el padrón privado', async () => {
         const writer = await pool.connect();
-        let reader;
+        let reader,
+          primary,
+          committed = false,
+          open = false;
         try {
           await writer.query('BEGIN');
+          open = true;
           await writer.query(
             "UPDATE player_institution_membership SET status='removed' WHERE institution_id=$1 AND character_id=$2",
             [communityId, memberId],
@@ -781,21 +806,27 @@ async function main() {
           ]);
           // Observe the actual lock wait; do not use a sleep to order the transactions.
           const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-          await waitForBlockedSession(pool, pid);
+          await waitForBlockedSession(writer, pid);
           await writer.query('COMMIT');
+          open = false;
+          committed = true;
           assert.equal((await reader)[0].status, 'fulfilled');
+        } catch (e) {
+          primary = e;
+          throw e;
         } finally {
-          let discard = true;
-          try {
-            await writer.query('ROLLBACK');
-            discard = false;
-          } finally {
-            writer.release(discard);
-          }
-          if (reader) await reader;
-          await pool.query(
-            "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
-            [communityId, memberId],
+          await finishLock(
+            writer,
+            open,
+            reader,
+            primary,
+            committed
+              ? () =>
+                  pool.query(
+                    "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
+                    [communityId, memberId],
+                  )
+              : undefined,
           );
         }
       });
@@ -1060,7 +1091,67 @@ async function main() {
             [invitation.invitationId],
           )
         ).rows[0].at;
-        const archived = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
+        const expired = await store.invite(
+          WORLD,
+          ownerId,
+          hospitalId,
+          { inviteeCharacterId: memberId, roleKey: 'nurse' },
+          crypto.randomUUID(),
+          NOW - 9 * DAY,
+        );
+        await store.invite(
+          WORLD,
+          ownerId,
+          hospitalId,
+          { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        await pool.query(
+          "UPDATE game_audit_log SET created_at=clock_timestamp()+interval '20 minutes' WHERE subject=$1 AND action='player_institution.invite.update'",
+          [hospitalId],
+        );
+        await store.invite(
+          WORLD,
+          ownerId,
+          hospitalId,
+          { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        const renewal = await pool.query(
+          "SELECT max(created_at)-min(created_at) AS gap, max(created_at)::text AS at FROM game_audit_log WHERE subject=$1 AND action='player_institution.invite.update'",
+          [hospitalId],
+        );
+        assert.equal(renewal.rows[0].gap.milliseconds, 0.001);
+        const archived = await store.archive(
+          WORLD,
+          ownerId,
+          hospitalId,
+          'lab-retry-0001',
+          () => NOW,
+        );
+        assert.ok(
+          (
+            await pool.query(
+              'SELECT responded_at>$2::timestamptz AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+              [invitation.invitationId, renewal.rows[0].at],
+            )
+          ).rows[0].ordered,
+        );
+        for (let i = 0; i < 2; i++)
+          await expectError(
+            store.respondInvitation(
+              WORLD,
+              memberId,
+              expired.invitationId,
+              'accept',
+              NOW,
+              'archive-expired-replay',
+            ),
+            'invitation_expired',
+            410,
+          );
         assert.equal(archived.status, 'archived');
         const again = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
         assert.equal(again.status, 'archived');

@@ -266,6 +266,10 @@ export class LifeStore {
   // Scheduling hints only: failed writes roll back, so PostgreSQL remains authoritative.
   // Character IDs are globally unique. Expire hints even if wall time moves backwards.
   readonly #retryAfter = new Map<string, { world: string; until: number; yielded: boolean }>();
+  // If the failure cache overflows, continue a primary-key sweep independently of
+  // eviction. A completed sweep with no remaining candidates releases the cursor.
+  readonly #sweep = new Map<string, string>();
+  readonly #retryCapacity: number;
   readonly #retryClock: () => number;
 
   readonly #clock: WorldClockStore;
@@ -275,7 +279,11 @@ export class LifeStore {
     tickMs?: number;
     lifeRates?: Partial<LifeRates>;
     retryClock?: () => number;
+    retryCapacity?: number;
   }) {
+    this.#retryCapacity = options.retryCapacity ?? 2048;
+    if (!Number.isSafeInteger(this.#retryCapacity) || this.#retryCapacity < 1)
+      throw new RangeError('retryCapacity');
     this.#retryClock = options.retryClock ?? (() => performance.now());
     this.#clock = new WorldClockStore(options);
     this.#rates = options.lifeRates ?? {};
@@ -317,6 +325,7 @@ export class LifeStore {
     worldId: string,
     characterId: string,
     nowMs: number,
+    auditRequest = false,
   ): Promise<LifeView & { worldTimeMs: number }> {
     const client = await this.#pool.connect();
     try {
@@ -331,6 +340,17 @@ export class LifeStore {
         row,
         startMs,
       );
+      const siesta = advanced.siesta ?? createSiesta(startMs);
+      if (auditRequest) {
+        await insertAudit(client, {
+          worldId,
+          actorId: characterId,
+          actorKind: 'player',
+          action: 'game.life.siesta.start',
+          subject: characterId,
+          details: { siesta },
+        });
+      }
       if (advanced.siesta !== null) {
         await client.query('COMMIT');
         return {
@@ -338,7 +358,6 @@ export class LifeStore {
           worldTimeMs: characterWorldTimeAt(clock, startMs, advanced),
         };
       }
-      const siesta = createSiesta(startMs);
       const next: AdvancedLife = {
         state: advanced.state,
         siesta,
@@ -664,7 +683,6 @@ export class LifeStore {
     const client = await this.#pool.connect();
     try {
       if (options.signal?.aborted) return empty;
-      await this.#clock.read(client, worldId, nowMs, false);
       for (let i = 0; i < batchSize && !options.signal?.aborted; i++) {
         let attempted: string | undefined;
         try {
@@ -674,14 +692,19 @@ export class LifeStore {
             await client.query('ROLLBACK');
             break;
           }
-          const ordinaryRow = async () =>
-            (
-              await client.query<LifeDbRow>(
-                `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
-             ORDER BY last_applied_ms,character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
-                [worldId, nowMs - minAgeMs, failedIds],
-              )
-            ).rows[0];
+          const ordinaryRow = async () => {
+            const cursor = this.#sweep.get(worldId);
+            const select = async (after?: string) =>
+              (
+                await client.query<LifeDbRow>(
+                  `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
+                 ${after === undefined ? '' : 'AND character_id > $4::uuid'}
+                 ORDER BY ${cursor === undefined ? 'last_applied_ms' : 'character_id'} LIMIT 1 FOR UPDATE SKIP LOCKED`,
+                  [worldId, nowMs - minAgeMs, failedIds, ...(after === undefined ? [] : [after])],
+                )
+              ).rows[0];
+            return (await select(cursor)) ?? (cursor === undefined ? undefined : await select());
+          };
           const retryRow = async () =>
             eligible.length === 0
               ? undefined
@@ -696,12 +719,18 @@ export class LifeStore {
             retryTurn && eligible.length
               ? ((await retryRow()) ?? (await ordinaryRow()))
               : ((await ordinaryRow()) ?? (await retryRow()));
-          if (row === undefined) {
+          if (options.signal?.aborted) {
             await client.query('ROLLBACK');
+            break;
+          }
+          if (row === undefined) {
+            await client.query('COMMIT'); // even an empty, uncancelled batch initializes its clock
+            if (!failedIds.length) this.#sweep.delete(worldId);
             break;
           }
           attempted = row.character_id;
           const retryIndex = eligible.indexOf(attempted);
+          if (retryIndex < 0 && this.#sweep.has(worldId)) this.#sweep.set(worldId, attempted);
           if (retryIndex >= 0) {
             eligible.splice(retryIndex, 1);
             retryTurn = false;
@@ -745,9 +774,13 @@ export class LifeStore {
           if (attempted === undefined) break;
           failedIds.push(attempted);
           this.#retryAfter.delete(attempted); // move a failed retry to the back
-          if (this.#retryAfter.size >= 2048) {
+          if (this.#retryAfter.size >= this.#retryCapacity) {
             const oldest = this.#retryAfter.keys().next();
-            if (!oldest.done) this.#retryAfter.delete(oldest.value);
+            if (!oldest.done) {
+              const evicted = this.#retryAfter.get(oldest.value)!;
+              if (!this.#sweep.has(evicted.world)) this.#sweep.set(evicted.world, oldest.value);
+              this.#retryAfter.delete(oldest.value);
+            }
           }
           this.#retryAfter.set(attempted, {
             world: worldId,

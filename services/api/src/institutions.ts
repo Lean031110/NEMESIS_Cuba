@@ -544,6 +544,11 @@ export function registerPlayerInstitutionRoutes(
       try {
         const key = parseIdempotencyKey(request.headers['idempotency-key']);
         if (key === null) return reply.code(400).send({ error: 'invalid_idempotency_key' });
+        if (
+          request.body !== undefined &&
+          !(isRecord(request.body) && hasOnlyKeys(request.body, []))
+        )
+          return reply.code(400).send({ error: 'invalid_request' });
         return await options.service.archive(worldId, playerId, request.params.institutionId, key);
       } catch (error) {
         return mapError(reply, error);
@@ -579,6 +584,8 @@ export function registerPlayerInstitutionRoutes(
     try {
       const key = parseIdempotencyKey(request.headers['idempotency-key']);
       if (key === null) return reply.code(400).send({ error: 'invalid_idempotency_key' });
+      if (request.body !== undefined && !(isRecord(request.body) && hasOnlyKeys(request.body, [])))
+        return reply.code(400).send({ error: 'invalid_request' });
       return await options.service.respondInvitation(
         worldId,
         playerId,

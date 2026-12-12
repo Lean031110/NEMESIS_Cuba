@@ -463,38 +463,42 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       {tab === 'directory' && (
         <Section className="list-stack">
           <div className="field-row">
-            <label>
-              Tipo
-              <select
-                value={filterKind}
-                data-testid="institutions-filter-kind"
-                onChange={(event) => {
-                  setOffset(0);
-                  setFilterKind(
-                    event.target.value === '' ? '' : (event.target.value as InstitutionKind),
-                  );
-                }}
-              >
-                <option value="">Todos</option>
-                {KINDS.map((candidate) => (
-                  <option key={candidate} value={candidate}>
-                    {KIND_LABELS[candidate]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Buscar
-              <input
-                value={filterText}
-                data-testid="institutions-filter-text"
-                onChange={(event) => {
-                  setOffset(0);
-                  setFilterText(event.target.value);
-                }}
-                placeholder="Nombre"
-              />
-            </label>
+            <Field id="institutions-filter-kind" label="Tipo">
+              {(control) => (
+                <select
+                  {...control}
+                  value={filterKind}
+                  data-testid="institutions-filter-kind"
+                  onChange={(event) => {
+                    setOffset(0);
+                    setFilterKind(
+                      event.target.value === '' ? '' : (event.target.value as InstitutionKind),
+                    );
+                  }}
+                >
+                  <option value="">Todos</option>
+                  {KINDS.map((candidate) => (
+                    <option key={candidate} value={candidate}>
+                      {KIND_LABELS[candidate]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field id="institutions-filter-text" label="Buscar">
+              {(control) => (
+                <input
+                  {...control}
+                  value={filterText}
+                  data-testid="institutions-filter-text"
+                  onChange={(event) => {
+                    setOffset(0);
+                    setFilterText(event.target.value);
+                  }}
+                  placeholder="Nombre"
+                />
+              )}
+            </Field>
           </div>
           {loaded.directory &&
             page.key === pageKey &&
@@ -601,42 +605,48 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               void create();
             }}
           >
-            <label>
-              Tipo
-              <select
-                value={kind}
-                disabled={busy === 'create'}
-                data-testid="institution-kind"
-                onChange={(event) => setKind(event.target.value as InstitutionKind)}
-              >
-                {KINDS.map((candidate) => (
-                  <option key={candidate} value={candidate}>
-                    {KIND_LABELS[candidate]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Nombre
-              <input
-                value={name}
-                disabled={busy === 'create'}
-                data-testid="institution-name"
-                onChange={(event) => setName(event.target.value)}
-                placeholder="Bodega Central"
-              />
-            </label>
-            <label>
-              Descripción (opcional)
-              <textarea
-                value={description}
-                rows={2}
-                disabled={busy === 'create'}
-                data-testid="institution-description"
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder="Qué hace y a quién sirve"
-              />
-            </label>
+            <Field id="institution-kind" label="Tipo">
+              {(control) => (
+                <select
+                  {...control}
+                  value={kind}
+                  disabled={busy === 'create'}
+                  data-testid="institution-kind"
+                  onChange={(event) => setKind(event.target.value as InstitutionKind)}
+                >
+                  {KINDS.map((candidate) => (
+                    <option key={candidate} value={candidate}>
+                      {KIND_LABELS[candidate]}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field id="institution-name" label="Nombre">
+              {(control) => (
+                <input
+                  {...control}
+                  value={name}
+                  disabled={busy === 'create'}
+                  data-testid="institution-name"
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="Bodega Central"
+                />
+              )}
+            </Field>
+            <Field id="institution-description" label="Descripción (opcional)">
+              {(control) => (
+                <textarea
+                  {...control}
+                  value={description}
+                  rows={2}
+                  disabled={busy === 'create'}
+                  data-testid="institution-description"
+                  onChange={(event) => setDescription(event.target.value)}
+                  placeholder="Qué hace y a quién sirve"
+                />
+              )}
+            </Field>
             <Button
               type="submit"
               className="primary"
@@ -768,29 +778,33 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               }}
             >
               <h4>Invitar</h4>
-              <label>
-                ID del personaje
-                <input
-                  value={inviteId}
-                  data-testid="institution-invite-id"
-                  onChange={(event) => setInviteId(event.target.value)}
-                  placeholder="00000000-0000-4000-8000-000000000000"
-                />
-              </label>
-              <label>
-                Rol
-                <select
-                  value={inviteRole}
-                  data-testid="institution-invite-role"
-                  onChange={(event) => setInviteRole(event.target.value)}
-                >
-                  {inviteRoles.map((role) => (
-                    <option key={role.key} value={role.key}>
-                      {role.displayName}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Field id="institution-invite-id" label="ID del personaje">
+                {(control) => (
+                  <input
+                    {...control}
+                    value={inviteId}
+                    data-testid="institution-invite-id"
+                    onChange={(event) => setInviteId(event.target.value)}
+                    placeholder="00000000-0000-4000-8000-000000000000"
+                  />
+                )}
+              </Field>
+              <Field id="institution-invite-role" label="Rol">
+                {(control) => (
+                  <select
+                    {...control}
+                    value={inviteRole}
+                    data-testid="institution-invite-role"
+                    onChange={(event) => setInviteRole(event.target.value)}
+                  >
+                    {inviteRoles.map((role) => (
+                      <option key={role.key} value={role.key}>
+                        {role.displayName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </Field>
               <Button
                 type="submit"
                 className="primary small"

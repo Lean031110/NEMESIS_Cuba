@@ -211,8 +211,13 @@ export class GameStore {
     return this.life.get(worldId, characterId, nowMs);
   }
 
-  async startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
-    return this.life.startSiesta(worldId, characterId, nowMs);
+  async startSiesta(
+    worldId: string,
+    characterId: string,
+    nowMs: number,
+    auditRequest = false,
+  ): Promise<LifeSnapshot> {
+    return this.life.startSiesta(worldId, characterId, nowMs, auditRequest);
   }
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {

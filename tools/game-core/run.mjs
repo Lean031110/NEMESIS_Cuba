@@ -50,8 +50,10 @@ async function main() {
   );
 
   const server = await startPostgres({ database: `game_${RUN_ID}` });
+  const mainUrl = new URL(connectionString(server, `game_${RUN_ID}`));
+  mainUrl.searchParams.set('application_name', 'game-lab');
   const pool = createPgPool({
-    connectionString: connectionString(server, `game_${RUN_ID}`),
+    connectionString: mainUrl.href,
     maxConnections: 8,
     applicationName: 'game-lab',
   });
@@ -1070,14 +1072,17 @@ async function main() {
             game.processMetabolism(world, T + HOUR, { signal: controller.signal }),
           ]);
           let waiting = false;
-          for (let i = 0; i < 300 && !waiting; i++)
+          const deadline = performance.now() + 10000;
+          while (!waiting && performance.now() < deadline) {
             waiting = (
               await pool.query(
                 'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
                 [pid],
               )
             ).rows[0].waiting;
-          assert.ok(waiting);
+            if (!waiting) await new Promise((resolve) => setTimeout(resolve, 25));
+          }
+          assert.ok(waiting && performance.now() < deadline);
         } finally {
           controller.abort();
           try {
@@ -1135,8 +1140,10 @@ async function main() {
           'UPDATE game_character_life SET last_applied_ms=$3 WHERE world_id=$1 AND character_id=$2',
           [PAGE, firstId, T - 2],
         );
+        const boundedUrl = new URL(pool.options.connectionString);
+        boundedUrl.searchParams.set('statement_timeout', '3000');
         const boundedPool = createPgPool({
-          connectionString: pool.options.connectionString,
+          connectionString: boundedUrl.href,
           maxConnections: 1,
           statementTimeoutMs: 3000,
           applicationName: 'skip-locked-lab',
@@ -1147,6 +1154,10 @@ async function main() {
           await holder.query(
             'SELECT 1 FROM game_character_life WHERE world_id=$1 AND character_id=$2 FOR UPDATE',
             [PAGE, firstId],
+          );
+          assert.equal(
+            (await boundedPool.query('SHOW statement_timeout')).rows[0].statement_timeout,
+            '3s',
           );
           const first = await new LifeStore({ pool: boundedPool }).processMetabolism(PAGE, T, {
             batchSize: 1,
@@ -1166,6 +1177,42 @@ async function main() {
         assert.equal(second.processed, 1, 'el segundo lote debe alcanzar la otra fila');
       });
 
+      await test('cancelar al devolver candidatos revierte incluso la inicialización del reloj', async () => {
+        const world = 'metab-cancel-candidate';
+        const controller = new AbortController();
+        const wrapped = {
+          connect: async () => {
+            const client = await pool.connect();
+            return {
+              query: async (...args) => {
+                const result = await client.query(...args);
+                if (String(args[0]).includes('SELECT * FROM game_character_life WHERE'))
+                  controller.abort();
+                return result;
+              },
+              release: () => client.release(),
+            };
+          },
+        };
+        assert.equal(
+          (
+            await new LifeStore({ pool: wrapped }).processMetabolism(world, T, {
+              signal: controller.signal,
+            })
+          ).scanned,
+          0,
+        );
+        assert.ok(controller.signal.aborted);
+        assert.equal(
+          (await pool.query('SELECT 1 FROM game_world_clock WHERE world_id=$1', [world])).rowCount,
+          0,
+        );
+        await game.processMetabolism(world, T);
+        assert.equal(
+          (await pool.query('SELECT 1 FROM game_world_clock WHERE world_id=$1', [world])).rowCount,
+          1,
+        );
+      });
       await test('abortar antes del lote no inicializa un mundo', async () => {
         const world = 'cancelled-before-clock';
         const result = await game.processMetabolism(world, T, { signal: AbortSignal.abort() });
@@ -1229,6 +1276,9 @@ async function main() {
           maxConnections: 1,
           applicationName: 'retry-clock-lab',
         });
+        const borrowed = new Set();
+        single.on('acquire', (client) => borrowed.add(client));
+        single.on('release', (_err, client) => borrowed.delete(client));
         try {
           const store = new LifeStore({
             pool: single,
@@ -1239,6 +1289,7 @@ async function main() {
           await assert.rejects(store.processMetabolism('retry-clock', T), /lab-clock/);
           assert.equal(single.totalCount - single.idleCount, 0);
         } finally {
+          for (const client of borrowed) client.release(true);
           await single.end();
         }
       });
@@ -1254,7 +1305,7 @@ async function main() {
         await setLife(world, bad, 75, 75, T - 2 * HOUR);
         await setLife(world, other, 75, 75, T - HOUR);
         let retryNow = 0;
-        const store = new LifeStore({ pool, retryClock: () => retryNow });
+        const store = new LifeStore({ pool, retryClock: () => retryNow, retryCapacity: 1 });
         const run = () => store.processMetabolism(world, T, { batchSize: 1 });
         const read = async (id) =>
           Number(
@@ -1275,7 +1326,7 @@ async function main() {
           retryNow += 60_000; // worker intervals can be longer than the retry delay
           assert.equal((await run()).errors, 1);
           retryNow += 60_000;
-          assert.equal((await run()).processed, 1);
+          for (let i = 0; i < 4 && (await read(other)) !== T; i++) await run();
           assert.equal(await read(other), T);
         } finally {
           await pool.query('DROP TRIGGER IF EXISTS lab_reject_old ON game_character_life');
@@ -1283,9 +1334,9 @@ async function main() {
         }
         retryNow += 60_000;
         assert.equal((await run()).processed, 1);
-        assert.equal(await read(bad), T);
         retryNow += 60_000;
         assert.equal((await run()).processed, 1);
+        assert.equal(await read(bad), T);
         assert.equal(await read(bad2), T);
       });
 
@@ -2875,6 +2926,28 @@ async function main() {
       });
 
       await test('la siesta por HTTP deja auditoría', async () => {
+        const request = {
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/rest`,
+          headers: { authorization: 'Bearer token-game' },
+        };
+        const state = async () =>
+          (
+            await pool.query(
+              'SELECT * FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+              [WORLD, characterId],
+            )
+          ).rows;
+        const prior = await state();
+        await pool.query(
+          "ALTER TABLE game_audit_log ADD CONSTRAINT lab_rest_fault CHECK(action <> 'game.life.siesta.start') NOT VALID",
+        );
+        try {
+          assert.equal((await app.inject(request)).statusCode, 500);
+          assert.deepEqual(await state(), prior);
+        } finally {
+          await pool.query('ALTER TABLE game_audit_log DROP CONSTRAINT lab_rest_fault');
+        }
         const rest = await app.inject({
           method: 'POST',
           url: `/worlds/${WORLD}/players/me/rest`,
@@ -2882,6 +2955,15 @@ async function main() {
         });
         assert.equal(rest.statusCode, 200);
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
+        assert.deepEqual((await app.inject(request)).json().siesta, rest.json().siesta);
+        const audits = await pool.query(
+          "SELECT details->'siesta' AS siesta FROM game_audit_log WHERE world_id=$1 AND actor_id=$2 AND subject=$2 AND action='game.life.siesta.start' ORDER BY created_at DESC LIMIT 2",
+          [WORLD, characterId],
+        );
+        assert.deepEqual(audits.rows, [
+          { siesta: rest.json().siesta },
+          { siesta: rest.json().siesta },
+        ]);
       });
 
       await test('la API de alimentación consume, actualiza y es idempotente', async () => {

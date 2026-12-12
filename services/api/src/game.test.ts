@@ -173,9 +173,7 @@ describe('services/api — rutas de juego', () => {
     });
     expect(response.statusCode).toBe(200);
     expect(response.json().siesta.endsAtMs - response.json().siesta.startedAtMs).toBe(30_000);
-    expect(service.appendAudit).toHaveBeenCalledWith(
-      expect.objectContaining({ action: 'game.life.siesta.start', actorId: 'ana' }),
-    );
+    expect(service.startSiesta).toHaveBeenCalledWith('cuba', 'ana', 1_000, true);
     await app.close();
   });
 

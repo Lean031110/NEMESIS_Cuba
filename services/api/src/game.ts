@@ -18,7 +18,12 @@ import { parseIdempotencyKey } from './idempotency.js';
 export interface GameService {
   getClock(worldId: string, nowMs: number): Promise<ClockView>;
   getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot>;
-  startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot>;
+  startSiesta(
+    worldId: string,
+    characterId: string,
+    nowMs: number,
+    auditRequest: boolean,
+  ): Promise<LifeSnapshot>;
   listInventory(worldId: string, characterId: string): Promise<InventoryItem[]>;
   eat(
     worldId: string,
@@ -148,20 +153,12 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
       }
       let life;
       try {
-        life = await options.service.startSiesta(worldId, auth.playerId, now());
+        life = await options.service.startSiesta(worldId, auth.playerId, now(), true);
       } catch (error) {
         if (error instanceof MetabolismError)
           return reply.code(error.status).send({ error: error.code });
         throw error;
       }
-      await options.service.appendAudit({
-        worldId,
-        actorId: auth.playerId,
-        actorKind: 'player',
-        action: 'game.life.siesta.start',
-        subject: auth.playerId,
-        details: { siesta: life.siesta },
-      });
       return life;
     },
   );
