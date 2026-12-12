@@ -714,6 +714,14 @@ async function main() {
       });
 
       await test('remover a un miembro le quita el acceso y permite reintegrarlo', async () => {
+        const stale = await store.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: memberId, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
         const removed = await store.removeMember(
           WORLD,
           ownerId,
@@ -728,6 +736,20 @@ async function main() {
           'not_member',
           403,
         );
+
+        await expectError(
+          store.respondInvitation(
+            WORLD,
+            memberId,
+            stale.invitationId,
+            'accept',
+            NOW,
+            crypto.randomUUID(),
+          ),
+          'invitation_not_pending',
+          409,
+        );
+        await expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403);
 
         const reinvite = await store.invite(
           WORLD,

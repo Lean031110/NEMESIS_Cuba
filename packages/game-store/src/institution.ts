@@ -1167,13 +1167,24 @@ export class PlayerInstitutionStore {
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid`,
         [worldId, institutionId, targetId],
       );
+      // Under the same institution lock, invalidate offers made before removal.
+      const revoked = await client.query<{ invitation_id: string }>(
+        `UPDATE player_institution_invitation SET status = 'revoked', responded_at = now()
+          WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3::uuid
+            AND status = 'pending' RETURNING invitation_id`,
+        [worldId, institutionId, targetId],
+      );
       await insertAudit(client, {
         worldId,
         actorId,
         actorKind: 'player',
         action: 'player_institution.member.remove',
         subject: institutionId,
-        details: { targetId, roleKey: target.role_key },
+        details: {
+          targetId,
+          roleKey: target.role_key,
+          revokedInvitations: revoked.rows.map((row) => row.invitation_id),
+        },
       });
       await receipt.save({ removed: true });
       await client.query('COMMIT');
