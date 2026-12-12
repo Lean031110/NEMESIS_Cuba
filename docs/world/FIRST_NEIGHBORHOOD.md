@@ -63,12 +63,21 @@ abre nada por sí sola.
   la distancia al lugar y el lugar actual con la última posición **confirmada**
   por el servidor. El borde exacto del radio cuenta como dentro. Si dos lugares
   se solapan gana el más cercano y un empate se resuelve por id.
-- **Una sola fuente de posición.** `GameView` entrega a `WorldApp` cada estado
-  confirmado, incluidas las reconciliaciones por conflicto de versión o de
-  secuencia. `acceptConfirmedPosition` descarta respuestas con versión o
-  secuencia anterior, y `AuthoritativeMovementClient` aplica la misma regla antes
-  de notificar. La lectura inicial de `/players/me/position` también pasa por
-  esa regla, así que el lugar mostrado no se queda obsoleto.
+- **Una sola fuente de posición.** `WorldApp` guarda la posición confirmada en
+  un único estado: el resumen del teléfono, el HUD, el lugar actual y la
+  proximidad leen de ahí. Ya no existe un segundo estado con la posición de la
+  carga inicial. La lectura de `/players/me/position` y cada movimiento pasan
+  por `acceptConfirmedPosition`, que descarta respuestas con versión o secuencia
+  anterior.
+- **Conflictos en orden.** `AuthoritativeMovementClient` acepta el estado que
+  devuelve el servidor antes de notificar un conflicto, así que `onConflict`
+  entrega la posición vigente, nunca una respuesta reordenada más antigua.
+  `GameView` aplica la misma regla con `isNewerState` antes de actualizar el HUD
+  o avisar al padre. Hay una prueba de regresión para este caso en
+  `movementClient.test.ts`.
+- **Destino visible.** El panel muestra «Te lleva a …» con la app canónica del
+  lugar, además de la etiqueta de acción, para que el jugador sepa qué abre la
+  acción antes de habilitarla.
 - **Navegación contextual.** Fuera del radio se muestra el lugar seleccionado,
   el aviso de que hay que acercarse y la acción deshabilitada. Dentro del radio
   se muestra la etiqueta real del lugar y la acción se habilita. La acción llama
@@ -120,17 +129,23 @@ abre nada por sí sola.
   selección determinista, posición nula, respuestas antiguas descartadas y
   selección/limpieza del lugar.
 - `apps/web/src/game/movementClient.test.ts`: una respuesta de movimiento
-  anterior no reemplaza la posición confirmada más nueva.
-- `tools/e2e/run.mjs`: en los cinco tamaños (360×640, 390×844, 768×1024,
-  1280×720 y 1366×768) se abre Mundo, se verifican los siete lugares, se
-  selecciona el marcador de la bodega en la escena, se comprueba que la acción
-  está deshabilitada fuera del radio, se camina con los controles existentes, se
-  comprueba que la acción se habilita, que la bodega abre Economía y que el
-  estado de proximidad vuelve a deshabilitarse al alejarse. También se
-  selecciona un NPC, se comprueban HUD y píxeles de la escena, la recarga
-  conserva la posición confirmada y corre el flujo de dos jugadores.
+  anterior no reemplaza la posición confirmada más nueva; un conflicto con una
+  posición antigua tampoco reemplaza la confirmada y `onConflict` recibe la
+  vigente.
+- `tools/e2e/run.mjs` con navegador real, sin simular coordenadas:
+  - en los cinco tamaños (360×640, 390×844, 768×1024, 1280×720 y 1366×768) se
+    pulsa el marcador de los **siete** lugares en la escena Phaser y se
+    comprueban su nombre, la app de destino y que fuera del radio la acción
+    está deshabilitada;
+  - con la bodega seleccionada se camina por la calle con las teclas, se
+    comprueba «Puedes interactuar», el lugar actual y el HUD, se aleja y se
+    comprueba que vuelve a deshabilitarse, y se abre Economía con la acción;
+  - en los tamaños de móvil hay toque real sobre el marcador; seleccionar un
+    vecino no borra el lugar elegido y el control táctil sigue confirmando el
+    movimiento con el servidor;
+  - la auditoría axe (WCAG 2.1/2.2 AA) corre también con el jugador dentro del
+    radio del lugar.
 
-**Estado:** IMPLEMENTED y verificado con pruebas locales reproducibles en la
-rama `feature/first-playable-place-interactions`. Un CI en verde no sustituye la
-validación funcional en cada candidato; consulta la PR para la evidencia de la
-última ejecución.
+**Estado:** IMPLEMENTED. El recorrido E2E completo se ejecutó en las cinco
+resoluciones en esta máquina, con PostgreSQL 17 y Chromium reales. Consulta la PR
+para los artefactos de la última ejecución.
