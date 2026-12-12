@@ -174,7 +174,7 @@ async function attachExternal(url, database) {
  * inicial fallan: el directorio temporal y el proceso no quedan vivos.
  */
 export async function startPostgres({ database = 'nemesis' } = {}) {
-  const externalUrl = process.env.NEMESIS_TEST_PG_URL;
+  const externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim();
   if (externalUrl) {
     return attachExternal(externalUrl, database);
   }

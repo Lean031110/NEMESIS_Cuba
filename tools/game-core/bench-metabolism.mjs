@@ -44,7 +44,7 @@ function connectionString(server, database) {
 }
 
 async function openDatabase() {
-  const base = process.env['NEMESIS_TEST_PG_URL'];
+  const base = process.env['NEMESIS_TEST_PG_URL']?.trim();
   const name = `metabolism_bench_${RUN_ID}`;
   if (base !== undefined && base.trim() !== '') {
     const admin = createPgPool({
