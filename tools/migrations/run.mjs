@@ -133,6 +133,18 @@ async function main() {
         },
       });
     try {
+      for (const arg of ['--prepare-food-bootstra', '--dryrun', 'unexpected']) {
+        assert.throws(
+          () => migrate(arg),
+          (error) =>
+            error.status === 2 && /opción de migración desconocida/.test(String(error.stderr)),
+        );
+      }
+      assert.equal(
+        (await firstPool.query("SELECT to_regclass('public.schema_migrations') IS NULL AS empty"))
+          .rows[0].empty,
+        true,
+      );
       const partial = await firstPool.connect();
       try {
         await runMigrations(
@@ -146,6 +158,13 @@ async function main() {
         () => migrate('--prepare-food-bootstrap'),
         (error) => /corte de mantenimiento/.test(String(error.stderr)),
       );
+      for (const mode of ['--prepare-food-bootstrap', '--service-start']) {
+        assert.throws(
+          () => migrate(mode, '--dry-run'),
+          (error) => /corte de mantenimiento/.test(String(error.stderr)),
+        );
+      }
+      migrate('--dry-run');
       migrate('--prepare-food-bootstrap', '--resume-isolated-food-bootstrap');
       const rules = structuredClone(new EconomyStore({ pool: firstPool }).rules);
       Object.assign(

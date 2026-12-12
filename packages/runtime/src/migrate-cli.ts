@@ -25,6 +25,20 @@ function fail(code: number, message: string): never {
 }
 
 async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const allowed = new Set([
+    '--service-start',
+    '--dry-run',
+    '--prepare-food-bootstrap',
+    '--resume-isolated-food-bootstrap',
+  ]);
+  if (args.some((arg) => !allowed.has(arg))) fail(2, 'opción de migración desconocida');
+  const prepareFood = args.includes('--prepare-food-bootstrap');
+  const resumeFood = args.includes('--resume-isolated-food-bootstrap');
+  if (resumeFood && !prepareFood)
+    fail(2, 'la recuperación aislada requiere --prepare-food-bootstrap');
+  if (prepareFood && args.includes('--service-start'))
+    fail(2, 'la preparación del catálogo es un paso de mantenimiento explícito');
   const migrationUrl = (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
   const nodeEnv = process.env['NODE_ENV'] ?? 'development';
   if (migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
@@ -37,7 +51,7 @@ async function main(): Promise<void> {
 
   const migrationsDir =
     process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-  const dryRun = process.argv.includes('--dry-run');
+  const dryRun = args.includes('--dry-run');
 
   let pool: Pool;
   try {
@@ -61,12 +75,6 @@ async function main(): Promise<void> {
 
   try {
     const manifest = loadMigrations(migrationsDir);
-    const prepareFood = process.argv.includes('--prepare-food-bootstrap');
-    const resumeFood = process.argv.includes('--resume-isolated-food-bootstrap');
-    if (resumeFood && !prepareFood)
-      throw new MigrationError('la recuperación aislada requiere --prepare-food-bootstrap');
-    if (prepareFood && process.argv.includes('--service-start'))
-      throw new MigrationError('la preparación del catálogo es un paso de mantenimiento explícito');
     if (prepareFood && !manifest.some((file) => file.version === '0027'))
       throw new MigrationError('falta 0027 en el manifiesto de preparación');
     // Validate the unmodified prefix with the normal migration lock/checksums.
@@ -76,7 +84,7 @@ async function main(): Promise<void> {
     try {
       const report = await runMigrations(sqlClientFrom(client), files, {
         dryRun,
-        serviceStartup: (prepareFood && !resumeFood) || process.argv.includes('--service-start'),
+        serviceStartup: (prepareFood && !resumeFood) || args.includes('--service-start'),
       });
       console.log(
         JSON.stringify({

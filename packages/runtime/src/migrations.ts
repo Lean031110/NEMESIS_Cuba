@@ -287,6 +287,20 @@ export async function runMigrations(
   const dryRun = options.dryRun === true;
   const lockKey = options.lockKey ?? MIGRATION_LOCK_KEY;
 
+  const checkedPlan = (applied: readonly AppliedMigration[]) => {
+    const plan = planMigrations(files, applied);
+    if (
+      options.serviceStartup &&
+      applied.length > 0 &&
+      plan.pending.some((file) => file.version === '0027')
+    ) {
+      throw new MigrationError(
+        '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
+      );
+    }
+    return plan;
+  };
+
   if (dryRun) {
     // Un dry-run **no escribe**: ni siquiera crea la tabla de historial. Solo
     // informa de lo que haría, que es lo que se espera de una simulación.
@@ -297,7 +311,7 @@ export async function runMigrations(
       (exists.rows[0] as { exists?: boolean } | undefined)?.exists === true
         ? await readApplied(client)
         : [];
-    const plan = planMigrations(files, applied);
+    const plan = checkedPlan(applied);
     return {
       applied: [],
       alreadyApplied: plan.alreadyApplied,
@@ -310,16 +324,7 @@ export async function runMigrations(
   try {
     await ensureHistoryTable(client);
     const applied = await readApplied(client);
-    const plan = planMigrations(files, applied);
-    if (
-      options.serviceStartup &&
-      applied.length > 0 &&
-      plan.pending.some((file) => file.version === '0027')
-    ) {
-      throw new MigrationError(
-        '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
-      );
-    }
+    const plan = checkedPlan(applied);
     const appliedNow: string[] = [];
 
     for (const file of plan.pending) {
