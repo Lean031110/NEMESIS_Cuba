@@ -136,8 +136,12 @@ function round(value: number): number {
 }
 
 export function clampStat(value: number): number {
+  return boundStat(round(value));
+}
+
+function boundStat(value: number): number {
   assertFinite(value, 'stat');
-  return Math.min(MAX_STAT, Math.max(MIN_STAT, round(value)));
+  return Math.min(MAX_STAT, Math.max(MIN_STAT, value));
 }
 
 export function createLifeState(state: Partial<LifeState> = {}): LifeState {
@@ -184,8 +188,8 @@ export function applyPassiveDecay(
   assertRate(satietyRate, MAX_SATIETY_DECAY_PER_HOUR, 'satietyDecayPerHour');
   const hours = activeElapsedMs / 3_600_000;
   return {
-    energy: clampStat(state.energy - energyRate * hours),
-    hunger: clampStat(state.hunger - satietyRate * hours),
+    energy: boundStat(state.energy - energyRate * hours),
+    hunger: boundStat(state.hunger - satietyRate * hours),
   };
 }
 
@@ -197,8 +201,8 @@ export function applyFoodEffect(state: LifeState, effect: FoodEffect): LifeState
   assertFinite(effect.satietyDelta, 'satietyDelta');
   assertFinite(effect.energyDelta, 'energyDelta');
   return {
-    energy: clampStat(state.energy + effect.energyDelta),
-    hunger: clampStat(state.hunger + effect.satietyDelta),
+    energy: boundStat(state.energy + effect.energyDelta),
+    hunger: boundStat(state.hunger + effect.satietyDelta),
   };
 }
 
@@ -255,7 +259,7 @@ export function completeSiesta(
   if (!isSiestaDue(siesta, nowMs)) {
     return { completed: false, state, recoveredEnergy: 0 };
   }
-  const nextEnergy = clampStat(state.energy + recovery);
+  const nextEnergy = boundStat(state.energy + recovery);
   return {
     completed: true,
     state: { energy: nextEnergy, hunger: state.hunger },

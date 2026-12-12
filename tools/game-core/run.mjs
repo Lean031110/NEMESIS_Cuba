@@ -493,6 +493,46 @@ async function main() {
         }
       });
 
+      await test('3600 checkpoints persistidos reproducen una hora de desgaste', async () => {
+        for (const [label, rates, expected] of [
+          ['default', {}, { energy: 97, hunger: 96 }],
+          ['slow', { energyDecayPerHour: 1, satietyDecayPerHour: 1 }, { energy: 99, hunger: 99 }],
+        ]) {
+          const world = 'precision-' + label;
+          const id = await registerCharacter('precision_' + label, world);
+          const store = new LifeStore({ pool });
+          await game.getLife(world, id, T);
+          const stored = async () =>
+            (
+              await pool.query(
+                'SELECT energy, hunger FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                [world, id],
+              )
+            ).rows[0];
+          await store.processMetabolism(world, T + HOUR, { batchSize: 1, minAgeMs: 0, rates });
+          const one = await stored();
+          const resumed = new LifeStore({ pool });
+          await setLife(world, id, 100, 100, T);
+          for (let i = 1; i <= 3600; i++) {
+            // Cada llamada relee la fila; otra instancia comprueba un reinicio a mitad del recorrido.
+            const reader = i <= 1800 ? store : resumed;
+            await reader.processMetabolism(world, T + i * 1000, {
+              batchSize: 1,
+              minAgeMs: 0,
+              rates,
+            });
+          }
+          const many = await stored();
+          for (const stat of ['energy', 'hunger']) {
+            assert.equal(Number(one[stat]), expected[stat]);
+            assert.ok(
+              Math.abs(Number(many[stat]) - Number(one[stat])) < 1e-8,
+              stat + ' diverge: ' + many[stat],
+            );
+          }
+        }
+      });
+
       await test('dos trabajadores no aplican dos veces el mismo intervalo', async () => {
         const id = await registerCharacter('metab_workers', METAB);
         await game.getLife(METAB, id, T);

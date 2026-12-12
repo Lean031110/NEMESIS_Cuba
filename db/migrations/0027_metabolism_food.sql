@@ -58,3 +58,8 @@ CREATE INDEX IF NOT EXISTS game_food_consumption_recent_idx
 
 CREATE INDEX IF NOT EXISTS game_character_life_due_idx
   ON game_character_life (world_id, last_applied_ms);
+
+-- Preserve sub-millipoint decay between checkpoints without changing API rounding.
+ALTER TABLE game_character_life
+  ALTER COLUMN energy TYPE numeric(17,14),
+  ALTER COLUMN hunger TYPE numeric(17,14);

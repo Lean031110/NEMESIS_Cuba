@@ -7,7 +7,6 @@ import {
   applyPassiveDecay,
   clampStat,
   completeSiesta,
-  createLifeState,
   deriveMood,
   foodEffectForUnits,
   startSiesta as createSiesta,
@@ -116,8 +115,8 @@ function toView(row: LifeDbRow): LifeView {
   return {
     worldId: row.world_id,
     characterId: row.character_id,
-    energy: Number(row.energy),
-    hunger: Number(row.hunger),
+    energy: round(Number(row.energy)),
+    hunger: round(Number(row.hunger)),
     mood: row.mood,
     siesta:
       row.siesta_started_ms === null || row.siesta_ends_ms === null
@@ -159,7 +158,7 @@ export function advanceLife(
   siestaWorldStartMs: number | null = null,
   rates: Partial<LifeRates> = {},
 ): AdvancedLife {
-  let current = createLifeState(state);
+  let current = state;
   let nextSiesta = siesta;
   let nextSiestaWorldStart = siestaWorldStartMs;
   const offset = timeOffsetMs;
@@ -765,8 +764,8 @@ export class LifeStore {
       [
         worldId,
         characterId,
-        advanced.state.energy.toFixed(3),
-        advanced.state.hunger.toFixed(3),
+        advanced.state.energy.toFixed(14),
+        advanced.state.hunger.toFixed(14),
         deriveMood(advanced.state),
         advanced.siesta === null ? null : advanced.siesta.startedAtMs,
         advanced.siesta === null ? null : advanced.siesta.endsAtMs,
