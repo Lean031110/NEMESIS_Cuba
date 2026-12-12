@@ -1173,6 +1173,45 @@ async function main() {
         );
         assert.deepEqual(await read(), { status: 'expired', membership: 'removed', receipts: 1 });
       });
+      await test('aceptar y expulsar en paralelo no restaura acceso ni afecta otra institución', async () => {
+        const moderator = await register('race_remove_mod', WORLD);
+        const target = await register('race_remove_target', WORLD);
+        const inst = (await create(moderator, 'Centro de carrera')).institutionId;
+        // Use an admin, not the founder, for the contested removal.
+        const managed = (await create(owner, 'Centro moderado')).institutionId;
+        await accept(await invite(managed, moderator, 'admin'), moderator);
+        await accept(await invite(managed, target), target);
+        const otherOffer = await store.invite(
+          WORLD,
+          moderator,
+          inst,
+          { inviteeCharacterId: target, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        const stale = await invite(managed, target);
+        const key = crypto.randomUUID();
+        const remove = () => store.removeMember(WORLD, moderator, managed, target, key, NOW);
+        const [decision, removed] = await Promise.allSettled([accept(stale, target), remove()]);
+        assert.equal(removed.status, 'fulfilled');
+        if (decision.status === 'rejected')
+          assert.equal(decision.reason.code, 'invitation_not_pending');
+        assert.equal(await count(managed, target), 0);
+        await expectError(accept(stale, target), 'invitation_not_pending', 409);
+        assert.equal((await accept(otherOffer, target)).membership.status, 'active');
+        const fresh = await store.invite(
+          WORLD,
+          moderator,
+          managed,
+          { inviteeCharacterId: target, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        assert.notEqual(fresh.invitationId, stale.invitationId);
+        assert.equal((await accept(fresh, target)).membership.roleKey, 'member');
+        assert.deepEqual(await remove(), removed.value);
+        assert.equal(await count(managed, target), 1);
+      });
       await test('fallo al persistir el recibo revierte invitación, membresía y auditoría', async () => {
         const inst = (await create(owner, 'Prueba rollback')).institutionId;
         const inv = await invite(inst, other);
