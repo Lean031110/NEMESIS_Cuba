@@ -21,7 +21,14 @@ import {
 } from './policy.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
-import { LifeStore, type LifeView } from './life.js';
+import {
+  LifeStore,
+  type EatInput,
+  type EatResult,
+  type LifeView,
+  type MetabolismOptions,
+  type MetabolismReport,
+} from './life.js';
 import {
   NpcStore,
   type NpcAgentView,
@@ -85,9 +92,31 @@ export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
 export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './clock.js';
 export type { ClockRow, ClockView } from './clock.js';
-export { InventoryStore } from './inventory.js';
+export { InventoryStore, listInventoryWithFood } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
-export { LifeStore, advanceLife } from './life.js';
+export { LifeStore, advanceLife, MetabolismError, MAX_EAT_UNITS } from './life.js';
+export { PlayerInstitutionStore, PlayerInstitutionError } from './institution.js';
+export type {
+  PlayerInstitutionCreateInput,
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionInviteInput,
+  PlayerInstitutionListOptions,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionRespondResult,
+  PlayerInstitutionRoleView,
+  PlayerInstitutionStatus,
+  PlayerInstitutionUpdateInput,
+  PlayerInstitutionView,
+  PlayerInvitationStatus,
+  PlayerMembershipStatus,
+} from './institution.js';
+export type {
+  EatConsumed,
+  EatInput,
+  EatResult,
+  MetabolismOptions,
+  MetabolismReport,
+} from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
 export { NpcEconomyStore } from './npc-economy.js';
@@ -130,6 +159,7 @@ export interface LifeSnapshot extends LifeView {
 
 export interface GameStoreOptions {
   readonly pool: Pool;
+  readonly lifeRates?: Partial<import('@nemesis/domain').LifeRates>;
   readonly tickMs?: number;
   readonly rewards?: MissionRewardPort;
   readonly policies?: PolicyStore;
@@ -152,7 +182,7 @@ export class GameStore {
 
   constructor(options: GameStoreOptions) {
     this.clock = new WorldClockStore(options);
-    this.life = new LifeStore({ pool: options.pool });
+    this.life = new LifeStore(options);
     this.inventory = new InventoryStore({ pool: options.pool });
     this.audit = new AuditStore({ pool: options.pool });
     this.events = new EventStore({ pool: options.pool });
@@ -191,6 +221,32 @@ export class GameStore {
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
     return this.inventory.listCharacter(worldId, characterId);
+  }
+
+  async eat(
+    worldId: string,
+    characterId: string,
+    input: EatInput,
+    idempotencyKey: string,
+    nowMs: number,
+  ): Promise<EatResult> {
+    return this.life.eat(worldId, characterId, input, idempotencyKey, nowMs);
+  }
+
+  async processMetabolism(
+    worldId: string,
+    nowMs: number,
+    options: MetabolismOptions = {},
+  ): Promise<MetabolismReport> {
+    return this.life.processMetabolism(worldId, nowMs, options);
+  }
+
+  async ensureFoodCatalog(worldId: string): Promise<number> {
+    return this.life.ensureFoodCatalog(worldId);
+  }
+
+  async ensureLifeRows(worldId: string, nowMs: number): Promise<number> {
+    return this.life.ensureLifeRows(worldId, nowMs);
   }
 
   async getProfile(worldId: string, characterId: string) {

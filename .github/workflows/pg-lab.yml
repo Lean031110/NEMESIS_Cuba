@@ -5,7 +5,7 @@ name: PostgreSQL 17/18 — laboratorio del runtime
 on:
   pull_request:
   push:
-    branches: [main, feature/frontend-progressive-development]
+    branches: [main, feature/frontend-progressive-development, integrate/40-metabolism]
 
 permissions:
   contents: read
@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: warn
 
   migration-upgrade:
-    name: Actualización 0016 → 0026 · PostgreSQL ${{ matrix.pg }}
+    name: Actualización 0016 → 0029 · PostgreSQL ${{ matrix.pg }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:

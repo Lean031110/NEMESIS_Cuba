@@ -8,7 +8,7 @@ name: Economía — laboratorios contra PostgreSQL 17/18
 on:
   pull_request:
   push:
-    branches: [main, feature/frontend-progressive-development]
+    branches: [main, feature/frontend-progressive-development, integrate/40-metabolism]
 
 permissions:
   contents: read
@@ -77,6 +77,9 @@ jobs:
 
       - name: 'Núcleo lúdico: reloj, vida, siesta, inventario y auditoría'
         run: npm run test:game
+
+      - name: Instituciones y límites concurrentes
+        run: npm run test:institutions
 
       - name: Demo backend (flujo vertical + reinicio)
         run: npm run demo

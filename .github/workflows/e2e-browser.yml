@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - integrate/40-metabolism
       - feature/frontend-progressive-development
       - main
       - feature/p2-account-auth-browser-e2e
@@ -18,7 +19,7 @@ concurrency:
 
 jobs:
   browser:
-    name: Chromium headless · 3 viewports
+    name: Chromium headless · 5 viewports
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:

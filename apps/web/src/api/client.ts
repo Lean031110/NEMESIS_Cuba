@@ -231,6 +231,36 @@ export function errorLabel(error: unknown): string {
         return 'La operación ya se envió con otro contenido.';
       case 'origin_already_set':
         return 'Tu territorio de origen ya está establecido y no se puede cambiar.';
+      case 'not_member':
+        return 'No perteneces a esa institución.';
+      case 'institution_archived':
+        return 'La institución está archivada.';
+      case 'invitation_expired':
+        return 'La invitación venció.';
+      case 'invitation_not_pending':
+        return 'La invitación ya fue respondida.';
+      case 'owner_cannot_leave':
+        return 'El fundador no puede salir; puede archivar la institución.';
+      case 'owner_immutable':
+        return 'El rol del fundador no se puede cambiar.';
+      case 'member_limit':
+        return 'La institución alcanzó su límite de miembros.';
+      case 'membership_limit':
+        return 'Ya perteneces al máximo de instituciones.';
+      case 'slug_taken':
+        return 'Ese nombre ya está en uso; prueba otro.';
+      case 'invalid_idempotency_key':
+        return 'La operación no tiene una clave válida; reintenta.';
+      case 'inventory_insufficient':
+        return 'No tienes suficientes unidades de ese alimento.';
+      case 'product_not_edible':
+        return 'Ese producto no tiene propiedades alimenticias.';
+      case 'product_inactive':
+        return 'Ese producto ya no está disponible.';
+      case 'consumption_in_progress':
+        return 'Ese consumo se está procesando; espera un momento.';
+      case 'invalid_units':
+        return 'La cantidad de alimento no es válida.';
       case 'transport':
         return 'No se pudo contactar con el servidor.';
       default:

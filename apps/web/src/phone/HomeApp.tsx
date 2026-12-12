@@ -1,15 +1,21 @@
-import { useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ClockView, EconomyWalletView, LifeSnapshot, SocialSummary } from '../api/types';
 import { formatMinor, formatNumber, havanaTime, shortId } from './format';
+
+const LOW_THRESHOLD = 25;
+
+function lowClass(value: number | null | undefined): string {
+  return value !== null && value !== undefined && value <= LOW_THRESHOLD ? ' is-low' : '';
+}
 
 export interface HomeAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly summary: SocialSummary | null;
   readonly onNavigate: (
-    app: 'social' | 'chat' | 'economy' | 'world' | 'inventory' | 'missions',
+    app: 'social' | 'chat' | 'economy' | 'world' | 'inventory' | 'missions' | 'institutions',
   ) => void;
   readonly onCopyId: (id: string) => void;
 }
@@ -26,6 +32,22 @@ export function HomeApp({
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const [nextClock, nextLife, nextWallet] = await Promise.all([
+        api.clock(),
+        api.life(),
+        api.wallet(),
+      ]);
+      setClock(nextClock);
+      setLife(nextLife);
+      setWallet(nextWallet);
+      setError(null);
+    } catch {
+      setError('No se pudo leer el estado del personaje.');
+    }
+  }, [api]);
+
   useEffect(() => {
     let active = true;
     void Promise.all([api.clock(), api.life(), api.wallet()])
@@ -38,10 +60,19 @@ export function HomeApp({
       .catch(() => {
         if (active) setError('No se pudo leer el estado del personaje.');
       });
+    // El metabolismo avanza en el servidor aunque no haya recarga: refresca
+    // las necesidades para que el jugador vea el desgaste real sin recargar.
+    const timer = setInterval(() => void load(), 15_000);
+    const onVisible = (): void => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       active = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [api]);
+  }, [api, load]);
 
   return (
     <div className="app-scroll home-app" data-testid="home-app">
@@ -67,15 +98,25 @@ export function HomeApp({
       {error !== null && <p className="inline-error">{error}</p>}
 
       <section className="vitals" aria-label="Estado del personaje">
-        <article className="vital vital--energy">
+        <article className={`vital vital--energy${lowClass(life?.energy)}`}>
           <span>Energía</span>
-          <strong>{life === null ? '—' : Math.round(life.energy)}%</strong>
+          <strong data-testid="home-energy">
+            {life === null ? '—' : Math.round(life.energy)}%
+          </strong>
           <progress className="meter" max={100} value={life?.energy ?? 0} aria-label="Energía" />
+          {life !== null && life.energy <= LOW_THRESHOLD && (
+            <small className="vital__warning">Energía baja: toma una siesta.</small>
+          )}
         </article>
-        <article className="vital vital--hunger">
+        <article className={`vital vital--hunger${lowClass(life?.hunger)}`}>
           <span>Saciedad</span>
-          <strong>{life === null ? '—' : Math.round(life.hunger)}%</strong>
+          <strong data-testid="home-satiety">
+            {life === null ? '—' : Math.round(life.hunger)}%
+          </strong>
           <progress className="meter" max={100} value={life?.hunger ?? 0} aria-label="Saciedad" />
+          {life !== null && life.hunger <= LOW_THRESHOLD && (
+            <small className="vital__warning">Tienes hambre: come algo del inventario.</small>
+          )}
         </article>
         <article className="vital vital--cup">
           <span>Cartera CUP</span>
@@ -136,6 +177,16 @@ export function HomeApp({
           <span className="quick-card__icon">▧</span>
           <strong>Inventario</strong>
           <small>lo que llevas</small>
+        </button>
+        <button
+          type="button"
+          className="quick-card quick-card--institutions"
+          data-testid="quick-institutions"
+          onClick={() => onNavigate('institutions')}
+        >
+          <span className="quick-card__icon">⌂</span>
+          <strong>Instituciones</strong>
+          <small>hospitales, empresas, gobierno</small>
         </button>
       </section>
 

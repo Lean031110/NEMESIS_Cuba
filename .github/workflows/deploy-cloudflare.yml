@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           required=(
             "Node 22 — formato, diseño, lint, tipos, pruebas y build"
-            "Chromium headless · 3 viewports"
+            "Chromium headless · 5 viewports"
             "Economía PG17"
             "Laboratorio P1 · PostgreSQL 17"
             "Laboratorio P2 · PostgreSQL 17"
@@ -97,8 +97,8 @@ jobs:
             "Laboratorio PG18"
             "Escaneo de secretos (árbol actual)"
             "Imagen de contenedor y Compose"
-            "Actualización 0016 → 0026 · PostgreSQL 17"
-            "Actualización 0016 → 0026 · PostgreSQL 18"
+            "Actualización 0016 → 0029 · PostgreSQL 17"
+            "Actualización 0016 → 0029 · PostgreSQL 18"
           )
           deadline=$((SECONDS + 1800))
           while :; do

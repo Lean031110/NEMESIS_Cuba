@@ -20,6 +20,7 @@ import { createRequire } from 'node:module';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
 import {
@@ -317,7 +318,34 @@ async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   );
 }
 
-async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
+async function seedFoodForCharacter(databaseUrl, worldId, characterId, productId, units) {
+  const pool = createPgPool({
+    connectionString: databaseUrl,
+    maxConnections: 1,
+    applicationName: 'e2e-food-seed',
+  });
+  try {
+    await pool.query(
+      `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+       VALUES ($1, 'character', $2, $3, $4)
+       ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+       DO UPDATE SET units = $4, version = economy_inventory.version + 1, updated_at = now()`,
+      [worldId, characterId, productId, units],
+    );
+    // Deja la saciedad a la mitad para observar el efecto del alimento.
+    await pool.query(
+      `INSERT INTO game_character_life (world_id, character_id, energy, hunger, last_applied_ms)
+       VALUES ($1, $2, 50, 50, $3)
+       ON CONFLICT (world_id, character_id)
+       DO UPDATE SET energy = 50, hunger = 50, last_applied_ms = $3`,
+      [worldId, characterId, Date.now()],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSession, peerId) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
@@ -574,6 +602,142 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('nav-home').click();
     });
 
+    await step('alimentacion', async () => {
+      const readPercent = async (testId) => {
+        await page.waitForFunction(
+          (id) => /^\d+%$/.test(document.querySelector(`[data-testid="${id}"]`)?.textContent ?? ''),
+          testId,
+          { timeout: 20_000 },
+        );
+        const text = (await page.getByTestId(testId).textContent()) ?? '';
+        return Number(text.replace('%', ''));
+      };
+
+      const session = await page.evaluate(async () => (await fetch('/auth/session')).json());
+      const worldId = session.character.worldId;
+      const characterId = session.character.characterId;
+      await seedFoodForCharacter(databaseUrl, worldId, characterId, 'pan', 3);
+
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid=home-satiety]')?.textContent === '50%',
+        undefined,
+        { timeout: 20000 },
+      );
+      const homeSatiety = await readPercent('home-satiety');
+      assert.ok(Number.isFinite(homeSatiety), 'el HUD debe mostrar la saciedad');
+
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const item = page.getByTestId('inventory-item-pan');
+      await item.waitFor({ state: 'visible', timeout: 20_000 });
+      const itemText = (await item.textContent()) ?? '';
+      assert.match(itemText, /\+12 saciedad/, 'debe explicar el efecto del alimento');
+      assert.match(itemText, /3 u/, 'debe mostrar las unidades poseídas');
+
+      await page.getByTestId('eat-pan').click();
+      await page.getByTestId('inventory-notice').waitFor({ state: 'visible', timeout: 20_000 });
+      const notice = (await page.getByTestId('inventory-notice').textContent()) ?? '';
+      assert.match(notice, /Comiste/, 'debe confirmar el consumo');
+      assert.match(notice, /\+12 saciedad/, 'la saciedad sube según el catálogo');
+      const satietyAfter = await readPercent('inventory-satiety');
+      assert.ok(
+        satietyAfter > homeSatiety,
+        `la saciedad debe subir (${homeSatiety}→${satietyAfter})`,
+      );
+      const remaining = (await item.textContent()) ?? '';
+      assert.match(remaining, /2 u/, 'el inventario baja exactamente una unidad');
+
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const homeAfter = await readPercent('home-satiety');
+      assert.ok(
+        homeAfter >= satietyAfter - 1,
+        `el HUD del barrio refleja el estado actualizado (${satietyAfter}→${homeAfter})`,
+      );
+      assert.ok(
+        network.some(
+          (entry) =>
+            entry.method === 'POST' &&
+            entry.url.includes('/players/me/eat') &&
+            entry.status === 200,
+        ),
+        'el teléfono debe llamar a la API real de alimentación',
+      );
+    });
+
+    const peerHeaders = {
+      cookie: `__Host-nemesis_session=${senderSession.token}; __Host-nemesis_csrf=${senderSession.csrfToken}`,
+      origin: WEB_ORIGIN,
+      'x-csrf-token': senderSession.csrfToken,
+      'idempotency-key': crypto.randomUUID(),
+    };
+    await step('instituciones', async () => {
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('quick-institutions').click();
+      await page.getByTestId('institutions-app').waitFor({ state: 'visible', timeout: 20_000 });
+
+      const name = `Inst ${viewport.name}`;
+      await page.getByTestId('institutions-create-toggle').click();
+      await page.getByTestId('institution-kind').selectOption('community');
+      await page.getByTestId('institution-name').fill(name);
+      await page.getByTestId('institution-submit').click();
+      await page.getByTestId('institution-detail').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('institution-members').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByText(name).first().waitFor({ timeout: 20_000 });
+
+      const p = '/worlds/nemesis-cuba/player-institutions';
+      const peerGet = async (path) => {
+        const r = await fetch(WEB_ORIGIN + path, { headers: peerHeaders });
+        assert.equal(r.status, 200, path);
+        return r.json();
+      };
+      const npc = await peerGet('/worlds/nemesis-cuba/institutions');
+      assert.ok(npc.items.length > 0);
+      await peerGet('/worlds/nemesis-cuba/institutions/' + npc.items[0].institutionId);
+      await page.getByTestId('institution-invite-id').fill(peerId);
+      await page.getByTestId('institution-invite-role').selectOption('member');
+      await page.getByTestId('institution-invite-submit').click();
+      await page.getByText(/Invitación enviada a/).waitFor();
+      const inbox = await peerGet(p + '/me/invitations');
+      const invite = inbox.items.find((i) => i.institutionName === name);
+      assert.ok(invite);
+      const accepted = await fetch(
+        WEB_ORIGIN + p + '/me/invitations/' + invite.invitationId + '/accept',
+        { method: 'POST', headers: peerHeaders },
+      );
+      assert.equal(accepted.status, 200);
+      assert.equal((await accepted.json()).membership.characterId, peerId);
+      const roster = await peerGet(p + '/' + invite.institutionId + '/members');
+      assert.equal(roster.items.length, 2);
+      for (const headers of [
+        { ...peerHeaders, 'x-csrf-token': 'invalid' },
+        { ...peerHeaders, origin: 'https://invalid.example' },
+      ]) {
+        const denied = await fetch(WEB_ORIGIN + p + '/' + invite.institutionId + '/archive', {
+          method: 'POST',
+          headers,
+        });
+        assert.equal(denied.status, 403);
+      }
+      await page.getByTestId('institutions-tab-directory').click();
+      await page.getByTestId('institution-card').first().waitFor({ timeout: 20_000 });
+      assert.ok(
+        network.some(
+          (entry) =>
+            entry.method === 'POST' &&
+            entry.url.endsWith('/player-institutions') &&
+            entry.status === 201,
+        ),
+        'el teléfono debe fundar la institución contra la API real',
+      );
+
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+    });
+
     await step('perfil-edicion', async () => {
       await page.goto('/personaje');
       await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
@@ -729,6 +893,103 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
     });
 
+    await step('notificacion-social', async () => {
+      const target = await page.evaluate(async () => {
+        const session = await (await fetch('/auth/session')).json();
+        return { world: session.character.worldId, characterId: session.character.characterId };
+      });
+      const created = await fetch(
+        `http://127.0.0.1:${API_PORT}/worlds/${target.world}/players/me/friend-requests`,
+        {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            cookie: `__Host-nemesis_session=${senderSession.token}; __Host-nemesis_csrf=${senderSession.csrfToken}`,
+            'x-csrf-token': senderSession.csrfToken,
+            origin: WEB_ORIGIN,
+          },
+          body: JSON.stringify({
+            targetId: target.characterId,
+            message: 'Solicitud E2E de notificaciones',
+          }),
+        },
+      );
+      assert.equal(
+        created.status,
+        201,
+        `la solicitud debe crearse: ${created.status} ${await created.text()}`,
+      );
+
+      await page.getByTestId('notification-badge').waitFor({ timeout: 30_000 });
+      const badge = await page.getByTestId('notification-badge').textContent();
+      assert.ok(Number(badge) >= 1, 'el badge debe mostrar no leídas');
+      await page.getByTestId('phone-bell').click();
+      await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
+      await page
+        .getByRole('button', { name: /No leída: Nueva solicitud de amistad/ })
+        .waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /No leída: Nueva solicitud de amistad/ }).click();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).waitFor();
+      await page.getByRole('button', { name: 'Abrir elemento de origen' }).click();
+      await page.getByTestId('social-tab-solicitudes').click();
+      const accept = page.getByRole('button', { name: 'Aceptar', exact: true });
+      await accept.click();
+      await accept.waitFor({ state: 'detached' });
+      await page.getByTestId('phone-bell').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="notification-badge"]') === null,
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('nav-home').click();
+
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.locator('[data-testid="notification-badge"]').count(),
+        0,
+        'la lectura persiste tras recargar',
+      );
+      await page.getByTestId('phone-bell').click();
+      await page
+        .locator('[data-testid="notification-list"]')
+        .getByText('Nueva solicitud de amistad')
+        .waitFor({ timeout: 10_000 });
+      await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
+      await page.waitForFunction(
+        () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('nav-home').click();
+    });
+
+    await step('chat-privado', async () => {
+      const targetId = await page.evaluate(
+        async () => (await (await fetch('/auth/session')).json()).character.characterId,
+      );
+      const opened = await fetch(WEB_ORIGIN + '/worlds/nemesis-cuba/chat/private', {
+        method: 'POST',
+        headers: { ...peerHeaders, 'content-type': 'application/json' },
+        body: JSON.stringify({ targetId }),
+      });
+      assert.equal(opened.status, 200, 'abrir privado');
+      const chat = await opened.json();
+      const message = 'Mensaje de prueba ' + viewport.name;
+      const sent = await fetch(
+        WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
+        {
+          method: 'POST',
+          headers: { ...peerHeaders, 'content-type': 'application/json' },
+          body: JSON.stringify({ body: message }),
+        },
+      );
+      assert.equal(sent.status, 201);
+      await page.getByTestId('quick-chat').click();
+      await page.getByTestId('conversation-' + chat.conversationId).click();
+      await page.getByTestId('chat-messages').getByText(message, { exact: true }).waitFor();
+      await page.getByTestId('nav-home').click();
+    });
     await step('notificaciones', async () => {
       await page.getByTestId('phone-bell').click();
       await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
@@ -813,7 +1074,7 @@ async function launchBrowser() {
     '--disable-dev-shm-usage',
   ];
   try {
-    return await chromium.launch({ args });
+    return await chromium.launch({ args, executablePath: process.env['E2E_CHROMIUM_PATH'] });
   } catch {
     console.log('Chromium no disponible; instalando navegador de Playwright…');
     const install = spawnSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], {
@@ -860,6 +1121,24 @@ async function main() {
   } finally {
     client.release();
   }
+  const identity = new IdentityStore(pool);
+  const sender = await identity.register(
+    {
+      username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
+      email: `e2e_sender_${RUN_ID}@example.test`,
+      password: await hashPassword(PASSWORD),
+      worldId: 'nemesis-cuba',
+    },
+    new Date(),
+  );
+  assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
+  const senderSession = await identity.createSession(
+    sender.account.accountId,
+    sender.character.characterId,
+    new Date(),
+    60 * 60 * 1_000,
+    null,
+  );
   await pool.end();
 
   const seed = spawnSync(
@@ -887,6 +1166,7 @@ async function main() {
       DATABASE_URL: databaseUrl,
       APP_ORIGIN: WEB_ORIGIN,
       MAIL_TRANSPORT: 'capture',
+      CHAT_NEW_ACCOUNT_MIN_AGE_MS: '0',
       MIGRATIONS_DIR: migrationsDir,
       SESSION_TTL_MS: String(60 * 60 * 1_000),
     },
@@ -899,6 +1179,19 @@ async function main() {
     apiOutput += String(chunk);
   });
 
+  const worker = spawn(process.execPath, ['services/worker/dist/main.js'], {
+    cwd: REPO_ROOT,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: databaseUrl,
+      WORLD_ID: 'nemesis-cuba',
+      WORKER_OWNER: 'e2e-worker',
+      NOTIFICATIONS_ENABLED: 'true',
+      WORKER_POLL_MS: '500',
+    },
+  });
   let web = null;
   let browser = null;
   try {
@@ -921,7 +1214,14 @@ async function main() {
     browser = await launchBrowser();
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
-      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
+      await runViewport(
+        browser,
+        viewport,
+        databaseUrl,
+        WEB_ORIGIN,
+        senderSession,
+        sender.character.characterId,
+      );
     }
 
     writeFileSync(
@@ -937,6 +1237,7 @@ async function main() {
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
     process.exitCode = 1;
   } finally {
+    if (worker.exitCode === null) worker.kill('SIGTERM');
     if (browser !== null) {
       await browser.close().catch(() => undefined);
     }

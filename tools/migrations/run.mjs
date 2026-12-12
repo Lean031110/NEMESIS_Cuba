@@ -97,6 +97,44 @@ async function main() {
 
   const client = await pool.connect();
   try {
+    // Independent clean installation on the same PostgreSQL major, without API or worker.
+    const cleanName = database + '_clean';
+    await client.query(`CREATE DATABASE "${cleanName}"`);
+    const cleanUrl = new URL(pool.options.connectionString);
+    cleanUrl.pathname = '/' + cleanName;
+    const cleanPool = createPgPool({ connectionString: cleanUrl.toString(), maxConnections: 1 });
+    const clean = await cleanPool.connect();
+    try {
+      await runMigrations(sqlClientFrom(clean), files);
+      const food = await clean.query(
+        "SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND NOT test_only ORDER BY product_id",
+      );
+      assert.deepEqual(food.rows.map(Object.values), [
+        ['aceite', 20, 15],
+        ['arroz', 30, 6],
+        ['frijol', 28, 5],
+        ['pan', 12, 2],
+      ]);
+      await clean.query("UPDATE game_food_effect SET energy_per_unit=9 WHERE product_id='pan'");
+      await runMigrations(sqlClientFrom(clean), files);
+      await clean.query(files.find((f) => f.version === '0028').sql);
+      assert.equal(
+        (await clean.query("SELECT energy_per_unit FROM game_food_effect WHERE product_id='pan'"))
+          .rows[0].energy_per_unit,
+        9,
+      );
+      await assert.rejects(
+        runMigrations(
+          sqlClientFrom(clean),
+          files.map((f) => (f.version === '0025' ? { ...f, checksum: '0'.repeat(64) } : f)),
+        ),
+        /checksum/i,
+      );
+    } finally {
+      clean.release();
+      await cleanPool.end();
+      await client.query(`DROP DATABASE "${cleanName}"`);
+    }
     await runMigrations(sqlClientFrom(client), before);
     const rows = await client.query(
       `WITH a AS (
@@ -136,10 +174,10 @@ async function main() {
 
     // 0022, 0023 y 0024 se aplican al final, en orden, para probar la
     // actualización sobre datos existentes sin saltarse el orden del historial.
-    const deferred = new Set(['0022', '0023', '0024', '0025', '0026']);
+
     await runMigrations(
       sqlClientFrom(client),
-      files.filter((file) => !deferred.has(file.version)),
+      files.filter((file) => file.version < '0022'),
     );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
@@ -240,7 +278,10 @@ async function main() {
       [worldId],
     );
 
-    await runMigrations(sqlClientFrom(client), files);
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((f) => f.version <= '0026'),
+    );
 
     await client.query(
       `INSERT INTO editorial_entry
@@ -536,6 +577,33 @@ async function main() {
       assert.ok(value !== null, `0026 debe crear la tabla ${key}`);
     }
 
+    await client.query(
+      "INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer) VALUES($1,'pan','Pan local','alimentos','u',77,9,1,1)",
+      [worldId],
+    );
+    await runMigrations(sqlClientFrom(client), files);
+    assert.equal(
+      (
+        await client.query(
+          "SELECT display_name FROM economy_state_product WHERE world_id=$1 AND product_id='pan'",
+          [worldId],
+        )
+      ).rows[0].display_name,
+      'Pan local',
+    );
+    await runMigrations(sqlClientFrom(client), files);
+    const food = await client.query(
+      "SELECT product_id FROM game_food_effect WHERE world_id = 'nemesis-cuba' ORDER BY product_id",
+    );
+    assert.deepEqual(
+      food.rows.map((r) => r.product_id),
+      ['aceite', 'arroz', 'frijol', 'pan'],
+    );
+    assert.equal(
+      (await client.query("SELECT to_regclass('player_institution_membership') AS name")).rows[0]
+        .name,
+      'player_institution_membership',
+    );
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     const editorial = await client.query(
@@ -543,7 +611,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0026, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0029, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();

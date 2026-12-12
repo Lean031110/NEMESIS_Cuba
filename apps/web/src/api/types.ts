@@ -39,6 +39,25 @@ export interface InventoryItem {
   readonly unit: string;
   readonly units: number;
   readonly version: number;
+  /** `true` solo si el producto tiene un efecto alimenticio definido. */
+  readonly edible: boolean;
+  readonly satietyPerUnit: number | null;
+  readonly energyPerUnit: number | null;
+}
+
+export interface EatConsumed {
+  readonly productId: string;
+  readonly units: number;
+  readonly satietyDelta: number;
+  readonly energyDelta: number;
+  readonly replayed: boolean;
+}
+
+export interface EatResult {
+  readonly life: LifeSnapshot;
+  readonly worldTimeMs: number;
+  readonly inventory: InventoryItem[];
+  readonly consumed: EatConsumed;
 }
 
 export interface ProfileView {
@@ -327,4 +346,63 @@ export interface NpcView {
   readonly simulationLevel?: string;
   readonly visible?: boolean;
   readonly updatedAtMs: number;
+}
+
+export type InstitutionKind = 'hospital' | 'enterprise' | 'government' | 'community';
+
+export interface PlayerInstitutionRoleView {
+  readonly key: string;
+  readonly displayName: string;
+  readonly rank: number;
+  readonly permissions: readonly string[];
+}
+
+export interface PlayerInstitutionView {
+  readonly institutionId: string;
+  readonly worldId: string;
+  readonly kind: InstitutionKind;
+  readonly name: string;
+  readonly slug: string;
+  readonly description: string | null;
+  readonly status: 'active' | 'archived';
+  readonly ownerCharacterId: string;
+  readonly memberCount: number;
+  readonly myRole: PlayerInstitutionRoleView | null;
+  readonly version: number;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PlayerInstitutionMemberView {
+  readonly characterId: string;
+  readonly name: string;
+  readonly roleKey: string;
+  readonly roleDisplayName: string;
+  readonly rank: number;
+  readonly status: 'active' | 'removed';
+  readonly joinedAt: string;
+  readonly updatedAt: string;
+}
+
+export interface PlayerInstitutionInvitationView {
+  readonly invitationId: string;
+  readonly worldId: string;
+  readonly institutionId: string;
+  readonly institutionName: string;
+  readonly institutionKind: InstitutionKind;
+  readonly inviteeCharacterId: string;
+  readonly invitedByCharacterId: string;
+  readonly invitedByName: string;
+  readonly roleKey: string;
+  readonly roleDisplayName: string;
+  readonly status: 'pending' | 'accepted' | 'declined' | 'expired' | 'revoked';
+  readonly expiresAt: string;
+  readonly createdAt: string;
+  readonly expired: boolean;
+}
+
+export interface PlayerInstitutionRespondResult {
+  readonly invitation: PlayerInstitutionInvitationView;
+  readonly membership: PlayerInstitutionMemberView | null;
+  readonly replayed: boolean;
 }
