@@ -50,11 +50,12 @@ const pool = createPgPool({
 // El metabolismo usa su propio pool para no competir por las dos conexiones
 // del motor de mundo, la economía y los NPC. Así un lote lento no bloquea el
 // resto del trabajador.
+const metabolismDeadlineMs = Math.min(5000, shutdownTimeoutMs);
 const metabolismPool = createPgPool({
   connectionString: env.databaseUrl,
   maxConnections: 2,
   applicationName: 'nemesis-worker-metabolism',
-  statementTimeoutMs: Math.min(5000, shutdownTimeoutMs),
+  statementTimeoutMs: metabolismDeadlineMs,
 });
 
 for (const [label, workerPool] of [
@@ -218,6 +219,7 @@ try {
         lastMetabolismMs = nowMs;
         const metabolism = await lifeStore.processMetabolism(env.worldId, nowMs, {
           signal: controller.signal,
+          statementTimeoutMs: metabolismDeadlineMs,
           batchSize: env.metabolismBatch,
           minAgeMs: env.metabolismMinAgeMs,
           rates: {

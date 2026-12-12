@@ -30,6 +30,7 @@ import { LifeStore } from '../../packages/game-store/dist/index.js';
 const COUNTS = (process.env['METABOLISM_BENCH_COUNTS'] ?? '100,1000,10000')
   .split(',')
   .map((raw) => {
+    if (!/^[0-9]+$/.test(raw.trim())) throw Error('población inválida: ' + JSON.stringify(raw));
     const count = Number(raw.trim());
     if (!Number.isSafeInteger(count) || count < 1 || count > 2_147_483_647)
       throw Error('población inválida: ' + JSON.stringify(raw));

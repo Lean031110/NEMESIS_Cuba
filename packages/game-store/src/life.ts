@@ -50,6 +50,7 @@ export interface MetabolismReport {
 export interface MetabolismOptions {
   /** Tamaño máximo del lote; acotado para no bloquear la economía/NPC. */
   readonly batchSize?: number;
+  readonly statementTimeoutMs?: number;
   readonly signal?: AbortSignal;
   /** Antigüedad mínima desde la última aplicación para considerar un personaje. */
   readonly minAgeMs?: number;
@@ -168,6 +169,13 @@ function storedStat(raw: string): bigint {
 }
 function statText(value: bigint): string {
   return (value / STAT_SCALE).toString() + '.' + (value % STAT_SCALE).toString().padStart(14, '0');
+}
+
+function receiptDelta(after: string, before: string): number {
+  const unit = STAT_SCALE / 1000n;
+  // Math.round breaks ties toward +infinity; BigInt division truncates toward zero.
+  const shifted = storedStat(after) - storedStat(before) + unit / 2n;
+  return Number((shifted < 0n ? shifted - unit + 1n : shifted) / unit) / 1000;
 }
 
 function addFoodStat(raw: string, delta: number): string {
@@ -645,8 +653,8 @@ export class LifeStore {
         consumed: {
           productId: input.productId,
           units,
-          satietyDelta: round(after.hunger - before.hunger),
-          energyDelta: round(after.energy - before.energy),
+          satietyDelta: receiptDelta(exact.hunger, prior.hunger),
+          energyDelta: receiptDelta(exact.energy, prior.energy),
           replayed: false,
         },
       };
@@ -744,6 +752,12 @@ export class LifeStore {
     options: MetabolismOptions = {},
   ): Promise<MetabolismReport> {
     const batchSize = clampBatch(options.batchSize);
+    const deadline = options.statementTimeoutMs;
+    if (
+      deadline !== undefined &&
+      (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > 2147483647)
+    )
+      throw new RangeError('invalid metabolism statement timeout');
     const minAgeMs = Math.max(0, Math.trunc(options.minAgeMs ?? 0));
     const rates = options.rates ?? this.#rates;
     const empty = { scanned: 0, processed: 0, skipped: 0, errors: 0, lagMs: 0 };
@@ -768,6 +782,13 @@ export class LifeStore {
         let attempted: string | undefined;
         try {
           await client.query('BEGIN');
+          // pg gives URL parameters precedence over pool options. Bound every row locally,
+          // before the clock lock, without extending a shorter server deadline.
+          if (deadline !== undefined)
+            await client.query(
+              `SELECT set_config('statement_timeout', LEAST(NULLIF(setting::int,0), $1::int)::text, true) FROM pg_settings WHERE name='statement_timeout'`,
+              [deadline],
+            );
           await this.#clock.read(client, worldId, nowMs, true);
           if (options.signal?.aborted) {
             await client.query('ROLLBACK');

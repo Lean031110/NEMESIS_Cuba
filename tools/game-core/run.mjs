@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
   labDatabaseUrl as connectionString,
@@ -602,6 +602,42 @@ async function main() {
           ).rows,
           [{ energy: '65.99549999999999', hunger: '62.00000000000001', ordered: true }],
         );
+      });
+
+      await test('el benchmark rechaza fracciones que Number redondearía a enteros', () => {
+        const probe = spawnSync(
+          process.execPath,
+          [path.join(REPO_ROOT, 'tools/game-core/bench-metabolism.mjs')],
+          {
+            env: {
+              ...process.env,
+              METABOLISM_BENCH_COUNTS: '2147483647.00000001',
+              METABOLISM_BENCH_BATCH: '0',
+            },
+            encoding: 'utf8',
+            timeout: 10000,
+          },
+        );
+        assert.equal(probe.status, 1);
+        assert.match(probe.stderr, /Error: población inválida/);
+      });
+
+      await test('el recibo redondea el incremento exacto al alcanzar el máximo', async () => {
+        const id = await registerCharacter('exact_delta', METAB);
+        await seedInventory(METAB, id, 'pan', 3);
+        await game.getLife(METAB, id, T);
+        for (const [ms, expected] of [
+          [1799, 0.001],
+          [1800, 0.002],
+          [1801, 0.002],
+        ]) {
+          await pool.query(
+            'UPDATE game_character_life SET energy=100,last_applied_ms=$3 WHERE world_id=$1 AND character_id=$2',
+            [METAB, id, T - ms],
+          );
+          const meal = await game.eat(METAB, id, { productId: 'pan' }, 'rounded-meal-' + ms, T);
+          assert.equal(meal.consumed.energyDelta, expected);
+        }
       });
 
       await test('inventario insuficiente no modifica vida ni inventario', async () => {
@@ -1286,6 +1322,40 @@ async function main() {
         }
         const second = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
         assert.equal(second.processed, 1, 'el segundo lote debe alcanzar la otra fila');
+      });
+
+      await test('el lote limita la espera del reloj aunque la URL desactive el timeout', async () => {
+        const world = 'clock-timeout-url';
+        await game.getClock(world, T);
+        const url = new URL(pool.options.connectionString);
+        url.searchParams.set('statement_timeout', '0');
+        const slow = createPgPool({
+          connectionString: url.href,
+          maxConnections: 1,
+          statementTimeoutMs: 200,
+        });
+        const holder = await pool.connect();
+        let timer;
+        try {
+          await holder.query('BEGIN');
+          await holder.query('SELECT 1 FROM game_world_clock WHERE world_id=$1 FOR UPDATE', [
+            world,
+          ]);
+          const result = await Promise.race([
+            new LifeStore({ pool: slow }).processMetabolism(world, T, { statementTimeoutMs: 200 }),
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error('el worker no abandonó la espera')), 3000);
+            }),
+          ]);
+          assert.equal(result.errors, 1);
+          assert.equal(result.scanned, 0);
+          assert.equal((await slow.query('SHOW statement_timeout')).rows[0].statement_timeout, '0');
+        } finally {
+          clearTimeout(timer);
+          await holder.query('ROLLBACK');
+          holder.release();
+          await slow.end();
+        }
       });
 
       await test('cancelar al devolver candidatos revierte incluso la inicialización del reloj', async () => {
