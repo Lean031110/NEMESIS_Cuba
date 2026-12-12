@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8d9c54b9f6467a432dbe7ca5076aa413d4b1ce8ee680cee9d1675ebfe33657df -->
+
 # Estado actual de NÉMESIS CUBA
+
+El candidato añade 0027–0031 (metabolismo, alimentos, instituciones, producción y misiones). La integración de lugares #70 llegó a `51bfdcf`. Consultar el [runbook](../../db/migrations/README.md) antes de aplicar cambios. Los parámetros TEST_ONLY no son reglas aprobadas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

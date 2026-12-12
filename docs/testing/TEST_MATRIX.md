@@ -1,4 +1,16 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:764cb633be06e130d3b11238393ba8e49c7aa4470ec9ce5a8771a08ac0b8cdbb -->
+
 # Matriz de pruebas y resultados
+
+## Cobertura de consolidación (12 de diciembre de 2026)
+
+Validar con PostgreSQL 17 y 18: `npm run test:migrations` (0016 a 0031, datos y reintento), `test:game`, `test:institutions`, `test:ledger`, `test:economy-core` y `test:economy-world` mediante npm run. Ejecutar `npm run test:e2e` en 360×640, 390×844, 768×1024, 1280×720 y 1366×768, y por separado `npm run test:e2e:two-player`. Son requisitos, no resultados de CI.
+
+## Evidencia histórica
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Ejecución:** 2026-12-09, PostgreSQL 17.12 embebido, Node 22/24.
 **Comando:** `npm run test:all` → **EXIT 0**.

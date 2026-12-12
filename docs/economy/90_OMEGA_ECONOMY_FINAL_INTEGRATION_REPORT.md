@@ -2,11 +2,13 @@
 
 **Fecha:** 2026-12-12
 **Rama local:** `feat/omega-economy`
-**Commit local:** HEAD de `feat/omega-economy`; cambios funcionales en `4cb8d63`
-**PR existente:** #72, abierta sobre el SHA remoto `baceda8`
-**Estado remoto:** los commits locales no pudieron publicarse; GitHub devolvió `403`
-para el token disponible. La integración en `main` sigue pendiente de un
-token con permiso de escritura.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1155b1f1194905f1640af7ca31d6048add737d7f94283d270e260c2515821dd4 -->
+
+**Referencia publicada:** #72, `de604dfb`. La versión original del informe precede a su publicación. La disponibilidad en una rama no supone aprobación de parámetros ni despliegue.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 1. Alcance implementado
 
@@ -138,8 +140,13 @@ Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
   se libere espacio; no bloquea otros pedidos.
 - La integración con mapas, vehículos y territorios jugables queda para la
   siguiente misión; la logística usa rutas abstractas.
-- El commit local no está publicado por falta de credenciales de escritura.
-  No se declara integrado en `main`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:92d630ba91df40f8857608c17b01050332e84128b136c0e3c87d8a2c2799d87d -->
+
+- La aprobación de los parámetros experimentales sigue pendiente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 9. Veredicto
 
@@ -147,6 +154,10 @@ Implementado y validado en local: economía productiva, empresas, empleo,
 hogares, inventario con reservas, proveedores, logística, precios, Estado,
 comercio exterior, ciclos, API, interfaz y observabilidad.
 
-Integrado en `main`: pendiente. El PR #72 sigue abierto sobre `baceda8`; el
-commit `1b245e4` necesita un token de GitHub con permiso de escritura para
-actualizar la rama y completar la integración.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e11d7c0b597fce48679e8030d1eafd4f316e93a468b4f10355a73e17b1cf862e -->
+
+Consultar el historial de #72 y el manifiesto de la revisión desplegada antes de actualizar. El esquema coordinado reserva 0030 para OMEGA.
+
+<!-- /coderabbit-ai-generated:v1 -->

@@ -1,6 +1,12 @@
 # Desarrollo local
 
-**Requisitos:** Node.js 22+ (probado con 24), npm 10+, PostgreSQL 17/18 o Docker.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ac3351d0b7adb92db5846125e7ad3dfb13d5ae413a6c173dd1aa7c294c478185 -->
+
+**Requisitos:** Node.js según `engines` (probado con 22.24.0), npm 10+, PostgreSQL 17/18 o Docker. Exportar las variables en cada terminal; copiar `.env` no exporta el entorno de Node.
+
+<!-- /coderabbit-ai-generated:v1 -->
 **No se necesita Neon ni Cloudflare para ejecutar el backend.**
 
 ## 1. Instalación
@@ -24,7 +30,13 @@ npm run migrate
 ```
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0007`, registra checksums y falla si una migración cambió.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:33aefbb0279dce5f3c53b4030f0287f0b6025b0d8cff3a55d5493cb7a15b4583 -->
+
+`db/migrations`, registra checksums y falla si una migración cambió. Antes de actualizar datos existentes, consultar el [procedimiento de corte](../../db/migrations/README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Comprobación rápida:
 
@@ -34,11 +46,18 @@ psql "$DATABASE_URL" -c "select version, name from schema_migrations order by ve
 
 ## 3. Arrancar API y worker
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d461d349a1ca4bec0262c4f14f2ec2bd12ba4eeac844be190373a84669c92539 -->
+
 ```bash
 npm run build
-npm run start -w @nemesis/api
-npm run start -w @nemesis/worker
+# Desde la raíz en terminales distintas, con DATABASE_URL configurada:
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/api
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/worker
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 API por defecto: `http://localhost:3000`.
 
@@ -119,7 +138,13 @@ inicializa la economía, acredita saldo con un ajuste auditado, compra en el
 mercado estatal, verifica el diario, persiste un evento y reinicia el pool para
 comprobar la persistencia. No usa mocks.
 
-Salida esperada (resumen):
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4fcc47cc6e0eb61f2e2ea7a0bb50700800ab53c4f39e1e0a2606c009b2ff8c06 -->
+
+Ejemplo histórico de la demo con 14 migraciones. El número actual depende del manifiesto:
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```text
 [demo] migraciones aplicadas: 14
@@ -193,11 +218,19 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 333 pruebas de workspace, escáner de secretos, laboratorios
-PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador en tres
-viewports, E2E de dos jugadores y `npm run demo`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:473669a5d4d59d9177ff2ab50b8ee2dfab4574990324b9e44a4de60e4fe1165e -->
+
+Incluye build, pruebas de workspaces y herramientas, laboratorios PostgreSQL, recorrido individual en cinco tamaños y `npm run demo`. Ejecutar además `node tools/security/scan-secrets.mjs --root .` y `npm run test:e2e:two-player`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Laboratorios individuales:
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:253431f6518ea7dea27a53c4d6497e8b6c35aa11de972a2fd1e4b009c0666427 -->
 
 ```bash
 npm run test:pg-p1
@@ -206,9 +239,12 @@ npm run test:auth
 npm run test:ledger
 npm run test:economy-core
 npm run test:e2e
-# solo dos jugadores (más rápido, un viewport):
+# Recorrido individual reducido a un tamaño:
 E2E_VIEWPORTS=360x640 npm run test:e2e
+npm run test:e2e:two-player
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
 embebido no está disponible, define `NEMESIS_TEST_PG_URL` con un PostgreSQL
@@ -250,7 +286,13 @@ La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
 `policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
 sin dependencias de desarrollo. `/health/live` no toca la base;
-`/health/ready` comprueba conexión y que las 14 migraciones coincidan por
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7e73bd6fae641d31cbf9e36e533b83f0af06f96c37c728057333a788df70ca7e -->
+
+`/health/ready` comprueba conexión y que todas las migraciones coincidan por
+
+<!-- /coderabbit-ai-generated:v1 -->
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
