@@ -635,7 +635,33 @@ async function main() {
           const store = new LifeStore({ pool });
           await game.getLife(world, id, T);
           if (label === 'slow') {
-            await pool.query('INSERT INTO game_world_metabolism_policy VALUES ($1,1,1)', [world]);
+            // game_<RUN_ID> is the disposable database created by this lab.
+            const configure = (value) =>
+              pool.query(
+                `ALTER DATABASE "game_${RUN_ID}" SET nemesis.metabolism_rates TO '${value}'`,
+              );
+            await configure('{"precision-slow":[1,21]}');
+            await assert.rejects(
+              game.getLife(world, id, T + HOUR),
+              (e) => e.code === 'invalid_metabolism_policy',
+            );
+            await configure('{"precision-slow":[1,1]}');
+            const wrongWriter = new LifeStore({ pool, lifeRates: { energyDecayPerHour: 20 } });
+            await assert.rejects(
+              wrongWriter.get(world, id, T + HOUR),
+              (e) => e.code === 'metabolism_policy_mismatch',
+            );
+            assert.equal(
+              Number(
+                (
+                  await pool.query(
+                    'SELECT last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                    [world, id],
+                  )
+                ).rows[0].last_applied_ms,
+              ),
+              T,
+            );
             // The API has its default process config but must read the world policy.
             assert.equal((await game.getLife(world, id, T + HOUR)).energy, 99);
             await setLife(world, id, 100, 100, T);

@@ -150,7 +150,15 @@ conexiones para el metabolismo, con su propio intervalo. Variables:
 definida la variable canónica. Ambas tasas se acotan en el dominio; el cliente
 nunca las envía.
 
-Desde 0030, API y worker leen la misma política en `game_world_metabolism_policy`. Sin fila se aplican 3 puntos de energía y 4 de saciedad por hora. Antes de actualizar un mundo con tasas propias, aislar el tráfico y detener los escritores, aplicar 0030 y registrar sus tasas vigentes antes de reanudar el servicio. Un valor de entorno no predeterminado incompatible impide avanzar el checkpoint. Para cambiar las tasas, aislar primero los escritores y liquidar los intervalos anteriores con la política vigente.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:54c9baedaffa03d9bf68b27b0f1bdb08ee967d65226c5d18f4170377e0071b13 -->
+
+API y worker leen el ajuste persistente de **la base**, `nemesis.metabolism_rates`. Su valor es un objeto JSON: cada clave es un mundo y cada valor es el par [energía, saciedad] por hora. El mundo sin entrada usa 3/4. Ejemplo de configuración por el propietario de una base desechable: `ALTER DATABASE laboratorio SET nemesis.metabolism_rates TO '{"mundo-de-prueba":[1,1]}';`. Los ajustes de sesión o de rol no sustituyen esta política. Un valor fuera de rango o una tasa de entorno no predeterminada incompatible impiden escribir el checkpoint.
+
+Antes de actualizar un mundo con tasas propias, aislar el tráfico y detener los escritores; registrar sus tasas vigentes en el ajuste de la base antes de devolver tráfico. Para cambiar las tasas, liquidar primero los intervalos anteriores con la política vigente. Guardar el ajuste completo en la copia de recuperación. El manifiesto de #65 termina en 0029: 0030 y 0031 quedan reservadas para #41 y #42. Si una copia ya contiene la 0030 experimental de esta rama, bloquear el cambio de runtime y conservar el manifiesto exacto de ese candidato. No borrar la fila ni cambiar su checksum.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -182,7 +190,13 @@ Con un instante fijo posterior al fin, comparar ese tiempo demostrado con el inc
 
 <!-- coderabbit-ai-generated-section:v1:465ce6af2c72c7a6965c7fadca18234793af61e98de9dda5854a91a0ba852d88 -->
 
-Para revertir la aplicación mediante otra PR, conservar el manifiesto y todos los archivos de migración aplicados, incluidos 0027–0030. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1c682ba06c10965911a89f3a7eabdf7c837caa57ed57fe5fff1598e37cf2e996 -->
+
+Para revertir la aplicación mediante otra PR, conservar el manifiesto y todos los archivos de migración aplicados, incluidos 0027–0029. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

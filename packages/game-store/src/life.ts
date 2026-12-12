@@ -656,14 +656,32 @@ export class LifeStore {
   ): Promise<{ advanced: AdvancedLife; version: number }> {
     // Defaults and overrides come from the world, not the process that won
     // the row lock. Explicit non-default env values are configuration checks.
-    const policy = (
-      await client.query<{ energy_decay_per_hour: number; satiety_decay_per_hour: number }>(
-        'SELECT energy_decay_per_hour, satiety_decay_per_hour FROM game_world_metabolism_policy WHERE world_id=$1',
-        [worldId],
-      )
-    ).rows[0];
-    const energyDecayPerHour = policy?.energy_decay_per_hour ?? DEFAULT_ENERGY_DECAY_PER_HOUR;
-    const satietyDecayPerHour = policy?.satiety_decay_per_hour ?? DEFAULT_SATIETY_DECAY_PER_HOUR;
+    // Read the database setting itself, never a session/role override. Pools
+    // with different startup options therefore agree, even before reconnecting.
+    const { rows } = await client.query<{ policy: unknown }>(
+      `SELECT option_value::jsonb AS policy FROM pg_catalog.pg_db_role_setting s
+       JOIN pg_catalog.pg_database d ON d.oid=s.setdatabase
+       CROSS JOIN LATERAL pg_catalog.pg_options_to_table(s.setconfig) o
+       WHERE d.datname=current_database() AND s.setrole=0 AND o.option_name='nemesis.metabolism_rates'`,
+    );
+    let energyDecayPerHour = DEFAULT_ENERGY_DECAY_PER_HOUR;
+    let satietyDecayPerHour = DEFAULT_SATIETY_DECAY_PER_HOUR;
+    if (rows[0]) {
+      const map = rows[0].policy;
+      const invalid = () =>
+        new MetabolismError('invalid_metabolism_policy', 'Política de metabolismo inválida', 503);
+      if (typeof map !== 'object' || map === null || Array.isArray(map)) throw invalid();
+      if (Object.hasOwn(map, worldId)) {
+        const pair: unknown = (map as Record<string, unknown>)[worldId];
+        if (
+          !Array.isArray(pair) ||
+          pair.length !== 2 ||
+          !pair.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 20)
+        )
+          throw invalid();
+        [energyDecayPerHour, satietyDecayPerHour] = pair as [number, number];
+      }
+    }
     const requestedSatiety = rates.satietyDecayPerHour ?? rates.hungerGainPerHour;
     if (
       (rates.energyDecayPerHour !== undefined &&
