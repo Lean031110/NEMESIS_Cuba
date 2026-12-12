@@ -1061,7 +1061,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
         {
           method: 'POST',
-          headers: { ...peerHeaders, 'content-type': 'application/json' },
+          headers: {
+            ...peerHeaders,
+            'content-type': 'application/json',
+            'idempotency-key': crypto.randomUUID(),
+          },
           body: JSON.stringify({ body: message }),
         },
       );
@@ -1099,7 +1103,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
         {
           method: 'POST',
-          headers: { ...peerHeaders, 'content-type': 'application/json' },
+          headers: {
+            ...peerHeaders,
+            'content-type': 'application/json',
+            'idempotency-key': crypto.randomUUID(),
+          },
           body: JSON.stringify({ body: live }),
         },
       );
