@@ -326,36 +326,24 @@ const HUD_BELOW = (limit) => {
   return match !== null && Number(match[2]) >= limit;
 };
 
-/**
- * Camina hasta el lugar con los controles existentes: baja por la calle oeste
- * del edificio, corrige la altura y entra desde el oeste hasta que la acción
- * contextual se habilita. No se escribe ninguna coordenada del jugador.
- */
-/**
- * Una pulsación corta seguida de la confirmación del servidor.
- *
- * El servidor avanza `min(tiempo transcurrido, 1 s) × 3` unidades por intención,
- * así que pulsar justo después de una confirmación mantiene el paso pequeño y
- * evita saltar por encima del radio del lugar.
- */
-async function stepKey(page, key, timeoutMs = 5_000) {
+// Phaser sondea el teclado por fotograma. Una pulsación de duración fija puede
+// desaparecer entre dos sondeos; soltar en cuanto llegue la confirmación.
+async function stepKey(page, key) {
   const before = await page.getByTestId('hud-metrics').textContent();
-  await page.keyboard.down(key);
-  await sleep(80);
-  await page.keyboard.up(key);
-  await page
-    .waitForFunction(
-      (previous) =>
-        (document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '') !== previous,
-      before,
-      { timeout: timeoutMs },
-    )
-    .catch(() => undefined);
+  await holdKey(
+    page,
+    key,
+    (previous) => document.querySelector('[data-testid="hud-metrics"]')?.textContent !== previous,
+    before,
+    2_000,
+  );
 }
 
 async function walkToPlace(page, target) {
   const tolerance = 250;
-  await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
+  if (!(await page.evaluate(HUD_BELOW, target.y - 600))) {
+    await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
+  }
   for (let attempt = 0; attempt < 90; attempt += 1) {
     if (await page.getByTestId('place-action').isEnabled()) return;
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
@@ -367,7 +355,9 @@ async function walkToPlace(page, target) {
     }
     await stepKey(page, position.x < target.x ? 'd' : 'a');
   }
-  throw new Error('la acción contextual no se habilitó al acercarse al lugar');
+  throw new Error(
+    `la acción contextual no se habilitó: objetivo ${target.x},${target.y}; HUD ${await page.getByTestId('hud-metrics').textContent()}`,
+  );
 }
 
 /**

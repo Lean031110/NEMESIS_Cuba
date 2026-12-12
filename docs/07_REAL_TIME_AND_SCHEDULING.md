@@ -9,17 +9,23 @@
 - Escala inicial: 1 segundo real = 1 segundo de mundo. Un día de mundo dura 24 horas reales.
 - El navegador nunca es fuente de tiempo autoritativa.
 
-## 2. Resolver la contradicción del sueño
+## 2. Continuidad absoluta y siesta
 
-El requisito de usar el tiempo real de Cuba y la idea de “dormir 30 segundos” son dos cosas distintas. Si el mundo avanza 1:1, dormir 30 segundos reales no puede equivaler a ocho horas globales sin romper horarios, viajes y cierres de negocios.
+La regla aprobada NC-101 es estricta: el reloj mundial nunca se detiene, ni global ni individualmente.
 
-Regla propuesta:
-- El reloj mundial no se acelera por la acción de un jugador.
-- “Descansar 30 segundos” puede ser una acción de siesta con recuperación parcial de fatiga, con límites y enfriamiento.
-- El descanso completo puede ser una acción prolongada/estado offline cuya recuperación se calcula por tiempo real transcurrido, o una mecánica comprimida personal que no adelanta el mundo.
-- Cualquier aceleración global debe ser un modo de prueba separado y nunca mezclarse con producción.
+- Escala 1:1: un segundo real del servidor equivale a un segundo de mundo.
+- Ningún endpoint, administrador, trabajador, modo mantenimiento, desconexión o pantalla puede congelarlo.
+- Todos los personajes observan la misma hora mundial. No existe compensación personal que reste la duración del sueño.
+- Tras una caída o reinicio, el reloj incluye el tiempo real transcurrido desde la última persistencia; las tareas vencidas se recuperan por lotes durables sin congelar el reloj.
+- Los tests pueden inyectar un reloj controlado, pero no debe existir una palanca de pausa o aceleración temporal en producción.
 
-**Decisión aprobada por el propietario:** la siesta dura 30 segundos reales y recupera energía parcialmente. No adelanta ni pausa el reloj mundial. La recuperación exacta, el enfriamiento y los límites de uso quedan pendientes de balanceo con pruebas; no deben inventarse como valores definitivos durante la implementación.
+La fórmula canónica, sus reglas de migración y la retirada de toda capacidad de pausa se especifican en [WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md](architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
+
+### 2.1 Siesta: actividad, no pausa temporal
+
+La siesta aprobada dura 30 segundos reales y recupera energía parcialmente. Durante ella, el personaje está en estado de descanso y no puede caminar ni iniciar acciones incompatibles; sin embargo, el reloj mundial, las rutinas NPC, el calendario y las necesidades siguen avanzando normalmente. Al completarse, la recuperación configurada se aplica una sola vez, incluso si el jugador estuvo desconectado o el servidor se reinició.
+
+La magnitud, enfriamiento y límites de recuperación se rigen por el registro de parámetros 44 y el balance aprobado. Un valor usado por un laboratorio no se convierte automáticamente en parámetro productivo.
 
 ## 3. Trabajo y economía por tiempo
 
