@@ -193,3 +193,22 @@ it('fecha la nómina con el origen y el paso persistidos del mundo', async () =>
     expect.objectContaining({ payload: { cycle: 1, tick: 1_440, day: '2031-04-08' } }),
   );
 });
+
+it.each(['economy.world.daily', 'economy.world.logistics'])(
+  'no confirma %s sin almacén nacional',
+  async (topic) => {
+    const write = vi.fn();
+    const publish = createEconomyOutboxPublisher({
+      store: {} as EconomyStore,
+      worldId: 'world',
+      write,
+    });
+    await expect(
+      publish(
+        { topic, payload: { tick: 1440 } } as unknown as OutboxMessage,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/OMEGA/);
+    expect(write).not.toHaveBeenCalled();
+  },
+);

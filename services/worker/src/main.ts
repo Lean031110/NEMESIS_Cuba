@@ -10,7 +10,7 @@ import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { EconomyWorldStore } from '@nemesis/economy-world';
+import { assertWorldEconomyAllowed, EconomyWorldStore } from '@nemesis/economy-world';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
 import { LifeStore, NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
@@ -27,10 +27,12 @@ const shutdownTimeoutMs = env.shutdownTimeoutMs;
 
 let economyRuleSet;
 try {
-  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+  const policy = {
     nodeEnv: env.nodeEnv,
     allowTestOnly: env.economyRuleSetAllowTestOnly,
-  });
+  };
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, policy);
+  assertWorldEconomyAllowed(policy);
 } catch (error) {
   console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);

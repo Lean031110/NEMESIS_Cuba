@@ -308,7 +308,7 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.world.logistics': {
-      if (world === undefined) return;
+      if (world === undefined) throw new Error('OMEGA no disponible para aplicar el mensaje');
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
       await world.advanceForeignTrade(worldId, tick, { nowMs, tick });
@@ -316,7 +316,7 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.world.daily': {
-      if (world === undefined) return;
+      if (world === undefined) throw new Error('OMEGA no disponible para aplicar el mensaje');
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
       const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';

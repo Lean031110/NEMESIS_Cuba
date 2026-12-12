@@ -47,7 +47,14 @@ export interface RulePolicyOptions {
 }
 
 /** Lanza si la regla no puede ejecutarse en el entorno indicado. */
-export function assertRuleSetAllowed(ruleSet: EconomyRuleSet, options: RulePolicyOptions): void {
+export function assertRuleSetAllowed(
+  ruleSet: {
+    readonly ruleSet: string;
+    readonly version: number;
+    readonly status: EconomyRuleSet['status'];
+  },
+  options: RulePolicyOptions,
+): void {
   if (ruleSet.status === 'APPROVED') {
     return;
   }
