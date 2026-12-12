@@ -112,7 +112,7 @@ Totales de `npm test`: API 147/147, web 293/293, worker 13/13,
 `economy-world` 9/9.
 
 Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
-`1,980 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
+`1,981 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
 146 envíos y deriva contable/inventario `0/0`.
 
 ## 7. Integridad y seguridad

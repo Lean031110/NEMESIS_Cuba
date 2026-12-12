@@ -4,7 +4,19 @@
 **Tipo:** simulador de vida persistente, multijugador masivo y basado en la economía de un mundo inspirado en Cuba.  
 **Plataforma objetivo:** navegador web, con diseño mobile-first y cliente adaptable a PC; PWA instalable.  
 **Expediente documental importado desde:** `Lean031110/NEMESIS_MCA`, rama `game/nemesis-cuba-foundation-2026-12-02`, commit `d0486920221bd44cf864a234fe33b253f5509dbd`  
-**Estado (2026-12-08):** backend modular ejecutable integrado en `main` (PR #23, #25 y #27): kernel, identidad/sesiones, movimiento autoritativo, ledger de doble partida, economía (CUP/NEM/CADECA), mercados, tesorería, worker con ciclos persistentes y API Fastify. `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y `npm run test:all` pasa build, pruebas de workspace/laboratorio, migraciones, E2E de tres viewports, dos jugadores, autonomía NPC y demo. El núcleo lúdico (`@nemesis/game-store`) ya persiste reloj, vida, siesta de 30 s, inventario, auditoría, NPC y misiones; `ADMIN_TOKEN` habilita la administración deny-by-default. El motor determinista de NPC, sus rutinas horarias, la percepción desde PostgreSQL y la cola durable con lease, idempotencia y dead-letter están implementados y verificados; el barrio visible incorpora NPC con nombre, actividad, HUD, selección y una escena renovada. La economía NPC y la población nacional agregada siguen planificadas. Las misiones verifican condiciones en servidor y pagan recompensas idempotentes por el ledger; el log durable de eventos se expone en solo lectura y las relaciones sociales son unidireccionales y auditadas; el chat multinivel separa privado, canal nacional de solo lectura y canales territoriales `test_only`, con idempotencia, cursor, reportes, moderación auditada y WebSocket; el motor de políticas versiona reglas y devuelve trazas explicables. Todavía faltan la emisión de eventos de dominio, reputación social, producción empresarial, aplicar las políticas en los flujos y el frontend visual. El backend base está integrado en `main` mediante los PR #23, #25 y #27 (squash `3dde162`). La experiencia de dos jugadores está publicada en la rama `feature/two-player-phone-experience` y tiene la PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38. No fusionar hasta que CI y la revisión estén en verde. Neon PostgreSQL está provisionado y verificado (`crimson-mode-01412023`) y el Worker de Cloudflare sirve los assets y enruta `/api/*` a la API de staging; ver `docs/audit/REPOSITORY_STATUS.md` y `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2e7fec0b127fb94f346185897ee8b6b175607995f27835fcc8c7f42697d23be5 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
+
+**Base comprobada (2026-12-12, `51bfdcf`):** portal, identidad, administración, territorio, movimiento autoritativo e interacción con lugares, teléfono de dos jugadores, chat, notificaciones, NPC, misiones, economía y ledger están en `main`. La PR #38 ya se integró. `npm run test:e2e` cubre cinco tamaños de Chromium en el recorrido individual. Ver [desarrollo local](docs/operations/LOCAL_DEVELOPMENT.md) y [decisiones de mundo pendientes de implementación](docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ![Logotipo de NÉMESIS CUBA](brand/logos/nemesis-cuba-logo-800.png)
 

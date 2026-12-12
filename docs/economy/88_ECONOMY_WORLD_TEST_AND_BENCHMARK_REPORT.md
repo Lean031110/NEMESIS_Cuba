@@ -53,7 +53,7 @@ Cuatro ciclos diarios completos (producción, reposición, nómina, hogares,
 precios e indicadores) sobre PostgreSQL real:
 
 ```
-benchmark: 4 ciclos en 1.980 ms
+benchmark: 4 ciclos en 1.981 ms
 empresas activas: 11
 producción acumulada: 58.451 unidades
 consumo acumulado: 1.712 unidades

@@ -279,3 +279,15 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   elige un destino con capacidad o falla antes de crear el envío. Si el destino
   se llena antes de la llegada, la entrega se rechaza, se reembolsa al
   comprador y las mercancías vuelven al proveedor; la cola sigue procesando.
+
+## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
+
+| ID | Decisión aprobada por el propietario | Regla obligatoria |
+|---|---|---|
+| NC-101 | El reloj mundial nunca se detiene, ni global ni individualmente. | Retirar pausa administrativa y cualquier compensación de tiempo personal. Continuidad 1:1 en desconexión, siesta, mantenimiento y downtime; migrar filas antiguas sin perder el tiempo transcurrido. |
+| NC-102 | La siesta de 30 segundos es una actividad del personaje, no una pausa. | El mundo y las necesidades continúan; el personaje descansa y recibe una recuperación configurada una sola vez al completar. |
+| NC-103 | El movimiento principal es tocar/clicar terreno caminable para fijar un destino. | Teléfono por toque y PC por clic; sin botones direccionales ni joystick visual. La ruta, velocidad y posición son autoridad del servidor. |
+| NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
+| NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
+
+Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.
