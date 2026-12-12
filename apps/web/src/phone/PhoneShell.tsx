@@ -1,3 +1,4 @@
+import { Button } from '../ui';
 import {
   Suspense,
   lazy,
@@ -20,6 +21,7 @@ import { parseNotificationAction } from '../notifications/navigation';
 import { ChatApp } from './ChatApp';
 import { EconomyApp } from './EconomyApp';
 import { HomeApp } from './HomeApp';
+import { InstitutionsApp } from './InstitutionsApp';
 import { InventoryApp } from './InventoryApp';
 import { MissionsApp } from './MissionsApp';
 import { ProfileApp } from './ProfileApp';
@@ -43,6 +45,7 @@ type AppId =
   | 'economy'
   | 'inventory'
   | 'missions'
+  | 'institutions'
   | 'profile'
   | 'notifications';
 
@@ -65,12 +68,14 @@ const TITLES: Record<AppId, string> = {
   economy: 'Economía',
   inventory: 'Inventario',
   missions: 'Misiones',
+  institutions: 'Instituciones',
   profile: 'Perfil',
   notifications: 'Avisos',
 };
 
 export interface PhoneShellProps {
   readonly session: AuthSession;
+  readonly pendingMutations?: Map<string, string>;
   readonly onSignOut: () => void;
   readonly onUnauthorized?: () => void;
 }
@@ -82,15 +87,21 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
   return 'INFO';
 }
 
-export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellProps): JSX.Element {
+export function PhoneShell({
+  session,
+  pendingMutations,
+  onSignOut,
+  onUnauthorized,
+}: PhoneShellProps): JSX.Element {
   const api = useMemo(
     () =>
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
         onUnauthorized: onSignOut,
+        pendingMutations,
       }),
-    [onSignOut, session.character.characterId, session.character.worldId],
+    [onSignOut, pendingMutations, session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
@@ -426,6 +437,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
             {app === 'missions' && (
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
+            {app === 'institutions' && <InstitutionsApp api={api} />}
             {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
             {app === 'notifications' && (
               <NotificationsApp
@@ -480,6 +492,9 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
               <button type="button" className="ghost small" onClick={() => navigate('missions')}>
                 Misiones
               </button>
+              <Button size="sm" variant="secondary" onClick={() => navigate('institutions')}>
+                Instituciones
+              </Button>
             </div>
           </section>
           <section className="side-card side-card--note">

@@ -87,6 +87,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 29 | Misiones, eventos, encuestas y elecciones | Contenido vivo | CANÓNICO |
 | 30 | Vivienda, hogar y energía | Fachadas, unidades, red eléctrica | CANÓNICO |
 | 36 | Social, amistades, grupos y fiestas | Comunidad | CANÓNICO (social/) |
+| — | Instituciones y membresías | Organizaciones, roles e invitaciones | Contrato (institutions/) |
 
 ### Economía, banca y monetización
 
@@ -314,6 +315,10 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
+| `metabolism/README.md` | necesidades, alimentación, trabajador por lotes y benchmark |
+| `api/METABOLISM_OPENAPI.yaml` | contrato OpenAPI de vida, inventario, siesta y consumo |
+| `institutions/README.md` | instituciones y membresías de jugador |
+| `api/INSTITUTIONS_OPENAPI.yaml` | contrato OpenAPI de instituciones |
 | `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |

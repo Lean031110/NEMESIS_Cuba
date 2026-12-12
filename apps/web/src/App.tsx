@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type JSX, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, type JSX, type ReactNode } from 'react';
 import { characterApi } from './character/characterApi';
 import { AuthLayout } from './app/layouts/AuthLayout';
 import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
@@ -216,8 +216,12 @@ function AuthRoute({
   );
 }
 
-function GameRoute(): JSX.Element {
-  const { session, signOut } = useSession();
+function GameRoute({
+  pendingMutations,
+}: {
+  readonly pendingMutations: Map<string, string>;
+}): JSX.Element {
+  const { session, signOut, signingOut } = useSession();
   const { navigate } = useRouter();
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
@@ -233,7 +237,7 @@ function GameRoute(): JSX.Element {
     }
   }, [hasOrigin, navigate, session]);
 
-  if (session === null || session === undefined || !hasOrigin) {
+  if (session === null || session === undefined || !hasOrigin || signingOut) {
     return <SessionLoading />;
   }
   // El runtime canónico de #43: teléfono, notificaciones, chat, economía,
@@ -243,8 +247,9 @@ function GameRoute(): JSX.Element {
       <PhoneShell
         key={session.character.characterId}
         session={session}
-        onSignOut={() => void signOut()}
-        onUnauthorized={() => void signOut()}
+        pendingMutations={pendingMutations}
+        onSignOut={signOut}
+        onUnauthorized={signOut}
       />
     </NotificationProvider>
   );
@@ -272,6 +277,12 @@ function CharacterRoute(): JSX.Element {
 }
 
 function Routes(): JSX.Element {
+  const { session } = useSession();
+  const pendingMutations = useMemo(
+    () => new Map<string, string>(),
+    [session?.character.characterId, session?.character.worldId],
+  );
+
   const { pathname, search, navigate } = useRouter();
 
   useEffect(() => {
@@ -472,7 +483,7 @@ function Routes(): JSX.Element {
         </AppShell>
       );
     case ROUTES.play:
-      return <GameRoute />;
+      return <GameRoute pendingMutations={pendingMutations} />;
     case ROUTES.character:
       return (
         <AppShell>

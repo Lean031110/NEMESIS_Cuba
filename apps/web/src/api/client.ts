@@ -107,6 +107,7 @@ export class ApiClient {
         : null;
 
     let response: Response;
+    let body: unknown = null;
     try {
       response = await this.#fetch(`${this.#baseUrl}${path}`, {
         method,
@@ -115,30 +116,19 @@ export class ApiClient {
         signal: controller.signal,
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
+      if (response.status === 204) return { ok: true, data: undefined as T };
+      try {
+        body = await response.json();
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+      }
     } catch {
-      if (timedOut) {
-        return { ok: false, status: 0, error: 'timeout' };
-      }
-      if (callerSignal?.aborted === true || controller.signal.aborted) {
-        return { ok: false, status: 0, error: 'cancelled' };
-      }
+      if (timedOut) return { ok: false, status: 0, error: 'timeout' };
+      if (controller.signal.aborted) return { ok: false, status: 0, error: 'cancelled' };
       return { ok: false, status: 0, error: 'transport' };
     } finally {
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
+      if (timer !== null) clearTimeout(timer);
       callerSignal?.removeEventListener('abort', forwardAbort);
-    }
-
-    if (response.status === 204) {
-      return { ok: true, data: undefined as T };
-    }
-
-    let body: unknown = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
     }
 
     if (response.ok) {
@@ -231,6 +221,40 @@ export function errorLabel(error: unknown): string {
         return 'La operación ya se envió con otro contenido.';
       case 'origin_already_set':
         return 'Tu territorio de origen ya está establecido y no se puede cambiar.';
+      case 'not_member':
+        return 'No perteneces a esa institución.';
+      case 'institution_archived':
+        return 'La institución está archivada.';
+      case 'invitation_expired':
+        return 'La invitación venció.';
+      case 'invitation_not_pending':
+        return 'La invitación ya fue respondida.';
+      case 'owner_cannot_leave':
+        return 'El fundador no puede salir; puede archivar la institución.';
+      case 'owner_immutable':
+        return 'El rol del fundador no se puede cambiar.';
+      case 'member_limit':
+        return 'La institución alcanzó su límite de miembros.';
+      case 'membership_role_conflict':
+        return 'Ya eres miembro con otro rol. El cambio debe hacerse desde el padrón.';
+      case 'membership_changed':
+        return 'La membresía cambió. Vuelve a abrir el padrón antes de reintentar.';
+      case 'membership_limit':
+        return 'Ya perteneces al máximo de instituciones.';
+      case 'slug_taken':
+        return 'Ese nombre ya está en uso; prueba otro.';
+      case 'invalid_idempotency_key':
+        return 'La operación no tiene una clave válida; reintenta.';
+      case 'inventory_insufficient':
+        return 'No tienes suficientes unidades de ese alimento.';
+      case 'product_not_edible':
+        return 'Ese producto no tiene propiedades alimenticias.';
+      case 'product_inactive':
+        return 'Ese producto ya no está disponible.';
+      case 'consumption_in_progress':
+        return 'Ese consumo se está procesando; espera un momento.';
+      case 'invalid_units':
+        return 'La cantidad de alimento no es válida.';
       case 'transport':
         return 'No se pudo contactar con el servidor.';
       default:

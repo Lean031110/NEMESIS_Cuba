@@ -28,7 +28,11 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development'
+    # Un squash de integración puede aplazar staging. CI y branch protection
+    # siguen ejecutándose sobre main; workflow_dispatch conserva su preflight.
+    if: >-
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development') &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[defer-staging]'))
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -86,7 +90,7 @@ jobs:
           set -euo pipefail
           required=(
             "Node 22 — formato, diseño, lint, tipos, pruebas y build"
-            "Chromium headless · 3 viewports"
+            "Chromium headless · 5 viewports"
             "Economía PG17"
             "Laboratorio P1 · PostgreSQL 17"
             "Laboratorio P2 · PostgreSQL 17"
@@ -97,8 +101,8 @@ jobs:
             "Laboratorio PG18"
             "Escaneo de secretos (árbol actual)"
             "Imagen de contenedor y Compose"
-            "Actualización 0016 → 0026 · PostgreSQL 17"
-            "Actualización 0016 → 0026 · PostgreSQL 18"
+            "Actualización 0016 → 0029 · PostgreSQL 17"
+            "Actualización 0016 → 0029 · PostgreSQL 18"
           )
           deadline=$((SECONDS + 1800))
           while :; do

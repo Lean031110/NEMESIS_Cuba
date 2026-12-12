@@ -7,25 +7,38 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { ORIGIN_TERRITORY_IDS } from '../../packages/domain/dist/index.js';
 
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const worldId = 'migration-lab';
 
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
+async function dropFixture(client, name) {
+  assert.ok(
+    [`migration_${RUN_ID}`, `migration_${RUN_ID}_clean`, `migration_${RUN_ID}_custom`].includes(
+      name,
+    ),
+  );
+  const sql = `DROP DATABASE IF EXISTS "${name}"`;
+  try {
+    await client.query(sql);
+  } catch (error) {
+    if (error.code !== '55006') throw error;
+    await client.query(sql + ' WITH (FORCE)');
+  }
 }
 
 async function main() {
@@ -79,8 +92,13 @@ async function main() {
     });
     cleanup = async () => {
       await pool.end();
-      await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
-      await admin.end();
+      try {
+        // The pool has drained. Drop normally so PostgreSQL waits for the last
+        // disconnect instead of sending 57P01 to a socket still closing.
+        await dropFixture(admin, database);
+      } finally {
+        await admin.end();
+      }
     };
   } else {
     const server = await startPostgres({ database });
@@ -97,6 +115,127 @@ async function main() {
 
   const client = await pool.connect();
   try {
+    // Independent clean installation on the same PostgreSQL major, without API or worker.
+    const firstCustom = database + '_custom';
+    await client.query(`CREATE DATABASE "${firstCustom}"`);
+    const customUrl = new URL(pool.options.connectionString);
+    customUrl.pathname = '/' + firstCustom;
+    const firstPool = createPgPool({ connectionString: customUrl.href, maxConnections: 2 });
+    const migrate = (...args) =>
+      execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js', ...args], {
+        cwd: REPO_ROOT,
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          NODE_ENV: 'test',
+          MIGRATION_DATABASE_URL: customUrl.href,
+          MIGRATIONS_DIR: path.join(REPO_ROOT, 'db', 'migrations'),
+        },
+      });
+    try {
+      migrate('--prepare-food-bootstrap');
+      const rules = structuredClone(new EconomyStore({ pool: firstPool }).rules);
+      Object.assign(
+        rules.stateMarket.products.find((p) => p.productId === 'pan'),
+        { priceMinor: 200, maxPerBuyer: 2 },
+      );
+      const store = new EconomyStore({ pool: firstPool, ruleSet: rules, nodeEnv: 'test' });
+      await store.bootstrap('nemesis-cuba');
+      migrate('--service-start');
+      await store.bootstrap('nemesis-cuba');
+      assert.deepEqual(
+        (
+          await firstPool.query(
+            "SELECT price_minor,max_per_buyer,satiety_per_unit FROM economy_state_product JOIN game_food_effect USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND product_id='pan'",
+          )
+        ).rows,
+        [{ price_minor: '200', max_per_buyer: 2, satiety_per_unit: 12 }],
+      );
+      assert.throws(() => migrate('--prepare-food-bootstrap'));
+      // Trigger for a valid new world, before any rerun or backfill.
+      await store.bootstrap('world-after-food');
+      assert.equal(
+        (
+          await firstPool.query(
+            "SELECT count(*)::int AS n FROM game_food_effect WHERE world_id='world-after-food' AND NOT test_only",
+          )
+        ).rows[0].n,
+        4,
+      );
+    } finally {
+      await firstPool.end();
+      await dropFixture(client, firstCustom);
+    }
+    const cleanName = database + '_clean';
+    await client.query(`CREATE DATABASE "${cleanName}"`);
+    const cleanUrl = new URL(pool.options.connectionString);
+    cleanUrl.pathname = '/' + cleanName;
+    const cleanPool = createPgPool({ connectionString: cleanUrl.toString(), maxConnections: 1 });
+    let clean;
+    try {
+      clean = await cleanPool.connect();
+      await runMigrations(sqlClientFrom(clean), files, { serviceStartup: true });
+      const food = await clean.query(
+        "SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND NOT test_only ORDER BY product_id",
+      );
+      assert.deepEqual(food.rows.map(Object.values), [
+        ['aceite', 20, 15],
+        ['arroz', 30, 6],
+        ['frijol', 28, 5],
+        ['pan', 12, 2],
+      ]);
+      await clean.query("UPDATE game_food_effect SET energy_per_unit=9 WHERE product_id='pan'");
+      await runMigrations(sqlClientFrom(clean), files, { serviceStartup: true });
+      await clean.query(files.find((f) => f.version === '0028').sql);
+      assert.equal(
+        (await clean.query("SELECT energy_per_unit FROM game_food_effect WHERE product_id='pan'"))
+          .rows[0].energy_per_unit,
+        9,
+      );
+      // An applied seed cannot prove ownership of a persisted price. Reject conflicting rules atomically.
+      await clean.query(
+        "UPDATE economy_state_product SET price_minor=333 WHERE world_id='nemesis-cuba' AND product_id='arroz'",
+      );
+      clean.release();
+      clean = undefined;
+      const rules = structuredClone(new EconomyStore({ pool: cleanPool }).rules);
+      rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+      const economy = new EconomyStore({ pool: cleanPool, ruleSet: rules });
+      await assert.rejects(
+        economy.bootstrap('nemesis-cuba'),
+        (err) => err.code === 'rule_set_mismatch',
+      );
+      const caps = structuredClone(new EconomyStore({ pool: cleanPool }).rules);
+      caps.stateMarket.products.find((p) => p.productId === 'pan').maxPerBuyer = 2;
+      await assert.rejects(
+        new EconomyStore({ pool: cleanPool, ruleSet: caps }).bootstrap('nemesis-cuba'),
+        (err) => err.code === 'rule_set_mismatch',
+      );
+      await new EconomyStore({ pool: cleanPool }).bootstrap('nemesis-cuba');
+      clean = await cleanPool.connect();
+      assert.deepEqual(
+        (
+          await clean.query(
+            "SELECT product_id, price_minor FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id IN ('pan','arroz') ORDER BY product_id",
+          )
+        ).rows.map(Object.values),
+        [
+          ['arroz', '333'],
+          ['pan', '100'],
+        ],
+      );
+      await assert.rejects(
+        runMigrations(
+          sqlClientFrom(clean),
+          files.map((f) => (f.version === '0025' ? { ...f, checksum: '0'.repeat(64) } : f)),
+        ),
+        /checksum/i,
+      );
+    } finally {
+      clean?.release();
+      await cleanPool.end();
+      await dropFixture(client, cleanName);
+    }
     await runMigrations(sqlClientFrom(client), before);
     const rows = await client.query(
       `WITH a AS (
@@ -136,10 +275,10 @@ async function main() {
 
     // 0022, 0023 y 0024 se aplican al final, en orden, para probar la
     // actualización sobre datos existentes sin saltarse el orden del historial.
-    const deferred = new Set(['0022', '0023', '0024', '0025', '0026']);
+
     await runMigrations(
       sqlClientFrom(client),
-      files.filter((file) => !deferred.has(file.version)),
+      files.filter((file) => file.version < '0022'),
     );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
@@ -240,7 +379,10 @@ async function main() {
       [worldId],
     );
 
-    await runMigrations(sqlClientFrom(client), files);
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((f) => f.version <= '0026'),
+    );
 
     await client.query(
       `INSERT INTO editorial_entry
@@ -496,6 +638,45 @@ async function main() {
     );
     // Limpieza de la fila de prueba.
     await client.query(`DELETE FROM character WHERE character_id = $1`, [islaId]);
+    // The operator initializes custom rules on 0026, before the immutable
+    // 0028 seed can add prices to a character-only world.
+    const customWorld = 'migration-custom';
+    await client.query(
+      "INSERT INTO character (character_id,account_id,name,world_id) VALUES(gen_random_uuid(),$1,'Especial',$2)",
+      [islaAccount.rows[0].account_id, customWorld],
+    );
+    assert.equal(
+      (await client.query('SELECT 1 FROM economy_state_product WHERE world_id=$1', [customWorld]))
+        .rowCount,
+      0,
+    );
+    const preflight = await readFile(
+      path.join(REPO_ROOT, 'tools/migrations/food-preflight.sql'),
+      'utf8',
+    );
+    const beforeFood = (await client.query(preflight)).rows;
+    for (const id of ['nemesis-cuba', customWorld]) {
+      assert.equal(beforeFood.filter((r) => r.world_id === id && r.missing).length, 4);
+    }
+    const customRules = structuredClone(new EconomyStore({ pool }).rules);
+    customRules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+    customRules.stateMarket.products.find((p) => p.productId === 'arroz').maxPerBuyer = 9;
+    const customized = new EconomyStore({ pool, ruleSet: customRules });
+    await customized.bootstrap(customWorld);
+    const prepared = (await client.query(preflight)).rows.find(
+      (r) => r.world_id === customWorld && r.product_id === 'pan',
+    );
+    assert.equal(prepared.price_minor, '200');
+    assert.ok(prepared.checksum && !prepared.missing);
+    const rice = async () =>
+      (await client.query(preflight)).rows.find(
+        (r) => r.world_id === customWorld && r.product_id === 'arroz',
+      );
+    const beforeRice = await rice();
+    assert.equal(Number(beforeRice.price_minor), beforeRice.seed_price_minor);
+    assert.equal(beforeRice.max_per_buyer, 9);
+    assert.equal(beforeRice.seed_max_per_buyer, 4);
+
     const portalTables = await client.query(
       `SELECT to_regclass('public.character_origin') AS origin,
               to_regclass('public.character_appearance') AS appearance,
@@ -536,6 +717,127 @@ async function main() {
       assert.ok(value !== null, `0026 debe crear la tabla ${key}`);
     }
 
+    await client.query(
+      "INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer) VALUES($1,'pan','Pan local','alimentos','u',77,9,1,1)",
+      [worldId],
+    );
+    const addLegacyProduct = (product) =>
+      client.query(
+        `INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer)
+       VALUES($1,$2,'Producto legado','alimentos','u',77,9,1,1)`,
+        ['x'.repeat(65), product],
+      );
+    const partial = (await client.query(preflight)).rows.filter((r) => r.world_id === worldId);
+    assert.equal(partial.filter((r) => r.missing).length, 3);
+    assert.deepEqual(
+      partial
+        .filter((r) => !r.missing)
+        .map((r) => [r.product_id, Number(r.price_minor), Number(r.stock_units)]),
+      [['pan', 77, 9]],
+    );
+    await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
+    // A 0026 row can outlive a closed global pause; there is no history
+    // from which 0027 could reconstruct the missing overlap.
+    const legacyLife = await client.query(
+      `INSERT INTO game_character_life(world_id,character_id,last_applied_ms,siesta_started_ms,
+        siesta_ends_ms,siesta_world_start_ms,time_offset_ms)
+       VALUES($1,$2,1000,1000,31000,1000,177) RETURNING *`,
+      [worldId, characterId],
+    );
+    await assert.rejects(
+      runMigrations(sqlClientFrom(client), files),
+      /0027: unsettled legacy siestas/,
+    );
+    assert.deepEqual(
+      (
+        await client.query(
+          'SELECT * FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+          [worldId, characterId],
+        )
+      ).rows,
+      legacyLife.rows,
+    );
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0026',
+    );
+    // Seed the known post-settlement state of this synthetic fixture; never
+    // use this UPDATE to settle a real character.
+    await client.query(
+      `UPDATE game_character_life SET siesta_started_ms=NULL, siesta_ends_ms=NULL,
+      siesta_world_start_ms=NULL, time_offset_ms=20177, last_applied_ms=31000
+      WHERE world_id=$1 AND character_id=$2`,
+      [worldId, characterId],
+    );
+    await assert.rejects(
+      runMigrations(sqlClientFrom(client), files, { serviceStartup: true }),
+      /0027 requiere un corte/,
+    );
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0026',
+    );
+    await runMigrations(sqlClientFrom(client), files);
+    assert.equal(
+      (
+        await client.query(
+          'SELECT time_offset_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+          [worldId, characterId],
+        )
+      ).rows[0].time_offset_ms,
+      '20177',
+    );
+    await customized.bootstrap(customWorld);
+    assert.equal(
+      (
+        await client.query(
+          "SELECT price_minor FROM economy_state_product JOIN game_food_effect USING(world_id,product_id) WHERE world_id=$1 AND product_id='pan'",
+          [customWorld],
+        )
+      ).rows[0].price_minor,
+      '200',
+    );
+    assert.deepEqual(await rice(), beforeRice); // 0028 preserves even a cap-only customization.
+    await addLegacyProduct('arroz'); // Después de 0028: trigger.
+    assert.deepEqual(
+      (
+        await client.query(
+          "SELECT display_name,price_minor,stock_units FROM economy_state_product WHERE world_id=$1 AND product_id='pan'",
+          [worldId],
+        )
+      ).rows[0],
+      { display_name: 'Pan local', price_minor: '77', stock_units: '9' },
+    );
+    await runMigrations(sqlClientFrom(client), files);
+    const food = await client.query(
+      'SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id=$1 AND NOT test_only ORDER BY product_id',
+      [worldId],
+    );
+    assert.deepEqual(food.rows.map(Object.values), [
+      ['aceite', 20, 15],
+      ['arroz', 30, 6],
+      ['frijol', 28, 5],
+      ['pan', 12, 2],
+    ]);
+    const legacyWorld = 'x'.repeat(65);
+    const legacy = await client.query(
+      `SELECT product_id FROM economy_state_product WHERE world_id=$1 ORDER BY product_id`,
+      [legacyWorld],
+    );
+    assert.deepEqual(
+      legacy.rows.map((row) => row.product_id),
+      ['arroz', 'pan'],
+    );
+    assert.equal(
+      (await client.query('SELECT 1 FROM game_food_effect WHERE world_id=$1', [legacyWorld]))
+        .rowCount,
+      0,
+    );
+    assert.equal(
+      (await client.query("SELECT to_regclass('player_institution_membership') AS name")).rows[0]
+        .name,
+      'player_institution_membership',
+    );
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     const editorial = await client.query(
@@ -543,7 +845,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0026, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0029, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();

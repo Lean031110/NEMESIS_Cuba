@@ -44,6 +44,7 @@ export interface WorkerLoopOptions {
   /** Solo para pruebas: límite de iteraciones. */
   readonly maxIterations?: number;
   /** Se invoca en cada iteración con el tick confirmado (planificador durable). */
+  readonly onMetabolismTick?: () => Promise<void>;
   readonly onTick?: (tick: number) => Promise<void>;
 }
 
@@ -82,6 +83,29 @@ function requirePositiveInt(value: number, label: string, min: number): number {
 }
 
 export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
+  let metabolism: Promise<void> | undefined;
+  const startMetabolism = (): void => {
+    if (metabolism !== undefined || options.signal.aborted || !options.onMetabolismTick) return;
+    metabolism = Promise.resolve()
+      .then(options.onMetabolismTick)
+      .catch((error: unknown) => {
+        options.log?.error({ event: 'metabolism.batch_failed', error: String(error) });
+      })
+      .finally(() => {
+        metabolism = undefined;
+      });
+  };
+  try {
+    return await runLoop(options, startMetabolism);
+  } finally {
+    await metabolism;
+  }
+}
+
+async function runLoop(
+  options: WorkerLoopOptions,
+  startMetabolism: () => void,
+): Promise<WorkerLoopReport> {
   requirePositiveInt(options.pollMs, 'pollMs', 1);
   const maxCatchUpTicks = requirePositiveInt(
     options.maxCatchUpTicks ?? 1_440,
@@ -124,6 +148,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       if (sync.advanced > 0) {
         await options.worker.scheduleWorldTick(sync.tick);
       }
+      startMetabolism();
       await options.onTick?.(sync.tick);
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {

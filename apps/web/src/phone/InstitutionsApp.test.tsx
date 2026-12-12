@@ -1,0 +1,480 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
+import type { PhoneApi } from '../api/phoneApi';
+import type {
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
+} from '../api/types';
+import { InstitutionsApp } from './InstitutionsApp';
+
+const INSTITUTION_ID = '33333333-3333-4333-8333-333333333333';
+const INVITATION_ID = '44444444-4444-4444-8444-444444444444';
+
+const INSTITUTION: PlayerInstitutionView = {
+  institutionId: INSTITUTION_ID,
+  worldId: 'world',
+  kind: 'community',
+  name: 'Bodega Central',
+  slug: 'bodega-central',
+  description: 'Compra y trueque',
+  status: 'active',
+  ownerCharacterId: 'character-1',
+  memberCount: 1,
+  myRole: {
+    key: 'owner',
+    displayName: 'Presidente/a',
+    rank: 100,
+    permissions: [
+      'view_members',
+      'invite_members',
+      'manage_members',
+      'manage_institution',
+      'archive_institution',
+    ],
+  },
+  version: 1,
+  createdAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+};
+
+const MEMBER: PlayerInstitutionMemberView = {
+  version: 1,
+  characterId: 'character-1',
+  name: 'Ana',
+  roleKey: 'owner',
+  roleDisplayName: 'Presidente/a',
+  rank: 100,
+  status: 'active',
+  joinedAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+};
+
+const INVITATION: PlayerInstitutionInvitationView = {
+  invitationId: INVITATION_ID,
+  worldId: 'world',
+  institutionId: INSTITUTION_ID,
+  institutionName: 'Hospital del Vedado',
+  institutionKind: 'hospital',
+  inviteeCharacterId: 'character-2',
+  invitedByCharacterId: 'character-1',
+  invitedByName: 'Ana',
+  roleKey: 'nurse',
+  roleDisplayName: 'Enfermero/a',
+  status: 'pending',
+  expiresAt: '2026-12-16T00:00:00.000Z',
+  createdAt: '2026-12-09T00:00:00.000Z',
+  expired: false,
+};
+
+function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
+  return {
+    myInstitutions: vi.fn(async () => ({ items: [INSTITUTION] })),
+    institutions: vi.fn(async () => ({ items: [INSTITUTION], total: 1 })),
+    myInvitations: vi.fn(async () => ({ items: [] })),
+    institution: vi.fn(async (id: string) => ({
+      ...INSTITUTION,
+      institutionId: id,
+      name: id === INSTITUTION_ID ? INSTITUTION.name : 'Segunda',
+    })),
+    institutionMembers: vi.fn(async () => ({ items: [MEMBER] })),
+    createInstitution: vi.fn(async () => ({ ...INSTITUTION, name: 'Nueva' })),
+    inviteToInstitution: vi.fn(async () => INVITATION),
+    respondInvitation: vi.fn(async () => ({
+      invitation: { ...INVITATION, status: 'accepted' },
+      membership: MEMBER,
+      replayed: false,
+    })),
+    changeInstitutionMemberRole: vi.fn(async () => MEMBER),
+    removeInstitutionMember: vi.fn(async () => ({ removed: true })),
+    leaveInstitution: vi.fn(async () => ({ left: true })),
+    archiveInstitution: vi.fn(async () => ({ ...INSTITUTION, status: 'archived' })),
+    ...overrides,
+  } as unknown as PhoneApi;
+}
+
+describe('InstitutionsApp', () => {
+  afterEach(() => cleanup());
+
+  it('lista las instituciones del jugador y abre el padrón', async () => {
+    const api = fakeApi();
+    render(<InstitutionsApp api={api} />);
+
+    const card = await screen.findByText('Bodega Central');
+    expect(card).toBeTruthy();
+    fireEvent.click(screen.getByTestId('institution-card'));
+
+    await waitFor(() => expect(api.institutionMembers).toHaveBeenCalledWith(INSTITUTION_ID));
+    expect(await screen.findByText(/Ana/)).toBeTruthy();
+    expect(screen.getByTestId('institution-detail')).toBeTruthy();
+  });
+
+  it.each([true, false])(
+    'mantiene el padrón de B con respuestas fuera de orden (A primero: %s)',
+    async (aFirst) => {
+      const pending = new Map<
+        string,
+        (response: { items: PlayerInstitutionMemberView[] }) => void
+      >();
+      const api = fakeApi({
+        myInstitutions: async () => ({
+          items: [INSTITUTION, { ...INSTITUTION, institutionId: 'B', name: 'Segunda' }],
+        }),
+        institutionMembers: (id: string) => new Promise((resolve) => pending.set(id, resolve)),
+      });
+      render(<InstitutionsApp api={api} />);
+      const [a, b] = await screen.findAllByTestId('institution-card');
+      fireEvent.click(a!);
+      fireEvent.click(b!);
+      for (const id of aFirst ? [INSTITUTION_ID, 'B'] : ['B', INSTITUTION_ID]) {
+        await act(async () => pending.get(id)!({ items: [{ ...MEMBER, name: 'Miembro ' + id }] }));
+        expect(screen.queryByText('Miembro ' + INSTITUTION_ID + ' · Presidente/a')).toBeNull();
+      }
+      expect(screen.getByText('Miembro B · Presidente/a')).toBeTruthy();
+    },
+  );
+  it('pagina el directorio y reinicia la página al buscar', async () => {
+    const list = vi.fn(async ({ offset, query }) => ({
+      total: query ? 1 : 51,
+      items: [{ ...INSTITUTION, name: offset || query ? 'Página dos' : INSTITUTION.name }],
+    }));
+    render(<InstitutionsApp api={fakeApi({ institutions: list })} />);
+    await screen.findByText(INSTITUTION.name);
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Página siguiente' }));
+    await screen.findByText('Página dos');
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 50 }));
+    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+      target: { value: 'Página dos' },
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: 'Página dos', offset: 0 }),
+      ),
+    );
+  });
+
+  it('funda una institución y refresca la lista', async () => {
+    const api = fakeApi();
+    render(<InstitutionsApp api={api} />);
+    await screen.findByText('Bodega Central');
+
+    fireEvent.click(screen.getByTestId('institutions-create-toggle'));
+    fireEvent.change(screen.getByTestId('institution-name'), {
+      target: { value: 'Nueva' },
+    });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+
+    await waitFor(() =>
+      expect(api.createInstitution).toHaveBeenCalledWith({ kind: 'community', name: 'Nueva' }),
+    );
+    expect(await screen.findByText(/Institución creada/)).toBeTruthy();
+    await waitFor(() => expect(api.myInstitutions).toHaveBeenCalledTimes(2));
+  });
+
+  it('acepta una invitación desde la bandeja', async () => {
+    const api = fakeApi({ myInvitations: vi.fn(async () => ({ items: [INVITATION] })) });
+    render(<InstitutionsApp api={api} />);
+    await screen.findByText('Bodega Central');
+
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    expect(await screen.findByText('Hospital del Vedado')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('invitation-accept'));
+
+    await waitFor(() =>
+      expect(api.respondInvitation).toHaveBeenCalledWith(INVITATION_ID, 'accept'),
+    );
+    expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
+  });
+
+  it('refresca una invitación caducada y conserva el diagnóstico', async () => {
+    let expired = false;
+    const api = fakeApi({
+      myInvitations: async () => ({ items: expired ? [] : [INVITATION] }),
+      respondInvitation: async () => {
+        expired = true;
+        throw new ApiError(410, 'invitation_expired');
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    await screen.findByText('La invitación venció.');
+    await waitFor(() => expect(screen.queryByTestId('invitation-card')).toBeNull());
+  });
+  it('un archivo tardío no cierra otra institución', async () => {
+    let resolve!: () => void;
+    const pending = new Promise<void>((r) => {
+      resolve = r;
+    });
+    const api = fakeApi({
+      myInstitutions: async () => ({
+        items: [INSTITUTION, { ...INSTITUTION, institutionId: 'B', name: 'Segunda' }],
+      }),
+      archiveInstitution: async () => {
+        await pending;
+        return { ...INSTITUTION, status: 'archived' };
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    const [a, b] = await screen.findAllByTestId('institution-card');
+    fireEvent.click(a!);
+    fireEvent.click(await screen.findByTestId('institution-archive'));
+    fireEvent.click(b!);
+    await act(async () => resolve());
+    expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda');
+  });
+  it('permite fundar con 60 letras astrales; una respuesta tardía no cambia la pestaña', async () => {
+    const name = '𐐀'.repeat(60);
+    let finish!: () => void;
+    const pending = new Promise<void>((r) => {
+      finish = r;
+    });
+    const createInstitution = vi.fn(async () => {
+      await pending;
+      return { ...INSTITUTION, name };
+    });
+    render(<InstitutionsApp api={fakeApi({ createInstitution })} />);
+    fireEvent.click(await screen.findByTestId('institutions-create-toggle'));
+    const field = screen.getByTestId('institution-name');
+    expect(field.hasAttribute('maxlength')).toBe(false);
+    fireEvent.change(field, { target: { value: name } });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+    await waitFor(() =>
+      expect(createInstitution).toHaveBeenCalledWith(expect.objectContaining({ name })),
+    );
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    await act(async () => finish());
+    expect(screen.getByTestId('institutions-tab-directory').getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.queryByTestId('institution-detail')).toBeNull();
+  });
+
+  it('cerrar el detalle durante la fundación lo mantiene cerrado', async () => {
+    let done!: () => void;
+    const pending = new Promise<void>((r) => {
+      done = r;
+    });
+    render(
+      <InstitutionsApp
+        api={fakeApi({
+          createInstitution: async () => {
+            await pending;
+            return { ...INSTITUTION, name: 'Nueva' };
+          },
+        })}
+      />,
+    );
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    fireEvent.click(screen.getByTestId('institutions-create-toggle'));
+    fireEvent.change(screen.getByTestId('institution-name'), { target: { value: 'Nueva' } });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+    fireEvent.click(
+      within(screen.getByTestId('institution-detail')).getByRole('button', { name: 'cerrar' }),
+    );
+    await act(async () => done());
+    expect(await screen.findByText(/Institución creada/)).toBeTruthy();
+    expect(screen.queryByTestId('institution-detail')).toBeNull();
+  });
+
+  it('recorre pestañas con teclado y vincula el panel activo', async () => {
+    render(<InstitutionsApp api={fakeApi()} />);
+    const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs.filter((t) => t.tabIndex === 0)).toEqual([tabs[1]]);
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tabs[1]!.id);
+    fireEvent.keyDown(tabs[1]!, { key: 'Home' });
+    expect(document.activeElement).toBe(tabs[0]);
+  });
+  it('aceptar desde un detalle público reemplaza el padrón prohibido por el autorizado', async () => {
+    let joined = false;
+    const api = fakeApi({
+      myInstitutions: async () => ({ items: [] }),
+      institutions: async () =>
+        joined ? new Promise(() => {}) : { items: [{ ...INSTITUTION, myRole: null }], total: 1 },
+      institution: async () => (joined ? INSTITUTION : { ...INSTITUTION, myRole: null }),
+      institutionMembers: async () => {
+        if (!joined) throw new ApiError(403, 'not_member');
+        return { items: [MEMBER] };
+      },
+      myInvitations: async () => ({ items: joined ? [] : [INVITATION] }),
+      respondInvitation: async () => {
+        joined = true;
+        return { invitation: INVITATION, membership: MEMBER, replayed: false };
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    await waitFor(() =>
+      expect(screen.getByTestId('institution-detail').textContent).toContain('ninguno'),
+    );
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    expect(await screen.findByText(/Ana/)).toBeTruthy();
+    expect(screen.getByTestId('institution-detail').textContent).toContain('Presidente/a');
+  });
+
+  it('refresca invitaciones después de aceptar aunque el directorio falle', async () => {
+    let accepted = false;
+    const api = fakeApi({
+      institutions: vi.fn(async () => {
+        throw new Error('directorio');
+      }),
+      myInvitations: vi.fn(async () => {
+        if (accepted) throw new Error('inbox');
+        return { items: [INVITATION] };
+      }),
+      respondInvitation: vi.fn(async () => {
+        accepted = true;
+        return {
+          invitation: { ...INVITATION, status: 'accepted' },
+          membership: MEMBER,
+          replayed: false,
+        };
+      }),
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    await screen.findByText(/Ya eres parte/);
+    await waitFor(() => expect(screen.queryByTestId('invitation-accept')).toBeNull());
+  });
+
+  it('refresca el directorio con los filtros actuales cuando termina una mutación', async () => {
+    let complete!: (value: Awaited<ReturnType<PhoneApi['respondInvitation']>>) => void;
+    const pending = new Promise<Awaited<ReturnType<PhoneApi['respondInvitation']>>>((resolve) => {
+      complete = resolve;
+    });
+    const list = vi.fn(async () => ({ items: [INSTITUTION], total: 1 }));
+    const api = fakeApi({
+      myInvitations: vi.fn(async () => ({ items: [INVITATION] })),
+      institutions: list,
+      respondInvitation: vi.fn(() => pending),
+    });
+    render(<InstitutionsApp api={api} />);
+
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    await waitFor(() => expect(api.respondInvitation).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+      target: { value: 'Hospital' },
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+    );
+
+    const beforeRefresh = list.mock.calls.length;
+    const previousCalls = list.mock.calls.length;
+    await act(async () => {
+      complete({
+        invitation: { ...INVITATION, status: 'accepted' },
+        membership: MEMBER,
+        replayed: false,
+      });
+      await pending;
+    });
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(previousCalls));
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(beforeRefresh));
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+    );
+  });
+
+  it.each([true, false])(
+    'refresca el padrón seleccionado tras una remoción (reabrir la misma: %s)',
+    async (reopen) => {
+      const secondId = '55555555-5555-4555-8555-555555555555';
+      const second: PlayerInstitutionView = {
+        ...INSTITUTION,
+        institutionId: secondId,
+        name: 'Segunda',
+        slug: 'segunda',
+      };
+      const removable: PlayerInstitutionMemberView = {
+        ...MEMBER,
+        characterId: 'character-3',
+        name: 'Luis',
+        roleKey: 'member',
+        roleDisplayName: 'Miembro/a',
+        rank: 10,
+      };
+      let removed = false;
+      let finishRemoval!: () => void;
+      const pendingRemoval = new Promise<void>((resolve) => {
+        finishRemoval = resolve;
+      });
+      const api = fakeApi({
+        myInstitutions: vi.fn(async () => ({
+          items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+        })),
+        institutions: vi.fn(async () => ({
+          items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+          total: 2,
+        })),
+        institutionMembers: vi.fn(async (id: string) => ({
+          items: id === INSTITUTION_ID && !removed ? [MEMBER, removable] : [MEMBER],
+        })),
+        removeInstitutionMember: vi.fn(async () => {
+          await pendingRemoval;
+          removed = true;
+          return { removed: true };
+        }),
+      });
+      render(<InstitutionsApp api={api} />);
+
+      const cards = await screen.findAllByTestId('institution-card');
+      fireEvent.click(cards[0]!);
+      await screen.findByText('Luis · Miembro/a');
+      expect(screen.getByRole('combobox', { name: 'Rol de Luis' })).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+      await waitFor(() =>
+        expect(api.removeInstitutionMember).toHaveBeenCalledWith(
+          INSTITUTION_ID,
+          removable.characterId,
+          removable.version,
+        ),
+      );
+
+      fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
+      await waitFor(() =>
+        expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),
+      );
+
+      if (reopen) {
+        fireEvent.click(screen.getAllByTestId('institution-card')[0]!);
+        await screen.findByText('Luis · Miembro/a');
+      }
+      await act(async () => {
+        finishRemoval();
+        await pendingRemoval;
+      });
+      await waitFor(() => {
+        const firstCard = screen.getAllByTestId('institution-card')[0];
+        expect(firstCard?.textContent).toContain('1 miembros');
+      });
+      expect(screen.getByTestId('institution-detail').textContent).toContain(
+        reopen ? INSTITUTION.name : 'Segunda',
+      );
+      await waitFor(() => expect(screen.queryByText('Luis · Miembro/a')).toBeNull());
+    },
+  );
+
+  it('muestra un mensaje claro cuando el servidor rechaza la consulta', async () => {
+    const api = fakeApi({
+      myInstitutions: vi.fn(async () => {
+        throw new ApiError(403, 'not_member');
+      }),
+    });
+    render(<InstitutionsApp api={api} />);
+    expect(await screen.findByText('No perteneces a esa institución.')).toBeTruthy();
+  });
+});

@@ -1,3 +1,4 @@
+import { Meter } from '../ui';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
@@ -15,6 +16,7 @@ export interface GameViewProps {
   readonly api: MovementApi;
   readonly active?: boolean;
   readonly onUnauthorized?: () => void;
+  readonly onPosition?: (position: AuthoritativeState) => void;
   readonly npcs?: readonly NpcView[];
   readonly playerName?: string;
   readonly clockMs?: number | null;
@@ -45,6 +47,7 @@ export function GameView({
   api,
   active = true,
   onUnauthorized,
+  onPosition,
   npcs = [],
   playerName = 'Jugador',
   clockMs = null,
@@ -59,6 +62,8 @@ export function GameView({
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const positionRef = useRef(onPosition);
+  positionRef.current = onPosition;
   const activeRef = useRef(active);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
@@ -77,10 +82,12 @@ export function GameView({
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
         setState(next);
+        positionRef.current?.(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
         setState(next);
+        positionRef.current?.(next);
         setStatus(
           reason === 'version'
             ? 'conflicto de versión: reconciliado'
@@ -188,7 +195,14 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">{locationName}</span>
-          <span data-testid="hud-life">
+          <span
+            data-testid="hud-life"
+            className={
+              (energy !== null && energy <= 25) || (hunger !== null && hunger <= 25)
+                ? 'is-low'
+                : undefined
+            }
+          >
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
           </span>
@@ -204,13 +218,19 @@ export function GameView({
       </div>
       <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
-        <div>
-          <span>Energía</span>
-          <progress max={100} value={energy ?? 0} />
+        <div className={energy !== null && energy <= 25 ? 'is-low' : undefined}>
+          {energy === null ? (
+            <span>Energía: —</span>
+          ) : (
+            <Meter label="Energía" value={energy} tone={energy <= 25 ? 'danger' : 'energy'} />
+          )}
         </div>
-        <div>
-          <span>Saciedad</span>
-          <progress max={100} value={hunger ?? 0} />
+        <div className={hunger !== null && hunger <= 25 ? 'is-low' : undefined}>
+          {hunger === null ? (
+            <span>Saciedad: —</span>
+          ) : (
+            <Meter label="Saciedad" value={hunger} tone={hunger <= 25 ? 'danger' : 'energy'} />
+          )}
         </div>
       </div>
       {selectedNpc !== null && (

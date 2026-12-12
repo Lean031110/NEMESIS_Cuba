@@ -27,6 +27,14 @@ export interface WorldAppProps {
   ) => void;
 }
 
+function latestClock(old: ClockView | null, next: ClockView): ClockView {
+  return old &&
+    (old.version > next.version ||
+      (old.version === next.version && old.worldTimeMs > next.worldTimeMs))
+    ? old
+    : next;
+}
+
 export function WorldApp({
   api,
   session,
@@ -54,6 +62,16 @@ export function WorldApp({
     [session.character.worldId],
   );
 
+  const confirmPosition = useCallback((next: PlayerStateView) => {
+    setPosition((old) =>
+      old &&
+      old.worldId === next.worldId &&
+      old.playerId === next.playerId &&
+      old.version > next.version
+        ? old
+        : next,
+    );
+  }, []);
   const load = useCallback(async (): Promise<void> => {
     try {
       const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
@@ -65,9 +83,9 @@ export function WorldApp({
           api.events(12),
           api.npcs(),
         ]);
-      setClock(nextClock);
-      setLife(nextLife);
-      setPosition(nextPosition);
+      setClock((old) => latestClock(old, nextClock));
+      setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
+      confirmPosition(nextPosition);
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
       setNpcs(nextNpcs.items);
@@ -79,7 +97,7 @@ export function WorldApp({
     } catch (caught) {
       setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, confirmPosition]);
 
   useEffect(() => {
     if (active) void load();
@@ -107,10 +125,35 @@ export function WorldApp({
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
 
   useEffect(() => {
-    if (!siestaActive) return undefined;
-    const timer = setInterval(() => void load(), 1000);
-    return () => clearInterval(timer);
-  }, [siestaActive, load]);
+    if (!active) return undefined;
+    let mounted = true;
+    let pending = false;
+    const timer = setInterval(
+      async () => {
+        if (pending || document.hidden) return;
+        pending = true;
+        try {
+          await Promise.allSettled([
+            api.life().then((next) => {
+              if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
+            }),
+            api.clock().then((next) => {
+              if (mounted) setClock((old) => latestClock(old, next));
+            }),
+          ]);
+        } catch {
+          /* Retry on the next poll; keep the last confirmed state. */
+        } finally {
+          pending = false;
+        }
+      },
+      siestaActive ? 1000 : 5000,
+    );
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [active, siestaActive, api]);
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -118,7 +161,7 @@ export function WorldApp({
     setNotice(null);
     try {
       const next = await api.rest();
-      setLife(next);
+      setLife((old) => (old && old.version > next.version ? old : next));
       setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
     } catch (caught) {
       setError(errorLabel(caught));
@@ -172,12 +215,20 @@ export function WorldApp({
           </strong>
           <small>versión {position?.version ?? '—'}</small>
         </article>
-        <article>
+        <article
+          className={
+            life !== null && (life.energy <= 25 || life.hunger <= 25) ? 'is-low' : undefined
+          }
+          data-testid="world-vitals"
+        >
           <span>Energía / saciedad</span>
           <strong>
             {life === null ? '—' : `${Math.round(life.energy)} / ${Math.round(life.hunger)}`}
           </strong>
-          <small>ánimo {life?.mood ?? '—'}</small>
+          <small>
+            ánimo {life?.mood ?? '—'}
+            {life !== null && (life.energy <= 25 || life.hunger <= 25) ? ' · ¡atención!' : ''}
+          </small>
         </article>
       </section>
 
@@ -230,6 +281,7 @@ export function WorldApp({
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
           <GameView
             api={movement}
+            onPosition={confirmPosition}
             active={active}
             onUnauthorized={onUnauthorized}
             npcs={npcs}

@@ -82,6 +82,9 @@ export function useChatSocket({
       statusRef.current(attempt === 0 ? 'connecting' : 'reconnecting');
       const ws = new WebSocket(socketUrl(worldId));
       socket = ws;
+      let catchingUp = true;
+      backlogPages = 0;
+      backlogCursor = lastSeq;
       ws.onopen = () => {
         if (closed || socket !== ws) return;
         ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
@@ -126,23 +129,29 @@ export function useChatSocket({
               for (const message of messages) messageRef.current(message);
             }
           }
-          attempt = 0;
+          if (pageMax > backlogCursor || !subscribedHasMore(record)) attempt = 0;
           statusRef.current('live');
           if (!subscribedHasMore(record)) {
+            catchingUp = false;
             backlogPages = 0;
             backlogCursor = pageMax;
             return;
           }
           if (pageMax <= backlogCursor) {
+            statusRef.current('reconnecting');
             backlogErrorRef.current?.('backlog_not_advanced');
+            ws.close(4001, 'backlog_recovery');
             return;
           }
           backlogPages += 1;
           backlogCursor = pageMax;
           if (backlogPages >= maxBacklogPages) {
+            statusRef.current('reconnecting');
             backlogErrorRef.current?.('backlog_page_limit');
+            ws.close(4001, 'backlog_recovery');
             return;
           }
+          catchingUp = true;
           ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: backlogCursor }));
           return;
         }
@@ -165,14 +174,15 @@ export function useChatSocket({
             statusRef.current('offline');
             fatalRef.current?.(code);
             closed = true;
-            ws.close(1008, 'protocol_error');
+            ws.close(4000, 'protocol_error');
           } else {
             statusRef.current('reconnecting');
-            ws.close(1011, 'chat_error');
+            ws.close(4001, 'chat_error');
           }
           return;
         }
         if (record['type'] === 'message') {
+          if (catchingUp) return; // committed frames are recovered by the pending page
           const candidate = record['message'];
           if (typeof candidate !== 'object' || candidate === null) {
             fail('invalid_frame');

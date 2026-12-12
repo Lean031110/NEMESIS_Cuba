@@ -13,6 +13,78 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('una respuesta perdida seguida de CSRF y límite de tráfico conserva la clave original', async () => {
+    const keys: (string | null)[] = [];
+    const replies = [0, 403, 429, 201];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key'));
+      const status = replies.shift()!;
+      if (!status) throw Error('respuesta perdida');
+      return response(status, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const create = () => api.createInstitution({ kind: 'community', name: 'Grupo' });
+    for (const status of [0, 403, 429]) await expect(create()).rejects.toMatchObject({ status });
+    await create();
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it('envía nombres equivalentes ya compuestos dentro del límite de transporte', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)).name);
+      return response(200, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const name = '각'.repeat(60);
+    const decomposed = name.normalize('NFD');
+    expect([...decomposed].length).toBe(180);
+    await api.createInstitution({ kind: 'community', name: decomposed });
+    await api.updateInstitution('group', { name: decomposed });
+    expect(bodies).toEqual([name, name]);
+  });
+
+  it.each([201, 409])('una respuesta tardía (%i) no borra una clave posterior', async (status) => {
+    const calls: {
+      key: string | null;
+      finish: (response: Response) => void;
+      fail: (error: Error) => void;
+    }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      (_url: unknown, init: RequestInit) =>
+        new Promise<Response>((finish, fail) => {
+          calls.push({ key: new Headers(init.headers).get('idempotency-key'), finish, fail });
+        }),
+    );
+    const options = {
+      worldId: 'cuba',
+      characterId: 'me',
+      pendingMutations: new Map<string, string>(),
+    };
+    let api = new PhoneApi(options);
+    const create = () => api.createInstitution({ kind: 'community', name: 'Comunidad' });
+    const original = create().catch(() => null);
+    const retry = create();
+    calls[1]!.finish(response(201, {}));
+    await retry;
+    const next = create();
+    calls[0]!.finish(response(status, {}));
+    await original;
+    calls[2]!.fail(new Error('lost'));
+    await expect(next).rejects.toMatchObject({ status: 0 });
+    api = new PhoneApi(options); // el mismo personaje vuelve del cierre de sesión fallido
+    const last = create();
+    calls[3]!.finish(response(201, {}));
+    await last;
+    const keys = calls.map((c) => c.key);
+    expect(keys.every(Boolean)).toBe(true);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[2]);
+    expect(keys[3]).toBe(keys[2]);
+  });
+
   it('notifica una sola vez un 401 y conserva el error', async () => {
     const onUnauthorized = vi.fn();
     vi.stubGlobal(

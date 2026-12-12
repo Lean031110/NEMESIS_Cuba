@@ -424,6 +424,34 @@
   display: grid;
   gap: var(--nc-space-2);
 }
+.member-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--nc-space-2);
+  padding: var(--nc-space-2) 0;
+  border-bottom: var(--nc-border-width) solid var(--nc-color-border);
+  font-size: var(--nc-font-size-sm);
+}
+.member-row:last-child {
+  border-bottom: 0;
+}
+.member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nc-space-1);
+}
+.member-actions select {
+  min-height: var(--nc-control-height-compact);
+  padding: var(--nc-space-half) var(--nc-space-2);
+  border: var(--nc-border-width) solid var(--nc-color-border);
+  border-radius: var(--nc-radius-sm);
+  background: var(--nc-color-surface);
+  color: var(--nc-color-text);
+  font-size: var(--nc-font-size-xs);
+}
 .section-title {
   margin: var(--nc-space-2) 0 var(--nc-space-half);
   color: var(--nc-color-text-muted);
@@ -1587,4 +1615,49 @@ button.link {
 .hud-status {
   color: var(--nc-color-info);
   font-size: var(--nc-font-size-2xs);
+}
+
+/* Metabolismo y alimentación (misión 2) */
+.vital.is-low,
+.world-stats article.is-low,
+.hud-vitals div.is-low {
+  border-color: var(--nc-color-danger);
+  background: var(--nc-color-danger-deep);
+}
+.vital.is-low strong,
+.world-stats article.is-low strong,
+.hud-vitals div.is-low span {
+  color: var(--nc-color-warning);
+}
+.vital.is-low progress::-moz-progress-bar {
+  background: linear-gradient(90deg, var(--nc-color-danger), var(--nc-color-warning));
+}
+.vital.is-low progress::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--nc-color-danger), var(--nc-color-warning));
+}
+.hud-chips .is-low {
+  color: var(--nc-color-warning);
+  border-color: var(--nc-color-danger);
+}
+.vital__warning {
+  color: var(--nc-color-warning);
+  font-size: var(--nc-font-size-2xs);
+}
+.vitals--inventory {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--nc-space-2);
+}
+.inventory-item--food {
+  border-color: var(--nc-color-warning);
+}
+.inventory-item__effect {
+  color: var(--nc-color-warning);
+  font-size: var(--nc-font-size-2xs);
+}
+.inventory-item__effect.muted {
+  color: var(--nc-color-text-muted);
+}
+.inventory-item__eat {
+  margin-top: var(--nc-space-1);
+  justify-self: start;
 }

@@ -1,0 +1,767 @@
+openapi: 3.1.0
+info:
+  title: NÉMESIS CUBA — Instituciones y membresías
+  version: 1.0.0
+  description: |
+    Contrato de las organizaciones persistentes del barrio. Todas las rutas
+    exigen sesión autenticada y respetan el aislamiento por `worldId`. Las
+    mutaciones exigen CSRF y origen permitido; todas exigen
+    `Idempotency-Key`. El personaje se deriva del principal autenticado y nunca
+    se acepta un `characterId` del cliente para identificar al actor.
+servers:
+  - url: /
+security:
+  - sessionCookie: []
+paths:
+  /worlds/{worldId}/player-institutions:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+    get:
+      summary: Directorio de instituciones del mundo
+      parameters:
+        - name: kind
+          in: query
+          schema:
+            $ref: '#/components/schemas/InstitutionKind'
+        - name: q
+          in: query
+          schema:
+            type: string
+            description: Hasta 60 puntos de código después de normalizar a NFC y quitar espacios externos.
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000
+            default: 0
+      responses:
+        '200':
+          description: Listado paginado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Institution'
+                  total:
+                    type: integer
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      summary: Fundar una institución
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kind, name]
+              properties:
+                kind:
+                  $ref: '#/components/schemas/InstitutionKind'
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 80
+                  description: Máximo 60 puntos de código tras normalización.
+                description:
+                  type: [string, 'null']
+                  maxLength: 400
+                  description: Máximo 280 puntos de código tras normalización.
+      responses:
+        '201':
+          description: Institución creada o reutilizada por idempotencia
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/{institutionId}:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+    get:
+      summary: Detalle de una institución
+      responses:
+        '200':
+          description: Institución
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Actualizar nombre o descripción
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 80
+                  description: Máximo 60 puntos de código tras normalización.
+                description:
+                  type: [string, 'null']
+                  maxLength: 400
+                  description: Máximo 280 puntos de código tras normalización.
+      responses:
+        '200':
+          description: Institución actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/{institutionId}/members:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+    get:
+      summary: Padrón de miembros activos (solo miembros)
+      responses:
+        '200':
+          description: Miembros
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Member'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /worlds/{worldId}/player-institutions/{institutionId}/members/{characterId}:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+      - $ref: '#/components/parameters/CharacterId'
+    patch:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Cambiar el rol de un miembro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [roleKey, expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1, maximum: 9007199254740991 }
+                roleKey:
+                  type: string
+                  pattern: '^[a-z][a-z_]{1,31}$'
+      responses:
+        '200':
+          description: Membresía actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Member'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1, maximum: 9007199254740991 }
+      summary: Remover a un miembro
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [removed]
+                properties:
+                  removed:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/{institutionId}/invitations:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+    post:
+      summary: Invitar a un personaje
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inviteeCharacterId, roleKey]
+              properties:
+                inviteeCharacterId:
+                  type: string
+                  format: uuid
+                roleKey:
+                  type: string
+                  pattern: '^[a-z][a-z_]{1,31}$'
+      responses:
+        '201':
+          description: Invitación creada o reutilizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invitation'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/{institutionId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Salir de una institución
+      description: Sin cuerpo solicita abandonar la membresía vigente al procesar. El teléfono envía la versión observada para impedir que una petición retrasada abandone una readmisión posterior.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1, maximum: 9007199254740991 }
+      responses:
+        '200':
+          description: Resultado
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [left]
+                properties:
+                  left:
+                    type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/{institutionId}/archive:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InstitutionId'
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Archivar una institución (solo el rol superior)
+      responses:
+        '200':
+          description: Institución archivada. Repetir la clave original devuelve este resultado; una clave nueva en una institución ya archivada devuelve 409 institution_archived.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Institution'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /worlds/{worldId}/player-institutions/me:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+    get:
+      summary: Instituciones del personaje autenticado
+      responses:
+        '200':
+          description: Instituciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Institution'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /worlds/{worldId}/player-institutions/me/invitations:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+    get:
+      summary: Invitaciones pendientes del personaje autenticado
+      responses:
+        '200':
+          description: Invitaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Invitation'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /worlds/{worldId}/player-institutions/me/invitations/{invitationId}/accept:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Aceptar una invitación propia
+      responses:
+        '200':
+          description: Invitación y membresía
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespondResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          description: Invitación vencida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /worlds/{worldId}/player-institutions/me/invitations/{invitationId}/decline:
+    parameters:
+      - $ref: '#/components/parameters/WorldId'
+      - $ref: '#/components/parameters/InvitationId'
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      summary: Rechazar una invitación propia
+      responses:
+        '200':
+          description: Invitación y membresía nula
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RespondResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '410':
+          description: Invitación vencida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-nemesis_session
+  parameters:
+    WorldId:
+      name: worldId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
+    InstitutionId:
+      name: institutionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CharacterId:
+      name: characterId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema: { type: string, format: uri }
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Valor de la cookie legible __Host-nemesis_csrf de la sesión autenticada.
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9._:-]+$'
+  schemas:
+    InstitutionKind:
+      type: string
+      enum: [hospital, enterprise, government, community]
+    Role:
+      type: object
+      required: [key, displayName, rank, permissions]
+      properties:
+        key:
+          type: string
+        displayName:
+          type: string
+        rank:
+          type: integer
+          minimum: 0
+          maximum: 100
+        permissions:
+          type: array
+          items:
+            type: string
+            enum:
+              - view_members
+              - invite_members
+              - manage_members
+              - manage_institution
+              - archive_institution
+    Institution:
+      type: object
+      required:
+        - institutionId
+        - worldId
+        - kind
+        - name
+        - slug
+        - status
+        - ownerCharacterId
+        - memberCount
+        - myRole
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        institutionId:
+          type: string
+          format: uuid
+        worldId:
+          type: string
+        kind:
+          $ref: '#/components/schemas/InstitutionKind'
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [active, archived]
+        ownerCharacterId:
+          type: string
+          format: uuid
+        memberCount:
+          type: integer
+        myMembershipVersion:
+          type: [integer, 'null']
+          minimum: 1
+        myRole:
+          oneOf:
+            - $ref: '#/components/schemas/Role'
+            - type: 'null'
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Member:
+      type: object
+      required:
+        - version
+        - characterId
+        - name
+        - roleKey
+        - roleDisplayName
+        - rank
+        - status
+        - joinedAt
+        - updatedAt
+      properties:
+        version: { type: integer, minimum: 1 }
+        characterId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        roleKey:
+          type: string
+        roleDisplayName:
+          type: string
+        rank:
+          type: integer
+        status:
+          type: string
+          enum: [active, removed]
+        joinedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Invitation:
+      type: object
+      required:
+        - invitationId
+        - worldId
+        - institutionId
+        - institutionName
+        - institutionKind
+        - inviteeCharacterId
+        - invitedByCharacterId
+        - invitedByName
+        - roleKey
+        - roleDisplayName
+        - status
+        - expiresAt
+        - createdAt
+        - expired
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        worldId:
+          type: string
+        institutionId:
+          type: string
+          format: uuid
+        institutionName:
+          type: string
+        institutionKind:
+          $ref: '#/components/schemas/InstitutionKind'
+        inviteeCharacterId:
+          type: string
+          format: uuid
+        invitedByCharacterId:
+          type: string
+          format: uuid
+        invitedByName:
+          type: string
+        roleKey:
+          type: string
+        roleDisplayName:
+          type: string
+        status:
+          type: string
+          enum: [pending, accepted, declined, expired, revoked]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        expired:
+          type: boolean
+    RespondResult:
+      type: object
+      required: [invitation, membership, replayed]
+      properties:
+        invitation:
+          $ref: '#/components/schemas/Invitation'
+        membership:
+          oneOf:
+            - $ref: '#/components/schemas/Member'
+            - type: 'null'
+        replayed:
+          type: boolean
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+  responses:
+    BadRequest:
+      description: Petición inválida
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthenticated:
+      description: Sin sesión
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Sin permiso o mundo ajeno
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Recurso inexistente en ese mundo
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: Conflicto de estado, rango, límite o idempotencia
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

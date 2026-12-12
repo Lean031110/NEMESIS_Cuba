@@ -16,6 +16,8 @@ export interface ApiEnv {
   kernelRetryMaxDelayMs: number;
   kernelRecoveryIntervalMs: number;
   /** Chat: interruptores de producto, límites y moderación. */
+  tickMs: number;
+  lifeRates: { energyDecayPerHour: number; satietyDecayPerHour: number };
   chatEnabled: boolean;
   chatPrivateEnabled: boolean;
   notificationsEnabled: boolean;
@@ -54,6 +56,7 @@ export interface EnvIssue {
     | 'NODE_ENV'
     | 'WORLD_ID'
     | 'PORT'
+    | 'TICK_MS'
     | 'DATABASE_URL'
     | 'DB_POOL_MAX'
     | 'SHUTDOWN_TIMEOUT_MS'
@@ -61,6 +64,8 @@ export interface EnvIssue {
     | 'KERNEL_RETRY_DELAY_MS'
     | 'KERNEL_RETRY_MAX_DELAY_MS'
     | 'KERNEL_RECOVERY_INTERVAL_MS'
+    | 'METABOLISM_ENERGY_DECAY_PER_HOUR'
+    | 'METABOLISM_SATIETY_DECAY_PER_HOUR'
     | 'CHAT_ENABLED'
     | 'CHAT_PRIVATE_ENABLED'
     | 'NOTIFICATIONS_ENABLED'
@@ -238,6 +243,24 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       return fallback;
     }
     return value === 'true';
+  };
+  const tickMs = parseInteger(source['TICK_MS'] ?? '60000', 'TICK_MS', 1, 86400000, issues);
+  const lifeRates = {
+    energyDecayPerHour: parseInteger(
+      source['METABOLISM_ENERGY_DECAY_PER_HOUR'] || '3',
+      'METABOLISM_ENERGY_DECAY_PER_HOUR',
+      0,
+      20,
+      issues,
+    ),
+    satietyDecayPerHour: parseInteger(
+      (source['METABOLISM_SATIETY_DECAY_PER_HOUR'] ?? source['METABOLISM_HUNGER_GAIN_PER_HOUR']) ||
+        '4',
+      'METABOLISM_SATIETY_DECAY_PER_HOUR',
+      0,
+      20,
+      issues,
+    ),
   };
   const chatEnabled = parseBool('CHAT_ENABLED', source['CHAT_ENABLED'], !isProductionLike);
   const notificationsEnabled = parseBool(
@@ -562,6 +585,8 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       kernelRetryDelayMs,
       kernelRetryMaxDelayMs,
       kernelRecoveryIntervalMs,
+      tickMs,
+      lifeRates,
       chatEnabled,
       notificationsEnabled,
       chatPrivateEnabled,
