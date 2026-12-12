@@ -1,7 +1,7 @@
 # 88 — Informe de pruebas y benchmark de la economía viva
 
 **Fecha de ejecución:** 2026-12-12 (America/Havana).
-**Entorno:** Node.js 24.22.3; PostgreSQL 17 embebido; migraciones 0001–0027.
+**Entorno:** Node.js 24.22.3; PostgreSQL 17 embebido; migraciones 0001–0030.
 **Comando:**
 
 ```bash
@@ -22,6 +22,7 @@ LD_LIBRARY_PATH=/tmp/pglibs:$PWD/tools/runtime-hardening-pg17/node_modules/@embe
 ✓ repetir un ciclo no duplica producción
 ✓ la nómina es única por empresa y día
 ✓ el jugador adquiere una cooperativa y gestiona producción
+✓ reservas: bloquean existencias y se liberan sin deriva
 ✓ el jugador compra en el comercio y solicita empleo
 ✓ idempotencia: misma clave con cuerpo distinto es conflicto
 ✓ compras públicas usan presupuesto y ledger
@@ -31,7 +32,7 @@ LD_LIBRARY_PATH=/tmp/pglibs:$PWD/tools/runtime-hardening-pg17/node_modules/@embe
 ✓ concurrencia: dos nóminas simultáneas no duplican pagos
 ✓ benchmark: ciclos diarios en PostgreSQL real
 
-economía nacional viva: 18/18 pruebas
+economía nacional viva: 20/20 pruebas
 ```
 
 ## 2. Conciliación
@@ -42,6 +43,9 @@ compra pública, importación, avería, recuperación y reinicio:
 - `economy_ledger_reconciliation.drift_minor = 0` en todas las cuentas.
 - `economy_inventory_lot_reconciliation.drift_units = 0` en todos los lotes.
 - Sin producción, salario, consumo o entrega duplicados en los reintentos.
+- Una reserva de 2 unidades reduce el stock disponible, impide reservar más de
+  lo disponible y al liberarse restaura `reserved_units` sin mover la cantidad
+  física ni crear deriva.
 
 ## 3. Benchmark observado
 
@@ -49,13 +53,19 @@ Cuatro ciclos diarios completos (producción, reposición, nómina, hogares,
 precios e indicadores) sobre PostgreSQL real:
 
 ```
-benchmark: 4 ciclos en ~1.900 ms
-empresas activas: 12
-producción acumulada: ~59.000 unidades
-consumo acumulado: ~1.765 unidades
-envíos entregados: ~146
+benchmark: 4 ciclos en 2.021 ms
+empresas activas: 11
+producción acumulada: 58.451 unidades
+consumo acumulado: 1.712 unidades
+envíos entregados: 146
 deriva contable/inventario: 0/0
 ```
+
+En la corrida, `taller_privado` queda suspendida tras acumular compras de
+insumos sin un canal de venta suficiente. Es un resultado de solvencia
+reproducible del motor, no un fallo del bootstrap: la empresa conserva su
+historial y puede reactivarse con capital o demanda. Las demás empresas siguen
+activas.
 
 El benchmark es una medición del laboratorio, no una promesa de concurrencia
 de jugadores. No se declara capacidad de usuarios concurrentes sin una prueba
@@ -72,8 +82,9 @@ de carga específica.
 ✓ crea una orden de producción con clave idempotente
 ✓ protege la observabilidad administrativa
 ✓ rechaza mundos inválidos
+✓ reserva y libera existencias con idempotencia
 
-6/6 pruebas
+7/7 pruebas
 ```
 
 `services/worker/src/economy.test.ts`:
@@ -88,33 +99,52 @@ de carga específica.
 13/13 pruebas de worker (incluye worker.test.ts)
 ```
 
-`packages/economy-world/tests/domain.test.ts`: 8/8 pruebas de catálogo y
-planificadores puros.
+`packages/economy-world/tests/domain.test.ts`: 9/9 pruebas de catálogo y
+planificadores puros, incluida la pérdida de insumos declarada por receta.
 
 `apps/web/src/phone/EconomyApp.test.tsx`: 2/2 pruebas de la pestaña `negocios`
-(empresas, tablero y recepción de envíos). `phoneApi.test.ts`: 1/1 prueba de
-rutas e idempotencia de las mutaciones económicas.
+(empresas, tablero, inventario y recepción de envíos). La suite web completa
+queda en 275/275 pruebas, incluidas las rutas e idempotencia de las mutaciones
+económicas.
 
 ## 5. Pruebas globales
 
 `npm test` en todos los workspaces: OK. `npm run typecheck`: OK.
-`npm run lint`: OK.
+`npm run lint`: OK. `npm run design:check`: OK. `npm run build`: OK.
+
+Suites de integración relacionadas:
+
+```
+npm run test:economy-core  → 46/46
+npm run test:ledger        → 17/17
+npm run test:e2e           → E2E OK en 360×640, 390×844, 768×1024,
+                              1280×720 y 1366×768 (axe, desbordamiento y consola)
+npm run test:portal        → 18/18
+npm run test:admin         → 17/17
+```
+
+La API completa queda en 147/147 pruebas; `@nemesis/web` en 275/275; el
+worker en 13/13.
 
 ## 6. Pruebas de migración
 
-La migración `0027_economy_production.sql` se aplica sobre base limpia y sobre
-bases con migraciones anteriores. Las tablas nuevas son aditivas y llevan
-`world_id`; no se reescriben migraciones históricas.
+La secuencia incluye `0027_metabolism_food.sql`, `0028_food_catalog_base.sql`,
+`0029_player_institutions.sql` y la migración aditiva
+`0030_economy_production.sql`. Se aplica sobre base limpia y sobre bases con
+migraciones anteriores. Las tablas nuevas son aditivas y llevan `world_id`; no
+se reescriben migraciones históricas. La prueba verifica también las tablas de
+metabolismo e instituciones y la actualización desde 0021 con datos
+preservados.
 
 ```
 npm run test:migrations
-RESULTADO: MIGRACIONES OK — 0016 → 0027
+RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados
 ```
 
 ## 7. Evidencia reproducible
 
 - Laboratorio: `tools/economy-world/run.mjs`.
-- Migración: `db/migrations/0027_economy_production.sql`.
+- Migración: `db/migrations/0030_economy_production.sql`.
 - Implementación: `packages/economy-world/src/store.ts`.
 - Rutas: `services/api/src/economy-world.ts`.
 - Ciclos: `services/worker/src/economy.ts`.

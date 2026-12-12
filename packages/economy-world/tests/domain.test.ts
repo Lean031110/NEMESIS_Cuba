@@ -93,6 +93,24 @@ describe('economía nacional viva — planificadores', () => {
     expect(missing.blockers).toContain('missing_inputs');
   });
 
+  it('aplica la pérdida de insumos declarada por la receta', () => {
+    const plan = planProduction({
+      recipe: {
+        ...recipe,
+        inputs: [{ goodId: 'harina_trigo', units: 3, lossBp: 1_000 }],
+      },
+      facility,
+      plannedUnits: 10,
+      stock: new Map([['harina_trigo', { goodId: 'harina_trigo', units: 4, unitCostMinor: 10 }]]),
+      cashMinor: 1_000,
+      energyPriceMinor: 1,
+    });
+    expect(plan.feasible).toBe(true);
+    expect(plan.inputs[0]?.netUnits).toBe(3);
+    expect(plan.inputs[0]?.units).toBe(4);
+    expect(plan.inputs[0]?.costMinor).toBe(40);
+  });
+
   it('reduce lotes cuando la caja no alcanza', () => {
     const plan = planProduction({
       recipe,

@@ -31,6 +31,8 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [facilityId, setFacilityId] = useState('');
   const [recipeId, setRecipeId] = useState('');
   const [plannedUnits, setPlannedUnits] = useState(10);
+  const [reserveGoodId, setReserveGoodId] = useState('');
+  const [reserveUnits, setReserveUnits] = useState(1);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,6 +86,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       const facility = next.facilities[0];
       setFacilityId(facility?.facilityId ?? '');
       setRecipeId(facility?.recipeIds[0] ?? '');
+      setReserveGoodId(next.inventory?.[0]?.goodId ?? '');
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -412,6 +415,118 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   </div>
                 </div>
               ))}
+
+              <h4>Existencias y reservas</h4>
+              {(dashboard.inventory ?? []).length === 0 && (
+                <p className="muted small">Sin existencias registradas.</p>
+              )}
+              {(dashboard.inventory ?? []).slice(0, 8).map((lot) => {
+                const available = lot.units - lot.reservedUnits;
+                return (
+                  <div key={lot.lotId} className="product-card">
+                    <div>
+                      <strong>{lot.displayName}</strong>
+                      <small>
+                        {available} disponibles de {lot.units} · {lot.warehouseId} ·{' '}
+                        {formatMinor(lot.unitCostMinor)} / u
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="ghost small"
+                      disabled={busy || available < 1}
+                      onClick={() =>
+                        void action(async () => {
+                          await api.economyReserveInventory(
+                            dashboard.company.companyId,
+                            lot.goodId,
+                            1,
+                            lot.warehouseId,
+                          );
+                          await openCompany(dashboard.company.companyId);
+                          return `Reservada 1 unidad de ${lot.displayName}.`;
+                        })
+                      }
+                    >
+                      Reservar 1
+                    </button>
+                  </div>
+                );
+              })}
+
+              <div className="quote-row">
+                <label>
+                  Bien a reservar
+                  <select
+                    value={reserveGoodId}
+                    onChange={(event) => setReserveGoodId(event.target.value)}
+                  >
+                    {(dashboard.inventory ?? []).map((lot) => (
+                      <option key={lot.lotId} value={lot.goodId}>
+                        {lot.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Unidades
+                  <input
+                    type="number"
+                    min={1}
+                    value={reserveUnits}
+                    onChange={(event) =>
+                      setReserveUnits(Math.max(1, Number(event.target.value) || 1))
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={busy || reserveGoodId === ''}
+                  onClick={() =>
+                    void action(async () => {
+                      await api.economyReserveInventory(
+                        dashboard.company.companyId,
+                        reserveGoodId,
+                        reserveUnits,
+                      );
+                      await openCompany(dashboard.company.companyId);
+                      return `Reservadas ${reserveUnits} unidades.`;
+                    })
+                  }
+                >
+                  Reservar
+                </button>
+              </div>
+
+              {(dashboard.reservations ?? []).length === 0 ? (
+                <p className="muted small">Sin reservas activas.</p>
+              ) : (
+                (dashboard.reservations ?? []).map((reservation) => (
+                  <div key={reservation.reservationId} className="product-card">
+                    <div>
+                      <strong>{reservation.goodId}</strong>
+                      <small>
+                        {reservation.units} u reservadas · {reservation.warehouseId}
+                      </small>
+                    </div>
+                    <button
+                      type="button"
+                      className="ghost small"
+                      disabled={busy}
+                      onClick={() =>
+                        void action(async () => {
+                          await api.economyReleaseReservation(reservation.reservationId);
+                          await openCompany(dashboard.company.companyId);
+                          return 'Reserva liberada.';
+                        })
+                      }
+                    >
+                      Liberar
+                    </button>
+                  </div>
+                ))
+              )}
 
               <h4>Empleo</h4>
               {dashboard.jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}

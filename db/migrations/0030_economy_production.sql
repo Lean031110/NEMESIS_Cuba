@@ -1,4 +1,4 @@
--- 0027_economy_production.sql
+-- 0030_economy_production.sql
 -- Economía productiva nacional: catálogo de bienes y recetas, empresas,
 -- instalaciones, almacenes con lotes y trazabilidad, órdenes de producción,
 -- empleo y nómina, hogares NPC por cohortes, proveedores y envíos, comercio
@@ -285,6 +285,33 @@ CREATE INDEX IF NOT EXISTS economy_inventory_lot_available_idx
 
 CREATE INDEX IF NOT EXISTS economy_inventory_lot_company_idx
   ON economy_inventory_lot (world_id, company_id, good_id, status);
+
+CREATE TABLE IF NOT EXISTS economy_inventory_reservation (
+  world_id        text        NOT NULL,
+  reservation_id  uuid        NOT NULL,
+  lot_id          uuid        NOT NULL,
+  warehouse_id    text        NOT NULL,
+  good_id         text        NOT NULL,
+  owner_kind      text        NOT NULL CHECK (owner_kind IN ('firm', 'state', 'character', 'system')),
+  owner_id        text        NOT NULL,
+  units           bigint      NOT NULL CHECK (units > 0),
+  status          text        NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'released', 'consumed')),
+  source_ref      text        NOT NULL DEFAULT '' CHECK (length(source_ref) <= 128),
+  idempotency_key text        NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 128),
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (world_id, reservation_id),
+  UNIQUE (world_id, idempotency_key),
+  FOREIGN KEY (world_id, lot_id)
+    REFERENCES economy_inventory_lot (world_id, lot_id) ON DELETE RESTRICT,
+  FOREIGN KEY (world_id, warehouse_id)
+    REFERENCES economy_warehouse (world_id, warehouse_id) ON DELETE RESTRICT,
+  FOREIGN KEY (world_id, good_id)
+    REFERENCES economy_good (world_id, good_id) ON DELETE RESTRICT
+);
+
+CREATE INDEX IF NOT EXISTS economy_inventory_reservation_active_idx
+  ON economy_inventory_reservation (world_id, lot_id, status);
 
 CREATE TABLE IF NOT EXISTS economy_inventory_movement (
   world_id        text        NOT NULL,

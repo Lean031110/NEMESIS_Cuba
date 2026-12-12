@@ -30,6 +30,30 @@ function fakeService(): WorldEconomyService {
     listCompanies: vi.fn(async () => []),
     companyDashboard: vi.fn(),
     listShipments: vi.fn(async () => []),
+    reserveInventory: vi.fn(async () => ({
+      reservationId: 'reservation-1',
+      lotId: 'lot-1',
+      warehouseId: 'raw_coop',
+      goodId: 'madera',
+      ownerKind: 'firm',
+      ownerId: 'muebles_coop',
+      units: 5,
+      status: 'active',
+      sourceRef: '',
+      createdAt: new Date().toISOString(),
+    })),
+    releaseInventory: vi.fn(async () => ({
+      reservationId: 'reservation-1',
+      lotId: 'lot-1',
+      warehouseId: 'raw_coop',
+      goodId: 'madera',
+      ownerKind: 'firm',
+      ownerId: 'muebles_coop',
+      units: 5,
+      status: 'released',
+      sourceRef: '',
+      createdAt: new Date().toISOString(),
+    })),
     acquireCompany: vi.fn(),
     createProductionOrder: vi.fn(async () => ({
       orderId: 'order-1',
@@ -134,6 +158,35 @@ describe('services/api — economía nacional viva', () => {
         plannedUnits: 20,
       }),
     );
+  });
+
+  it('reserva y libera existencias con idempotencia', async () => {
+    const service = fakeService();
+    const server = app(service);
+    const reserved = await server.inject({
+      method: 'POST',
+      url: `/worlds/${WORLD}/economy-world/companies/muebles_coop/reservations`,
+      headers: {
+        authorization: 'Bearer player-token',
+        'idempotency-key': 'test-reserve-1',
+      },
+      payload: { goodId: 'madera', units: 5 },
+    });
+    expect(reserved.statusCode).toBe(200);
+    expect(reserved.json().reservationId).toBe('reservation-1');
+    expect(service.reserveInventory).toHaveBeenCalledWith(
+      expect.objectContaining({ worldId: WORLD, companyId: 'muebles_coop', units: 5 }),
+    );
+    const released = await server.inject({
+      method: 'POST',
+      url: `/worlds/${WORLD}/economy-world/reservations/reservation-1/release`,
+      headers: {
+        authorization: 'Bearer player-token',
+        'idempotency-key': 'test-release-1',
+      },
+    });
+    expect(released.statusCode).toBe(200);
+    expect(released.json().status).toBe('released');
   });
 
   it('protege la observabilidad administrativa', async () => {

@@ -144,7 +144,7 @@ El núcleo de simulación, economía, NPC y estado debe permanecer independiente
 - **Economía contable:** CUP, NEM y CUP-R usan libros separados y conciliables; cada movimiento debe ser verificable e idempotente.
 - **Estado auditable:** la IA estatal propone y ejecuta solo políticas dentro de límites publicados, versionados y probados.
 - **Mundo persistente:** horarios, trabajos, viajes, negocios y procesos continúan sin que el jugador esté conectado.
-- **Economía nacional viva:** producción, empresas, empleo, hogares, proveedores, logística, precios e indicadores se ejecutan en ciclos durables sobre el ledger; toda mercancía tiene lote, movimiento y procedencia. Ver `docs/economy/85_LIVING_NATIONAL_ECONOMY_ARCHITECTURE.md`.
+- **Economía nacional viva:** producción, empresas, empleo, hogares, proveedores, logística, precios e indicadores se ejecutan en ciclos durables sobre el ledger; toda mercancía tiene lote, movimiento, procedencia y reservas trazables. Ver `docs/economy/85_LIVING_NATIONAL_ECONOMY_ARCHITECTURE.md`.
 - **Cuba verificable:** territorios, instituciones y legislación se documentan con fuentes y fechas; no se inventan datos oficiales.
 - **Modularidad real:** cada módulo tiene contrato, pruebas, permisos, dependencias, migración y rollback.
 - **Actualizaciones graduales:** no se promete cero interrupciones mágicas; se diseña para activar funcionalidades sin apagar el mundo y desplegar código mediante rolling/blue-green.

@@ -4,6 +4,7 @@ import type {
   EconomyCompanyView,
   EconomyEmploymentView,
   EconomyProductionOrderView,
+  EconomyReservationView,
   EconomyRetailPurchaseView,
   EconomyShipmentView,
 } from './economyWorldTypes';
@@ -139,6 +140,37 @@ export class PhoneApi {
   economyCompanyDashboard(companyId: string): Promise<EconomyCompanyDashboard> {
     return this.#call(
       world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/dashboard`),
+    );
+  }
+
+  economyReserveInventory(
+    companyId: string,
+    goodId: string,
+    units: number,
+    warehouseId?: string,
+  ): Promise<EconomyReservationView> {
+    return this.#call(
+      world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/reservations`),
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          goodId,
+          units,
+          ...(warehouseId === undefined ? {} : { warehouseId }),
+        }),
+      },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyReleaseReservation(reservationId: string): Promise<EconomyReservationView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/reservations/${encodeURIComponent(reservationId)}/release`,
+      ),
+      { method: 'POST' },
+      newIdempotencyKey(),
     );
   }
 

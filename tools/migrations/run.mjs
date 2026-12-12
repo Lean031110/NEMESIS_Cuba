@@ -1,7 +1,7 @@
 /**
- * Verifica las migraciones 0017 a 0027 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
- * NPC existentes, la llegada de 0025/0026/0027 sobre ese historial y la
+ * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
  * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -41,7 +41,10 @@ async function main() {
   const originReference = files.filter((file) => file.version === '0024');
   const publicPortal = files.filter((file) => file.version === '0025');
   const adminPresenceEditorial = files.filter((file) => file.version === '0026');
-  const economyWorld = files.filter((file) => file.version === '0027');
+  const metabolismFood = files.filter((file) => file.version === '0027');
+  const foodCatalogBase = files.filter((file) => file.version === '0028');
+  const playerInstitutions = files.filter((file) => file.version === '0029');
+  const economyWorld = files.filter((file) => file.version === '0030');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -53,7 +56,10 @@ async function main() {
   assert.equal(originReference.length, 1, 'debe existir 0024');
   assert.equal(publicPortal.length, 1, 'debe existir 0025');
   assert.equal(adminPresenceEditorial.length, 1, 'debe existir 0026');
-  assert.equal(economyWorld.length, 1, 'debe existir 0027');
+  assert.equal(metabolismFood.length, 1, 'debe existir 0027');
+  assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
+  assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
+  assert.equal(economyWorld.length, 1, 'debe existir 0030');
   assert.equal(
     files.filter((file) => file.version === '0018').length,
     1,
@@ -138,7 +144,7 @@ async function main() {
 
     // 0022, 0023 y 0024 se aplican al final, en orden, para probar la
     // actualización sobre datos existentes sin saltarse el orden del historial.
-    const deferred = new Set(['0022', '0023', '0024', '0025', '0026', '0027']);
+    const deferred = new Set(['0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030']);
     await runMigrations(
       sqlClientFrom(client),
       files.filter((file) => !deferred.has(file.version)),
@@ -537,6 +543,16 @@ async function main() {
     for (const [key, value] of Object.entries(adminTables.rows[0])) {
       assert.ok(value !== null, `0026 debe crear la tabla ${key}`);
     }
+    const metabolismTables = await client.query(
+      `SELECT to_regclass('public.game_food_effect') AS effect,
+              to_regclass('public.game_food_default') AS food_default,
+              to_regclass('public.player_institution') AS institution,
+              to_regclass('public.player_institution_membership') AS membership,
+              to_regclass('public.player_institution_invitation') AS invitation`,
+    );
+    for (const [key, value] of Object.entries(metabolismTables.rows[0])) {
+      assert.ok(value !== null, `0027–0029 debe crear la tabla ${key}`);
+    }
     const economyTables = await client.query(
       `SELECT to_regclass('public.economy_good') AS good,
               to_regclass('public.economy_recipe') AS recipe,
@@ -550,7 +566,7 @@ async function main() {
               to_regclass('public.economy_operation') AS operation`,
     );
     for (const [key, value] of Object.entries(economyTables.rows[0])) {
-      assert.ok(value !== null, `0027 debe crear la tabla ${key}`);
+      assert.ok(value !== null, `0030 debe crear la tabla ${key}`);
     }
 
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
@@ -560,7 +576,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0027, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
