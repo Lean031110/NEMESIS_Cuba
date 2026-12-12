@@ -672,6 +672,10 @@ async function main() {
     await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
     // A 0026 row can outlive a closed global pause; there is no history
     // from which 0027 could reconstruct the missing overlap.
+    await client.query(
+      `INSERT INTO game_world_clock(world_id,epoch_ms,last_real_ms,paused_at_ms,pause_reason,version)
+       VALUES ('migration-old-writer',1000,1000,1000,'maintenance',2)`,
+    );
     const legacyLife = await client.query(
       `INSERT INTO game_character_life(world_id,character_id,last_applied_ms,siesta_started_ms,
         siesta_ends_ms,siesta_world_start_ms,time_offset_ms)
@@ -712,6 +716,31 @@ async function main() {
         )
       ).rows[0].time_offset_ms,
       '20177',
+    );
+    // An old API resuming a migrated clock must not silently split the two records.
+    const resumeOld = () =>
+      client.query(
+        `UPDATE game_world_clock SET paused_at_ms=NULL,pause_reason=NULL,last_real_ms=2000,
+              version=version+1 WHERE world_id='migration-old-writer'`,
+      );
+    await assert.rejects(resumeOld, { code: '23514' });
+    const pausedState = await client.query(
+      `SELECT c.paused_at_ms,p.end_ms,c.version FROM game_world_clock c
+       JOIN game_clock_pause p USING(world_id) WHERE c.world_id='migration-old-writer'`,
+    );
+    assert.deepEqual(pausedState.rows, [{ paused_at_ms: '1000', end_ms: null, version: '2' }]);
+    await client.query('BEGIN');
+    await client.query(
+      "UPDATE game_clock_pause SET end_ms=2000 WHERE world_id='migration-old-writer' AND end_ms IS NULL",
+    );
+    await resumeOld();
+    await client.query('COMMIT');
+    await assert.rejects(
+      client.query(
+        `UPDATE game_world_clock SET paused_at_ms=3000,pause_reason='maintenance',last_real_ms=3000,
+              version=version+1 WHERE world_id='migration-old-writer'`,
+      ),
+      { code: '23514' },
     );
     await customized.bootstrap(customWorld);
     assert.equal(
