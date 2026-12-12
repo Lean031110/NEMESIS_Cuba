@@ -239,7 +239,6 @@ async function main() {
         assert.equal(a.siesta.startedAtMs, b.siesta.startedAtMs);
         assert.equal(a.siesta.endsAtMs, b.siesta.endsAtMs);
       });
-
     });
 
     await group('inventario y auditoría', async () => {
