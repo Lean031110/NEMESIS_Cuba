@@ -118,7 +118,13 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
           .code(auth.status)
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
-      return options.service.getLife(worldId, auth.playerId, now());
+      try {
+        return await options.service.getLife(worldId, auth.playerId, now());
+      } catch (error) {
+        if (error instanceof MetabolismError)
+          return reply.code(error.status).send({ error: error.code });
+        throw error;
+      }
     },
   );
 
@@ -135,7 +141,14 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
           .code(auth.status)
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
-      const life = await options.service.startSiesta(worldId, auth.playerId, now());
+      let life;
+      try {
+        life = await options.service.startSiesta(worldId, auth.playerId, now());
+      } catch (error) {
+        if (error instanceof MetabolismError)
+          return reply.code(error.status).send({ error: error.code });
+        throw error;
+      }
       await options.service.appendAudit({
         worldId,
         actorId: auth.playerId,

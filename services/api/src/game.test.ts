@@ -4,7 +4,7 @@ import { buildApp } from './app.js';
 import { StaticAdminResolver } from './admin.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
 import type { GameService } from './game.js';
-import type { ClockView, LifeSnapshot } from '@nemesis/game-store';
+import { MetabolismError, type ClockView, type LifeSnapshot } from '@nemesis/game-store';
 
 const CLOCK: ClockView = {
   worldId: 'cuba',
@@ -139,6 +139,29 @@ describe('services/api — rutas de juego', () => {
     expect(inventory.json()).toMatchObject({ characterId: 'ana', items: [{ productId: 'pan' }] });
     await app.close();
   });
+
+  it.each(['life', 'rest'] as const)(
+    'devuelve 503 sin auditar con una política inválida (%s)',
+    async (path) => {
+      const service = fakeService();
+      const error = new MetabolismError('invalid_metabolism_policy', 'política inválida', 503);
+      vi.mocked(service.getLife).mockRejectedValue(error);
+      vi.mocked(service.startSiesta).mockRejectedValue(error);
+      const app = appWith(service);
+      try {
+        const response = await app.inject({
+          method: path === 'life' ? 'GET' : 'POST',
+          url: '/worlds/cuba/players/me/' + path,
+          headers: { authorization: 'Bearer token-ana' },
+        });
+        expect(response.statusCode).toBe(503);
+        expect(response.json()).toEqual({ error: 'invalid_metabolism_policy' });
+        expect(service.appendAudit).not.toHaveBeenCalled();
+      } finally {
+        await app.close();
+      }
+    },
+  );
 
   it('registra auditoría al iniciar una siesta', async () => {
     const service = fakeService();

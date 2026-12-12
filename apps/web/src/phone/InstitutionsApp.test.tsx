@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -245,6 +245,33 @@ describe('InstitutionsApp', () => {
     expect(screen.getByTestId('institutions-tab-directory').getAttribute('aria-selected')).toBe(
       'true',
     );
+    expect(screen.queryByTestId('institution-detail')).toBeNull();
+  });
+
+  it('cerrar el detalle durante la fundación lo mantiene cerrado', async () => {
+    let done!: () => void;
+    const pending = new Promise<void>((r) => {
+      done = r;
+    });
+    render(
+      <InstitutionsApp
+        api={fakeApi({
+          createInstitution: async () => {
+            await pending;
+            return { ...INSTITUTION, name: 'Nueva' };
+          },
+        })}
+      />,
+    );
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    fireEvent.click(screen.getByTestId('institutions-create-toggle'));
+    fireEvent.change(screen.getByTestId('institution-name'), { target: { value: 'Nueva' } });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+    fireEvent.click(
+      within(screen.getByTestId('institution-detail')).getByRole('button', { name: 'cerrar' }),
+    );
+    await act(async () => done());
+    expect(await screen.findByText(/Institución creada/)).toBeTruthy();
     expect(screen.queryByTestId('institution-detail')).toBeNull();
   });
 

@@ -107,6 +107,7 @@ export class ApiClient {
         : null;
 
     let response: Response;
+    let body: unknown = null;
     try {
       response = await this.#fetch(`${this.#baseUrl}${path}`, {
         method,
@@ -115,30 +116,19 @@ export class ApiClient {
         signal: controller.signal,
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
+      if (response.status === 204) return { ok: true, data: undefined as T };
+      try {
+        body = await response.json();
+      } catch (error) {
+        if (controller.signal.aborted) throw error;
+      }
     } catch {
-      if (timedOut) {
-        return { ok: false, status: 0, error: 'timeout' };
-      }
-      if (callerSignal?.aborted === true || controller.signal.aborted) {
-        return { ok: false, status: 0, error: 'cancelled' };
-      }
+      if (timedOut) return { ok: false, status: 0, error: 'timeout' };
+      if (controller.signal.aborted) return { ok: false, status: 0, error: 'cancelled' };
       return { ok: false, status: 0, error: 'transport' };
     } finally {
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
+      if (timer !== null) clearTimeout(timer);
       callerSignal?.removeEventListener('abort', forwardAbort);
-    }
-
-    if (response.status === 204) {
-      return { ok: true, data: undefined as T };
-    }
-
-    let body: unknown = null;
-    try {
-      body = await response.json();
-    } catch {
-      body = null;
     }
 
     if (response.ok) {
