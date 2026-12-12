@@ -354,6 +354,31 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(events).toContain('rejected:not_synchronized');
   });
 
+  it('una respuesta antigua no reemplaza la posición confirmada', async () => {
+    const api = new SimServer();
+    const states: AuthoritativeState[] = [];
+    const subject = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `stale-${value}`,
+      onState: (next) => states.push(next),
+    });
+    await subject.sync();
+    await subject.intend('east');
+    const newer = subject.state;
+    expect(newer).not.toBeNull();
+    expect(newer?.version).toBeGreaterThan(1);
+    const notified = states.length;
+
+    // Una respuesta retrasada del servidor con la versión anterior llega
+    // después de la confirmación nueva.
+    api.getState = async () => state({ x: 0, y: 0, version: 1, sequence: 0 });
+    const synced = await subject.sync();
+
+    expect(synced).toBe(newer);
+    expect(subject.state).toBe(newer);
+    expect(states).toHaveLength(notified);
+  });
+
   it('dispose cancela y deja de procesar la cola', async () => {
     const api = new SimServer();
     const subject = client(api);

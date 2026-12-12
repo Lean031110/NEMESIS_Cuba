@@ -87,6 +87,18 @@ export interface MovementClientOptions {
   readonly maxConflictRetries?: number;
 }
 
+/**
+ * Estado autoritativo más nuevo. La versión manda; la secuencia desempata
+ * dentro de la misma versión. Una respuesta con versión o secuencia anterior
+ * es una repetición fuera de orden y no debe reemplazar la posición mostrada.
+ */
+export function isNewerState(next: AuthoritativeState, previous: AuthoritativeState): boolean {
+  if (next.version !== previous.version) {
+    return next.version > previous.version;
+  }
+  return next.sequence > previous.sequence;
+}
+
 function delay(ms: number): Promise<void> {
   if (ms <= 0) {
     return Promise.resolve();
@@ -329,7 +341,9 @@ export class AuthoritativeMovementClient {
     }
     if (isState(result)) {
       this.#accept(result);
-      return result;
+      // Devuelve la posición confirmada vigente: si la respuesta era antigua,
+      // `#accept` la descartó y el llamador no debe tratarla como actual.
+      return this.#state;
     }
     if (result.kind === 'transport') {
       this.#onTransportError?.(result.message);
@@ -338,6 +352,12 @@ export class AuthoritativeMovementClient {
   }
 
   #accept(state: AuthoritativeState): void {
+    const current = this.#state;
+    if (current !== null && !isNewerState(state, current)) {
+      // Respuesta antigua o repetida: no reemplaza una posición confirmada
+      // más nueva y no notifica al consumidor otra vez.
+      return;
+    }
     this.#state = state;
     this.#onState?.(state);
   }
