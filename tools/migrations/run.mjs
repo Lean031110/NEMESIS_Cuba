@@ -79,8 +79,13 @@ async function main() {
     });
     cleanup = async () => {
       await pool.end();
-      await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
-      await admin.end();
+      try {
+        // The pool has drained. Drop normally so PostgreSQL waits for the last
+        // disconnect instead of sending 57P01 to a socket still closing.
+        await admin.query(`DROP DATABASE IF EXISTS "${database}"`);
+      } finally {
+        await admin.end();
+      }
     };
   } else {
     const server = await startPostgres({ database });
