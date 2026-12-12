@@ -6,6 +6,7 @@ import {
   DEFAULT_ENERGY_DECAY_PER_HOUR,
   DEFAULT_SATIETY_DECAY_PER_HOUR,
   SIESTA_DURATION_MS,
+  SIESTA_ENERGY_RECOVERY,
   applyFoodEffect,
   applyPassiveDecay,
   clampStat,
@@ -160,7 +161,57 @@ function stateOf(row: LifeDbRow): LifeState {
   return { energy: Number(row.energy), hunger: Number(row.hunger) };
 }
 
+const STAT_SCALE = 100_000_000_000_000n;
+const MAX_STORED = BigInt(MAX_STAT) * STAT_SCALE;
+function storedStat(raw: string): bigint {
+  const [whole = '0', fraction = ''] = raw.split('.');
+  return BigInt(whole) * STAT_SCALE + BigInt(fraction.padEnd(14, '0'));
+}
+function statText(value: bigint): string {
+  return (value / STAT_SCALE).toString() + '.' + (value % STAT_SCALE).toString().padStart(14, '0');
+}
+
+// The difference of cumulative integer quanta is independent of the number of checkpoints.
+// Parse the decimal rate (including JS scientific notation) without casting a large time product to float.
+function cumulativeDecay(rate: number) {
+  const [mantissa = '0', power = '0'] = String(rate).split('e');
+  const [whole = '0', fraction = ''] = mantissa.split('.');
+  const shift = 14 + Number(power) - fraction.length;
+  const numerator = BigInt(whole + fraction) * 10n ** BigInt(Math.max(shift, 0));
+  const denominator = 3_600_000n * 10n ** BigInt(Math.max(-shift, 0));
+  return (ms: number) => (BigInt(ms) * numerator) / denominator;
+}
+
+function exactPassive(
+  raw: string,
+  rate: number,
+  from: number,
+  to: number,
+  nap: Siesta | null,
+  recovery: number,
+): string {
+  let value = storedStat(raw);
+  const cumulative = cumulativeDecay(rate);
+  const decay = (start: number, end: number) => {
+    if (end > start) {
+      value -= cumulative(end) - cumulative(start);
+      if (value < 0n) value = 0n;
+    }
+  };
+  if (nap === null) decay(from, to);
+  else {
+    decay(from, Math.min(to, nap.startedAtMs));
+    if (to >= nap.endsAtMs) {
+      value += BigInt(recovery) * STAT_SCALE;
+      if (value > MAX_STORED) value = MAX_STORED;
+      decay(Math.max(from, nap.endsAtMs), to);
+    }
+  }
+  return statText(value);
+}
+
 interface AdvancedLife {
+  exact?: { energy: string; hunger: string };
   state: LifeState;
   siesta: Siesta | null;
   siestaWorldStartMs: number | null;
@@ -359,6 +410,7 @@ export class LifeStore {
         };
       }
       const next: AdvancedLife = {
+        ...(advanced.exact && { exact: advanced.exact }),
         state: advanced.state,
         siesta,
         siestaWorldStartMs: worldTimeAt(clock, startMs),
@@ -406,6 +458,7 @@ export class LifeStore {
     }
     const hash = eatHash(input.productId, units);
     const client = await this.#pool.connect();
+    let discard = false;
     try {
       await client.query('BEGIN');
       // Preserve the same inventory error for unknown and foreign owners.
@@ -471,11 +524,13 @@ export class LifeStore {
             };
           } catch (error) {
             if (
-              !(error instanceof MetabolismError) ||
+              error instanceof MetabolismError &&
               !['invalid_metabolism_policy', 'metabolism_policy_mismatch'].includes(error.code)
             )
               throw error;
-            await client.query('ROLLBACK');
+            await client.query('ROLLBACK').catch(() => {
+              discard = true;
+            });
             return {
               life: row.result.life,
               inventory: row.result.inventory,
@@ -616,10 +671,12 @@ export class LifeStore {
       await client.query('COMMIT');
       return result;
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('ROLLBACK').catch(() => {
+        discard = true;
+      });
       throw error;
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -871,11 +928,29 @@ export class LifeStore {
       advanced.timeOffsetMs += Math.max(0, end - start - Number(pauses.rows[0]?.paused));
     }
     if (advanced.changed) {
+      const from = Number(row.last_applied_ms),
+        nap = siestaOf(row);
+      advanced.exact = {
+        energy: exactPassive(
+          row.energy,
+          energyDecayPerHour,
+          from,
+          nowMs,
+          nap,
+          SIESTA_ENERGY_RECOVERY,
+        ),
+        hunger: exactPassive(row.hunger, satietyDecayPerHour, from, nowMs, nap, 0),
+      };
+      advanced.state = {
+        energy: Number(advanced.exact.energy),
+        hunger: Number(advanced.exact.hunger),
+      };
       row.updated_at = new Date(
         await this.#write(client, worldId, characterId, advanced, row.version),
       );
       return { advanced, version: Number(row.version) + 1 };
     }
+    advanced.exact = { energy: row.energy, hunger: row.hunger };
     return { advanced, version: Number(row.version) };
   }
 
@@ -935,8 +1010,8 @@ export class LifeStore {
       [
         worldId,
         characterId,
-        stats.energy,
-        stats.hunger,
+        advanced.exact?.energy ?? stats.energy,
+        advanced.exact?.hunger ?? stats.hunger,
         stats.mood,
         advanced.siesta === null ? null : advanced.siesta.startedAtMs,
         advanced.siesta === null ? null : advanced.siesta.endsAtMs,

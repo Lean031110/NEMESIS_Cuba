@@ -60,12 +60,20 @@ async function main(): Promise<void> {
   );
 
   try {
-    const files = loadMigrations(migrationsDir);
+    const manifest = loadMigrations(migrationsDir);
+    const prepareFood = process.argv.includes('--prepare-food-bootstrap');
+    if (prepareFood && process.argv.includes('--service-start'))
+      throw new MigrationError('la preparación del catálogo es un paso de mantenimiento explícito');
+    if (prepareFood && !manifest.some((file) => file.version === '0027'))
+      throw new MigrationError('falta 0027 en el manifiesto de preparación');
+    // Validate the unmodified prefix with the normal migration lock/checksums.
+    // A database already past 0027 is rejected by planMigrations, never rewound.
+    const files = prepareFood ? manifest.filter((file) => file.version <= '0027') : manifest;
     const client = await pool.connect();
     try {
       const report = await runMigrations(sqlClientFrom(client), files, {
         dryRun,
-        serviceStartup: process.argv.includes('--service-start'),
+        serviceStartup: prepareFood || process.argv.includes('--service-start'),
       });
       console.log(
         JSON.stringify({

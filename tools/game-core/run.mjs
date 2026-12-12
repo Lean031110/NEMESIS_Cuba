@@ -722,6 +722,42 @@ async function main() {
           (e) => e.code === 'idempotency_conflict' && e.status === 422,
         );
       });
+      await test('un bloqueo de inventario no oculta un recibo confirmado', async () => {
+        const id = await registerCharacter('replay_snapshot', METAB);
+        await seedInventory(METAB, id, 'pan', 2);
+        const paid = await game.eat(METAB, id, { productId: 'pan' }, 'snapshot-replay', T);
+        const url = new URL(pool.options.connectionString);
+        url.searchParams.set('statement_timeout', '300');
+        const reads = createPgPool({ connectionString: url.href, maxConnections: 1 });
+        const writer = await pool.connect();
+        try {
+          await writer.query('BEGIN');
+          await writer.query('LOCK TABLE economy_inventory IN ACCESS EXCLUSIVE MODE');
+          const replay = await new GameStore({ pool: reads }).eat(
+            METAB,
+            id,
+            { productId: 'pan' },
+            'snapshot-replay',
+            T + HOUR,
+          );
+          assert.deepEqual(replay, {
+            ...paid,
+            snapshotSource: 'committed_receipt',
+            consumed: { ...paid.consumed, replayed: true },
+          });
+        } finally {
+          try {
+            await writer.query('ROLLBACK');
+          } finally {
+            writer.release();
+            await reads.end();
+          }
+        }
+        assert.equal(
+          (await game.listInventory(METAB, id)).find((i) => i.productId === 'pan').units,
+          1,
+        );
+      });
       await test('un recibo confirmado sobrevive a una política inválida sin segundo débito', async () => {
         const id = await registerCharacter('recibo_politica', METAB);
         await seedInventory(METAB, id, 'pan', 2);
@@ -777,6 +813,34 @@ async function main() {
         }
       });
 
+      await test('la tasa diminuta conserva la misma saciedad y ánimo a ambos lados del umbral', async () => {
+        const world = 'precision-tiny',
+          id = await registerCharacter('precision_tiny', world);
+        await game.getLife(world, id, T);
+        await pool.query(
+          `ALTER DATABASE "game_${RUN_ID}" SET nemesis.metabolism_rates TO '{"precision-tiny":[0,1e-12]}'`,
+        );
+        const read = async () =>
+          (
+            await pool.query(
+              'SELECT hunger,energy,mood FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+              [world, id],
+            )
+          ).rows[0];
+        try {
+          await setLife(world, id, 100, 25.0005000000001, T);
+          await game.getLife(world, id, T + HOUR);
+          const one = await read();
+          await setLife(world, id, 100, 25.0005000000001, T);
+          for (let i = 1; i <= 3600; i++) await game.getLife(world, id, T + i * 1000);
+          assert.deepEqual(await read(), one);
+          assert.equal(one.hunger, '25.00049999999910');
+          assert.equal(one.mood, 'hambriento');
+          assert.equal(Number(one.energy), 100);
+        } finally {
+          await pool.query(`ALTER DATABASE "game_${RUN_ID}" RESET nemesis.metabolism_rates`);
+        }
+      });
       await test('3600 checkpoints persistidos reproducen una hora de desgaste', async () => {
         for (const [label, rates, expected] of [
           ['default', {}, { energy: 97, hunger: 96 }],
@@ -1295,11 +1359,14 @@ async function main() {
       });
       await test('un error específico no monopoliza los lotes de tamaño uno', async () => {
         const world = 'metabolism-retry';
-        const bad = await registerCharacter('metab_retry_old', world);
-        const bad2 = await registerCharacter('metab_retry_bad2', world);
+        // Force the ID sweep to encounter an already-current row before the healthy due row.
+        const ids = [];
+        for (const suffix of ['old', 'bad2', 'next', 'current'])
+          ids.push(await registerCharacter('metab_retry_' + suffix, world));
+        const [bad, current, other, bad2] = ids.sort();
+        await game.getLife(world, current, T);
         await game.getLife(world, bad2, T);
         await setLife(world, bad2, 75, 75, T - 1.5 * HOUR);
-        const other = await registerCharacter('metab_retry_next', world);
         await game.getLife(world, bad, T);
         await game.getLife(world, other, T);
         await setLife(world, bad, 75, 75, T - 2 * HOUR);
@@ -1328,6 +1395,7 @@ async function main() {
           retryNow += 60_000;
           for (let i = 0; i < 4 && (await read(other)) !== T; i++) await run();
           assert.equal(await read(other), T);
+          assert.equal(await read(current), T);
         } finally {
           await pool.query('DROP TRIGGER IF EXISTS lab_reject_old ON game_character_life');
           await pool.query('DROP FUNCTION lab_reject_old()');

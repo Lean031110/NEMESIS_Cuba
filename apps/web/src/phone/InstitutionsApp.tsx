@@ -1,5 +1,5 @@
 import { Button, Field, Section } from '../ui';
-import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import {
   assignableInstitutionRoles,
   canAssignInstitutionRole,
@@ -38,6 +38,7 @@ function dateLabel(iso: string): string {
 }
 
 export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Element {
+  const tabId = useId();
   const [tab, setTab] = useState<Tab>('mine');
   const [mine, setMine] = useState<PlayerInstitutionView[]>([]);
   const [directory, setDirectory] = useState<PlayerInstitutionView[]>([]);
@@ -265,7 +266,10 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           ? `Ya eres parte de ${result.invitation.institutionName}.`
           : `Rechazaste la invitación a ${result.invitation.institutionName}.`,
       );
-      await loadRef.current();
+      setInvitations((current) =>
+        current.filter((item) => item.invitationId !== invitation.invitationId),
+      );
+      void loadRef.current();
       if (action === 'accept' && selectedId.current === invitation.institutionId) {
         if (selected && selected.institutionId === invitation.institutionId) await open(selected);
         else {
@@ -400,10 +404,39 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
-      <div className="segmented" role="tablist" aria-label="Vistas de instituciones">
+      <div
+        className="segmented"
+        role="tablist"
+        aria-label="Vistas de instituciones"
+        onKeyDown={(event) => {
+          const buttons = Array.from(
+            event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+          );
+          const index = buttons.indexOf(event.target as HTMLButtonElement);
+          if (index < 0) return;
+          const next =
+            event.key === 'ArrowRight'
+              ? (index + 1) % buttons.length
+              : event.key === 'ArrowLeft'
+                ? (index + buttons.length - 1) % buttons.length
+                : event.key === 'Home'
+                  ? 0
+                  : event.key === 'End'
+                    ? buttons.length - 1
+                    : -1;
+          if (next >= 0) {
+            event.preventDefault();
+            buttons[next]?.focus();
+            buttons[next]?.click();
+          }
+        }}
+      >
         <Button
           type="button"
           role="tab"
+          id={tabId + '-mine'}
+          aria-controls={tabId + '-mine-panel'}
+          tabIndex={tab === 'mine' ? 0 : -1}
           aria-selected={tab === 'mine'}
           className={tab === 'mine' ? 'is-active' : ''}
           data-testid="institutions-tab-mine"
@@ -414,6 +447,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         <Button
           type="button"
           role="tab"
+          id={tabId + '-directory'}
+          aria-controls={tabId + '-directory-panel'}
+          tabIndex={tab === 'directory' ? 0 : -1}
           aria-selected={tab === 'directory'}
           className={tab === 'directory' ? 'is-active' : ''}
           data-testid="institutions-tab-directory"
@@ -424,6 +460,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         <Button
           type="button"
           role="tab"
+          id={tabId + '-invitations'}
+          aria-controls={tabId + '-invitations-panel'}
+          tabIndex={tab === 'invitations' ? 0 : -1}
           aria-selected={tab === 'invitations'}
           className={tab === 'invitations' ? 'is-active' : ''}
           data-testid="institutions-tab-invitations"
@@ -434,7 +473,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       </div>
 
       {tab === 'mine' && (
-        <Section className="list-stack" data-testid="institutions-list">
+        <Section
+          id={tabId + '-mine-panel'}
+          role="tabpanel"
+          aria-labelledby={tabId + '-mine'}
+          className="list-stack"
+          data-testid="institutions-list"
+        >
           {loaded.mine && !mineError && mine.length === 0 && (
             <p className="muted small">
               Todavía no perteneces a ninguna institución. Puedes fundar una o esperar una
@@ -461,7 +506,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       )}
 
       {tab === 'directory' && (
-        <Section className="list-stack">
+        <Section
+          id={tabId + '-directory-panel'}
+          role="tabpanel"
+          aria-labelledby={tabId + '-directory'}
+          className="list-stack"
+        >
           <div className="field-row">
             <Field id="institutions-filter-kind" label="Tipo">
               {(control) => (
@@ -536,7 +586,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       )}
 
       {tab === 'invitations' && (
-        <Section className="list-stack" data-testid="institutions-invitations">
+        <Section
+          id={tabId + '-invitations-panel'}
+          role="tabpanel"
+          aria-labelledby={tabId + '-invitations'}
+          className="list-stack"
+          data-testid="institutions-invitations"
+        >
           {loaded.invitations && !inboxError && invitations.length === 0 && (
             <p className="muted small">No tienes invitaciones pendientes.</p>
           )}

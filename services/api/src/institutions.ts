@@ -218,7 +218,7 @@ export function parseInstitutionListQuery(query: unknown): InstitutionListQuery 
   if (!isRecord(query)) return { limit: 50, offset: 0 };
   const kind = query['kind'];
   const raw = query['q'];
-  const text = typeof raw === 'string' ? raw.normalize('NFC').trim() : raw;
+  const text = typeof raw === 'string' ? raw.normalize('NFC').trim().replace(/\s+/g, ' ') : raw;
   const limit = parseLimit(query['limit']);
   const offset = parseOffset(query['offset']);
   if (limit === null || offset === null) return null;

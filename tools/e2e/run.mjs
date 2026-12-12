@@ -1180,10 +1180,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         testingOutage = false;
         outageGetUrls.clear();
       }
+      // Food fixture started at energy 50. A completed nap must visibly change the mounted HUD.
+      assert.ok(started.energy < 74);
       const recovered = await (
         await page.waitForResponse(
-          (r) => r.url() === WEB_ORIGIN + lifePath && r.request().method() === 'GET' && r.ok(),
-          { timeout: 15000 },
+          async (r) => {
+            if (r.url() !== WEB_ORIGIN + lifePath || r.request().method() !== 'GET' || !r.ok())
+              return false;
+            const v = await r.json();
+            return v.siesta === null && Math.round(v.energy) > Math.round(started.energy);
+          },
+          { timeout: 45000 },
         )
       ).json();
       assert.equal(recovered.characterId, started.characterId);
@@ -1193,27 +1200,43 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
           exact: true,
         })
         .waitFor();
+      assert.equal(
+        recovered.timeOffsetMs - started.timeOffsetMs,
+        started.siesta.endsAtMs - started.siesta.startedAtMs,
+      );
+      assert.ok(recovered.worldTimeMs >= started.worldTimeMs);
+      // A second nap independently exercises reloading with a still-pending interval.
+      const [nextResponse] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().endsWith('/players/me/rest') && r.request().method() === 'POST',
+        ),
+        page.getByRole('button', { name: 'Descansar', exact: true }).click(),
+      ]);
+      assert.ok(nextResponse.ok());
+      const nextRest = await nextResponse.json();
+      assert.ok(nextRest.siesta.startedAtMs >= started.siesta.endsAtMs);
+      assert.equal(nextRest.timeOffsetMs, recovered.timeOffsetMs);
       await page.reload();
       await page.getByTestId('nav-world').click();
       const resumed = await page.evaluate(async (worldId) => {
         const resp = await fetch('/worlds/' + encodeURIComponent(worldId) + '/players/me/life');
         if (!resp.ok) throw new Error('no se pudo recuperar la vida');
         return resp.json();
-      }, started.worldId);
-      assert.equal(resumed.characterId, started.characterId);
+      }, nextRest.worldId);
+      assert.equal(resumed.characterId, nextRest.characterId);
       if (resumed.siesta) {
         if (Date.now() < resumed.siesta.endsAtMs - 1500)
           await page.getByRole('button', { name: 'En siesta' }).waitFor();
-        assert.deepEqual(resumed.siesta, started.siesta);
-        assert.equal(resumed.worldTimeMs, started.worldTimeMs, 'el reloj personal sigue detenido');
+        assert.deepEqual(resumed.siesta, nextRest.siesta);
+        assert.equal(resumed.worldTimeMs, nextRest.worldTimeMs, 'el reloj personal sigue detenido');
       } else {
         await page.getByRole('button', { name: 'Descansar' }).waitFor();
-        assert.ok(Date.now() >= started.siesta.endsAtMs);
+        assert.ok(Date.now() >= nextRest.siesta.endsAtMs);
         assert.equal(
-          resumed.timeOffsetMs - started.timeOffsetMs,
-          started.siesta.endsAtMs - started.siesta.startedAtMs,
+          resumed.timeOffsetMs - nextRest.timeOffsetMs,
+          nextRest.siesta.endsAtMs - nextRest.siesta.startedAtMs,
         );
-        assert.ok(resumed.worldTimeMs >= started.worldTimeMs);
+        assert.ok(resumed.worldTimeMs >= nextRest.worldTimeMs);
       }
     });
 
@@ -1395,7 +1418,7 @@ async function main() {
 
   const worker = spawn(process.execPath, ['services/worker/dist/main.js'], {
     cwd: REPO_ROOT,
-    stdio: 'ignore',
+    stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
       NODE_ENV: 'test',
@@ -1406,6 +1429,12 @@ async function main() {
       WORKER_POLL_MS: '500',
     },
   });
+  let workerOutput = '';
+  const captureWorker = (chunk) => {
+    workerOutput = (workerOutput + String(chunk)).slice(-64 * 1024);
+  };
+  worker.stdout.on('data', captureWorker);
+  worker.stderr.on('data', captureWorker);
   const launched = new Promise((resolve, reject) => {
     worker.once('spawn', resolve);
     worker.once('error', reject);
@@ -1499,6 +1528,10 @@ async function main() {
       await server.stop().catch(() => undefined);
     }
     if (process.exitCode === 0) console.log('RESULTADO: E2E OK');
+    else {
+      writeFileSync(path.join(ARTIFACTS, 'worker.log'), workerOutput);
+      console.error('E2E worker', { code: worker.exitCode, signal: worker.signalCode });
+    }
   }
 }
 

@@ -215,7 +215,17 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 <!-- coderabbit-ai-generated-section:v1:aadfbf1c30e5ee6201547844df8ea67922aa8f6983895723cc85b293f43639c3 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ef173627e1ca16aa0fa50134b00fc35101fce65b4d7eb592d3673a7fa50d51b2 -->
+
+## Primera instalación con reglas económicas propias
+
+Antes de arrancar Compose, Render, el API o el worker sobre la base nueva y aislada, ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap` con la conexión directa del migrador y el manifiesto completo. Este modo aplica los archivos originales hasta 0027 y rechaza una base que ya pasó 0028. Inicializar con `EconomyStore.bootstrap('nemesis-cuba')` y el mismo conjunto de reglas autorizado que usará el servicio; comprobar precio, límite por comprador, existencias y marca con el preflight. Entonces completar con `node packages/runtime/dist/migrate-cli.js --service-start` y verificar readiness antes de habilitar escritores. No ejecutar el arranque automático entre los dos pasos. La instalación ordinaria con catálogo predeterminado puede continuar en un solo paso. Si la base ya tiene productos, no sobrescribirlos para aceptar una política distinta.
+
 ## Corte de 0026 a 0027
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

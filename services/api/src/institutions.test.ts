@@ -220,6 +220,11 @@ describe('API de instituciones', () => {
     await app.close();
   });
 
+  it('normaliza espacios de búsqueda antes del límite', () => {
+    expect(parseInstitutionListQuery({ q: ' Bodega' + ' '.repeat(80) + 'Central ' })).toMatchObject(
+      { query: 'Bodega Central' },
+    );
+  });
   it('la salida condicionada comprueba la versión sin cambiar la petición histórica sin cuerpo', async () => {
     const service = fakeService(),
       app = build(service),
@@ -234,8 +239,18 @@ describe('API de instituciones', () => {
       expect(service.leave).not.toHaveBeenCalled();
       expect((await app.inject({ ...base, payload: { expectedVersion: 3 } })).statusCode).toBe(200);
       expect(service.leave).toHaveBeenLastCalledWith('cuba', CHARACTER_A, INSTITUTION_ID, key, 3);
-      expect((await app.inject(base)).statusCode).toBe(200);
-      expect(service.leave).toHaveBeenLastCalledWith('cuba', CHARACTER_A, INSTITUTION_ID, key);
+      const second = '55555555-5555-4555-8555-555555555555',
+        bodylessKey = 'leave-bodyless-0001';
+      expect(
+        (
+          await app.inject({
+            ...base,
+            url: `/worlds/cuba/player-institutions/${second}/leave`,
+            headers: { ...auth, 'idempotency-key': bodylessKey },
+          })
+        ).statusCode,
+      ).toBe(200);
+      expect(service.leave).toHaveBeenLastCalledWith('cuba', CHARACTER_A, second, bodylessKey);
     } finally {
       await app.close();
     }

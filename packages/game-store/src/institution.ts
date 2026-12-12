@@ -290,6 +290,17 @@ function toInvitation(row: InvitationRow, nowMs: number): PlayerInstitutionInvit
   };
 }
 
+/** Parent row is locked by each invitation writer. For pre-watermark runtimes only
+ * an audit in the indexed future window can raise the bound. No ordinary history scan. */
+function renewalFloor(parent: string): string {
+  return `(SELECT GREATEST(p.updated_at + interval '1 microsecond', statement_timestamp(),
+    (SELECT a.created_at + interval '1 microsecond' FROM game_audit_log a
+     WHERE a.world_id=p.world_id AND a.created_at >= statement_timestamp() AND a.created_at >= p.updated_at
+       AND lower(a.subject)=p.institution_id::text AND a.action='player_institution.invite.update'
+     ORDER BY a.created_at DESC LIMIT 1))
+    FROM player_institution p WHERE p.world_id=$1 AND p.institution_id=${parent})`;
+}
+
 function assertWorld(worldId: string): void {
   if (!WORLD_PATTERN.test(worldId)) {
     throw new PlayerInstitutionError('invalid_world', 'mundo inválido', 400);
@@ -525,7 +536,7 @@ export class PlayerInstitutionStore {
     if (kind !== undefined && !isInstitutionKind(kind)) {
       throw new PlayerInstitutionError('invalid_kind', 'tipo de institución inválido', 400);
     }
-    const query = options.query?.normalize('NFC').trim() ?? '';
+    const query = options.query?.normalize('NFC').trim().replace(/\s+/g, ' ') ?? '';
     if ([...query].length > 60) {
       throw new PlayerInstitutionError('invalid_query', 'búsqueda demasiado larga', 400);
     }
@@ -694,8 +705,8 @@ export class PlayerInstitutionStore {
       const current = pending.rows[0];
       const transitionAt = (
         await client.query<{ at: string }>(
-          `SELECT GREATEST(clock_timestamp(), (SELECT max(created_at) + interval '1 microsecond' FROM game_audit_log WHERE world_id=$1 AND subject=$3::text AND action='player_institution.invite.update'), (SELECT created_at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
-          [worldId, current?.invitation_id ?? null, institutionId],
+          `SELECT GREATEST(clock_timestamp(), ${renewalFloor('$3::uuid')}, (SELECT created_at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
+          [worldId, current?.invitation_id ?? null, player_institution.institution_id],
         )
       ).rows[0]!.at;
       let replacedInvitationId: string | undefined;
@@ -741,6 +752,10 @@ export class PlayerInstitutionStore {
             current.invitation_id,
             nowMs,
           );
+          await client.query(
+            'UPDATE player_institution SET updated_at=$3, version=version+1 WHERE world_id=$1 AND institution_id=$2',
+            [worldId, player_institution.institution_id, transitionAt],
+          );
           await receipt.save(updated);
           await insertAudit(
             client,
@@ -749,7 +764,7 @@ export class PlayerInstitutionStore {
               actorId,
               actorKind: 'player',
               action: 'player_institution.invite.update',
-              subject: institutionId,
+              subject: player_institution.institution_id,
               details: { invitationId: current.invitation_id, roleKey: input.roleKey },
               correlationId: idempotencyKey,
             },
@@ -915,7 +930,7 @@ export class PlayerInstitutionStore {
         expired || action === 'decline'
           ? (
               await client.query<{ at: string }>(
-                `SELECT GREATEST(clock_timestamp(),created_at,(SELECT max(created_at) + interval '1 microsecond' FROM game_audit_log WHERE world_id=$1 AND subject=player_institution_invitation.institution_id::text AND action='player_institution.invite.update'))::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
+                `SELECT GREATEST(clock_timestamp(),created_at,${renewalFloor('player_institution_invitation.institution_id')})::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
                 [worldId, invitationId],
               )
             ).rows[0]!.at
@@ -993,7 +1008,7 @@ export class PlayerInstitutionStore {
         );
       }
       const acceptedTime = await client.query<{ at: string }>(
-        `SELECT GREATEST(clock_timestamp(), i.created_at, m.updated_at, (SELECT max(created_at) + interval '1 microsecond' FROM game_audit_log WHERE world_id=$1 AND subject=i.institution_id::text AND action='player_institution.invite.update'))::text AS at
+        `SELECT GREATEST(clock_timestamp(), i.created_at, m.updated_at, ${renewalFloor('i.institution_id')})::text AS at
            FROM player_institution_invitation i LEFT JOIN player_institution_membership m
              ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id)
           WHERE i.world_id=$1 AND i.invitation_id=$2`,
@@ -1272,7 +1287,7 @@ export class PlayerInstitutionStore {
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
             SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp(),
-              (SELECT max(created_at) + interval '1 microsecond' FROM game_audit_log WHERE world_id=$1 AND subject=($2::uuid)::text AND action='player_institution.invite.update'), (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND invitee_character_id=$3 AND status='pending')), version = version + 1
+              ${renewalFloor('$2::uuid')}, (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND invitee_character_id=$3 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, targetId],
       );
@@ -1443,11 +1458,11 @@ export class PlayerInstitutionStore {
         throw new PlayerInstitutionError('institution_archived', 'institución archivada', 409);
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution
-            SET status = 'archived', updated_at = GREATEST(updated_at,clock_timestamp(),
+            SET status = 'archived', updated_at = GREATEST(updated_at,$3::timestamptz,
               (SELECT max(updated_at) FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND status='active'),
-              (SELECT max(created_at) + interval '1 microsecond' FROM game_audit_log WHERE world_id=$1 AND subject=($2::uuid)::text AND action='player_institution.invite.update'), (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
+              ${renewalFloor('$2::uuid')}, (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
-        [worldId, institutionId],
+        [worldId, institutionId, new Date(typeof clock === 'function' ? clock() : clock)],
       );
       await client.query(
         `UPDATE player_institution_membership
@@ -1457,14 +1472,9 @@ export class PlayerInstitutionStore {
       );
       await client.query(
         `UPDATE player_institution_invitation
-            SET status = CASE WHEN expires_at <= $4 THEN 'expired' ELSE 'revoked' END, responded_at = $3
+            SET status = CASE WHEN expires_at <= $3 THEN 'expired' ELSE 'revoked' END, responded_at = $3
           WHERE world_id = $1 AND institution_id = $2 AND status = 'pending'`,
-        [
-          worldId,
-          institutionId,
-          transition.rows[0]!.at,
-          new Date(typeof clock === 'function' ? clock() : clock),
-        ],
+        [worldId, institutionId, transition.rows[0]!.at],
       );
       await insertAudit(
         client,

@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import {
   labDatabaseUrl as connectionString,
@@ -26,7 +27,11 @@ const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toS
 const worldId = 'migration-lab';
 
 async function dropFixture(client, name) {
-  assert.ok([`migration_${RUN_ID}`, `migration_${RUN_ID}_clean`].includes(name));
+  assert.ok(
+    [`migration_${RUN_ID}`, `migration_${RUN_ID}_clean`, `migration_${RUN_ID}_custom`].includes(
+      name,
+    ),
+  );
   const sql = `DROP DATABASE IF EXISTS "${name}"`;
   try {
     await client.query(sql);
@@ -111,6 +116,56 @@ async function main() {
   const client = await pool.connect();
   try {
     // Independent clean installation on the same PostgreSQL major, without API or worker.
+    const firstCustom = database + '_custom';
+    await client.query(`CREATE DATABASE "${firstCustom}"`);
+    const customUrl = new URL(pool.options.connectionString);
+    customUrl.pathname = '/' + firstCustom;
+    const firstPool = createPgPool({ connectionString: customUrl.href, maxConnections: 2 });
+    const migrate = (...args) =>
+      execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js', ...args], {
+        cwd: REPO_ROOT,
+        stdio: 'pipe',
+        env: {
+          ...process.env,
+          NODE_ENV: 'test',
+          MIGRATION_DATABASE_URL: customUrl.href,
+          MIGRATIONS_DIR: path.join(REPO_ROOT, 'db', 'migrations'),
+        },
+      });
+    try {
+      migrate('--prepare-food-bootstrap');
+      const rules = structuredClone(new EconomyStore({ pool: firstPool }).rules);
+      Object.assign(
+        rules.stateMarket.products.find((p) => p.productId === 'pan'),
+        { priceMinor: 200, maxPerBuyer: 2 },
+      );
+      const store = new EconomyStore({ pool: firstPool, ruleSet: rules, nodeEnv: 'test' });
+      await store.bootstrap('nemesis-cuba');
+      migrate('--service-start');
+      await store.bootstrap('nemesis-cuba');
+      assert.deepEqual(
+        (
+          await firstPool.query(
+            "SELECT price_minor,max_per_buyer,satiety_per_unit FROM economy_state_product JOIN game_food_effect USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND product_id='pan'",
+          )
+        ).rows,
+        [{ price_minor: '200', max_per_buyer: 2, satiety_per_unit: 12 }],
+      );
+      assert.throws(() => migrate('--prepare-food-bootstrap'));
+      // Trigger for a valid new world, before any rerun or backfill.
+      await store.bootstrap('world-after-food');
+      assert.equal(
+        (
+          await firstPool.query(
+            "SELECT count(*)::int AS n FROM game_food_effect WHERE world_id='world-after-food' AND NOT test_only",
+          )
+        ).rows[0].n,
+        4,
+      );
+    } finally {
+      await firstPool.end();
+      await dropFixture(client, firstCustom);
+    }
     const cleanName = database + '_clean';
     await client.query(`CREATE DATABASE "${cleanName}"`);
     const cleanUrl = new URL(pool.options.connectionString);
@@ -148,6 +203,12 @@ async function main() {
       const economy = new EconomyStore({ pool: cleanPool, ruleSet: rules });
       await assert.rejects(
         economy.bootstrap('nemesis-cuba'),
+        (err) => err.code === 'rule_set_mismatch',
+      );
+      const caps = structuredClone(new EconomyStore({ pool: cleanPool }).rules);
+      caps.stateMarket.products.find((p) => p.productId === 'pan').maxPerBuyer = 2;
+      await assert.rejects(
+        new EconomyStore({ pool: cleanPool, ruleSet: caps }).bootstrap('nemesis-cuba'),
         (err) => err.code === 'rule_set_mismatch',
       );
       await new EconomyStore({ pool: cleanPool }).bootstrap('nemesis-cuba');

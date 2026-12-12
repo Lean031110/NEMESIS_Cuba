@@ -281,11 +281,23 @@ describe('InstitutionsApp', () => {
     expect(screen.queryByTestId('institution-detail')).toBeNull();
   });
 
+  it('recorre pestañas con teclado y vincula el panel activo', async () => {
+    render(<InstitutionsApp api={fakeApi()} />);
+    const tabs = screen.getAllByRole('tab');
+    tabs[0]!.focus();
+    fireEvent.keyDown(tabs[0]!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabs.filter((t) => t.tabIndex === 0)).toEqual([tabs[1]]);
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(tabs[1]!.id);
+    fireEvent.keyDown(tabs[1]!, { key: 'Home' });
+    expect(document.activeElement).toBe(tabs[0]);
+  });
   it('aceptar desde un detalle público reemplaza el padrón prohibido por el autorizado', async () => {
     let joined = false;
     const api = fakeApi({
       myInstitutions: async () => ({ items: [] }),
-      institutions: async () => ({ items: [{ ...INSTITUTION, myRole: null }], total: 1 }),
+      institutions: async () =>
+        joined ? new Promise(() => {}) : { items: [{ ...INSTITUTION, myRole: null }], total: 1 },
       institution: async () => (joined ? INSTITUTION : { ...INSTITUTION, myRole: null }),
       institutionMembers: async () => {
         if (!joined) throw new ApiError(403, 'not_member');
@@ -315,7 +327,10 @@ describe('InstitutionsApp', () => {
       institutions: vi.fn(async () => {
         throw new Error('directorio');
       }),
-      myInvitations: vi.fn(async () => ({ items: accepted ? [] : [INVITATION] })),
+      myInvitations: vi.fn(async () => {
+        if (accepted) throw new Error('inbox');
+        return { items: [INVITATION] };
+      }),
       respondInvitation: vi.fn(async () => {
         accepted = true;
         return {

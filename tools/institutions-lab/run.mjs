@@ -102,13 +102,30 @@ async function waitForBlockedSession(observer, pid) {
 async function finishLock(client, open, outcome, primary, restore) {
   let error;
   try {
-    if (open) await client.query('ROLLBACK');
+    if (open) await client.query({ text: 'ROLLBACK', query_timeout: 3000 });
   } catch (e) {
     error = e;
   } finally {
     client.release(Boolean(error));
   }
-  if (outcome) await Promise.allSettled([outcome]);
+  if (outcome) {
+    let timer;
+    try {
+      await Promise.race([
+        Promise.allSettled([outcome]),
+        new Promise((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error('worker no terminó tras liberar el bloqueo')),
+            5000,
+          );
+        }),
+      ]);
+    } catch (e) {
+      error ??= e;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   try {
     if (restore) await restore();
   } catch (e) {
@@ -203,6 +220,11 @@ async function main() {
         communityId = created.institutionId;
         assert.equal(created.kind, 'community');
         assert.equal(created.name, 'Bodega Central');
+        assert.ok(
+          (await store.list(WORLD, ownerId, { query: 'Bodega   Central' })).items.some(
+            (i) => i.institutionId === created.institutionId,
+          ),
+        );
         assert.equal(created.slug, 'bodega-central');
         assert.equal(created.description, 'Compra, venta y trueque del barrio.');
         assert.equal(created.status, 'active');
@@ -1115,7 +1137,7 @@ async function main() {
         await store.invite(
           WORLD,
           ownerId,
-          hospitalId,
+          hospitalId.toUpperCase(),
           { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
           crypto.randomUUID(),
           NOW,
@@ -1125,6 +1147,16 @@ async function main() {
           [hospitalId],
         );
         assert.equal(renewal.rows[0].gap.milliseconds, 0.001);
+        const parent = await pool.query(
+          'SELECT updated_at=$2::timestamptz AS keyed FROM player_institution WHERE institution_id=$1',
+          [hospitalId, renewal.rows[0].at],
+        );
+        assert.deepEqual(parent.rows, [{ keyed: true }]);
+        // This offer lies between the application sample and the durable future renewal.
+        await pool.query(
+          "UPDATE player_institution_invitation SET expires_at=$2::timestamptz - interval '1 second' WHERE invitation_id=$1",
+          [expired.invitationId, renewal.rows[0].at],
+        );
         const archived = await store.archive(
           WORLD,
           ownerId,
