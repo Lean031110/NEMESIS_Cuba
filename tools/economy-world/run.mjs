@@ -1,0 +1,467 @@
+/**
+ * Laboratorio de la economía nacional viva.
+ *
+ * Usa PostgreSQL real y los mismos servicios que la API y el worker. No hay
+ * una economía paralela: las pruebas ejercitan `EconomyWorldStore` sobre el
+ * ledger existente y comprueban conciliación contable y de inventario.
+ */
+import path from 'node:path';
+import { createSuite, assert } from '../runtime-hardening-pg17/lib/harness.mjs';
+import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  createPgPool,
+  loadMigrations,
+  runMigrations,
+  sqlClientFrom,
+  WORLD_EPOCH_MS,
+} from '../../packages/runtime/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
+import {
+  EconomyWorldStore,
+  planProduction,
+  nextPrice,
+  planHouseholdConsumption,
+  planShipment,
+  computeIndicators,
+  WORLD_RULE_SET_V0,
+} from '../../packages/economy-world/dist/index.js';
+
+const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
+const RUN_ID = Date.now().toString(36);
+const WORLD = 'world-lab';
+const TICK_MS = 60_000;
+const DAY = 1_440;
+
+const tickMs = (tick) => WORLD_EPOCH_MS + tick * TICK_MS;
+const dayOf = (tick) => new Date(tickMs(tick)).toISOString().slice(0, 10);
+
+async function runDaily(world, cycle, tick) {
+  const context = { nowMs: tickMs(tick), tick };
+  await world.advanceForeignTrade(WORLD, tick, context);
+  await world.advanceLogistics(WORLD, tick, context);
+  const foreign = await world.runForeignTradeCycle(WORLD, cycle, tick, context);
+  const production = await world.runProductionCycle(WORLD, cycle, context);
+  const replenishment = await world.runReplenishmentCycle(WORLD, cycle, tick, context);
+  const payroll = await world.runPayrollCycle(WORLD, dayOf(tick), context);
+  const households = await world.runHouseholdCycle(WORLD, cycle, context);
+  const prices = await world.updatePrices(WORLD, cycle, context);
+  const indicators = await world.snapshotIndicators(WORLD, cycle, context);
+  return { foreign, production, replenishment, payroll, households, prices, indicators };
+}
+
+async function drift(pool) {
+  const ledger = await pool.query(
+    `SELECT count(*)::int AS n FROM economy_ledger_reconciliation
+      WHERE world_id = $1 AND drift_minor <> 0`,
+    [WORLD],
+  );
+  const lots = await pool.query(
+    `SELECT count(*)::int AS n FROM economy_inventory_lot_reconciliation
+      WHERE world_id = $1 AND drift_units <> 0`,
+    [WORLD],
+  );
+  return { ledger: ledger.rows[0].n, lots: lots.rows[0].n };
+}
+
+async function main() {
+  const suite = createSuite('economía nacional viva');
+  const files = loadMigrations(MIGRATIONS_DIR);
+  const server = await startPostgres({ database: `ew_admin_${RUN_ID}` });
+  const auth =
+    server.password === undefined
+      ? encodeURIComponent(server.user)
+      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
+  const admin = createPgPool({
+    connectionString: `postgres://${auth}@${server.host}:${server.port}/postgres`,
+    maxConnections: 1,
+  });
+  const database = `ew_${RUN_ID}`;
+  await admin.query(`CREATE DATABASE ${database}`);
+  const pool = createPgPool({
+    connectionString: `postgres://${auth}@${server.host}:${server.port}/${database}`,
+    maxConnections: 12,
+  });
+
+  try {
+    const client = await pool.connect();
+    await runMigrations(sqlClientFrom(client), files);
+    client.release();
+
+    const ledger = new EconomyStore({ pool });
+    const world = new EconomyWorldStore({ pool, ledger });
+
+    await suite.test('bootstrap es idempotente y conciliado', async () => {
+      await ledger.bootstrap(WORLD);
+      await world.bootstrap(WORLD);
+      await world.bootstrap(WORLD);
+      const goods = await world.listGoods(WORLD);
+      const recipes = await world.listRecipes(WORLD);
+      const companies = await world.listCompanies(WORLD, 'ana');
+      assert.ok(goods.length >= 30, 'catálogo insuficiente');
+      assert.ok(recipes.length >= 20, 'recetas insuficientes');
+      assert.equal(companies.length, 12);
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
+    await suite.test('dominio: producción exige insumos, capacidad y caja', async () => {
+      const recipe = {
+        recipeId: 'r',
+        displayName: 'r',
+        outputGoodId: 'pan',
+        outputUnits: 10,
+        inputs: [{ goodId: 'harina_trigo', units: 2, lossBp: 0 }],
+        byproducts: [],
+        laborMinutes: 10,
+        energyMilliKwh: 1_000,
+        operatingCostMinor: 10,
+        wasteBp: 0,
+        minCapacityUnits: 10,
+        durationTicks: 1,
+      };
+      const facility = {
+        status: 'operational',
+        capacityUnits: 20,
+        maintenanceBp: 0,
+        energyEfficiencyBp: 10_000,
+      };
+      const ok = planProduction({
+        recipe,
+        facility,
+        plannedUnits: 20,
+        stock: new Map([['harina_trigo', { goodId: 'harina_trigo', units: 4, unitCostMinor: 10 }]]),
+        cashMinor: 1_000,
+        energyPriceMinor: 1,
+      });
+      assert.equal(ok.feasible, true);
+      assert.equal(ok.batches, 2);
+      const missing = planProduction({
+        recipe,
+        facility,
+        plannedUnits: 20,
+        stock: new Map(),
+        cashMinor: 1_000,
+        energyPriceMinor: 1,
+      });
+      assert.equal(missing.feasible, false);
+      assert.ok(missing.blockers.includes('missing_inputs'));
+    });
+
+    await suite.test('dominio: precios suavizados y acotados', async () => {
+      const decision = nextPrice({
+        currentPriceMinor: 1_000,
+        costBasisMinor: 800,
+        demandUnits: 100,
+        supplyUnits: 10,
+        referencePriceMinor: 1_000,
+        policy: WORLD_RULE_SET_V0.prices,
+      });
+      assert.ok(decision.priceMinor >= 1_000);
+      assert.ok(decision.priceMinor <= 1_400);
+    });
+
+    await suite.test('dominio: hogares priorizan necesidades y respetan presupuesto', async () => {
+      const plan = planHouseholdConsumption({
+        cohortId: 'c',
+        population: 100,
+        balanceMinor: 1_000,
+        needs: [
+          { goodId: 'pan', perCapitaMilliUnits: 500, priority: 1 },
+          { goodId: 'cafe', perCapitaMilliUnits: 100, priority: 2 },
+        ],
+        prices: new Map([
+          ['pan', { goodId: 'pan', priceMinor: 10, availableUnits: 100 }],
+          ['cafe', { goodId: 'cafe', priceMinor: 100, availableUnits: 100 }],
+        ]),
+        consumptionShareBp: 10_000,
+      });
+      assert.equal(plan.purchases[0].goodId, 'pan');
+      assert.ok(plan.spentMinor <= 1_000);
+    });
+
+    await suite.test('dominio: logística calcula tránsito y coste', async () => {
+      const plan = planShipment({
+        distanceKm: 120,
+        units: 10,
+        transportClass: 'general',
+        departTick: 10,
+        policy: WORLD_RULE_SET_V0.logistics,
+      });
+      assert.ok(plan.arriveTick > 10);
+      assert.ok(plan.freightMinor > 0);
+    });
+
+    await suite.test('dominio: indicadores agregados', async () => {
+      const indicators = computeIndicators({
+        moneySupplyMinor: 1_000_000,
+        prices: [{ goodId: 'pan', priceMinor: 110, previousPriceMinor: 100, weight: 1 }],
+        productionUnits: 50,
+        consumptionUnits: 40,
+        employedWorkers: 60,
+        laborForce: 100,
+        wages: [1_000, 2_000],
+        unsatisfiedUnits: 3,
+        importsMinor: 10,
+        exportsMinor: 5,
+        treasuryCashMinor: 500,
+      });
+      assert.equal(indicators.inflationBp, 1_000);
+      assert.equal(indicators.unemploymentBp, 4_000);
+      assert.equal(indicators.avgWageMinor, 1_500);
+    });
+
+    await suite.test('cinco ciclos producen, consumen y concilian', async () => {
+      const results = [];
+      for (let cycle = 1; cycle <= 5; cycle += 1) {
+        results.push(await runDaily(world, cycle, cycle * DAY));
+      }
+      assert.ok(results.some((r) => r.production.completed > 0));
+      assert.ok(results.some((r) => r.households.purchasedUnits > 0));
+      assert.ok(results.every((r) => r.payroll.paidMinor > 0));
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+      const indicators = await world.listIndicators(WORLD, 5);
+      assert.equal(indicators.length, 5);
+      assert.ok(indicators[0].moneySupplyMinor > 0);
+    });
+
+    await suite.test('repetir un ciclo no duplica producción', async () => {
+      const before = await pool.query(
+        `SELECT count(*)::int AS n, COALESCE(sum(units),0)::int AS units
+           FROM economy_production_run WHERE world_id = $1`,
+        [WORLD],
+      );
+      await world.runProductionCycle(WORLD, 5, {
+        nowMs: tickMs(5 * DAY),
+        tick: 5 * DAY,
+      });
+      const after = await pool.query(
+        `SELECT count(*)::int AS n, COALESCE(sum(units),0)::int AS units
+           FROM economy_production_run WHERE world_id = $1`,
+        [WORLD],
+      );
+      assert.deepEqual(after.rows[0], before.rows[0]);
+    });
+
+    await suite.test('la nómina es única por empresa y día', async () => {
+      const day = dayOf(5 * DAY);
+      const before = await pool.query(
+        `SELECT COALESCE(sum(paid_minor),0)::int AS paid FROM economy_payroll_run
+          WHERE world_id = $1 AND day = $2`,
+        [WORLD, day],
+      );
+      await world.runPayrollCycle(WORLD, day, { nowMs: tickMs(5 * DAY), tick: 5 * DAY });
+      const after = await pool.query(
+        `SELECT COALESCE(sum(paid_minor),0)::int AS paid FROM economy_payroll_run
+          WHERE world_id = $1 AND day = $2`,
+        [WORLD, day],
+      );
+      assert.equal(after.rows[0].paid, before.rows[0].paid);
+    });
+
+    await suite.test('el jugador adquiere una cooperativa y gestiona producción', async () => {
+      await ledger.adminAdjust({
+        worldId: WORLD,
+        adminActor: 'lab-admin',
+        targetCharacterId: 'ana',
+        currency: 'CUP',
+        deltaMinor: 1_000_000,
+        reason: 'fondo de pruebas',
+        category: 'test',
+        idempotencyKey: 'lab-fund-1',
+      });
+      const acquired = await world.acquireCompany({
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        idempotencyKey: 'lab-acquire-1',
+      });
+      assert.equal(acquired.isAdmin, true);
+      const dashboard = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      assert.ok(dashboard.facilities.length > 0);
+      const order = await world.createProductionOrder({
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        facilityId: 'carpinteria_coop',
+        recipeId: 'carpinteria',
+        plannedUnits: 20,
+        idempotencyKey: 'lab-production-1',
+      });
+      assert.equal(order.status, 'scheduled');
+      const replay = await world.createProductionOrder({
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        facilityId: 'carpinteria_coop',
+        recipeId: 'carpinteria',
+        plannedUnits: 20,
+        idempotencyKey: 'lab-production-1',
+      });
+      assert.equal(replay.orderId, order.orderId);
+    });
+
+    await suite.test('el jugador compra en el comercio y solicita empleo', async () => {
+      const purchase = await world.buyRetail({
+        worldId: WORLD,
+        characterId: 'ana',
+        companyId: 'comercio_nacional',
+        goodId: 'pan',
+        units: 1,
+        idempotencyKey: 'lab-retail-1',
+      });
+      assert.ok(purchase.totalMinor > 0);
+      assert.ok(purchase.cupBalanceMinor >= 0);
+      const employment = await world.applyForJob({
+        worldId: WORLD,
+        characterId: 'ana',
+        jobId: 'job-comercio-dependiente',
+        idempotencyKey: 'lab-job-1',
+      });
+      assert.equal(employment.status, 'active');
+    });
+
+    await suite.test('idempotencia: misma clave con cuerpo distinto es conflicto', async () => {
+      await assert.rejects(
+        () =>
+          world.buyRetail({
+            worldId: WORLD,
+            characterId: 'ana',
+            companyId: 'comercio_nacional',
+            goodId: 'pan',
+            units: 2,
+            idempotencyKey: 'lab-retail-1',
+          }),
+        /idempotencia/i,
+      );
+    });
+
+    await suite.test('compras públicas usan presupuesto y ledger', async () => {
+      const result = await world.publicProcurement({
+        worldId: WORLD,
+        companyId: 'energia_nacional',
+        goodId: 'electricidad',
+        units: 2,
+        budgetLine: 'compras',
+        adminActor: 'lab-admin',
+        nowMs: tickMs(5 * DAY),
+        idempotencyKey: 'lab-procurement-1',
+      });
+      assert.ok(result.totalMinor > 0);
+      assert.ok(result.budgetSpentMinor >= result.totalMinor);
+    });
+
+    await suite.test('comercio exterior simulado paga y entrega', async () => {
+      await world.grantCompanyAdmin({
+        worldId: WORLD,
+        companyId: 'importadora_nacional',
+        characterId: 'ana',
+        role: 'manager',
+        adminActor: 'lab-admin',
+        idempotencyKey: 'lab-grant-1',
+      });
+      const order = await world.createForeignTradeOrder(
+        {
+          worldId: WORLD,
+          characterId: 'ana',
+          companyId: 'importadora_nacional',
+          direction: 'import',
+          goodId: 'combustible',
+          units: 10,
+          idempotencyKey: 'lab-foreign-1',
+        },
+        { nowMs: tickMs(6 * DAY), tick: 6 * DAY },
+      );
+      assert.equal(order.status, 'in_transit');
+      const arrived = await world.advanceForeignTrade(WORLD, 6 * DAY + 10, {
+        nowMs: tickMs(6 * DAY + 10),
+        tick: 6 * DAY + 10,
+      });
+      assert.ok(arrived.arrived >= 1);
+    });
+
+    await suite.test('crisis y recuperación: instalación averiada', async () => {
+      await pool.query(
+        `UPDATE economy_facility SET status = 'broken'
+          WHERE world_id = $1 AND facility_id = 'panaderia'`,
+        [WORLD],
+      );
+      const crisis = await runDaily(world, 6, 6 * DAY);
+      assert.ok(crisis.production.waiting >= 1);
+      await pool.query(
+        `UPDATE economy_facility SET status = 'operational'
+          WHERE world_id = $1 AND facility_id = 'panaderia'`,
+        [WORLD],
+      );
+      const recovery = await runDaily(world, 7, 7 * DAY);
+      assert.ok(recovery.production.completed >= 1);
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
+    await suite.test('reinicio: una instancia nueva continúa sin duplicar', async () => {
+      const restarted = new EconomyWorldStore({ pool, ledger });
+      const cycle = await restarted.runProductionCycle(WORLD, 8, {
+        nowMs: tickMs(8 * DAY),
+        tick: 8 * DAY,
+      });
+      assert.ok(cycle.completed >= 0);
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
+    await suite.test('concurrencia: dos nóminas simultáneas no duplican pagos', async () => {
+      const day = dayOf(8 * DAY);
+      await world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY });
+      const before = await pool.query(
+        `SELECT COALESCE(sum(paid_minor),0)::int AS paid FROM economy_payroll_run
+          WHERE world_id = $1 AND day = $2`,
+        [WORLD, day],
+      );
+      await Promise.all([
+        world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY }),
+        world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY }),
+      ]);
+      const after = await pool.query(
+        `SELECT COALESCE(sum(paid_minor),0)::int AS paid FROM economy_payroll_run
+          WHERE world_id = $1 AND day = $2`,
+        [WORLD, day],
+      );
+      assert.equal(after.rows[0].paid, before.rows[0].paid);
+    });
+
+    await suite.test('benchmark: ciclos diarios en PostgreSQL real', async () => {
+      const started = Date.now();
+      for (let cycle = 9; cycle <= 12; cycle += 1) {
+        await runDaily(world, cycle, cycle * DAY);
+      }
+      const elapsed = Date.now() - started;
+      const overview = await world.adminOverview(WORLD);
+      const statuses = await pool.query(
+        `SELECT company_id, status FROM economy_company WHERE world_id = $1 ORDER BY company_id`,
+        [WORLD],
+      );
+      console.log(
+        '      empresas:',
+        statuses.rows.map((row) => `${row.company_id}:${row.status}`).join(', '),
+      );
+      console.log(
+        `      benchmark: 4 ciclos en ${elapsed} ms; empresas=${overview.companies.active}; ` +
+          `producción=${overview.production.units}; consumo=${overview.consumption.units}; ` +
+          `envíos=${overview.logistics.delivered}; deriva=${overview.integrity.ledgerDriftAccounts}/${overview.integrity.lotDriftLots}`,
+      );
+      assert.ok(elapsed < 60_000, 'los ciclos diarios deben ser rápidos');
+      assert.equal(overview.integrity.ledgerDriftAccounts, 0);
+      assert.equal(overview.integrity.lotDriftLots, 0);
+    });
+
+    const failed = suite.results.filter((result) => result.status === 'fail');
+    console.log(
+      `\n${suite.name}: ${suite.results.length - failed.length}/${suite.results.length} pruebas`,
+    );
+    if (failed.length > 0) process.exitCode = 1;
+  } finally {
+    await pool.end().catch(() => undefined);
+    await admin.query(`DROP DATABASE IF EXISTS ${database}`).catch(() => undefined);
+    await admin.end().catch(() => undefined);
+    await server.stop?.();
+  }
+}
+
+await main();

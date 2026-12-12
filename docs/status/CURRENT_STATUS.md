@@ -343,3 +343,21 @@ Guías:
   pero no en esta rama; quedan pendientes hasta integrar #44.
 
 Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
+
+## 7. Economía nacional viva (2026-12-12)
+
+- Implementado `@nemesis/economy-world`: catálogo, recetas, producción,
+  empresas, empleo, nómina, hogares, proveedores, logística, precios,
+  presupuesto, comercio exterior e indicadores.
+- Migración aditiva `0027_economy_production.sql` sobre PostgreSQL 17.
+- Rutas HTTP en `services/api/src/economy-world.ts`, registradas en `buildApp`.
+- Ciclos durables en el worker: logística cada 60 ticks y ciclo diario cada
+  1.440 ticks, con outbox e idempotencia.
+- Laboratorio `tools/economy-world/run.mjs`: 18/18 pruebas, conciliación 0/0 y
+  benchmark de 4 ciclos en ~1,9 s.
+- Pruebas HTTP: 6/6. Worker: 13/13. Dominio del paquete: 8/8. Web: 275/275.
+- Migraciones: `0016 → 0027` sobre base existente y limpia.
+- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo y
+  recepción de envíos.
+- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas avanzadas de inventario,
+  proveedores y precios, y conexión con mapas/territorios jugables.
