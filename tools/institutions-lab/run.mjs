@@ -9,7 +9,11 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  externalDatabaseUrl,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
@@ -39,6 +43,8 @@ const NOW = Date.parse('2026-12-09T12:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
 
 function connectionString(server, database) {
+  const external = externalDatabaseUrl(server, database);
+  if (external) return external;
   const auth =
     server.password === undefined
       ? encodeURIComponent(server.user)
@@ -1083,6 +1089,11 @@ async function main() {
           store.changeRole(WORLD, owner, inst, other, 'admin', crypto.randomUUID()),
         ]);
         assert.equal(result[1].status, 'fulfilled');
+        await expectError(
+          store.changeRole(WORLD, admins[0], inst, other, 'member', crypto.randomUUID()),
+          'forbidden',
+          403,
+        );
         assert.equal((await store.get(WORLD, other, inst)).myRole.key, 'admin');
       });
       await test('fallo al persistir el recibo revierte invitación, membresía y auditoría', async () => {

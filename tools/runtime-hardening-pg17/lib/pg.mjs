@@ -47,8 +47,20 @@ function pgEnv() {
   };
 }
 
+// Keep connection options (including TLS) when selecting a disposable database.
+const externalUrls = new WeakMap();
+export function externalDatabaseUrl(server, database) {
+  const base = externalUrls.get(server);
+  if (!base) return undefined;
+  const url = new URL(base);
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
 /** Crea una conexión `pg` normal (TCP) al servidor del laboratorio. */
 export function makeClient(server, database = 'postgres') {
+  const connectionString = externalDatabaseUrl(server, database);
+  if (connectionString) return new Client({ connectionString });
   return new Client({
     host: server.host,
     port: server.port,
@@ -129,6 +141,7 @@ async function attachExternal(url, database) {
     dataDir: null,
   };
 
+  externalUrls.set(server, url);
   const admin = makeClient(server, 'postgres');
   await admin.connect();
   try {

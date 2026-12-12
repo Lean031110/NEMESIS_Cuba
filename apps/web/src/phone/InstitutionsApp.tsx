@@ -45,6 +45,8 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [filterKind, setFilterKind] = useState<InstitutionKind | ''>('');
+  const [offset, setOffset] = useState(0);
+  const [total, setTotal] = useState(0);
   const [filterText, setFilterText] = useState('');
   const [inviteId, setInviteId] = useState('');
   const [inviteRole, setInviteRole] = useState('');
@@ -61,6 +63,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         api.myInstitutions(),
         api.institutions({
           limit: 50,
+          offset,
           query: filterText,
           ...(filterKind ? { kind: filterKind } : {}),
         }),
@@ -69,12 +72,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       if (request !== listRequest.current) return;
       setMine(mineResponse.items);
       setDirectory(directoryResponse.items);
+      setTotal(directoryResponse.total);
       setInvitations(invitationsResponse.items);
       setError(null);
     } catch (caught) {
       if (request === listRequest.current) setError(errorLabel(caught));
     }
-  }, [api, filterKind, filterText]);
+  }, [api, filterKind, filterText, offset]);
 
   useEffect(() => {
     void load();
@@ -371,11 +375,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               <select
                 value={filterKind}
                 data-testid="institutions-filter-kind"
-                onChange={(event) =>
+                onChange={(event) => {
+                  setOffset(0);
                   setFilterKind(
                     event.target.value === '' ? '' : (event.target.value as InstitutionKind),
-                  )
-                }
+                  );
+                }}
               >
                 <option value="">Todos</option>
                 {KINDS.map((candidate) => (
@@ -390,7 +395,10 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               <input
                 value={filterText}
                 data-testid="institutions-filter-text"
-                onChange={(event) => setFilterText(event.target.value)}
+                onChange={(event) => {
+                  setOffset(0);
+                  setFilterText(event.target.value);
+                }}
                 placeholder="Nombre"
               />
             </label>
@@ -414,6 +422,16 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               </small>
             </Button>
           ))}
+          {offset > 0 && (
+            <Button type="button" onClick={() => setOffset(offset - 50)}>
+              Página anterior
+            </Button>
+          )}
+          {offset + 50 < total && offset < 10000 && (
+            <Button type="button" onClick={() => setOffset(offset + 50)}>
+              Página siguiente
+            </Button>
+          )}
         </Section>
       )}
 

@@ -130,6 +130,27 @@ describe('InstitutionsApp', () => {
       expect(screen.getByText('Miembro B · Presidente/a')).toBeTruthy();
     },
   );
+  it('pagina el directorio y reinicia la página al buscar', async () => {
+    const list = vi.fn(async ({ offset, query }) => ({
+      total: query ? 1 : 51,
+      items: [{ ...INSTITUTION, name: offset || query ? 'Página dos' : INSTITUTION.name }],
+    }));
+    render(<InstitutionsApp api={fakeApi({ institutions: list })} />);
+    await screen.findByText(INSTITUTION.name);
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Página siguiente' }));
+    await screen.findByText('Página dos');
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ offset: 50 }));
+    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+      target: { value: 'Página dos' },
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(
+        expect.objectContaining({ query: 'Página dos', offset: 0 }),
+      ),
+    );
+  });
+
   it('funda una institución y refresca la lista', async () => {
     const api = fakeApi();
     render(<InstitutionsApp api={api} />);

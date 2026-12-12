@@ -356,23 +356,37 @@ async function main() {
           assert.equal((await configured.getClock(world, T + 1000)).tickMs, 1000);
         }
       });
-      await test('la siesta excluye solo el progreso mundial anterior a su final', async () => {
-        const world = 'clock-siesta-pause';
-        const id = await registerCharacter('clock_nap', world);
-        await game.getLife(world, id, T);
-        await setLife(world, id, 40, 70, T);
-        await game.startSiesta(world, id, T);
-        await game.pauseClock(world, T + 10000, 'prueba');
-        await game.resumeClock(world, T + 40000);
-        await runBatch(world, T + 70000);
-        const life = await persisted(world, id, T + 70000);
-        assert.equal(life.siesta, null);
-        assert.equal(life.timeOffsetMs, 10000);
-        assert.ok(Math.abs(life.energy - (65 - (3 * 40000) / HOUR)) < 1e-8);
-        assert.ok(Math.abs(life.hunger - (70 - (4 * 40000) / HOUR)) < 1e-8);
-        assert.equal((await game.getClock(world, T + 70000)).worldTimeMs, T + 40000);
-        assert.equal((await game.getLife(world, id, T + 70000)).worldTimeMs, T + 30000);
-      });
+      // Relative seconds: pause start, resume, expected excluded active seconds.
+      for (const [scope, pause, resume, excluded] of [
+        ['antes', -15, -5, 30],
+        ['desde_antes', -10, 10, 20],
+        ['dentro', 5, 15, 20],
+        ['hasta_despues', 10, 40, 10],
+        ['despues', 40, 60, 30],
+      ])
+        await test('siesta y pausa: ' + scope, async () => {
+          const world = 'clock-siesta-' + scope;
+          const id = await registerCharacter('clock_nap_' + scope, world);
+          await game.getLife(world, id, T - 20000);
+          if (pause < 0) await game.pauseClock(world, T + pause * 1000, 'prueba');
+          if (resume < 0) await game.resumeClock(world, T + resume * 1000);
+          await setLife(world, id, 40, 70, T);
+          await game.startSiesta(world, id, T);
+          if (pause >= 0) await game.pauseClock(world, T + pause * 1000, 'prueba');
+          if (resume >= 0) await game.resumeClock(world, T + resume * 1000);
+          await runBatch(world, T + 70000);
+          const life = await persisted(world, id, T + 70000);
+          assert.equal(life.siesta, null);
+          assert.equal(life.timeOffsetMs, excluded * 1000);
+          assert.ok(Math.abs(life.energy - (65 - (3 * 40000) / HOUR)) < 1e-8);
+          assert.ok(Math.abs(life.hunger - (70 - (4 * 40000) / HOUR)) < 1e-8);
+          const global = T + (70 - (resume - pause)) * 1000;
+          assert.equal((await game.getClock(world, T + 70000)).worldTimeMs, global);
+          assert.equal(
+            (await game.getLife(world, id, T + 70000)).worldTimeMs,
+            global - excluded * 1000,
+          );
+        });
       await test('el catálogo alimenticio distingue alimentos de no alimentos', async () => {
         const id = await registerCharacter('metab_catalog', METAB);
         await seedInventory(METAB, id, 'pan', 1);

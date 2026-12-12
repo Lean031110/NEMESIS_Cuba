@@ -177,6 +177,8 @@ function registerEdgeGuard(app: FastifyInstance, secret: string): void {
  *   registra el detalle solo en el log del servidor.
  */
 export function buildApp(options: BuildAppOptions): FastifyInstance {
+  if (options.institutions && !options.auth) throw Error('institutions requires the auth guard');
+
   const expected = options.expectedMigrations;
   if (options.nodeEnv === 'production' && expected.length === 0) {
     throw new Error(

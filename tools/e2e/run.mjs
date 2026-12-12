@@ -653,7 +653,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
       const homeAfter = await readPercent('home-satiety');
       assert.ok(
-        homeAfter >= satietyAfter - 1,
+        Math.abs(homeAfter - satietyAfter) <= 1,
         `el HUD del barrio refleja el estado actualizado (${satietyAfter}→${homeAfter})`,
       );
       assert.ok(
@@ -722,15 +722,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.equal((await accepted.json()).membership.characterId, peerId);
       const roster = await peerGet(p + '/' + invite.institutionId + '/members');
       assert.equal(roster.items.length, 2);
-      for (const headers of [
-        { ...peerHeaders, 'x-csrf-token': 'invalid' },
-        { ...peerHeaders, origin: 'https://invalid.example' },
+      for (const [headers, expected] of [
+        [{ ...peerHeaders, 'x-csrf-token': 'invalid' }, 'invalid_csrf'],
+        [{ ...peerHeaders, origin: 'https://invalid.example' }, 'forbidden_origin'],
       ]) {
         const denied = await fetch(WEB_ORIGIN + p + '/' + invite.institutionId + '/archive', {
           method: 'POST',
           headers,
         });
         assert.equal(denied.status, 403);
+        assert.equal((await denied.json()).error, expected);
       }
       await page.getByTestId('institutions-tab-directory').click();
       await page.getByTestId('institution-card').first().waitFor({ timeout: 20_000 });
@@ -963,7 +964,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
       await page.getByTestId('nav-home').click();
 
-      await page.reload();
+      const [unread] = await Promise.all([
+        page.waitForResponse((r) => r.ok() && r.url().endsWith('/notifications/unread-count')),
+        page.reload(),
+      ]);
+      assert.equal((await unread.json()).count, 0, 'el servidor debe conservar la lectura');
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       assert.equal(
         await page.locator('[data-testid="notification-badge"]').count(),
@@ -1135,31 +1140,35 @@ async function main() {
   const databaseName = `e2e_${RUN_ID}`;
   const databaseUrl = await freshDatabase(adminUrl, databaseName);
   const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 2 });
-  const client = await pool.connect();
+  let sender, senderSession;
   try {
-    await runMigrations(sqlClientFrom(client), files);
+    const client = await pool.connect();
+    try {
+      await runMigrations(sqlClientFrom(client), files);
+    } finally {
+      client.release();
+    }
+    const identity = new IdentityStore(pool);
+    sender = await identity.register(
+      {
+        username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
+        email: `e2e_sender_${RUN_ID}@example.test`,
+        password: await hashPassword(PASSWORD),
+        worldId: 'nemesis-cuba',
+      },
+      new Date(),
+    );
+    assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
+    senderSession = await identity.createSession(
+      sender.account.accountId,
+      sender.character.characterId,
+      new Date(),
+      60 * 60 * 1_000,
+      null,
+    );
   } finally {
-    client.release();
+    await pool.end();
   }
-  const identity = new IdentityStore(pool);
-  const sender = await identity.register(
-    {
-      username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
-      email: `e2e_sender_${RUN_ID}@example.test`,
-      password: await hashPassword(PASSWORD),
-      worldId: 'nemesis-cuba',
-    },
-    new Date(),
-  );
-  assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
-  const senderSession = await identity.createSession(
-    sender.account.accountId,
-    sender.character.characterId,
-    new Date(),
-    60 * 60 * 1_000,
-    null,
-  );
-  await pool.end();
 
   const seed = spawnSync(
     process.execPath,

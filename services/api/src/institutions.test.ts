@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerInstitutionError } from '@nemesis/game-store';
+import { IdentityStore, CaptureEmailTransport } from './auth.js';
 import { buildApp } from './app.js';
 import { createStaticTokenPrincipalResolver } from './identity.js';
 import {
@@ -104,6 +105,15 @@ function build(service: PlayerInstitutionService) {
     nodeEnv: 'test',
     logger: false,
     expectedMigrations: [],
+    auth: {
+      store: new IdentityStore({ query: vi.fn() } as never),
+      config: {
+        nodeEnv: 'test',
+        appOrigin: 'https://institutions.example.test',
+        now: () => new Date(),
+        mail: new CaptureEmailTransport(),
+      },
+    },
     institutions: {
       service,
       principals: createStaticTokenPrincipalResolver({
@@ -115,7 +125,7 @@ function build(service: PlayerInstitutionService) {
   });
 }
 
-const auth = { authorization: 'Bearer token-a' };
+const auth = { origin: 'https://institutions.example.test', authorization: 'Bearer token-a' };
 
 describe('validación del cuerpo de instituciones', () => {
   it('acepta solo kind, name y description', () => {
@@ -153,6 +163,7 @@ describe('validación del cuerpo de instituciones', () => {
   });
 
   it('valida la consulta de listado', () => {
+    expect(parseInstitutionListQuery({ q: 'A\0B' })).toBeNull();
     expect(parseInstitutionListQuery({})).toEqual({ limit: 50, offset: 0 });
     expect(parseInstitutionListQuery({ kind: 'community', q: ' bodega ', limit: '10' })).toEqual({
       kind: 'community',

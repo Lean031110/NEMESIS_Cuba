@@ -96,6 +96,9 @@ describe('catálogo de instituciones', () => {
 describe('nombre, slug y descripción', () => {
   it('normaliza espacios y acepta acentos', () => {
     expect(normalizeInstitutionName('  Bodega   Central  ')).toBe('Bodega Central');
+    expect(normalizeInstitutionName('Cafe\u0301 Ñandú')).toBe('Café Ñandú');
+    expect(normalizeInstitutionName('𐐀'.repeat(60))).toBe('𐐀'.repeat(60));
+    expect(() => normalizeInstitutionName('𐐀𐐀')).toThrow(InstitutionRuleError);
     expect(normalizeInstitutionName('Café Ñandú')).toBe('Café Ñandú');
     expect(normalizeInstitutionName('Casa de Ana-María')).toBe('Casa de Ana-María');
   });

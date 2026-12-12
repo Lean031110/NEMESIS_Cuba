@@ -66,6 +66,8 @@ paths:
     post:
       summary: Fundar una institución
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -119,6 +121,8 @@ paths:
           $ref: '#/components/responses/NotFound'
     patch:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Actualizar nombre o descripción
       requestBody:
@@ -184,6 +188,8 @@ paths:
       - $ref: '#/components/parameters/CharacterId'
     patch:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Cambiar el rol de un miembro
       requestBody:
@@ -213,6 +219,8 @@ paths:
           $ref: '#/components/responses/Conflict'
     delete:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Remover a un miembro
       responses:
@@ -237,6 +245,8 @@ paths:
     post:
       summary: Invitar a un personaje
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
         required: true
@@ -274,6 +284,8 @@ paths:
       - $ref: '#/components/parameters/InstitutionId'
     post:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Salir de una institución
       responses:
@@ -297,6 +309,8 @@ paths:
       - $ref: '#/components/parameters/InstitutionId'
     post:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Archivar una institución (solo el rol superior)
       responses:
@@ -356,6 +370,8 @@ paths:
       - $ref: '#/components/parameters/InvitationId'
     post:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Aceptar una invitación propia
       responses:
@@ -381,6 +397,8 @@ paths:
       - $ref: '#/components/parameters/InvitationId'
     post:
       parameters:
+        - $ref: '#/components/parameters/Origin'
+        - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Rechazar una invitación propia
       responses:
@@ -435,6 +453,17 @@ components:
       schema:
         type: string
         format: uuid
+    Origin:
+      name: Origin
+      in: header
+      required: true
+      schema: { type: string, format: uri }
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      description: Valor de la cookie legible __Host-nemesis_csrf de la sesión autenticada.
+      schema: { type: string }
     IdempotencyKey:
       name: Idempotency-Key
       in: header
