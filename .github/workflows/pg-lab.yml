@@ -121,10 +121,13 @@ jobs:
       - name: Instalación reproducible
         run: npm ci
 
-      - name: Build del runtime y del dominio
+      - name: Compilar las dependencias del laboratorio de migraciones
         run: |
           npm run build -w @nemesis/runtime
           npm run build -w @nemesis/domain
+          npm run build -w @nemesis/economy
+          npm run build -w @nemesis/notifications
+          npm run build -w @nemesis/economy-store
 
       - name: Actualización con datos sintéticos
         run: npm run test:migrations
