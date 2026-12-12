@@ -169,17 +169,37 @@ async function attachExternal(url, database) {
 
   server.stop = async () => {
     const url = new URL(externalDatabaseUrl(server, 'postgres'));
-    url.searchParams.set('connect_timeout', '5');
-    const cleanup = new Client({ connectionString: url.href, connectionTimeoutMillis: 5000 });
+    url.searchParams.set('connect_timeout', '3');
+    const cleanup = new Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
+    // pg may wait for the peer to close even after sending its Terminate message.
+    const deadline = setTimeout(
+      () =>
+        cleanup.connection.stream.destroy(new Error('tiempo agotado al cerrar la base desechable')),
+      5000,
+    );
+    let failure;
+    const remember = (e) => {
+      failure ??= e;
+    };
+    cleanup.on('error', remember);
     try {
       await cleanup.connect();
       await cleanup.query({
         text: `DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`,
-        query_timeout: 5000,
+        query_timeout: 3000,
       });
-    } finally {
-      await cleanup.end();
+    } catch (e) {
+      remember(e);
     }
+    try {
+      await cleanup.end();
+    } catch (e) {
+      remember(e);
+    } finally {
+      clearTimeout(deadline);
+      cleanup.off('error', remember);
+    }
+    if (failure) throw failure;
   };
   return server;
 }

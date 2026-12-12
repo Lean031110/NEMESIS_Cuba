@@ -51,14 +51,14 @@ export interface PhoneApiOptions {
   readonly pendingMutations?: Map<string, string> | undefined;
   readonly worldId: string;
   readonly characterId: string;
-  /** Se invoca una sola vez si cualquier llamada devuelve 401. */
-  readonly onUnauthorized?: () => void;
+  /** Un 401 avisa una vez por sesión; false aplaza el aviso hasta otra respuesta. */
+  readonly onUnauthorized?: () => void | false;
 }
 
 export class PhoneApi {
   readonly worldId: string;
   readonly characterId: string;
-  readonly #onUnauthorized?: () => void;
+  readonly #onUnauthorized?: () => void | false;
   #unauthorizedNotified: AbortSignal | null | undefined;
   readonly #sessionSignal?: () => AbortSignal | undefined;
 
@@ -85,8 +85,7 @@ export class PhoneApi {
         session === this.#sessionSignal?.() &&
         this.#unauthorizedNotified !== (session ?? null)
       ) {
-        this.#unauthorizedNotified = session ?? null;
-        this.#onUnauthorized?.();
+        if (this.#onUnauthorized?.() !== false) this.#unauthorizedNotified = session ?? null;
       }
       throw error;
     });
@@ -180,11 +179,10 @@ export class PhoneApi {
   }
 
   convertCadeca(nem: number): Promise<CadecaConversionView> {
-    return this.#call(
-      world(this.worldId, '/economy/cadeca/conversions'),
-      { method: 'POST', body: JSON.stringify({ nem }) },
-      newIdempotencyKey(),
-    );
+    return this.#retryableMutation(world(this.worldId, '/economy/cadeca/conversions'), {
+      method: 'POST',
+      body: JSON.stringify({ nem }),
+    });
   }
 
   economyCompanies(): Promise<EconomyCompanyView[]> {
@@ -260,10 +258,9 @@ export class PhoneApi {
   }
 
   buyRevolico(listingId: string, units: number): Promise<RevolicoSaleView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(this.worldId, `/economy/revolico/listings/${encodeURIComponent(listingId)}/purchases`),
       { method: 'POST', body: JSON.stringify({ units }) },
-      newIdempotencyKey(),
     );
   }
 
@@ -272,11 +269,10 @@ export class PhoneApi {
     units: number,
     unitPriceMinor: number,
   ): Promise<RevolicoListingView> {
-    return this.#call(
-      world(this.worldId, '/economy/revolico/listings'),
-      { method: 'POST', body: JSON.stringify({ productId, units, unitPriceMinor }) },
-      newIdempotencyKey(),
-    );
+    return this.#retryableMutation(world(this.worldId, '/economy/revolico/listings'), {
+      method: 'POST',
+      body: JSON.stringify({ productId, units, unitPriceMinor }),
+    });
   }
 
   missions(): Promise<{ items: MissionProgressView[] }> {

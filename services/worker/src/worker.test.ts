@@ -9,6 +9,7 @@ const VALID = { DATABASE_URL: 'postgres://user:pass@localhost:5432/nemesis' };
 
 describe('services/worker — configuración', () => {
   it('limita la siembra incluso cuando la URL desactiva el plazo', () => {
+    expect(metabolismConnectionString(VALID.DATABASE_URL, 200)).toBe(VALID.DATABASE_URL);
     for (const [value, want] of [
       ['0', '200'],
       ['900', '200'],

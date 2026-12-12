@@ -97,9 +97,12 @@ export function PhoneShell({
 }: PhoneShellProps): JSX.Element {
   const activeSignal = useRef<AbortSignal | undefined>(undefined);
   const activeSession = useRef<AuthSession | null>(null);
-  const invalidated = useRef<AuthSession | null>(null);
+  const invalidated = useRef<{
+    session: AuthSession;
+    signal: AbortSignal | undefined;
+    at: number;
+  } | null>(null);
   useLayoutEffect(() => {
-    if (activeSignal.current !== sessionSignal) invalidated.current = null;
     activeSession.current = session;
     activeSignal.current = sessionSignal;
     return () => {
@@ -111,8 +114,16 @@ export function PhoneShell({
     [session],
   );
   const invalidate = useCallback(() => {
-    if (activeSession.current !== session || invalidated.current === session) return;
-    invalidated.current = session;
+    if (activeSession.current !== session || activeSignal.current?.aborted) return false;
+    const prior = invalidated.current;
+    const now = performance.now();
+    // A failed logout remounts reads; suppress an immediate 401 loop, but allow the next poll.
+    if (
+      prior?.session === session &&
+      (prior.signal === activeSignal.current || now - prior.at < 1000)
+    )
+      return false;
+    invalidated.current = { session, signal: activeSignal.current, at: now };
     (onUnauthorized ?? onSignOut)();
   }, [session, onUnauthorized, onSignOut]);
   const api = useMemo(

@@ -276,7 +276,10 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
 /** Bound seeding as well as the batch: pg gives URL parameters priority over pool settings. */
 export function metabolismConnectionString(raw: string, deadlineMs: number): string {
   const url = new URL(raw);
-  const configured = Number(url.searchParams.get('statement_timeout'));
+  // Let PostgreSQL supply role/database defaults. Transaction-local limits also cover zero.
+  const rawTimeout = url.searchParams.get('statement_timeout');
+  if (rawTimeout === null || !/^\d+$/.test(rawTimeout)) return raw;
+  const configured = Number(rawTimeout);
   url.searchParams.set(
     'statement_timeout',
     String(

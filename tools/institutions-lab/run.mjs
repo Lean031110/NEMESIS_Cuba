@@ -227,6 +227,7 @@ async function main() {
     }
   }
 
+  let primaryFailure;
   try {
     const client = await pool.connect();
     try {
@@ -2244,14 +2245,22 @@ async function main() {
 
     console.log(`\nRESULTADO: ${passed} PASS, ${failed} FAIL`);
     if (failed > 0) process.exitCode = 1;
-  } finally {
-    shuttingDown = true;
-    try {
-      await withDeadline(pool.end(), 5000, 'cierre del pool fuera de plazo');
-    } finally {
-      await server.stop();
-    }
+  } catch (e) {
+    primaryFailure = e;
   }
+  shuttingDown = true;
+  const failures = [primaryFailure];
+  try {
+    await withDeadline(pool.end(), 5000, 'cierre del pool fuera de plazo');
+  } catch (e) {
+    failures.push(e);
+  }
+  try {
+    await server.stop();
+  } catch (e) {
+    failures.push(e);
+  }
+  if (failures.some(Boolean)) throw invalidFixture(...failures);
 }
 
 main().catch((error) => {
