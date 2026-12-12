@@ -141,7 +141,8 @@ async function attachExternal(url, database) {
     dataDir: null,
   };
 
-  externalUrls.set(server, url);
+  if (!parsed.username) parsed.username = server.user;
+  externalUrls.set(server, parsed.toString());
   const admin = makeClient(server, 'postgres');
   await admin.connect();
   try {

@@ -184,6 +184,70 @@ describe('InstitutionsApp', () => {
     expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
   });
 
+  it('refresca una invitación caducada y conserva el diagnóstico', async () => {
+    let expired = false;
+    const api = fakeApi({
+      myInvitations: async () => ({ items: expired ? [] : [INVITATION] }),
+      respondInvitation: async () => {
+        expired = true;
+        throw new ApiError(410, 'invitation_expired');
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    await screen.findByText('La invitación venció.');
+    await waitFor(() => expect(screen.queryByTestId('invitation-card')).toBeNull());
+  });
+  it('un archivo tardío no cierra otra institución', async () => {
+    let resolve!: () => void;
+    const pending = new Promise<void>((r) => {
+      resolve = r;
+    });
+    const api = fakeApi({
+      myInstitutions: async () => ({
+        items: [INSTITUTION, { ...INSTITUTION, institutionId: 'B', name: 'Segunda' }],
+      }),
+      archiveInstitution: async () => {
+        await pending;
+        return { ...INSTITUTION, status: 'archived' };
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    const [a, b] = await screen.findAllByTestId('institution-card');
+    fireEvent.click(a!);
+    fireEvent.click(await screen.findByTestId('institution-archive'));
+    fireEvent.click(b!);
+    await act(async () => resolve());
+    expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda');
+  });
+  it('permite fundar con 60 letras astrales; una respuesta tardía no cambia la pestaña', async () => {
+    const name = '𐐀'.repeat(60);
+    let finish!: () => void;
+    const pending = new Promise<void>((r) => {
+      finish = r;
+    });
+    const createInstitution = vi.fn(async () => {
+      await pending;
+      return { ...INSTITUTION, name };
+    });
+    render(<InstitutionsApp api={fakeApi({ createInstitution })} />);
+    fireEvent.click(await screen.findByTestId('institutions-create-toggle'));
+    const field = screen.getByTestId('institution-name');
+    expect(field.hasAttribute('maxlength')).toBe(false);
+    fireEvent.change(field, { target: { value: name } });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+    await waitFor(() =>
+      expect(createInstitution).toHaveBeenCalledWith(expect.objectContaining({ name })),
+    );
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    await act(async () => finish());
+    expect(screen.getByTestId('institutions-tab-directory').getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(screen.queryByTestId('institution-detail')).toBeNull();
+  });
+
   it('refresca invitaciones después de aceptar aunque el directorio falle', async () => {
     let accepted = false;
     const api = fakeApi({
@@ -293,7 +357,13 @@ describe('InstitutionsApp', () => {
     fireEvent.click(cards[0]!);
     await screen.findByText('Luis · Miembro/a');
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
-    await waitFor(() => expect(api.removeInstitutionMember).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(api.removeInstitutionMember).toHaveBeenCalledWith(
+        INSTITUTION_ID,
+        removable.characterId,
+        removable.version,
+      ),
+    );
 
     fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
     await waitFor(() =>

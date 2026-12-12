@@ -1,3 +1,4 @@
+import { Button } from '../ui';
 import { useCallback, useEffect, useState, useRef, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
@@ -172,7 +173,7 @@ export function HomeApp({
           <strong>Inventario</strong>
           <small>lo que llevas</small>
         </button>
-        <button
+        <Button
           type="button"
           className="quick-card quick-card--institutions"
           data-testid="quick-institutions"
@@ -181,7 +182,7 @@ export function HomeApp({
           <span className="quick-card__icon">⌂</span>
           <strong>Instituciones</strong>
           <small>hospitales, empresas, gobierno</small>
-        </button>
+        </Button>
       </section>
 
       <section className="panel">

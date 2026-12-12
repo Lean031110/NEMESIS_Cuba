@@ -6,6 +6,8 @@ import {
   canInviteWithInstitutionRole,
   canManageInstitutionMember,
   institutionRole,
+  normalizeInstitutionName,
+  normalizeInstitutionDescription,
 } from '@nemesis/domain';
 import { ApiError, errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -38,7 +40,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [invitations, setInvitations] = useState<PlayerInstitutionInvitationView[]>([]);
   const [selected, setSelected] = useState<PlayerInstitutionView | null>(null);
   const [members, setMembers] = useState<PlayerInstitutionMemberView[]>([]);
-  const [membersVisible, setMembersVisible] = useState(false);
+  const [roster, setRoster] = useState<'loading' | 'visible' | 'forbidden' | 'failed'>('loading');
+  const membersVisible = roster === 'visible';
+  const [loaded, setLoaded] = useState({ mine: false, directory: false, invitations: false });
+  const navigation = useRef(0);
+  const selectTab = (next: Tab) => {
+    navigation.current++;
+    setTab(next);
+  };
   const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
   const [showCreate, setShowCreate] = useState(false);
   const [kind, setKind] = useState<InstitutionKind>('community');
@@ -66,6 +75,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       api.myInstitutions().then(
         (r) => {
           if (current()) {
+            setLoaded((v) => ({ ...v, mine: true }));
             setMine(r.items);
             setMineError(null);
           }
@@ -84,6 +94,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         .then(
           (r) => {
             if (current()) {
+              setLoaded((v) => ({ ...v, directory: true }));
               setDirectory(r.items);
               setTotal(r.total);
               setDirectoryError(null);
@@ -100,6 +111,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       api.myInvitations().then(
         (r) => {
           if (current()) {
+            setLoaded((v) => ({ ...v, invitations: true }));
             setInvitations(r.items);
             setInboxError(null);
           }
@@ -146,24 +158,26 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const open = useCallback(
     async (institution: PlayerInstitutionView): Promise<void> => {
       const request = ++generation.current;
+      navigation.current++;
       setSelected(institution);
       setMembers([]);
-      setMembersVisible(false);
+      setRoster('loading');
       setRoleDrafts({});
       setError(null);
       try {
         const response = await api.institutionMembers(institution.institutionId);
         if (request !== generation.current) return;
         setMembers(response.items);
-        setMembersVisible(true);
+        setRoster('visible');
         setRoleDrafts(
           Object.fromEntries(response.items.map((member) => [member.characterId, member.roleKey])),
         );
       } catch (caught) {
         if (request !== generation.current) return;
         if (caught instanceof ApiError && caught.status === 403) {
-          setMembersVisible(false);
+          setRoster('forbidden');
         } else {
+          setRoster('failed');
           setError(errorLabel(caught));
         }
       }
@@ -176,23 +190,20 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     setError(null);
     setNotice(null);
     try {
-      const trimmed = name.trim();
-      if (trimmed.length < 3) {
-        setError('El nombre debe tener al menos 3 caracteres.');
-        return;
-      }
-      const body =
-        description.trim() === ''
-          ? { kind, name: trimmed }
-          : { kind, name: trimmed, description: description.trim() };
+      const context = navigation.current;
+      const normalized = normalizeInstitutionName(name);
+      const desc = normalizeInstitutionDescription(description);
+      const body = { kind, name: normalized, ...(desc === null ? {} : { description: desc }) };
       const created = await api.createInstitution(body);
       setNotice(`Institución creada: ${created.name}.`);
       setName('');
       setDescription('');
       setShowCreate(false);
-      setTab('mine');
       await loadRef.current();
-      await open(created);
+      if (navigation.current === context) {
+        setTab('mine');
+        await open(created);
+      }
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -238,6 +249,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
+      if (
+        caught instanceof ApiError &&
+        ['invitation_expired', 'invitation_not_pending', 'invitation_not_found'].includes(
+          caught.code,
+        )
+      )
+        await loadRef.current();
     } finally {
       setBusy(null);
     }
@@ -294,14 +312,17 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function leave(): Promise<void> {
     if (selected === null) return;
+    const request = generation.current;
     setBusy('leave');
     setError(null);
     setNotice(null);
     try {
       await api.leaveInstitution(selected.institutionId);
       setNotice(`Saliste de ${selected.name}.`);
-      generation.current++;
-      setSelected(null);
+      if (request === generation.current) {
+        generation.current++;
+        setSelected(null);
+      }
       await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
@@ -312,14 +333,17 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function archive(): Promise<void> {
     if (selected === null) return;
+    const request = generation.current;
     setBusy('archive');
     setError(null);
     setNotice(null);
     try {
       const archived = await api.archiveInstitution(selected.institutionId);
       setNotice(`${archived.name} quedó archivada.`);
-      generation.current++;
-      setSelected(null);
+      if (request === generation.current) {
+        generation.current++;
+        setSelected(null);
+      }
       await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
@@ -349,6 +373,10 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       {tab === 'directory' && directoryError && <p className="inline-error">{directoryError}</p>}
       {tab === 'mine' && mineError && <p className="inline-error">{mineError}</p>}
       {tab === 'invitations' && inboxError && <p className="inline-error">{inboxError}</p>}
+      {!loaded[tab] &&
+        !(tab === 'mine' ? mineError : tab === 'directory' ? directoryError : inboxError) && (
+          <p role="status">Cargando…</p>
+        )}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
@@ -359,7 +387,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           aria-selected={tab === 'mine'}
           className={tab === 'mine' ? 'is-active' : ''}
           data-testid="institutions-tab-mine"
-          onClick={() => setTab('mine')}
+          onClick={() => selectTab('mine')}
         >
           Mías {mine.length > 0 ? `(${mine.length})` : ''}
         </Button>
@@ -369,7 +397,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           aria-selected={tab === 'directory'}
           className={tab === 'directory' ? 'is-active' : ''}
           data-testid="institutions-tab-directory"
-          onClick={() => setTab('directory')}
+          onClick={() => selectTab('directory')}
         >
           Directorio
         </Button>
@@ -379,7 +407,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           aria-selected={tab === 'invitations'}
           className={tab === 'invitations' ? 'is-active' : ''}
           data-testid="institutions-tab-invitations"
-          onClick={() => setTab('invitations')}
+          onClick={() => selectTab('invitations')}
         >
           Invitaciones {invitations.length > 0 ? `(${invitations.length})` : ''}
         </Button>
@@ -387,7 +415,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
       {tab === 'mine' && (
         <Section className="list-stack" data-testid="institutions-list">
-          {mine.length === 0 && (
+          {loaded.mine && !mineError && mine.length === 0 && (
             <p className="muted small">
               Todavía no perteneces a ninguna institución. Puedes fundar una o esperar una
               invitación.
@@ -448,7 +476,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               />
             </label>
           </div>
-          {visibleDirectory.length === 0 && (
+          {loaded.directory && !directoryError && visibleDirectory.length === 0 && (
             <p className="muted small">No hay instituciones que coincidan.</p>
           )}
           {visibleDirectory.map((institution) => (
@@ -482,7 +510,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
       {tab === 'invitations' && (
         <Section className="list-stack" data-testid="institutions-invitations">
-          {invitations.length === 0 && (
+          {loaded.invitations && !inboxError && invitations.length === 0 && (
             <p className="muted small">No tienes invitaciones pendientes.</p>
           )}
           {invitations.map((invitation) => (
@@ -567,7 +595,6 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               Nombre
               <input
                 value={name}
-                maxLength={60}
                 data-testid="institution-name"
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Bodega Central"
@@ -577,7 +604,6 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               Descripción (opcional)
               <textarea
                 value={description}
-                maxLength={280}
                 rows={2}
                 data-testid="institution-description"
                 onChange={(event) => setDescription(event.target.value)}
@@ -632,7 +658,8 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
             </div>
           </dl>
 
-          {!membersVisible && (
+          {roster === 'loading' && <p role="status">Cargando miembros…</p>}
+          {roster === 'forbidden' && (
             <p className="muted small">Necesitas una invitación para ver el padrón de miembros.</p>
           )}
 

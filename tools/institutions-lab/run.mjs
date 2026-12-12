@@ -418,6 +418,66 @@ async function main() {
         );
       });
 
+      await test('la oferta vence durante la espera por el bloqueo de institución', async () => {
+        const offer = await store.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: outsiderId, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        let clock = NOW;
+        const lock = await pool.connect();
+        let outcome;
+        try {
+          await lock.query('BEGIN');
+          await lock.query('SELECT 1 FROM player_institution WHERE institution_id=$1 FOR UPDATE', [
+            communityId,
+          ]);
+          const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+          outcome = expectError(
+            store.respondInvitation(
+              WORLD,
+              outsiderId,
+              offer.invitationId,
+              'accept',
+              () => clock,
+              crypto.randomUUID(),
+            ),
+            'invitation_expired',
+            410,
+          );
+          void outcome.catch(() => undefined);
+          let waiting = false;
+          for (let i = 0; i < 300 && !waiting; i++)
+            waiting = (
+              await pool.query(
+                'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+                [pid],
+              )
+            ).rows[0].waiting;
+          assert.ok(waiting, 'la operación esperó por la fila');
+          clock = Date.parse(offer.expiresAt) + 1;
+        } finally {
+          try {
+            await lock.query('ROLLBACK');
+          } finally {
+            lock.release();
+          }
+          await outcome;
+        }
+        assert.equal(
+          (
+            await pool.query(
+              'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+              [offer.invitationId],
+            )
+          ).rows[0].status,
+          'expired',
+        );
+      });
+
       for (const action of ['accept', 'decline'])
         await test('expiración atómica y replay: ' + action, async () => {
           const invite = () =>

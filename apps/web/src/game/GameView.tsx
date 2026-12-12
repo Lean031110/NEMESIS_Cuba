@@ -1,3 +1,4 @@
+import { Meter } from '../ui';
 import { useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
@@ -212,12 +213,18 @@ export function GameView({
       <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
         <div className={energy !== null && energy <= 25 ? 'is-low' : undefined}>
-          <span>Energía</span>
-          <progress max={100} value={energy ?? 0} />
+          <Meter
+            label="Energía"
+            value={energy ?? 0}
+            tone={energy !== null && energy <= 25 ? 'danger' : 'energy'}
+          />
         </div>
         <div className={hunger !== null && hunger <= 25 ? 'is-low' : undefined}>
-          <span>Saciedad</span>
-          <progress max={100} value={hunger ?? 0} />
+          <Meter
+            label="Saciedad"
+            value={hunger ?? 0}
+            tone={hunger !== null && hunger <= 25 ? 'danger' : 'energy'}
+          />
         </div>
       </div>
       {selectedNpc !== null && (

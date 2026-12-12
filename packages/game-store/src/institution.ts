@@ -861,7 +861,6 @@ export class PlayerInstitutionStore {
         throw new PlayerInstitutionError('invitation_not_found', 'la invitación no existe', 404);
       }
 
-      const nowMs = typeof clock === 'function' ? clock() : clock;
       const receipt = await claim<PlayerInstitutionRespondResult | { error: 'invitation_expired' }>(
         client,
         worldId,
@@ -893,6 +892,7 @@ export class PlayerInstitutionStore {
           409,
         );
       }
+      const nowMs = typeof clock === 'function' ? clock() : clock;
       if (isInvitationExpired(invitation.expires_at.getTime(), nowMs)) {
         await client.query(
           `UPDATE player_institution_invitation
