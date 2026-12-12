@@ -421,6 +421,61 @@ async function main() {
         );
       });
 
+      await test('los recibos conservan al actor hasta su retirada autorizada', async () => {
+        const id = await register('inst_receipt_retire', WORLD);
+        const args = [WORLD, id];
+        const offer = await store.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: id, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        await store.respondInvitation(
+          WORLD,
+          id,
+          offer.invitationId,
+          'decline',
+          NOW,
+          crypto.randomUUID(),
+        );
+        const db = await pool.connect();
+        try {
+          await assert.rejects(
+            db.query('DELETE FROM character WHERE world_id=$1 AND character_id=$2', args),
+            { code: '23503' },
+          );
+          await db.query('BEGIN');
+          assert.equal(
+            (
+              await db.query(
+                'DELETE FROM player_institution_receipt WHERE world_id=$1 AND actor_id=$2',
+                args,
+              )
+            ).rowCount,
+            1,
+          );
+          assert.equal(
+            (await db.query('DELETE FROM character WHERE world_id=$1 AND character_id=$2', args))
+              .rowCount,
+            1,
+          );
+          await db.query('ROLLBACK');
+          assert.equal(
+            (
+              await db.query(
+                'SELECT 1 FROM player_institution_receipt WHERE world_id=$1 AND actor_id=$2',
+                args,
+              )
+            ).rowCount,
+            1,
+          );
+        } finally {
+          await db.query('ROLLBACK');
+          db.release();
+        }
+      });
       for (const op of ['responder', 'renovar'])
         await test('la oferta vence durante la espera por el bloqueo: ' + op, async () => {
           const offer = await store.invite(
@@ -538,6 +593,11 @@ async function main() {
           }
           for (let n = 0; n < 2; n++) await expectError(respond(), 'invitation_expired', 410);
           assert.equal(await status(), 'expired');
+          await expectError(
+            store.respondInvitation(WORLD, outsiderId, id, action, NOW, crypto.randomUUID()),
+            'invitation_expired',
+            410,
+          );
           assert.equal((await audit()).rowCount, 1);
           assert.equal(
             (
@@ -788,6 +848,15 @@ async function main() {
           crypto.randomUUID(),
         );
         assert.equal(changed.roleKey, 'member');
+        assert.equal(
+          (
+            await pool.query(
+              `SELECT EXISTS (SELECT FROM player_institution_membership m JOIN game_audit_log a ON a.created_at=m.updated_at AND a.subject=m.institution_id::text AND a.world_id=m.world_id WHERE m.character_id=$1 AND a.action='player_institution.member.role' AND a.details->>'targetId'=$1::text) AS same`,
+              [memberId],
+            )
+          ).rows[0].same,
+          true,
+        );
         await expectError(
           store.invite(
             WORLD,
@@ -812,6 +881,10 @@ async function main() {
           crypto.randomUUID(),
           NOW,
         );
+        await pool.query(
+          "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '2 minutes' WHERE invitation_id=$1",
+          [stale.invitationId],
+        );
         const removed = await store.removeMember(
           WORLD,
           ownerId,
@@ -819,6 +892,15 @@ async function main() {
           memberId,
           crypto.randomUUID(),
           NOW,
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT i.responded_at>=i.created_at AS ordered, i.responded_at=m.updated_at AND m.updated_at=a.created_at AS same FROM player_institution_invitation i JOIN player_institution_membership m ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id) JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.member.remove' AND a.details->'revokedInvitations' ? i.invitation_id::text WHERE i.invitation_id=$1`,
+              [stale.invitationId],
+            )
+          ).rows,
+          [{ ordered: true, same: true }],
         );
         assert.equal(removed.removed, true);
         await expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403);
@@ -857,6 +939,15 @@ async function main() {
           'accept',
           NOW,
           `respond-${reinvite.invitationId}-accept`,
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT m.joined_at>=old.responded_at AND m.joined_at>=i.created_at AS ordered, m.joined_at=m.updated_at AND m.joined_at=i.responded_at AND i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN player_institution_invitation old ON old.invitation_id=$2 JOIN player_institution_membership m ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id) JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.accept' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
+              [reinvite.invitationId, stale.invitationId],
+            )
+          ).rows,
+          [{ ordered: true, same: true }],
         );
         assert.equal(accepted.membership?.status, 'active');
       });

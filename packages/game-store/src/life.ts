@@ -349,7 +349,9 @@ export class LifeStore {
       };
       // `#advanceAndWrite` pudo haber incrementado la versión; se usa la
       // versión devuelta para que esta segunda escritura no sea un no-op.
-      row.updated_at = await this.#write(client, worldId, characterId, next, String(version));
+      row.updated_at = new Date(
+        await this.#write(client, worldId, characterId, next, String(version)),
+      );
       await client.query('COMMIT');
       return {
         ...this.#viewFrom(row, next, version + 1),
@@ -531,7 +533,8 @@ export class LifeStore {
       };
       // `#advanceAndWrite` pudo haber incrementado la versión; se usa la
       // versión devuelta para que el efecto del alimento no sea un no-op.
-      row.updated_at = await this.#write(client, worldId, characterId, next, String(version));
+      const occurredAt = await this.#write(client, worldId, characterId, next, String(version));
+      row.updated_at = new Date(occurredAt);
 
       const life = this.#viewFrom(row, next, version + 1);
       const worldTimeMs = characterWorldTimeAt(clock, next.lastAppliedMs, next);
@@ -549,24 +552,28 @@ export class LifeStore {
         },
       };
 
-      await insertAudit(client, {
-        worldId,
-        actorId: characterId,
-        actorKind: 'player',
-        action: 'game.life.eat',
-        subject: input.productId,
-        details: {
-          productId: input.productId,
-          units,
-          satietyBefore: round(before.hunger),
-          satietyAfter: round(after.hunger),
-          foodRuleVersion,
-          energyBefore: round(before.energy),
-          energyAfter: round(after.energy),
-          idempotencyKey,
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId: characterId,
+          actorKind: 'player',
+          action: 'game.life.eat',
+          subject: input.productId,
+          details: {
+            productId: input.productId,
+            units,
+            satietyBefore: round(before.hunger),
+            satietyAfter: round(after.hunger),
+            foodRuleVersion,
+            energyBefore: round(before.energy),
+            energyAfter: round(after.energy),
+            idempotencyKey,
+          },
+          correlationId: idempotencyKey,
         },
-        correlationId: idempotencyKey,
-      });
+        occurredAt,
+      );
 
       await client.query(
         `UPDATE game_food_consumption
@@ -801,7 +808,9 @@ export class LifeStore {
       advanced.timeOffsetMs += Math.max(0, end - start - Number(pauses.rows[0]?.paused));
     }
     if (advanced.changed) {
-      row.updated_at = await this.#write(client, worldId, characterId, advanced, row.version);
+      row.updated_at = new Date(
+        await this.#write(client, worldId, characterId, advanced, row.version),
+      );
       return { advanced, version: Number(row.version) + 1 };
     }
     return { advanced, version: Number(row.version) };
@@ -851,7 +860,7 @@ export class LifeStore {
     characterId: string,
     advanced: AdvancedLife,
     version: string,
-  ): Promise<Date> {
+  ): Promise<string> {
     const stats = checkpointStats(advanced.state);
     const result = await client.query(
       `UPDATE game_character_life
@@ -859,7 +868,7 @@ export class LifeStore {
               siesta_started_ms = $6, siesta_ends_ms = $7,
               siesta_world_start_ms = $8, time_offset_ms = $9,
               last_applied_ms = $10, version = version + 1, updated_at = GREATEST(updated_at,clock_timestamp())
-        WHERE world_id = $1 AND character_id = $2 AND version = $11 RETURNING updated_at`,
+        WHERE world_id = $1 AND character_id = $2 AND version = $11 RETURNING updated_at::text AS updated_at`,
       [
         worldId,
         characterId,

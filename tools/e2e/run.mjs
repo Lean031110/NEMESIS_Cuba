@@ -664,7 +664,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await item.waitFor({ state: 'visible', timeout: 20_000 });
       const itemText = (await item.textContent()) ?? '';
       assert.match(itemText, /\+12 saciedad/, 'debe explicar el efecto del alimento');
-      assert.match(itemText, /3 u/, 'debe mostrar las unidades poseídas');
+      assert.equal(
+        await item.getByText('3 u', { exact: true }).isVisible(),
+        true,
+        'debe mostrar las unidades poseídas',
+      );
 
       await page.getByTestId('eat-pan').click();
       await page.getByTestId('inventory-notice').waitFor({ state: 'visible', timeout: 20_000 });
@@ -676,8 +680,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         satietyAfter > homeSatiety,
         `la saciedad debe subir (${homeSatiety}→${satietyAfter})`,
       );
-      const remaining = (await item.textContent()) ?? '';
-      assert.match(remaining, /2 u/, 'el inventario baja exactamente una unidad');
+      assert.equal(
+        await item.getByText('2 u', { exact: true }).isVisible(),
+        true,
+        'el inventario baja exactamente una unidad',
+      );
 
       await page.getByTestId('nav-home').click();
       await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });

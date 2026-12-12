@@ -181,6 +181,7 @@ async function main() {
     await test('el pool de una base externa desechable conserva las opciones de conexión', async () => {
       const name = 'pgopts_' + RUN_ID;
       const url = new URL(pool.options.connectionString);
+      url.searchParams.delete('lock_timeout'); // Override only this probe, not the caller’s URL.
       const options = url.searchParams.get('options');
       url.searchParams.set(
         'options',
@@ -617,6 +618,15 @@ async function main() {
           energyPerUnit: 2,
         });
         assert.match(ruleReceipt.rows[0].revision, /^[0-9a-f]{64}$/);
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT a.created_at = l.updated_at AS exact FROM game_audit_log a JOIN game_character_life l ON l.world_id=a.world_id AND l.character_id::text=a.actor_id WHERE a.world_id=$1 AND a.correlation_id='metab-idem-1' AND a.action='game.life.eat'",
+              [METAB],
+            )
+          ).rows[0].exact,
+          true,
+        );
         assert.equal(first.consumed.replayed, false);
         assert.equal(second.consumed.replayed, true);
         assert.equal(second.life.hunger, first.life.hunger);
@@ -737,17 +747,20 @@ async function main() {
               pool.query(
                 `ALTER DATABASE "game_${RUN_ID}" SET nemesis.metabolism_rates TO '${value}'`,
               );
-            await configure('[');
-            await assert.rejects(
-              game.getLife(world, id, T + HOUR),
-              (e) => e.code === 'invalid_metabolism_policy',
-            );
-            await configure('{"precision-slow":[1,21]}');
-            await assert.rejects(
-              game.getLife(world, id, T + HOUR),
-              (e) => e.code === 'invalid_metabolism_policy',
-            );
-            await configure('{"precision-slow":[1,1]}');
+            try {
+              await configure('[');
+              await assert.rejects(
+                game.getLife(world, id, T + HOUR),
+                (e) => e.code === 'invalid_metabolism_policy',
+              );
+              await configure('{"precision-slow":[1,21]}');
+              await assert.rejects(
+                game.getLife(world, id, T + HOUR),
+                (e) => e.code === 'invalid_metabolism_policy',
+              );
+            } finally {
+              await configure('{"precision-slow":[1,1]}');
+            }
             const wrongWriter = new LifeStore({ pool, lifeRates: { energyDecayPerHour: 20 } });
             await assert.rejects(
               wrongWriter.get(world, id, T + HOUR),
@@ -832,11 +845,13 @@ async function main() {
         await game.getLife(w, id, first);
         await setLife(w, id, 80, 80, first);
         async function tick(disconnectIdle = false) {
+          const workerUrl = new URL(pool.options.connectionString);
+          workerUrl.searchParams.delete('application_name');
           const child = spawn(process.execPath, ['services/worker/dist/main.js'], {
             env: {
               ...process.env,
               NODE_ENV: 'test',
-              DATABASE_URL: pool.options.connectionString,
+              DATABASE_URL: workerUrl.href,
               WORLD_ID: w,
               WORKER_OWNER: 'restart-probe',
               TICK_MS: '1000',
@@ -937,17 +952,17 @@ async function main() {
                     )
                   ).rows[0].last_applied_ms,
                 );
-              const beforeLoss = await checkpoint();
               let terminated = [];
               const idleDeadline = Date.now() + 20000;
               while (!terminated.length && Date.now() < idleDeadline && child.exitCode === null) {
                 const lost = await pool.query(
-                  "SELECT pid,pg_terminate_backend(pid) AS lost FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND state='idle'",
+                  "SELECT pid,pg_terminate_backend(pid,5000) AS lost FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND state='idle'",
                 );
                 terminated = lost.rows.filter((r) => r.lost).map((r) => r.pid);
                 if (!terminated.length) await new Promise((resolve) => setTimeout(resolve, 50));
               }
               assert.ok(terminated.length);
+              const beforeLoss = await checkpoint(); // PG confirmed backend exit above.
               const until = Date.now() + 20000;
               let replacement = false;
               while (Date.now() < until && child.exitCode === null) {
@@ -1151,6 +1166,25 @@ async function main() {
         assert.equal(row.mood, next.mood);
       });
 
+      await test('un reloj de reintento fallido no reserva una conexión', async () => {
+        const single = createPgPool({
+          connectionString: pool.options.connectionString,
+          maxConnections: 1,
+          applicationName: 'retry-clock-lab',
+        });
+        try {
+          const store = new LifeStore({
+            pool: single,
+            retryClock: () => {
+              throw new Error('lab-clock');
+            },
+          });
+          await assert.rejects(store.processMetabolism('retry-clock', T), /lab-clock/);
+          assert.equal(single.totalCount - single.idleCount, 0);
+        } finally {
+          await single.end();
+        }
+      });
       await test('un error específico no monopoliza los lotes de tamaño uno', async () => {
         const world = 'metabolism-retry';
         const bad = await registerCharacter('metab_retry_old', world);

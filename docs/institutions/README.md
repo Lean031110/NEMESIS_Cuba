@@ -130,7 +130,15 @@ Cada mutación usa una transacción PostgreSQL con `BEGIN`/`COMMIT`/`ROLLBACK`:
 
 <!-- coderabbit-ai-generated-section:v1:9f1cf0ae439019c2043bd3956b5da5cd474b7dce3989aabfe5cd56bb0362e686 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e6d53e6924c5e7c92a0519bf3958de35ce035c671d2ca36319bcf68572e47e0a -->
+
 Toda mutación requiere `Idempotency-Key`. El recibo se identifica por mundo, actor autenticado, operación y clave. Guarda el hash de los parámetros y el resultado en la misma transacción que el cambio. Un reintento autorizado devuelve el resultado original; reutilizar la clave con otro contenido devuelve 409.
+
+**Retención y baja del actor.** La FK de 0029 exige conservar los recibos mientras exista la identidad: abandonar una institución, expulsar o archivar no los elimina. Una baja administrativa autorizada se prepara sin sesiones ni escritores del actor. En una única transacción, bloquear su personaje, comprobar las referencias como fundador, invitador y miembro, y retirar exclusivamente sus recibos por mundo e ID como parte de la eliminación de esa identidad. Si cualquier referencia impide la baja, revertir toda la transacción; no borrar recibos por antigüedad ni en el flujo normal de juego. La auditoría histórica y las restricciones sobre otros personajes se conservan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 La aceptación localiza la institución, bloquea institución y personaje, y relee la invitación bajo bloqueo antes de decidir. La base exige FK compuestas de mundo y dos plazas únicas por membresía activa (1–200 por institución y 1–10 por personaje); retirar una membresía libera ambas plazas. El archivo y las modificaciones de rangos se serializan sobre la institución.
 

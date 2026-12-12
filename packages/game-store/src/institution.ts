@@ -885,6 +885,8 @@ export class PlayerInstitutionStore {
         return { ...receipt.prior, replayed: true };
       }
 
+      if (invitation.status === 'expired')
+        throw new PlayerInstitutionError('invitation_expired', 'la invitación venció', 410);
       if (invitation.status !== 'pending') {
         throw new PlayerInstitutionError(
           'invitation_not_pending',
@@ -957,6 +959,14 @@ export class PlayerInstitutionStore {
           409,
         );
       }
+      const acceptedTime = await client.query<{ at: string }>(
+        `SELECT GREATEST(clock_timestamp(), i.created_at, m.updated_at)::text AS at
+           FROM player_institution_invitation i LEFT JOIN player_institution_membership m
+             ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id)
+          WHERE i.world_id=$1 AND i.invitation_id=$2`,
+        [worldId, invitationId],
+      );
+      const acceptedAt = acceptedTime.rows[0]!.at;
       if (existingMembership === null) {
         const memberships = await client.query<{ n: number }>(
           `SELECT count(*)::int AS n
@@ -986,31 +996,35 @@ export class PlayerInstitutionStore {
         }
         await client.query(
           `INSERT INTO player_institution_membership
-             (world_id, institution_id, character_id, role_key, status)
-           VALUES ($1, $2, $3::uuid, $4, 'active')
+             (world_id, institution_id, character_id, role_key, status, joined_at, updated_at)
+           VALUES ($1, $2, $3::uuid, $4, 'active', $5, $5)
            ON CONFLICT (world_id, institution_id, character_id) DO UPDATE
              SET role_key = EXCLUDED.role_key,
                  status = 'active',
-                 joined_at = now(),
-                 updated_at = now(),
+                 joined_at = EXCLUDED.joined_at,
+                 updated_at = EXCLUDED.updated_at,
                  version = player_institution_membership.version + 1`,
-          [worldId, invitation.institution_id, characterId, role.key],
+          [worldId, invitation.institution_id, characterId, role.key, acceptedAt],
         );
       }
       await client.query(
         `UPDATE player_institution_invitation
-            SET status = 'accepted', responded_at = now()
+            SET status = 'accepted', responded_at = $3
           WHERE world_id = $1 AND invitation_id = $2`,
-        [worldId, invitationId],
+        [worldId, invitationId, acceptedAt],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId: characterId,
-        actorKind: 'player',
-        action: 'player_institution.invitation.accept',
-        subject: invitation.institution_id,
-        details: { invitationId, roleKey: role.key },
-      });
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId: characterId,
+          actorKind: 'player',
+          action: 'player_institution.invitation.accept',
+          subject: invitation.institution_id,
+          details: { invitationId, roleKey: role.key },
+        },
+        acceptedAt,
+      );
       const membership = await this.#memberOrNull(
         client,
         worldId,
@@ -1107,20 +1121,24 @@ export class PlayerInstitutionStore {
           'La membresía cambió, actualiza el padrón',
           409,
         );
-      await client.query(
+      const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET role_key = $4, updated_at = now(), version = version + 1
-          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid`,
+            SET role_key = $4, updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, targetId, nextRole.key],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId,
-        actorKind: 'player',
-        action: 'player_institution.member.role',
-        subject: institutionId,
-        details: { targetId, fromRole: target.role_key, toRole: nextRole.key },
-      });
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId,
+          actorKind: 'player',
+          action: 'player_institution.member.role',
+          subject: institutionId,
+          details: { targetId, fromRole: target.role_key, toRole: nextRole.key },
+        },
+        transition.rows[0]!.at,
+      );
       const member = await this.#memberOrThrow(client, worldId, institutionId, targetId);
       await receipt.save(member);
       await client.query('COMMIT');
@@ -1218,36 +1236,41 @@ export class PlayerInstitutionStore {
           );
         }
       }
-      await client.query(
+      const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET status = 'removed', updated_at = now(), version = version + 1
-          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid`,
+            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp(),
+              (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND invitee_character_id=$3 AND status='pending')), version = version + 1
+          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, targetId],
       );
       // Under the same institution lock, invalidate offers made before removal.
       const invalidated = await client.query<{ invitation_id: string; status: string }>(
-        `UPDATE player_institution_invitation SET status = CASE WHEN expires_at <= $4 THEN 'expired' ELSE 'revoked' END, responded_at = now()
+        `UPDATE player_institution_invitation SET status = CASE WHEN expires_at <= $4 THEN 'expired' ELSE 'revoked' END, responded_at = $5
           WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3::uuid
             AND status = 'pending' RETURNING invitation_id, status`,
-        [worldId, institutionId, targetId, new Date(nowMs)],
+        [worldId, institutionId, targetId, new Date(nowMs), transition.rows[0]!.at],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId,
-        actorKind: 'player',
-        action: 'player_institution.member.remove',
-        subject: institutionId,
-        details: {
-          targetId,
-          roleKey: target.role_key,
-          revokedInvitations: invalidated.rows
-            .filter((row) => row.status === 'revoked')
-            .map((row) => row.invitation_id),
-          expiredInvitations: invalidated.rows
-            .filter((row) => row.status === 'expired')
-            .map((row) => row.invitation_id),
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId,
+          actorKind: 'player',
+          action: 'player_institution.member.remove',
+          subject: institutionId,
+          details: {
+            targetId,
+            roleKey: target.role_key,
+            revokedInvitations: invalidated.rows
+              .filter((row) => row.status === 'revoked')
+              .map((row) => row.invitation_id),
+            expiredInvitations: invalidated.rows
+              .filter((row) => row.status === 'expired')
+              .map((row) => row.invitation_id),
+          },
         },
-      });
+        transition.rows[0]!.at,
+      );
       await receipt.save({ removed: true });
       await client.query('COMMIT');
       committed = true;

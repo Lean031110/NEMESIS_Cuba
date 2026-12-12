@@ -82,7 +82,7 @@ pg.Client.prototype.query = function (...args) {
   return originalClientQuery.apply(this, args);
 };
 
-async function seed(pool, count) {
+async function seed(pool, count, now) {
   const prefix = `bench${count}`;
   await pool.query('TRUNCATE character, account CASCADE');
   await pool.query(
@@ -104,7 +104,7 @@ async function seed(pool, count) {
     `INSERT INTO game_character_life (world_id, character_id, energy, hunger, last_applied_ms)
      SELECT world_id, character_id, 100, 100, $2
        FROM character WHERE world_id = $1`,
-    [WORLD, Date.now() - BACKLOG_MS],
+    [WORLD, now - BACKLOG_MS],
   );
 }
 
@@ -131,10 +131,10 @@ async function main() {
     const store = new LifeStore({ pool });
     const results = [];
     for (const count of COUNTS) {
-      await seed(pool, count);
+      const now = Date.now();
+      await seed(pool, count, now);
       QUERY_STATS.queries = 0;
       const memoryBefore = process.memoryUsage();
-      const now = Date.now();
       const started = performance.now();
       let batches = 0;
       let scanned = 0;
@@ -157,6 +157,7 @@ async function main() {
           throw Error('lote sin avance: ' + JSON.stringify(report));
         if (report.scanned === 0) break;
       }
+      if (processed !== count) throw Error(`población incompleta: ${processed}/${count}`);
       const elapsedMs = performance.now() - started;
       const memoryAfter = process.memoryUsage();
       const result = {
