@@ -1,3 +1,13 @@
+> **Actualización 2026-12-10:** el entorno de pruebas de la entrega actual usa
+> el proyecto independiente `nemesis-cuba-test` (`frosty-resonance-96688864`,
+> PostgreSQL 18.7, `aws-us-east-2`), no el proyecto histórico descrito abajo.
+> Ese proyecto tiene 19 migraciones aplicadas, 11 entradas editoriales y una
+> cuenta sintética verificada. Usa el rol propietario del proyecto Neon
+> (`neondb_owner`) solo porque la base contiene datos sintéticos; no hay roles
+> separados de aplicación/migración en este proyecto nuevo. El resto de este
+> documento se conserva como historial de la primera provisión y no debe usarse
+> para elegir credenciales.
+
 # Entorno de pruebas PostgreSQL — NÉMESIS CUBA
 
 **Verificado:** 2026-12-05 (America/Havana)  

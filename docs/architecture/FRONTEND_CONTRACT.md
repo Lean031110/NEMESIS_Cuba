@@ -34,16 +34,7 @@ permisos ni precios: el servidor los deriva de la sesión y de las reglas.
 POST /auth/verify-email   {"token":"..."}
 GET  /auth/session
 POST /auth/logout
-GET  /auth/account/private
-PUT  /auth/account/private
-
-{"fullName":"Ana María Pérez","phone":"+53 5555 1234"}
 ```
-
-`GET/PUT /auth/account/private` devuelve `username`, `email`, `emailVerified`,
-`fullName` y `phone`. Nombre y teléfono son opcionales (`null` los borra) y
-nunca se incluyen en `/auth/session` ni en perfiles públicos. `PUT` exige CSRF
-y permite 20 cambios por cuenta y hora.
 
 En desarrollo con `MAIL_TRANSPORT=capture`, el token se lee de
 `GET /auth/test/mailbox` (solo fuera de producción). El registro no inicia
@@ -65,17 +56,15 @@ If-Match: "<version>"
 Idempotency-Key: <8-128 caracteres>
 Content-Type: application/json
 
-{"direction":"east","sequence":7}
+{"destinationId":"zone-02","mode":"walk"}
 ```
 
 Reglas:
 
 - `If-Match` obligatorio; sin él, `428`.
 - `Idempotency-Key` obligatoria; un reintento devuelve el mismo resultado.
-- `direction` es `north|south|east|west`; el cliente **no** envía coordenadas.
-- El servidor valida tiempo, distancia, colisión, versión y secuencia.
-- Respuesta: `worldId`, `playerId`, `x`, `y`, `facing`, `version`,
-  `sequence`, `updatedAtMs`; el `ETag` es `"<version>"`.
+- El servidor valida distancia, energía, ruta y estado; no confía en el cliente.
+- Respuesta incluye `version`, `locationId`, `energy`, `updatedAt`.
 
 ## 4. Economía
 
@@ -134,12 +123,10 @@ POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
 ```
 
-`GET .../life` devuelve energía, saciedad (`hunger`, donde 100 = completamente
-saciado y 0 = hambre extrema), ánimo, la ventana de siesta y `worldTimeMs` del
-personaje. El tiempo activo reduce la saciedad; la siesta no la consume. Durante
-la siesta, `worldTimeMs` no avanza para ese personaje. `POST .../rest` inicia una
-siesta de 30 s; repetirlo mientras está activa devuelve la misma ventana sin
-duplicar la recuperación.
+`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
+`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
+personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
+activa devuelve la misma ventana sin duplicar la recuperación.
 
 ```json
 {
@@ -181,7 +168,6 @@ Authorization: Bearer <ADMIN_TOKEN>
 GET  /worlds/:worldId/players/me/profile
 PUT  /worlds/:worldId/players/me/profile
 GET  /worlds/:worldId/players/:characterId/profile
-GET  /worlds/:worldId/players/search?q=<2-40>&limit=20
 GET  /worlds/:worldId/players/me/friends
 POST /worlds/:worldId/players/me/friend-requests
 GET  /worlds/:worldId/players/me/friend-requests?direction=incoming|outgoing
@@ -215,14 +201,6 @@ Perfil propio:
 lo cambia. El perfil público **omite** los campos ocultos y nunca devuelve
 correo, teléfono, nombre real, saldos, deuda ni ubicación exacta.
 
-Búsqueda de personas: devuelve solo `characterId`, `name`, `username` y los
-campos públicos del perfil. Excluye al propio personaje y a otros mundos; nunca
-devuelve correo, teléfono, nombre real, saldos ni ubicación exacta. `relationship`
-es `friend|neighbor|blocked|null`; `requestPending` indica una solicitud
-pendiente en cualquier sentido. El frontend usa esto para encontrar a la otra
-persona sin pedirle que comparta el UUID. La búsqueda está limitada a **30
-peticiones por jugador y minuto**; al agotarse responde `429 rate_limited`.
-
 Solicitud:
 
 ```http
@@ -232,9 +210,7 @@ Content-Type: application/json
 {"targetId":"<uuid del personaje>","message":"¿Nos agregamos?"}
 ```
 
-`message` es **opcional**; si se omite, la solicitud se crea igual. Si viene,
-debe ser texto no vacío dentro del límite. La solicitud es idempotente en la
-misma dirección. El destinatario acepta o
+La solicitud es idempotente en la misma dirección. El destinatario acepta o
 rechaza; aceptar crea la amistad bilateral en una transacción. Un bloqueo
 bidireccional impide solicitudes y visitas. Las visitas se cuentan una vez por
 día UTC.
@@ -308,22 +284,9 @@ un `Origin` autorizado (`APP_ORIGIN`). El cliente envía
 `{"type":"subscribe","conversationId":"...","afterSeq":10}` y recibe
 `subscribed` con backlog, `hasMore` y luego `message` por cada mensaje
 confirmado. Los mensajes del backlog y los que lleguen durante la suscripción
-se deduplican por `(conversationId, seq)`. Si `hasMore` es `true`, el cliente
-reenvía `subscribe` con `afterSeq` de la última secuencia recibida hasta
-terminar el backlog. El servidor guarda el `subscribe` que llegue mientras
-termina de resolver la sesión, de modo que el primer mensaje del cliente no se
-pierde. Si se reconecta, repite `afterSeq`; el historial se puede recuperar por
-HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor cierra con
-`1008 session_revoked` si la sesión deja de ser válida.
-
-El cliente de referencia (`useChatSocket`) reintenta con backoff y, mientras el
-socket no esté `live`, reconcilia por HTTP cada 4 s, al volver a la pestaña y al
-recuperar la red. Mantiene estado, mensajes vistos y pendientes por
-conversación; una respuesta o `subscribed` de otra conversación no puede
-actualizar la activa. `ChatApp` conserva mensajes, borradores y estado de envío
-por hilo y descarta respuestas tardías. La lista de conversaciones se refresca cada 10 s; si la
-conversación activa deja de estar autorizada (bloqueo o pérdida de amistad), se
-descarta y se cierra el socket.
+se deduplican por `seq`. Si se reconecta, repite `afterSeq`; el historial se
+puede recuperar por HTTP con `?beforeSeq=` para cargar hacia atrás. El servidor
+cierra con `1008 session_revoked` si la sesión deja de ser válida.
 
 Reglas visibles para el frontend:
 
@@ -335,20 +298,10 @@ Reglas visibles para el frontend:
   mensajes de UI distintos.
 - `senderKind: "admin"` es un aviso oficial, no un personaje; mostrarlo con
   identidad administrativa y no permitir responder como si fuera un par.
-- Un `401` en cualquier llamada del teléfono debe cerrar la sesión local una
-  sola vez y volver a la pantalla de autenticación; no dejar la UI aparentando
-  estar autenticada.
 - El cliente nunca envía `senderId`, `worldId`, `seq` ni estado de moderación.
 - No hay chat global abierto: el canal nacional es de avisos y solo lectura.
 - El frontend no debe mostrar canales municipales/provinciales reales hasta
   que el backend los abra; hoy son `test_only`.
-
-### Notificaciones (PR #39, pendiente de integración)
-
-La PR #39 añade una bandeja persistente con outbox. No forma parte del
-contrato activo de esta rama. Cuando se integre, la bandeja será una app del
-teléfono (no un segundo `PhoneShell`) y conservará su propio endpoint. El plan
-file por file está en `docs/architecture/NOTIFICATIONS_INTEGRATION_PLAN.md`.
 
 Administración:
 
@@ -472,12 +425,10 @@ El frontend no debe inventar estos endpoints ni leer tablas directamente.
 
 La especificación viva se genera a partir de las rutas Fastify. Mientras no se
 publique un `openapi.json` versionado, este documento y las pruebas de contrato
-de `services/api/src/app.test.ts`, `services/api/src/game.test.ts`,
-`services/api/src/npc.test.ts`, `services/api/src/missions.test.ts`,
-`services/api/src/events.test.ts`, `services/api/src/social.test.ts`,
-`services/api/src/social-network.ts` (cubierto por `tools/game-core/run.mjs`) y
-`services/api/src/policies.test.ts` son la referencia ejecutable. Cualquier
-nuevo endpoint debe añadir su prueba y actualizar esta tabla.
+de `services/api/src/app.test.ts`, `services/api/src/game.test.ts` y
+`services/api/src/npc.test.ts` y `services/api/src/missions.test.ts` y `services/api/src/events.test.ts` y `services/api/src/social.test.ts` y `services/api/src/policies.test.ts` son la
+referencia ejecutable. Cualquier nuevo
+endpoint debe añadir su prueba y actualizar esta tabla.
 
 
 ## 14. Salud y alias estables (2026-12-08)
@@ -497,101 +448,51 @@ mismo mundo. Un UUID inexistente o de otro mundo devuelve
 direcciones y elimina las relaciones amistosas previas. El cliente no puede
 inventar `targetId`.
 
+## 15. Contenido editorial público (2026-12-10)
 
-## 15. Experiencia web actual (2026-12-07)
+El portal lee noticias, anuncios, eventos y novedades del CMS. El cliente no
+decide qué está publicado.
 
-La web `apps/web` ya no es solo un shell de autenticación. Implementa un
-teléfono jugable en React 19 con estas apps:
+```http
+GET /public/content/:kind?page=1&pageSize=4&category=<cat>&q=<texto>
+GET /public/content/:kind/:slug
+```
 
-| App | Datos reales que usa |
-|---|---|
-| Inicio | sesión, reloj, vida, cartera, resumen social |
-| Gente | perfil, búsqueda de personas, solicitudes, amistad, visitas |
-| Mensajes | conversaciones, historial paginado, envío, lectura y WebSocket |
-| El mundo | reloj, posición, siesta, canvas Phaser y eventos |
-| Economía | cartera, CADECA, bodega estatal y Revolico |
-| Inventario | unidades del personaje |
-| Misiones | progreso y reclamo idempotente |
-| Perfil | edición con versión optimista y visibilidad por campo |
+`kind` ∈ `news`, `announcement`, `event`, `release`. Respuesta de listado:
 
-Flujo de dos jugadores:
+```json
+{
+  "items": [{"id":"...","kind":"news","slug":"...","title":"...","summary":"...",
+             "bodyHtml":"<p>...</p>","category":"anuncio","tags":[],
+             "publishedAt":"2026-12-10T12:00:00.000Z","author":"Equipo",
+             "metadata":{"readingMinutes":4},"version":1}],
+  "page": 1,
+  "hasMore": false
+}
+```
 
-1. Cada persona registra una cuenta; el registro crea su personaje.
-2. En desarrollo, la propia UI lee `GET /auth/test/mailbox` y verifica el
-   correo local con un botón; en producción se usa el enlace real.
-3. En Gente, una persona busca a la otra por nombre de personaje o usuario.
-4. Envía la solicitud; la otra la acepta.
-5. Desde la ficha de amistad se abre el privado. El canal nacional es de solo
-   lectura y se muestra como aviso oficial.
-6. Los mensajes llegan por `ws://<host>/ws/chat?worldId=...`; Vite proxy
-   reenvía `/ws` al API en desarrollo.
+`bodyHtml` llega saneado por el servidor. El cliente lo muestra tal cual; no
+concatena HTML ni Markdown propio. Solo aparecen entradas publicadas o
+programadas con fecha vencida. Un borrador responde `404`.
 
-La UI no calcula precios, impuestos, saldos, permisos ni secuencias. Muestra lo
-que devuelve el servidor y deshabilita acciones cuando el contrato indica
-`solo lectura`, bloqueo o falta de amistad. El tipo de cambio y los importes
-viajan en unidades menores; el formateo es solo visual.
+## 16. Administración editorial (2026-12-10)
 
-El E2E de Chromium entra, verifica, inicia sesión, abre **Mundo**, mueve el
-personaje con teclado y táctil, recarga y comprueba que la posición persistida
-coincide con la del servidor. También comprueba que al cambiar de app queda un
-solo canvas de Phaser, que la escena oculta no acepta input y que al volver se
-conserva el mismo motor.
+El panel `/admin` usa una sesión distinta de la del jugador:
 
-El escenario de dos jugadores usa dos contextos aislados y valida registro,
-verificación, login, búsqueda, solicitud sin mensaje, aceptación, amistad,
-chat privado, badge de no leídos, lectura, mensajes en vivo por WebSocket,
-recarga, logout/login, reinicio de API, bloqueo, desbloqueo y límite de
-búsqueda. Los `data-testid` estables (`session-user`, `nav-world`, `nav-social`,
-`nav-chat`, `logout-button`, `movement-status`, `hud-metrics`, `social-app`,
-`chat-app`, `chat-socket-status`, `conversation-<id>`, `search-result-<id>`,
-`friend-<id>`, `block-<id>`) forman parte del contrato de pruebas, no de la API
-pública.
+```http
+POST /admin/auth/login          {"username":"...","password":"...","totp":"123456"}
+GET  /admin/auth/session
+POST /admin/auth/logout
+GET  /admin/overview
+GET  /admin/content/:kind
+POST /admin/content/:kind
+PUT  /admin/content/:kind/:id
+POST /admin/content/:id/status  {"status":"published","version":1}
+GET  /admin/content/:id/history
+GET  /admin/audit
+```
 
-## 16. Contenido territorial y escenas (tercera pasada, 2026-12-10)
-
-El frontend consume dos paquetes estáticos validados en la construcción, nunca
-un endpoint territorial nuevo. El catálogo administrativo y el contenido
-jugable son fuentes distintas y no se mezclan.
-
-| Elemento | Contrato |
-|---|---|
-| Catálogo administrativo | `apps/web/src/territory/data/cuba-territories.json`, formato `nemesis.territory-client/1`; 184 registros sin geometría |
-| Contenido jugable | `apps/web/src/game/territory/data/playable-scenes.json`, formato `nemesis.playable-scenes/1`; 4 escenas, 3 plantillas |
-| Autoría | `tools/world-content/content/playable-scenes/scenes.json`; el navegador no lee esta carpeta |
-| Validación | Un solo validador en `packages/domain/src/scene.ts`; el renderizador y el exportador lo importan |
-| Integridad | `contentHash` SHA-256 y `contentVersion`; `npm run territory:check` y `npm run scenes:check` fallan ante deriva |
-| Identificadores | `id` estables; el código administrativo es referencia, nunca clave |
-| Ubicación actual | Autoridad del servidor (`/players/me/position`). El cliente no la escribe ni la deduce del catálogo |
-| Origen del personaje | `character.origin_territory_id` (nullable), FK a `origin_territory_reference` (migración `0024`) |
-| API de origen | `GET /auth/character/origin`; `PUT /auth/character/origin` con sesión, cookie CSRF y `x-csrf-token` |
-| Inmutabilidad | Sin origen: se establece. Misma selección: `200` idempotente. Origen distinto: `409 origin_already_set`. No mueve al personaje |
-| Tipos de origen | `OriginTerritoryId` (16 ids) en `@nemesis/domain`, usado por API, `authApi.ts`, `originApi.ts` y el selector |
-| Tipos de contenido | `ContentTerritoryId` (183 ids administrativos) en `@nemesis/domain`; una escena puede referenciar provincia, municipio especial o municipio. Nunca se usa como origen |
-| Integridad del paquete | `verifyPlayableSceneBundle` comprueba formato `nemesis.playable-scenes/1`, versión mayor, ids únicos y SHA-256 recalculado. Un JSON manipulado se rechaza |
-| Onboarding | Paso obligatorio antes del mundo cuando `originTerritoryId` es `null`; sin origen no se monta `PhoneShell` |
-| Límite de cambios | **No existe** un límite de 20 modificaciones por hora del origen. El origen no se cambia desde el juego |
-
-La tabla `origin_territory_reference` es una lista cerrada de autorización del
-origen, no el catálogo administrativo ni contenido jugable. PostgreSQL rechaza
-por clave foránea un municipio subordinado o un id inventado aunque la
-escritura no pase por la API.
-
-Referencia completa: `docs/world-content/CLIENT_INTEGRATION.md`.
-
-## 17. Cuarta pasada: consolidación (2026-12-10)
-
-- El conflicto de origen se detecta por `ApiError.code === 'origin_already_set'`;
-  nunca por el texto traducido. El cliente consulta `GET /auth/character/origin`,
-  muestra el origen realmente guardado y solo permite continuar con ese valor.
-- `OriginTerritoryId` y `ContentTerritoryId` son contratos distintos. La lista de
-  contenido se genera con `tools/world-content/src/territory-ids-gen.mjs` desde
-  el catálogo validado y se comprueba con `npm run territory:check`.
-- Los cinco perfiles `ECONOMY`…`LUXURY` resuelven `prefabId`, `footprintId`,
-  `interiorTemplateId` y huella de colocación. Los prefabs están registrados como
-  placeholder `draft`; no hay arte aprobado.
-- La publicación del paquete exige la cadena Escena → Arquetipo → Prefab → Asset
-  registrado → Licencia → Estado.
-- `npm run territory:parity` compara los 184 ids y el hash con el catálogo de
-  PR #44 cuando está presente.
-- El sobre de escenas incluye `status` (`draft`, `review`, `published`,
-  `verified`, `retired`); la cobertura deriva de ahí y de `synthetic`.
+Toda mutación exige `Origin` permitido y `x-admin-csrf-token` devuelto por el
+login. El servidor aplica versión optimista y responde `409` ante conflicto.
+Un token de jugador no concede acceso. Sin `ADMIN_SECRET_KEY`, el panel queda
+deshabilitado y no se inventa una clave.
