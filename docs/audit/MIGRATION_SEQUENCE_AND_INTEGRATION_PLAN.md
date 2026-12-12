@@ -1,4 +1,12 @@
-# Secuencia definitiva de migraciones y plan de integración — 2026-12-11
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:99e5ee41236aaf9999905d1959e0ff5abe3f885289054759f6027a56ef861aa1 -->
+
+# Plan histórico de migraciones del 11 de diciembre de 2026
+
+> No ejecutar como procedimiento vigente. El portal ocupó 0025–0026; metabolismo, alimentos, instituciones, OMEGA y misiones usan 0027–0031 en el candidato. Consultar el [runbook de instalación y actualización](../../db/migrations/README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 0.1 Ejecución real (2026-12-11)
 

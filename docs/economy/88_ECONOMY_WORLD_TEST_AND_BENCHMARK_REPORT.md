@@ -4,7 +4,13 @@
 
 # 88 — Informe de pruebas y benchmark de la economía viva
 
-> Evidencia histórica de la rama #72. El número 0027 de este informe no se aplica al árbol consolidado: OMEGA ocupa 0030 tras metabolismo e instituciones. No usar el SQL antiguo para actualizar bases.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1291e9df9b3b1e9d18d0cb1f787d68a898d09e569011b54ceb54828a5535c99b -->
+
+> Evidencia histórica de #72 tras la renumeración. OMEGA ocupa 0030; 0027 corresponde al metabolismo. El candidato añade 0031 para misiones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

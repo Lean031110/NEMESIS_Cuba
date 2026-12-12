@@ -1,4 +1,14 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1834b8967e7e78a4726b2c847c66fe01a9946f4e1178a485b09e3305d2c2c14a -->
+
 # Registro de decisiones — NÉMESIS CUBA
+
+## Coordinación técnica del 12 de diciembre de 2026
+
+En el candidato, 0027–0029 corresponden a metabolismo, alimentos e instituciones; 0030 a OMEGA y 0031 a misiones. No se reasignan versiones aplicadas. El [corte de migración](../db/migrations/README.md) conserva el historial de pausas. NC-101–105 son el objetivo de transición posterior. La aprobación de reglas del ledger no aprueba el catálogo ni las reglas de OMEGA: la API y el worker verifican ambos por separado. [ECON-101 a ECON-106](economy/89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md) siguen pendientes.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
