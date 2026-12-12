@@ -1,18 +1,23 @@
-// Paridad entre el catálogo canónico y una copia consumidora.
+import { isDeepStrictEqual } from 'node:util';
+// Paridad territorial completa entre la fuente canónica (`tools/world-content`)
+// y sus consumidores (`packages/territory` y `apps/web`).
 //
 // La fuente única es el catálogo administrativo validado por
-// `tools/world-content` y exportado a
-// `apps/web/src/territory/data/cuba-territories.json`. La PR #44 incorpora una
-// copia generada en `packages/territory/src/data/catalogData.ts`; este script
-// demuestra que los ids y el hash coinciden, para que no existan dos listas
-// nacionales mantenidas a mano.
+// `tools/world-content` exportado a
+// `apps/web/src/territory/data/cuba-territories.json`. Este script:
+//   1. Regenera `packages/territory/src/data/catalogData.ts` desde la fuente y
+//      compara byte a byte (paridad de nombres, tipos, códigos, jerarquía,
+//      versiones y estados).
+//   2. Valida que `sceneLinks.ts` no se desvíe del paquete de escenas canónico.
+//   3. Trata la ausencia del catálogo consumidor como error en CI.
 //
 // Uso:
-//   node tools/territory-parity/check.mjs [--against <catalogData.ts>] [--json]
+//   node tools/territory-parity/check.mjs [--json]
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildText as buildConsumerText } from '../world-content/src/territory-consumer-gen.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
@@ -20,12 +25,18 @@ export const CANONICAL_PATH = path.join(
   REPO_ROOT,
   'apps/web/src/territory/data/cuba-territories.json',
 );
-export const DEFAULT_OTHER = path.join(REPO_ROOT, 'packages/territory/src/data/catalogData.ts');
+export const CONSUMER_PATH = path.join(REPO_ROOT, 'packages/territory/src/data/catalogData.ts');
+export const SCENES_PATH = path.join(
+  REPO_ROOT,
+  'tools/world-content/content/playable-scenes/scenes.json',
+);
+export const SCENE_LINK_FILES = [
+  path.join(REPO_ROOT, 'packages/territory/src/sceneLinks.ts'),
+  path.join(REPO_ROOT, 'apps/web/src/territory/sceneLinks.ts'),
+];
 
 export function compareCatalogs(canonical, otherText) {
   const canonicalIds = canonical.territories.map((territory) => territory.id).sort();
-  // El archivo consumidor declara `id: '...'` para cada territorio; el id de la
-  // fuente documental (`src-onei-dpa`) también aparece y se excluye.
   const otherIds = [...otherText.matchAll(/\bid:\s*'([^']+)'/g)]
     .map((match) => match[1])
     .filter((id) => id !== 'src-onei-dpa')
@@ -47,47 +58,108 @@ export function compareCatalogs(canonical, otherText) {
   };
 }
 
-function parseArgs(argv) {
-  const flags = { other: DEFAULT_OTHER, json: false };
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    if (arg === '--against') {
-      const value = argv[index + 1];
-      if (!value) throw new Error('--against needs a path');
-      flags.other = path.resolve(value);
-      index += 1;
-    } else if (arg === '--json') flags.json = true;
-    else throw new Error(`unknown argument: ${arg}`);
-  }
-  return flags;
+export function validateCatalog(canonical, expected, actual) {
+  const legacy = compareCatalogs(canonical, actual);
+  return {
+    catalogOk: expected === actual && !legacy.missing.length && !legacy.extra.length,
+    legacy,
+  };
 }
 
-async function main(argv) {
-  const flags = parseArgs(argv);
+export function checkLinks(canonical, scenes, consumers) {
+  const canonicalIds = new Set(canonical.territories.map((t) => t.id));
+  const sceneById = new Map(scenes.scenes.map((s) => [s.sceneId, s]));
+  const errors = [];
+
+  const [links, other] = consumers;
+  if (!isDeepStrictEqual(links, other)) errors.push('sceneLinks difieren entre consumidores');
+  const seen = new Set();
+  for (const link of links) {
+    if (seen.has(link.sceneId)) errors.push(`sceneLink duplicado: ${link.sceneId}`);
+    seen.add(link.sceneId);
+    if (!canonicalIds.has(link.territoryId)) {
+      errors.push(`sceneLink referencia territorio inexistente: ${link.territoryId}`);
+    }
+    const scene = sceneById.get(link.sceneId);
+    if (!scene) {
+      errors.push(`sceneLink referencia escena inexistente: ${link.sceneId}`);
+      continue;
+    }
+    if (scene.territoryId !== link.territoryId) {
+      errors.push(
+        `sceneLink ${link.sceneId} declara ${link.territoryId} pero la escena canónica usa ${scene.territoryId}`,
+      );
+    }
+    if (scene.environmentProfile !== link.environmentProfile)
+      errors.push(`environmentProfile incorrecto: ${link.sceneId}`);
+  }
+
+  // Toda escena con territorio debe tener enlace.
+  for (const scene of scenes.scenes) {
+    if (scene.territoryId !== null) {
+      if (!links.some((l) => l.sceneId === scene.sceneId)) {
+        errors.push(
+          `la escena ${scene.sceneId} tiene territorio ${scene.territoryId} pero no aparece en sceneLinks`,
+        );
+      }
+    }
+  }
+
+  return { links, errors };
+}
+
+export async function validateSceneLinks() {
   const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
-  let otherText;
+  const scenes = JSON.parse(await readFile(SCENES_PATH, 'utf8'));
+  const consumers = await Promise.all(
+    SCENE_LINK_FILES.map(async (file) => (await import(file)).TERRITORY_SCENE_LINKS),
+  );
+  return checkLinks(canonical, scenes, consumers);
+}
+
+async function main() {
+  // 1. Catálogo consumidor ausente = error.
+  let consumerText;
   try {
-    otherText = await readFile(flags.other, 'utf8');
+    consumerText = await readFile(CONSUMER_PATH, 'utf8');
   } catch {
-    process.stdout.write(
-      `parity: no hay catálogo consumidor en ${path.relative(REPO_ROOT, flags.other)}; nada que comparar\n`,
+    process.stderr.write(
+      `error: falta el catálogo consumidor ${path.relative(REPO_ROOT, CONSUMER_PATH)}; ` +
+        `en CI su ausencia es un error\n`,
     );
-    return 0;
+    return 1;
   }
-  const result = compareCatalogs(canonical, otherText);
-  if (flags.json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  else {
+
+  // 2. Paridad completa por regeneración.
+  let generated;
+  try {
+    generated = await buildConsumerText();
+  } catch (error) {
+    process.stderr.write(`error: ${error.message}\n`);
+    return 1;
+  }
+
+  // 3. Validación de sceneLinks.
+  const { errors: sceneErrors } = await validateSceneLinks();
+  const scenesOk = sceneErrors.length === 0;
+
+  const canonical = JSON.parse(await readFile(CANONICAL_PATH, 'utf8'));
+  const { catalogOk, legacy } = validateCatalog(canonical, generated, consumerText);
+
+  const ok = catalogOk && scenesOk && legacy.missing.length === 0 && legacy.extra.length === 0;
+
+  if (process.argv.includes('--json')) {
     process.stdout.write(
-      `parity: canonical ${result.canonicalIds} ids, other ${result.otherIds} ids, ` +
-        `missing ${result.missing.length}, extra ${result.extra.length}, ` +
-        `hash ${result.hashMatches ? 'match' : 'MISMATCH'}\n`,
+      JSON.stringify({ catalogOk, scenesOk, sceneErrors, legacy }, null, 2) + '\n',
     );
+  } else {
+    process.stdout.write(
+      `parity: catalogo ${catalogOk ? 'OK' : 'DRIFT'}, sceneLinks ${scenesOk ? 'OK' : 'DRIFT'} ` +
+        `(${legacy.canonicalIds} ids canonicos, ${legacy.otherIds} consumidor)\n`,
+    );
+    for (const e of sceneErrors) process.stderr.write(`  - ${e}\n`);
   }
-  const ok =
-    result.missing.length === 0 &&
-    result.extra.length === 0 &&
-    result.duplicateOtherIds === 0 &&
-    result.hashMatches;
+
   return ok ? 0 : 1;
 }
 
@@ -101,13 +173,7 @@ const isDirectRun = (() => {
 })();
 
 if (isDirectRun) {
-  main(process.argv.slice(2)).then(
-    (code) => {
-      process.exitCode = code;
-    },
-    (error) => {
-      process.stderr.write(`error: ${error.message}\n`);
-      process.exitCode = 1;
-    },
-  );
+  main().then((code) => {
+    process.exitCode = code;
+  });
 }

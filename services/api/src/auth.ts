@@ -20,6 +20,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
 import { TEST_ZONE, isOriginTerritoryId, type OriginTerritoryId } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+import { renderPasswordResetEmail, renderVerificationEmail } from './emailTemplates.js';
 
 export const SESSION_COOKIE = '__Host-nemesis_session';
 export const CSRF_COOKIE = '__Host-nemesis_csrf';
@@ -136,10 +137,11 @@ export interface EmailMessage {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
 }
 
 export interface EmailTransport {
-  readonly kind: 'capture' | 'smtp' | 'disabled';
+  readonly kind: 'capture' | 'smtp' | 'brevo_api' | 'disabled';
   send(message: EmailMessage): Promise<void>;
 }
 
@@ -196,12 +198,74 @@ export class SmtpEmailTransport implements EmailTransport {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.html === undefined ? {} : { html: message.html }),
       });
     };
   }
 
   async send(message: EmailMessage): Promise<void> {
     await this.#send(message);
+  }
+}
+
+export interface BrevoApiOptions {
+  readonly fetch?: typeof fetch;
+  readonly timeoutMs?: number;
+  readonly endpoint?: string;
+}
+
+/**
+ * Transportista HTTP de Brevo. Render Free bloquea los puertos SMTP, así que
+ * el correo transaccional sale por la API HTTPS con la clave del despliegue.
+ * La clave nunca se incluye en mensajes de error ni en logs.
+ */
+export class BrevoApiEmailTransport implements EmailTransport {
+  readonly kind = 'brevo_api' as const;
+  readonly #apiKey: string;
+  readonly #from: string;
+  readonly #fetch: typeof fetch;
+  readonly #timeoutMs: number;
+  readonly #endpoint: string;
+
+  constructor(apiKey: string, from: string, options: BrevoApiOptions = {}) {
+    this.#apiKey = apiKey;
+    this.#from = from;
+    this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.#timeoutMs = options.timeoutMs ?? 10_000;
+    this.#endpoint = options.endpoint ?? 'https://api.brevo.com/v3/smtp/email';
+  }
+
+  async send(message: EmailMessage): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
+    try {
+      const response = await this.#fetch(this.#endpoint, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': this.#apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { email: this.#from },
+          to: [{ email: message.to }],
+          subject: message.subject,
+          textContent: message.text,
+          ...(message.html === undefined ? {} : { htmlContent: message.html }),
+        }),
+        signal: controller.signal,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error(`Brevo rechazó el envío (HTTP ${response.status})`);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Brevo agotó el tiempo de espera');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -215,6 +279,8 @@ export interface AuthConfig {
   readonly nodeEnv: AuthNodeEnv;
   readonly appOrigin: string;
   readonly mail: EmailTransport;
+  /** Si es `false`, la cuenta puede entrar sin verificar el correo. */
+  readonly emailVerificationRequired?: boolean;
   readonly now: () => Date;
   readonly sessionTtlMs?: number;
   readonly emailTokenTtlMs?: number;
@@ -802,7 +868,7 @@ export function originAllowed(request: FastifyRequest, config: AuthConfig): bool
       return true;
     }
     if (
-      config.nodeEnv !== 'production' &&
+      (config.nodeEnv === 'development' || config.nodeEnv === 'test') &&
       /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)
     ) {
       return true;
@@ -869,6 +935,8 @@ export class SessionPrincipalResolver implements PlayerPrincipalResolver {
 export interface AuthRouteOptions {
   readonly store: IdentityStore;
   readonly config: AuthConfig;
+  /** Se invoca al cerrar sesión para invalidar la presencia de esa sesión. */
+  readonly onSessionRevoked?: (sessionId: string) => Promise<void>;
 }
 
 type ValidationFailure = {
@@ -914,20 +982,16 @@ function resetTtl(config: AuthConfig): number {
 }
 
 function verificationEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?verify=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — verifica tu correo',
-    text: `Para activar tu cuenta abre este enlace (caduca en 24 horas):\n\n${link}\n\nSi no creaste la cuenta, ignora este mensaje.`,
+    ...renderVerificationEmail(config.appOrigin, token, emailTtl(config)),
   };
 }
 
 function resetEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?reset=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — restablecer contraseña',
-    text: `Para establecer una contraseña nueva abre este enlace (caduca en 1 hora):\n\n${link}\n\nSi no lo pediste, ignora este mensaje: tu contraseña no cambia.`,
+    ...renderPasswordResetEmail(config.appOrigin, token, resetTtl(config)),
   };
 }
 
@@ -947,7 +1011,8 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
     }
-    if (config.mail.kind === 'disabled') {
+    const verificationRequired = config.emailVerificationRequired ?? true;
+    if (verificationRequired && config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
     }
     const ip = clientIp(request);
@@ -973,6 +1038,26 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!registered.ok) {
       return reply.code(409).send({ error: registered.reason });
     }
+
+    if (!verificationRequired) {
+      const session = await store.createSession(
+        registered.account.accountId,
+        registered.character.characterId,
+        now(),
+        sessionTtl(config),
+        null,
+      );
+      appendCookie(reply, sessionCookie(session.token, sessionTtl(config) / 1_000));
+      appendCookie(reply, csrfCookie(session.csrfToken, sessionTtl(config) / 1_000));
+      return reply.code(201).send({
+        account: registered.account,
+        character: registered.character,
+        csrfToken: session.csrfToken,
+        expiresAt: session.expiresAt.toISOString(),
+        verification: { required: false },
+      });
+    }
+
     try {
       const token = await store.createVerificationToken(
         registered.account.accountId,
@@ -1015,6 +1100,9 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
   app.post<{ Body: unknown }>('/auth/resend-verification', async (request, reply) => {
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
+    }
+    if (!(config.emailVerificationRequired ?? true)) {
+      return reply.code(409).send({ error: 'verification_not_required' });
     }
     if (config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
@@ -1081,7 +1169,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (row === null || !valid) {
       return reply.code(401).send({ error: 'invalid_credentials' });
     }
-    if (!row.email_verified) {
+    if ((config.emailVerificationRequired ?? true) && !row.email_verified) {
       return reply.code(403).send({ error: 'email_not_verified' });
     }
 
@@ -1226,6 +1314,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       return reply.code(403).send({ error: 'invalid_csrf' });
     }
     await store.revokeSession(token, now());
+    await options.onSessionRevoked?.(session.sessionId).catch(() => undefined);
     clearSessionCookies(reply);
     return reply.code(204).send();
   });

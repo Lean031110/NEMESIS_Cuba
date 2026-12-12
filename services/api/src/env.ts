@@ -1,5 +1,5 @@
 export type NodeEnv = 'development' | 'test' | 'staging' | 'production';
-export type MailTransportKind = 'capture' | 'smtp' | 'disabled';
+export type MailTransportKind = 'capture' | 'smtp' | 'brevo_api' | 'disabled';
 
 export interface ApiEnv {
   nodeEnv: NodeEnv;
@@ -29,7 +29,17 @@ export interface ApiEnv {
   /** Identidad propia (P2.1). */
   appOrigin: string;
   mailTransport: MailTransportKind;
+  /** `false` permite registrarse y entrar sin verificar el correo. */
+  emailVerificationRequired: boolean;
   smtpUrl: string | null;
+  /** Remitente autorizado por el proveedor SMTP; nunca se deduce del dominio. */
+  mailFrom: string | null;
+  /** Clave de API de Brevo; null si no se usa el transporte `brevo_api`. */
+  brevoApiKey: string | null;
+  /** Secreto compartido con el proxy de borde; null desactiva la comprobación. */
+  edgeProxySecret: string | null;
+  /** Clave de 32+ caracteres para cifrar secretos TOTP administrativos. */
+  adminSecretKey: string | null;
   sessionTtlMs: number;
   emailTokenTtlMs: number;
   resetTokenTtlMs: number;
@@ -63,7 +73,12 @@ export interface EnvIssue {
     | 'CHAT_TEST_CHANNELS_ENABLED'
     | 'APP_ORIGIN'
     | 'MAIL_TRANSPORT'
+    | 'EMAIL_VERIFICATION_REQUIRED'
     | 'SMTP_URL'
+    | 'MAIL_FROM'
+    | 'BREVO_API_KEY'
+    | 'EDGE_PROXY_SECRET'
+    | 'ADMIN_SECRET_KEY'
     | 'SESSION_TTL_MS'
     | 'EMAIL_TOKEN_TTL_MS'
     | 'RESET_TOKEN_TTL_MS'
@@ -78,7 +93,7 @@ export interface ApiEnvResult {
 }
 
 const NODE_ENVS: readonly NodeEnv[] = ['development', 'test', 'staging', 'production'];
-const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'disabled'];
+const MAIL_TRANSPORTS: readonly MailTransportKind[] = ['capture', 'smtp', 'brevo_api', 'disabled'];
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_POOL_MAX = 10;
@@ -128,8 +143,8 @@ function parseHttpOrigin(
     if (parsed.pathname !== '/' || parsed.search !== '' || parsed.hash !== '') {
       issues.push({ field, message: 'debe ser un origen sin ruta, query ni fragmento' });
     }
-    if (nodeEnv === 'production' && parsed.protocol !== 'https:') {
-      issues.push({ field, message: 'producción exige HTTPS' });
+    if ((nodeEnv === 'staging' || nodeEnv === 'production') && parsed.protocol !== 'https:') {
+      issues.push({ field, message: 'staging y producción exigen HTTPS' });
     }
     return parsed.origin;
   } catch {
@@ -147,8 +162,9 @@ function parseHttpOrigin(
  *
  * Correo: `capture` solo es válido fuera de producción y es el adaptador de
  * pruebas/desarrollo; en producción el valor por defecto es `disabled`, lo que
- * impide el registro público hasta configurar `MAIL_TRANSPORT=smtp` con
- * `SMTP_URL`. Nunca se inventan credenciales.
+ * impide el registro público hasta configurar `MAIL_TRANSPORT=brevo_api` con
+ * `BREVO_API_KEY` y `MAIL_FROM` (o SMTP donde esté permitido). Nunca se
+ * inventan credenciales.
  */
 export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvResult {
   const issues: EnvIssue[] = [];
@@ -329,19 +345,160 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
   if (mailTransport === 'capture' && isProduction) {
     issues.push({
       field: 'MAIL_TRANSPORT',
-      message: 'capture es exclusivo de pruebas/desarrollo; producción exige smtp o disabled',
+      message:
+        'capture es exclusivo de pruebas/desarrollo; producción exige smtp, brevo_api o disabled',
+    });
+  }
+
+  const emailVerificationRequired = parseBool(
+    'EMAIL_VERIFICATION_REQUIRED',
+    source['EMAIL_VERIFICATION_REQUIRED'],
+    true,
+  );
+  // En staging se permite arrancar sin proveedor real: los endpoints de registro y recuperación
+  // responden 503 email_unavailable y nunca se crea una cuenta sin poder verificarla.
+  // Producción sigue exigiendo un transporte cuando la verificación está activada.
+  if (nodeEnv === 'production' && emailVerificationRequired && mailTransport === 'disabled') {
+    issues.push({
+      field: 'EMAIL_VERIFICATION_REQUIRED',
+      message:
+        'exige verificación, pero MAIL_TRANSPORT=disabled: configura smtp, brevo_api o desactiva la verificación',
     });
   }
 
   const smtpUrl = (source['SMTP_URL'] ?? '').trim();
+  let smtpPort: number | null = null;
   if (mailTransport === 'smtp') {
     if (smtpUrl === '') {
       issues.push({ field: 'SMTP_URL', message: 'requerida cuando MAIL_TRANSPORT=smtp' });
-    } else if (!/^smtps?:$/.test(new URL(smtpUrl, 'smtp://localhost').protocol)) {
-      issues.push({ field: 'SMTP_URL', message: 'se esperaba smtp:// o smtps://' });
+    } else {
+      try {
+        const parsed = new URL(smtpUrl);
+        if (parsed.protocol !== 'smtp:' && parsed.protocol !== 'smtps:') {
+          issues.push({ field: 'SMTP_URL', message: 'se esperaba smtp:// o smtps://' });
+        }
+        if (parsed.hostname === '') {
+          issues.push({ field: 'SMTP_URL', message: 'la URL no incluye host' });
+        }
+        smtpPort =
+          parsed.port === '' ? (parsed.protocol === 'smtps:' ? 465 : 587) : Number(parsed.port);
+        if (!Number.isSafeInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+          issues.push({ field: 'SMTP_URL', message: 'puerto fuera de rango' });
+        }
+        if (parsed.username === '' || parsed.password === '') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'incluye usuario y contraseña codificados (por ejemplo %40 para @)',
+          });
+        }
+        if (
+          (parsed.pathname !== '' && parsed.pathname !== '/') ||
+          parsed.search !== '' ||
+          parsed.hash !== ''
+        ) {
+          issues.push({ field: 'SMTP_URL', message: 'no debe incluir ruta, query ni fragmento' });
+        }
+        if (smtpPort === 465 && parsed.protocol !== 'smtps:') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'el puerto 465 exige TLS implícito: usa smtps://',
+          });
+        }
+        if (smtpPort === 587 && parsed.protocol !== 'smtp:') {
+          issues.push({
+            field: 'SMTP_URL',
+            message: 'el puerto 587 usa STARTTLS: usa smtp://',
+          });
+        }
+      } catch {
+        issues.push({ field: 'SMTP_URL', message: 'no es una URL válida' });
+      }
     }
   } else if (smtpUrl !== '') {
     issues.push({ field: 'SMTP_URL', message: 'sobra si MAIL_TRANSPORT no es smtp' });
+  }
+
+  const rawAdminKey = (source['ADMIN_SECRET_KEY'] ?? '').trim();
+  let adminSecretKey: string | null = null;
+  if (rawAdminKey !== '') {
+    if (rawAdminKey.length < 32 || rawAdminKey.length > 256) {
+      issues.push({
+        field: 'ADMIN_SECRET_KEY',
+        message: 'debe tener entre 32 y 256 caracteres',
+      });
+    } else {
+      adminSecretKey = rawAdminKey;
+    }
+  }
+
+  const rawMailFrom = (source['MAIL_FROM'] ?? '').trim();
+  let mailFrom: string | null = null;
+  if (rawMailFrom !== '') {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(rawMailFrom)) {
+      issues.push({ field: 'MAIL_FROM', message: 'se esperaba una dirección de correo válida' });
+    } else {
+      mailFrom = rawMailFrom;
+    }
+  }
+  if (mailTransport === 'smtp' && mailFrom === null) {
+    issues.push({
+      field: 'MAIL_FROM',
+      message:
+        'requerida con MAIL_TRANSPORT=smtp; debe ser un remitente autorizado por el proveedor',
+    });
+  }
+
+  const rawBrevoKey = (source['BREVO_API_KEY'] ?? '').trim();
+  let brevoApiKey: string | null = null;
+  if (rawBrevoKey !== '') {
+    if (rawBrevoKey.length < 20 || rawBrevoKey.length > 256 || /\s/.test(rawBrevoKey)) {
+      issues.push({
+        field: 'BREVO_API_KEY',
+        message: 'se esperaba una clave de API sin espacios, entre 20 y 256 caracteres',
+      });
+    } else {
+      brevoApiKey = rawBrevoKey;
+    }
+  }
+  if (mailTransport === 'brevo_api') {
+    if (brevoApiKey === null) {
+      issues.push({
+        field: 'BREVO_API_KEY',
+        message: 'requerida cuando MAIL_TRANSPORT=brevo_api',
+      });
+    }
+    if (mailFrom === null) {
+      issues.push({
+        field: 'MAIL_FROM',
+        message:
+          'requerida con MAIL_TRANSPORT=brevo_api; debe ser un remitente verificado en Brevo',
+      });
+    }
+  } else if (rawBrevoKey !== '') {
+    issues.push({
+      field: 'BREVO_API_KEY',
+      message: 'sobra si MAIL_TRANSPORT no es brevo_api',
+    });
+  }
+
+  const rawEdgeSecret = (source['EDGE_PROXY_SECRET'] ?? '').trim();
+  let edgeProxySecret: string | null = null;
+  if (rawEdgeSecret !== '') {
+    if (rawEdgeSecret.length < 32 || rawEdgeSecret.length > 256 || /\s/.test(rawEdgeSecret)) {
+      issues.push({
+        field: 'EDGE_PROXY_SECRET',
+        message: 'debe tener entre 32 y 256 caracteres sin espacios',
+      });
+    } else {
+      edgeProxySecret = rawEdgeSecret;
+    }
+  }
+  if ((nodeEnv === 'staging' || nodeEnv === 'production') && edgeProxySecret === null) {
+    issues.push({
+      field: 'EDGE_PROXY_SECRET',
+      message:
+        'obligatoria en staging/producción: la API solo debe ser accesible a través del proxy de borde',
+    });
   }
 
   const rawOrigin = (source['APP_ORIGIN'] ?? '').trim();
@@ -417,7 +574,12 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       chatTestChannelsEnabled,
       appOrigin,
       mailTransport,
+      emailVerificationRequired,
       smtpUrl: smtpUrl === '' ? null : smtpUrl,
+      mailFrom,
+      brevoApiKey,
+      edgeProxySecret,
+      adminSecretKey,
       sessionTtlMs,
       emailTokenTtlMs,
       resetTokenTtlMs,

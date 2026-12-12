@@ -1,7 +1,8 @@
 # Administración y soporte
 
-**Estado:** backend operativo para economía, mundo, NPC, misiones, políticas y
-red social. El panel visual (`apps/admin`) sigue siendo una etapa posterior.
+**Estado:** backend operativo para economía, mundo, NPC, misiones, políticas,
+red social y CMS editorial. El panel web `/admin` está implementado en
+`apps/web/src/admin` y usa sesión administrativa con MFA y CSRF.
 
 ## 1. Principio de autorización
 
@@ -50,7 +51,67 @@ Las operaciones administrativas que cambian estado deben:
 - Los datos privados de la cuenta (correo, teléfono, nombre completo) no se
   incluyen en las vistas administrativas de juego.
 
-## 4. Operación local
+## 4. Panel `/admin` (sesión administrativa)
+
+El panel no reutiliza la sesión de jugador ni `ADMIN_TOKEN`. Tiene su propia
+tabla `admin_account`, su propia cookie `__Host-nemesis_admin` y exige TOTP.
+
+| Método | Ruta | Función |
+|---|---|---|
+| POST | `/admin/auth/login` | usuario, contraseña y TOTP; emite cookie y CSRF |
+| GET | `/admin/auth/session` | sesión administrativa actual |
+| POST | `/admin/auth/logout` | revoca la sesión |
+| GET | `/admin/overview` | métricas agregadas y estado |
+| GET/POST | `/admin/content/:kind` | listar y crear noticias, anuncios, eventos y versiones |
+| PUT | `/admin/content/:kind/:id` | editar con versión optimista |
+| POST | `/admin/content/:id/status` | publicar, programar o archivar |
+| GET | `/admin/content/:id/history` | instantáneas editoriales |
+| GET | `/admin/audit` | auditoría administrativa |
+| GET/POST | `/admin/debates` | moderar debates y reportes |
+| POST | `/admin/suggestions/:id/status` | cambiar estado de una sugerencia |
+
+Reglas:
+
+- `ADMIN_SECRET_KEY` (32–256 caracteres) cifra los secretos TOTP. Sin ella,
+  `/admin` responde deshabilitado; no se genera una clave efímera.
+- Las mutaciones exigen `Origin` permitido y `x-admin-csrf-token`.
+- La sesión administrativa caduca y se revoca en `logout`; no se guarda en
+  `localStorage`.
+- Crear el primer administrador:
+
+```bash
+ADMIN_PASSWORD='...' ADMIN_SECRET_KEY='...' DATABASE_URL='postgres://...' \
+  npm run admin:create -- editora superadmin
+```
+
+El comando imprime una sola vez el secreto TOTP y los códigos de recuperación.
+No se guardan en el repositorio.
+
+## 5. CMS editorial
+
+El contenido público se sirve desde PostgreSQL, no desde componentes React:
+
+```http
+GET /public/content/news?page=1&pageSize=4&category=anuncio&q=portal
+GET /public/content/news/:slug
+GET /public/content/announcement
+GET /public/content/event
+GET /public/content/release
+```
+
+Solo se publican entradas `published` o `scheduled` con fecha vencida. El
+Markdown se convierte a HTML en el servidor y se sanea antes de responder; el
+cliente no interpreta HTML propio. Los borradores nunca aparecen en el portal.
+
+Contenido inicial verificado del repositorio:
+
+```bash
+DATABASE_URL='postgres://...' npm run content:seed
+```
+
+La siembra es idempotente: no sobrescribe entradas ya editadas.
+
+## 6. Operación local
 
 ```bash
 ADMIN_TOKEN=<token-local> npm run dev:api
@@ -61,9 +122,9 @@ curl -H "Authorization: Bearer $ADMIN_TOKEN" \
 El token no se guarda en el repositorio. En producción se inyecta como secreto
 del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
-## 5. Pendiente
+## 7. Pendiente
 
-- Panel visual de administración y soporte.
-- Roles administrativos granulares y segundo factor.
+- Roles administrativos granulares más allá de `admin`/`superadmin`.
 - Alertas automáticas de anomalías económicas.
-- Moderación de chat, reportes y retención cuando exista la mensajería.
+- Moderación de chat y retención cuando exista la mensajería.
+- Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.

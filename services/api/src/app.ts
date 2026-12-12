@@ -1,9 +1,15 @@
+import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
 import type { KernelSnapshot } from '@nemesis/kernel';
-import { MIGRATIONS_TABLE, type MigrationIdentity } from '@nemesis/runtime';
+import type { MigrationIdentity } from '@nemesis/runtime';
+import { inspectReadiness } from './readiness.js';
 import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './auth.js';
+import { registerPresenceRoutes, type PresenceRouteOptions } from './presence.js';
+import { registerAdminAuthRoutes } from './adminAuth.js';
+import { registerAdminApiRoutes, type AdminRouteOptions } from './adminApi.js';
+import { registerEditorialPublicRoutes, type EditorialRouteOptions } from './editorial.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import {
   registerEconomyRoutes,
@@ -20,6 +26,8 @@ import { registerSocialNetworkRoutes, type SocialNetworkRouteOptions } from './s
 import { registerPolicyRoutes, type PolicyRouteOptions } from './policies.js';
 import { registerChatRoutes, type ChatRouteOptions } from './chat.js';
 import { registerNotificationRoutes, type NotificationRouteOptions } from './notifications.js';
+import { registerPortalRoutes, type PortalRouteOptions } from './portal.js';
+import { registerOnboardingRoutes, type OnboardingRouteOptions } from './onboarding.js';
 
 export const API_SERVICE_ID = 'nemesis-cuba-api';
 export const API_VERSION = '0.1.0';
@@ -59,6 +67,11 @@ export interface MovementOptions {
   readonly now?: () => number;
 }
 
+export interface EdgeProxyOptions {
+  /** Secreto compartido con el proxy de borde. Nunca se registra. */
+  readonly secret: string;
+}
+
 export interface BuildAppOptions {
   readonly pool: Pool;
   readonly nodeEnv: string;
@@ -94,6 +107,18 @@ export interface BuildAppOptions {
   readonly chat?: ChatRouteOptions;
   /** Bandeja persistente, preferencias y sincronización (NC-022). */
   readonly notifications?: NotificationRouteOptions;
+  /** Portal público: estado, estadísticas, debates, sugerencias y reportes. */
+  readonly portal?: PortalRouteOptions;
+  /** Configuración inicial del personaje existente. */
+  readonly onboarding?: OnboardingRouteOptions;
+  /** Presencia de jugadores por WebSocket y PostgreSQL. */
+  readonly presence?: PresenceRouteOptions;
+  /** CMS editorial y sus rutas públicas de lectura. */
+  readonly editorial?: EditorialRouteOptions;
+  /** Administración con MFA, permisos y auditoría. */
+  readonly admin?: AdminRouteOptions;
+  /** Si se define, toda ruta salvo liveness/readiness exige el secreto de borde. */
+  readonly edgeProxy?: EdgeProxyOptions;
   readonly version?: string;
   readonly logger?: boolean;
 }
@@ -107,10 +132,28 @@ export interface EconomyOptions {
 
 const startedAt = Date.now();
 
-interface AppliedMigrationRow {
-  version: string;
-  name: string;
-  checksum: string;
+const EDGE_PUBLIC_PATHS = new Set(['/health', '/health/live', '/ready']);
+
+function secretsEqual(left: string, right: string): boolean {
+  const a = Buffer.from(left, 'utf8');
+  const b = Buffer.from(right, 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/**
+ * La API pública solo acepta peticiones del proxy de borde. Liveness y
+ * readiness quedan abiertos para que Render pueda comprobar el proceso sin
+ * conocer el secreto. `/health/kernel` sí queda protegido.
+ */
+function registerEdgeGuard(app: FastifyInstance, secret: string): void {
+  app.addHook('onRequest', async (request, reply) => {
+    const path = request.url.split('?')[0] ?? request.url;
+    if (EDGE_PUBLIC_PATHS.has(path)) return;
+    const provided = request.headers['x-nemesis-edge-secret'];
+    if (typeof provided !== 'string' || !secretsEqual(provided, secret)) {
+      return reply.code(403).send({ error: 'forbidden' });
+    }
+  });
 }
 
 /**
@@ -139,6 +182,23 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     logger:
       options.logger === false ? false : { level: options.nodeEnv === 'test' ? 'silent' : 'info' },
     bodyLimit: 64 * 1024,
+    // Solo se confía en X-Forwarded-* cuando la petición viene del borde.
+    trustProxy: options.edgeProxy !== undefined,
+  });
+
+  if (options.edgeProxy !== undefined) {
+    registerEdgeGuard(app, options.edgeProxy.secret);
+  }
+
+  app.addHook('onSend', async (request, reply, payload) => {
+    const path = request.url.split('?')[0] ?? request.url;
+    const privateSurface =
+      /^\/(?:auth|admin)(?:\/|$)/.test(path) ||
+      /^\/worlds\/[^/]+\/players\/me(?:\/|$)/.test(path) ||
+      /^\/public\/(?:reports|suggestions)(?:\/|$)/.test(path) ||
+      /^\/public\/debates\/[^/]+$/.test(path);
+    if (privateSurface) reply.header('cache-control', 'no-store');
+    return payload;
   });
 
   if (options.auth !== undefined) {
@@ -157,92 +217,50 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
     }
 
-    try {
-      await options.pool.query('SELECT 1');
-    } catch {
+    const inspection = await inspectReadiness(options.pool, expected, options.kernel);
+    if (inspection.database === 'unavailable') {
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
-
-    let applied: AppliedMigrationRow[];
-    try {
-      const table = await options.pool.query<{ exists: boolean }>(
-        `SELECT to_regclass($1) IS NOT NULL AS exists`,
-        [`public.${MIGRATIONS_TABLE}`],
-      );
-      if (table.rows[0]?.exists !== true) {
-        return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
-      }
-      const rows = await options.pool.query<AppliedMigrationRow>(
-        `SELECT version, name, checksum FROM ${MIGRATIONS_TABLE} ORDER BY version`,
-      );
-      applied = rows.rows.map((row) => ({
-        version: String(row.version),
-        name: String(row.name),
-        checksum: String(row.checksum),
-      }));
-    } catch (error) {
-      request.log.error({ event: 'ready.query_failed', error: String(error) });
+    if (inspection.migrations === 'missing') {
+      return reply.code(503).send({ status: 'not_ready', reason: 'migrations_missing' });
+    }
+    if (inspection.migrations === 'unreadable') {
+      request.log.error({ event: 'ready.query_failed' });
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
-
-    const expectedByVersion = new Map(expected.map((migration) => [migration.version, migration]));
-    const unknown = applied.filter((row) => !expectedByVersion.has(row.version));
-    if (unknown.length > 0) {
-      request.log.warn({
-        event: 'ready.migrations_unknown',
-        versions: unknown.map((row) => row.version),
-      });
+    if (inspection.migrations === 'unknown') {
+      request.log.warn({ event: 'ready.migrations_unknown' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_unknown' });
     }
-
-    const appliedByVersion = new Map(applied.map((row) => [row.version, row]));
-    const pending = expected.filter((migration) => !appliedByVersion.has(migration.version));
-    if (pending.length > 0) {
-      request.log.warn({
-        event: 'ready.migrations_pending',
-        versions: pending.map((migration) => migration.version),
-      });
+    if (inspection.migrations === 'pending') {
+      request.log.warn({ event: 'ready.migrations_pending' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_pending' });
     }
-
-    const incoherent = expected.filter((migration) => {
-      const row = appliedByVersion.get(migration.version);
-      return (
-        row === undefined || row.name !== migration.name || row.checksum !== migration.checksum
-      );
-    });
-    if (incoherent.length > 0) {
-      request.log.error({
-        event: 'ready.migrations_incoherent',
-        versions: incoherent.map((migration) => migration.version),
-      });
+    if (inspection.migrations === 'incoherent') {
+      request.log.error({ event: 'ready.migrations_incoherent' });
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
-    const kernel = options.kernel?.snapshot();
+    const kernel = inspection.kernel;
     if (kernel?.state === 'FAILED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
     }
-    if (kernel !== undefined && kernel.state !== 'READY' && kernel.state !== 'DEGRADED') {
+    if (kernel !== null && kernel.state !== 'READY' && kernel.state !== 'DEGRADED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_not_ready' });
     }
-    const degraded =
-      kernel?.modules.filter(
-        (module) => module.kind !== 'declarative' && module.status !== 'READY',
-      ) ?? [];
 
     return reply.send({
       status: 'ready',
       database: 'ok',
-      migrations: { applied: applied.length, expected: expected.length },
-      ...(kernel === undefined
+      migrations: { applied: inspection.applied, expected: inspection.expected },
+      ...(kernel === null
         ? {}
         : {
             kernel: kernel.state,
-            ...(degraded.length === 0
+            ...(kernel.notReady.length === 0
               ? {}
               : {
-                  degradedModules: degraded.map((module) => ({
+                  degradedModules: kernel.notReady.map((module) => ({
                     id: module.id,
                     kind: module.kind,
                     status: module.status,
@@ -266,9 +284,24 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   if (options.auth !== undefined) {
     registerAuthRoutes(app, options.auth);
   }
+  if (options.editorial !== undefined) {
+    registerEditorialPublicRoutes(app, options.editorial);
+  }
+  if (options.admin !== undefined) {
+    registerAdminAuthRoutes(app, options.admin.authOptions);
+    registerAdminApiRoutes(app, options.admin);
+  }
 
   if (options.movement !== undefined) {
     registerMovementRoutes(app, options.movement);
+  }
+
+  if (options.onboarding !== undefined) {
+    registerOnboardingRoutes(app, options.onboarding);
+  }
+
+  if (options.portal !== undefined) {
+    registerPortalRoutes(app, { ...options.portal, pool: options.pool });
   }
 
   if (options.economy !== undefined) {
@@ -307,8 +340,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     registerNotificationRoutes(app, options.notifications);
   }
 
-  if (options.chat !== undefined) {
+  if (options.chat !== undefined || options.presence !== undefined) {
     const chat = options.chat;
+    const presence = options.presence;
     void app
       .register(websocket, {
         errorHandler: (
@@ -321,7 +355,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
         },
       })
       .after(() => {
-        registerChatRoutes(app, chat);
+        if (presence !== undefined) registerPresenceRoutes(app, presence);
+        if (chat !== undefined) registerChatRoutes(app, chat);
       });
   }
 

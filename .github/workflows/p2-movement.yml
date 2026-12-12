@@ -3,6 +3,7 @@ name: P2 — movimiento autoritativo con PostgreSQL real
 on:
   push:
     branches:
+      - feature/frontend-progressive-development
       - main
       - feat/p1-api-migrations-worker
       - feature/p2-authoritative-player-movement

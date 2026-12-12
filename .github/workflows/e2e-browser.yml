@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches:
+      - feature/frontend-progressive-development
+      - main
       - feature/p2-account-auth-browser-e2e
       - feature/p2-authoritative-player-movement
 
@@ -52,6 +54,8 @@ jobs:
           npm run test:notifications
           npm run test:migrations
           npm run test:npc
+          npm run test:portal
+          npm run test:admin
       - name: Recorrido completo en navegador real
         run: npm run test:e2e
       - name: Publicar capturas y trazas de red
