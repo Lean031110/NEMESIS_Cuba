@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, type JSX, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type JSX, type ReactNode } from 'react';
 import { characterApi } from './character/characterApi';
 import { AuthLayout } from './app/layouts/AuthLayout';
 import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
@@ -284,11 +284,8 @@ function CharacterRoute(): JSX.Element {
 }
 
 function Routes(): JSX.Element {
-  const { session } = useSession();
-  const pendingMutations = useMemo(
-    () => new Map<string, string>(),
-    [session?.character.characterId, session?.character.worldId],
-  );
+  // La sesión puede expirar tras el COMMIT. PhoneApi separa las claves por mundo y actor.
+  const [pendingMutations] = useState(() => new Map<string, string>());
 
   const { pathname, search, navigate } = useRouter();
 

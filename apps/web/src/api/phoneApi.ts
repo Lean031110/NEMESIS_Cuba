@@ -80,7 +80,13 @@ export class PhoneApi {
 
   readonly #pendingMutations: Map<string, string>;
   async #institutionMutation<T>(path: string, init: RequestInit, explicitKey?: string): Promise<T> {
-    const signature = JSON.stringify([init.method, path, init.body ?? null]);
+    const signature = JSON.stringify([
+      this.worldId,
+      this.characterId,
+      init.method,
+      path,
+      init.body ?? null,
+    ]);
     if (explicitKey) return this.#call(path, init, explicitKey);
     const key = this.#pendingMutations.get(signature) ?? newIdempotencyKey();
     this.#pendingMutations.set(signature, key);

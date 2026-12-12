@@ -13,6 +13,30 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('conserva una creación incierta solo para el mismo personaje y mundo al volver a entrar', async () => {
+    const pendingMutations = new Map<string, string>();
+    const keys: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1) throw new Error('respuesta perdida');
+      return response(201, {});
+    });
+    const create = (worldId: string, characterId: string) =>
+      new PhoneApi({ worldId, characterId, pendingMutations }).createInstitution({
+        kind: 'community',
+        name: 'Grupo',
+      });
+    await expect(create('cuba', 'ana')).rejects.toMatchObject({ status: 0 });
+    await create('cuba', 'bea');
+    await create('otro', 'ana');
+    await create('cuba', 'ana');
+    await create('cuba', 'ana');
+    expect(keys.every(Boolean)).toBe(true);
+    expect(keys[0]).toBe(keys[3]);
+    expect(new Set(keys).size).toBe(4);
+    expect(pendingMutations.size).toBe(0);
+  });
+
   it('cancela la posición del teléfono al cerrar sesión sin volver a invalidarla', async () => {
     const onUnauthorized = vi.fn();
     const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana', onUnauthorized });
