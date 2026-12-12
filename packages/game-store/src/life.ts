@@ -141,6 +141,21 @@ function siestaOf(row: LifeDbRow): Siesta | null {
   return { startedAtMs: Number(row.siesta_started_ms), endsAtMs: Number(row.siesta_ends_ms) };
 }
 
+const initialMood = deriveMood({ energy: 100, hunger: 100 });
+function checkpointStats(state: LifeState) {
+  const energy = state.energy.toFixed(14);
+  const hunger = state.hunger.toFixed(14);
+  const publicEnergy = Number(energy).toFixed(3);
+  const publicHunger = Number(hunger).toFixed(3);
+  return {
+    energy,
+    hunger,
+    publicEnergy,
+    publicHunger,
+    mood: deriveMood({ energy: Number(publicEnergy), hunger: Number(publicHunger) }),
+  };
+}
+
 function stateOf(row: LifeDbRow): LifeState {
   return { energy: Number(row.energy), hunger: Number(row.hunger) };
 }
@@ -601,10 +616,10 @@ export class LifeStore {
    */
   async ensureLifeRows(worldId: string, nowMs: number): Promise<number> {
     const result = await this.#pool.query(
-      `INSERT INTO game_character_life (world_id, character_id, last_applied_ms)
-       SELECT world_id, character_id, $2 FROM character WHERE world_id = $1
+      `INSERT INTO game_character_life (world_id, character_id, last_applied_ms, mood)
+       SELECT world_id, character_id, $2, $3 FROM character WHERE world_id = $1
        ON CONFLICT (world_id, character_id) DO NOTHING`,
-      [worldId, nowMs],
+      [worldId, nowMs, initialMood],
     );
     return result.rowCount ?? 0;
   }
@@ -793,13 +808,12 @@ export class LifeStore {
   }
 
   #viewFrom(row: LifeDbRow, advanced: AdvancedLife, version: number): LifeView {
-    const energy = advanced.state.energy.toFixed(3);
-    const hunger = advanced.state.hunger.toFixed(3);
+    const stats = checkpointStats(advanced.state);
     return toView({
       ...row,
-      energy,
-      hunger,
-      mood: deriveMood({ energy: Number(energy), hunger: Number(hunger) }),
+      energy: stats.publicEnergy,
+      hunger: stats.publicHunger,
+      mood: stats.mood,
       siesta_started_ms: advanced.siesta === null ? null : String(advanced.siesta.startedAtMs),
       siesta_ends_ms: advanced.siesta === null ? null : String(advanced.siesta.endsAtMs),
       siesta_world_start_ms:
@@ -817,10 +831,10 @@ export class LifeStore {
     nowMs: number,
   ): Promise<LifeDbRow> {
     await client.query(
-      `INSERT INTO game_character_life (world_id, character_id, last_applied_ms)
-       VALUES ($1, $2, $3)
+      `INSERT INTO game_character_life (world_id, character_id, last_applied_ms, mood)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (world_id, character_id) DO NOTHING`,
-      [worldId, characterId, nowMs],
+      [worldId, characterId, nowMs, initialMood],
     );
     const result = await client.query<LifeDbRow>(`${SELECT_LIFE} FOR UPDATE`, [
       worldId,
@@ -838,6 +852,7 @@ export class LifeStore {
     advanced: AdvancedLife,
     version: string,
   ): Promise<Date> {
+    const stats = checkpointStats(advanced.state);
     const result = await client.query(
       `UPDATE game_character_life
           SET energy = $3, hunger = $4, mood = $5,
@@ -848,12 +863,9 @@ export class LifeStore {
       [
         worldId,
         characterId,
-        advanced.state.energy.toFixed(14),
-        advanced.state.hunger.toFixed(14),
-        deriveMood({
-          energy: Number(advanced.state.energy.toFixed(3)),
-          hunger: Number(advanced.state.hunger.toFixed(3)),
-        }),
+        stats.energy,
+        stats.hunger,
+        stats.mood,
         advanced.siesta === null ? null : advanced.siesta.startedAtMs,
         advanced.siesta === null ? null : advanced.siesta.endsAtMs,
         advanced.siestaWorldStartMs,

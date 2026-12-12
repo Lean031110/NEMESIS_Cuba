@@ -928,14 +928,13 @@ async function main() {
         }
         const a = await tick(true);
         const b = await tick();
-        assert.ok(
-          Number(a.energy) > 76.9 &&
-            Number(a.energy) <= 77 &&
-            Number(a.hunger) > 75.9 &&
-            Number(a.hunger) <= 76,
-        );
         assert.ok(Number(b.last_applied_ms) > Number(a.last_applied_ms));
-        assert.ok(Number(b.energy) <= Number(a.energy) && Number(b.energy) > 76.9);
+        for (const point of [a, b]) {
+          const hours = (Number(point.last_applied_ms) - first) / HOUR;
+          assert.ok(hours >= 1);
+          assert.ok(Math.abs(Number(point.energy) - Math.max(0, 80 - 3 * hours)) < 1e-8);
+          assert.ok(Math.abs(Number(point.hunger) - Math.max(0, 80 - 4 * hours)) < 1e-8);
+        }
         await game.startSiesta(w, id, first);
         const checkpoint = (
           await pool.query(
@@ -1050,6 +1049,35 @@ async function main() {
           (await pool.query('SELECT 1 FROM game_world_clock WHERE world_id=$1', [world])).rowCount,
           0,
         );
+      });
+
+      await test('el ánimo inicial y el límite a 14 decimales coinciden con la relectura', async () => {
+        const w = 'mood-seed-canonical';
+        const id = await registerCharacter('mood_lazy', w);
+        const select = async (id) =>
+          (
+            await pool.query(
+              'SELECT mood, hunger FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+              [w, id],
+            )
+          ).rows[0];
+        assert.equal((await game.getLife(w, id, T)).mood, 'bien');
+        assert.equal((await select(id)).mood, 'bien');
+        const bulk = await registerCharacter('mood_bulk', w);
+        await game.ensureLifeRows(w, T);
+        assert.equal((await select(bulk)).mood, 'bien');
+        await setLife(w, id, 80, 25.00050555555556, T);
+        const first = await game.getLife(w, id, T + 5);
+        const again = await game.getLife(w, id, T + 5);
+        assert.equal(first.hunger, 25);
+        assert.equal(first.mood, 'hambriento');
+        assert.equal(first.version, again.version);
+        assert.equal(first.hunger, again.hunger);
+        assert.equal(first.mood, again.mood);
+        await game.ensureLifeRows(w, T + 5);
+        const stored = await select(id);
+        assert.equal(stored.mood, again.mood);
+        assert.equal(Number(stored.hunger), 25.0005);
       });
 
       await test('el ánimo persistido coincide con las tres cifras públicas sin redondear el desgaste', async () => {
