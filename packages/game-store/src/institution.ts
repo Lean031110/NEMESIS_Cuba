@@ -1067,7 +1067,7 @@ export class PlayerInstitutionStore {
         );
       }
       const target = await this.#membershipRow(client, worldId, institutionId, targetId);
-      if (target === null || target.status !== 'active') {
+      if (target === null) {
         throw new PlayerInstitutionError('member_not_found', 'el miembro no existe', 404);
       }
       const targetRole = this.#requireRole(player_institution.kind, target.role_key);
@@ -1094,6 +1094,9 @@ export class PlayerInstitutionStore {
         return receipt.prior;
       }
 
+      if (target.status !== 'active') {
+        throw new PlayerInstitutionError('member_not_found', 'el miembro no existe', 404);
+      }
       if (expectedVersion !== undefined && Number(target.version) !== expectedVersion)
         throw new PlayerInstitutionError(
           'membership_changed',
@@ -1366,32 +1369,36 @@ export class PlayerInstitutionStore {
 
       if (player_institution.status === 'archived')
         throw new PlayerInstitutionError('institution_archived', 'institución archivada', 409);
-      await client.query(
+      const transition = await client.query<{ at: string }>(
         `UPDATE player_institution
-            SET status = 'archived', updated_at = now(), version = version + 1
-          WHERE world_id = $1 AND institution_id = $2`,
+            SET status = 'archived', updated_at = clock_timestamp(), version = version + 1
+          WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
         [worldId, institutionId],
       );
       await client.query(
         `UPDATE player_institution_membership
-            SET status = 'removed', updated_at = now(), version = version + 1
+            SET status = 'removed', updated_at = $3, version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND status = 'active'`,
-        [worldId, institutionId],
+        [worldId, institutionId, transition.rows[0]!.at],
       );
       await client.query(
         `UPDATE player_institution_invitation
-            SET status = 'revoked', responded_at = now()
+            SET status = 'revoked', responded_at = $3
           WHERE world_id = $1 AND institution_id = $2 AND status = 'pending'`,
-        [worldId, institutionId],
+        [worldId, institutionId, transition.rows[0]!.at],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId,
-        actorKind: 'player',
-        action: 'player_institution.archive',
-        subject: institutionId,
-        details: { name: player_institution.name, kind: player_institution.kind },
-      });
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId,
+          actorKind: 'player',
+          action: 'player_institution.archive',
+          subject: institutionId,
+          details: { name: player_institution.name, kind: player_institution.kind },
+        },
+        transition.rows[0]!.at,
+      );
       const archived = await this.#selectInstitution(client, worldId, actorId, institutionId);
       await receipt.save(archived);
       await client.query('COMMIT');

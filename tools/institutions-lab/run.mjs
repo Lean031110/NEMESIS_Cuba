@@ -911,6 +911,11 @@ async function main() {
         assert.equal(archived.status, 'archived');
         const again = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
         assert.equal(again.status, 'archived');
+        const transition = await pool.query(
+          "SELECT i.updated_at = a.created_at AS same FROM player_institution i JOIN game_audit_log a ON a.world_id=i.world_id AND a.subject=i.institution_id::text WHERE i.world_id=$1 AND i.institution_id=$2 AND a.action='player_institution.archive'",
+          [WORLD, hospitalId],
+        );
+        assert.deepEqual(transition.rows, [{ same: true }]);
 
         const memberships = await pool.query(
           `SELECT count(*)::int AS n FROM player_institution_membership
@@ -1157,6 +1162,26 @@ async function main() {
           (e) => e.code === 'idempotency_conflict',
         );
       });
+      await test('solo el actor autorizado puede repetir el cambio de rol tras la expulsión', async () => {
+        const inst = (await create(owner, 'Roles históricos')).institutionId;
+        const target = await register('historical_role_target', WORLD);
+        await accept(await invite(inst, target), target);
+        const key = crypto.randomUUID();
+        const prior = await store.changeRole(WORLD, owner, inst, target, 'admin', key);
+        await store.removeMember(WORLD, owner, inst, target, crypto.randomUUID());
+        assert.deepEqual(await store.changeRole(WORLD, owner, inst, target, 'admin', key), prior);
+        await expectError(
+          store.changeRole(WORLD, owner, inst, target, 'admin', crypto.randomUUID()),
+          'member_not_found',
+          404,
+        );
+        await expectError(
+          store.changeRole(WORLD, target, inst, target, 'admin', key),
+          'not_member',
+          403,
+        );
+        assert.equal(await count(inst, target), 0);
+      });
       await test('dos instituciones compiten por la décima membresía y SQL no admite la undécima', async () => {
         for (let i = 0; i < 9; i++) await create(subject, 'Centro propio ' + i);
         const invitations = await Promise.all([invite(a, subject), invite(b, subject)]);
@@ -1258,6 +1283,12 @@ async function main() {
           store.changeRole(WORLD, owner, inst, other, 'admin', crypto.randomUUID()),
         ]);
         assert.equal(result[1].status, 'fulfilled');
+        if (result[0].status === 'fulfilled') assert.equal(result[0].value.roleKey, 'member');
+        else {
+          assert.ok(result[0].reason instanceof PlayerInstitutionError);
+          assert.equal(result[0].reason.code, 'forbidden');
+          assert.equal(result[0].reason.status, 403);
+        }
         await expectError(
           store.changeRole(WORLD, admins[0], inst, other, 'member', crypto.randomUUID()),
           'forbidden',
