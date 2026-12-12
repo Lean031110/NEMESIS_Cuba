@@ -157,6 +157,9 @@ export async function runTwoPlayer(browser, options) {
   });
   const pageA = await contextA.newPage();
   const pageB = await contextB.newPage();
+  let restarting = false;
+  const chatSocket = new URL('/ws/chat?worldId=nemesis-cuba', webOrigin);
+  chatSocket.protocol = 'ws:';
   const diagnostics = {
     consoleErrors: [],
     consoleMessages: [],
@@ -180,6 +183,14 @@ export async function runTwoPlayer(browser, options) {
     });
     page.on('console', (message) => {
       diagnostics.consoleMessages.push(`${label} ${message.type()}: ${message.text()}`);
+      // El proxy cierra el handshake cuando el proceso está detenido. Conservar
+      // el diagnóstico y exigir reconexión y entrega para ambos jugadores.
+      if (
+        restarting &&
+        message.text() ===
+          `WebSocket connection to '${chatSocket.href}' failed: Connection closed before receiving a handshake response`
+      )
+        return;
       if (message.type() === 'error') diagnostics.consoleErrors.push(`${label}: ${message.text()}`);
     });
     page.on('pageerror', (error) => diagnostics.consoleErrors.push(`${label}: ${String(error)}`));
@@ -583,7 +594,12 @@ export async function runTwoPlayer(browser, options) {
     assert.equal(pending.body.items[0].body, pendingBody);
     await shot(pageA, 'A-06-tras-relogin');
 
-    await restartApi();
+    restarting = true;
+    try {
+      await restartApi();
+    } finally {
+      restarting = false;
+    }
     await waitForChatStatus(pageA, 'live', 40_000);
     await waitForChatStatus(pageB, 'live', 40_000);
     const afterRestartBody = `Tras reiniciar API ${suffix}`;
