@@ -83,12 +83,13 @@ function countingPool(pool) {
   };
 }
 
-// The lock holder can observe its own blockers: no second pool checkout can delay the deadline.
+// pg_locks reads the live lock manager. A holder's pg_stat_activity snapshot can
+// predate the waiting backend and stay unchanged until the holder ends its transaction.
 async function waitForBlockedSession(observer, pid) {
   const deadline = performance.now() + 10000;
   while (performance.now() < deadline) {
     const r = await observer.query({
-      text: 'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+      text: 'SELECT EXISTS(SELECT FROM pg_locks WHERE NOT granted AND $1=ANY(pg_blocking_pids(pid))) AS waiting',
       values: [pid],
       query_timeout: Math.max(1, Math.ceil(deadline - performance.now())),
     });
@@ -595,11 +596,11 @@ async function main() {
                   );
             void outcome.catch(() => undefined);
             await waitForBlockedSession(lock, pid);
-            clock = Date.parse(offer.expiresAt) + 1;
           } catch (e) {
             primary = e;
             throw e;
           } finally {
+            clock = Date.parse(offer.expiresAt) + 1;
             await finishLock(lock, open, outcome, primary);
           }
           await outcome;
