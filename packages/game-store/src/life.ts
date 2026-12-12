@@ -1,3 +1,4 @@
+import { debitInventory } from '@nemesis/economy-store';
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
@@ -68,6 +69,7 @@ export interface EatConsumed {
 }
 
 export interface EatResult {
+  readonly snapshotSource?: 'committed_receipt';
   readonly life: LifeView;
   readonly worldTimeMs: number;
   readonly inventory: InventoryItem[];
@@ -400,25 +402,39 @@ export class LifeStore {
           );
         }
         if (row.status === 'committed' && row.result !== null) {
-          const clock = await this.#clock.read(client, worldId, nowMs, true);
-          const lifeRow = await this.#loadForUpdate(client, worldId, characterId, nowMs);
-          const { advanced, version } = await this.#advanceAndWrite(
-            client,
-            worldId,
-            characterId,
-            lifeRow,
-            nowMs,
-          );
-          const life = this.#viewFrom(lifeRow, advanced, version);
-          const worldTimeMs = characterWorldTimeAt(clock, advanced.lastAppliedMs, advanced);
-          const inventory = await listInventoryWithFood(client, worldId, characterId);
-          await client.query('COMMIT');
-          return {
-            life,
-            worldTimeMs,
-            inventory,
-            consumed: { ...row.result.consumed, replayed: true },
-          };
+          try {
+            const clock = await this.#clock.read(client, worldId, nowMs, true);
+            const lifeRow = await this.#loadForUpdate(client, worldId, characterId, nowMs);
+            const { advanced, version } = await this.#advanceAndWrite(
+              client,
+              worldId,
+              characterId,
+              lifeRow,
+              nowMs,
+            );
+            const life = this.#viewFrom(lifeRow, advanced, version);
+            const worldTimeMs = characterWorldTimeAt(clock, advanced.lastAppliedMs, advanced);
+            const inventory = await listInventoryWithFood(client, worldId, characterId);
+            await client.query('COMMIT');
+            return {
+              life,
+              worldTimeMs,
+              inventory,
+              consumed: { ...row.result.consumed, replayed: true },
+            };
+          } catch (error) {
+            if (
+              !(error instanceof MetabolismError) ||
+              !['invalid_metabolism_policy', 'metabolism_policy_mismatch'].includes(error.code)
+            )
+              throw error;
+            await client.query('ROLLBACK');
+            return {
+              ...row.result,
+              snapshotSource: 'committed_receipt',
+              consumed: { ...row.result.consumed, replayed: true },
+            };
+          }
         }
         throw new MetabolismError('consumption_in_progress', 'consumo en curso', 409);
       }
@@ -455,15 +471,9 @@ export class LifeStore {
         nowMs,
       );
 
-      const consumed = await client.query<{ units: string }>(
-        `UPDATE economy_inventory
-            SET units = units - $5, version = version + 1, updated_at = now()
-          WHERE world_id = $1 AND owner_kind = 'character' AND owner_id = $2
-            AND product_id = $3 AND units >= $4
-          RETURNING units`,
-        [worldId, characterId, input.productId, units, units],
-      );
-      if (consumed.rowCount === 0) {
+      if (
+        !(await debitInventory(client, worldId, 'character', characterId, input.productId, units))
+      ) {
         throw new MetabolismError('inventory_insufficient', 'no posees suficientes unidades', 409);
       }
 
@@ -637,10 +647,11 @@ export class LifeStore {
           } else {
             skipped += 1;
           }
-        } catch {
+        } catch (error) {
           await client.query('ROLLBACK').catch(() => undefined);
           errors += 1;
-          if (attempted === undefined) break;
+          if (attempted === undefined || (error instanceof MetabolismError && error.status === 503))
+            break;
           failedIds.push(attempted);
         }
       }

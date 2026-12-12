@@ -52,6 +52,10 @@ async function openDatabase() {
       maxConnections: 1,
       applicationName: 'metabolism-bench-admin',
     });
+    admin.on('error', () => {
+      process.exitCode = 1;
+      console.error('Conexión administrativa inactiva interrumpida');
+    });
     try {
       await admin.query(`CREATE DATABASE ${name}`);
     } catch (error) {
@@ -115,6 +119,10 @@ async function main() {
     connectionString: database.url,
     maxConnections: 8,
     applicationName: 'metabolism-bench',
+  });
+  pool.on('error', () => {
+    process.exitCode = 1;
+    console.error('Conexión de benchmark inactiva interrumpida');
   });
   try {
     const client = await pool.connect();

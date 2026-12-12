@@ -13,6 +13,23 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('una respuesta perdida seguida de CSRF y límite de tráfico conserva la clave original', async () => {
+    const keys: (string | null)[] = [];
+    const replies = [0, 403, 429, 201];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key'));
+      const status = replies.shift()!;
+      if (!status) throw Error('respuesta perdida');
+      return response(status, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const create = () => api.createInstitution({ kind: 'community', name: 'Grupo' });
+    for (const status of [0, 403, 429]) await expect(create()).rejects.toMatchObject({ status });
+    await create();
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+  });
+
   it.each([201, 409])('una respuesta tardía (%i) no borra una clave posterior', async (status) => {
     const calls: {
       key: string | null;

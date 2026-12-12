@@ -1218,6 +1218,10 @@ async function main() {
         ]);
         assert.equal(refreshed.status, 'fulfilled');
         assert.equal(revoked.status, 'fulfilled');
+        if (decision.status === 'rejected') {
+          assert.equal(decision.reason.code, 'invitation_not_pending');
+          assert.equal(decision.reason.status, 409);
+        }
         assert.equal(revoked.value.rowCount + (decision.status === 'fulfilled' ? 1 : 0), 1);
         assert.equal(await count(fresh, other), decision.status === 'fulfilled' ? 1 : 0);
       });

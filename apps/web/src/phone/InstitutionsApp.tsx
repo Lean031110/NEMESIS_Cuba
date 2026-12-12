@@ -39,6 +39,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [directory, setDirectory] = useState<PlayerInstitutionView[]>([]);
   const [invitations, setInvitations] = useState<PlayerInstitutionInvitationView[]>([]);
   const [selected, setSelected] = useState<PlayerInstitutionView | null>(null);
+  const selectedId = useRef<string | null>(null);
   const [members, setMembers] = useState<PlayerInstitutionMemberView[]>([]);
   const [roster, setRoster] = useState<'loading' | 'visible' | 'forbidden' | 'failed'>('loading');
   const membersVisible = roster === 'visible';
@@ -55,8 +56,10 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [description, setDescription] = useState('');
   const [filterKind, setFilterKind] = useState<InstitutionKind | ''>('');
   const [offset, setOffset] = useState(0);
-  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState({ key: '', total: 0 });
   const [filterText, setFilterText] = useState('');
+  const pageKey = JSON.stringify([filterKind, filterText, offset]);
+  const total = page.key === pageKey ? page.total : 0;
   const [inviteId, setInviteId] = useState('');
   const [inviteRole, setInviteRole] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -96,14 +99,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
             if (current()) {
               setLoaded((v) => ({ ...v, directory: true }));
               setDirectory(r.items);
-              setTotal(r.total);
+              setPage({ key: pageKey, total: r.total });
               setDirectoryError(null);
             }
           },
           (e) => {
             if (current()) {
               setDirectory([]);
-              setTotal(0);
+              setPage({ key: pageKey, total: 0 });
               setDirectoryError(errorLabel(e));
             }
           },
@@ -121,7 +124,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         },
       ),
     ]);
-  }, [api, filterKind, filterText, offset]);
+  }, [api, filterKind, filterText, offset, pageKey]);
 
   // Mutation completions may outlive the render that started them. Always refresh
   // the directory with the most recent query, kind and page.
@@ -159,7 +162,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     async (institution: PlayerInstitutionView): Promise<void> => {
       const request = ++generation.current;
       navigation.current++;
+      selectedId.current = institution.institutionId;
       setSelected(institution);
+      setInviteId('');
       setMembers([]);
       setRoster('loading');
       setRoleDrafts({});
@@ -213,6 +218,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function invite(): Promise<void> {
     if (selected === null) return;
+    const draftGeneration = generation.current;
     setBusy('invite');
     setError(null);
     setNotice(null);
@@ -223,7 +229,8 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         inviteRole,
       );
       setNotice(`Invitación enviada a ${invitation.inviteeCharacterId.slice(0, 8)}…`);
-      setInviteId('');
+      if (draftGeneration === generation.current)
+        setInviteId((current) => (current === inviteId ? '' : current));
       await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
@@ -236,7 +243,6 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     invitation: PlayerInstitutionInvitationView,
     action: 'accept' | 'decline',
   ): Promise<void> {
-    const request = generation.current;
     setBusy(invitation.invitationId);
     setError(null);
     setNotice(null);
@@ -248,11 +254,8 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           : `Rechazaste la invitación a ${result.invitation.institutionName}.`,
       );
       await loadRef.current();
-      if (
-        action === 'accept' &&
-        selected?.institutionId === invitation.institutionId &&
-        request === generation.current
-      ) {
+      if (action === 'accept' && selectedId.current === invitation.institutionId) {
+        const request = generation.current;
         const fresh = await api.institution(invitation.institutionId);
         if (request === generation.current) await open(fresh);
       }
@@ -331,6 +334,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setNotice(`Saliste de ${selected.name}.`);
       if (request === generation.current) {
         generation.current++;
+        selectedId.current = null;
         setSelected(null);
       }
       await loadRef.current();
@@ -352,6 +356,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setNotice(`${archived.name} quedó archivada.`);
       if (request === generation.current) {
         generation.current++;
+        selectedId.current = null;
         setSelected(null);
       }
       await loadRef.current();
@@ -645,6 +650,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               onClick={() => {
                 generation.current++;
                 navigation.current++;
+                selectedId.current = null;
                 setSelected(null);
               }}
             >

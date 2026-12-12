@@ -1091,9 +1091,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       }, started.worldId);
       assert.equal(resumed.characterId, started.characterId);
       if (resumed.siesta) {
+        if (Date.now() < resumed.siesta.endsAtMs - 1500)
+          await page.getByRole('button', { name: 'En siesta' }).waitFor();
         assert.deepEqual(resumed.siesta, started.siesta);
         assert.equal(resumed.worldTimeMs, started.worldTimeMs, 'el reloj personal sigue detenido');
       } else {
+        await page.getByRole('button', { name: 'Descansar' }).waitFor();
         assert.ok(Date.now() >= started.siesta.endsAtMs);
         assert.equal(
           resumed.timeOffsetMs - started.timeOffsetMs,
@@ -1328,7 +1331,6 @@ async function main() {
       JSON.stringify({ runId: RUN_ID, viewports: VIEWPORTS.map((v) => v.name) }, null, 2),
     );
     console.log(`\nArtefactos: ${ARTIFACTS}`);
-    console.log('RESULTADO: E2E OK');
     process.exitCode = 0;
   } catch (error) {
     writeFileSync(apiLog, apiOutput);
@@ -1337,19 +1339,29 @@ async function main() {
     process.exitCode = 1;
   } finally {
     if (worker.exitCode === null && worker.signalCode === null) {
-      const ended = new Promise((resolve) => worker.once('exit', resolve));
+      const ended = new Promise((resolve) =>
+        worker.once('exit', (code, signal) => resolve({ code, signal })),
+      );
       worker.kill('SIGTERM');
       let timer;
       const timeout = new Promise((resolve) => {
         timer = setTimeout(() => resolve('timeout'), 20000);
       });
-      if ((await Promise.race([ended, timeout])) === 'timeout') {
+      const outcome = await Promise.race([ended, timeout]);
+      if (outcome === 'timeout') {
         process.exitCode = 1;
         console.error('worker no terminó dentro del plazo');
         worker.kill('SIGKILL');
         await ended;
       }
       clearTimeout(timer);
+      if (outcome !== 'timeout' && (outcome.code !== 0 || outcome.signal !== null)) {
+        process.exitCode = 1;
+        console.error('Salida anormal del worker', outcome);
+      }
+    } else {
+      process.exitCode = 1;
+      console.error('El worker terminó antes de apagarlo', worker.exitCode, worker.signalCode);
     }
     if (browser !== null) {
       await browser.close().catch(() => undefined);
@@ -1368,6 +1380,7 @@ async function main() {
     if (server !== null) {
       await server.stop().catch(() => undefined);
     }
+    if (process.exitCode === 0) console.log('RESULTADO: E2E OK');
   }
 }
 

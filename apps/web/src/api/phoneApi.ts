@@ -83,7 +83,7 @@ export class PhoneApi {
       clearOwnedKey();
       return result;
     } catch (error) {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500) clearOwnedKey();
+      if (error instanceof ApiError && [409, 422].includes(error.status)) clearOwnedKey();
       throw error;
     }
   }

@@ -603,6 +603,38 @@ async function main() {
           (e) => e.code === 'idempotency_conflict' && e.status === 422,
         );
       });
+      await test('un recibo confirmado sobrevive a una política inválida sin segundo débito', async () => {
+        const id = await registerCharacter('recibo_politica', METAB);
+        await seedInventory(METAB, id, 'pan', 2);
+        const paid = await game.eat(METAB, id, { productId: 'pan' }, 'recibo-politica', T);
+        await pool.query(`ALTER DATABASE "game_${RUN_ID}" SET nemesis.metabolism_rates TO '['`);
+        try {
+          const replay = await game.eat(
+            METAB,
+            id,
+            { productId: 'pan' },
+            'recibo-politica',
+            T + HOUR,
+          );
+          assert.deepEqual(replay, {
+            ...paid,
+            snapshotSource: 'committed_receipt',
+            consumed: { ...paid.consumed, replayed: true },
+          });
+          const batch = await new LifeStore({ pool }).processMetabolism(METAB, T + HOUR, {
+            batchSize: 10,
+          });
+          assert.equal(batch.errors, 1);
+          assert.equal(batch.scanned, 1);
+          assert.equal(batch.processed, 0);
+          assert.equal(
+            (await game.listInventory(METAB, id)).find((i) => i.productId === 'pan').units,
+            1,
+          );
+        } finally {
+          await pool.query(`ALTER DATABASE "game_${RUN_ID}" RESET nemesis.metabolism_rates`);
+        }
+      });
       await test('el estado y el inventario persisten tras reiniciar el proceso', async () => {
         const id = await registerCharacter('metab_persist', METAB);
         await seedInventory(METAB, id, 'pan', 2);

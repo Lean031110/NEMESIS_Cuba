@@ -1,6 +1,6 @@
 import { Button, Meter, Section } from '../ui';
 import { useCallback, useEffect, useState, type JSX } from 'react';
-import { errorLabel, newIdempotencyKey } from '../api/client';
+import { ApiError, errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { InventoryItem, LifeSnapshot } from '../api/types';
 
@@ -59,6 +59,37 @@ function clearPendingEatKey(slot: string, key: string): void {
   }
 }
 
+function pendingProducts(worldId: string, characterId: string): string[] {
+  const slots = new Set(pendingEatKeys.keys());
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const slot = sessionStorage.key(i);
+      if (slot !== null && !staleEatStorageSlots.has(slot)) slots.add(slot);
+    }
+  } catch {
+    /* In-memory keys still survive navigation. */
+  }
+  const products = [];
+  for (const slot of slots) {
+    try {
+      const tuple: unknown = JSON.parse(slot);
+      if (
+        Array.isArray(tuple) &&
+        tuple.length === 4 &&
+        tuple[0] === 'eat' &&
+        tuple[1] === worldId &&
+        tuple[2] === characterId &&
+        typeof tuple[3] === 'string' &&
+        JSON.stringify(tuple) === slot
+      )
+        products.push(tuple[3]);
+    } catch {
+      /* Unrelated storage entry. */
+    }
+  }
+  return products;
+}
+
 function lowClass(value: number | null): string {
   return value !== null && value <= LOW_THRESHOLD ? ' is-low' : '';
 }
@@ -102,24 +133,40 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
     };
   }, [api]);
 
-  async function eat(item: InventoryItem): Promise<void> {
-    if (!life) return;
+  async function eat(item: Pick<InventoryItem, 'productId' | 'displayName'>): Promise<void> {
     setBusyId(item.productId);
     setError(null);
     setNotice(null);
-    const slot = JSON.stringify(['eat', life.worldId, life.characterId, item.productId]);
+    const slot = JSON.stringify(['eat', api.worldId, api.characterId, item.productId]);
     const key = pendingEatKey(slot);
     try {
       const result = await api.eat(item.productId, 1, key);
       clearPendingEatKey(slot, key);
-      setLife(result.life);
-      setItems(result.inventory);
+      if (result.snapshotSource === 'committed_receipt') {
+        setLife(null);
+        setItems([]);
+        await load();
+      } else {
+        setLife({ ...result.life, worldTimeMs: result.worldTimeMs });
+        setItems(result.inventory);
+      }
       const suffix = result.consumed.replayed ? ' (ya registrado)' : '';
       setNotice(
         `Comiste ${item.displayName}: ${signed(result.consumed.satietyDelta)} saciedad, ` +
           `${signed(result.consumed.energyDelta)} energía${suffix}.`,
       );
     } catch (caught) {
+      if (
+        caught instanceof ApiError &&
+        [
+          'inventory_insufficient',
+          'product_not_found',
+          'product_inactive',
+          'product_not_edible',
+          'idempotency_conflict',
+        ].includes(caught.code)
+      )
+        clearPendingEatKey(slot, key);
       setError(errorLabel(caught));
       await load();
     } finally {
@@ -141,7 +188,7 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
       <Section className="vitals vitals--inventory" data-testid="inventory-vitals">
         <article className={`vital vital--energy${lowClass(life?.energy ?? null)}`}>
           <strong data-testid="inventory-energy">
-            {life === null ? '—' : Math.round(life.energy)}%
+            {life === null ? '—' : `${Math.round(life.energy)}%`}
           </strong>
           <Meter
             label="Energía"
@@ -151,7 +198,7 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
         </article>
         <article className={`vital vital--hunger${lowClass(life?.hunger ?? null)}`}>
           <strong data-testid="inventory-satiety">
-            {life === null ? '—' : Math.round(life.hunger)}%
+            {life === null ? '—' : `${Math.round(life.hunger)}%`}
           </strong>
           <Meter
             label="Saciedad"
@@ -174,6 +221,19 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
           <p>Compra en la bodega o recibe un objeto de otra persona.</p>
         </div>
       )}
+
+      {pendingProducts(api.worldId, api.characterId)
+        .filter((productId) => !items.some((item) => item.productId === productId && item.edible))
+        .map((productId) => (
+          <Button
+            key={productId}
+            type="button"
+            disabled={busyId !== null}
+            onClick={() => void eat({ productId, displayName: productId })}
+          >
+            Confirmar consumo de {productId}
+          </Button>
+        ))}
 
       <Section className="inventory-grid">
         {items.map((item) => (

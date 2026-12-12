@@ -1,3 +1,4 @@
+import { debitInventory } from './inventory.js';
 /**
  * Implementación autoritativa del servicio económico sobre PostgreSQL.
  *
@@ -1422,13 +1423,7 @@ export class EconomyStore implements EconomyService {
     productId: string,
     units: number,
   ): Promise<void> {
-    const result = await client.query(
-      `UPDATE economy_inventory SET units = units - $5, version = version + 1, updated_at = now()
-       WHERE world_id = $1 AND owner_kind = $2 AND owner_id = $3 AND product_id = $4 AND units >= $5
-       RETURNING units`,
-      [worldId, fromKind, fromId, productId, units],
-    );
-    if (result.rowCount === null || result.rowCount === 0) {
+    if (!(await debitInventory(client, worldId, fromKind, fromId, productId, units))) {
       throw new EconomyError(
         'inventory_insufficient',
         `existencias insuficientes de ${productId} en ${fromKind}/${fromId}`,

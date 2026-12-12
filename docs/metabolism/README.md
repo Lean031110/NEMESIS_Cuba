@@ -68,7 +68,13 @@ Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
 
 <!-- coderabbit-ai-generated-section:v1:bf17c0b644e87e3189a103472f91d4007c839d7e71973cd675f5a5874569aded -->
 
-- `0028_food_catalog_base.sql` instala pan, arroz, frijol y aceite en el mundo por defecto y los mundos existentes. PostgreSQL crea el efecto de un producto nuevo al insertarlo. Tanto API como worker leen el efecto persistido del mundo; el reinicio no restablece precios, stock ni efectos personalizados.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9ede65fd99320452adf64dd228e6ae06e28a93b863f4f42d08e101404c10d237 -->
+
+- `0028_food_catalog_base.sql` instala pan, arroz, frijol y aceite en el mundo por defecto y los mundos existentes. PostgreSQL crea el efecto al insertar un SKU conocido en `game_food_default`. Tanto API como worker leen el efecto persistido del mundo; el reinicio no restablece precios, stock ni efectos personalizados.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - `game_food_consumption` — recibo idempotente y auditable. La clave primaria
@@ -81,7 +87,15 @@ Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
 
 <!-- coderabbit-ai-generated-section:v1:1eae8a24197208ac1f04e34e01ebf31722bb23f7a81005556286ad038184f346 -->
 
-El catálogo base de 0028 instala pan, arroz, frijol y aceite. Al crear un producto nuevo, PostgreSQL registra su efecto alimenticio. API y worker leen el efecto persistido; reiniciar no cambia precios, existencias ni efectos personalizados. Si el primer arranque de la economía pide un precio personalizado incompatible con una fila existente, se rechaza la transacción completa. Para estrenar un mundo con precios propios, inicializar la economía con sus reglas antes de sembrar ese catálogo. Nunca deducir que una fila pertenece al instalador porque coincida con el precio inicial. Antes de migrar una base 0026/0027, enumerar los mundos con personajes y sin catálogo: `SELECT DISTINCT c.world_id FROM character c WHERE NOT EXISTS (SELECT 1 FROM economy_state_product p WHERE p.world_id=c.world_id)`. Con el tráfico aislado y las siestas verificadas, ejecutar `EconomyStore.bootstrap(worldId)` con las reglas del mundo que requiera precios propios **antes de aplicar 0028**, y comprobar precios y existencias. El laboratorio de actualización reproduce ese corte con un personaje y pan a 200. Si 0028 ya fue aplicada, no hay procedencia fiable para distinguir una semilla de un precio editado: no reclamar ni sobrescribir la fila automáticamente.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ce3c254546f822a47da0c436441804efd8a1454cb8a672682453bc1191ebead4 -->
+
+0028 añade los productos base que falten y crea efectos únicamente para los SKU conocidos de `game_food_default`. Conserva filas, precios, existencias y efectos existentes. Antes de migrar desde 0026/0027, aislar el tráfico, verificar las siestas y ejecutar [la consulta previa del catálogo](../../tools/migrations/food-preflight.sql). Devuelve cuatro filas por mundo: incluye `nemesis-cuba` aunque esté vacío, los mundos con personajes y los que ya tienen algún producto. Para cada SKU muestra si falta, el precio y stock de la semilla, los valores persistidos y la marca de bootstrap si existe.
+
+Comparar cada fila con las reglas operativas de ese mundo. Si falta un producto que exige precio propio, inicializar con `EconomyStore.bootstrap(worldId)` y las reglas autorizadas **antes de aplicar 0028**. Volver a ejecutar la consulta y verificar precios, existencias y marca. Si el bootstrap existente es incompleto, falla o deja un SKU incompatible, detener el corte e investigar; no completar ni corregir datos a mano. Si 0028 ya se aplicó, el precio no prueba su procedencia: no sobrescribir filas existentes.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

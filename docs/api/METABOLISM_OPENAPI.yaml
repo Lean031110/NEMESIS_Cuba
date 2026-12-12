@@ -12,6 +12,8 @@ info:
     significa saciado y el valor disminuye con el tiempo activo.
 servers:
   - url: http://localhost:3000
+security:
+  - SessionCookie: []
 paths:
   /worlds/{worldId}/players/me/life:
     get:
@@ -23,6 +25,8 @@ paths:
       parameters:
         - $ref: '#/components/parameters/WorldId'
       responses:
+        '503':
+          description: Política de metabolismo inválida o tasas incompatibles con el mundo.
         '200':
           description: Estado de vida actualizado
           content:
@@ -46,6 +50,8 @@ paths:
         - $ref: '#/components/parameters/WorldId'
         - $ref: '#/components/parameters/CsrfToken'
       responses:
+        '503':
+          description: Política de metabolismo inválida o tasas incompatibles con el mundo.
         '200':
           description: Estado con la siesta iniciada o ya activa
           content:
@@ -120,6 +126,8 @@ paths:
                   maximum: 20
                   default: 1
       responses:
+        '503':
+          description: Política de metabolismo inválida o tasas incompatibles con el mundo.
         '200':
           description: Consumo aplicado o reproducido de forma idempotente
           content:
@@ -138,6 +146,8 @@ paths:
         '422':
           description: La clave de idempotencia se reutilizó con otro contenido
 components:
+  securitySchemes:
+    SessionCookie: { type: apiKey, in: cookie, name: __Host-nemesis_session }
   parameters:
     WorldId:
       name: worldId
@@ -156,7 +166,7 @@ components:
     LifeFields:
       type: object
       required:
-        [worldId, characterId, energy, hunger, mood, siesta, timeOffsetMs, version, updatedAtMs]
+        [worldId, characterId, energy, hunger, mood, siesta, timeOffsetMs, siestaWorldStartMs, version, updatedAtMs]
       properties:
         worldId: { type: string }
         characterId: { type: string, format: uuid }
@@ -234,6 +244,9 @@ components:
       additionalProperties: false
       required: [life, worldTimeMs, inventory, consumed]
       properties:
+        snapshotSource:
+          const: committed_receipt
+          description: La política impide refrescar la vida; vida, inventario y reloj corresponden al consumo confirmado, no al estado actual.
         life: { $ref: '#/components/schemas/LifeView' }
         worldTimeMs: { type: integer }
         inventory:

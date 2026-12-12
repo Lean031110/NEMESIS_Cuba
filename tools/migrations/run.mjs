@@ -593,10 +593,24 @@ async function main() {
         .rowCount,
       0,
     );
+    const preflight = await readFile(
+      path.join(REPO_ROOT, 'tools/migrations/food-preflight.sql'),
+      'utf8',
+    );
+    const beforeFood = (await client.query(preflight)).rows;
+    for (const id of ['nemesis-cuba', customWorld]) {
+      assert.equal(beforeFood.filter((r) => r.world_id === id && r.missing).length, 4);
+    }
     const customRules = structuredClone(new EconomyStore({ pool }).rules);
     customRules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
     const customized = new EconomyStore({ pool, ruleSet: customRules });
     await customized.bootstrap(customWorld);
+    const prepared = (await client.query(preflight)).rows.find(
+      (r) => r.world_id === customWorld && r.product_id === 'pan',
+    );
+    assert.equal(prepared.price_minor, '200');
+    assert.ok(prepared.checksum && !prepared.missing);
+
     const portalTables = await client.query(
       `SELECT to_regclass('public.character_origin') AS origin,
               to_regclass('public.character_appearance') AS appearance,
@@ -647,6 +661,14 @@ async function main() {
        VALUES($1,$2,'Producto legado','alimentos','u',77,9,1,1)`,
         ['x'.repeat(65), product],
       );
+    const partial = (await client.query(preflight)).rows.filter((r) => r.world_id === worldId);
+    assert.equal(partial.filter((r) => r.missing).length, 3);
+    assert.deepEqual(
+      partial
+        .filter((r) => !r.missing)
+        .map((r) => [r.product_id, Number(r.price_minor), Number(r.stock_units)]),
+      [['pan', 77, 9]],
+    );
     await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
     // A 0026 row can outlive a closed global pause; there is no history
     // from which 0027 could reconstruct the missing overlap.

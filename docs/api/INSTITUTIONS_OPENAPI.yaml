@@ -27,7 +27,7 @@ paths:
           in: query
           schema:
             type: string
-            maxLength: 60
+            description: Hasta 60 puntos de código después de normalizar a NFC y quitar espacios externos.
         - name: limit
           in: query
           schema:
@@ -233,6 +233,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               required: [expectedVersion]
               properties:
                 expectedVersion: { type: integer, minimum: 1 }

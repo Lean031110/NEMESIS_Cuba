@@ -202,7 +202,7 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     const path = request.url.split('?')[0] ?? request.url;
     const privateSurface =
       /^\/(?:auth|admin)(?:\/|$)/.test(path) ||
-      /^\/worlds\/[^/]+\/players\/me(?:\/|$)/.test(path) ||
+      /^\/worlds\/[^/]+\/(?:players\/me|player-institutions)(?:\/|$)/.test(path) ||
       /^\/public\/(?:reports|suggestions)(?:\/|$)/.test(path) ||
       /^\/public\/debates\/[^/]+$/.test(path);
     if (privateSurface) reply.header('cache-control', 'no-store');

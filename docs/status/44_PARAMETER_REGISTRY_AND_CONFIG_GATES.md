@@ -47,7 +47,24 @@ Estados: LOCKED, PROVISIONAL, PENDING_SIMULATION, PENDING_LEGAL, PENDING_OWNER, 
 | PAYMENT-001 | proveedor/territorios/cuenta receptora | PENDING_LEGAL/OWNER | aceptación escrita y revisión legal | compras/donaciones desactivadas |
 | DEPLOY-001 | dominio, repo independiente y Pages | PENDING_OWNER/IMPLEMENTATION | repo, build y autorización GitHub | deploy no conectado |
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d78f86113ee11c585ffe884adbc5a7aa5c2ffee6e1007df461c4871ed3e3f15a -->
+
+### Efectos por unidad del catálogo base
+
+| ID | Producto | Saciedad | Energía | Estado |
+|---|---|---:|---:|---|
+| FOOD-001 | pan | 12 | 2 | PROVISIONAL |
+| FOOD-002 | arroz | 30 | 6 | PROVISIONAL |
+| FOOD-003 | frijol | 28 | 5 | PROVISIONAL |
+| FOOD-004 | aceite | 20 | 15 | PROVISIONAL |
+
+Fuente y versión: valores base persistidos por 0028, PR #65; no son valores de prueba. Unidad: puntos por unidad consumida; rango de saciedad 0–100 y de energía −100–100. La instalación solo completa efectos ausentes. Cada mundo conserva sus valores y cada recibo sus deltas efectivos; el laboratorio de migraciones prueba esta preservación. Versionar cualquier ajuste posterior con su decisión de balance y aprobación del propietario. Este registro documenta la implementación, sin atribuirle aprobación de balance para producción.
+
 ## 3. Configuración versionada
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Los parámetros viven en un servicio versionado, no en constantes duplicadas. Cada transacción/job conserva el rule_set_version usado. Un cambio requiere propuesta, simulación base/adversa, aprobación, versión nueva, fecha efectiva, preview, activación gradual y rollback. Precios, tasas, intereses e impuestos no son retroactivos.
 

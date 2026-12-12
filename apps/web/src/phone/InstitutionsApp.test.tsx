@@ -167,6 +167,7 @@ describe('InstitutionsApp', () => {
       expect(api.createInstitution).toHaveBeenCalledWith({ kind: 'community', name: 'Nueva' }),
     );
     expect(await screen.findByText(/Institución creada/)).toBeTruthy();
+    await waitFor(() => expect(api.myInstitutions).toHaveBeenCalledTimes(2));
   });
 
   it('acepta una invitación desde la bandeja', async () => {

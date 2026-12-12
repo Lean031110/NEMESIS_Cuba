@@ -54,7 +54,8 @@ export interface EatConsumed {
 }
 
 export interface EatResult {
-  readonly life: LifeSnapshot;
+  readonly snapshotSource?: 'committed_receipt';
+  readonly life: Omit<LifeSnapshot, 'worldTimeMs'>;
   readonly worldTimeMs: number;
   readonly inventory: InventoryItem[];
   readonly consumed: EatConsumed;

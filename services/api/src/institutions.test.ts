@@ -170,7 +170,7 @@ describe('validación del cuerpo de instituciones', () => {
       roleKey: 'admin',
       expectedVersion: 2,
     });
-    expect(parseRoleBody({ roleKey: 'admin', extra: 1 })).toBeNull();
+    expect(parseRoleBody({ roleKey: 'admin', expectedVersion: 2, extra: 1 })).toBeNull();
   });
 
   it('valida la consulta de listado', () => {
@@ -267,6 +267,7 @@ describe('API de instituciones', () => {
       url: '/worlds/cuba/player-institutions?kind=community&q=bodega',
       headers: auth,
     });
+    expect(list.headers['cache-control']).toBe('no-store');
     expect(list.statusCode).toBe(200);
     expect(list.json()).toMatchObject({ total: 1 });
     expect(service.list).toHaveBeenCalledWith('cuba', CHARACTER_A, {

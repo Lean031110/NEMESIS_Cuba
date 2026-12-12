@@ -66,7 +66,7 @@ export function WorldApp({
           api.npcs(),
         ]);
       setClock(nextClock);
-      setLife(nextLife);
+      setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
       setPosition(nextPosition);
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
@@ -107,10 +107,29 @@ export function WorldApp({
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
 
   useEffect(() => {
-    if (!siestaActive) return undefined;
-    const timer = setInterval(() => void load(), 1000);
-    return () => clearInterval(timer);
-  }, [siestaActive, load]);
+    if (!active) return undefined;
+    let mounted = true;
+    let pending = false;
+    const timer = setInterval(
+      async () => {
+        if (pending || document.hidden) return;
+        pending = true;
+        try {
+          const next = await api.life();
+          if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
+        } catch {
+          /* Retry on the next poll; keep the last confirmed state. */
+        } finally {
+          pending = false;
+        }
+      },
+      siestaActive ? 1000 : 5000,
+    );
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [active, siestaActive, api]);
 
   async function rest(): Promise<void> {
     setBusy(true);

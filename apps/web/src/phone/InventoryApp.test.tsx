@@ -35,6 +35,8 @@ const PAN: InventoryItem = {
 
 function fakeApi(eat: PhoneApi['eat']): PhoneApi {
   return {
+    worldId: LIFE.worldId,
+    characterId: LIFE.characterId,
     inventory: vi.fn(async () => ({ items: [PAN] })),
     life: vi.fn(async () => LIFE),
     eat,
@@ -50,7 +52,7 @@ describe('InventoryApp', () => {
 
   it('reutiliza la clave de idempotencia al reintentar tras un fallo de red', async () => {
     const receipts = new Set<string>();
-    let stock = 2;
+    let stock = 1;
     const eat = vi.fn<PhoneApi['eat']>(async (_product, _units, key) => {
       if (!key) throw Error('clave ausente');
       if (!receipts.has(key)) {
@@ -61,7 +63,7 @@ describe('InventoryApp', () => {
       return {
         life: { ...LIFE, hunger: 62, energy: 52 },
         worldTimeMs: 1_000,
-        inventory: [{ ...PAN, units: stock }],
+        inventory: [],
         consumed: {
           productId: 'pan',
           units: 1,
@@ -71,24 +73,52 @@ describe('InventoryApp', () => {
         },
       };
     });
-    const view = render(<InventoryApp api={fakeApi(eat)} />);
+    const api = fakeApi(eat);
+    vi.mocked(api.inventory).mockImplementation(async () => ({
+      items: stock > 0 ? [{ ...PAN, units: stock }] : [],
+    }));
+    const view = render(<InventoryApp api={api} />);
 
     const button = await screen.findByTestId('eat-pan');
     fireEvent.click(button);
     await waitFor(() => expect(eat).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Comer' })).toBeTruthy());
+    await screen.findByRole('button', { name: 'Confirmar consumo de pan' });
 
     view.unmount();
-    render(<InventoryApp api={fakeApi(eat)} />);
-    fireEvent.click(await screen.findByTestId('eat-pan'));
+    render(<InventoryApp api={api} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar consumo de pan' }));
     await waitFor(() => expect(eat).toHaveBeenCalledTimes(2));
 
     const firstKey = eat.mock.calls[0]?.[2];
     const secondKey = eat.mock.calls[1]?.[2];
     expect(firstKey).toBeTruthy();
     expect(secondKey).toBe(firstKey);
-    expect(stock).toBe(1);
+    expect(stock).toBe(0);
+    expect(receipts.size).toBe(1);
     expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
+  });
+
+  it('recupera el recibo propio sin mostrar una vida histórica si la política bloquea la lectura', async () => {
+    const slot = JSON.stringify(['eat', LIFE.worldId, LIFE.characterId, 'pan']);
+    sessionStorage.setItem(slot, 'eat-pendiente');
+    sessionStorage.setItem(JSON.stringify(['eat', LIFE.worldId, 'otro', 'arroz']), 'otra-clave');
+    const eat = vi.fn<PhoneApi['eat']>(async () => ({
+      snapshotSource: 'committed_receipt',
+      life: LIFE,
+      worldTimeMs: 1000,
+      inventory: [PAN],
+      consumed: { productId: 'pan', units: 1, satietyDelta: 12, energyDelta: 2, replayed: true },
+    }));
+    const api = fakeApi(eat);
+    vi.mocked(api.life).mockRejectedValue(new ApiError(503, 'invalid_metabolism_policy'));
+    render(<InventoryApp api={api} />);
+    expect(screen.queryByRole('button', { name: 'Confirmar consumo de arroz' })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar consumo de pan' }));
+    expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
+    expect(eat).toHaveBeenCalledWith('pan', 1, 'eat-pendiente');
+    expect(screen.getByTestId('inventory-energy').textContent).toBe('—');
+    expect(screen.queryByTestId('inventory-item-pan')).toBeNull();
+    expect(sessionStorage.getItem(slot)).toBeNull();
   });
 
   it('consume y reutiliza la clave aunque sessionStorage falle y el componente se remonte', async () => {
