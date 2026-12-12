@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, useRef, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ClockView, EconomyWalletView, LifeSnapshot, SocialSummary } from '../api/types';
@@ -32,34 +32,28 @@ export function HomeApp({
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
+    const request = ++generation.current;
     try {
       const [nextClock, nextLife, nextWallet] = await Promise.all([
         api.clock(),
         api.life(),
         api.wallet(),
       ]);
+      if (request !== generation.current) return;
       setClock(nextClock);
       setLife(nextLife);
       setWallet(nextWallet);
       setError(null);
     } catch {
+      if (request !== generation.current) return;
       setError('No se pudo leer el estado del personaje.');
     }
   }, [api]);
 
   useEffect(() => {
-    let active = true;
-    void Promise.all([api.clock(), api.life(), api.wallet()])
-      .then(([nextClock, nextLife, nextWallet]) => {
-        if (!active) return;
-        setClock(nextClock);
-        setLife(nextLife);
-        setWallet(nextWallet);
-      })
-      .catch(() => {
-        if (active) setError('No se pudo leer el estado del personaje.');
-      });
+    void load();
     // El metabolismo avanza en el servidor aunque no haya recarga: refresca
     // las necesidades para que el jugador vea el desgaste real sin recargar.
     const timer = setInterval(() => void load(), 15_000);
@@ -68,7 +62,7 @@ export function HomeApp({
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      active = false;
+      generation.current++;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };

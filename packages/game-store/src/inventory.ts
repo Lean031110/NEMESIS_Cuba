@@ -59,7 +59,7 @@ export async function listInventoryWithFood(
        LEFT JOIN economy_state_product p
          ON p.world_id = i.world_id AND p.product_id = i.product_id
        LEFT JOIN game_food_effect fe
-         ON fe.world_id = i.world_id AND fe.product_id = i.product_id
+         ON p.active AND fe.world_id = i.world_id AND fe.product_id = i.product_id
       WHERE i.world_id = $1
         AND i.owner_kind = 'character'
         AND i.owner_id = $2

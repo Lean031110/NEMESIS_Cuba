@@ -113,6 +113,7 @@ const economyStore = new EconomyStore({
 const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
+  tickMs: env.tickMs,
   owner: 'api-seed',
   leaseMs: 30_000,
   batchSize: 20,
@@ -120,6 +121,7 @@ const npcAutonomy = new NpcAutonomyStore({
   economy: npcEconomy,
 });
 const gameStore = createGameStore({
+  tickMs: env.tickMs,
   lifeRates: env.lifeRates,
   pool,
   economy: economyStore,

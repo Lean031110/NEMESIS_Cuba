@@ -42,16 +42,25 @@ function fakeApi(eat: PhoneApi['eat']): PhoneApi {
 }
 
 describe('InventoryApp', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    sessionStorage.clear();
+  });
 
   it('reutiliza la clave de idempotencia al reintentar tras un fallo de red', async () => {
-    const eat = vi
-      .fn<PhoneApi['eat']>()
-      .mockRejectedValueOnce(new ApiError(0, 'transport'))
-      .mockResolvedValueOnce({
+    const receipts = new Set<string>();
+    let stock = 2;
+    const eat = vi.fn<PhoneApi['eat']>(async (_product, _units, key) => {
+      if (!key) throw Error('clave ausente');
+      if (!receipts.has(key)) {
+        receipts.add(key);
+        stock--;
+        throw new ApiError(0, 'transport');
+      }
+      return {
         life: { ...LIFE, hunger: 62, energy: 52 },
         worldTimeMs: 1_000,
-        inventory: [{ ...PAN, units: 1 }],
+        inventory: [{ ...PAN, units: stock }],
         consumed: {
           productId: 'pan',
           units: 1,
@@ -59,21 +68,25 @@ describe('InventoryApp', () => {
           energyDelta: 2,
           replayed: true,
         },
-      });
-    render(<InventoryApp api={fakeApi(eat)} />);
+      };
+    });
+    const view = render(<InventoryApp api={fakeApi(eat)} />);
 
     const button = await screen.findByTestId('eat-pan');
     fireEvent.click(button);
     await waitFor(() => expect(eat).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Comer' })).toBeTruthy());
 
-    fireEvent.click(screen.getByTestId('eat-pan'));
+    view.unmount();
+    render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
     await waitFor(() => expect(eat).toHaveBeenCalledTimes(2));
 
     const firstKey = eat.mock.calls[0]?.[2];
     const secondKey = eat.mock.calls[1]?.[2];
     expect(firstKey).toBeTruthy();
     expect(secondKey).toBe(firstKey);
+    expect(stock).toBe(1);
     expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
   });
 

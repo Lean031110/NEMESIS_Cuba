@@ -108,8 +108,9 @@ async function main() {
     const cleanUrl = new URL(pool.options.connectionString);
     cleanUrl.pathname = '/' + cleanName;
     const cleanPool = createPgPool({ connectionString: cleanUrl.toString(), maxConnections: 1 });
-    const clean = await cleanPool.connect();
+    let clean;
     try {
+      clean = await cleanPool.connect();
       await runMigrations(sqlClientFrom(clean), files);
       const food = await clean.query(
         "SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND NOT test_only ORDER BY product_id",
@@ -136,7 +137,7 @@ async function main() {
         /checksum/i,
       );
     } finally {
-      clean.release();
+      clean?.release();
       await cleanPool.end();
       await client.query(`DROP DATABASE "${cleanName}"`);
     }
@@ -595,23 +596,26 @@ async function main() {
     await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
     await runMigrations(sqlClientFrom(client), files);
     await addLegacyProduct('arroz'); // Después de 0028: trigger.
-    assert.equal(
+    assert.deepEqual(
       (
         await client.query(
-          "SELECT display_name FROM economy_state_product WHERE world_id=$1 AND product_id='pan'",
+          "SELECT display_name,price_minor,stock_units FROM economy_state_product WHERE world_id=$1 AND product_id='pan'",
           [worldId],
         )
-      ).rows[0].display_name,
-      'Pan local',
+      ).rows[0],
+      { display_name: 'Pan local', price_minor: '77', stock_units: '9' },
     );
     await runMigrations(sqlClientFrom(client), files);
     const food = await client.query(
-      "SELECT product_id FROM game_food_effect WHERE world_id = 'nemesis-cuba' ORDER BY product_id",
+      'SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id=$1 AND NOT test_only ORDER BY product_id',
+      [worldId],
     );
-    assert.deepEqual(
-      food.rows.map((r) => r.product_id),
-      ['aceite', 'arroz', 'frijol', 'pan'],
-    );
+    assert.deepEqual(food.rows.map(Object.values), [
+      ['aceite', 20, 15],
+      ['arroz', 30, 6],
+      ['frijol', 28, 5],
+      ['pan', 12, 2],
+    ]);
     const legacyWorld = 'x'.repeat(65);
     const legacy = await client.query(
       `SELECT product_id FROM economy_state_product WHERE world_id=$1 ORDER BY product_id`,

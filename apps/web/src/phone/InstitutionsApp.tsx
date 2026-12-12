@@ -1,5 +1,5 @@
 import { Button, Section } from '../ui';
-import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import {
   assignableInstitutionRoles,
   canAssignInstitutionRole,
@@ -52,21 +52,29 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const generation = useRef(0);
+  const listRequest = useRef(0);
   const load = useCallback(async (): Promise<void> => {
+    const request = ++listRequest.current;
     try {
       const [mineResponse, directoryResponse, invitationsResponse] = await Promise.all([
         api.myInstitutions(),
-        api.institutions({ limit: 50 }),
+        api.institutions({
+          limit: 50,
+          query: filterText,
+          ...(filterKind ? { kind: filterKind } : {}),
+        }),
         api.myInvitations(),
       ]);
+      if (request !== listRequest.current) return;
       setMine(mineResponse.items);
       setDirectory(directoryResponse.items);
       setInvitations(invitationsResponse.items);
       setError(null);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (request === listRequest.current) setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, filterKind, filterText]);
 
   useEffect(() => {
     void load();
@@ -97,6 +105,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   const open = useCallback(
     async (institution: PlayerInstitutionView): Promise<void> => {
+      const request = ++generation.current;
       setSelected(institution);
       setMembers([]);
       setMembersVisible(false);
@@ -104,12 +113,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setError(null);
       try {
         const response = await api.institutionMembers(institution.institutionId);
+        if (request !== generation.current) return;
         setMembers(response.items);
         setMembersVisible(true);
         setRoleDrafts(
           Object.fromEntries(response.items.map((member) => [member.characterId, member.roleKey])),
         );
       } catch (caught) {
+        if (request !== generation.current) return;
         if (caught instanceof ApiError && caught.status === 403) {
           setMembersVisible(false);
         } else {
@@ -194,6 +205,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function changeRole(member: PlayerInstitutionMemberView): Promise<void> {
     if (selected === null) return;
+    const request = generation.current;
     setBusy(`role-${member.characterId}`);
     setError(null);
     setNotice(null);
@@ -204,6 +216,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         member.characterId,
         roleKey,
       );
+      if (request !== generation.current) return;
       setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
       await open(selected);
     } catch (caught) {
@@ -215,13 +228,16 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function remove(member: PlayerInstitutionMemberView): Promise<void> {
     if (selected === null) return;
+    const request = generation.current;
     setBusy(`remove-${member.characterId}`);
     setError(null);
     setNotice(null);
     try {
       await api.removeInstitutionMember(selected.institutionId, member.characterId);
+      if (request !== generation.current) return;
       setNotice(`${member.name} ya no pertenece a la institución.`);
-      await open(selected);
+      const fresh = await api.institution(selected.institutionId);
+      if (request === generation.current) await open(fresh);
       await load();
     } catch (caught) {
       setError(errorLabel(caught));
@@ -238,6 +254,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     try {
       await api.leaveInstitution(selected.institutionId);
       setNotice(`Saliste de ${selected.name}.`);
+      generation.current++;
       setSelected(null);
       await load();
     } catch (caught) {
@@ -255,6 +272,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     try {
       const archived = await api.archiveInstitution(selected.institutionId);
       setNotice(`${archived.name} quedó archivada.`);
+      generation.current++;
       setSelected(null);
       await load();
     } catch (caught) {
@@ -522,7 +540,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               <p className="eyebrow">{KIND_LABELS[selected.kind]}</p>
               <h3>{selected.name}</h3>
             </div>
-            <Button type="button" className="text-action" onClick={() => setSelected(null)}>
+            <Button
+              type="button"
+              className="text-action"
+              onClick={() => {
+                generation.current++;
+                setSelected(null);
+              }}
+            >
               cerrar
             </Button>
           </div>

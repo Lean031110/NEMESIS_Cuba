@@ -215,6 +215,7 @@ export function parseInstitutionListQuery(query: unknown): InstitutionListQuery 
     offset,
   };
   if (kind !== undefined) result.kind = kind;
+  if (typeof text === 'string' && text.includes('\0')) return null;
   if (typeof text === 'string' && text.trim() !== '') result.query = text.trim();
   return result;
 }

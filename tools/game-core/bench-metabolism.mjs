@@ -27,7 +27,10 @@ const COUNTS = (process.env['METABOLISM_BENCH_COUNTS'] ?? '100,1000,10000')
   .split(',')
   .map((value) => Number(value.trim()))
   .filter((value) => Number.isInteger(value) && value > 0);
-const BATCH = Math.max(1, Number(process.env['METABOLISM_BENCH_BATCH'] ?? 500));
+if (!COUNTS.length) throw Error('se requiere al menos una población positiva');
+const requestedBatch = Number(process.env['METABOLISM_BENCH_BATCH'] ?? 500);
+if (!Number.isSafeInteger(requestedBatch) || requestedBatch < 1) throw Error('lote inválido');
+const BATCH = Math.min(1000, requestedBatch);
 const BACKLOG_MS = 5 * 60 * 1000;
 const WORLD = 'metabolism-bench';
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -50,14 +53,23 @@ async function openDatabase() {
       applicationName: 'metabolism-bench-admin',
     });
     try {
-      await admin.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
       await admin.query(`CREATE DATABASE ${name}`);
-    } finally {
+    } catch (error) {
       await admin.end();
+      throw error;
     }
     const url = new URL(base);
     url.pathname = `/${name}`;
-    return { url: url.toString(), stop: async () => undefined };
+    return {
+      url: url.toString(),
+      stop: async () => {
+        try {
+          await admin.query(`DROP DATABASE ${name}`);
+        } finally {
+          await admin.end();
+        }
+      },
+    };
   }
   const server = await startPostgres({ database: name });
   return { url: connectionString(server, name), stop: () => server.stop() };
@@ -104,78 +116,86 @@ async function main() {
     maxConnections: 8,
     applicationName: 'metabolism-bench',
   });
-  const client = await pool.connect();
   try {
-    await runMigrations(sqlClientFrom(client), files);
-  } finally {
-    client.release();
-  }
-
-  const store = new LifeStore({ pool });
-  const results = [];
-  for (const count of COUNTS) {
-    await seed(pool, count);
-    QUERY_STATS.queries = 0;
-    const memoryBefore = process.memoryUsage();
-    const now = Date.now();
-    const started = performance.now();
-    let batches = 0;
-    let scanned = 0;
-    let processed = 0;
-    let skipped = 0;
-    let errors = 0;
-    let lagMs = 0;
-    for (;;) {
-      const report = await store.processMetabolism(WORLD, now, {
-        batchSize: BATCH,
-        minAgeMs: 1,
-      });
-      batches += 1;
-      scanned += report.scanned;
-      processed += report.processed;
-      skipped += report.skipped;
-      errors += report.errors;
-      lagMs = Math.max(lagMs, report.lagMs);
-      if (report.scanned === 0) break;
+    const client = await pool.connect();
+    try {
+      await runMigrations(sqlClientFrom(client), files);
+    } finally {
+      client.release();
     }
-    const elapsedMs = performance.now() - started;
-    const memoryAfter = process.memoryUsage();
-    const result = {
-      characters: count,
-      batchSize: BATCH,
-      batches,
-      scanned,
-      processed,
-      skipped,
-      errors,
-      elapsedMs: Math.round(elapsedMs),
-      charactersPerSecond: Number((processed / (elapsedMs / 1000)).toFixed(1)),
-      avgBatchMs: Number((elapsedMs / batches).toFixed(1)),
-      queries: QUERY_STATS.queries,
-      queriesPerCharacter: Number((QUERY_STATS.queries / count).toFixed(2)),
-      maxLagMs: lagMs,
-      rssMbBefore: Math.round(memoryBefore.rss / 1024 / 1024),
-      rssMbAfter: Math.round(memoryAfter.rss / 1024 / 1024),
-      heapUsedMbAfter: Math.round(memoryAfter.heapUsed / 1024 / 1024),
-    };
-    results.push(result);
-    console.log(JSON.stringify({ event: 'metabolism.bench', ...result }));
-  }
-  console.log(
-    JSON.stringify(
-      {
-        event: 'metabolism.bench.summary',
-        counts: COUNTS,
+
+    const store = new LifeStore({ pool });
+    const results = [];
+    for (const count of COUNTS) {
+      await seed(pool, count);
+      QUERY_STATS.queries = 0;
+      const memoryBefore = process.memoryUsage();
+      const now = Date.now();
+      const started = performance.now();
+      let batches = 0;
+      let scanned = 0;
+      let processed = 0;
+      let skipped = 0;
+      let errors = 0;
+      let lagMs = 0;
+      for (;;) {
+        const report = await store.processMetabolism(WORLD, now, {
+          batchSize: BATCH,
+          minAgeMs: 1,
+        });
+        batches += 1;
+        scanned += report.scanned;
+        processed += report.processed;
+        skipped += report.skipped;
+        errors += report.errors;
+        lagMs = Math.max(lagMs, report.lagMs);
+        if (report.errors || (report.scanned && !report.processed))
+          throw Error('lote sin avance: ' + JSON.stringify(report));
+        if (report.scanned === 0) break;
+      }
+      const elapsedMs = performance.now() - started;
+      const memoryAfter = process.memoryUsage();
+      const result = {
+        characters: count,
         batchSize: BATCH,
-        note: 'Referencia del contenedor; no demuestra usuarios concurrentes.',
-        results,
-      },
-      null,
-      2,
-    ),
-  );
-  await pool.end();
-  await database.stop();
+        batches,
+        scanned,
+        processed,
+        skipped,
+        errors,
+        elapsedMs: Math.round(elapsedMs),
+        charactersPerSecond: Number((processed / (elapsedMs / 1000)).toFixed(1)),
+        avgBatchMs: Number((elapsedMs / batches).toFixed(1)),
+        queries: QUERY_STATS.queries,
+        queriesPerCharacter: Number((QUERY_STATS.queries / count).toFixed(2)),
+        maxLagMs: lagMs,
+        rssMbBefore: Math.round(memoryBefore.rss / 1024 / 1024),
+        rssMbAfter: Math.round(memoryAfter.rss / 1024 / 1024),
+        heapUsedMbAfter: Math.round(memoryAfter.heapUsed / 1024 / 1024),
+      };
+      results.push(result);
+      console.log(JSON.stringify({ event: 'metabolism.bench', ...result }));
+    }
+    console.log(
+      JSON.stringify(
+        {
+          event: 'metabolism.bench.summary',
+          counts: COUNTS,
+          batchSize: BATCH,
+          note: 'Referencia del contenedor; no demuestra usuarios concurrentes.',
+          results,
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    try {
+      await pool.end();
+    } finally {
+      await database.stop();
+    }
+  }
 }
 
 main().catch((error) => {

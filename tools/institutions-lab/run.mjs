@@ -553,6 +553,116 @@ async function main() {
         await expectError(store.listMembers(WORLD, outsiderId, communityId), 'not_member', 403);
       });
 
+      await test('la revocación concurrente no entrega el padrón privado', async () => {
+        const writer = await pool.connect();
+        try {
+          await writer.query('BEGIN');
+          await writer.query(
+            "UPDATE player_institution_membership SET status='removed' WHERE institution_id=$1 AND character_id=$2",
+            [communityId, memberId],
+          );
+          const reader = expectError(
+            store.listMembers(WORLD, memberId, communityId),
+            'not_member',
+            403,
+          );
+          // Observe the actual lock wait; do not use a sleep to order the transactions.
+          const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+          let blocked = false;
+          for (let i = 0; i < 300 && !blocked; i++) {
+            blocked = (
+              await pool.query(
+                'SELECT EXISTS (SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+                [pid],
+              )
+            ).rows[0].waiting;
+          }
+          await writer.query('COMMIT');
+          await reader;
+          assert.ok(blocked);
+        } finally {
+          await writer.query('ROLLBACK');
+          writer.release();
+          await pool.query(
+            "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
+            [communityId, memberId],
+          );
+        }
+      });
+      await test('SQL directo no reasigna el historial al remover', async () => {
+        for (const [column, value] of [
+          ['world_id', OTHER_WORLD],
+          ['institution_id', hospitalId],
+          ['character_id', outsiderId],
+        ]) {
+          await assert.rejects(
+            pool.query(
+              `UPDATE player_institution_membership SET status='removed', ${column}=$3 WHERE institution_id=$1 AND character_id=$2`,
+              [communityId, memberId, value],
+            ),
+            (e) => e.code === '23514' && e.message.includes('immutable membership identity'),
+          );
+        }
+      });
+      await test('la renovación conserva el emisor original y muestra quién confirmó los términos', async () => {
+        const recipient = await register('renewal_target', WORLD);
+        const original = await store.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: recipient, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        const renewed = await store.invite(
+          WORLD,
+          memberId,
+          communityId,
+          { inviteeCharacterId: recipient, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW + 1,
+        );
+        assert.equal(renewed.invitationId, original.invitationId);
+        assert.equal(renewed.invitedByCharacterId, memberId);
+        const record = (
+          await pool.query(
+            'SELECT invited_by_character_id,renewed_by FROM player_institution_invitation WHERE invitation_id=$1',
+            [renewed.invitationId],
+          )
+        ).rows[0];
+        assert.deepEqual(record, { invited_by_character_id: ownerId, renewed_by: memberId });
+      });
+      await test('un administrador no reemplaza una oferta de rango igual', async () => {
+        const offer = await store.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: outsiderId, roleKey: 'admin' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        await expectError(
+          store.invite(
+            WORLD,
+            memberId,
+            communityId,
+            { inviteeCharacterId: outsiderId, roleKey: 'member' },
+            crypto.randomUUID(),
+            NOW,
+          ),
+          'forbidden',
+          403,
+        );
+        assert.equal(
+          (
+            await pool.query(
+              'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+              [offer.invitationId],
+            )
+          ).rows[0].status,
+          'pending',
+        );
+      });
       await test('el fundador cambia el rol y el degradado pierde permisos', async () => {
         const changed = await store.changeRole(
           WORLD,

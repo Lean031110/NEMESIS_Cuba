@@ -77,7 +77,7 @@ const npcAutonomy = new NpcAutonomyStore({
   tickMs: env.tickMs,
   economy: npcEconomy,
 });
-const lifeStore = new LifeStore({ pool: metabolismPool });
+const lifeStore = new LifeStore({ pool: metabolismPool, tickMs: env.tickMs });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,

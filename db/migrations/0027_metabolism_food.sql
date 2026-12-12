@@ -63,3 +63,17 @@ CREATE INDEX IF NOT EXISTS game_character_life_due_idx
 ALTER TABLE game_character_life
   ALTER COLUMN energy TYPE numeric(17,14),
   ALTER COLUMN hunger TYPE numeric(17,14);
+
+-- World pauses are rare. Keep their real-time intervals so an offline siesta
+-- can be settled at its actual end, even after multiple clock transitions.
+CREATE TABLE game_clock_pause (
+  world_id text NOT NULL REFERENCES game_world_clock(world_id) ON DELETE CASCADE,
+  clock_version bigint NOT NULL,
+  start_ms bigint NOT NULL,
+  end_ms bigint CHECK (end_ms >= start_ms),
+  PRIMARY KEY(world_id,clock_version)
+);
+CREATE UNIQUE INDEX game_clock_pause_open ON game_clock_pause(world_id) WHERE end_ms IS NULL;
+CREATE INDEX game_clock_pause_end ON game_clock_pause(world_id,end_ms);
+INSERT INTO game_clock_pause(world_id,clock_version,start_ms)
+  SELECT world_id,version,paused_at_ms FROM game_world_clock WHERE paused_at_ms IS NOT NULL;

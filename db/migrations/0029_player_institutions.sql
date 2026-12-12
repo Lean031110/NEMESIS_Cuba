@@ -122,6 +122,9 @@ ALTER TABLE player_institution_invitation ADD FOREIGN KEY (invited_by_character_
 -- Unique bounded slots enforce both caps even for concurrent direct SQL writers.
 CREATE FUNCTION allocate_institution_slots() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'UPDATE' AND (NEW.world_id,NEW.institution_id,NEW.character_id) IS DISTINCT FROM (OLD.world_id,OLD.institution_id,OLD.character_id) THEN
+    RAISE EXCEPTION 'immutable membership identity' USING ERRCODE='23514';
+  END IF;
   IF NEW.status = 'removed' THEN
     NEW.institution_slot := NULL;
     NEW.character_slot := NULL;
@@ -133,13 +136,14 @@ BEGIN
       (SELECT 1 FROM player_institution_membership WHERE world_id=NEW.world_id AND institution_id=NEW.institution_id AND institution_slot=n);
     SELECT min(n) INTO NEW.character_slot FROM generate_series(1,10) n WHERE NOT EXISTS
       (SELECT 1 FROM player_institution_membership WHERE world_id=NEW.world_id AND character_id=NEW.character_id AND character_slot=n);
-  ELSIF (NEW.world_id,NEW.institution_id,NEW.character_id) IS DISTINCT FROM (OLD.world_id,OLD.institution_id,OLD.character_id) THEN
-    RAISE EXCEPTION 'immutable membership identity' USING ERRCODE='23514';
   END IF;
   RETURN NEW;
 END $$;
 CREATE TRIGGER institution_slots BEFORE INSERT OR UPDATE ON player_institution_membership
 FOR EACH ROW EXECUTE FUNCTION allocate_institution_slots();
+
+ALTER TABLE player_institution_invitation ADD COLUMN renewed_by uuid,
+  ADD FOREIGN KEY(renewed_by,world_id) REFERENCES character(character_id,world_id);
 
 CREATE TABLE player_institution_receipt (
   world_id text NOT NULL, actor_id uuid NOT NULL, operation text NOT NULL,

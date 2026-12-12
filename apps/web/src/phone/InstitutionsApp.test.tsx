@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -106,6 +106,30 @@ describe('InstitutionsApp', () => {
     expect(screen.getByTestId('institution-detail')).toBeTruthy();
   });
 
+  it.each([true, false])(
+    'mantiene el padrón de B con respuestas fuera de orden (A primero: %s)',
+    async (aFirst) => {
+      const pending = new Map<
+        string,
+        (response: { items: PlayerInstitutionMemberView[] }) => void
+      >();
+      const api = fakeApi({
+        myInstitutions: async () => ({
+          items: [INSTITUTION, { ...INSTITUTION, institutionId: 'B', name: 'Segunda' }],
+        }),
+        institutionMembers: (id: string) => new Promise((resolve) => pending.set(id, resolve)),
+      });
+      render(<InstitutionsApp api={api} />);
+      const [a, b] = await screen.findAllByTestId('institution-card');
+      fireEvent.click(a!);
+      fireEvent.click(b!);
+      for (const id of aFirst ? [INSTITUTION_ID, 'B'] : ['B', INSTITUTION_ID]) {
+        await act(async () => pending.get(id)!({ items: [{ ...MEMBER, name: 'Miembro ' + id }] }));
+        expect(screen.queryByText('Miembro ' + INSTITUTION_ID + ' · Presidente/a')).toBeNull();
+      }
+      expect(screen.getByText('Miembro B · Presidente/a')).toBeTruthy();
+    },
+  );
   it('funda una institución y refresca la lista', async () => {
     const api = fakeApi();
     render(<InstitutionsApp api={api} />);

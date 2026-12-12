@@ -209,14 +209,14 @@ const SELECT_INSTITUTION = `
 const SELECT_INVITATION = `
   SELECT inv.invitation_id, inv.world_id, inv.institution_id,
          i.name AS institution_name, i.kind AS institution_kind,
-         inv.invitee_character_id, inv.invited_by_character_id,
+         inv.invitee_character_id, COALESCE(inv.renewed_by,inv.invited_by_character_id) AS invited_by_character_id,
          c.name AS invited_by_name, inv.role_key, inv.status,
          inv.expires_at, inv.created_at
     FROM player_institution_invitation inv
     JOIN player_institution i
       ON i.world_id = inv.world_id AND i.institution_id = inv.institution_id
     JOIN character c
-      ON c.character_id = inv.invited_by_character_id
+      ON c.character_id = COALESCE(inv.renewed_by,inv.invited_by_character_id)
    WHERE inv.world_id = $1`;
 
 function roleView(kind: InstitutionKind, key: string): PlayerInstitutionRoleView | null {
@@ -448,7 +448,7 @@ export class PlayerInstitutionStore {
       }
 
       const baseSlug = this.#normalize(() => slugifyInstitutionName(name));
-      const slug = await this.#availableSlug(client, worldId, baseSlug);
+      let slug = await this.#availableSlug(client, worldId, baseSlug);
       await client.query('SAVEPOINT institution_insert');
       try {
         await client.query(
@@ -463,13 +463,13 @@ export class PlayerInstitutionStore {
         const constraint = uniqueViolationConstraint(error);
         if (constraint !== 'player_institution_world_slug_key') throw error;
         await client.query('ROLLBACK TO SAVEPOINT institution_insert');
-        const suffixed = `${baseSlug.slice(0, 51)}-${institutionId.slice(0, 8)}`;
+        slug = `${baseSlug.slice(0, 51)}-${institutionId.slice(0, 8)}`;
         await client.query(
           `INSERT INTO player_institution
              (institution_id, world_id, kind, name, slug, description, status,
               owner_character_id, idempotency_key)
            VALUES ($1, $2, $3, $4, $5, $6, 'active', $7::uuid, $8)`,
-          [institutionId, worldId, kind, name, suffixed, description, actorId, idempotencyKey],
+          [institutionId, worldId, kind, name, slug, description, actorId, idempotencyKey],
         );
         await client.query('RELEASE SAVEPOINT institution_insert');
       }
@@ -599,25 +599,25 @@ export class PlayerInstitutionStore {
     assertUuid(viewerId, 'character');
     assertUuid(institutionId, 'player_institution');
     const player_institution = await this.#institutionOrThrow(this.#pool, worldId, institutionId);
-    await this.#requireMembership(
-      this.#pool,
-      worldId,
-      institutionId,
-      viewerId,
-      player_institution.kind,
+    // A revocation already holding the viewer row wins. The roster itself and
+    // the authorization gate use one snapshot; no names leave a failed gate.
+    const rows = await this.#pool.query<MemberRow & { viewer_role: string }>(
+      `WITH viewer AS MATERIALIZED (
+         SELECT role_key FROM player_institution_membership
+          WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 AND status='active'
+          FOR SHARE
+       )
+       SELECT m.character_id, c.name, i.kind, m.role_key, m.status,
+              m.joined_at, m.updated_at, viewer.role_key AS viewer_role
+         FROM viewer CROSS JOIN player_institution_membership m
+         JOIN character c ON c.character_id=m.character_id AND c.world_id=m.world_id
+         JOIN player_institution i ON i.world_id=m.world_id AND i.institution_id=m.institution_id
+        WHERE m.world_id=$1 AND m.institution_id=$2 AND m.status='active'`,
+      [worldId, institutionId, viewerId],
     );
-    const rows = await this.#pool.query<MemberRow>(
-      `SELECT m.character_id, c.name, i.kind, m.role_key, m.status,
-              m.joined_at, m.updated_at
-         FROM player_institution_membership m
-         JOIN character c ON c.character_id = m.character_id
-         JOIN player_institution i
-           ON i.world_id = m.world_id AND i.institution_id = m.institution_id
-        WHERE m.world_id = $1 AND m.institution_id = $2
-          AND m.status = 'active'
-        ORDER BY m.role_key, c.name`,
-      [worldId, institutionId],
-    );
+    if (!rows.rows[0])
+      throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
+    this.#requireRole(player_institution.kind, rows.rows[0].viewer_role);
     const items = rows.rows.map(toMember);
     items.sort((left, right) => right.rank - left.rank || left.name.localeCompare(right.name));
     return { items };
@@ -699,6 +699,18 @@ export class PlayerInstitutionStore {
             [worldId, current.invitation_id],
           );
         } else if (current.role_key !== input.roleKey) {
+          if (
+            !canInviteWithInstitutionRole(
+              actorRole,
+              this.#requireRole(player_institution.kind, current.role_key),
+            )
+          ) {
+            throw new PlayerInstitutionError(
+              'forbidden',
+              'no puedes reemplazar una oferta de ese rango',
+              403,
+            );
+          }
           replacedInvitationId = current.invitation_id;
           // Consent is bound to the role shown for this invitation ID.
           await client.query(
@@ -709,9 +721,9 @@ export class PlayerInstitutionStore {
         } else {
           await client.query(
             `UPDATE player_institution_invitation
-                SET expires_at = $3
+                SET expires_at = $3, renewed_by=$4
               WHERE world_id = $1 AND invitation_id = $2`,
-            [worldId, current.invitation_id, expiresAt],
+            [worldId, current.invitation_id, expiresAt, actorId],
           );
           const updated = await this.#selectInvitation(
             client,

@@ -195,14 +195,15 @@ export function normalizeInstitutionName(raw: string): string {
   if (typeof raw !== 'string') {
     throw new InstitutionRuleError('invalid_name', 'el nombre debe ser texto');
   }
-  const collapsed = raw.trim().replace(/\s+/g, ' ');
-  if (collapsed.length < MIN_INSTITUTION_NAME_LENGTH) {
+  const collapsed = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
+  const length = [...collapsed].length;
+  if (length < MIN_INSTITUTION_NAME_LENGTH) {
     throw new InstitutionRuleError(
       'invalid_name',
       `el nombre debe tener al menos ${MIN_INSTITUTION_NAME_LENGTH} caracteres`,
     );
   }
-  if (collapsed.length > MAX_INSTITUTION_NAME_LENGTH) {
+  if (length > MAX_INSTITUTION_NAME_LENGTH) {
     throw new InstitutionRuleError(
       'invalid_name',
       `el nombre no puede superar ${MAX_INSTITUTION_NAME_LENGTH} caracteres`,

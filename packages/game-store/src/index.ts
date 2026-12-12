@@ -19,7 +19,7 @@ import {
   type PolicyStatus,
   type PolicyView,
 } from './policy.js';
-import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
+import { WorldClockStore, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import {
   LifeStore,
@@ -208,15 +208,11 @@ export class GameStore {
   }
 
   async getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
-    const clock = await this.clock.row(worldId, nowMs);
-    const life = await this.life.get(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    return this.life.get(worldId, characterId, nowMs);
   }
 
   async startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
-    const clock = await this.clock.row(worldId, nowMs);
-    const life = await this.life.startSiesta(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    return this.life.startSiesta(worldId, characterId, nowMs);
   }
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {

@@ -1,5 +1,5 @@
 import { Button, Section } from '../ui';
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { InventoryItem, LifeSnapshot } from '../api/types';
@@ -22,7 +22,6 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   const [busyId, setBusyId] = useState<string | null>(null);
   // Reutiliza la clave si un intento anterior no llegó a confirmarse: un
   // reintento tras un corte de red no debe descontar dos unidades.
-  const pendingKeys = useRef(new Map<string, string>());
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -51,14 +50,16 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   }, [api]);
 
   async function eat(item: InventoryItem): Promise<void> {
+    if (!life) return;
     setBusyId(item.productId);
     setError(null);
     setNotice(null);
-    const key = pendingKeys.current.get(item.productId) ?? newIdempotencyKey();
-    pendingKeys.current.set(item.productId, key);
+    const slot = JSON.stringify(['eat', life.worldId, life.characterId, item.productId]);
     try {
+      const key = sessionStorage.getItem(slot) ?? newIdempotencyKey();
+      sessionStorage.setItem(slot, key);
       const result = await api.eat(item.productId, 1, key);
-      pendingKeys.current.delete(item.productId);
+      if (sessionStorage.getItem(slot) === key) sessionStorage.removeItem(slot);
       setLife(result.life);
       setItems(result.inventory);
       const suffix = result.consumed.replayed ? ' (ya registrado)' : '';
@@ -131,7 +132,8 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
             {item.edible ? (
               <>
                 <small className="inventory-item__effect">
-                  +{item.satietyPerUnit ?? 0} saciedad · +{item.energyPerUnit ?? 0} energía
+                  {signed(item.satietyPerUnit ?? 0)} saciedad · {signed(item.energyPerUnit ?? 0)}{' '}
+                  energía
                 </small>
                 <Button
                   type="button"

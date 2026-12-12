@@ -16,7 +16,7 @@ import {
 } from '@nemesis/domain';
 import { insertAudit } from './audit.js';
 import { listInventoryWithFood, type InventoryItem } from './inventory.js';
-import { characterWorldTimeAt, worldTimeAt, type ClockRow } from './clock.js';
+import { WorldClockStore, characterWorldTimeAt, worldTimeAt } from './clock.js';
 
 export interface LifeView {
   readonly worldId: string;
@@ -243,8 +243,10 @@ function clampBatch(value: number | undefined): number {
 export class LifeStore {
   readonly #pool: Pool;
 
+  readonly #clock: WorldClockStore;
   readonly #rates: Partial<LifeRates>;
-  constructor(options: { pool: Pool; lifeRates?: Partial<LifeRates> }) {
+  constructor(options: { pool: Pool; tickMs?: number; lifeRates?: Partial<LifeRates> }) {
+    this.#clock = new WorldClockStore(options);
     this.#rates = options.lifeRates ?? {};
     this.#pool = options.pool;
   }
@@ -253,11 +255,11 @@ export class LifeStore {
     worldId: string,
     characterId: string,
     nowMs: number,
-    clock: ClockRow,
-  ): Promise<LifeView> {
+  ): Promise<LifeView & { worldTimeMs: number }> {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      const clock = await this.#clock.read(client, worldId, nowMs, true);
       const row = await this.#loadForUpdate(client, worldId, characterId, nowMs);
       const { advanced, version } = await this.#advanceAndWrite(
         client,
@@ -265,10 +267,12 @@ export class LifeStore {
         characterId,
         row,
         nowMs,
-        clock,
       );
       await client.query('COMMIT');
-      return this.#viewFrom(row, advanced, version);
+      return {
+        ...this.#viewFrom(row, advanced, version),
+        worldTimeMs: characterWorldTimeAt(clock, nowMs, advanced),
+      };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -282,11 +286,11 @@ export class LifeStore {
     worldId: string,
     characterId: string,
     nowMs: number,
-    clock: ClockRow,
-  ): Promise<LifeView> {
+  ): Promise<LifeView & { worldTimeMs: number }> {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
+      const clock = await this.#clock.read(client, worldId, nowMs, true);
       const row = await this.#loadForUpdate(client, worldId, characterId, nowMs);
       const { advanced, version } = await this.#advanceAndWrite(
         client,
@@ -294,11 +298,13 @@ export class LifeStore {
         characterId,
         row,
         nowMs,
-        clock,
       );
       if (advanced.siesta !== null) {
         await client.query('COMMIT');
-        return this.#viewFrom(row, advanced, version);
+        return {
+          ...this.#viewFrom(row, advanced, version),
+          worldTimeMs: characterWorldTimeAt(clock, nowMs, advanced),
+        };
       }
       const startMs = Math.max(nowMs, advanced.lastAppliedMs);
       const siesta = createSiesta(startMs);
@@ -312,9 +318,12 @@ export class LifeStore {
       };
       // `#advanceAndWrite` pudo haber incrementado la versión; se usa la
       // versión devuelta para que esta segunda escritura no sea un no-op.
-      await this.#write(client, worldId, characterId, next, String(version));
+      row.updated_at = await this.#write(client, worldId, characterId, next, String(version));
       await client.query('COMMIT');
-      return this.#viewFrom(row, next, version + 1);
+      return {
+        ...this.#viewFrom(row, next, version + 1),
+        worldTimeMs: characterWorldTimeAt(clock, nowMs, next),
+      };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -384,11 +393,11 @@ export class LifeStore {
           throw new MetabolismError(
             'idempotency_conflict',
             'la misma clave se usó con otro contenido',
-            409,
+            422,
           );
         }
         if (row.status === 'committed' && row.result !== null) {
-          const clock = await this.#clockInTx(client, worldId, nowMs);
+          const clock = await this.#clock.read(client, worldId, nowMs, true);
           const lifeRow = await this.#loadForUpdate(client, worldId, characterId, nowMs);
           const { advanced, version } = await this.#advanceAndWrite(
             client,
@@ -396,7 +405,6 @@ export class LifeStore {
             characterId,
             lifeRow,
             nowMs,
-            clock,
           );
           const life = this.#viewFrom(lifeRow, advanced, version);
           const worldTimeMs = characterWorldTimeAt(clock, nowMs, {
@@ -419,14 +427,15 @@ export class LifeStore {
       const food = await client.query<FoodRow>(
         `SELECT fe.satiety_per_unit, fe.energy_per_unit, fe.description,
                 p.display_name, p.active
-           FROM game_food_effect fe
-           JOIN economy_state_product p
+           FROM economy_state_product p
+           LEFT JOIN game_food_effect fe
              ON p.world_id = fe.world_id AND p.product_id = fe.product_id
-          WHERE fe.world_id = $1 AND fe.product_id = $2`,
+          WHERE p.world_id = $1 AND p.product_id = $2`,
         [worldId, input.productId],
       );
       const definition = food.rows[0];
-      if (definition === undefined) {
+      if (!definition) throw new MetabolismError('product_not_found', 'el producto no existe', 404);
+      if (definition.satiety_per_unit === null) {
         throw new MetabolismError(
           'product_not_edible',
           'el producto no tiene propiedades alimenticias definidas',
@@ -437,7 +446,7 @@ export class LifeStore {
         throw new MetabolismError('product_inactive', 'el producto no está activo', 409);
       }
 
-      const clock = await this.#clockInTx(client, worldId, nowMs);
+      const clock = await this.#clock.read(client, worldId, nowMs, true);
       const row = await this.#loadForUpdate(client, worldId, characterId, nowMs);
       const { advanced, version } = await this.#advanceAndWrite(
         client,
@@ -445,7 +454,6 @@ export class LifeStore {
         characterId,
         row,
         nowMs,
-        clock,
       );
 
       const consumed = await client.query<{ units: string }>(
@@ -479,7 +487,7 @@ export class LifeStore {
       };
       // `#advanceAndWrite` pudo haber incrementado la versión; se usa la
       // versión devuelta para que el efecto del alimento no sea un no-op.
-      await this.#write(client, worldId, characterId, next, String(version));
+      row.updated_at = await this.#write(client, worldId, characterId, next, String(version));
 
       const life = this.#viewFrom(row, next, version + 1);
       const worldTimeMs = characterWorldTimeAt(clock, nowMs, {
@@ -595,7 +603,7 @@ export class LifeStore {
     let errors = 0;
     let lagMs = 0;
     try {
-      const clock = await this.#clockInTx(client, worldId, nowMs);
+      await this.#clock.read(client, worldId, nowMs, false);
       const candidates = await client.query<{ character_id: string }>(
         `SELECT character_id FROM game_character_life
           WHERE world_id = $1 AND last_applied_ms < $2
@@ -607,6 +615,7 @@ export class LifeStore {
       for (const candidate of candidates.rows) {
         try {
           await client.query('BEGIN');
+          await this.#clock.read(client, worldId, nowMs, true);
           const result = await client.query<LifeDbRow>(`${SELECT_LIFE} FOR UPDATE SKIP LOCKED`, [
             worldId,
             candidate.character_id,
@@ -629,7 +638,6 @@ export class LifeStore {
             candidate.character_id,
             row,
             nowMs,
-            clock,
             rates,
           );
           await client.query('COMMIT');
@@ -656,7 +664,6 @@ export class LifeStore {
     characterId: string,
     row: LifeDbRow,
     nowMs: number,
-    clock: ClockRow,
     rates: Partial<LifeRates> = this.#rates,
   ): Promise<{ advanced: AdvancedLife; version: number }> {
     const advanced = advanceLife(
@@ -669,10 +676,17 @@ export class LifeStore {
       rates,
     );
     if (row.siesta_started_ms !== null && advanced.siesta === null) {
-      advanced.timeOffsetMs += excludedWorldMs(row, clock, nowMs);
+      const start = Number(row.siesta_started_ms),
+        end = Number(row.siesta_ends_ms);
+      const pauses = await client.query<{ paused: string }>(
+        `SELECT COALESCE(SUM(LEAST(COALESCE(end_ms,$3),$3)-GREATEST(start_ms,$2)),0) AS paused
+        FROM game_clock_pause WHERE world_id=$1 AND start_ms<$3 AND (end_ms IS NULL OR end_ms>$2)`,
+        [worldId, start, end],
+      );
+      advanced.timeOffsetMs += Math.max(0, end - start - Number(pauses.rows[0]?.paused));
     }
     if (advanced.changed) {
-      await this.#write(client, worldId, characterId, advanced, row.version);
+      row.updated_at = await this.#write(client, worldId, characterId, advanced, row.version);
       return { advanced, version: Number(row.version) + 1 };
     }
     return { advanced, version: Number(row.version) };
@@ -715,52 +729,20 @@ export class LifeStore {
     return row;
   }
 
-  async #clockInTx(client: PoolClient, worldId: string, nowMs: number): Promise<ClockRow> {
-    await client.query(
-      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
-       VALUES ($1, $2, $2, 60000)
-       ON CONFLICT (world_id) DO NOTHING`,
-      [worldId, nowMs],
-    );
-    const result = await client.query<{
-      epoch_ms: string;
-      last_real_ms: string;
-      tick_ms: string;
-      paused_at_ms: string | null;
-      pause_reason: string | null;
-      version: string;
-    }>(
-      `SELECT epoch_ms, last_real_ms, tick_ms, paused_at_ms, pause_reason, version
-         FROM game_world_clock WHERE world_id = $1`,
-      [worldId],
-    );
-    const row = result.rows[0];
-    if (row === undefined) throw new Error('reloj del mundo no disponible');
-    return {
-      worldId,
-      epochMs: Number(row.epoch_ms),
-      lastRealMs: Number(row.last_real_ms),
-      tickMs: Number(row.tick_ms),
-      pausedAtMs: row.paused_at_ms === null ? null : Number(row.paused_at_ms),
-      pauseReason: row.pause_reason,
-      version: Number(row.version),
-    };
-  }
-
   async #write(
     client: PoolClient,
     worldId: string,
     characterId: string,
     advanced: AdvancedLife,
     version: string,
-  ): Promise<void> {
+  ): Promise<Date> {
     const result = await client.query(
       `UPDATE game_character_life
           SET energy = $3, hunger = $4, mood = $5,
               siesta_started_ms = $6, siesta_ends_ms = $7,
               siesta_world_start_ms = $8, time_offset_ms = $9,
               last_applied_ms = $10, version = version + 1, updated_at = now()
-        WHERE world_id = $1 AND character_id = $2 AND version = $11`,
+        WHERE world_id = $1 AND character_id = $2 AND version = $11 RETURNING updated_at`,
       [
         worldId,
         characterId,
@@ -778,13 +760,8 @@ export class LifeStore {
     if (result.rowCount !== 1) {
       throw new Error('conflicto de versión al escribir la vida del personaje');
     }
+    return result.rows[0].updated_at;
   }
-}
-
-function excludedWorldMs(row: LifeDbRow, clock: ClockRow, nowMs: number): number {
-  if (row.siesta_world_start_ms === null) return 0;
-  const start = Number(row.siesta_world_start_ms);
-  return Math.min(SIESTA_DURATION_MS, Math.max(0, worldTimeAt(clock, nowMs) - start));
 }
 
 export { MAX_STAT, SIESTA_DURATION_MS, clampStat };

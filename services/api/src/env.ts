@@ -16,6 +16,7 @@ export interface ApiEnv {
   kernelRetryMaxDelayMs: number;
   kernelRecoveryIntervalMs: number;
   /** Chat: interruptores de producto, límites y moderación. */
+  tickMs: number;
   lifeRates: { energyDecayPerHour: number; satietyDecayPerHour: number };
   chatEnabled: boolean;
   chatPrivateEnabled: boolean;
@@ -55,6 +56,7 @@ export interface EnvIssue {
     | 'NODE_ENV'
     | 'WORLD_ID'
     | 'PORT'
+    | 'TICK_MS'
     | 'DATABASE_URL'
     | 'DB_POOL_MAX'
     | 'SHUTDOWN_TIMEOUT_MS'
@@ -242,6 +244,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     }
     return value === 'true';
   };
+  const tickMs = parseInteger(source['TICK_MS'] ?? '60000', 'TICK_MS', 1, 86400000, issues);
   const lifeRates = {
     energyDecayPerHour: parseInteger(
       source['METABOLISM_ENERGY_DECAY_PER_HOUR'] || '3',
@@ -582,6 +585,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       kernelRetryDelayMs,
       kernelRetryMaxDelayMs,
       kernelRecoveryIntervalMs,
+      tickMs,
       lifeRates,
       chatEnabled,
       notificationsEnabled,

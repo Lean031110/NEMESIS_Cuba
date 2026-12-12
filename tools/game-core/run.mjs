@@ -315,6 +315,64 @@ async function main() {
       await game.ensureFoodCatalog(METAB);
       await game.ensureFoodCatalog(OTHER);
 
+      async function persisted(world, id, checkpoint) {
+        const row = (
+          await pool.query(
+            `SELECT energy,hunger,last_applied_ms,siesta_ends_ms,time_offset_ms,updated_at
+          FROM game_character_life WHERE world_id=$1 AND character_id=$2`,
+            [world, id],
+          )
+        ).rows[0];
+        assert.equal(Number(row.last_applied_ms), checkpoint);
+        return {
+          energy: Number(row.energy),
+          hunger: Number(row.hunger),
+          siesta: row.siesta_ends_ms,
+          timeOffsetMs: Number(row.time_offset_ms),
+          updatedAtMs: row.updated_at.getTime(),
+        };
+      }
+      async function runBatch(world, time) {
+        assert.equal(
+          (await game.processMetabolism(world, time, { batchSize: 500, minAgeMs: 0 })).errors,
+          0,
+        );
+      }
+      await test('el primer consumidor o lote respeta el tick configurado', async () => {
+        for (const op of ['eat', 'batch']) {
+          const world = 'clock-first-' + op;
+          const configured = new GameStore({ pool, tickMs: 1000 });
+          const id = await registerCharacter('clock_first_' + op, world);
+          if (op === 'eat') {
+            await economy.bootstrap(world);
+            await seedInventory(world, id, 'pan', 1);
+            await configured.eat(world, id, { productId: 'pan', units: 1 }, 'first-eat-key', T);
+          } else await configured.processMetabolism(world, T);
+          assert.equal(
+            (await pool.query('SELECT tick_ms FROM game_world_clock WHERE world_id=$1', [world]))
+              .rows[0].tick_ms,
+            '1000',
+          );
+          assert.equal((await configured.getClock(world, T + 1000)).tickMs, 1000);
+        }
+      });
+      await test('la siesta excluye solo el progreso mundial anterior a su final', async () => {
+        const world = 'clock-siesta-pause';
+        const id = await registerCharacter('clock_nap', world);
+        await game.getLife(world, id, T);
+        await setLife(world, id, 40, 70, T);
+        await game.startSiesta(world, id, T);
+        await game.pauseClock(world, T + 10000, 'prueba');
+        await game.resumeClock(world, T + 40000);
+        await runBatch(world, T + 70000);
+        const life = await persisted(world, id, T + 70000);
+        assert.equal(life.siesta, null);
+        assert.equal(life.timeOffsetMs, 10000);
+        assert.ok(Math.abs(life.energy - (65 - (3 * 40000) / HOUR)) < 1e-8);
+        assert.ok(Math.abs(life.hunger - (70 - (4 * 40000) / HOUR)) < 1e-8);
+        assert.equal((await game.getClock(world, T + 70000)).worldTimeMs, T + 40000);
+        assert.equal((await game.getLife(world, id, T + 70000)).worldTimeMs, T + 30000);
+      });
       await test('el catálogo alimenticio distingue alimentos de no alimentos', async () => {
         const id = await registerCharacter('metab_catalog', METAB);
         await seedInventory(METAB, id, 'pan', 1);
@@ -348,6 +406,7 @@ async function main() {
           'metab-eat-key-1',
           T,
         );
+        assert.equal(result.life.updatedAtMs, (await persisted(METAB, id, T)).updatedAtMs);
         assert.equal(result.life.hunger, 62);
         assert.equal(result.life.energy, 52);
         assert.equal(result.consumed.satietyDelta, 12);
@@ -385,6 +444,10 @@ async function main() {
 
       await test('un producto no comestible no se consume y revierte la transacción', async () => {
         const id = await registerCharacter('metab_jabon', METAB);
+        await assert.rejects(
+          game.eat(METAB, id, { productId: 'missing-product', units: 1 }, 'missing-product-key', T),
+          (e) => e.code === 'product_not_found' && e.status === 404,
+        );
         await seedInventory(METAB, id, 'jabon', 2);
         await game.getLife(METAB, id, T);
         await setLife(METAB, id, 60, 60, T);
@@ -468,7 +531,7 @@ async function main() {
         await game.eat(METAB, id, { productId: 'pan' }, 'fallo-comida', T);
         await assert.rejects(
           game.eat(METAB, id, { productId: 'pan', units: 2 }, 'fallo-comida', T),
-          (e) => e.code === 'idempotency_conflict',
+          (e) => e.code === 'idempotency_conflict' && e.status === 422,
         );
       });
       await test('el estado y el inventario persisten tras reiniciar el proceso', async () => {
@@ -573,6 +636,10 @@ async function main() {
               WORKER_OWNER: 'restart-probe',
               TICK_MS: '1000',
               WORKER_POLL_MS: '250',
+              METABOLISM_ENABLED: 'true',
+              METABOLISM_BATCH: '100',
+              METABOLISM_ENERGY_DECAY_PER_HOUR: '3',
+              METABOLISM_SATIETY_DECAY_PER_HOUR: '4',
               METABOLISM_MIN_AGE_MS: '0',
               METABOLISM_INTERVAL_MS: '1000',
             },
@@ -593,7 +660,19 @@ async function main() {
                 );
                 child.stdout.on('data', (data) => {
                   log = (log + data).slice(-4096);
-                  if (log.includes('"event":"metabolism.batch"')) resolve();
+                  for (const line of log.split('\n').slice(0, -1)) {
+                    let record;
+                    try {
+                      record = JSON.parse(line);
+                    } catch {
+                      continue;
+                    }
+                    if (record.event === 'metabolism.batch') {
+                      if (record.errors !== 0 || record.processed < 1)
+                        reject(Error('lote sin avance limpio: ' + line));
+                      else resolve();
+                    }
+                  }
                 });
                 child.stderr.on('data', (data) => {
                   log = (log + data).slice(-4096);
@@ -620,7 +699,7 @@ async function main() {
             Number(a.hunger) > 75.9 &&
             Number(a.hunger) <= 76,
         );
-        assert.ok(Number(b.last_applied_ms) >= Number(a.last_applied_ms));
+        assert.ok(Number(b.last_applied_ms) > Number(a.last_applied_ms));
         assert.ok(Number(b.energy) <= Number(a.energy) && Number(b.energy) > 76.9);
         await game.startSiesta(w, id, first);
         const checkpoint = (
@@ -635,12 +714,12 @@ async function main() {
         const id = await registerCharacter('metab_recover', METAB);
         await game.getLife(METAB, id, T);
         await setLife(METAB, id, 100, 100, T - 2 * HOUR);
-        await game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 });
-        const life = await game.getLife(METAB, id, T);
+        await runBatch(METAB, T);
+        const life = await persisted(METAB, id, T);
         assert.equal(life.energy, 94);
         assert.equal(life.hunger, 92);
-        await game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 });
-        const repeated = await game.getLife(METAB, id, T);
+        await runBatch(METAB, T);
+        const repeated = await persisted(METAB, id, T);
         assert.equal(repeated.energy, 94, 'no debe volver a aplicar el mismo intervalo');
       });
 
@@ -666,8 +745,8 @@ async function main() {
         const id = await registerCharacter('metab_offline', METAB);
         await game.getLife(METAB, id, T);
         // No hay más lecturas de este personaje: solo el trabajador por lotes.
-        await game.processMetabolism(METAB, T + HOUR, { batchSize: 500, minAgeMs: 0 });
-        const life = await game.getLife(METAB, id, T + HOUR);
+        await runBatch(METAB, T + HOUR);
+        const life = await persisted(METAB, id, T + HOUR);
         assert.equal(life.energy, 97);
         assert.equal(life.hunger, 96);
       });
@@ -692,19 +771,19 @@ async function main() {
         assert.equal(started.siesta.endsAtMs - started.siesta.startedAtMs, 30_000);
         const baseOffset = started.timeOffsetMs;
 
-        await game.processMetabolism(METAB, tS + 10_000, { batchSize: 500, minAgeMs: 0 });
-        const during = await game.getLife(METAB, id, tS + 10_000);
+        await runBatch(METAB, tS + 10_000);
+        const during = await persisted(METAB, id, tS + 10_000);
         assert.equal(during.energy, 40, 'durante la siesta no hay desgaste');
         assert.ok(during.siesta !== null);
 
-        await game.processMetabolism(METAB, tS + 30_000, { batchSize: 500, minAgeMs: 0 });
-        const completed = await game.getLife(METAB, id, tS + 30_000);
+        await runBatch(METAB, tS + 30_000);
+        const completed = await persisted(METAB, id, tS + 30_000);
         assert.equal(completed.siesta, null);
         assert.equal(completed.energy, 65, 'recupera 25 puntos una sola vez');
         assert.equal(completed.timeOffsetMs, baseOffset + 30_000);
 
-        await game.processMetabolism(METAB, tS + 31_000, { batchSize: 500, minAgeMs: 0 });
-        const repeated = await game.getLife(METAB, id, tS + 31_000);
+        await runBatch(METAB, tS + 31_000);
+        const repeated = await persisted(METAB, id, tS + 31_000);
         assert.ok(repeated.energy < 65 && repeated.energy > 64, 'no se duplica la recuperación');
       });
 

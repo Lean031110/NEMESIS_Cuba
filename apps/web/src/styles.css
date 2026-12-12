@@ -1622,7 +1622,7 @@ button.link {
 .world-stats article.is-low,
 .hud-vitals div.is-low {
   border-color: var(--nc-color-danger);
-  background: var(--nc-color-danger-soft);
+  background: var(--nc-color-danger-deep);
 }
 .vital.is-low strong,
 .world-stats article.is-low strong,

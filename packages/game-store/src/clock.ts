@@ -107,17 +107,21 @@ export class WorldClockStore {
   }
 
   async ensure(worldId: string, nowMs: number): Promise<void> {
-    await this.#pool.query(
-      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
-       VALUES ($1, $2, $2, $3)
-       ON CONFLICT (world_id) DO NOTHING`,
-      [worldId, nowMs, this.#tickMs],
-    );
+    await this.#ensureWithClient(this.#pool, worldId, nowMs);
   }
 
   async row(worldId: string, nowMs: number): Promise<ClockRow> {
-    await this.ensure(worldId, nowMs);
-    const result = await this.#pool.query<ClockDbRow>(SELECT_CLOCK, [worldId]);
+    return this.read(this.#pool, worldId, nowMs, false);
+  }
+
+  async read(
+    db: Pool | PoolClient,
+    worldId: string,
+    nowMs: number,
+    lock: boolean,
+  ): Promise<ClockRow> {
+    await this.#ensureWithClient(db, worldId, nowMs);
+    const result = await db.query<ClockDbRow>(SELECT_CLOCK + (lock ? ' FOR SHARE' : ''), [worldId]);
     const row = result.rows[0];
     if (row === undefined) throw new Error('reloj del mundo no disponible');
     return toRow(row);
@@ -128,7 +132,7 @@ export class WorldClockStore {
   }
 
   async pause(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
+    return this.#mutate(worldId, nowMs, (row, nowMs) => {
       if (row.pausedAtMs !== null) return row;
       return {
         ...row,
@@ -142,7 +146,7 @@ export class WorldClockStore {
   }
 
   async resume(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
+    return this.#mutate(worldId, nowMs, (row, nowMs) => {
       if (row.pausedAtMs === null) return row;
       return {
         ...row,
@@ -157,7 +161,7 @@ export class WorldClockStore {
   async #mutate(
     worldId: string,
     nowMs: number,
-    change: (row: ClockRow) => ClockRow,
+    change: (row: ClockRow, nowMs: number) => ClockRow,
   ): Promise<ClockView> {
     const client = await this.#pool.connect();
     try {
@@ -166,8 +170,20 @@ export class WorldClockStore {
       const result = await client.query<ClockDbRow>(`${SELECT_CLOCK} FOR UPDATE`, [worldId]);
       const current = result.rows[0];
       if (current === undefined) throw new Error('reloj del mundo no disponible');
-      const next = change(toRow(current));
+      nowMs = Math.max(nowMs, Number(current.last_real_ms));
+      const next = change(toRow(current), nowMs);
       if (next.version !== Number(current.version)) {
+        if (next.pausedAtMs !== null) {
+          await client.query(
+            'INSERT INTO game_clock_pause(world_id,clock_version,start_ms) VALUES ($1,$2,$3)',
+            [worldId, next.version, nowMs],
+          );
+        } else {
+          await client.query(
+            'UPDATE game_clock_pause SET end_ms=$2 WHERE world_id=$1 AND end_ms IS NULL',
+            [worldId, nowMs],
+          );
+        }
         await client.query(
           `UPDATE game_world_clock
               SET epoch_ms = $2, last_real_ms = $3, paused_at_ms = $4,
@@ -186,7 +202,11 @@ export class WorldClockStore {
     }
   }
 
-  async #ensureWithClient(client: PoolClient, worldId: string, nowMs: number): Promise<void> {
+  async #ensureWithClient(
+    client: Pool | PoolClient,
+    worldId: string,
+    nowMs: number,
+  ): Promise<void> {
     await client.query(
       `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
        VALUES ($1, $2, $2, $3)
