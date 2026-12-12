@@ -594,7 +594,49 @@ async function main() {
         ['x'.repeat(65), product],
       );
     await addLegacyProduct('pan'); // Antes de 0028: seed y backfill.
+    // A 0026 row can outlive a closed global pause; there is no history
+    // from which 0027 could reconstruct the missing overlap.
+    const legacyLife = await client.query(
+      `INSERT INTO game_character_life(world_id,character_id,last_applied_ms,siesta_started_ms,
+        siesta_ends_ms,siesta_world_start_ms,time_offset_ms)
+       VALUES($1,$2,1000,1000,31000,1000,177) RETURNING *`,
+      [worldId, characterId],
+    );
+    await assert.rejects(
+      runMigrations(sqlClientFrom(client), files),
+      /0027: unsettled legacy siestas/,
+    );
+    assert.deepEqual(
+      (
+        await client.query(
+          'SELECT * FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+          [worldId, characterId],
+        )
+      ).rows,
+      legacyLife.rows,
+    );
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0026',
+    );
+    // Seed the known post-settlement state of this synthetic fixture; never
+    // use this UPDATE to settle a real character.
+    await client.query(
+      `UPDATE game_character_life SET siesta_started_ms=NULL, siesta_ends_ms=NULL,
+      siesta_world_start_ms=NULL, time_offset_ms=20177, last_applied_ms=31000
+      WHERE world_id=$1 AND character_id=$2`,
+      [worldId, characterId],
+    );
     await runMigrations(sqlClientFrom(client), files);
+    assert.equal(
+      (
+        await client.query(
+          'SELECT time_offset_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+          [worldId, characterId],
+        )
+      ).rows[0].time_offset_ms,
+      '20177',
+    );
     await addLegacyProduct('arroz'); // Después de 0028: trigger.
     assert.deepEqual(
       (

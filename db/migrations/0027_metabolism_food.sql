@@ -18,6 +18,19 @@
 --
 -- Sin BEGIN/COMMIT: la transacción y el checksum los controla runMigrations().
 
+-- 0026 did not record closed clock pauses. Never guess the excluded time of
+-- an unsettled legacy siesta. Operators must drain them using the 0026 code
+-- and keep old writers fenced throughout cutover (see docs/metabolism).
+LOCK TABLE game_world_clock IN SHARE MODE;
+LOCK TABLE game_character_life IN ACCESS EXCLUSIVE MODE;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM game_character_life WHERE siesta_started_ms IS NOT NULL) THEN
+    RAISE EXCEPTION '0027: unsettled legacy siestas; settle them with the 0026 runtime before upgrading';
+  END IF;
+END
+$$;
+
 CREATE TABLE IF NOT EXISTS game_food_effect (
   world_id         text        NOT NULL CHECK (length(world_id) BETWEEN 1 AND 64),
   product_id       text        NOT NULL CHECK (product_id ~ '^[a-z0-9][a-z0-9_-]{1,63}$'),

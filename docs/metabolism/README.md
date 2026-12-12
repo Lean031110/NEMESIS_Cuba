@@ -140,7 +140,19 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 <!-- coderabbit-ai-generated-section:v1:1d55ebac033f186856cc0df70a3c7cd937b977245a8ddf266139407baa86c063 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:aadfbf1c30e5ee6201547844df8ea67922aa8f6983895723cc85b293f43639c3 -->
+
+## Corte de 0026 a 0027
+
+Antes de migrar una base poblada, bloquear nuevas siestas y cambios del reloj en todos los procesos antiguos. Identificar las filas con `siesta_started_ms IS NOT NULL` en `game_character_life`, también las de personajes desconectados. Esperar a que termine su duración real y liquidar cada una con `GameStore.getLife(worldId, characterId, nowMs)` del runtime **0026**. Mantener el reloj estable durante el drenaje, detener los escritores antiguos y verificar que no queda ninguna de esas filas. No borrar campos ni ajustar offsets manualmente.
+
+0026 no conservaba las pausas ya cerradas. Si quedan siestas pendientes, 0027 detiene la transacción y deja intactos los datos y el historial para que se complete el drenaje. No arrancar procesos de versiones mezcladas. Antes de restaurar tráfico, comprobar readiness, pausa, reanudación y siesta sobre una copia desechable actualizada. Para un revert tras el corte hay que conservar el manifiesto y los tres archivos aplicados, así como el protocolo de escritura del historial de pausas.
+
 ## 5. Verificación
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 `npm run test:game` prueba el consumo y el avance del reloj en PostgreSQL. `npm run bench:metabolism` mide el coste de los lotes de personajes desconectados. Para reproducir los resultados se debe registrar la versión de PostgreSQL y el SHA del candidato.
 
