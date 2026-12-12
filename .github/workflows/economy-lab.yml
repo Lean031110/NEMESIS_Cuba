@@ -81,6 +81,9 @@ jobs:
       - name: Instituciones y límites concurrentes
         run: npm run test:institutions
 
+      - name: Producción, nóminas, hogares y conciliación OMEGA
+        run: npm run test:economy-world
+
       - name: Demo backend (flujo vertical + reinicio)
         run: npm run demo
 

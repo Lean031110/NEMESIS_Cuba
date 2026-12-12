@@ -19,6 +19,7 @@ import {
   PolicyGate,
   PolicyStore,
 } from '@nemesis/game-store';
+import { EconomyWorldStore } from '@nemesis/economy-world';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -110,6 +111,7 @@ const economyStore = new EconomyStore({
   notifications: notificationEvents,
 });
 
+const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
 const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
@@ -288,6 +290,11 @@ const app = buildApp({
     service: economyStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     // Sin ADMIN_TOKEN, los endpoints de administración responden 403.
+    admins: adminResolver,
+  },
+  economyWorld: {
+    service: economyWorldStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
   },
   game: {

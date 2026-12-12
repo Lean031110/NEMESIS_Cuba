@@ -10,6 +10,7 @@ import { createHandlers } from './handlers.js';
 import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
+import { EconomyWorldStore } from '@nemesis/economy-world';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
 import { LifeStore, NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
@@ -93,6 +94,7 @@ const economyStore = new EconomyStore({
   nodeEnv: env.nodeEnv,
   allowTestOnly: env.economyRuleSetAllowTestOnly,
 });
+const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
 const client = await pool.connect();
 const store = new PostgresRuntimeStore(sqlClientFrom(client));
 const worker = new DurableWorker({
@@ -136,6 +138,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
+  await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   const state = await worker.persistedState();
   log.info({
@@ -155,6 +158,7 @@ try {
     worker,
     publish: createEconomyOutboxPublisher({
       store: economyStore,
+      world: economyWorldStore,
       worldId: env.worldId,
       write: (line) => process.stdout.write(line),
     }),

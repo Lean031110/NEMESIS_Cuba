@@ -126,3 +126,24 @@ funcionalidad para resolver un conflicto.
   sesión.
 - Neon: base verificada; faltan backups comprobados y promoción a producción.
 - Fases 6–7: requieren migraciones y servicios nuevos; no se declaran hechas.
+
+## 5. Economía nacional viva (OMEGA ECONOMY)
+
+Criterios de aceptación cubiertos:
+
+- Catálogo, recetas y cadenas de producción reales.
+- Empresas estatales, privadas, cooperativas y de jugador.
+- Empleo NPC/jugador y nómina idempotente.
+- Hogares NPC con consumo, presupuesto y demanda insatisfecha.
+- Inventario por lotes con trazabilidad y conciliación.
+- Proveedores, pedidos, envíos y recepción.
+- Precios versionados, presupuesto, compras públicas y comercio exterior.
+- Ciclos diarios y logísticos durables en el worker.
+- Laboratorio 18/18 y API 6/6 sobre PostgreSQL real.
+
+Pendiente para cerrar la fase de producto:
+
+- Aprobar parámetros `TEST_ONLY`.
+- Completar las pantallas avanzadas del teléfono (inventario, proveedores y precios); la pestaña `negocios` ya está conectada.
+- Conectar rutas abstractas con el mapa nacional.
+- Benchmark de carga a escala nacional.

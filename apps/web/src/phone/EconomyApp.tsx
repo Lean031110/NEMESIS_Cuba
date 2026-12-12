@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
+import type { EconomyCompanyDashboard, EconomyCompanyView } from '../api/economyWorldTypes';
 import type {
   CadecaQuoteView,
   CadecaRatePublic,
@@ -15,7 +16,7 @@ export interface EconomyAppProps {
   readonly onChanged: () => void;
 }
 
-type Tab = 'cartera' | 'bodega' | 'revolico';
+type Tab = 'cartera' | 'bodega' | 'revolico' | 'negocios';
 
 export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('cartera');
@@ -25,6 +26,11 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [nemInput, setNemInput] = useState('1');
   const [products, setProducts] = useState<StateProductView[]>([]);
   const [listings, setListings] = useState<RevolicoListingView[]>([]);
+  const [companies, setCompanies] = useState<EconomyCompanyView[]>([]);
+  const [dashboard, setDashboard] = useState<EconomyCompanyDashboard | null>(null);
+  const [facilityId, setFacilityId] = useState('');
+  const [recipeId, setRecipeId] = useState('');
+  const [plannedUnits, setPlannedUnits] = useState(10);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +39,18 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     try {
-      const [nextWallet, nextRate, nextProducts, nextListings] = await Promise.all([
+      const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
         api.wallet(),
         api.cadecaRate(),
         api.products(),
         api.revolicoListings(),
+        api.economyCompanies(),
       ]);
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
       setListings(nextListings);
+      setCompanies(Array.isArray(nextCompanies) ? nextCompanies : []);
     } catch (caught) {
       setError(errorLabel(caught));
     }
@@ -60,6 +68,22 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       setNotice(await run());
       await load();
       onChanged();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function openCompany(companyId: string): Promise<void> {
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.economyCompanyDashboard(companyId);
+      setDashboard(next);
+      const facility = next.facilities[0];
+      setFacilityId(facility?.facilityId ?? '');
+      setRecipeId(facility?.recipeIds[0] ?? '');
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -102,7 +126,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       </section>
 
       <div className="segmented" role="tablist" aria-label="Economía">
-        {(['cartera', 'bodega', 'revolico'] as const).map((value) => (
+        {(['cartera', 'bodega', 'revolico', 'negocios'] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -261,6 +285,207 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
               </button>
             </article>
           ))}
+        </section>
+      )}
+
+      {tab === 'negocios' && (
+        <section className="list-stack">
+          <p className="muted small">
+            Empresas que administras. La producción consume insumos y caja reales; los envíos se
+            confirman al llegar.
+          </p>
+          {companies.filter((company) => company.isAdmin).length === 0 && (
+            <p className="muted">No administras ninguna empresa todavía.</p>
+          )}
+          {companies
+            .filter((company) => company.isAdmin)
+            .map((company) => (
+              <article key={company.companyId} className="product-card">
+                <div>
+                  <strong>{company.displayName}</strong>
+                  <small>
+                    {company.ownership} · {company.sector} · caja {formatMinor(company.cashMinor)} ·{' '}
+                    {company.status}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="ghost small"
+                  disabled={busy}
+                  onClick={() => void openCompany(company.companyId)}
+                >
+                  Abrir
+                </button>
+              </article>
+            ))}
+
+          {dashboard !== null && (
+            <section className="panel">
+              <div className="panel-heading">
+                <h3>{dashboard.company.displayName}</h3>
+                <span className="tag">{dashboard.company.status}</span>
+              </div>
+              <p className="muted small">
+                Caja {formatMinor(dashboard.company.cashMinor)} · {dashboard.facilities.length}{' '}
+                instalaciones · {dashboard.productionOrders.length} órdenes
+              </p>
+
+              <h4>Producción</h4>
+              <div className="quote-row">
+                <label>
+                  Instalación
+                  <select
+                    value={facilityId}
+                    onChange={(event) => {
+                      const next = dashboard.facilities.find(
+                        (facility) => facility.facilityId === event.target.value,
+                      );
+                      setFacilityId(event.target.value);
+                      setRecipeId(next?.recipeIds[0] ?? '');
+                    }}
+                  >
+                    {dashboard.facilities.map((facility) => (
+                      <option key={facility.facilityId} value={facility.facilityId}>
+                        {facility.displayName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Receta
+                  <select value={recipeId} onChange={(event) => setRecipeId(event.target.value)}>
+                    {(
+                      dashboard.facilities.find((facility) => facility.facilityId === facilityId)
+                        ?.recipeIds ?? []
+                    ).map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Unidades
+                  <input
+                    type="number"
+                    min={1}
+                    value={plannedUnits}
+                    onChange={(event) =>
+                      setPlannedUnits(Math.max(1, Number(event.target.value) || 1))
+                    }
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={busy || facilityId === '' || recipeId === ''}
+                  onClick={() =>
+                    void action(async () => {
+                      const order = await api.economyCreateProductionOrder(
+                        dashboard.company.companyId,
+                        facilityId,
+                        recipeId,
+                        plannedUnits,
+                      );
+                      await api.economyScheduleProductionOrder(order.orderId);
+                      await openCompany(dashboard.company.companyId);
+                      return `Orden ${order.orderId} programada para ${plannedUnits} unidades.`;
+                    })
+                  }
+                >
+                  Programar
+                </button>
+              </div>
+
+              <h4>Órdenes recientes</h4>
+              {dashboard.productionOrders.length === 0 && (
+                <p className="muted small">Sin órdenes de producción.</p>
+              )}
+              {dashboard.productionOrders.slice(0, 5).map((order) => (
+                <div key={order.orderId} className="product-card">
+                  <div>
+                    <strong>{order.recipeId}</strong>
+                    <small>
+                      {order.status} · {order.producedUnits}/{order.plannedUnits} ·{' '}
+                      {formatMinor(order.costMinor)}
+                    </small>
+                  </div>
+                </div>
+              ))}
+
+              <h4>Empleo</h4>
+              {dashboard.jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
+              {dashboard.jobs.slice(0, 5).map((job) => (
+                <div key={job.jobId} className="product-card">
+                  <div>
+                    <strong>{job.profession}</strong>
+                    <small>
+                      {job.filled}/{job.positions} plazas · {formatMinor(job.wageMinor)} ·{' '}
+                      {job.shift}
+                    </small>
+                  </div>
+                  <button
+                    type="button"
+                    className="ghost small"
+                    disabled={busy || job.filled >= job.positions}
+                    onClick={() =>
+                      void action(async () => {
+                        const employment = await api.economyApplyForJob(job.jobId);
+                        return `Solicitud aceptada: ${employment.status}.`;
+                      })
+                    }
+                  >
+                    Solicitar
+                  </button>
+                </div>
+              ))}
+
+              <h4>Envíos</h4>
+              {dashboard.shipments.length === 0 && <p className="muted small">Sin envíos.</p>}
+              {dashboard.shipments.slice(0, 5).map((shipment) => (
+                <div key={shipment.shipmentId} className="product-card">
+                  <div>
+                    <strong>{shipment.goodId}</strong>
+                    <small>
+                      {shipment.units} u · {shipment.status} · llega tick {shipment.arriveTick}
+                    </small>
+                  </div>
+                  {shipment.status === 'in_transit' && (
+                    <div className="product-card__buy">
+                      <button
+                        type="button"
+                        className="primary small"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(async () => {
+                            await api.economyReceiveShipment(shipment.shipmentId, true);
+                            await openCompany(dashboard.company.companyId);
+                            return 'Envío recibido.';
+                          })
+                        }
+                      >
+                        Recibir
+                      </button>
+                      <button
+                        type="button"
+                        className="ghost small"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(async () => {
+                            await api.economyReceiveShipment(shipment.shipmentId, false);
+                            await openCompany(dashboard.company.companyId);
+                            return 'Envío rechazado.';
+                          })
+                        }
+                      >
+                        Rechazar
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </section>
+          )}
         </section>
       )}
     </div>

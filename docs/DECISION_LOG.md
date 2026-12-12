@@ -245,3 +245,32 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 | NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
 
 Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.
+
+## 2026-12-12 — Economía nacional viva (misión OMEGA ECONOMY)
+
+- **ECON-110: el ledger sigue siendo la única autoridad financiera.** La
+  economía viva añade inventario, producción y relaciones económicas; no crea
+  una contabilidad paralela. Toda operación con dinero termina en
+  `economy_journal`.
+- **ECON-111: toda mercancía tiene lote y movimiento.** No hay reposición
+  arbitraria: producción, compra, transferencia, pérdida y consumo dejan
+  `economy_inventory_movement` y una clave idempotente.
+- **ECON-112: los ciclos son durables e idempotentes.** El worker usa el
+  scheduler existente con `economy.world.daily` y `economy.world.logistics`.
+  Repetir `(world, kind, cycle)` devuelve el mismo resultado y no duplica
+  efectos.
+- **ECON-113: la producción continúa sin jugadores.** Una instalación operativa
+  sin orden activa recibe planificación recurrente por su capacidad. El jugador
+  influye, pero no sostiene la economía.
+- **ECON-114: los hogares NPC son cohortes agregadas.** El consumo prioriza
+  necesidades, respeta presupuesto y existencias, y registra demanda
+  insatisfecha. El nivel individual se reserva a NPC detallados.
+- **ECON-115: precios versionados y suavizados.** No hay reprecio por compra.
+  La regla combina coste, oferta, demanda, referencia, competencia y límites.
+- **ECON-116: comercio exterior con cuota y pago.** La importación automática
+  de combustible paga con caja de la importadora contra `EXTERNAL_SECTOR`; no
+  es un grifo infinito.
+- **ECON-117: parámetros `TEST_ONLY`.** Salarios, impuestos, precios, cuotas y
+  presupuestos quedan versionados y marcados; no se presentan como aprobados.
+- **ECON-118: administración sin escritura directa de saldos.** El panel
+  económico es de lectura y las acciones pasan por casos de uso auditados.

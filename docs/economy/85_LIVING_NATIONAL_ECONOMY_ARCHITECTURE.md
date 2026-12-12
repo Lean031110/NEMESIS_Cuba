@@ -1,0 +1,241 @@
+# 85 — Arquitectura de la economía nacional viva
+
+**Estado:** IMPLEMENTADO en la rama de integración de la misión OMEGA ECONOMY.
+**Ámbito:** producción, empresas, empleo, hogares, logística, precios, comercio
+exterior, presupuesto e indicadores sobre el ledger existente.
+
+## 1. Principio de autoridad
+
+La economía nacional no crea una contabilidad paralela. Toda operación con
+dinero termina en `economy_journal`/`economy_account` mediante
+`EconomyStore.postJournal`, que valida partida doble, divisa, cuenta e
+idempotencia. La economía viva añade **inventario físico, producción y
+relaciones económicas**, no una segunda fuente de saldos.
+
+Reglas duras:
+
+1. Ninguna mercancía aparece sin lote, movimiento y procedencia.
+2. Ningún saldo cambia sin asiento y contrapartida.
+3. Toda mutación tiene `Idempotency-Key` y `economy_operation`.
+4. Los ciclos son durables, deterministas por `(world, kind, cycle)` y
+   reintentables sin duplicar efectos.
+5. El cliente nunca envía precios, salarios, impuestos, capacidades ni saldos.
+
+## 2. Módulos
+
+| Módulo | Responsabilidad |
+|---|---|
+| `@nemesis/economy-world` | Dominio puro + `EconomyWorldStore` autoritativo. |
+| `catalog.ts` | Catálogo versionado, recetas, empresas, almacenes, instalaciones, empleos, cohortes, presupuesto y rutas lógicas. |
+| `production.ts` | Planificador puro de lotes, insumos, energía, merma, subproductos y bloqueos. |
+| `households.ts` | Consumo agregado por cohortes con prioridad y presupuesto. |
+| `logistics.ts` | Plan de envío, distancia lógica, tránsito, coste y pérdida determinista. |
+| `pricing.ts` | Precio con coste, oferta, demanda, referencia, suavizado y límites. |
+| `indicators.ts` | Inflación ponderada, desempleo, salario medio y agregados. |
+| `company.ts` | Adquisición, administración y valoración simple de empresas. |
+| `store.ts` | Implementación PostgreSQL: bootstrap, inventario, producción, nómina, hogares, proveedores, logística, precios, indicadores y administración. |
+
+`@nemesis/economy-store` sigue siendo la autoridad financiera.
+`services/worker` ejecuta los ciclos. `services/api` expone el contrato HTTP.
+
+## 3. Persistencia
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fedc9d4dc230452966e0f520565dddef674f1bd72224c50f6f3f44ffc5a4a311 -->
+
+Migración aditiva: `db/migrations/0030_economy_production.sql`.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Tablas principales:
+
+- Catálogo: `economy_good`, `economy_recipe`, `economy_recipe_input`,
+  `economy_recipe_byproduct`.
+- Empresas: `economy_company`, `economy_company_admin`, `economy_facility`,
+  `economy_facility_recipe`, `economy_warehouse`, `economy_job`,
+  `economy_employment`.
+- Inventario: `economy_inventory_lot`, `economy_inventory_movement`.
+- Producción: `economy_production_order`, `economy_production_run`.
+- Nómina: `economy_payroll_run`, `economy_payroll_line`.
+- Hogares: `economy_household_cohort`, `economy_household_consumption`.
+- Suministro y logística: `economy_supplier_order`, `economy_shipment`.
+- Precios: `economy_price_state`, `economy_price_history`.
+- Estado: `economy_budget_line`, `economy_foreign_trade_order`.
+- Operación: `economy_operation`, `economy_cycle_run`,
+  `economy_indicator_snapshot`.
+- Conciliación: `economy_ledger_reconciliation`,
+  `economy_inventory_lot_reconciliation`.
+
+Todas las tablas llevan `world_id` y claves únicas por mundo. Las migraciones
+históricas no se reescriben.
+
+## 4. Inventario y trazabilidad
+
+Cada lote registra almacén, empresa, bien, cantidad, reserva, coste unitario,
+calidad, estado, origen, caducidad y referencia de origen. Cada cambio de
+cantidad crea un `economy_inventory_movement` con `delta_units`, motivo, lote,
+almacén y clave idempotente.
+
+Motivos: `initial`, `production_input`, `production_output`, `purchase`,
+`sale`, `transfer_out`, `transfer_in`, `loss`, `adjustment`, `import`,
+`export`.
+
+La vista `economy_inventory_lot_reconciliation` compara cantidad física con la
+suma de movimientos. El laboratorio exige `drift_units = 0` en todos los lotes.
+
+## 5. Producción
+
+Una orden pasa por `draft → scheduled → waiting_materials/ready → running →
+completed|failed|cancelled`. El planificador calcula lotes posibles con:
+
+- capacidad de la instalación,
+- insumos disponibles y su coste,
+- energía y eficiencia,
+- coste de operación,
+- caja real de la empresa,
+- merma y subproductos.
+
+La ejecución es atómica por orden y ciclo:
+
+1. consume insumos con clave `production:{world}:{order}:{cycle}:input:{good}`;
+2. crea lotes de salida y subproductos con clave
+   `production:{world}:{order}:{cycle}:output:{good}`;
+3. paga energía/operación contra Tesorería con clave
+   `production:{world}:{order}:{cycle}:cost`;
+4. registra `economy_production_run` con clave única
+   `(world, order, cycle)`.
+
+Si falta un insumo, la orden pasa a `waiting_materials` y no consume nada. Si
+la instalación está averiada, pasa a `paused`. Una instalación operativa sin
+orden activa recibe planificación recurrente por su capacidad; así la economía
+sigue produciendo sin jugadores.
+
+## 6. Cadenas reales incluidas
+
+- Agrícola: semilla → maíz/trigo/frijol/café/algodón → molino → harina →
+  panadería → comercio → hogar.
+- Ganadera: maíz → pienso → leche → lácteos → comercio.
+- Industrial: mineral → acero → componente → electrodoméstico → comercio.
+- Forestal: aserradero → madera → mueble → comercio.
+- Textil: algodón → tela → ropa → comercio.
+- Energía: combustible importado → electricidad → instalaciones.
+- Comercio exterior: importadora compra combustible y lo distribuye.
+
+Las rutas son lógicas (`DEFAULT_ROUTE_KM`), no coordenadas reales.
+
+## 7. Empleo y nómina
+
+`economy_job` define empresa, instalación, profesión, plazas, salario, turno y
+estado. `economy_employment` vincula trabajadores NPC (`household`) o jugadores
+(`character`). La nómina diaria:
+
+- calcula bruto, impuesto y neto con reglas versionadas;
+- verifica caja de la empresa;
+- paga solo líneas cubiertas;
+- registra recibo y asiento;
+- es única por `(world, company, day)`;
+- aplica distress, suspensión y quiebra tras impagos consecutivos.
+
+Un trabajador no puede cobrar dos veces el mismo período.
+
+## 8. Hogares NPC
+
+`economy_household_cohort` representa población agregada con necesidades,
+presupuesto y saldo. El consumo:
+
+- ordena necesidades por prioridad;
+- calcula demanda por población;
+- compra solo existencias disponibles y asequibles;
+- descuenta inventario del comercio;
+- paga al comercio y tributa a Tesorería;
+- registra demanda insatisfecha.
+
+El nivel individual de NPC sigue en `@nemesis/npc`; la economía usa cohortes
+para población lejana y trabajadores agregados.
+
+## 9. Suministro y logística
+
+`economy_supplier_order` reserva escrow, consume existencias del proveedor y
+crea un lote `in_transit`. `economy_shipment` registra distancia, tránsito,
+coste, pérdida y estado. Al entregar:
+
+- el lote cambia al almacén destino y al comprador;
+- escrow paga al proveedor y al transportista;
+- se registra el asiento de liquidación.
+
+Si se pierde o rechaza, el lote vuelve o se marca perdido y el escrow se
+reembolsa. Los envíos viven en PostgreSQL: sobreviven a reinicios.
+
+## 10. Precios
+
+`economy_price_state` guarda precio, coste, oferta, demanda y versión.
+`economy_price_history` guarda una foto por ciclo. La regla combina coste,
+escasez, demanda, referencia, competencia y suavizado, con límites por paso y
+bandas. No se recalcula por compra individual.
+
+## 11. Estado, presupuesto y comercio exterior
+
+`economy_budget_line` define partidas por período con límite y gasto. Las
+compras públicas consumen inventario real, pagan a la empresa y actualizan la
+partida. La Tesorería no puede gastar por encima de su caja.
+
+`economy_foreign_trade_order` registra importaciones/exportaciones con cuota,
+precio, coste, tránsito y asiento contra `EXTERNAL_SECTOR`. El ciclo automático
+importa combustible cuando el almacén de importación baja del objetivo. No es
+un grifo infinito: hay cuota y pago real.
+
+## 12. Ciclos del worker
+
+El worker usa el scheduler durable existente. Añade:
+
+- `economy.world.logistics` cada 60 ticks (1 hora de juego);
+- `economy.world.daily` cada 1.440 ticks (1 día de juego).
+
+Orden diario:
+
+1. llegada de comercio exterior;
+2. entrega de envíos;
+3. importación automática;
+4. producción;
+5. reposición de proveedores;
+6. nómina;
+7. consumo de hogares;
+8. precios;
+9. indicadores.
+
+Cada paso es idempotente por `(world, kind, cycle)`. Los topics se aplican en
+el consumidor de outbox con transacción propia.
+
+## 13. API
+
+Lectura pública: catálogo, recetas, precios, hogares e indicadores.
+Lectura autenticada: empresas, panel de empresa y envíos.
+Mutaciones autenticadas con `Idempotency-Key`: adquisición, orden de
+producción, programación, pedido a proveedor, compra minorista, comercio
+exterior, solicitud de empleo y recepción de envío.
+Administración: overview, concesión de administradores y compra pública.
+
+## 14. Seguridad
+
+- Identidad de jugador desde sesión; nunca desde el cuerpo.
+- Administración con resolvedor separado y auditoría.
+- Aislamiento por `world_id` en todas las consultas.
+- Idempotencia y detección de conflicto por contenido.
+- Transacciones atómicas y bloqueos `FOR UPDATE`/advisory locks.
+- CSRF y cookies de sesión los aplica la capa existente.
+- No hay endpoints para escribir saldos o inventario directamente.
+- No se usan pasarelas de pago reales.
+
+## 15. Estado y límites
+
+Implementado y probado: catálogo, producción, empresas, empleo, nómina,
+hogares, proveedores, logística, precios, indicadores, presupuesto, comercio
+exterior y administración.
+
+Pendiente de decisión de producto: valores definitivos de salarios, impuestos,
+precios, cuotas y presupuestos. Todos los valores actuales son `TEST_ONLY`.
+El teléfono incorpora la pestaña `negocios` para consultar empresas, programar
+producción, solicitar empleo y recibir envíos. Quedan pendientes las pantallas
+avanzadas de inventario, proveedores y precios, y la integración con
+mapas/territorios jugables.
