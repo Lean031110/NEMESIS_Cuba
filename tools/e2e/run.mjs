@@ -1038,10 +1038,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const started = await response.json();
       assert.ok(started.siesta.endsAtMs > started.siesta.startedAtMs);
       await page.getByRole('button', { name: 'En siesta' }).waitFor();
+      // La sonda comparte red y sesión con el juego; sus errores provocados
+      // no se mezclan con los errores de consola de la aplicación.
+      const probe = await context.newPage();
+      assert.equal((await probe.goto('/auth/session')).status(), 200);
       await context.setOffline(true);
       try {
         assert.equal(
-          await page.evaluate(async () => {
+          await probe.evaluate(async () => {
             try {
               await fetch('/auth/session', { cache: 'no-store' });
               return false;
@@ -1054,6 +1058,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         );
       } finally {
         await context.setOffline(false);
+        await probe.close();
       }
       await page.reload();
       await page.getByTestId('nav-world').click();

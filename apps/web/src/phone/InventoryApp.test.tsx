@@ -95,6 +95,7 @@ describe('InventoryApp', () => {
     const keys: string[] = [];
     let stock = 2;
     const eat = vi.fn<PhoneApi['eat']>(async (_product, _units, key) => {
+      if (!key) throw new Error('Falta la clave de idempotencia del consumo');
       keys.push(key);
       if (keys.length === 1) {
         stock -= 1; // El servidor confirmó el descuento, pero se perdió la respuesta.
