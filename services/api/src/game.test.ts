@@ -47,8 +47,23 @@ function fakeService(): GameService {
         unit: 'u',
         units: 2,
         version: 1,
+        edible: true,
+        satietyPerUnit: 12,
+        energyPerUnit: 2,
       },
     ]),
+    eat: vi.fn(async (_worldId, characterId, input) => ({
+      life: { ...LIFE, characterId, hunger: Math.min(100, LIFE.hunger + 12) },
+      worldTimeMs: 1_000,
+      inventory: [],
+      consumed: {
+        productId: input.productId,
+        units: input.units ?? 1,
+        satietyDelta: 12,
+        energyDelta: 2,
+        replayed: false,
+      },
+    })),
     listAudit: vi.fn(async () => ({ items: [], total: 0 })),
     pauseClock: vi.fn(async () => ({ ...CLOCK, paused: true, version: 2 })),
     resumeClock: vi.fn(async () => CLOCK),
@@ -138,6 +153,81 @@ describe('services/api — rutas de juego', () => {
     expect(service.appendAudit).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'game.life.siesta.start', actorId: 'ana' }),
     );
+    await app.close();
+  });
+
+  it('come un alimento del inventario propio y deriva el personaje de la sesión', async () => {
+    const service = fakeService();
+    const app = appWith(service);
+    const response = await app.inject({
+      method: 'POST',
+      url: '/worlds/cuba/players/me/eat',
+      headers: { authorization: 'Bearer token-ana', 'idempotency-key': 'eat-key-0001' },
+      payload: { productId: 'pan', units: 1 },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({
+      life: { characterId: 'ana' },
+      consumed: { productId: 'pan', satietyDelta: 12 },
+    });
+    expect(service.eat).toHaveBeenCalledWith(
+      'cuba',
+      'ana',
+      { productId: 'pan', units: 1 },
+      'eat-key-0001',
+      1_000,
+    );
+    await app.close();
+  });
+
+  it('rechaza el consumo sin clave de idempotencia o con campos prohibidos', async () => {
+    const app = appWith(fakeService());
+    const noKey = await app.inject({
+      method: 'POST',
+      url: '/worlds/cuba/players/me/eat',
+      headers: { authorization: 'Bearer token-ana' },
+      payload: { productId: 'pan' },
+    });
+    expect(noKey.statusCode).toBe(400);
+    expect(noKey.json().error).toBe('invalid_idempotency_key');
+
+    for (const payload of [
+      { productId: 'pan', characterId: 'otro' },
+      { productId: 'pan', satiety: 100 },
+      { productId: 'pan', energyDelta: 100 },
+      { productId: 'pan', units: 0 },
+      { productId: 'pan', units: 999 },
+      { productId: 'PAN!' },
+      {},
+    ]) {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/worlds/cuba/players/me/eat',
+        headers: { authorization: 'Bearer token-ana', 'idempotency-key': 'eat-key-0002' },
+        payload,
+      });
+      expect(response.statusCode, JSON.stringify(payload)).toBe(400);
+      expect(response.json().error).toBe('invalid_request');
+    }
+    await app.close();
+  });
+
+  it('no permite comer en el mundo de otro principal ni sin sesión', async () => {
+    const app = appWith(fakeService());
+    const forbidden = await app.inject({
+      method: 'POST',
+      url: '/worlds/cuba/players/me/eat',
+      headers: { authorization: 'Bearer token-otro', 'idempotency-key': 'eat-key-0003' },
+      payload: { productId: 'pan' },
+    });
+    expect(forbidden.statusCode).toBe(403);
+    const missing = await app.inject({
+      method: 'POST',
+      url: '/worlds/cuba/players/me/eat',
+      headers: { 'idempotency-key': 'eat-key-0004' },
+      payload: { productId: 'pan' },
+    });
+    expect(missing.statusCode).toBe(401);
     await app.close();
   });
 

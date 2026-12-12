@@ -39,6 +39,34 @@ describe('services/worker — configuración', () => {
     ]);
   });
 
+  it('acepta tasas de metabolismo y el alias antiguo de hambre', () => {
+    const result = parseWorkerEnv({
+      ...VALID,
+      METABOLISM_ENERGY_DECAY_PER_HOUR: '5',
+      METABOLISM_HUNGER_GAIN_PER_HOUR: '6',
+    });
+
+    expect(result.issues).toEqual([]);
+    expect(result.env).toMatchObject({
+      metabolismEnergyDecayPerHour: 5,
+      metabolismSatietyDecayPerHour: 6,
+    });
+  });
+
+  it('rechaza tasas de metabolismo fuera de rango', () => {
+    const result = parseWorkerEnv({
+      ...VALID,
+      METABOLISM_ENERGY_DECAY_PER_HOUR: '21',
+      METABOLISM_SATIETY_DECAY_PER_HOUR: '-1',
+    });
+
+    expect(result.env).toBeNull();
+    expect(result.issues.map((issue) => issue.field)).toEqual([
+      'METABOLISM_ENERGY_DECAY_PER_HOUR',
+      'METABOLISM_SATIETY_DECAY_PER_HOUR',
+    ]);
+  });
+
   it('describe el worker sin prometer fases futuras', () => {
     expect(describeWorker()).toContain('scheduler durable');
   });

@@ -29,6 +29,16 @@ export interface WorkerEnv {
   npcSimulationCycleMs: number;
   npcSimulationBatch: number;
   npcSimulationLeaseMs: number;
+  /** Metabolismo por lotes de personajes conectados y desconectados. */
+  metabolismEnabled: boolean;
+  metabolismBatch: number;
+  metabolismIntervalMs: number;
+  metabolismMinAgeMs: number;
+  metabolismSeedIntervalMs: number;
+  /** Energía perdida por hora activa; acotada a 0–20. */
+  metabolismEnergyDecayPerHour: number;
+  /** Saciedad perdida por hora activa; acotada a 0–20. */
+  metabolismSatietyDecayPerHour: number;
 }
 
 export interface WorkerEnvIssue {
@@ -141,6 +151,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     }
   }
 
+  const rawMetabolism = source['METABOLISM_ENABLED']?.trim().toLowerCase();
+  let metabolismEnabled = true;
+  if (rawMetabolism !== undefined && rawMetabolism !== '') {
+    if (rawMetabolism !== 'true' && rawMetabolism !== 'false') {
+      issues.push({
+        field: 'METABOLISM_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawMetabolism}`,
+      });
+    } else {
+      metabolismEnabled = rawMetabolism === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -205,6 +228,45 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       30_000,
       1_000,
       600_000,
+      issues,
+    ),
+    metabolismEnabled,
+    metabolismBatch: integer(source, 'METABOLISM_BATCH', 100, 1, 1_000, issues),
+    metabolismIntervalMs: integer(
+      source,
+      'METABOLISM_INTERVAL_MS',
+      10_000,
+      1_000,
+      86_400_000,
+      issues,
+    ),
+    metabolismMinAgeMs: integer(source, 'METABOLISM_MIN_AGE_MS', 60_000, 0, 86_400_000, issues),
+    metabolismEnergyDecayPerHour: integer(
+      source,
+      'METABOLISM_ENERGY_DECAY_PER_HOUR',
+      3,
+      0,
+      20,
+      issues,
+    ),
+    metabolismSatietyDecayPerHour: integer(
+      {
+        ...source,
+        METABOLISM_SATIETY_DECAY_PER_HOUR:
+          source['METABOLISM_SATIETY_DECAY_PER_HOUR'] ?? source['METABOLISM_HUNGER_GAIN_PER_HOUR'],
+      },
+      'METABOLISM_SATIETY_DECAY_PER_HOUR',
+      4,
+      0,
+      20,
+      issues,
+    ),
+    metabolismSeedIntervalMs: integer(
+      source,
+      'METABOLISM_SEED_INTERVAL_MS',
+      300_000,
+      60_000,
+      86_400_000,
       issues,
     ),
   };
