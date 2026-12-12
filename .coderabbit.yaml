@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: es
+inheritance: false
+
+reviews:
+  profile: assertive
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 0
+    drafts: true
+    base_branches: ['.*']
+
+  merge_risk_instructions: |
+    Considera de riesgo alto como mínimo los cambios en autenticación, permisos,
+    sesiones, identidad, privacidad, esquema y migraciones, dinero y transacciones,
+    kernel y simulación crítica, infraestructura, despliegues y secretos.
+    La clasificación orienta la revisión; estos cambios requieren revisión humana.
+
+  path_instructions:
+    - path: '**/*'
+      instructions: |
+        Publica hallazgos accionables y sin duplicados, con gravedad, archivo y
+        líneas, explicación técnica, evidencia de impacto cuando exista y
+        corrección recomendada. Distingue las verificaciones realizadas de las
+        sugeridas y explicita la incertidumbre. Prioriza defectos demostrables,
+        regresiones, seguridad, pruebas faltantes y contratos de AGENTS.md.
+    - path: '**/*.sql'
+      instructions: |
+        Revisa integridad referencial, índices, transacciones y bloqueos.
+        No reescribas migraciones históricas integradas; exige una nueva migración.
+    - path: 'db/migrations/**'
+      instructions: |
+        Verifica orden, despliegue gradual, compatibilidad y riesgo de pérdida de
+        datos. Solicita revisión humana.
+    - path: 'apps/web/**'
+      instructions: |
+        Revisa contratos de API, manejo de errores, accesibilidad y coherencia con
+        packages/design-system. El cliente no decide permisos ni saldos. Mantén
+        Phaser y el mundo jugable fuera del portal público.
+    - path: '{apps/web/src/auth/**,apps/web/src/session/**,apps/web/src/admin/**,apps/admin/**,services/api/src/{auth*,admin*,identity*,presence*},packages/policy/**,tools/security/**}'
+      instructions: |
+        Verifica autorización del servidor, cookies HttpOnly, CSRF, minimización
+        de datos y separación de sesión y MFA administrativos. Solicita revisión
+        humana para cambios en controles de acceso o privacidad.
+    - path: '{packages/economy/**,packages/economy-store/**,packages/game-store/src/npc-economy.ts,services/*/src/economy.ts}'
+      instructions: |
+        Verifica importes enteros, doble partida, idempotencia, autorización y
+        auditoría. Solicita revisión humana.
+    - path: '{packages/kernel/**,packages/runtime/**,packages/game-store/**,packages/npc/**,services/worker/**,apps/web/src/game/**}'
+      instructions: |
+        Revisa autoridad del servidor, compatibilidad de eventos, reloj persistente,
+        concurrencia y recuperación. Solicita revisión humana para cualquier
+        cambio en el núcleo, la persistencia o la simulación crítica.
+    - path: '{.github/workflows/**,infrastructure/**,Dockerfile,docker-compose.yml,render.yaml,wrangler.toml}'
+      instructions: |
+        Revisa privilegio mínimo, exposición de secretos, dependencias externas
+        y seguridad del despliegue. Solicita revisión humana.
