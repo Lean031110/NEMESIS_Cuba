@@ -1,0 +1,147 @@
+# Metabolismo, alimentación y trabajador
+
+**Fecha:** 2026-12-09.
+**Alcance:** necesidades persistentes del personaje, consumo real de alimentos
+del inventario y desgaste automático por lotes, sin depender de que el jugador
+abra el teléfono.
+
+Este documento distingue explícitamente **implementado**, **probado**,
+**parcial** y **pendiente**.
+
+## 1. Necesidades y contrato
+
+El personaje tiene una fila en `game_character_life` con:
+
+| Campo | Significado | Rango |
+|---|---|---|
+| `energy` | Energía disponible | 0–100 |
+| `hunger` | **Saciedad**; `100` = saciado. Disminuye con el tiempo activo | 0–100 |
+| `mood` | Estado general derivado de energía y saciedad | texto |
+| `siesta_started_ms` / `siesta_ends_ms` | Ventana de siesta real | enteros |
+| `time_offset_ms` | Tiempo real excluido del mundo por siestas | entero |
+| `last_applied_ms` | Punto de control del metabolismo | entero |
+| `version` | Versión optimista de la fila | entero |
+
+Reglas puras en `packages/domain/src/life.ts`:
+
+- `DEFAULT_ENERGY_DECAY_PER_HOUR = 3`.
+- `DEFAULT_SATIETY_DECAY_PER_HOUR = 4` (se **resta** de la saciedad).
+  `DEFAULT_HUNGER_GAIN_PER_HOUR` queda como alias obsoleto.
+- Límites documentados: `MAX_ENERGY_DECAY_PER_HOUR = 20`,
+  `MAX_SATIETY_DECAY_PER_HOUR = 20`. El servidor no acepta tasas del cliente.
+- `LOW_STAT_THRESHOLD = 25` para los estados visuales de aviso.
+- `SIESTA_DURATION_MS = 30_000` y `SIESTA_ENERGY_RECOVERY = 25`.
+
+La función
+`advanceLife(state, siesta, lastAppliedMs, nowMs, timeOffsetMs, siestaWorldStartMs, rates)`
+es pura y determinista: recibe instantes explícitos, no lee `Date.now()` ni
+escribe en PostgreSQL. `clampStat` garantiza 0–100.
+
+## 2. Autoridad temporal
+
+El metabolismo se calcula con el **tiempo autoritativo del servidor** y el
+**reloj persistente del mundo** (`game_world_clock`). La ruta HTTP obtiene
+`now()` en el servidor; el navegador no envía su reloj. `LifeStore` usa
+`characterWorldTimeAt` para descontar la ventana de siesta y `worldTimeAt`
+para registrar el inicio de la siesta en tiempo de mundo.
+
+La siesta mantiene su regla actual:
+
+- dura 30 segundos reales;
+- recupera 25 puntos de energía una sola vez;
+- durante ella no avanza el **tiempo de mundo del personaje** y no se aplica
+  desgaste; el reloj global no se detiene para el resto de jugadores, se
+  compensa con `time_offset_ms`;
+- la recuperación no se duplica tras reiniciar ni por consultas repetidas,
+  porque el estado (`siesta_started_ms`, `siesta_ends_ms`, `time_offset_ms`,
+  `last_applied_ms`, `version`) se persiste en la misma fila.
+
+## 3. Alimentación con inventario real
+
+Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bf17c0b644e87e3189a103472f91d4007c839d7e71973cd675f5a5874569aded -->
+
+- `0028_food_catalog_base.sql` instala pan, arroz, frijol y aceite en el mundo por defecto y los mundos existentes. PostgreSQL crea el efecto de un producto nuevo al insertarlo. Tanto API como worker leen el efecto persistido del mundo; el reinicio no restablece precios, stock ni efectos personalizados.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- `game_food_consumption` — recibo idempotente y auditable. La clave primaria
+  `(world_id, character_id, idempotency_key)` serializa dos peticiones iguales;
+  `request_hash` detecta la reutilización de una clave con otro contenido.
+- Índice `game_character_life_due_idx (world_id, last_applied_ms)` para que el
+  trabajador recorra solo los personajes atrasados.
+
+Productos con efecto en el catálogo base actual: `pan`, `arroz`, `frijol` y
+`aceite`. Productos como `jabon` o `papel-higienico` no tienen fila y devuelven
+`409 product_not_edible`. No se inventan efectos para otros productos del
+catálogo estatal.
+
+`POST /worlds/:worldId/players/me/eat` ejecuta, en **una sola transacción**:
+
+1. deriva el personaje de la sesión autenticada (nunca de `characterId`);
+2. valida `productId`, `units` (1–20) y la clave de idempotencia;
+3. comprueba que el producto existe, está activo y tiene efecto alimenticio;
+4. bloquea la fila de vida con `FOR UPDATE`;
+5. verifica las unidades poseídas y descuenta el inventario con
+   `UPDATE ... WHERE units >= $n` (sin carreras);
+6. aplica saciedad y energía acotadas;
+7. escribe el recibo `committed` con el resultado y la auditoría
+   (`game.life.eat`);
+8. devuelve vida e inventario actualizados.
+
+Si cualquier paso falla, `ROLLBACK` deja intactos alimento y vida. Repetir la
+misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo, junto
+con la vida y el inventario **actuales**, no una copia congelada del primer
+resultado.
+
+Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
+
+## 4. Trabajador por lotes
+
+`LifeStore.processMetabolism(worldId, nowMs, { batchSize, minAgeMs })`:
+
+- procesa personajes **desconectados**; no requiere una petición del jugador;
+- lee candidatos con
+  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms LIMIT $3`,
+  apoyado por `game_character_life_due_idx`, sin barrer toda la tabla;
+- bloquea cada fila con `FOR UPDATE SKIP LOCKED`, de modo que dos trabajadores
+  no procesan el mismo personaje;
+- usa `last_applied_ms` como punto de control: no aplica dos veces el mismo
+  intervalo y recupera el tiempo de una interrupción; el corte es estricto
+  (`<`) para que una fila ya procesada en `nowMs` no vuelva a ocupar el lote;
+- una transacción por personaje, para no mantener bloqueos largos ni frenar la
+  economía o los NPC;
+- devuelve `{ scanned, processed, skipped, errors, lagMs }`.
+
+El trabajador (`services/worker/src/main.ts`) usa un **pool separado** de dos
+conexiones para el metabolismo, con su propio intervalo. Variables:
+
+| Variable | Por defecto | Límites |
+|---|---:|---|
+| `METABOLISM_ENABLED` | `true` | booleano |
+| `METABOLISM_BATCH` | `100` | 1–1.000 |
+| `METABOLISM_INTERVAL_MS` | `10.000` | 1.000–86.400.000 |
+| `METABOLISM_MIN_AGE_MS` | `60.000` | 0–86.400.000 |
+| `METABOLISM_SEED_INTERVAL_MS` | `300.000` | 60.000–86.400.000 |
+| `METABOLISM_ENERGY_DECAY_PER_HOUR` | `3` | 0–20 |
+| `METABOLISM_SATIETY_DECAY_PER_HOUR` | `4` | 0–20 |
+
+`METABOLISM_HUNGER_GAIN_PER_HOUR` se acepta como alias obsoleto si no está
+definida la variable canónica. Ambas tasas se acotan en el dominio; el cliente
+nunca las envía.
+
+Cada pasada registra `metabolism.batch` con `scanned`, `processed`, `skipped`,
+`errors` y `lagMs`; los fallos se registran como `metabolism.batch_failed`. La
+siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1d55ebac033f186856cc0df70a3c7cd937b977245a8ddf266139407baa86c063 -->
+
+## 5. Verificación
+
+`npm run test:game` prueba el consumo y el avance del reloj en PostgreSQL. `npm run bench:metabolism` mide el coste de los lotes de personajes desconectados. Para reproducir los resultados se debe registrar la versión de PostgreSQL y el SHA del candidato.
+
+<!-- /coderabbit-ai-generated:v1 -->
