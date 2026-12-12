@@ -31,6 +31,12 @@ const GameView = lazy(() =>
   import('../game/GameView').then((module) => ({ default: module.GameView })),
 );
 
+/** Distancia en kilómetros del barrio, con un decimal como máximo. */
+function kilometres(units: number): string {
+  const value = new Intl.NumberFormat('es-CU', { maximumFractionDigits: 1 }).format(units / 1_000);
+  return `${value} km`;
+}
+
 /** Nombre visible de la app que abre cada lugar. */
 const PLACE_APP_LABELS: Record<NeighborhoodPlaceView['app'], string> = {
   economy: 'Economía',
@@ -263,66 +269,72 @@ export function WorldApp({
         </section>
       )}
 
-      <Card className="place-panel" data-testid="place-panel">
-        <div className="panel-heading">
-          <h3>Lugar del barrio</h3>
-          <span className="tag" data-testid="place-current">
-            {currentPlace?.name ?? 'En la calle'}
-          </span>
-        </div>
-        {selectedPlace === null ? (
-          <p className="muted small" data-testid="place-hint">
-            Toca un marcador del mapa para seleccionar un lugar. También puedes entrar desde la
-            lista de lugares.
-          </p>
-        ) : (
-          <div className="place-interaction" data-testid="place-interaction">
-            <div className="place-interaction__body">
-              <strong data-testid="place-selected-name">{selectedPlace.name}</strong>
-              <p className="muted small">{selectedPlace.description}</p>
-            </div>
-            <Badge
-              className={`place-state ${canInteract ? 'is-available' : 'is-far'}`}
-              data-testid="place-proximity"
-            >
-              {canInteract ? 'Puedes interactuar' : 'Fuera de alcance'}
-            </Badge>
-            <p className="small" data-testid="place-proximity-message">
-              {canInteract
-                ? `Estás dentro del área de ${selectedPlace.name}.`
-                : `Acércate a ${selectedPlace.name} para interactuar.`}
-            </p>
-            <p className="muted small" data-testid="place-destination" data-app={selectedPlace.app}>
-              Te lleva a {PLACE_APP_LABELS[selectedPlace.app]}
-            </p>
-            {selectedProximity !== null && (
-              <p className="muted small" data-testid="place-distance">
-                Distancia al lugar: {Math.round(selectedProximity.distance / 1_000)} de{' '}
-                {Math.round(selectedPlace.radius / 1_000)} de radio.
-              </p>
-            )}
-            <div className="place-interaction__actions">
-              <Button
-                type="button"
-                variant="primary"
-                data-testid="place-action"
-                disabled={!canInteract}
-                onClick={() => onNavigate(selectedPlace.app)}
-              >
-                {selectedPlace.actionLabel}
-              </Button>
-              <Button
-                type="button"
-                variant="quiet"
-                data-testid="place-clear"
-                onClick={() => setPlaceSelection(clearPlace())}
-              >
-                Cerrar
-              </Button>
-            </div>
+      {/* `data-testid` va en el contenedor: `Card` no reenvía atributos HTML. */}
+      <div className="place-panel" data-testid="place-panel">
+        <Card>
+          <div className="panel-heading">
+            <h3>Lugar del barrio</h3>
+            <span className="tag" data-testid="place-current">
+              {currentPlace?.name ?? 'En la calle'}
+            </span>
           </div>
-        )}
-      </Card>
+          {selectedPlace === null ? (
+            <p className="muted small" data-testid="place-hint">
+              Toca un marcador del mapa para seleccionar un lugar. También puedes entrar desde la
+              lista de lugares.
+            </p>
+          ) : (
+            <div className="place-interaction" data-testid="place-interaction">
+              <div className="place-interaction__body">
+                <strong data-testid="place-selected-name">{selectedPlace.name}</strong>
+                <p className="muted small">{selectedPlace.description}</p>
+              </div>
+              <span data-testid="place-proximity">
+                <Badge className={`place-state ${canInteract ? 'is-available' : 'is-far'}`}>
+                  {canInteract ? 'Puedes interactuar' : 'Fuera de alcance'}
+                </Badge>
+              </span>
+              <p className="small" data-testid="place-proximity-message">
+                {canInteract
+                  ? `Estás dentro del área de ${selectedPlace.name}.`
+                  : `Acércate a ${selectedPlace.name} para interactuar.`}
+              </p>
+              <p
+                className="muted small"
+                data-testid="place-destination"
+                data-app={selectedPlace.app}
+              >
+                Te lleva a {PLACE_APP_LABELS[selectedPlace.app]}
+              </p>
+              {selectedProximity !== null && (
+                <p className="muted small" data-testid="place-distance">
+                  Estás a {kilometres(selectedProximity.distance)} del centro del lugar (radio{' '}
+                  {kilometres(selectedPlace.radius)}).
+                </p>
+              )}
+              <div className="place-interaction__actions">
+                <Button
+                  type="button"
+                  variant="primary"
+                  data-testid="place-action"
+                  disabled={!canInteract}
+                  onClick={() => onNavigate(selectedPlace.app)}
+                >
+                  {selectedPlace.actionLabel}
+                </Button>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  data-testid="place-clear"
+                  onClick={() => setPlaceSelection(clearPlace())}
+                >
+                  Cerrar
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
