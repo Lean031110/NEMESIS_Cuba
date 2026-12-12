@@ -115,8 +115,21 @@ export function WorldApp({
         if (pending || document.hidden) return;
         pending = true;
         try {
-          const next = await api.life();
-          if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
+          await Promise.allSettled([
+            api.life().then((next) => {
+              if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
+            }),
+            api.clock().then((next) => {
+              if (mounted)
+                setClock((old) =>
+                  old &&
+                  (old.version > next.version ||
+                    (old.version === next.version && old.worldTimeMs > next.worldTimeMs))
+                    ? old
+                    : next,
+                );
+            }),
+          ]);
         } catch {
           /* Retry on the next poll; keep the last confirmed state. */
         } finally {

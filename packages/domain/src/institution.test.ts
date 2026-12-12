@@ -122,6 +122,7 @@ describe('nombre, slug y descripción', () => {
     expect(normalizeInstitutionDescription('😀'.repeat(280))).toBe('😀'.repeat(280));
     expect(() => normalizeInstitutionDescription('😀'.repeat(281))).toThrow(InstitutionRuleError);
     expect(() => normalizeInstitutionDescription('a\u0085b')).toThrow(InstitutionRuleError);
+    expect(() => normalizeInstitutionDescription('a\ud800b')).toThrow(InstitutionRuleError);
     expect(normalizeInstitutionDescription('  hola  ')).toBe('hola');
     expect(normalizeInstitutionDescription('   ')).toBeNull();
     expect(normalizeInstitutionDescription(undefined)).toBeNull();

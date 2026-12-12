@@ -57,6 +57,13 @@ const metabolismPool = createPgPool({
   statementTimeoutMs: Math.min(5000, shutdownTimeoutMs),
 });
 
+for (const [label, workerPool] of [
+  ['runtime', pool],
+  ['metabolism', metabolismPool],
+] as const) {
+  workerPool.on('error', () => log.error({ event: 'worker.pool_idle_error', pool: label }));
+}
+
 // El worker necesita una conexión dedicada: sus operaciones abren transacción
 // y el handler se ejecuta dentro de ella.
 const notificationStore = new NotificationStore({ pool });

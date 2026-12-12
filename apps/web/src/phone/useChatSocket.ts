@@ -82,6 +82,7 @@ export function useChatSocket({
       statusRef.current(attempt === 0 ? 'connecting' : 'reconnecting');
       const ws = new WebSocket(socketUrl(worldId));
       socket = ws;
+      let catchingUp = true;
       ws.onopen = () => {
         if (closed || socket !== ws) return;
         ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
@@ -129,6 +130,7 @@ export function useChatSocket({
           attempt = 0;
           statusRef.current('live');
           if (!subscribedHasMore(record)) {
+            catchingUp = false;
             backlogPages = 0;
             backlogCursor = pageMax;
             return;
@@ -143,6 +145,7 @@ export function useChatSocket({
             backlogErrorRef.current?.('backlog_page_limit');
             return;
           }
+          catchingUp = true;
           ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: backlogCursor }));
           return;
         }
@@ -173,6 +176,7 @@ export function useChatSocket({
           return;
         }
         if (record['type'] === 'message') {
+          if (catchingUp) return; // committed frames are recovered by the pending page
           const candidate = record['message'];
           if (typeof candidate !== 'object' || candidate === null) {
             fail('invalid_frame');

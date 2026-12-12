@@ -926,7 +926,10 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             worldId,
             conversationId,
             send: (data) => {
-              if (!subscriberActive || closed) return;
+              // Keep the old listener registered for revocation, but don't let
+              // live frames advance the client cursor while replacing its backlog.
+              const currentSync = syncing.get(conversationId);
+              if (!subscriberActive || closed || (currentSync && currentSync !== attempt)) return;
               let payload: Record<string, unknown> | null = null;
               try {
                 payload = JSON.parse(data) as Record<string, unknown>;

@@ -553,6 +553,17 @@ async function main() {
         const first = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
         await seedInventory(METAB, id, 'pan', 3);
         const second = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
+        const ruleReceipt = await pool.query(
+          "SELECT result->'foodRule' AS rule,result->>'foodRuleVersion' AS revision FROM game_food_consumption WHERE world_id=$1 AND character_id=$2 AND idempotency_key='metab-idem-1'",
+          [METAB, id],
+        );
+        assert.deepEqual(ruleReceipt.rows[0].rule, {
+          format: 'food-effect-v1',
+          productId: 'pan',
+          satietyPerUnit: 12,
+          energyPerUnit: 2,
+        });
+        assert.match(ruleReceipt.rows[0].revision, /^[0-9a-f]{64}$/);
         assert.equal(first.consumed.replayed, false);
         assert.equal(second.consumed.replayed, true);
         assert.equal(second.life.hunger, first.life.hunger);
@@ -766,7 +777,7 @@ async function main() {
         const first = Date.now() - HOUR;
         await game.getLife(w, id, first);
         await setLife(w, id, 80, 80, first);
-        async function tick() {
+        async function tick(disconnectIdle = false) {
           const child = spawn(process.execPath, ['services/worker/dist/main.js'], {
             env: {
               ...process.env,
@@ -776,6 +787,9 @@ async function main() {
               WORKER_OWNER: 'restart-probe',
               TICK_MS: '1000',
               WORKER_POLL_MS: '250',
+              WORKER_MAX_JOBS_PER_ITERATION: '1',
+              WORKER_MAX_MESSAGES: '1',
+              WORKER_MAX_CATCHUP_TICKS: '1',
               METABOLISM_ENABLED: 'true',
               METABOLISM_BATCH: '100',
               METABOLISM_ENERGY_DECAY_PER_HOUR: '3',
@@ -786,46 +800,119 @@ async function main() {
             stdio: ['ignore', 'pipe', 'pipe'],
           });
           const ended = once(child, 'exit');
-          let timer;
-          try {
-            await Promise.race([
-              ended.then(() => {
-                throw Error('worker detenido antes de avanzar');
-              }),
-              new Promise((resolve, reject) => {
-                let log = '';
-                timer = setTimeout(
-                  () => reject(Error('worker sin lote: ' + log.slice(-400))),
-                  20000,
-                );
-                child.stdout.on('data', (data) => {
-                  log = (log + data).slice(-4096);
-                  for (const line of log.split('\n').slice(0, -1)) {
-                    let record;
-                    try {
-                      record = JSON.parse(line);
-                    } catch {
-                      continue;
-                    }
-                    if (record.event === 'metabolism.batch') {
-                      if (record.errors !== 0 || record.processed < 1)
+          const observed = [];
+          child.stderr.on('data', (chunk) => {
+            for (const line of String(chunk).trim().split('\n')) {
+              try {
+                observed.push(JSON.parse(line).event);
+              } catch {
+                /* non-JSON diagnostic */
+              }
+            }
+          });
+          async function waitBatch() {
+            let timer;
+            let output = '';
+            let onData;
+            try {
+              await Promise.race([
+                ended.then(() => {
+                  throw Error('worker detenido antes de avanzar');
+                }),
+                new Promise((resolve, reject) => {
+                  timer = setTimeout(
+                    () => reject(Error('worker sin lote limpio: ' + observed.slice(-5).join(', '))),
+                    20000,
+                  );
+                  onData = (chunk) => {
+                    output += chunk;
+                    const lines = output.split('\n');
+                    output = lines.pop();
+                    for (const line of lines) {
+                      let record;
+                      try {
+                        record = JSON.parse(line);
+                      } catch {
+                        continue;
+                      }
+                      observed.push(record.event);
+                      if (record.event !== 'metabolism.batch') continue;
+                      if (record.errors || record.processed < 1)
                         reject(Error('lote sin avance limpio: ' + line));
                       else resolve();
                     }
-                  }
-                });
-                child.stderr.on('data', (data) => {
-                  log = (log + data).slice(-4096);
-                });
-              }),
-            ]);
-          } finally {
-            clearTimeout(timer);
-            child.kill('SIGTERM');
-            const [code, signal] = await ended;
-            assert.deepEqual([code, signal], [0, null], 'el worker debe terminar limpiamente');
+                  };
+                  child.stdout.on('data', onData);
+                }),
+              ]);
+            } finally {
+              clearTimeout(timer);
+              if (onData) child.stdout.off('data', onData);
+            }
           }
-          assert.deepEqual(await ended, [0, null], 'el worker debe salir limpiamente');
+          async function stopWorker() {
+            child.kill('SIGTERM');
+            let deadline;
+            try {
+              const result = await Promise.race([
+                ended,
+                new Promise((resolve) => {
+                  deadline = setTimeout(() => resolve(null), 20000);
+                }),
+              ]);
+              if (result === null) {
+                child.kill('SIGKILL');
+                await ended;
+                throw Error('worker no terminó dentro del plazo');
+              }
+              assert.deepEqual(result, [0, null], 'el worker debe terminar limpiamente');
+            } finally {
+              clearTimeout(deadline);
+            }
+          }
+          try {
+            await waitBatch();
+            if (disconnectIdle) {
+              // Isolated database created by this lab; only this worker's idle metabolism pool.
+              const checkpoint = async () =>
+                Number(
+                  (
+                    await pool.query(
+                      'SELECT last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                      [w, id],
+                    )
+                  ).rows[0].last_applied_ms,
+                );
+              const beforeLoss = await checkpoint();
+              const lost = await pool.query(
+                "SELECT pid,pg_terminate_backend(pid) AS lost FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND state='idle'",
+              );
+              const terminated = lost.rows.filter((r) => r.lost).map((r) => r.pid);
+              assert.ok(terminated.length);
+              const until = Date.now() + 20000;
+              let replacement = false;
+              while (Date.now() < until && child.exitCode === null) {
+                const other = await pool.query(
+                  "SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND NOT(pid=ANY($1::int[]))",
+                  [terminated],
+                );
+                if (other.rowCount && (await checkpoint()) > beforeLoss) {
+                  replacement = true;
+                  break;
+                }
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              }
+              assert.ok(
+                replacement,
+                'el mismo proceso reemplaza la conexión y persiste un checkpoint posterior: ' +
+                  beforeLoss +
+                  ' -> ' +
+                  (await checkpoint()),
+              );
+            }
+          } finally {
+            await stopWorker();
+          }
           return (
             await pool.query(
               'SELECT energy,hunger,last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
@@ -833,7 +920,7 @@ async function main() {
             )
           ).rows[0];
         }
-        const a = await tick();
+        const a = await tick(true);
         const b = await tick();
         assert.ok(
           Number(a.energy) > 76.9 &&

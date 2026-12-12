@@ -251,7 +251,7 @@ export function normalizeInstitutionDescription(raw: string | null | undefined):
       `la descripción no puede superar ${MAX_INSTITUTION_DESCRIPTION_LENGTH} caracteres`,
     );
   }
-  if (hasControlCharacter(trimmed)) {
+  if (hasControlCharacter(trimmed) || /\p{Cs}/u.test(trimmed)) {
     throw new InstitutionRuleError('invalid_description', 'la descripción contiene control');
   }
   return trimmed;

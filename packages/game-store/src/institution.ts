@@ -1472,23 +1472,27 @@ export class PlayerInstitutionStore {
         input.description === undefined
           ? player_institution.description
           : this.#normalize(() => normalizeInstitutionDescription(input.description));
-      await client.query(
+      const change = await client.query<{ occurred_at: string }>(
         `UPDATE player_institution
-            SET name = $3, description = $4, updated_at = now(), version = version + 1
-          WHERE world_id = $1 AND institution_id = $2`,
+            SET name = $3, description = $4, updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+          WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS occurred_at`,
         [worldId, institutionId, name, description],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId,
-        actorKind: 'player',
-        action: 'player_institution.update',
-        subject: institutionId,
-        details: {
-          nameChanged: name !== player_institution.name,
-          descriptionChanged: description !== player_institution.description,
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId,
+          actorKind: 'player',
+          action: 'player_institution.update',
+          subject: institutionId,
+          details: {
+            nameChanged: name !== player_institution.name,
+            descriptionChanged: description !== player_institution.description,
+          },
         },
-      });
+        change.rows[0]!.occurred_at,
+      );
       const updated = await this.#selectInstitution(client, worldId, actorId, institutionId);
       await receipt.save(updated);
       await client.query('COMMIT');

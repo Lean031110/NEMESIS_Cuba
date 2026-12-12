@@ -357,7 +357,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     baseURL: WEB_ORIGIN,
   });
   const page = await context.newPage();
+  const guestProbes = new WeakSet();
+  let guest401 = 0;
+  page.on('request', (request) => {
+    if (anonymous && request.method() === 'GET' && request.url() === WEB_ORIGIN + '/auth/session')
+      guestProbes.add(request);
+  });
   page.on('response', (response) => {
+    if (response.url() === WEB_ORIGIN + '/auth/session' && response.status() === 401) {
+      if (guestProbes.has(response.request())) guest401++;
+      else consoleErrors.push('401 en una lectura de sesión iniciada con autenticación');
+    }
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {
       const entry = { method: response.request().method(), url, status: response.status() };
@@ -385,11 +395,26 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     if (message.type() === 'error') {
       const url = message.location().url;
       if (
-        anonymous &&
+        guest401 > 0 &&
         url === WEB_ORIGIN + '/auth/session' &&
         /^Failed to load resource: the server responded with a status of 401\b/.test(message.text())
-      )
+      ) {
+        guest401--;
         return;
+      }
+      if (testingOutage && message.text().includes('net::ERR_INTERNET_DISCONNECTED')) {
+        const ws = /^WebSocket connection to '([^']+)' failed:/.exec(message.text());
+        if (ws?.[1]) {
+          const target = new URL(ws[1]);
+          if (
+            target.origin === WEB_ORIGIN.replace(/^http/, 'ws') &&
+            target.pathname === '/ws/presence'
+          ) {
+            network.push({ url: target.href, failed: 'expected presence outage' });
+            return;
+          }
+        }
+      }
       if (
         testingOutage &&
         message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
@@ -1294,9 +1319,17 @@ async function main() {
       WORKER_POLL_MS: '500',
     },
   });
+  const launched = new Promise((resolve, reject) => {
+    worker.once('spawn', resolve);
+    worker.once('error', reject);
+  });
+  const workerEnd = new Promise((resolve) =>
+    worker.once('close', (code, signal) => resolve({ code, signal })),
+  );
   let web = null;
   let browser = null;
   try {
+    await launched;
     await waitForHttp(`http://127.0.0.1:${API_PORT}/health`);
     const kernel = await fetch(`http://127.0.0.1:${API_PORT}/health/kernel`).then((response) =>
       response.json(),
@@ -1338,10 +1371,8 @@ async function main() {
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
     process.exitCode = 1;
   } finally {
-    if (worker.exitCode === null && worker.signalCode === null) {
-      const ended = new Promise((resolve) =>
-        worker.once('exit', (code, signal) => resolve({ code, signal })),
-      );
+    if (worker.pid !== undefined && worker.exitCode === null && worker.signalCode === null) {
+      const ended = workerEnd;
       worker.kill('SIGTERM');
       let timer;
       const timeout = new Promise((resolve) => {

@@ -1005,6 +1005,16 @@ async function main() {
           ),
         ]);
         assert.equal(results.filter((result) => result.status === 'fulfilled').length, 2);
+        assert.deepEqual(results.map((r) => r.value.replayed).sort(), [false, true]);
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT 1 FROM game_audit_log WHERE world_id=$1 AND subject=$2 AND actor_id=$3 AND action='player_institution.invitation.accept' AND details->>'invitationId'=$4",
+              [WORLD, communityId, outsiderId, invitation.invitationId],
+            )
+          ).rowCount,
+          1,
+        );
         const rows = await pool.query(
           `SELECT count(*)::int AS n FROM player_institution_membership
             WHERE world_id = $1 AND institution_id = $2 AND character_id = $3 AND status = 'active'`,
@@ -1120,6 +1130,12 @@ async function main() {
       const b = (await create(owner, 'Segundo centro')).institutionId;
       await test('replay tras editar, y claves compartidas entre instituciones', async () => {
         await store.update(WORLD, owner, a, { name: 'Nuevo nombre' }, crypto.randomUUID());
+        const stamp = await pool.query(
+          "SELECT i.updated_at=a.created_at AS same_instant FROM player_institution i JOIN game_audit_log a ON a.subject=i.institution_id::text AND a.world_id=i.world_id AND a.action='player_institution.update' WHERE i.institution_id=$1 AND i.world_id=$2 ORDER BY i.version DESC,a.created_at DESC LIMIT 1",
+          [a, WORLD],
+        );
+        assert.equal(stamp.rows[0]?.same_instant, true);
+
         const replay = await create(owner, 'Primer centro', 'original-receipt');
         assert.equal(replay.name, 'Primer centro');
         const both = await Promise.allSettled([
@@ -1201,6 +1217,10 @@ async function main() {
           store.archive(WORLD, owner, inst, 'archive-contended'),
         ]);
         assert.equal(outcomes[1].status, 'fulfilled');
+        if (outcomes[0].status === 'rejected') {
+          assert.equal(outcomes[0].reason.code, 'invitation_not_pending');
+          assert.equal(outcomes[0].reason.status, 409);
+        }
         assert.equal(await count(inst, null), 0);
         await assert.rejects(
           store.archive(WORLD, other, inst, 'archive-contended'),

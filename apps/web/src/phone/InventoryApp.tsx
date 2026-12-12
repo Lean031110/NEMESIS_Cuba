@@ -1,5 +1,5 @@
 import { Button, Meter, Section } from '../ui';
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { ApiError, errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { InventoryItem, LifeSnapshot } from '../api/types';
@@ -51,8 +51,10 @@ function clearPendingEatKey(slot: string, key: string): void {
   if (pendingEatKeys.get(slot) !== key) return;
   pendingEatKeys.delete(slot);
   try {
-    if (sessionStorage.getItem(slot) === key) sessionStorage.removeItem(slot);
-    staleEatStorageSlots.delete(slot);
+    const stored = sessionStorage.getItem(slot);
+    if (stored === key) sessionStorage.removeItem(slot);
+    if (stored === key || stored === null) staleEatStorageSlots.delete(slot);
+    else staleEatStorageSlots.add(slot);
   } catch {
     // The request succeeded, but an inaccessible old storage value must not be reused.
     staleEatStorageSlots.add(slot);
@@ -107,33 +109,41 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   // Reutiliza la clave si un intento anterior no llegó a confirmarse: un
   // reintento tras un corte de red no debe descontar dos unidades.
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
-    try {
-      const [inventory, nextLife] = await Promise.all([api.inventory(), api.life()]);
-      setItems(inventory.items);
-      setLife(nextLife);
-    } catch (caught) {
-      setError(errorLabel(caught));
-    }
+    const request = ++generation.current;
+    const current = () => request === generation.current;
+    await Promise.all([
+      api.inventory().then(
+        (r) => {
+          if (current()) setItems(r.items);
+        },
+        (e) => {
+          if (current()) setError(errorLabel(e));
+        },
+      ),
+      api.life().then(
+        (r) => {
+          if (current()) setLife(r);
+        },
+        (e) => {
+          if (current()) {
+            setLife(null);
+            setError(errorLabel(e));
+          }
+        },
+      ),
+    ]);
   }, [api]);
-
   useEffect(() => {
-    let active = true;
-    void Promise.all([api.inventory(), api.life()])
-      .then(([inventory, nextLife]) => {
-        if (!active) return;
-        setItems(inventory.items);
-        setLife(nextLife);
-      })
-      .catch((caught) => {
-        if (active) setError(errorLabel(caught));
-      });
+    void load();
     return () => {
-      active = false;
+      generation.current++;
     };
-  }, [api]);
+  }, [load]);
 
   async function eat(item: Pick<InventoryItem, 'productId' | 'displayName'>): Promise<void> {
+    const mutation = ++generation.current;
     setBusyId(item.productId);
     setError(null);
     setNotice(null);
@@ -142,6 +152,7 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
     try {
       const result = await api.eat(item.productId, 1, key);
       clearPendingEatKey(slot, key);
+      if (mutation !== generation.current) return;
       if (result.snapshotSource === 'committed_receipt') {
         setLife(null);
         setItems([]);

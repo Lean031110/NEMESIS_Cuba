@@ -75,6 +75,11 @@ function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
     myInstitutions: vi.fn(async () => ({ items: [INSTITUTION] })),
     institutions: vi.fn(async () => ({ items: [INSTITUTION], total: 1 })),
     myInvitations: vi.fn(async () => ({ items: [] })),
+    institution: vi.fn(async (id: string) => ({
+      ...INSTITUTION,
+      institutionId: id,
+      name: id === INSTITUTION_ID ? INSTITUTION.name : 'Segunda',
+    })),
     institutionMembers: vi.fn(async () => ({ items: [MEMBER] })),
     createInstitution: vi.fn(async () => ({ ...INSTITUTION, name: 'Nueva' })),
     inviteToInstitution: vi.fn(async () => INVITATION),
@@ -281,7 +286,7 @@ describe('InstitutionsApp', () => {
     const api = fakeApi({
       myInstitutions: async () => ({ items: [] }),
       institutions: async () => ({ items: [{ ...INSTITUTION, myRole: null }], total: 1 }),
-      institution: async () => INSTITUTION,
+      institution: async () => (joined ? INSTITUTION : { ...INSTITUTION, myRole: null }),
       institutionMembers: async () => {
         if (!joined) throw new ApiError(403, 'not_member');
         return { items: [MEMBER] };

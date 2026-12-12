@@ -364,7 +364,7 @@ export class PhoneApi {
   ): Promise<PlayerInstitutionView> {
     return this.#institutionMutation(
       world(this.worldId, '/player-institutions'),
-      { method: 'POST', body: JSON.stringify(input) },
+      { method: 'POST', body: JSON.stringify({ ...input, name: input.name?.normalize('NFC') }) },
       idempotencyKey,
     );
   }
@@ -378,7 +378,7 @@ export class PhoneApi {
       world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}`),
       {
         method: 'PATCH',
-        body: JSON.stringify(input),
+        body: JSON.stringify({ ...input, name: input.name?.normalize('NFC') }),
       },
       idempotencyKey,
     );

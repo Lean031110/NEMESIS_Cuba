@@ -430,7 +430,9 @@ export class LifeStore {
               throw error;
             await client.query('ROLLBACK');
             return {
-              ...row.result,
+              life: row.result.life,
+              inventory: row.result.inventory,
+              worldTimeMs: row.result.worldTimeMs,
               snapshotSource: 'committed_receipt',
               consumed: { ...row.result.consumed, replayed: true },
             };
@@ -485,6 +487,13 @@ export class LifeStore {
         },
         units,
       );
+      const foodRule = {
+        format: 'food-effect-v1',
+        productId: input.productId,
+        satietyPerUnit: Number(definition.satiety_per_unit),
+        energyPerUnit: Number(definition.energy_per_unit),
+      };
+      const foodRuleVersion = createHash('sha256').update(JSON.stringify(foodRule)).digest('hex');
       const after = applyFoodEffect(before, effect);
       const next: AdvancedLife = {
         state: after,
@@ -525,6 +534,7 @@ export class LifeStore {
           units,
           satietyBefore: round(before.hunger),
           satietyAfter: round(after.hunger),
+          foodRuleVersion,
           energyBefore: round(before.energy),
           energyAfter: round(after.energy),
           idempotencyKey,
@@ -546,7 +556,7 @@ export class LifeStore {
           after.hunger.toFixed(3),
           before.energy.toFixed(3),
           after.energy.toFixed(3),
-          JSON.stringify(result),
+          JSON.stringify({ ...result, foodRule, foodRuleVersion }),
         ],
       );
       await client.query('COMMIT');

@@ -30,7 +30,11 @@ const KINDS: readonly InstitutionKind[] = ['community', 'enterprise', 'hospital'
 type Tab = 'mine' | 'directory' | 'invitations';
 
 function dateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-CU', { day: '2-digit', month: 'short' });
+  return new Date(iso).toLocaleDateString('es-CU', {
+    timeZone: 'America/Havana',
+    day: '2-digit',
+    month: 'short',
+  });
 }
 
 export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Element {
@@ -163,14 +167,22 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       const request = ++generation.current;
       navigation.current++;
       selectedId.current = institution.institutionId;
-      setSelected(institution);
+      setSelected({ ...institution, myRole: null });
       setInviteId('');
       setMembers([]);
       setRoster('loading');
       setRoleDrafts({});
       setError(null);
       try {
-        const response = await api.institutionMembers(institution.institutionId);
+        const [detail, rosterResult] = await Promise.allSettled([
+          api.institution(institution.institutionId),
+          api.institutionMembers(institution.institutionId),
+        ]);
+        if (request !== generation.current) return;
+        if (detail.status === 'fulfilled') setSelected(detail.value);
+        else throw detail.reason;
+        if (rosterResult.status === 'rejected') throw rosterResult.reason;
+        const response = rosterResult.value;
         if (request !== generation.current) return;
         setMembers(response.items);
         setRoster('visible');
@@ -255,9 +267,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       );
       await loadRef.current();
       if (action === 'accept' && selectedId.current === invitation.institutionId) {
-        const request = generation.current;
-        const fresh = await api.institution(invitation.institutionId);
-        if (request === generation.current) await open(fresh);
+        if (selected && selected.institutionId === invitation.institutionId) await open(selected);
+        else {
+          const request = generation.current;
+          const fresh = await api.institution(invitation.institutionId);
+          if (request === generation.current) await open(fresh);
+        }
       }
     } catch (caught) {
       setError(errorLabel(caught));
@@ -325,14 +340,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function leave(): Promise<void> {
     if (selected === null) return;
-    const request = generation.current;
     setBusy('leave');
     setError(null);
     setNotice(null);
     try {
       await api.leaveInstitution(selected.institutionId);
       setNotice(`Saliste de ${selected.name}.`);
-      if (request === generation.current) {
+      if (selectedId.current === selected.institutionId) {
         generation.current++;
         selectedId.current = null;
         setSelected(null);
@@ -347,14 +361,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function archive(): Promise<void> {
     if (selected === null) return;
-    const request = generation.current;
     setBusy('archive');
     setError(null);
     setNotice(null);
     try {
       const archived = await api.archiveInstitution(selected.institutionId);
       setNotice(`${archived.name} quedó archivada.`);
-      if (request === generation.current) {
+      if (selectedId.current === selected.institutionId) {
         generation.current++;
         selectedId.current = null;
         setSelected(null);
@@ -367,12 +380,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     }
   }
 
-  const visibleDirectory = directory.filter((institution) => {
-    if (filterKind !== '' && institution.kind !== filterKind) return false;
-    if (filterText.trim() === '') return true;
-    const needle = filterText.normalize('NFC').trim().toLowerCase();
-    return institution.name.toLowerCase().includes(needle) || institution.slug.includes(needle);
-  });
+  const visibleDirectory = page.key === pageKey ? directory : [];
 
   return (
     <div className="app-scroll" data-testid="institutions-app">
@@ -577,6 +585,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           <Button
             type="button"
             className="text-action"
+            disabled={busy === 'create'}
             data-testid="institutions-create-toggle"
             onClick={() => setShowCreate((current) => !current)}
           >
@@ -596,6 +605,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               Tipo
               <select
                 value={kind}
+                disabled={busy === 'create'}
                 data-testid="institution-kind"
                 onChange={(event) => setKind(event.target.value as InstitutionKind)}
               >
@@ -610,6 +620,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               Nombre
               <input
                 value={name}
+                disabled={busy === 'create'}
                 data-testid="institution-name"
                 onChange={(event) => setName(event.target.value)}
                 placeholder="Bodega Central"
@@ -620,6 +631,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               <textarea
                 value={description}
                 rows={2}
+                disabled={busy === 'create'}
                 data-testid="institution-description"
                 onChange={(event) => setDescription(event.target.value)}
                 placeholder="Qué hace y a quién sirve"

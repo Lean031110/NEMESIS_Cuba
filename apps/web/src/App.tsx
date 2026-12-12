@@ -216,13 +216,13 @@ function AuthRoute({
   );
 }
 
-function GameRoute(): JSX.Element {
+function GameRoute({
+  pendingMutations,
+}: {
+  readonly pendingMutations: Map<string, string>;
+}): JSX.Element {
   const { session, signOut, signingOut } = useSession();
   const { navigate } = useRouter();
-  const pendingMutations = useMemo(
-    () => new Map<string, string>(),
-    [session?.character.characterId, session?.character.worldId],
-  );
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
     session?.character.originTerritoryId !== undefined;
@@ -277,6 +277,12 @@ function CharacterRoute(): JSX.Element {
 }
 
 function Routes(): JSX.Element {
+  const { session } = useSession();
+  const pendingMutations = useMemo(
+    () => new Map<string, string>(),
+    [session?.character.characterId, session?.character.worldId],
+  );
+
   const { pathname, search, navigate } = useRouter();
 
   useEffect(() => {
@@ -477,7 +483,7 @@ function Routes(): JSX.Element {
         </AppShell>
       );
     case ROUTES.play:
-      return <GameRoute />;
+      return <GameRoute pendingMutations={pendingMutations} />;
     case ROUTES.character:
       return (
         <AppShell>

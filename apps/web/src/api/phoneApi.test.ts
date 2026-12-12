@@ -30,6 +30,21 @@ describe('PhoneApi — sesión', () => {
     expect(new Set(keys).size).toBe(1);
   });
 
+  it('envía nombres equivalentes ya compuestos dentro del límite de transporte', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)).name);
+      return response(200, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const name = '각'.repeat(60);
+    const decomposed = name.normalize('NFD');
+    expect([...decomposed].length).toBe(180);
+    await api.createInstitution({ kind: 'community', name: decomposed });
+    await api.updateInstitution('group', { name: decomposed });
+    expect(bodies).toEqual([name, name]);
+  });
+
   it.each([201, 409])('una respuesta tardía (%i) no borra una clave posterior', async (status) => {
     const calls: {
       key: string | null;

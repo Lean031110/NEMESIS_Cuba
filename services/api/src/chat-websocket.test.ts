@@ -115,6 +115,17 @@ describe('services/api — carrera bloqueo/suscripción WebSocket', () => {
         await app.close();
         return;
       }
+      if (renewal) {
+        hub.publish(CONVERSATION_ID, {
+          type: 'message',
+          message: { seq: 200, conversationId: CONVERSATION_ID },
+        });
+        socket.send(JSON.stringify({ type: 'ping' }));
+        await vi.waitFor(() =>
+          expect(received.some((raw) => JSON.parse(raw).type === 'pong')).toBe(true),
+        );
+        expect(received.some((raw) => JSON.parse(raw).type === 'message')).toBe(false);
+      }
       expect(hub.closePair(WORLD, A, B, 'chat_blocked')).toBe(1);
       expect(await closed).toBe(1008);
       releaseSecond();

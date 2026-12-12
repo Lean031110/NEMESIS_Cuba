@@ -110,6 +110,7 @@ describe('InventoryApp', () => {
       consumed: { productId: 'pan', units: 1, satietyDelta: 12, energyDelta: 2, replayed: true },
     }));
     const api = fakeApi(eat);
+    vi.mocked(api.inventory).mockResolvedValue({ items: [] });
     vi.mocked(api.life).mockRejectedValue(new ApiError(503, 'invalid_metabolism_policy'));
     render(<InventoryApp api={api} />);
     expect(screen.queryByRole('button', { name: 'Confirmar consumo de arroz' })).toBeNull();
@@ -119,6 +120,36 @@ describe('InventoryApp', () => {
     expect(screen.getByTestId('inventory-energy').textContent).toBe('—');
     expect(screen.queryByTestId('inventory-item-pan')).toBeNull();
     expect(sessionStorage.getItem(slot)).toBeNull();
+  });
+
+  it('muestra el inventario aunque la vida falle y descarta la lectura anterior al consumo', async () => {
+    const slot = JSON.stringify(['eat', LIFE.worldId, LIFE.characterId, 'pan']);
+    sessionStorage.setItem(slot, 'key-pending');
+    let finish!: (v: { items: InventoryItem[] }) => void;
+    const api = fakeApi(
+      vi.fn(async () => ({
+        life: LIFE,
+        worldTimeMs: 1000,
+        inventory: [],
+        consumed: { productId: 'pan', units: 1, satietyDelta: 12, energyDelta: 2, replayed: true },
+      })),
+    );
+    vi.mocked(api.inventory).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    vi.mocked(api.life).mockRejectedValue(new ApiError(503, 'invalid_metabolism_policy'));
+    const mounted = render(<InventoryApp api={api} />);
+    fireEvent.click(await screen.findByText('Confirmar consumo de pan'));
+    await screen.findByTestId('inventory-notice');
+    await act(async () => finish({ items: [PAN] }));
+    expect(screen.queryByTestId('eat-pan')).toBeNull();
+    mounted.unmount();
+    render(<InventoryApp api={api} />);
+    expect(await screen.findByTestId('eat-pan')).toBeTruthy();
+    expect(screen.getByTestId('inventory-energy').textContent).toBe('—');
   });
 
   it('consume y reutiliza la clave aunque sessionStorage falle y el componente se remonte', async () => {
