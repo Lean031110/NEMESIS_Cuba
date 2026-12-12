@@ -1091,9 +1091,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('conversation-' + chat.conversationId).click();
       await page.getByTestId('chat-messages').getByText(message, { exact: true }).waitFor();
-      await page
-        .locator('[data-testid=chat-socket-status][data-status=live]')
-        .waitFor({ state: 'attached' });
+      const connection = page.locator('[data-testid=chat-socket-status][data-status=live]');
+      await connection.waitFor({ state: 'visible' });
+      assert.equal((await connection.innerText()).trim(), 'En línea');
       assert.ok(subscribed, 'el servidor confirmó la suscripción a este chat');
       const published = await fetch(
         WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
