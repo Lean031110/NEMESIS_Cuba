@@ -73,6 +73,19 @@ export interface InventoryLotView {
   readonly expiresAtMs: number | null;
 }
 
+export interface InventoryReservationView {
+  readonly reservationId: string;
+  readonly lotId: string;
+  readonly warehouseId: string;
+  readonly goodId: string;
+  readonly ownerKind: string;
+  readonly ownerId: string;
+  readonly units: number;
+  readonly status: string;
+  readonly sourceRef: string;
+  readonly createdAt: string;
+}
+
 export interface ProductionOrderView {
   readonly orderId: string;
   readonly companyId: string;
@@ -234,6 +247,7 @@ export interface CompanyDashboard {
   readonly facilities: readonly FacilityView[];
   readonly warehouses: readonly WarehouseView[];
   readonly inventory: readonly InventoryLotView[];
+  readonly reservations: readonly InventoryReservationView[];
   readonly productionOrders: readonly ProductionOrderView[];
   readonly jobs: readonly JobView[];
   readonly payroll: readonly PayrollRunView[];
@@ -274,6 +288,13 @@ export interface AdminEconomyOverview {
     readonly lost: number;
     readonly freightMinor: number;
   };
+  readonly inventory: {
+    readonly lots: number;
+    readonly units: number;
+    readonly reservedUnits: number;
+    readonly warehouses: number;
+  };
+  readonly reservations: { readonly active: number; readonly units: number };
   readonly foreignTrade: { readonly importsMinor: number; readonly exportsMinor: number };
   readonly prices: {
     readonly goods: number;
@@ -324,6 +345,24 @@ export interface ScheduleProductionRequest {
   readonly worldId: string;
   readonly characterId: string;
   readonly orderId: string;
+  readonly idempotencyKey: string;
+}
+
+export interface ReserveInventoryRequest {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly companyId: string;
+  readonly goodId: string;
+  readonly units: number;
+  readonly warehouseId?: string;
+  readonly sourceRef?: string;
+  readonly idempotencyKey: string;
+}
+
+export interface ReleaseInventoryRequest {
+  readonly worldId: string;
+  readonly characterId: string;
+  readonly reservationId: string;
   readonly idempotencyKey: string;
 }
 
@@ -400,6 +439,8 @@ export interface WorldEconomyService {
   ): Promise<readonly ShipmentView[]>;
   listHouseholds(worldId: string): Promise<readonly HouseholdView[]>;
   listIndicators(worldId: string, limit: number): Promise<readonly IndicatorView[]>;
+  reserveInventory(request: ReserveInventoryRequest): Promise<InventoryReservationView>;
+  releaseInventory(request: ReleaseInventoryRequest): Promise<InventoryReservationView>;
   createProductionOrder(request: CreateProductionOrderRequest): Promise<ProductionOrderView>;
   scheduleProductionOrder(request: ScheduleProductionRequest): Promise<ProductionOrderView>;
   createSupplierOrder(request: CreateSupplierOrderRequest): Promise<SupplierOrderView>;

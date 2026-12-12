@@ -6,7 +6,8 @@
  *  - El dinero solo se mueve por `economy_journal`/`economy_posting`; nunca se
  *    edita un saldo a mano.
  *  - La cantidad física solo se mueve por lotes y `economy_inventory_movement`.
- *    Consumir un insumo exige `quantity_units >= x` en la misma sentencia.
+ *    Consumir un insumo exige `quantity_units - reserved_units >= x` en la
+ *    misma sentencia. Las reservas activas nunca se consumen.
  *  - Los ciclos son idempotentes por `(world, cycle_kind, cycle_no)` y por
  *    claves estables en diarios, movimientos y órdenes.
  */
@@ -61,12 +62,15 @@ import type {
   HouseholdView,
   IndicatorView,
   InventoryLotView,
+  InventoryReservationView,
   JobView,
   PayrollRunView,
   PriceView,
   ProductionOrderView,
   PublicProcurementRequest,
   ReceiveShipmentRequest,
+  ReleaseInventoryRequest,
+  ReserveInventoryRequest,
   RecipeView,
   ScheduleProductionRequest,
   ShipmentView,
@@ -540,6 +544,19 @@ export class EconomyWorldStore implements WorldEconomyService {
     }
   }
 
+  async #worldTick(client: PoolClient, worldId: string): Promise<number> {
+    try {
+      const world = await client.query<{ tick: string | number }>(
+        `SELECT tick FROM runtime_world WHERE id = $1`,
+        [worldId],
+      );
+      const row = world.rows[0];
+      return row === undefined ? this.#tickFromNow() : asInt(row.tick, 'tick');
+    } catch {
+      return this.#tickFromNow();
+    }
+  }
+
   async #ensureBudgetPeriod(client: PoolClient, worldId: string, period: string): Promise<void> {
     for (const line of BUDGET_TEMPLATE) {
       await client.query(
@@ -777,7 +794,7 @@ export class EconomyWorldStore implements WorldEconomyService {
     const lots = await client.query<LotRow>(
       `SELECT * FROM economy_inventory_lot
         WHERE world_id = $1 AND warehouse_id = $2 AND good_id = $3
-          AND status = 'available' AND quantity_units > 0
+          AND status = 'available' AND quantity_units - reserved_units > 0
           AND (expires_at_ms IS NULL OR expires_at_ms > $4)
         ORDER BY produced_at_ms, lot_id
         FOR UPDATE`,
@@ -793,13 +810,14 @@ export class EconomyWorldStore implements WorldEconomyService {
         [options.worldId, movementKey],
       );
       if (already.rowCount === 1) continue;
-      const available = asInt(lot.quantity_units, 'quantity_units');
+      const available =
+        asInt(lot.quantity_units, 'quantity_units') - asInt(lot.reserved_units, 'reserved_units');
       const take = Math.min(available, remaining);
       if (take <= 0) continue;
       const updated = await client.query(
         `UPDATE economy_inventory_lot
             SET quantity_units = quantity_units - $3, updated_at = now()
-          WHERE world_id = $1 AND lot_id = $2 AND quantity_units >= $3
+          WHERE world_id = $1 AND lot_id = $2 AND quantity_units - reserved_units >= $3
           RETURNING quantity_units`,
         [options.worldId, lot.lot_id, take],
       );
@@ -1152,6 +1170,7 @@ export class EconomyWorldStore implements WorldEconomyService {
       const facilities = await this.#facilities(client, worldId, companyId);
       const warehouses = await this.#warehouses(client, worldId, companyId);
       const inventory = await this.#inventory(client, worldId, companyId);
+      const reservations = await this.#reservations(client, worldId, companyId);
       const productionOrders = await this.#productionOrders(client, worldId, companyId);
       const jobs = await this.#jobs(client, worldId, companyId);
       const payroll = await this.#payroll(client, worldId, companyId);
@@ -1162,6 +1181,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         facilities,
         warehouses,
         inventory,
+        reservations,
         productionOrders,
         jobs,
         payroll,
@@ -1325,6 +1345,60 @@ export class EconomyWorldStore implements WorldEconomyService {
       source: row.source,
       expiresAtMs: row.expires_at_ms === null ? null : asInt(row.expires_at_ms, 'expires_at_ms'),
     }));
+  }
+
+  async #reservations(
+    client: PoolClient,
+    worldId: string,
+    companyId: string,
+  ): Promise<readonly InventoryReservationView[]> {
+    const rows = await client.query<{
+      reservation_id: string;
+      lot_id: string;
+      warehouse_id: string;
+      good_id: string;
+      owner_kind: string;
+      owner_id: string;
+      units: string | number;
+      status: string;
+      source_ref: string;
+      created_at: Date;
+    }>(
+      `SELECT r.reservation_id, r.lot_id, r.warehouse_id, r.good_id, r.owner_kind,
+              r.owner_id, r.units, r.status, r.source_ref, r.created_at
+         FROM economy_inventory_reservation r
+         JOIN economy_inventory_lot l ON l.world_id = r.world_id AND l.lot_id = r.lot_id
+        WHERE r.world_id = $1 AND l.company_id = $2 AND r.status = 'active'
+        ORDER BY r.created_at, r.reservation_id`,
+      [worldId, companyId],
+    );
+    return rows.rows.map((row) => this.#reservationView(row));
+  }
+
+  #reservationView(row: {
+    reservation_id: string;
+    lot_id: string;
+    warehouse_id: string;
+    good_id: string;
+    owner_kind: string;
+    owner_id: string;
+    units: string | number;
+    status: string;
+    source_ref: string;
+    created_at: Date;
+  }): InventoryReservationView {
+    return {
+      reservationId: row.reservation_id,
+      lotId: row.lot_id,
+      warehouseId: row.warehouse_id,
+      goodId: row.good_id,
+      ownerKind: row.owner_kind,
+      ownerId: row.owner_id,
+      units: asInt(row.units, 'reservation units'),
+      status: row.status,
+      sourceRef: row.source_ref,
+      createdAt: row.created_at.toISOString(),
+    };
   }
 
   async #productionOrders(
@@ -1577,6 +1651,241 @@ export class EconomyWorldStore implements WorldEconomyService {
         treasuryCashMinor: asInt(row.treasury_cash_minor, 'treasury_cash_minor'),
         createdAt: row.created_at.toISOString(),
       }));
+    });
+  }
+
+  async reserveInventory(request: ReserveInventoryRequest): Promise<InventoryReservationView> {
+    return this.#withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `reservation:${request.worldId}:${request.characterId}:${request.idempotencyKey}`,
+      ]);
+      const check = await this.#checkOperation<InventoryReservationView>(
+        client,
+        request.worldId,
+        request.characterId,
+        request.idempotencyKey,
+        'economy.inventory.reserve',
+        request,
+      );
+      if (check.replay !== null) return check.replay;
+      if (!Number.isSafeInteger(request.units) || request.units < 1) {
+        throw new EconomyError('invalid_units', 'unidades inválidas');
+      }
+      await this.#assertCompanyAdmin(
+        client,
+        request.worldId,
+        request.companyId,
+        request.characterId,
+      );
+      const company = await client.query<{ status: string }>(
+        `SELECT status FROM economy_company WHERE world_id = $1 AND company_id = $2`,
+        [request.worldId, request.companyId],
+      );
+      if (company.rows[0]?.status !== 'active') {
+        throw new EconomyError('policy_denied', 'la empresa no está activa', 409);
+      }
+      const nowMs = await this.#worldNowMs(client, request.worldId);
+      const lot = await client.query<LotRow>(
+        `SELECT l.* FROM economy_inventory_lot l
+           JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
+          WHERE l.world_id = $1 AND l.company_id = $2 AND l.good_id = $3
+            AND l.status = 'available'
+            AND l.quantity_units - l.reserved_units >= $4
+            AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $5)
+            AND ($6::text IS NULL OR l.warehouse_id = $6)
+          ORDER BY l.produced_at_ms, l.lot_id
+          LIMIT 1
+          FOR UPDATE`,
+        [
+          request.worldId,
+          request.companyId,
+          request.goodId,
+          request.units,
+          nowMs,
+          request.warehouseId ?? null,
+        ],
+      );
+      const lotRow = lot.rows[0];
+      if (lotRow === undefined) {
+        throw new EconomyError('inventory_insufficient', 'no hay existencias disponibles');
+      }
+      const updated = await client.query(
+        `UPDATE economy_inventory_lot
+            SET reserved_units = reserved_units + $3, updated_at = now()
+          WHERE world_id = $1 AND lot_id = $2
+            AND quantity_units - reserved_units >= $3
+          RETURNING lot_id`,
+        [request.worldId, lotRow.lot_id, request.units],
+      );
+      if (updated.rowCount !== 1) {
+        throw new EconomyError('inventory_insufficient', 'reserva concurrente insuficiente');
+      }
+      const reservationId = stableUuid(
+        `reservation:${request.worldId}:${request.characterId}:${request.idempotencyKey}`,
+      );
+      const reservationKey = stableUuid(
+        `reservation-key:${request.worldId}:${request.characterId}:${request.idempotencyKey}`,
+      );
+      const inserted = await client.query<{ reservation_id: string }>(
+        `INSERT INTO economy_inventory_reservation
+           (world_id, reservation_id, lot_id, warehouse_id, good_id, owner_kind, owner_id,
+            units, status, source_ref, idempotency_key)
+         VALUES ($1,$2,$3,$4,$5,'firm',$6,$7,'active',$8,$9)
+         ON CONFLICT (world_id, idempotency_key) DO NOTHING
+         RETURNING reservation_id`,
+        [
+          request.worldId,
+          reservationId,
+          lotRow.lot_id,
+          lotRow.warehouse_id,
+          lotRow.good_id,
+          request.companyId,
+          request.units,
+          request.sourceRef ?? '',
+          reservationKey,
+        ],
+      );
+      if (inserted.rowCount !== 1) {
+        const reverted = await client.query(
+          `UPDATE economy_inventory_lot
+              SET reserved_units = reserved_units - $3, updated_at = now()
+            WHERE world_id = $1 AND lot_id = $2 AND reserved_units >= $3`,
+          [request.worldId, lotRow.lot_id, request.units],
+        );
+        if (reverted.rowCount !== 1) {
+          throw new EconomyError('policy_denied', 'reserva concurrente inconsistente', 409);
+        }
+        const existing = await client.query<{
+          reservation_id: string;
+          lot_id: string;
+          warehouse_id: string;
+          good_id: string;
+          owner_kind: string;
+          owner_id: string;
+          units: string | number;
+          status: string;
+          source_ref: string;
+          created_at: Date;
+        }>(
+          `SELECT reservation_id, lot_id, warehouse_id, good_id, owner_kind, owner_id,
+                  units, status, source_ref, created_at
+             FROM economy_inventory_reservation
+            WHERE world_id = $1 AND idempotency_key = $2`,
+          [request.worldId, reservationKey],
+        );
+        const existingRow = existing.rows[0];
+        if (existingRow === undefined) {
+          throw new EconomyError('policy_denied', 'reserva concurrente inconsistente', 409);
+        }
+        return this.#reservationView(existingRow);
+      }
+      const row = await client.query<{
+        reservation_id: string;
+        lot_id: string;
+        warehouse_id: string;
+        good_id: string;
+        owner_kind: string;
+        owner_id: string;
+        units: string | number;
+        status: string;
+        source_ref: string;
+        created_at: Date;
+      }>(
+        `SELECT reservation_id, lot_id, warehouse_id, good_id, owner_kind, owner_id,
+                units, status, source_ref, created_at
+           FROM economy_inventory_reservation
+          WHERE world_id = $1 AND reservation_id = $2`,
+        [request.worldId, reservationId],
+      );
+      const view = this.#reservationView(row.rows[0]!);
+      await this.#storeOperation(
+        client,
+        request.worldId,
+        request.characterId,
+        request.idempotencyKey,
+        check.hash,
+        view,
+      );
+      return view;
+    });
+  }
+
+  async releaseInventory(request: ReleaseInventoryRequest): Promise<InventoryReservationView> {
+    return this.#withTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `reservation-release:${request.worldId}:${request.characterId}:${request.idempotencyKey}`,
+      ]);
+      const check = await this.#checkOperation<InventoryReservationView>(
+        client,
+        request.worldId,
+        request.characterId,
+        request.idempotencyKey,
+        'economy.inventory.release',
+        request,
+      );
+      if (check.replay !== null) return check.replay;
+      const row = await client.query<{
+        reservation_id: string;
+        lot_id: string;
+        warehouse_id: string;
+        good_id: string;
+        owner_kind: string;
+        owner_id: string;
+        units: string | number;
+        status: string;
+        source_ref: string;
+        created_at: Date;
+        company_id: string | null;
+      }>(
+        `SELECT r.reservation_id, r.lot_id, r.warehouse_id, r.good_id, r.owner_kind,
+                r.owner_id, r.units, r.status, r.source_ref, r.created_at, l.company_id
+           FROM economy_inventory_reservation r
+           JOIN economy_inventory_lot l ON l.world_id = r.world_id AND l.lot_id = r.lot_id
+          WHERE r.world_id = $1 AND r.reservation_id = $2
+          FOR UPDATE`,
+        [request.worldId, request.reservationId],
+      );
+      const found = row.rows[0];
+      if (found === undefined) {
+        throw new EconomyError('product_not_found', 'reserva no existe', 404);
+      }
+      if (found.company_id !== null) {
+        await this.#assertCompanyAdmin(
+          client,
+          request.worldId,
+          found.company_id,
+          request.characterId,
+        );
+      }
+      if (found.status === 'active') {
+        const units = asInt(found.units, 'reservation units');
+        const updated = await client.query(
+          `UPDATE economy_inventory_lot
+              SET reserved_units = reserved_units - $3, updated_at = now()
+            WHERE world_id = $1 AND lot_id = $2 AND reserved_units >= $3`,
+          [request.worldId, found.lot_id, units],
+        );
+        if (updated.rowCount !== 1) {
+          throw new EconomyError('inventory_insufficient', 'reserva inconsistente');
+        }
+        await client.query(
+          `UPDATE economy_inventory_reservation
+              SET status = 'released', updated_at = now()
+            WHERE world_id = $1 AND reservation_id = $2`,
+          [request.worldId, found.reservation_id],
+        );
+        found.status = 'released';
+      }
+      const view = this.#reservationView(found);
+      await this.#storeOperation(
+        client,
+        request.worldId,
+        request.characterId,
+        request.idempotencyKey,
+        check.hash,
+        view,
+      );
+      return view;
     });
   }
 
@@ -1960,16 +2269,19 @@ export class EconomyWorldStore implements WorldEconomyService {
       if (!Number.isSafeInteger(request.units) || request.units < 1) {
         throw new EconomyError('invalid_units', 'unidades inválidas');
       }
+      const nowMs = await this.#worldNowMs(client, request.worldId);
       const stock = await client.query<{ warehouse_id: string; units: string | number }>(
-        `SELECT l.warehouse_id, sum(l.quantity_units) AS units
+        `SELECT l.warehouse_id, sum(l.quantity_units - l.reserved_units) AS units
            FROM economy_inventory_lot l
            JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
           WHERE l.world_id = $1 AND w.company_id = $2 AND w.warehouse_kind = 'retail'
             AND l.good_id = $3 AND l.status = 'available'
+            AND l.quantity_units - l.reserved_units > 0
             AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $4)
           GROUP BY l.warehouse_id
+          HAVING sum(l.quantity_units - l.reserved_units) >= $5
           ORDER BY l.warehouse_id LIMIT 1`,
-        [request.worldId, request.companyId, request.goodId, this.#now()],
+        [request.worldId, request.companyId, request.goodId, nowMs, request.units],
       );
       const stockRow = stock.rows[0];
       if (stockRow === undefined || asInt(stockRow.units, 'units') < request.units) {
@@ -2005,7 +2317,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         reason: 'sale',
         sourceRef: `retail:${purchaseId}`,
         idempotencyKey: `${request.idempotencyKey}:sale`,
-        nowMs: this.#now(),
+        nowMs,
       });
       await this.#postJournal(client, request.worldId, {
         operation: 'economy.retail.sale',
@@ -2077,7 +2389,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         units: request.units,
         idempotencyKey: request.idempotencyKey,
         actorId: request.characterId,
-        tick: this.#tickFromNow(),
+        tick: await this.#worldTick(client, request.worldId),
       });
       await this.#storeOperation(
         client,
@@ -2137,15 +2449,16 @@ export class EconomyWorldStore implements WorldEconomyService {
       throw new EconomyError('policy_denied', 'empresa compradora o proveedora inactiva', 409);
     }
     const origin = await client.query<{ warehouse_id: string; units: string | number }>(
-      `SELECT l.warehouse_id, sum(l.quantity_units) AS units
+      `SELECT l.warehouse_id, sum(l.quantity_units - l.reserved_units) AS units
          FROM economy_inventory_lot l
          JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
         WHERE l.world_id = $1 AND l.company_id = $2 AND l.good_id = $3
           AND l.status = 'available' AND w.warehouse_kind IN ('finished', 'retail')
+          AND l.quantity_units - l.reserved_units > 0
           AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $6)
           AND ($4::text IS NULL OR l.warehouse_id = $4)
         GROUP BY l.warehouse_id
-        HAVING sum(l.quantity_units) >= $5
+        HAVING sum(l.quantity_units - l.reserved_units) >= $5
         ORDER BY l.warehouse_id LIMIT 1`,
       [
         options.worldId,
@@ -2164,17 +2477,23 @@ export class EconomyWorldStore implements WorldEconomyService {
       );
     }
     const dest = await client.query<{ warehouse_id: string }>(
-      `SELECT warehouse_id FROM economy_warehouse
-        WHERE world_id = $1 AND company_id = $2 AND active
-          AND ($3::text IS NULL OR warehouse_id = $3)
-        ORDER BY CASE warehouse_kind WHEN 'raw' THEN 0 WHEN 'retail' THEN 1 ELSE 2 END, warehouse_id
+      `SELECT w.warehouse_id FROM economy_warehouse w
+        WHERE w.world_id = $1 AND w.company_id = $2 AND w.active
+          AND ($3::text IS NULL OR w.warehouse_id = $3)
+          AND ($3::text IS NOT NULL OR w.capacity_units - COALESCE((
+                SELECT sum(l.quantity_units) FROM economy_inventory_lot l
+                 WHERE l.world_id = w.world_id AND l.warehouse_id = w.warehouse_id
+              ), 0) >= $4)
+        ORDER BY CASE w.warehouse_kind WHEN 'raw' THEN 0 WHEN 'retail' THEN 1 ELSE 2 END,
+                 w.warehouse_id
         LIMIT 1`,
-      [options.worldId, options.buyerCompanyId, options.destWarehouseId ?? null],
+      [options.worldId, options.buyerCompanyId, options.destWarehouseId ?? null, options.units],
     );
     const destRow = dest.rows[0];
     if (destRow === undefined) {
-      throw new EconomyError('product_not_found', 'el comprador no tiene almacén', 404);
+      throw new EconomyError('product_not_found', 'el comprador no tiene almacén con capacidad', 404);
     }
+    await this.#assertWarehouseCapacity(client, options.worldId, destRow.warehouse_id, options.units);
     const priceRow = await client.query<{ price_minor: string | number }>(
       `SELECT price_minor FROM economy_price_state WHERE world_id = $1 AND good_id = $2`,
       [options.worldId, options.goodId],
@@ -2374,7 +2693,7 @@ export class EconomyWorldStore implements WorldEconomyService {
       if (shipment.status !== 'in_transit') {
         throw new EconomyError('policy_denied', 'el envío ya está cerrado', 409);
       }
-      const tick = this.#tickFromNow();
+      const tick = await this.#worldTick(client, request.worldId);
       if (request.accept && tick < asInt(orderRow.arrive_tick, 'arrive_tick')) {
         throw new EconomyError('policy_denied', 'el envío aún no ha llegado', 409);
       }
@@ -2497,8 +2816,19 @@ export class EconomyWorldStore implements WorldEconomyService {
     if (transitLot === undefined) {
       throw new EconomyError('inventory_insufficient', 'lote en tránsito ausente', 500);
     }
-    if (outcome === 'delivered') {
-      await this.#assertWarehouseCapacity(client, worldId, row.dest_warehouse_id, units);
+    let effectiveOutcome: 'delivered' | 'lost' | 'rejected' = outcome;
+    if (effectiveOutcome === 'delivered') {
+      try {
+        await this.#assertWarehouseCapacity(client, worldId, row.dest_warehouse_id, units);
+      } catch (error) {
+        if (error instanceof EconomyError && error.code === 'stock_exceeded') {
+          effectiveOutcome = 'rejected';
+        } else {
+          throw error;
+        }
+      }
+    }
+    if (effectiveOutcome === 'delivered') {
       await client.query(
         `UPDATE economy_inventory_lot
             SET warehouse_id = $3, company_id = $4, status = 'available', updated_at = now()
@@ -2549,7 +2879,7 @@ export class EconomyWorldStore implements WorldEconomyService {
       );
       return;
     }
-    if (outcome === 'lost') {
+    if (effectiveOutcome === 'lost') {
       await client.query(
         `UPDATE economy_inventory_lot
             SET quantity_units = 0, status = 'lost', updated_at = now()
@@ -2595,7 +2925,9 @@ export class EconomyWorldStore implements WorldEconomyService {
       actorId: 'system-logistics',
       idempotencyKey: `shipment:${worldId}:${shipmentId}:refund`,
       memo:
-        outcome === 'lost' ? 'reembolso por pérdida de envío' : 'reembolso por rechazo de envío',
+        effectiveOutcome === 'lost'
+          ? 'reembolso por pérdida de envío'
+          : 'reembolso por rechazo de envío',
       lines: [
         { accountId: escrow.id, amountMinor: -totalMinor },
         { accountId: buyerWallet.id, amountMinor: totalMinor },
@@ -2604,12 +2936,12 @@ export class EconomyWorldStore implements WorldEconomyService {
     await client.query(
       `UPDATE economy_shipment SET status = $3, updated_at = now()
         WHERE world_id = $1 AND shipment_id = $2`,
-      [worldId, shipmentId, outcome === 'lost' ? 'lost' : 'rejected'],
+      [worldId, shipmentId, effectiveOutcome === 'lost' ? 'lost' : 'rejected'],
     );
     await client.query(
       `UPDATE economy_supplier_order SET status = $3, updated_at = now()
         WHERE world_id = $1 AND order_id = $2`,
-      [worldId, row.order_id, outcome === 'lost' ? 'failed' : 'cancelled'],
+      [worldId, row.order_id, effectiveOutcome === 'lost' ? 'failed' : 'cancelled'],
     );
   }
 
@@ -2681,7 +3013,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         'reference_price_minor',
       );
       if (referencePrice <= 0) throw new EconomyError('product_not_found', 'bien no existe', 404);
-      const tick = context?.tick ?? this.#tickFromNow();
+      const tick = context?.tick ?? (await this.#worldTick(client, request.worldId));
+      const nowMs = context?.nowMs ?? (await this.#worldNowMs(client, request.worldId));
       const cycleNo = Math.floor(tick / 1_440);
       const orderId = randomUUID();
       const wallet = await this.#ensureWallet(client, request.worldId, 'firm', request.companyId);
@@ -2732,16 +3065,17 @@ export class EconomyWorldStore implements WorldEconomyService {
             JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
            WHERE l.world_id = $1 AND l.company_id = $2 AND l.good_id = $3
              AND l.status = 'available' AND w.warehouse_kind IN ('finished', 'retail')
+             AND l.quantity_units - l.reserved_units > 0
              AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $5)
            GROUP BY l.warehouse_id
-           HAVING sum(l.quantity_units) >= $4
+           HAVING sum(l.quantity_units - l.reserved_units) >= $4
            ORDER BY l.warehouse_id LIMIT 1`,
           [
             request.worldId,
             request.companyId,
             request.goodId,
             request.units,
-            context?.nowMs ?? this.#now(),
+            nowMs,
           ],
         );
         const originRow = origin.rows[0];
@@ -2756,7 +3090,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           reason: 'export',
           sourceRef: `export:${orderId}`,
           idempotencyKey: `${request.idempotencyKey}:export`,
-          nowMs: context?.nowMs ?? this.#now(),
+          nowMs,
         });
         await this.#postJournal(client, request.worldId, {
           operation: 'economy.foreign.export',
@@ -2866,14 +3200,25 @@ export class EconomyWorldStore implements WorldEconomyService {
       for (const order of due.rows) {
         const units = asInt(order.units, 'units');
         const warehouse = await client.query<{ warehouse_id: string }>(
-          `SELECT warehouse_id FROM economy_warehouse
-            WHERE world_id = $1 AND company_id = $2 AND warehouse_kind IN ('raw', 'finished')
-            ORDER BY CASE warehouse_kind WHEN 'raw' THEN 0 ELSE 1 END, warehouse_id LIMIT 1`,
-          [worldId, order.company_id],
+          `SELECT w.warehouse_id FROM economy_warehouse w
+            WHERE w.world_id = $1 AND w.company_id = $2
+              AND w.warehouse_kind IN ('raw', 'finished')
+              AND w.capacity_units - COALESCE((
+                    SELECT sum(l.quantity_units) FROM economy_inventory_lot l
+                     WHERE l.world_id = w.world_id AND l.warehouse_id = w.warehouse_id
+                  ), 0) >= $3
+            ORDER BY CASE w.warehouse_kind WHEN 'raw' THEN 0 ELSE 1 END, w.warehouse_id
+            LIMIT 1`,
+          [worldId, order.company_id, units],
         );
         const warehouseRow = warehouse.rows[0];
         if (warehouseRow === undefined) continue;
-        await this.#assertWarehouseCapacity(client, worldId, warehouseRow.warehouse_id, units);
+        try {
+          await this.#assertWarehouseCapacity(client, worldId, warehouseRow.warehouse_id, units);
+        } catch (error) {
+          if (error instanceof EconomyError && error.code === 'stock_exceeded') continue;
+          throw error;
+        }
         await this.#createLot(client, {
           worldId,
           warehouseId: warehouseRow.warehouse_id,
@@ -2922,7 +3267,8 @@ export class EconomyWorldStore implements WorldEconomyService {
       if (!Number.isSafeInteger(request.units) || request.units < 1) {
         throw new EconomyError('invalid_units', 'unidades inválidas');
       }
-      const period = periodOfMs(request.nowMs ?? (await this.#worldNowMs(client, request.worldId)));
+      const nowMs = request.nowMs ?? (await this.#worldNowMs(client, request.worldId));
+      const period = periodOfMs(nowMs);
       await this.#ensureBudgetPeriod(client, request.worldId, period);
       const budget = await client.query<{
         limit_minor: string | number;
@@ -2941,11 +3287,12 @@ export class EconomyWorldStore implements WorldEconomyService {
           JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
          WHERE l.world_id = $1 AND l.company_id = $2 AND l.good_id = $3
            AND l.status = 'available' AND w.warehouse_kind IN ('finished', 'retail')
+           AND l.quantity_units - l.reserved_units > 0
            AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $5)
          GROUP BY l.warehouse_id
-         HAVING sum(l.quantity_units) >= $4
+         HAVING sum(l.quantity_units - l.reserved_units) >= $4
          ORDER BY l.warehouse_id LIMIT 1`,
-        [request.worldId, request.companyId, request.goodId, request.units, this.#now()],
+        [request.worldId, request.companyId, request.goodId, request.units, nowMs],
       );
       const originRow = origin.rows[0];
       if (originRow === undefined) {
@@ -2977,7 +3324,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         reason: 'purchase',
         sourceRef: `procurement:${orderId}`,
         idempotencyKey: `${request.idempotencyKey}:buy`,
-        nowMs: this.#now(),
+        nowMs,
       });
       await this.#createLot(client, {
         worldId: request.worldId,
@@ -2991,7 +3338,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         source: 'purchase',
         reason: 'purchase',
         sourceRef: `procurement:${orderId}`,
-        producedAtMs: this.#now(),
+        producedAtMs: nowMs,
         expiresAtMs: null,
         idempotencyKey: `${request.idempotencyKey}:state-lot`,
       });
@@ -3210,12 +3557,14 @@ export class EconomyWorldStore implements WorldEconomyService {
             units: string | number;
             unit_cost_minor: string | number;
           }>(
-            `SELECT good_id, sum(quantity_units) AS units,
-                    CASE WHEN sum(quantity_units) = 0 THEN 0
-                         ELSE round(sum(quantity_units * unit_cost_minor) / sum(quantity_units))
+            `SELECT good_id, sum(quantity_units - reserved_units) AS units,
+                    CASE WHEN sum(quantity_units - reserved_units) = 0 THEN 0
+                         ELSE round(sum((quantity_units - reserved_units) * unit_cost_minor) /
+                                    sum(quantity_units - reserved_units))
                     END AS unit_cost_minor
                FROM economy_inventory_lot
               WHERE world_id = $1 AND warehouse_id = $2 AND status = 'available'
+                AND quantity_units - reserved_units > 0
                 AND (expires_at_ms IS NULL OR expires_at_ms > $3)
               GROUP BY good_id`,
             [worldId, facilityRow.raw_warehouse_id, nowMs],
@@ -3528,7 +3877,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           `INSERT INTO economy_payroll_run
              (world_id, run_id, company_id, day, gross_minor, tax_minor, net_minor,
               paid_minor, status, journal_id, idempotency_key)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$5,$8,$9,$10)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10)
            ON CONFLICT (world_id, company_id, day) DO NOTHING`,
           [
             worldId,
@@ -3589,7 +3938,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           ],
         );
         processed += 1;
-        paidTotal += paidGross;
+        paidTotal += paidNet;
       }
       return { companies: processed, paidMinor: paidTotal, unpaidLines };
     });
@@ -3650,11 +3999,12 @@ export class EconomyWorldStore implements WorldEconomyService {
             company_id: string | null;
             units: string | number;
           }>(
-            `SELECT l.warehouse_id, w.company_id, sum(l.quantity_units) AS units
+            `SELECT l.warehouse_id, w.company_id, sum(l.quantity_units - l.reserved_units) AS units
                FROM economy_inventory_lot l
                JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
               WHERE l.world_id = $1 AND w.warehouse_kind = 'retail' AND l.good_id = $2
-                AND l.status = 'available' AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $3)
+                AND l.status = 'available' AND l.quantity_units - l.reserved_units > 0
+                AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $3)
               GROUP BY l.warehouse_id, w.company_id
               ORDER BY l.warehouse_id LIMIT 1`,
             [worldId, need.goodId, nowMs],
@@ -3828,7 +4178,8 @@ export class EconomyWorldStore implements WorldEconomyService {
             this.#rules.replenishment.rawTargetCycles,
         );
         const stock = await client.query<{ units: string | number }>(
-          `SELECT COALESCE(sum(quantity_units), 0) AS units FROM economy_inventory_lot
+          `SELECT COALESCE(sum(quantity_units - reserved_units), 0) AS units
+             FROM economy_inventory_lot
             WHERE world_id = $1 AND warehouse_id = $2 AND good_id = $3 AND status = 'available'
               AND (expires_at_ms IS NULL OR expires_at_ms > $4)`,
           [worldId, need.raw_warehouse_id, need.good_id, nowMs],
@@ -3894,7 +4245,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           ),
         );
         const stock = await client.query<{ units: string | number }>(
-          `SELECT COALESCE(sum(l.quantity_units), 0) AS units
+          `SELECT COALESCE(sum(l.quantity_units - l.reserved_units), 0) AS units
              FROM economy_inventory_lot l
              JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
             WHERE l.world_id = $1 AND w.company_id = 'comercio_nacional'
@@ -3964,16 +4315,17 @@ export class EconomyWorldStore implements WorldEconomyService {
       warehouse_id: string;
       units: string | number;
     }>(
-      `SELECT l.company_id, l.warehouse_id, sum(l.quantity_units) AS units
+      `SELECT l.company_id, l.warehouse_id, sum(l.quantity_units - l.reserved_units) AS units
          FROM economy_inventory_lot l
          JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
         WHERE l.world_id = $1 AND l.good_id = $2 AND l.status = 'available'
           AND l.company_id IS NOT NULL AND l.company_id <> $3
+          AND l.quantity_units - l.reserved_units > 0
           AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $4)
           AND w.warehouse_kind IN ('finished', 'retail')
         GROUP BY l.company_id, l.warehouse_id
-        HAVING sum(l.quantity_units) > 0
-        ORDER BY sum(l.quantity_units) DESC, l.company_id, l.warehouse_id
+        HAVING sum(l.quantity_units - l.reserved_units) > 0
+        ORDER BY sum(l.quantity_units - l.reserved_units) DESC, l.company_id, l.warehouse_id
         LIMIT 1`,
       [worldId, goodId, buyerCompanyId, nowMs],
     );
@@ -4005,7 +4357,8 @@ export class EconomyWorldStore implements WorldEconomyService {
       const nowMs = context?.nowMs ?? this.#now();
       const targetUnits = 300;
       const stock = await client.query<{ units: string | number }>(
-        `SELECT COALESCE(sum(quantity_units), 0) AS units FROM economy_inventory_lot
+        `SELECT COALESCE(sum(quantity_units - reserved_units), 0) AS units
+           FROM economy_inventory_lot
           WHERE world_id = $1 AND warehouse_id = 'import_raw' AND good_id = 'combustible'
             AND status = 'available' AND (expires_at_ms IS NULL OR expires_at_ms > $2)`,
         [worldId, nowMs],
@@ -4082,13 +4435,13 @@ export class EconomyWorldStore implements WorldEconomyService {
   async updatePrices(
     worldId: string,
     cycleNo: number,
-    _context?: WorldContext,
+    context?: WorldContext,
   ): Promise<{ readonly updated: number }> {
     return this.#withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
         `pricing:${worldId}:${cycleNo}`,
       ]);
-      const nowMs = _context?.nowMs ?? this.#now();
+      const nowMs = context?.nowMs ?? this.#now();
       const already = await this.#cycleResult<{ updated: number }>(
         client,
         worldId,
@@ -4114,10 +4467,11 @@ export class EconomyWorldStore implements WorldEconomyService {
       let updated = 0;
       for (const good of goods.rows) {
         const supply = await client.query<{ units: string | number; cost: string | number }>(
-          `SELECT COALESCE(sum(l.quantity_units), 0) AS units,
-                  CASE WHEN COALESCE(sum(l.quantity_units), 0) = 0
+          `SELECT COALESCE(sum(l.quantity_units - l.reserved_units), 0) AS units,
+                  CASE WHEN COALESCE(sum(l.quantity_units - l.reserved_units), 0) = 0
                        THEN COALESCE($3::bigint, 0)
-                       ELSE round(sum(l.quantity_units * l.unit_cost_minor) / sum(l.quantity_units))
+                       ELSE round(sum((l.quantity_units - l.reserved_units) * l.unit_cost_minor) /
+                                  sum(l.quantity_units - l.reserved_units))
                   END AS cost
              FROM economy_inventory_lot l
              JOIN economy_warehouse w ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
@@ -4458,6 +4812,28 @@ export class EconomyWorldStore implements WorldEconomyService {
          FROM economy_shipment WHERE world_id = $1`,
         [worldId],
       );
+      const inventory = await client.query<{
+        lots: string | number;
+        units: string | number;
+        reserved: string | number;
+        warehouses: string | number;
+      }>(
+        `SELECT
+           (SELECT count(*)::int FROM economy_inventory_lot
+             WHERE world_id = $1 AND status = 'available') AS lots,
+           (SELECT COALESCE(sum(quantity_units), 0) FROM economy_inventory_lot
+             WHERE world_id = $1 AND status = 'available') AS units,
+           (SELECT COALESCE(sum(reserved_units), 0) FROM economy_inventory_lot
+             WHERE world_id = $1 AND status = 'available') AS reserved,
+           (SELECT count(*)::int FROM economy_warehouse WHERE world_id = $1) AS warehouses`,
+        [worldId],
+      );
+      const reservations = await client.query<{ active: string | number; units: string | number }>(
+        `SELECT count(*)::int AS active, COALESCE(sum(units), 0) AS units
+           FROM economy_inventory_reservation
+          WHERE world_id = $1 AND status = 'active'`,
+        [worldId],
+      );
       const foreign = await client.query<{ imports: string | number; exports: string | number }>(
         `SELECT COALESCE(sum(total_minor) FILTER (WHERE direction = 'import'), 0) AS imports,
                 COALESCE(sum(total_minor) FILTER (WHERE direction = 'export'), 0) AS exports
@@ -4539,6 +4915,16 @@ export class EconomyWorldStore implements WorldEconomyService {
           delivered: asInt(logistics.rows[0]?.delivered ?? 0, 'delivered'),
           lost: asInt(logistics.rows[0]?.lost ?? 0, 'lost'),
           freightMinor: asInt(logistics.rows[0]?.freight ?? 0, 'freight'),
+        },
+        inventory: {
+          lots: asInt(inventory.rows[0]?.lots ?? 0, 'inventory lots'),
+          units: asInt(inventory.rows[0]?.units ?? 0, 'inventory units'),
+          reservedUnits: asInt(inventory.rows[0]?.reserved ?? 0, 'reserved units'),
+          warehouses: asInt(inventory.rows[0]?.warehouses ?? 0, 'warehouses'),
+        },
+        reservations: {
+          active: asInt(reservations.rows[0]?.active ?? 0, 'active reservations'),
+          units: asInt(reservations.rows[0]?.units ?? 0, 'reserved reservation units'),
         },
         foreignTrade: {
           importsMinor: asInt(foreign.rows[0]?.imports ?? 0, 'imports'),

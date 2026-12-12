@@ -205,6 +205,62 @@ export function registerEconomyWorldRoutes(
   );
 
   app.post<{ Params: { worldId: string; companyId: string }; Body: unknown }>(
+    '/worlds/:worldId/economy-world/companies/:companyId/reservations',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      const key = requireKey(request);
+      if (typeof key === 'object') return reply.code(key.status).send(key.body);
+      const goodId = stringField(request.body, 'goodId');
+      const units = intField(request.body, 'units');
+      if (goodId === null || units === null) {
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {goodId, units}',
+        });
+      }
+      const warehouseId = stringField(request.body, 'warehouseId') ?? undefined;
+      const sourceRef = stringField(request.body, 'sourceRef') ?? undefined;
+      return guard(reply, () =>
+        options.service.reserveInventory({
+          worldId,
+          companyId: request.params.companyId,
+          characterId,
+          goodId,
+          units,
+          ...(warehouseId === undefined ? {} : { warehouseId }),
+          ...(sourceRef === undefined ? {} : { sourceRef }),
+          idempotencyKey: key,
+        }),
+      );
+    },
+  );
+
+  app.post<{ Params: { worldId: string; reservationId: string } }>(
+    '/worlds/:worldId/economy-world/reservations/:reservationId/release',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      const key = requireKey(request);
+      if (typeof key === 'object') return reply.code(key.status).send(key.body);
+      return guard(reply, () =>
+        options.service.releaseInventory({
+          worldId,
+          characterId,
+          reservationId: request.params.reservationId,
+          idempotencyKey: key,
+        }),
+      );
+    },
+  );
+
+  app.post<{ Params: { worldId: string; companyId: string }; Body: unknown }>(
     '/worlds/:worldId/economy-world/companies/:companyId/production-orders',
     async (request, reply) => {
       const worldId = request.params.worldId;

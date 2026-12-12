@@ -60,6 +60,7 @@ Tablas principales:
 - Nómina: `economy_payroll_run`, `economy_payroll_line`.
 - Hogares: `economy_household_cohort`, `economy_household_consumption`.
 - Suministro y logística: `economy_supplier_order`, `economy_shipment`.
+- Reservas: `economy_inventory_reservation`.
 - Precios: `economy_price_state`, `economy_price_history`.
 - Estado: `economy_budget_line`, `economy_foreign_trade_order`.
 - Operación: `economy_operation`, `economy_cycle_run`,
@@ -80,6 +81,12 @@ almacén y clave idempotente.
 Motivos: `initial`, `production_input`, `production_output`, `purchase`,
 `sale`, `transfer_out`, `transfer_in`, `loss`, `adjustment`, `import`,
 `export`.
+
+Las reservas son durables y no alteran la cantidad física: incrementan
+`reserved_units` del lote y solo pueden consumirse al liberarse. Toda consulta
+de disponibilidad usa `quantity_units - reserved_units`; por tanto una reserva
+impide vender, producir, exportar o comprar dos veces las mismas unidades. Las
+operaciones `reserve` y `release` son idempotentes y quedan auditadas.
 
 La vista `economy_inventory_lot_reconciliation` compara cantidad física con la
 suma de movimientos. El laboratorio exige `drift_units = 0` en todos los lotes.
@@ -213,7 +220,8 @@ Lectura pública: catálogo, recetas, precios, hogares e indicadores.
 Lectura autenticada: empresas, panel de empresa y envíos.
 Mutaciones autenticadas con `Idempotency-Key`: adquisición, orden de
 producción, programación, pedido a proveedor, compra minorista, comercio
-exterior, solicitud de empleo y recepción de envío.
+exterior, solicitud de empleo, recepción de envío, reserva de inventario y
+liberación de reserva.
 Administración: overview, concesión de administradores y compra pública.
 
 ## 14. Seguridad
@@ -236,6 +244,12 @@ exterior y administración.
 Pendiente de decisión de producto: valores definitivos de salarios, impuestos,
 precios, cuotas y presupuestos. Todos los valores actuales son `TEST_ONLY`.
 El teléfono incorpora la pestaña `negocios` para consultar empresas, programar
-producción, solicitar empleo y recibir envíos. Quedan pendientes las pantallas
-avanzadas de inventario, proveedores y precios, y la integración con
-mapas/territorios jugables.
+producción, solicitar empleo, recibir envíos, ver lotes y reservar o liberar
+existencias. Quedan pendientes las pantallas avanzadas de proveedores y
+precios, y la integración con mapas/territorios jugables.
+
+La secuencia de migraciones incluye las migraciones 0027–0029 procedentes de
+la línea de metabolismo e instituciones (alimentos, efectos alimenticios e
+instituciones de jugador) y la migración aditiva 0030 de la economía viva. El
+número 0030 evita la colisión con esa línea y mantiene la secuencia contigua
+hasta 0030.

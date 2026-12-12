@@ -61,9 +61,38 @@ export interface EconomyJobView {
   readonly status: string;
 }
 
+export interface EconomyInventoryLotView {
+  readonly lotId: string;
+  readonly warehouseId: string;
+  readonly goodId: string;
+  readonly displayName: string;
+  readonly units: number;
+  readonly reservedUnits: number;
+  readonly unitCostMinor: number;
+  readonly qualityBp: number;
+  readonly status: string;
+  readonly source: string;
+  readonly expiresAtMs: number | null;
+}
+
+export interface EconomyReservationView {
+  readonly reservationId: string;
+  readonly lotId: string;
+  readonly warehouseId: string;
+  readonly goodId: string;
+  readonly ownerKind: string;
+  readonly ownerId: string;
+  readonly units: number;
+  readonly status: string;
+  readonly sourceRef: string;
+  readonly createdAt: string;
+}
+
 export interface EconomyCompanyDashboard {
   readonly company: EconomyCompanyView;
   readonly facilities: readonly EconomyFacilityView[];
+  readonly inventory: readonly EconomyInventoryLotView[];
+  readonly reservations: readonly EconomyReservationView[];
   readonly productionOrders: readonly EconomyProductionOrderView[];
   readonly jobs: readonly EconomyJobView[];
   readonly shipments: readonly EconomyShipmentView[];

@@ -28,10 +28,15 @@ colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
   producción, empresas, empleo, nómina y hogares.
 - `87_LOGISTICS_PRICES_FOREIGN_TRADE_AND_INDICATORS.md` — proveedores,
   transporte, precios, comercio exterior, presupuesto e indicadores.
-- `88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` — 18/18 pruebas del
-  laboratorio, 6/6 HTTP, 13/13 worker, 8/8 dominio, conciliación y benchmark.
+- `88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` — 20/20 pruebas del
+  laboratorio, 7/7 HTTP, 13/13 worker, 9/9 dominio, conciliación y benchmark.
 - `89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` — parámetros
   `TEST_ONLY`, deuda técnica y siguientes pasos.
+- `90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` — informe final, evidencia y
+  estado de integración del commit local.
+
+Inventario con reservas durables (`reserve`/`release`) que bloquean ventas,
+producción y exportaciones sin alterar la cantidad física del lote.
 
 <!-- coderabbit-ai-generated:v1 -->
 

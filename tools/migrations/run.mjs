@@ -54,6 +54,9 @@ async function main() {
   const originReference = files.filter((file) => file.version === '0024');
   const publicPortal = files.filter((file) => file.version === '0025');
   const adminPresenceEditorial = files.filter((file) => file.version === '0026');
+  const metabolismFood = files.filter((file) => file.version === '0027');
+  const foodCatalogBase = files.filter((file) => file.version === '0028');
+  const playerInstitutions = files.filter((file) => file.version === '0029');
   const economyWorld = files.filter((file) => file.version === '0030');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
@@ -66,6 +69,9 @@ async function main() {
   assert.equal(originReference.length, 1, 'debe existir 0024');
   assert.equal(publicPortal.length, 1, 'debe existir 0025');
   assert.equal(adminPresenceEditorial.length, 1, 'debe existir 0026');
+  assert.equal(metabolismFood.length, 1, 'debe existir 0027');
+  assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
+  assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
   assert.equal(economyWorld.length, 1, 'debe existir 0030');
   assert.equal(
     files.filter((file) => file.version === '0018').length,
@@ -835,8 +841,12 @@ async function main() {
       (await client.query('SELECT * FROM economy_account ORDER BY world_id, id')).rows;
     const priorAccounts = await balances();
     assert.ok(priorAccounts.length > 0);
-    await runMigrations(sqlClientFrom(client), files);
+    await assert.rejects(runMigrations(sqlClientFrom(client), files), /0030: restricción local/);
     assert.deepEqual(await balances(), priorAccounts);
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0029',
+    );
     assert.equal(
       (
         await client.query(
@@ -845,11 +855,26 @@ async function main() {
       ).rowCount,
       1,
     );
+    // Remove only the synthetic guard installed above and retry the same manifest.
+    await client.query('ALTER TABLE economy_account DROP CONSTRAINT local_owner_guard');
+    await runMigrations(sqlClientFrom(client), files);
+    assert.deepEqual(await balances(), priorAccounts);
+    const metabolismTables = await client.query(
+      `SELECT to_regclass('public.game_food_effect') AS effect,
+              to_regclass('public.game_food_default') AS food_default,
+              to_regclass('public.player_institution') AS institution,
+              to_regclass('public.player_institution_membership') AS membership,
+              to_regclass('public.player_institution_invitation') AS invitation`,
+    );
+    for (const [key, value] of Object.entries(metabolismTables.rows[0])) {
+      assert.ok(value !== null, `0027–0029 debe crear la tabla ${key}`);
+    }
     const economyTables = await client.query(
       `SELECT to_regclass('public.economy_good') AS good,
               to_regclass('public.economy_recipe') AS recipe,
               to_regclass('public.economy_production_order') AS production,
               to_regclass('public.economy_inventory_lot') AS lot,
+              to_regclass('public.economy_inventory_reservation') AS reservation,
               to_regclass('public.economy_company') AS company,
               to_regclass('public.economy_payroll_run') AS payroll,
               to_regclass('public.economy_shipment') AS shipment,

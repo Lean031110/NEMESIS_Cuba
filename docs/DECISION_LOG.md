@@ -274,3 +274,21 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
   presupuestos quedan versionados y marcados; no se presentan como aprobados.
 - **ECON-118: administración sin escritura directa de saldos.** El panel
   económico es de lectura y las acciones pasan por casos de uso auditados.
+- **ECON-119: las reservas no son inventario paralelo.** `reserveInventory`
+  incrementa `reserved_units` en el lote existente y `releaseInventory` lo
+  reduce. La cantidad física no cambia; toda disponibilidad se calcula como
+  `quantity_units - reserved_units`, y el consumo exige que esa diferencia
+  cubra la operación.
+- **ECON-120: numeración de migraciones.** La economía viva usa
+  `0030_economy_production.sql` para no colisionar con `0027`–`0029` de la
+  línea de metabolismo e instituciones. La secuencia se mantiene contigua y
+  esas migraciones se incorporan con sus checksums originales.
+- **ECON-121: la misma clave de reserva no duplica existencias.** Las
+  solicitudes concurrentes con la misma clave se serializan con un advisory
+  lock por actor y clave; la inserción usa `ON CONFLICT` y revierte el
+  `reserved_units` si otra transacción ganó. El reintento devuelve la reserva
+  existente.
+- **ECON-122: un almacén lleno no bloquea la logística.** La orden de compra
+  elige un destino con capacidad o falla antes de crear el envío. Si el destino
+  se llena antes de la llegada, la entrega se rechaza, se reembolsa al
+  comprador y las mercancías vuelven al proveedor; la cola sigue procesando.

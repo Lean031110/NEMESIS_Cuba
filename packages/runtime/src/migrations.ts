@@ -331,10 +331,36 @@ export async function runMigrations(
       const startedAt = Date.now();
       await client.query('BEGIN');
       try {
+        // 0030 was published with a broad owner_kind selector. Preserve its checksum,
+        // but refuse to drop any additional local checks, including concurrent DDL.
+        const omega = file.name === '0030_economy_production.sql';
+        if (omega) {
+          await client.query('LOCK TABLE economy_account IN ACCESS EXCLUSIVE MODE');
+          const guards = await client.query(`SELECT conname FROM pg_constraint
+            WHERE conrelid = 'economy_account'::regclass AND contype = 'c'
+              AND pg_get_constraintdef(oid) LIKE '%owner_kind%'`);
+          if (
+            guards.rows.length !== 1 ||
+            guards.rows[0]?.['conname'] !== 'economy_account_owner_kind_check'
+          )
+            throw new MigrationError(
+              '0030: restricción local o inesperada de owner_kind; revisar antes de actualizar',
+            );
+        }
         if (client.exec) {
           await client.exec(file.sql);
         } else {
           await client.query(file.sql);
+        }
+        if (omega) {
+          // The legacy SQL looks up names globally. A homonym in another schema
+          // must not let an incomplete installation enter the migration history.
+          const links = await client.query(`SELECT conname FROM pg_constraint
+            WHERE conrelid='economy_facility'::regclass AND contype='f'
+              AND confrelid='economy_warehouse'::regclass AND convalidated
+              AND conname IN ('economy_facility_raw_warehouse_fk','economy_facility_output_warehouse_fk')`);
+          if (links.rows.length !== 2)
+            throw new MigrationError('0030: faltan referencias de almacenes');
         }
         await client.query(
           `INSERT INTO ${MIGRATIONS_TABLE} (version, name, checksum, duration_ms)

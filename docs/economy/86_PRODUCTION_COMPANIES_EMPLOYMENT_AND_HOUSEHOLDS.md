@@ -55,6 +55,20 @@ personal, almacén de insumos, almacén de salida, estado, mantenimiento,
 eficiencia energética y costes. Cada almacén tiene tipo (`raw`, `finished`,
 `retail`, `state`, `transit`), capacidad y empresa.
 
+## 5.1 Inventario, pérdidas y reservas
+
+La producción consume las unidades brutas que declara la receta: si una receta
+define 3 unidades con `lossBp = 1.000`, el lote debe tener 4 y se consumen 4.
+El planificador expone `netUnits` (necesidad neta) y `units` (consumo bruto)
+para que la interfaz y la auditoría no confundan ambas cifras.
+
+Las reservas de inventario son una capa sobre el lote, no un segundo
+inventario. `reserveInventory` incrementa `reserved_units` y `releaseInventory`
+lo reduce. Mientras una reserva está activa, el stock disponible es
+`quantity_units - reserved_units`; las ventas, compras, exportaciones y
+producción no pueden usar esas unidades. El consumo de un lote también exige
+que `quantity_units - reserved_units` cubra la cantidad solicitada.
+
 ## 6. Empleo
 
 `economy_job` define empresa, instalación, profesión, plazas, salario, turno y

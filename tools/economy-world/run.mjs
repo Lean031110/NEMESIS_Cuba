@@ -292,6 +292,93 @@ async function main() {
       assert.equal(replay.orderId, order.orderId);
     });
 
+    await suite.test('reservas: bloquean existencias y se liberan sin deriva', async () => {
+      const dashboard = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      const lot = dashboard.inventory.find(
+        (entry) => entry.units - entry.reservedUnits >= 2,
+      );
+      assert.ok(lot !== undefined, 'debe haber un lote con al menos 2 unidades');
+      const reservation = await world.reserveInventory({
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        goodId: lot.goodId,
+        units: 2,
+        warehouseId: lot.warehouseId,
+        idempotencyKey: 'lab-reserve-1',
+      });
+      assert.equal(reservation.status, 'active');
+      assert.equal(reservation.units, 2);
+      const reserved = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      const sameLot = reserved.inventory.find((entry) => entry.lotId === lot.lotId);
+      assert.ok(sameLot !== undefined);
+      assert.equal(sameLot.reservedUnits, lot.reservedUnits + 2);
+      const reservedOverview = await world.adminOverview(WORLD);
+      assert.equal(reservedOverview.reservations.active, 1);
+      assert.ok(reservedOverview.inventory.reservedUnits >= 2);
+      await assert.rejects(
+        () =>
+          world.reserveInventory({
+            worldId: WORLD,
+            companyId: 'muebles_coop',
+            characterId: 'ana',
+            goodId: lot.goodId,
+            units: lot.units - lot.reservedUnits + 1,
+            warehouseId: lot.warehouseId,
+            idempotencyKey: 'lab-reserve-2',
+          }),
+        /existencias/i,
+      );
+      const released = await world.releaseInventory({
+        worldId: WORLD,
+        characterId: 'ana',
+        reservationId: reservation.reservationId,
+        idempotencyKey: 'lab-release-1',
+      });
+      assert.equal(released.status, 'released');
+      const after = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      const releasedLot = after.inventory.find((entry) => entry.lotId === lot.lotId);
+      assert.equal(releasedLot.reservedUnits, lot.reservedUnits);
+      const releasedOverview = await world.adminOverview(WORLD);
+      assert.equal(releasedOverview.reservations.active, 0);
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
+    await suite.test('reservas: dos solicitudes concurrentes con la misma clave crean una sola', async () => {
+      const dashboard = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      const lot = dashboard.inventory.find(
+        (entry) => entry.units - entry.reservedUnits >= 2,
+      );
+      assert.ok(lot !== undefined, 'debe haber un lote con al menos 2 unidades');
+      const request = {
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        goodId: lot.goodId,
+        units: 2,
+        warehouseId: lot.warehouseId,
+        idempotencyKey: 'lab-reserve-concurrent',
+      };
+      const [first, second] = await Promise.all([
+        world.reserveInventory(request),
+        world.reserveInventory(request),
+      ]);
+      assert.equal(first.reservationId, second.reservationId);
+      const after = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
+      const sameLot = after.inventory.find((entry) => entry.lotId === lot.lotId);
+      assert.ok(sameLot !== undefined);
+      assert.equal(sameLot.reservedUnits, lot.reservedUnits + 2);
+      const overview = await world.adminOverview(WORLD);
+      assert.equal(overview.reservations.active, 1);
+      await world.releaseInventory({
+        worldId: WORLD,
+        characterId: 'ana',
+        reservationId: first.reservationId,
+        idempotencyKey: 'lab-release-concurrent',
+      });
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
     await suite.test('el jugador compra en el comercio y solicita empleo', async () => {
       const purchase = await world.buyRetail({
         worldId: WORLD,

@@ -357,27 +357,18 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 - Implementado `@nemesis/economy-world`: catálogo, recetas, producción,
   empresas, empleo, nómina, hogares, proveedores, logística, precios,
   presupuesto, comercio exterior e indicadores.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:482e2447135a2ec53daa2d2cebddf03dd1da015e885bbf6ea997d11c193934fe -->
-
 - Migración aditiva `0030_economy_production.sql` sobre PostgreSQL 17.
-
-<!-- /coderabbit-ai-generated:v1 -->
 - Rutas HTTP en `services/api/src/economy-world.ts`, registradas en `buildApp`.
 - Ciclos durables en el worker: logística cada 60 ticks y ciclo diario cada
   1.440 ticks, con outbox e idempotencia.
-- Laboratorio `tools/economy-world/run.mjs`: 18/18 pruebas, conciliación 0/0 y
-  benchmark de 4 ciclos en ~1,9 s.
-- Pruebas HTTP: 6/6. Worker: 13/13. Dominio del paquete: 8/8. Web: 275/275.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:26235ca496d7ece65881b6dd0f552661445be3f6eb1fe16257bf61a36cf21d43 -->
-
-- El ensayo original de #72 usó `0027` en aislamiento. La secuencia consolidada reserva `0027–0029` para alimentación e instituciones, `0030` para OMEGA y `0031` para misiones.
-
-<!-- /coderabbit-ai-generated:v1 -->
-- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo y
-  recepción de envíos.
-- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas avanzadas de inventario,
-  proveedores y precios, y conexión con mapas/territorios jugables.
+- Inventario con lotes, trazabilidad, pérdidas de receta y reservas durables
+  (`reserve`/`release`) que bloquean ventas, producción y exportaciones.
+- Laboratorio `tools/economy-world/run.mjs`: 20/20 pruebas, conciliación 0/0 y
+  benchmark de 4 ciclos en 2,021 s.
+- Pruebas HTTP: 7/7. Worker: 13/13. Dominio del paquete: 9/9. Web: 275/275.
+- Migraciones: `0016 → 0030` sobre base existente y limpia, incluidas
+  `0027`–`0029` de metabolismo e instituciones y `0030` de economía viva.
+- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo,
+  envíos, inventario y reservas.
+- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
+  precios, y conexión con mapas/territorios jugables.

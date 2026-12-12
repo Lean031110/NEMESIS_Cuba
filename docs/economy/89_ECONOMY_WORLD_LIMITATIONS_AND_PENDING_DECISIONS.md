@@ -15,7 +15,7 @@ decisiones de producto y superficies de interfaz.
 | ECON-106 | Umbrales de quiebra, suspensión y recuperación | `TEST_ONLY` |
 | ECON-107 | Deuda pública y remesas | No implementadas |
 | ECON-108 | Banca provincial y libros territoriales | Preparado, no activado |
-| ECON-109 | Interfaz del teléfono para empresas, producción y logística | Parcial: pestaña `negocios` conectada; faltan pantallas avanzadas |
+| ECON-109 | Interfaz del teléfono para empresas, producción y logística | Parcial: pestaña `negocios` con producción, empleo, envíos, inventario y reservas; faltan proveedores y precios |
 | ECON-110 | Integración con mapas y ciudades jugables | Pendiente por diseño del mundo |
 
 ## 2. Limitaciones técnicas
@@ -33,6 +33,17 @@ decisiones de producto y superficies de interfaz.
   resultados) más allá de saldos, costes e ingresos registrados.
 - El comercio exterior automático cubre combustible; otros bienes requieren
   decisión de producto.
+- La reserva de inventario es explícita; todavía no existe una política
+  automática que reserve insumos para una orden de producción futura.
+- Las migraciones 0027–0029 se incorporan desde la línea de metabolismo e
+  instituciones para mantener la secuencia contigua; su código de dominio se
+  integra en sus propias PR.
+- La reposición automática compra insumos aunque la empresa no tenga demanda
+  suficiente; una empresa sin canal de venta puede suspenderse por falta de
+  caja. Es un comportamiento económico válido, pero falta una política de
+  prioridad de pagos y presupuesto de compras por empresa.
+- Si el almacén destino se llena antes de la llegada, el envío se rechaza y se
+  reembolsa al comprador; no bloquea la cola logística.
 
 ## 3. Reglas que no deben debilitarse
 
@@ -48,6 +59,7 @@ decisiones de producto y superficies de interfaz.
 ## 4. Siguiente paso recomendado
 
 1. Aprobar los parámetros `TEST_ONLY` con el propietario.
-2. Ampliar las pantallas del teléfono (inventario, proveedores y precios) sobre los endpoints ya expuestos.
+2. Ampliar las pantallas del teléfono (proveedores y precios) sobre los
+   endpoints ya expuestos; inventario y reservas ya están conectados.
 3. Integrar rutas lógicas con el mapa nacional cuando exista.
 4. Añadir pruebas de carga con poblaciones y empresas a escala nacional.

@@ -23,6 +23,9 @@ export interface StockLine {
 
 export interface InputNeed {
   readonly goodId: string;
+  /** Unidades netas que exige la receta por lote. */
+  readonly netUnits: number;
+  /** Unidades brutas a consumir, incluida la pérdida declarada por la receta. */
   readonly units: number;
   readonly unitCostMinor: number;
   readonly costMinor: number;
@@ -103,12 +106,15 @@ export function planProduction(input: {
     const line = input.stock.get(need.goodId);
     const available = line?.units ?? 0;
     const unitCostMinor = line?.unitCostMinor ?? 0;
+    const lossBp = Math.max(0, Math.min(10_000, need.lossBp));
+    const grossUnits = Math.ceil((need.units * (10_000 + lossBp)) / 10_000);
     return {
       goodId: need.goodId,
-      units: need.units,
+      netUnits: need.units,
+      units: grossUnits,
       unitCostMinor,
-      costMinor: need.units * unitCostMinor,
-      missingUnits: Math.max(0, need.units - available),
+      costMinor: grossUnits * unitCostMinor,
+      missingUnits: Math.max(0, grossUnits - available),
     };
   });
   for (const need of inputNeeds) {

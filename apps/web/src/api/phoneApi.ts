@@ -4,6 +4,7 @@ import type {
   EconomyCompanyView,
   EconomyEmploymentView,
   EconomyProductionOrderView,
+  EconomyReservationView,
   EconomyRetailPurchaseView,
   EconomyShipmentView,
 } from './economyWorldTypes';
@@ -195,30 +196,57 @@ export class PhoneApi {
     );
   }
 
+  economyReserveInventory(
+    companyId: string,
+    goodId: string,
+    units: number,
+    warehouseId?: string,
+  ): Promise<EconomyReservationView> {
+    return this.#retryableMutation(
+      world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/reservations`),
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          goodId,
+          units,
+          ...(warehouseId === undefined ? {} : { warehouseId }),
+        }),
+      },
+    );
+  }
+
+  economyReleaseReservation(reservationId: string): Promise<EconomyReservationView> {
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/economy-world/reservations/${encodeURIComponent(reservationId)}/release`,
+      ),
+      { method: 'POST' },
+    );
+  }
+
   economyCreateProductionOrder(
     companyId: string,
     facilityId: string,
     recipeId: string,
     plannedUnits: number,
   ): Promise<EconomyProductionOrderView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/economy-world/companies/${encodeURIComponent(companyId)}/production-orders`,
       ),
       { method: 'POST', body: JSON.stringify({ facilityId, recipeId, plannedUnits }) },
-      newIdempotencyKey(),
     );
   }
 
   economyScheduleProductionOrder(orderId: string): Promise<EconomyProductionOrderView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/economy-world/production-orders/${encodeURIComponent(orderId)}/schedule`,
       ),
       { method: 'POST' },
-      newIdempotencyKey(),
     );
   }
 
@@ -227,29 +255,26 @@ export class PhoneApi {
     goodId: string,
     units: number,
   ): Promise<EconomyRetailPurchaseView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/economy-world/companies/${encodeURIComponent(companyId)}/retail-purchases`,
       ),
       { method: 'POST', body: JSON.stringify({ goodId, units }) },
-      newIdempotencyKey(),
     );
   }
 
   economyReceiveShipment(shipmentId: string, accept: boolean): Promise<EconomyShipmentView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(this.worldId, `/economy-world/shipments/${encodeURIComponent(shipmentId)}/receive`),
       { method: 'POST', body: JSON.stringify({ accept }) },
-      newIdempotencyKey(),
     );
   }
 
   economyApplyForJob(jobId: string): Promise<EconomyEmploymentView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(this.worldId, `/economy-world/jobs/${encodeURIComponent(jobId)}/applications`),
       { method: 'POST' },
-      newIdempotencyKey(),
     );
   }
 
