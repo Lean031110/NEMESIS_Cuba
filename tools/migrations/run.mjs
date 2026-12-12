@@ -144,7 +144,17 @@ async function main() {
 
     // 0022, 0023 y 0024 se aplican al final, en orden, para probar la
     // actualización sobre datos existentes sin saltarse el orden del historial.
-    const deferred = new Set(['0022', '0023', '0024', '0025', '0026', '0027', '0028', '0029', '0030']);
+    const deferred = new Set([
+      '0022',
+      '0023',
+      '0024',
+      '0025',
+      '0026',
+      '0027',
+      '0028',
+      '0029',
+      '0030',
+    ]);
     await runMigrations(
       sqlClientFrom(client),
       files.filter((file) => !deferred.has(file.version)),
