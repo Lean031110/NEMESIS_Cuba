@@ -374,6 +374,7 @@ export interface PlayerInstitutionView {
 }
 
 export interface PlayerInstitutionMemberView {
+  readonly version: number;
   readonly characterId: string;
   readonly name: string;
   readonly roleKey: string;

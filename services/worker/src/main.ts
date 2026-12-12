@@ -128,8 +128,6 @@ try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
   await economyStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
-  await lifeStore.ensureFoodCatalog(env.worldId);
-  await lifeStore.ensureLifeRows(env.worldId, Date.now());
   const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
@@ -201,8 +199,9 @@ try {
       if (!env.metabolismEnabled) return;
       const nowMs = Date.now();
       if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
-        lastMetabolismSeedMs = nowMs;
+        await lifeStore.ensureFoodCatalog(env.worldId);
         const seeded = await lifeStore.ensureLifeRows(env.worldId, nowMs);
+        lastMetabolismSeedMs = nowMs;
         if (seeded > 0) {
           log.info({ event: 'metabolism.life_rows_seeded', seeded });
         }
@@ -210,6 +209,7 @@ try {
       if (nowMs - lastMetabolismMs >= env.metabolismIntervalMs) {
         lastMetabolismMs = nowMs;
         const metabolism = await lifeStore.processMetabolism(env.worldId, nowMs, {
+          signal: controller.signal,
           batchSize: env.metabolismBatch,
           minAgeMs: env.metabolismMinAgeMs,
           rates: {

@@ -218,6 +218,34 @@ export class EconomyStore implements EconomyService {
       return;
     }
 
+    // On first bootstrap, a migrated catalog can predate a custom ruleset.
+    // Never silently adopt a different price or overwrite an existing market.
+    const customPrices = this.#rules.stateMarket.products.filter(
+      (product) =>
+        product.priceMinor !==
+        ECONOMY_RULE_SET_V0.stateMarket.products.find((p) => p.productId === product.productId)
+          ?.priceMinor,
+    );
+    if (customPrices.length) {
+      const present = await client.query<{ product_id: string; price_minor: string }>(
+        'SELECT product_id, price_minor FROM economy_state_product WHERE world_id=$1 AND product_id=ANY($2::text[]) FOR SHARE',
+        [worldId, customPrices.map((p) => p.productId)],
+      );
+      if (
+        present.rows.some(
+          (row) =>
+            Number(row.price_minor) !==
+            customPrices.find((p) => p.productId === row.product_id)?.priceMinor,
+        )
+      ) {
+        throw new EconomyError(
+          'rule_set_mismatch',
+          'El precio configurado contradice el catálogo persistido',
+          409,
+        );
+      }
+    }
+
     for (const institution of INSTITUTIONS) {
       await client.query(
         `INSERT INTO economy_institution (world_id, code, institution_type, display_name)

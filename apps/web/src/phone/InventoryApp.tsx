@@ -1,4 +1,4 @@
-import { Button, Section } from '../ui';
+import { Button, Meter, Section } from '../ui';
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel, newIdempotencyKey } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -140,18 +140,24 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
 
       <Section className="vitals vitals--inventory" data-testid="inventory-vitals">
         <article className={`vital vital--energy${lowClass(life?.energy ?? null)}`}>
-          <span>Energía</span>
           <strong data-testid="inventory-energy">
             {life === null ? '—' : Math.round(life.energy)}%
           </strong>
-          <progress className="meter" aria-label="Energía" max={100} value={life?.energy ?? 0} />
+          <Meter
+            label="Energía"
+            value={life?.energy ?? 0}
+            tone={lowClass(life?.energy ?? null) ? 'danger' : 'energy'}
+          />
         </article>
         <article className={`vital vital--hunger${lowClass(life?.hunger ?? null)}`}>
-          <span>Saciedad</span>
           <strong data-testid="inventory-satiety">
             {life === null ? '—' : Math.round(life.hunger)}%
           </strong>
-          <progress className="meter" aria-label="Saciedad" max={100} value={life?.hunger ?? 0} />
+          <Meter
+            label="Saciedad"
+            value={life?.hunger ?? 0}
+            tone={lowClass(life?.hunger ?? null) ? 'danger' : 'success'}
+          />
         </article>
       </Section>
 

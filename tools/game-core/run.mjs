@@ -624,6 +624,12 @@ async function main() {
           const id = await registerCharacter('precision_' + label, world);
           const store = new LifeStore({ pool });
           await game.getLife(world, id, T);
+          if (label === 'slow') {
+            await pool.query('INSERT INTO game_world_metabolism_policy VALUES ($1,1,1)', [world]);
+            // The API has its default process config but must read the world policy.
+            assert.equal((await game.getLife(world, id, T + HOUR)).energy, 99);
+            await setLife(world, id, 100, 100, T);
+          }
           const stored = async () =>
             (
               await pool.query(
@@ -656,9 +662,10 @@ async function main() {
       });
 
       await test('dos trabajadores no aplican dos veces el mismo intervalo', async () => {
-        const id = await registerCharacter('metab_workers', METAB);
-        await game.getLife(METAB, id, T);
-        await setLife(METAB, id, 100, 100, T - HOUR);
+        const world = 'metab-two-workers';
+        const id = await registerCharacter('metab_workers', world);
+        await game.getLife(world, id, T);
+        await setLife(world, id, 100, 100, T - HOUR);
         const secondPool = createPgPool({
           connectionString: pool.options.connectionString,
           maxConnections: 4,
@@ -667,13 +674,14 @@ async function main() {
         try {
           const secondWorker = new LifeStore({ pool: secondPool });
           const [r1, r2] = await Promise.all([
-            game.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 }),
-            secondWorker.processMetabolism(METAB, T, { batchSize: 500, minAgeMs: 0 }),
+            game.processMetabolism(world, T, { batchSize: 500, minAgeMs: 0 }),
+            secondWorker.processMetabolism(world, T, { batchSize: 500, minAgeMs: 0 }),
           ]);
-          const life = await game.getLife(METAB, id, T);
+          const life = await persisted(world, id, T);
           assert.equal(life.energy, 97, 'una hora de desgaste, no dos');
           assert.equal(life.hunger, 96);
-          assert.ok(r1.processed + r2.processed >= 1);
+          assert.equal(r1.processed + r2.processed, 1);
+          assert.equal(r1.errors + r2.errors, 0);
         } finally {
           await secondPool.end();
         }
@@ -741,7 +749,8 @@ async function main() {
           } finally {
             clearTimeout(timer);
             child.kill('SIGTERM');
-            await ended;
+            const [code, signal] = await ended;
+            assert.deepEqual([code, signal], [0, null], 'el worker debe terminar limpiamente');
           }
           return (
             await pool.query(
@@ -794,9 +803,28 @@ async function main() {
           [PAGE, [firstId, secondId], T - 1],
         );
 
-        const first = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
+        assert.equal(
+          (await game.processMetabolism(PAGE, T, { signal: AbortSignal.abort() })).processed,
+          0,
+        );
+        const holder = await pool.connect();
+        try {
+          await holder.query('BEGIN');
+          await holder.query(
+            'UPDATE game_character_life SET last_applied_ms=$3 WHERE world_id=$1 AND character_id=$2',
+            [PAGE, firstId, T - 2],
+          );
+          const first = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
+          assert.equal(first.processed, 1);
+          await persisted(PAGE, secondId, T);
+        } finally {
+          try {
+            await holder.query('ROLLBACK');
+          } finally {
+            holder.release();
+          }
+        }
         const second = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
-        assert.equal(first.processed, 1);
         assert.equal(second.processed, 1, 'el segundo lote debe alcanzar la otra fila');
       });
 

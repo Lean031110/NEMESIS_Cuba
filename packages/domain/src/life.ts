@@ -66,8 +66,8 @@ export interface FoodEffect {
  * Efecto alimenticio por unidad del catálogo base del primer barrio.
  *
  * Los valores son **puntos de diseño** (saciedad y energía por unidad), no
- * nutrición clínica: hacen el metabolismo jugable y verificable. Se declaran
- * aquí para que cualquier ajuste quede revisable en código. Un producto sin
+ * nutrición clínica: hacen el metabolismo jugable y verificable. PostgreSQL guarda
+ * los efectos por mundo. Un producto sin
  * entrada en este catálogo no es consumible como alimento.
  */
 export interface FoodDefinition {
@@ -76,33 +76,6 @@ export interface FoodDefinition {
   readonly energyPerUnit: number;
   readonly description: string;
 }
-
-export const BASE_FOOD_CATALOG: readonly FoodDefinition[] = Object.freeze([
-  {
-    productId: 'pan',
-    satietyPerUnit: 12,
-    energyPerUnit: 2,
-    description: 'Pan de la bodega (una unidad): saciedad moderada y energía ligera.',
-  },
-  {
-    productId: 'arroz',
-    satietyPerUnit: 30,
-    energyPerUnit: 6,
-    description: 'Libra de arroz: alta saciedad por porción cocinada.',
-  },
-  {
-    productId: 'frijol',
-    satietyPerUnit: 28,
-    energyPerUnit: 5,
-    description: 'Libra de frijol negro: saciedad alta y energía sostenida.',
-  },
-  {
-    productId: 'aceite',
-    satietyPerUnit: 20,
-    energyPerUnit: 15,
-    description: 'Litro de aceite: muy denso en energía, sacia poco por unidad.',
-  },
-]);
 
 export type LifeMood = 'neutral' | 'bien' | 'cansado' | 'hambriento' | 'mal';
 
@@ -136,7 +109,7 @@ function round(value: number): number {
 }
 
 export function clampStat(value: number): number {
-  return boundStat(round(value));
+  return round(boundStat(value));
 }
 
 function boundStat(value: number): number {
@@ -198,7 +171,7 @@ export function applyPassiveDecay(
  * la energía se ajusta; ambos quedan acotados a 0-100.
  */
 export function applyFoodEffect(state: LifeState, effect: FoodEffect): LifeState {
-  assertFinite(effect.satietyDelta, 'satietyDelta');
+  assertNonNegative(effect.satietyDelta, 'satietyDelta');
   assertFinite(effect.energyDelta, 'energyDelta');
   return {
     energy: boundStat(state.energy + effect.energyDelta),

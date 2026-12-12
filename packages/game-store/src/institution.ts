@@ -57,6 +57,7 @@ export interface PlayerInstitutionView {
 }
 
 export interface PlayerInstitutionMemberView {
+  readonly version: number;
   readonly characterId: string;
   readonly name: string;
   readonly roleKey: string;
@@ -154,11 +155,13 @@ interface InstitutionLockRow {
 }
 
 interface MembershipRow {
+  version: string;
   role_key: string;
   status: PlayerMembershipStatus;
 }
 
 interface MemberRow {
+  version: string;
   character_id: string;
   name: string;
   kind: InstitutionKind;
@@ -251,6 +254,7 @@ function toInstitution(row: InstitutionRow): PlayerInstitutionView {
 function toMember(row: MemberRow): PlayerInstitutionMemberView {
   const role = institutionRole(row.kind, row.role_key);
   return {
+    version: Number(row.version),
     characterId: row.character_id,
     name: row.name,
     roleKey: row.role_key,
@@ -531,7 +535,7 @@ export class PlayerInstitutionStore {
         index += 1;
       }
       if (query !== '') {
-        values.push(`%${query}%`);
+        values.push(`%${query.replace(/[\\%_]/g, '\\\\$&')}%`);
         parts.push(`(i.name ILIKE $${index} OR i.slug ILIKE $${index})`);
         index += 1;
       }
@@ -607,7 +611,7 @@ export class PlayerInstitutionStore {
           WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 AND status='active'
           FOR SHARE
        )
-       SELECT m.character_id, c.name, i.kind, m.role_key, m.status,
+       SELECT m.character_id, c.name, i.kind, m.role_key, m.status, m.version,
               m.joined_at, m.updated_at, viewer.role_key AS viewer_role
          FROM viewer CROSS JOIN player_institution_membership m
          JOIN character c ON c.character_id=m.character_id AND c.world_id=m.world_id
@@ -636,7 +640,7 @@ export class PlayerInstitutionStore {
     assertUuid(institutionId, 'player_institution');
     assertUuid(input.inviteeCharacterId, 'character');
     assertIdempotencyKey(idempotencyKey);
-    if (input.inviteeCharacterId === actorId) {
+    if (input.inviteeCharacterId.toLowerCase() === actorId.toLowerCase()) {
       throw new PlayerInstitutionError('cannot_invite_self', 'no puedes invitarte a ti mismo', 409);
     }
 
@@ -721,7 +725,7 @@ export class PlayerInstitutionStore {
         } else {
           await client.query(
             `UPDATE player_institution_invitation
-                SET expires_at = $3, renewed_by=$4
+                SET expires_at = GREATEST(expires_at,$3), renewed_by=$4
               WHERE world_id = $1 AND invitation_id = $2`,
             [worldId, current.invitation_id, expiresAt, actorId],
           );
@@ -813,7 +817,7 @@ export class PlayerInstitutionStore {
     characterId: string,
     invitationId: string,
     action: 'accept' | 'decline',
-    nowMs: number,
+    clock: number | (() => number),
     idempotencyKey: string,
   ): Promise<PlayerInstitutionRespondResult> {
     assertWorld(worldId);
@@ -857,6 +861,7 @@ export class PlayerInstitutionStore {
         throw new PlayerInstitutionError('invitation_not_found', 'la invitación no existe', 404);
       }
 
+      const nowMs = typeof clock === 'function' ? clock() : clock;
       const receipt = await claim<PlayerInstitutionRespondResult | { error: 'invitation_expired' }>(
         client,
         worldId,
@@ -1117,6 +1122,7 @@ export class PlayerInstitutionStore {
     targetId: string,
     idempotencyKey: string,
     nowMs = Date.now(),
+    expectedVersion?: number,
   ): Promise<{ removed: boolean }> {
     assertWorld(worldId);
     assertUuid(actorId, 'character');
@@ -1152,7 +1158,9 @@ export class PlayerInstitutionStore {
         actorId,
         'removeMember',
         idempotencyKey,
-        [institutionId, targetId],
+        expectedVersion === undefined
+          ? [institutionId, targetId]
+          : [institutionId, targetId, expectedVersion],
       );
       if (receipt.prior !== undefined) {
         await client.query('COMMIT');
@@ -1160,6 +1168,12 @@ export class PlayerInstitutionStore {
         return receipt.prior;
       }
 
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion)
+        throw new PlayerInstitutionError(
+          'membership_changed',
+          'La membresía cambió, actualiza el padrón',
+          409,
+        );
       if (target.status !== 'active')
         throw new PlayerInstitutionError('member_not_found', 'el miembro no existe', 404);
       // The institution lock also serializes invitation issuance/replacement.
@@ -1577,7 +1591,7 @@ export class PlayerInstitutionStore {
     characterId: string,
   ): Promise<MembershipRow | null> {
     const result = await db.query<MembershipRow>(
-      `SELECT role_key, status
+      `SELECT role_key, status, version
          FROM player_institution_membership
         WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid`,
       [worldId, institutionId, characterId],
@@ -1606,7 +1620,7 @@ export class PlayerInstitutionStore {
     characterId: string,
   ): Promise<PlayerInstitutionMemberView | null> {
     const result = await db.query<MemberRow>(
-      `SELECT m.character_id, c.name, i.kind, m.role_key, m.status,
+      `SELECT m.character_id, c.name, i.kind, m.role_key, m.status, m.version,
               m.joined_at, m.updated_at
          FROM player_institution_membership m
          JOIN character c ON c.character_id = m.character_id
@@ -1665,10 +1679,6 @@ export class PlayerInstitutionStore {
       );
       if (taken.rows.length === 0) return candidate;
     }
-    throw new PlayerInstitutionError(
-      'slug_taken',
-      'no se pudo generar un identificador único',
-      409,
-    );
+    return `${base.slice(0, 23)}-${randomUUID()}`;
   }
 }

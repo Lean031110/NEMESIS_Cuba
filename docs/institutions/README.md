@@ -93,7 +93,14 @@ Invariantes:
 - nadie actúa sobre un rol de rango igual o mayor;
 - solo se invita con roles asignables y de rango menor;
 - el fundador no puede salir ni ser degradado o removido;
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:461f34ba65383a8fb54e4f980312531d746115049e4ee9b102bc27cd17b968d4 -->
+
 - el fundador puede archivar la institución;
+- el padrón expone la versión de la membresía; la expulsión HTTP exige esa versión en `expectedVersion`. Un primer intento contra una readmisión devuelve 409 sin expulsarla.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - una persona pertenece como máximo a 10 instituciones;
 - una institución admite como máximo 200 miembros activos;
 - una invitación vence a los 7 días;

@@ -73,7 +73,16 @@ function countingPool(pool) {
         count += 1;
         return pool.query(...args);
       },
-      connect: () => pool.connect(),
+      connect: async () => {
+        const client = await pool.connect();
+        return {
+          query: (...args) => {
+            count++;
+            return client.query(...args);
+          },
+          release: (...args) => client.release(...args),
+        };
+      },
     },
     reset: () => {
       count = 0;
@@ -580,17 +589,16 @@ async function main() {
 
       await test('la revocación concurrente no entrega el padrón privado', async () => {
         const writer = await pool.connect();
+        let reader;
         try {
           await writer.query('BEGIN');
           await writer.query(
             "UPDATE player_institution_membership SET status='removed' WHERE institution_id=$1 AND character_id=$2",
             [communityId, memberId],
           );
-          const reader = expectError(
-            store.listMembers(WORLD, memberId, communityId),
-            'not_member',
-            403,
-          );
+          reader = Promise.allSettled([
+            expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403),
+          ]);
           // Observe the actual lock wait; do not use a sleep to order the transactions.
           const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
           let blocked = false;
@@ -603,11 +611,17 @@ async function main() {
             ).rows[0].waiting;
           }
           await writer.query('COMMIT');
-          await reader;
+          assert.equal((await reader)[0].status, 'fulfilled');
           assert.ok(blocked);
         } finally {
-          await writer.query('ROLLBACK');
-          writer.release();
+          let discard = true;
+          try {
+            await writer.query('ROLLBACK');
+            discard = false;
+          } finally {
+            writer.release(discard);
+          }
+          if (reader) await reader;
           await pool.query(
             "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
             [communityId, memberId],
@@ -615,9 +629,15 @@ async function main() {
         }
       });
       await test('SQL directo no reasigna el historial al remover', async () => {
+        const destination = await store.create(
+          WORLD,
+          ownerId,
+          { kind: 'community', name: 'Destino de identidad' },
+          crypto.randomUUID(),
+        );
         for (const [column, value] of [
           ['world_id', OTHER_WORLD],
-          ['institution_id', hospitalId],
+          ['institution_id', destination.institutionId],
           ['character_id', outsiderId],
         ]) {
           await assert.rejects(
@@ -1211,6 +1231,23 @@ async function main() {
         assert.equal((await accept(fresh, target)).membership.roleKey, 'member');
         assert.deepEqual(await remove(), removed.value);
         assert.equal(await count(managed, target), 1);
+        const current = (await store.listMembers(WORLD, moderator, managed)).items.find(
+          (m) => m.characterId === target,
+        );
+        await expectError(
+          store.removeMember(
+            WORLD,
+            moderator,
+            managed,
+            target,
+            crypto.randomUUID(),
+            NOW,
+            current.version - 1,
+          ),
+          'membership_changed',
+          409,
+        );
+        assert.equal(await count(managed, target), 1);
       });
       await test('fallo al persistir el recibo revierte invitación, membresía y auditoría', async () => {
         const inst = (await create(owner, 'Prueba rollback')).institutionId;
@@ -1260,7 +1297,11 @@ async function main() {
         counter.reset();
         const result = await countedStore.list(WORLD, ownerId, { limit: 50 });
         assert.ok(result.items.length >= 3);
-        assert.equal(counter.count, 2);
+        const largePageQueries = counter.count;
+        counter.reset();
+        assert.equal((await countedStore.list(WORLD, ownerId, { limit: 1 })).items.length, 1);
+        assert.equal(counter.count, largePageQueries);
+        assert.equal(largePageQueries, 2);
       });
     });
 

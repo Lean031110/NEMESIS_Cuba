@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
   MAX_STAT,
+  DEFAULT_ENERGY_DECAY_PER_HOUR,
+  DEFAULT_SATIETY_DECAY_PER_HOUR,
   SIESTA_DURATION_MS,
   applyFoodEffect,
   applyPassiveDecay,
@@ -46,6 +48,7 @@ export interface MetabolismReport {
 export interface MetabolismOptions {
   /** Tamaño máximo del lote; acotado para no bloquear la economía/NPC. */
   readonly batchSize?: number;
+  readonly signal?: AbortSignal;
   /** Antigüedad mínima desde la última aplicación para considerar un personaje. */
   readonly minAgeMs?: number;
   readonly rates?: Partial<LifeRates>;
@@ -592,42 +595,33 @@ export class LifeStore {
     let scanned = 0;
     let processed = 0;
     let skipped = 0;
+    const failedIds: string[] = [];
     let errors = 0;
     let lagMs = 0;
     try {
       await this.#clock.read(client, worldId, nowMs, false);
-      const candidates = await client.query<{ character_id: string }>(
-        `SELECT character_id FROM game_character_life
-          WHERE world_id = $1 AND last_applied_ms < $2
-          ORDER BY last_applied_ms ASC
-          LIMIT $3`,
-        [worldId, nowMs - minAgeMs, batchSize],
-      );
-      scanned = candidates.rowCount ?? 0;
-      for (const candidate of candidates.rows) {
+      for (let i = 0; i < batchSize && !options.signal?.aborted; i++) {
+        let attempted: string | undefined;
         try {
           await client.query('BEGIN');
           await this.#clock.read(client, worldId, nowMs, true);
-          const result = await client.query<LifeDbRow>(`${SELECT_LIFE} FOR UPDATE SKIP LOCKED`, [
-            worldId,
-            candidate.character_id,
-          ]);
+          const result = await client.query<LifeDbRow>(
+            `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
+             ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+            [worldId, nowMs - minAgeMs, failedIds],
+          );
           const row = result.rows[0];
           if (row === undefined) {
             await client.query('ROLLBACK');
-            skipped += 1;
-            continue;
+            break;
           }
-          if (Number(row.last_applied_ms) >= nowMs - minAgeMs) {
-            await client.query('ROLLBACK');
-            skipped += 1;
-            continue;
-          }
+          attempted = row.character_id;
+          scanned++;
           const lag = Math.max(0, nowMs - Number(row.last_applied_ms));
           const { advanced } = await this.#advanceAndWrite(
             client,
             worldId,
-            candidate.character_id,
+            row.character_id,
             row,
             nowMs,
             rates,
@@ -642,6 +636,8 @@ export class LifeStore {
         } catch {
           await client.query('ROLLBACK').catch(() => undefined);
           errors += 1;
+          if (attempted === undefined) break;
+          failedIds.push(attempted);
         }
       }
     } finally {
@@ -658,6 +654,31 @@ export class LifeStore {
     nowMs: number,
     rates: Partial<LifeRates> = this.#rates,
   ): Promise<{ advanced: AdvancedLife; version: number }> {
+    // Defaults and overrides come from the world, not the process that won
+    // the row lock. Explicit non-default env values are configuration checks.
+    const policy = (
+      await client.query<{ energy_decay_per_hour: number; satiety_decay_per_hour: number }>(
+        'SELECT energy_decay_per_hour, satiety_decay_per_hour FROM game_world_metabolism_policy WHERE world_id=$1',
+        [worldId],
+      )
+    ).rows[0];
+    const energyDecayPerHour = policy?.energy_decay_per_hour ?? DEFAULT_ENERGY_DECAY_PER_HOUR;
+    const satietyDecayPerHour = policy?.satiety_decay_per_hour ?? DEFAULT_SATIETY_DECAY_PER_HOUR;
+    const requestedSatiety = rates.satietyDecayPerHour ?? rates.hungerGainPerHour;
+    if (
+      (rates.energyDecayPerHour !== undefined &&
+        rates.energyDecayPerHour !== DEFAULT_ENERGY_DECAY_PER_HOUR &&
+        rates.energyDecayPerHour !== energyDecayPerHour) ||
+      (requestedSatiety !== undefined &&
+        requestedSatiety !== DEFAULT_SATIETY_DECAY_PER_HOUR &&
+        requestedSatiety !== satietyDecayPerHour)
+    ) {
+      throw new MetabolismError(
+        'metabolism_policy_mismatch',
+        'Las tasas configuradas no coinciden con la política del mundo',
+        503,
+      );
+    }
     const advanced = advanceLife(
       stateOf(row),
       siestaOf(row),
@@ -665,7 +686,7 @@ export class LifeStore {
       nowMs,
       Number(row.time_offset_ms),
       row.siesta_world_start_ms === null ? null : Number(row.siesta_world_start_ms),
-      rates,
+      { energyDecayPerHour, satietyDecayPerHour },
     );
     if (row.siesta_started_ms !== null && advanced.siesta === null) {
       const start = Number(row.siesta_started_ms),
@@ -689,7 +710,10 @@ export class LifeStore {
       ...row,
       energy: advanced.state.energy.toFixed(3),
       hunger: advanced.state.hunger.toFixed(3),
-      mood: deriveMood(advanced.state),
+      mood: deriveMood({
+        energy: clampStat(advanced.state.energy),
+        hunger: clampStat(advanced.state.hunger),
+      }),
       siesta_started_ms: advanced.siesta === null ? null : String(advanced.siesta.startedAtMs),
       siesta_ends_ms: advanced.siesta === null ? null : String(advanced.siesta.endsAtMs),
       siesta_world_start_ms:

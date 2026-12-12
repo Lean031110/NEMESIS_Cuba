@@ -51,7 +51,7 @@ export interface PlayerInstitutionService {
     characterId: string,
     invitationId: string,
     action: 'accept' | 'decline',
-    nowMs: number,
+    clock: number | (() => number),
     idempotencyKey: string,
   ): Promise<PlayerInstitutionRespondResult>;
   changeRole(
@@ -69,6 +69,7 @@ export interface PlayerInstitutionService {
     targetId: string,
     idempotencyKey: string,
     nowMs: number,
+    expectedVersion: number,
   ): Promise<{ removed: boolean }>;
   leave(
     worldId: string,
@@ -140,11 +141,12 @@ export function parseCreateInstitutionBody(body: unknown): CreateInstitutionBody
   const name = body['name'];
   const description = body['description'];
   if (!isInstitutionKind(kind)) return null;
-  if (typeof name !== 'string' || name.length === 0 || name.length > MAX_NAME_INPUT) return null;
+  if (typeof name !== 'string' || name.length === 0 || [...name].length > MAX_NAME_INPUT)
+    return null;
   if (
     description !== undefined &&
     description !== null &&
-    (typeof description !== 'string' || description.length > MAX_DESCRIPTION_INPUT)
+    (typeof description !== 'string' || [...description].length > MAX_DESCRIPTION_INPUT)
   ) {
     return null;
   }
@@ -158,11 +160,12 @@ export function parseUpdateInstitutionBody(body: unknown): UpdateInstitutionBody
   const name = body['name'];
   const description = body['description'];
   if (name === undefined && description === undefined) return null;
-  if (name !== undefined && (typeof name !== 'string' || name.length > MAX_NAME_INPUT)) return null;
+  if (name !== undefined && (typeof name !== 'string' || [...name].length > MAX_NAME_INPUT))
+    return null;
   if (
     description !== undefined &&
     description !== null &&
-    (typeof description !== 'string' || description.length > MAX_DESCRIPTION_INPUT)
+    (typeof description !== 'string' || [...description].length > MAX_DESCRIPTION_INPUT)
   ) {
     return null;
   }
@@ -464,6 +467,9 @@ export function registerPlayerInstitutionRoutes(
       try {
         const key = parseIdempotencyKey(request.headers['idempotency-key']);
         if (key === null) return reply.code(400).send({ error: 'invalid_idempotency_key' });
+        const version = isRecord(request.body) ? request.body['expectedVersion'] : undefined;
+        if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+          return reply.code(400).send({ error: 'invalid_membership_version' });
         return await options.service.removeMember(
           worldId,
           playerId,
@@ -471,6 +477,7 @@ export function registerPlayerInstitutionRoutes(
           request.params.characterId,
           key,
           now(),
+          version,
         );
       } catch (error) {
         return mapError(reply, error);
@@ -549,7 +556,7 @@ export function registerPlayerInstitutionRoutes(
         playerId,
         request.params.invitationId,
         action,
-        now(),
+        now,
         key,
       );
     } catch (error) {

@@ -27,7 +27,7 @@ paths:
           description: Estado de vida actualizado
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LifeView' }
+              schema: { $ref: '#/components/schemas/TimedLifeView' }
         '401':
           description: Sin sesión válida
         '403':
@@ -50,7 +50,7 @@ paths:
           description: Estado con la siesta iniciada o ya activa
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LifeView' }
+              schema: { $ref: '#/components/schemas/TimedLifeView' }
         '401':
           description: Sin sesión válida
         '403':
@@ -153,6 +153,13 @@ components:
       required: true
       schema: { type: string }
   schemas:
+    TimedLifeView:
+      allOf:
+        - { $ref: '#/components/schemas/LifeView' }
+        - type: object
+          required: [worldTimeMs]
+          properties:
+            worldTimeMs: { type: integer, minimum: 0 }
     LifeView:
       type: object
       additionalProperties: false

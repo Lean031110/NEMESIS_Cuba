@@ -145,6 +145,41 @@ async function main() {
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
 
+    await suite.test(
+      'un precio personalizado incompatible no sobrescribe el catálogo ni confirma el bootstrap',
+      async () => {
+        const rules = structuredClone(ECONOMY_RULE_SET_V0);
+        rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+        const custom = new EconomyStore({ pool, ruleSet: rules });
+        await assert.rejects(
+          custom.bootstrap('nemesis-cuba'),
+          (e) => e.code === 'rule_set_mismatch',
+        );
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '100',
+        );
+        assert.equal(
+          (await pool.query("SELECT 1 FROM economy_world_bootstrap WHERE world_id='nemesis-cuba'"))
+            .rowCount,
+          0,
+        );
+        await custom.bootstrap('custom-price-new-world');
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='custom-price-new-world' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '200',
+        );
+      },
+    );
+
     await suite.test('el bootstrap crea instituciones, libros y cuentas de sistema', async () => {
       await store.bootstrap(WORLD);
       const { rows } = await pool.query(

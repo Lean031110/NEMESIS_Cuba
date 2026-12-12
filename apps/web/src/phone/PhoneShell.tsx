@@ -1,3 +1,4 @@
+import { Button } from '../ui';
 import {
   Suspense,
   lazy,
@@ -484,13 +485,9 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
               <button type="button" className="ghost small" onClick={() => navigate('missions')}>
                 Misiones
               </button>
-              <button
-                type="button"
-                className="ghost small"
-                onClick={() => navigate('institutions')}
-              >
+              <Button size="sm" variant="secondary" onClick={() => navigate('institutions')}>
                 Instituciones
-              </button>
+              </Button>
             </div>
           </section>
           <section className="side-card side-card--note">

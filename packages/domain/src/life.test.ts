@@ -20,7 +20,6 @@ import {
   SIESTA_DURATION_MS,
   SIESTA_ENERGY_RECOVERY,
   startSiesta,
-  BASE_FOOD_CATALOG,
   worldTimeAfter,
 } from './life.js';
 
@@ -129,6 +128,10 @@ describe('metabolismo pasivo (saciedad = 100)', () => {
     expect(empty.hunger).toBe(0);
     expect(clampStat(-5)).toBe(0);
     expect(clampStat(105)).toBe(100);
+    expect(clampStat(Number.MAX_VALUE)).toBe(100);
+    expect(() =>
+      applyFoodEffect({ energy: 50, hunger: 50 }, { energyDelta: 0, satietyDelta: -1 }),
+    ).toThrow();
     const full = applyPassiveDecay(createLifeState(), 0);
     expect(full.energy).toBe(100);
     expect(full.hunger).toBe(100);
@@ -185,17 +188,6 @@ describe('efecto de los alimentos', () => {
     expect(() => foodEffectForUnits({ satietyPerUnit: 12, energyPerUnit: 2 }, 1.5)).toThrow(
       LifeRuleError,
     );
-  });
-
-  it('el catálogo base solo define alimentos válidos', () => {
-    expect(BASE_FOOD_CATALOG.length).toBeGreaterThan(0);
-    for (const food of BASE_FOOD_CATALOG) {
-      expect(food.satietyPerUnit).toBeGreaterThan(0);
-      expect(food.satietyPerUnit).toBeLessThanOrEqual(100);
-      expect(Number.isFinite(food.energyPerUnit)).toBe(true);
-    }
-    expect(BASE_FOOD_CATALOG.some((food) => food.productId === 'jabon')).toBe(false);
-    expect(BASE_FOOD_CATALOG.every((food) => !food.description.includes('TEST_ONLY'))).toBe(true);
   });
 });
 

@@ -42,6 +42,7 @@ const INSTITUTION: PlayerInstitutionView = {
 };
 
 const MEMBER: PlayerInstitutionMemberView = {
+  version: 1,
   characterId: 'character-1',
   name: 'Ana',
   roleKey: 'owner',
@@ -232,6 +233,7 @@ describe('InstitutionsApp', () => {
     );
 
     const beforeRefresh = list.mock.calls.length;
+    const previousCalls = list.mock.calls.length;
     await act(async () => {
       complete({
         invitation: { ...INVITATION, status: 'accepted' },
@@ -240,6 +242,7 @@ describe('InstitutionsApp', () => {
       });
       await pending;
     });
+    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(previousCalls));
     await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(beforeRefresh));
     await waitFor(() =>
       expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),

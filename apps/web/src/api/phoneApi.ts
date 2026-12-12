@@ -439,6 +439,7 @@ export class PhoneApi {
   removeInstitutionMember(
     institutionId: string,
     characterId: string,
+    expectedVersion: number,
     idempotencyKey?: string,
   ): Promise<{ removed: boolean }> {
     return this.#institutionMutation(
@@ -446,7 +447,7 @@ export class PhoneApi {
         this.worldId,
         `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
       ),
-      { method: 'DELETE' },
+      { method: 'DELETE', body: JSON.stringify({ expectedVersion }) },
       idempotencyKey,
     );
   }

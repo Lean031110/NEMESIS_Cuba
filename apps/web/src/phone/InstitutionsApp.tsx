@@ -274,7 +274,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     setError(null);
     setNotice(null);
     try {
-      await api.removeInstitutionMember(institutionId, member.characterId);
+      await api.removeInstitutionMember(institutionId, member.characterId, member.version);
       if (request === generation.current) {
         setNotice(`${member.name} ya no pertenece a la institución.`);
       }

@@ -50,6 +50,7 @@ const INSTITUTION: PlayerInstitutionView = {
 };
 
 const MEMBER: PlayerInstitutionMemberView = {
+  version: 1,
   characterId: CHARACTER_A,
   name: 'Ana',
   roleKey: 'owner',
@@ -305,7 +306,7 @@ describe('API de instituciones', () => {
       CHARACTER_A,
       INVITATION_ID,
       'accept',
-      1_000,
+      expect.any(Function),
       'accept-key',
     );
     await app.close();

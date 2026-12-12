@@ -1084,15 +1084,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       }
       await page.reload();
       await page.getByTestId('nav-world').click();
-      await page.getByRole('button', { name: 'En siesta' }).waitFor();
       const resumed = await page.evaluate(async (worldId) => {
         const resp = await fetch('/worlds/' + encodeURIComponent(worldId) + '/players/me/life');
         if (!resp.ok) throw new Error('no se pudo recuperar la vida');
         return resp.json();
       }, started.worldId);
       assert.equal(resumed.characterId, started.characterId);
-      assert.deepEqual(resumed.siesta, started.siesta);
-      assert.equal(resumed.worldTimeMs, started.worldTimeMs, 'el reloj personal sigue detenido');
+      if (resumed.siesta) {
+        assert.deepEqual(resumed.siesta, started.siesta);
+        assert.equal(resumed.worldTimeMs, started.worldTimeMs, 'el reloj personal sigue detenido');
+      } else {
+        assert.ok(Date.now() >= started.siesta.endsAtMs);
+        assert.equal(
+          resumed.timeOffsetMs - started.timeOffsetMs,
+          started.siesta.endsAtMs - started.siesta.startedAtMs,
+        );
+        assert.ok(resumed.worldTimeMs >= started.worldTimeMs);
+      }
     });
 
     await step('logout', async () => {
@@ -1328,7 +1336,21 @@ async function main() {
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
     process.exitCode = 1;
   } finally {
-    if (worker.exitCode === null) worker.kill('SIGTERM');
+    if (worker.exitCode === null && worker.signalCode === null) {
+      const ended = new Promise((resolve) => worker.once('exit', resolve));
+      worker.kill('SIGTERM');
+      let timer;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), 20000);
+      });
+      if ((await Promise.race([ended, timeout])) === 'timeout') {
+        process.exitCode = 1;
+        console.error('worker no terminó dentro del plazo');
+        worker.kill('SIGKILL');
+        await ended;
+      }
+      clearTimeout(timer);
+    }
     if (browser !== null) {
       await browser.close().catch(() => undefined);
     }

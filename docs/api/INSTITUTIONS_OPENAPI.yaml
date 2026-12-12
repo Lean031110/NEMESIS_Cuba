@@ -222,6 +222,15 @@ paths:
         - $ref: '#/components/parameters/Origin'
         - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1 }
       summary: Remover a un miembro
       responses:
         '200':
@@ -551,6 +560,7 @@ components:
     Member:
       type: object
       required:
+        - version
         - characterId
         - name
         - roleKey
@@ -560,6 +570,7 @@ components:
         - joinedAt
         - updatedAt
       properties:
+        version: { type: integer, minimum: 1 }
         characterId:
           type: string
           format: uuid

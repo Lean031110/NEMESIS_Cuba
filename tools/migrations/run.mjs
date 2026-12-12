@@ -28,6 +28,16 @@ function connectionString(server, database) {
   return `postgres://${auth}@${server.host}:${server.port}/${database}`;
 }
 
+async function dropFixture(client, name) {
+  const sql = `DROP DATABASE IF EXISTS "${name}"`;
+  try {
+    await client.query(sql);
+  } catch (error) {
+    if (error.code !== '55006') throw error;
+    await client.query(sql + ' WITH (FORCE)');
+  }
+}
+
 async function main() {
   const files = loadMigrations(path.join(REPO_ROOT, 'db', 'migrations'));
   const before = files.filter((file) => file.version < '0017');
@@ -82,7 +92,7 @@ async function main() {
       try {
         // The pool has drained. Drop normally so PostgreSQL waits for the last
         // disconnect instead of sending 57P01 to a socket still closing.
-        await admin.query(`DROP DATABASE IF EXISTS "${database}"`);
+        await dropFixture(admin, database);
       } finally {
         await admin.end();
       }
@@ -139,7 +149,7 @@ async function main() {
     } finally {
       clean?.release();
       await cleanPool.end();
-      await client.query(`DROP DATABASE "${cleanName}"`);
+      await dropFixture(client, cleanName);
     }
     await runMigrations(sqlClientFrom(client), before);
     const rows = await client.query(
@@ -684,7 +694,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0029, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();

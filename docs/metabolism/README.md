@@ -104,7 +104,13 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
 - procesa personajes **desconectados**; no requiere una petición del jugador;
 - lee candidatos con
-  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms LIMIT $3`,
+  <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:833b04b623b7016ddf569434f1a9dd9881fdb1ab82fc72211e8523f384d9ecf9 -->
+
+`WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED` por transacción hasta el límite del lote
+
+<!-- /coderabbit-ai-generated:v1 -->,
   apoyado por `game_character_life_due_idx`, sin barrer toda la tabla;
 - bloquea cada fila con `FOR UPDATE SKIP LOCKED`, de modo que dos trabajadores
   no procesan el mismo personaje;
@@ -129,8 +135,16 @@ conexiones para el metabolismo, con su propio intervalo. Variables:
 | `METABOLISM_SATIETY_DECAY_PER_HOUR` | `4` | 0–20 |
 
 `METABOLISM_HUNGER_GAIN_PER_HOUR` se acepta como alias obsoleto si no está
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a61a07938141cf80a98e092d1a7196525ee6c7b2a2510f9c350a0682500e9365 -->
+
 definida la variable canónica. Ambas tasas se acotan en el dominio; el cliente
 nunca las envía.
+
+Desde 0030, API y worker leen la misma política persistida en `game_world_metabolism_policy`. Sin una fila se aplican 3 puntos de energía y 4 de saciedad por hora. Para configurar otras tasas, preparar la fila del mundo antes de habilitar escritores. Las variables no sustituyen la política: un valor no predeterminado incompatible impide avanzar el checkpoint. Para cambiar una política, detener los escritores y liquidar todos los intervalos anteriores con las tasas vigentes antes del cambio. Conservar también 0030 y su lector al revertir.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Cada pasada registra `metabolism.batch` con `scanned`, `processed`, `skipped`,
 `errors` y `lagMs`; los fallos se registran como `metabolism.batch_failed`. La
@@ -156,7 +170,13 @@ Aislar el tráfico y detener todos los procesos capaces de liquidar siestas o mo
 
 Con un instante fijo posterior al fin, comparar ese tiempo demostrado con el incremento que calcularía 0026: la diferencia entre el reloj del mundo en ese instante y el reloj guardado al inicio, limitada a entre cero y la duración de la siesta. Ensayar primero en la copia con el mismo instante. Solo si coinciden para todas las filas, ejecutar bajo el mismo bloqueo operativo `GameStore.getLife(worldId, characterId, nowMs)` de 0026 con ese instante y verificar los offsets y que no quede ninguna siesta pendiente. Si difieren, parar y preparar una recuperación específica revisada; no borrar campos ni corregir offsets a mano. La migración 0027 rechaza las filas pendientes y revierte la transacción.
 
-Para revertir la aplicación mediante otra PR, conservar el manifiesto y los tres archivos de migración aplicados. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:465ce6af2c72c7a6965c7fadca18234793af61e98de9dda5854a91a0ba852d88 -->
+
+Para revertir la aplicación mediante otra PR, conservar el manifiesto y todos los archivos de migración aplicados, incluidos 0027–0030. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
