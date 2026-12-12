@@ -209,7 +209,7 @@ export function parseInstitutionListQuery(query: unknown): InstitutionListQuery 
   const offset = parseOffset(query['offset']);
   if (limit === null || offset === null) return null;
   if (kind !== undefined && !isInstitutionKind(kind)) return null;
-  if (text !== undefined && (typeof text !== 'string' || text.length > 60)) return null;
+  if (text !== undefined && (typeof text !== 'string' || [...text].length > 60)) return null;
   const result: { kind?: InstitutionKind; query?: string; limit: number; offset: number } = {
     limit,
     offset,

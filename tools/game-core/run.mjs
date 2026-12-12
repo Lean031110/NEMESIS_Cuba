@@ -239,6 +239,27 @@ async function main() {
         assert.equal(a.siesta.startedAtMs, b.siesta.startedAtMs);
         assert.equal(a.siesta.endsAtMs, b.siesta.endsAtMs);
       });
+
+      await test('el inicio de siesta no retrocede si una pausa gana una petición con hora antigua', async () => {
+        const world = 'siesta-pause-start-race';
+        const id = await registerCharacter('siesta_pause_race', world);
+        const sampledAt = 8_000_000;
+        await game.getLife(world, id, sampledAt);
+        const pauseAt = sampledAt + 5_000;
+        const paused = await game.pauseClock(world, pauseAt, 'pausa previa a la petición de siesta');
+
+        // La petición capturó sampledAt antes de la pausa, pero llega a la DB después
+        // de que la transacción de pausa haya confirmado.
+        const started = await game.startSiesta(world, id, sampledAt + 1_000);
+        assert.equal(started.siesta.startedAtMs, pauseAt);
+        assert.equal(started.timeOffsetMs, 0);
+        assert.equal(started.worldTimeMs, paused.worldTimeMs);
+
+        const completed = await game.getLife(world, id, pauseAt + 30_000);
+        assert.equal(completed.siesta, null);
+        assert.equal(completed.timeOffsetMs, 0);
+        assert.equal(completed.worldTimeMs, paused.worldTimeMs);
+      });
     });
 
     await group('inventario y auditoría', async () => {

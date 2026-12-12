@@ -306,7 +306,7 @@ export class LifeStore {
           worldTimeMs: characterWorldTimeAt(clock, nowMs, advanced),
         };
       }
-      const startMs = Math.max(nowMs, advanced.lastAppliedMs);
+      const startMs = Math.max(nowMs, advanced.lastAppliedMs, clock.lastRealMs);
       const siesta = createSiesta(startMs);
       const next: AdvancedLife = {
         state: advanced.state,

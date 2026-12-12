@@ -232,6 +232,25 @@ async function main() {
         );
       });
 
+      await test('busca nombres Unicode contando puntos de código, no unidades UTF-16', async () => {
+        const unicodeName = 'AB' + '𐐀'.repeat(30);
+        assert.equal(unicodeName.length, 62);
+        assert.equal([...unicodeName].length, 32);
+        const created = await store.create(
+          WORLD,
+          ownerId,
+          { kind: 'community', name: unicodeName },
+          'create-unicode-name-0001',
+        );
+        const found = await store.list(WORLD, outsiderId, { query: unicodeName });
+        assert.ok(found.items.some((item) => item.institutionId === created.institutionId));
+        await expectError(
+          store.list(WORLD, outsiderId, { query: 'x'.repeat(61) }),
+          'invalid_query',
+          400,
+        );
+      });
+
       await test('dos personajes pueden usar el mismo nombre con slug distinto', async () => {
         const other = await store.create(
           WORLD,

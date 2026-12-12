@@ -518,7 +518,7 @@ export class PlayerInstitutionStore {
       throw new PlayerInstitutionError('invalid_kind', 'tipo de institución inválido', 400);
     }
     const query = options.query?.trim() ?? '';
-    if (query.length > 60) {
+    if ([...query].length > 60) {
       throw new PlayerInstitutionError('invalid_query', 'búsqueda demasiado larga', 400);
     }
     const buildFilters = (startIndex: number): { sql: string; params: unknown[] } => {

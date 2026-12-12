@@ -6,6 +6,58 @@ import type { InventoryItem, LifeSnapshot } from '../api/types';
 
 const LOW_THRESHOLD = 25;
 
+// Survives component unmounts during phone navigation. sessionStorage remains the
+// durable layer when available; these maps keep consumption usable when it is not.
+const pendingEatKeys = new Map<string, string>();
+const staleEatStorageSlots = new Set<string>();
+
+function pendingEatKey(slot: string): string {
+  const existing = pendingEatKeys.get(slot);
+  if (existing !== undefined) return existing;
+
+  if (staleEatStorageSlots.has(slot)) {
+    const key = newIdempotencyKey();
+    pendingEatKeys.set(slot, key);
+    try {
+      sessionStorage.setItem(slot, key);
+      staleEatStorageSlots.delete(slot);
+    } catch {
+      // Keep the stale-slot marker so a later remount never reuses an old receipt.
+    }
+    return key;
+  }
+
+  try {
+    const stored = sessionStorage.getItem(slot);
+    if (stored !== null) {
+      pendingEatKeys.set(slot, stored);
+      return stored;
+    }
+  } catch {
+    // Browser storage can be disabled or full. The in-memory key still works.
+  }
+
+  const key = newIdempotencyKey();
+  pendingEatKeys.set(slot, key);
+  try {
+    sessionStorage.setItem(slot, key);
+  } catch {
+    // Do not prevent the server request; retain the key in memory for retries.
+  }
+  return key;
+}
+
+function clearPendingEatKey(slot: string, key: string): void {
+  pendingEatKeys.delete(slot);
+  try {
+    if (sessionStorage.getItem(slot) === key) sessionStorage.removeItem(slot);
+    staleEatStorageSlots.delete(slot);
+  } catch {
+    // The request succeeded, but an inaccessible old storage value must not be reused.
+    staleEatStorageSlots.add(slot);
+  }
+}
+
 function lowClass(value: number | null): string {
   return value !== null && value <= LOW_THRESHOLD ? ' is-low' : '';
 }
@@ -55,11 +107,10 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
     setError(null);
     setNotice(null);
     const slot = JSON.stringify(['eat', life.worldId, life.characterId, item.productId]);
+    const key = pendingEatKey(slot);
     try {
-      const key = sessionStorage.getItem(slot) ?? newIdempotencyKey();
-      sessionStorage.setItem(slot, key);
       const result = await api.eat(item.productId, 1, key);
-      if (sessionStorage.getItem(slot) === key) sessionStorage.removeItem(slot);
+      clearPendingEatKey(slot, key);
       setLife(result.life);
       setItems(result.inventory);
       const suffix = result.consumed.replayed ? ' (ya registrado)' : '';

@@ -183,6 +183,106 @@ describe('InstitutionsApp', () => {
     expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
   });
 
+  it('refresca el directorio con los filtros actuales cuando termina una mutación', async () => {
+    let complete!: (value: Awaited<ReturnType<PhoneApi['respondInvitation']>>) => void;
+    const pending = new Promise<Awaited<ReturnType<PhoneApi['respondInvitation']>>>((resolve) => {
+      complete = resolve;
+    });
+    const list = vi.fn(async () => ({ items: [INSTITUTION], total: 1 }));
+    const api = fakeApi({
+      myInvitations: vi.fn(async () => ({ items: [INVITATION] })),
+      institutions: list,
+      respondInvitation: vi.fn(() => pending),
+    });
+    render(<InstitutionsApp api={api} />);
+
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    await waitFor(() => expect(api.respondInvitation).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+      target: { value: 'Hospital' },
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+    );
+
+    await act(async () => {
+      complete({
+        invitation: { ...INVITATION, status: 'accepted' },
+        membership: MEMBER,
+        replayed: false,
+      });
+      await pending;
+    });
+    await waitFor(() =>
+      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+    );
+  });
+
+  it('refresca los contadores aunque se cambie de institución durante una remoción', async () => {
+    const secondId = '55555555-5555-4555-8555-555555555555';
+    const second: PlayerInstitutionView = {
+      ...INSTITUTION,
+      institutionId: secondId,
+      name: 'Segunda',
+      slug: 'segunda',
+    };
+    const removable: PlayerInstitutionMemberView = {
+      ...MEMBER,
+      characterId: 'character-3',
+      name: 'Luis',
+      roleKey: 'member',
+      roleDisplayName: 'Miembro/a',
+      rank: 10,
+    };
+    let removed = false;
+    let finishRemoval!: () => void;
+    const pendingRemoval = new Promise<void>((resolve) => {
+      finishRemoval = resolve;
+    });
+    const api = fakeApi({
+      myInstitutions: vi.fn(async () => ({
+        items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+      })),
+      institutions: vi.fn(async () => ({
+        items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+        total: 2,
+      })),
+      institutionMembers: vi.fn(async (id: string) => ({
+        items: id === INSTITUTION_ID ? [MEMBER, removable] : [MEMBER],
+      })),
+      removeInstitutionMember: vi.fn(async () => {
+        await pendingRemoval;
+        removed = true;
+        return { removed: true };
+      }),
+    });
+    render(<InstitutionsApp api={api} />);
+
+    const cards = await screen.findAllByTestId('institution-card');
+    fireEvent.click(cards[0]!);
+    await screen.findByText('Luis · Miembro/a');
+    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+    await waitFor(() => expect(api.removeInstitutionMember).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
+    await waitFor(() =>
+      expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),
+    );
+
+    await act(async () => {
+      finishRemoval();
+      await pendingRemoval;
+    });
+    await waitFor(() => {
+      const firstCard = screen.getAllByTestId('institution-card')[0];
+      expect(firstCard?.textContent).toContain('1 miembros');
+    });
+    expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda');
+  });
+
   it('muestra un mensaje claro cuando el servidor rechaza la consulta', async () => {
     const api = fakeApi({
       myInstitutions: vi.fn(async () => {

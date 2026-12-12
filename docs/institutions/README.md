@@ -185,7 +185,7 @@ No se creó un segundo teléfono ni se sustituyó Phaser.
 
 <!-- coderabbit-ai-generated-section:v1:a6868ec882873c9a8f09a9275f9487e16d377aec52be4bacb1451dee4b5b9e8b -->
 
-Tras `npm ci`, ejecutar `npm run build` para generar los módulos y el cliente web. Los laboratorios arrancan PostgreSQL embebido; para un servidor externo usar únicamente una instancia desechable con `NEMESIS_TEST_PG_URL`. Ejecutar `npm run test:institutions` contra PostgreSQL real y `npm run test:e2e` para el flujo con sesiones. El contrato NPC conserva los dos GET bajo `/worlds/:worldId/institutions`; la API de jugadores registra las rutas literales `/me` y `/me/invitations` dentro de `player-institutions`.
+Tras `npm ci`, ejecutar `npm ci --prefix tools/runtime-hardening-pg17` para instalar el PostgreSQL embebido que usan los laboratorios. Después, ejecutar `npm run build` para generar los módulos y el cliente web. Los laboratorios arrancan PostgreSQL embebido; para un servidor externo usar únicamente una instancia desechable con `NEMESIS_TEST_PG_URL`. Ejecutar `npm run test:institutions` contra PostgreSQL real y `npm run test:e2e` para el flujo con sesiones. El contrato NPC conserva los dos GET bajo `/worlds/:worldId/institutions`; la API de jugadores registra las rutas literales `/me` y `/me/invitations` dentro de `player-institutions`.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

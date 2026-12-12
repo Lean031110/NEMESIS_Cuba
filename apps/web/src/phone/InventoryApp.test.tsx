@@ -44,6 +44,7 @@ function fakeApi(eat: PhoneApi['eat']): PhoneApi {
 describe('InventoryApp', () => {
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     sessionStorage.clear();
   });
 
@@ -86,6 +87,54 @@ describe('InventoryApp', () => {
     const secondKey = eat.mock.calls[1]?.[2];
     expect(firstKey).toBeTruthy();
     expect(secondKey).toBe(firstKey);
+    expect(stock).toBe(1);
+    expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
+  });
+
+  it('consume y reutiliza la clave aunque sessionStorage falle y el componente se remonte', async () => {
+    const keys: string[] = [];
+    let stock = 2;
+    const eat = vi.fn<PhoneApi['eat']>(async (_product, _units, key) => {
+      keys.push(key);
+      if (keys.length === 1) {
+        stock -= 1; // El servidor confirmó el descuento, pero se perdió la respuesta.
+        throw new ApiError(0, 'transport');
+      }
+      return {
+        life: { ...LIFE, hunger: 62, energy: 52 },
+        worldTimeMs: 1_000,
+        inventory: [{ ...PAN, units: stock }],
+        consumed: {
+          productId: 'pan',
+          units: 1,
+          satietyDelta: 12,
+          energyDelta: 2,
+          replayed: true,
+        },
+      };
+    });
+
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new Error('storage unavailable');
+    });
+
+    const first = render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await waitFor(() => expect(eat).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByTestId('eat-pan')).toBeTruthy());
+    first.unmount();
+
+    render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await waitFor(() => expect(eat).toHaveBeenCalledTimes(2));
+
+    expect(keys[1]).toBe(keys[0]);
     expect(stock).toBe(1);
     expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
   });

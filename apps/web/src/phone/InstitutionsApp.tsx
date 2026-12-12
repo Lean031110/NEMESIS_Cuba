@@ -80,6 +80,11 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     }
   }, [api, filterKind, filterText, offset]);
 
+  // Mutation completions may outlive the render that started them. Always refresh
+  // the directory with the most recent query, kind and page.
+  const loadRef = useRef(load);
+  loadRef.current = load;
+
   useEffect(() => {
     void load();
   }, [load]);
@@ -155,7 +160,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setDescription('');
       setShowCreate(false);
       setTab('mine');
-      await load();
+      await loadRef.current();
       await open(created);
     } catch (caught) {
       setError(errorLabel(caught));
@@ -177,7 +182,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       );
       setNotice(`Invitación enviada a ${invitation.inviteeCharacterId.slice(0, 8)}…`);
       setInviteId('');
-      await load();
+      await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -199,7 +204,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           ? `Ya eres parte de ${result.invitation.institutionName}.`
           : `Rechazaste la invitación a ${result.invitation.institutionName}.`,
       );
-      await load();
+      await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -232,19 +237,25 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
   async function remove(member: PlayerInstitutionMemberView): Promise<void> {
     if (selected === null) return;
+    const institutionId = selected.institutionId;
     const request = generation.current;
     setBusy(`remove-${member.characterId}`);
     setError(null);
     setNotice(null);
     try {
-      await api.removeInstitutionMember(selected.institutionId, member.characterId);
+      await api.removeInstitutionMember(institutionId, member.characterId);
+      if (request === generation.current) {
+        setNotice(`${member.name} ya no pertenece a la institución.`);
+      }
+
+      // Refresh list counts even if the player navigated away while the removal ran.
+      await loadRef.current();
       if (request !== generation.current) return;
-      setNotice(`${member.name} ya no pertenece a la institución.`);
-      const fresh = await api.institution(selected.institutionId);
+
+      const fresh = await api.institution(institutionId);
       if (request === generation.current) await open(fresh);
-      await load();
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (request === generation.current) setError(errorLabel(caught));
     } finally {
       setBusy(null);
     }
@@ -260,7 +271,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setNotice(`Saliste de ${selected.name}.`);
       generation.current++;
       setSelected(null);
-      await load();
+      await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -278,7 +289,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setNotice(`${archived.name} quedó archivada.`);
       generation.current++;
       setSelected(null);
-      await load();
+      await loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
