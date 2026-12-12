@@ -12,6 +12,7 @@
  * falla con un mensaje explícito en vez de aprobar a ciegas.
  */
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 
 const EXTENSIONS = new Set([
   '.ts',
@@ -84,12 +85,13 @@ try {
     const formatted = execFileSync('npx', ['prettier', 'tools/game-core/run.mjs'], {
       encoding: 'utf8',
     });
-    const preview = formatted.split('\\n');
-    const marker = preview.findIndex((line) =>
-      line.includes('siesta respeta la hora de una pausa confirmada'),
-    );
-    if (marker >= 0) {
-      console.error(preview.slice(Math.max(0, marker - 3), marker + 30).join('\\n'));
+    writeFileSync('/tmp/game-core-prettier.mjs', formatted);
+    try {
+      execFileSync('diff', ['-u', 'tools/game-core/run.mjs', '/tmp/game-core-prettier.mjs'], {
+        stdio: 'inherit',
+      });
+    } catch {
+      // diff exits with status 1 when differences are found.
     }
   } catch {
     // Keep the primary formatting failure unchanged.
