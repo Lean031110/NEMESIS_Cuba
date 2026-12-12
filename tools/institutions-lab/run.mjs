@@ -320,7 +320,7 @@ async function main() {
         assert.equal(rows.rows[0].n, 1);
       });
 
-      await test('reinvitar con otra clave reutiliza la invitación pendiente', async () => {
+      await test('reinvitar con el mismo rol conserva la invitación y renueva su plazo', async () => {
         const first = await store.invite(
           WORLD,
           ownerId,
@@ -333,12 +333,13 @@ async function main() {
           WORLD,
           ownerId,
           communityId,
-          { inviteeCharacterId: outsiderId, roleKey: 'admin' },
+          { inviteeCharacterId: outsiderId, roleKey: 'member' },
           'invite-outsider-0002',
           NOW + 1_000,
         );
         assert.equal(second.invitationId, first.invitationId);
-        assert.equal(second.roleKey, 'admin');
+        assert.equal(second.roleKey, 'member');
+        assert.equal(Date.parse(second.expiresAt) - Date.parse(first.expiresAt), 1_000);
         const pending = await pool.query(
           `SELECT count(*)::int AS n FROM player_institution_invitation
             WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3
@@ -867,7 +868,12 @@ async function main() {
         assert.equal(both.filter((r) => r.status === 'fulfilled').length, 1);
         assert.equal(both.find((r) => r.status === 'rejected').reason.code, 'idempotency_conflict');
         const initial = await invite(a, other, 'member', 'pending-before');
-        await invite(a, other, 'admin', 'pending-update');
+        const replacement = await invite(a, other, 'admin', 'pending-update');
+        assert.notEqual(replacement.invitationId, initial.invitationId);
+        await expectError(accept(initial, other), 'invitation_not_pending', 409);
+        assert.equal(await count(a, other), 0);
+        assert.equal((await accept(replacement, other)).membership.roleKey, 'admin');
+        assert.deepEqual(await invite(a, other, 'admin', 'pending-update'), replacement);
         assert.deepEqual(await invite(a, other, 'member', 'pending-before'), initial);
         await assert.rejects(
           invite(b, other, 'admin', 'pending-update'),

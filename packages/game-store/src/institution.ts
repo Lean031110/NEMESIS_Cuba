@@ -688,6 +688,7 @@ export class PlayerInstitutionStore {
         [worldId, institutionId, input.inviteeCharacterId],
       );
       const current = pending.rows[0];
+      let replacedInvitationId: string | undefined;
       const expiresAt = new Date(invitationExpiresAt(nowMs));
       if (current !== undefined) {
         if (isInvitationExpired(current.expires_at.getTime(), nowMs)) {
@@ -697,12 +698,20 @@ export class PlayerInstitutionStore {
               WHERE world_id = $1 AND invitation_id = $2`,
             [worldId, current.invitation_id],
           );
+        } else if (current.role_key !== input.roleKey) {
+          replacedInvitationId = current.invitation_id;
+          // Consent is bound to the role shown for this invitation ID.
+          await client.query(
+            `UPDATE player_institution_invitation SET status = 'revoked', responded_at = now()
+              WHERE world_id = $1 AND invitation_id = $2`,
+            [worldId, current.invitation_id],
+          );
         } else {
           await client.query(
             `UPDATE player_institution_invitation
-                SET role_key = $3, expires_at = $4
+                SET expires_at = $3
               WHERE world_id = $1 AND invitation_id = $2`,
-            [worldId, current.invitation_id, input.roleKey, expiresAt],
+            [worldId, current.invitation_id, expiresAt],
           );
           const updated = await this.#selectInvitation(
             client,
@@ -753,6 +762,7 @@ export class PlayerInstitutionStore {
           invitationId,
           inviteeCharacterId: input.inviteeCharacterId,
           roleKey: input.roleKey,
+          ...(replacedInvitationId === undefined ? {} : { replacedInvitationId }),
         },
         correlationId: idempotencyKey,
       });
