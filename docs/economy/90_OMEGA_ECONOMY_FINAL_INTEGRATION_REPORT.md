@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-12
 **Rama local:** `feat/omega-economy`
-**Commit local:** `4cb8d63`
+**Commit local:** `b15a625`
 **PR existente:** #72, abierta sobre el SHA remoto `baceda8`
 **Estado remoto:** el commit local no pudo publicarse; GitHub devolvió `403`
 para el token disponible. La integración en `main` sigue pendiente de un
@@ -148,5 +148,5 @@ hogares, inventario con reservas, proveedores, logística, precios, Estado,
 comercio exterior, ciclos, API, interfaz y observabilidad.
 
 Integrado en `main`: pendiente. El PR #72 sigue abierto sobre `baceda8`; el
-commit `4cb8d63` necesita un token de GitHub con permiso de escritura para
+commit `b15a625` necesita un token de GitHub con permiso de escritura para
 actualizar la rama y completar la integración.
