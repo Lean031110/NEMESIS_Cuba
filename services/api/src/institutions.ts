@@ -68,6 +68,7 @@ export interface PlayerInstitutionService {
     institutionId: string,
     targetId: string,
     idempotencyKey: string,
+    nowMs: number,
   ): Promise<{ removed: boolean }>;
   leave(
     worldId: string,
@@ -469,6 +470,7 @@ export function registerPlayerInstitutionRoutes(
           request.params.institutionId,
           request.params.characterId,
           key,
+          now(),
         );
       } catch (error) {
         return mapError(reply, error);

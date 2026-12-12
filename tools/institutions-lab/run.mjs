@@ -728,6 +728,7 @@ async function main() {
           communityId,
           memberId,
           crypto.randomUUID(),
+          NOW,
         );
         assert.equal(removed.removed, true);
         await expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403);
@@ -1136,6 +1137,41 @@ async function main() {
           403,
         );
         assert.equal((await store.get(WORLD, other, inst)).myRole.key, 'admin');
+      });
+      await test('expulsar respeta el rango de ofertas pendientes y no deja efectos parciales', async () => {
+        const inst = (await create(owner, 'Ofertas de rango')).institutionId;
+        const moderator = await register('removal_admin', WORLD);
+        const target = await register('removal_target', WORLD);
+        await accept(await invite(inst, moderator, 'admin'), moderator);
+        await accept(await invite(inst, target), target);
+        const offer = await invite(inst, target, 'admin');
+        const key = crypto.randomUUID();
+        const read = async () =>
+          (
+            await pool.query(
+              `SELECT inv.status, m.status AS membership,
+             (SELECT count(*)::int FROM player_institution_receipt WHERE idempotency_key=$2) AS receipts
+           FROM player_institution_invitation inv JOIN player_institution_membership m
+             ON m.institution_id=inv.institution_id AND m.character_id=inv.invitee_character_id
+           WHERE inv.invitation_id=$1`,
+              [offer.invitationId, key],
+            )
+          ).rows[0];
+        await expectError(
+          store.removeMember(WORLD, moderator, inst, target, key, NOW),
+          'forbidden',
+          403,
+        );
+        assert.deepEqual(await read(), { status: 'pending', membership: 'active', receipts: 0 });
+        await store.removeMember(
+          WORLD,
+          moderator,
+          inst,
+          target,
+          key,
+          new Date(offer.expiresAt).getTime(),
+        );
+        assert.deepEqual(await read(), { status: 'expired', membership: 'removed', receipts: 1 });
       });
       await test('fallo al persistir el recibo revierte invitación, membresía y auditoría', async () => {
         const inst = (await create(owner, 'Prueba rollback')).institutionId;

@@ -1116,6 +1116,7 @@ export class PlayerInstitutionStore {
     institutionId: string,
     targetId: string,
     idempotencyKey: string,
+    nowMs = Date.now(),
   ): Promise<{ removed: boolean }> {
     assertWorld(worldId);
     assertUuid(actorId, 'character');
@@ -1161,6 +1162,28 @@ export class PlayerInstitutionStore {
 
       if (target.status !== 'active')
         throw new PlayerInstitutionError('member_not_found', 'el miembro no existe', 404);
+      // The institution lock also serializes invitation issuance/replacement.
+      const offers = await client.query<Pick<InvitationRow, 'role_key' | 'expires_at'>>(
+        `SELECT role_key, expires_at FROM player_institution_invitation
+           WHERE world_id=$1 AND institution_id=$2 AND invitee_character_id=$3::uuid
+             AND status='pending' FOR UPDATE`,
+        [worldId, institutionId, targetId],
+      );
+      for (const offer of offers.rows) {
+        if (
+          !isInvitationExpired(offer.expires_at.getTime(), nowMs) &&
+          !canInviteWithInstitutionRole(
+            actorRole,
+            this.#requireRole(player_institution.kind, offer.role_key),
+          )
+        ) {
+          throw new PlayerInstitutionError(
+            'forbidden',
+            'no puedes revocar una oferta de ese rango',
+            403,
+          );
+        }
+      }
       await client.query(
         `UPDATE player_institution_membership
             SET status = 'removed', updated_at = now(), version = version + 1
@@ -1168,11 +1191,11 @@ export class PlayerInstitutionStore {
         [worldId, institutionId, targetId],
       );
       // Under the same institution lock, invalidate offers made before removal.
-      const revoked = await client.query<{ invitation_id: string }>(
-        `UPDATE player_institution_invitation SET status = 'revoked', responded_at = now()
+      const invalidated = await client.query<{ invitation_id: string; status: string }>(
+        `UPDATE player_institution_invitation SET status = CASE WHEN expires_at <= $4 THEN 'expired' ELSE 'revoked' END, responded_at = now()
           WHERE world_id = $1 AND institution_id = $2 AND invitee_character_id = $3::uuid
-            AND status = 'pending' RETURNING invitation_id`,
-        [worldId, institutionId, targetId],
+            AND status = 'pending' RETURNING invitation_id, status`,
+        [worldId, institutionId, targetId, new Date(nowMs)],
       );
       await insertAudit(client, {
         worldId,
@@ -1183,7 +1206,12 @@ export class PlayerInstitutionStore {
         details: {
           targetId,
           roleKey: target.role_key,
-          revokedInvitations: revoked.rows.map((row) => row.invitation_id),
+          revokedInvitations: invalidated.rows
+            .filter((row) => row.status === 'revoked')
+            .map((row) => row.invitation_id),
+          expiredInvitations: invalidated.rows
+            .filter((row) => row.status === 'expired')
+            .map((row) => row.invitation_id),
         },
       });
       await receipt.save({ removed: true });
