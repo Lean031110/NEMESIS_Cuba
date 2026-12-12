@@ -217,7 +217,7 @@ function AuthRoute({
 }
 
 function GameRoute(): JSX.Element {
-  const { session, signOut } = useSession();
+  const { session, signOut, signingOut } = useSession();
   const { navigate } = useRouter();
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
@@ -233,7 +233,7 @@ function GameRoute(): JSX.Element {
     }
   }, [hasOrigin, navigate, session]);
 
-  if (session === null || session === undefined || !hasOrigin) {
+  if (session === null || session === undefined || !hasOrigin || signingOut) {
     return <SessionLoading />;
   }
   // El runtime canónico de #43: teléfono, notificaciones, chat, economía,
@@ -243,8 +243,8 @@ function GameRoute(): JSX.Element {
       <PhoneShell
         key={session.character.characterId}
         session={session}
-        onSignOut={() => void signOut()}
-        onUnauthorized={() => void signOut()}
+        onSignOut={signOut}
+        onUnauthorized={signOut}
       />
     </NotificationProvider>
   );
