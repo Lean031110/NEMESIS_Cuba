@@ -21,11 +21,14 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/domain/package.json packages/domain/
 COPY packages/economy/package.json packages/economy/
 COPY packages/economy-store/package.json packages/economy-store/
+COPY packages/economy-world/package.json packages/economy-world/
 COPY packages/game-store/package.json packages/game-store/
 COPY packages/kernel/package.json packages/kernel/
+COPY packages/notifications/package.json packages/notifications/
 COPY packages/npc/package.json packages/npc/
 COPY packages/policy/package.json packages/policy/
 COPY packages/runtime/package.json packages/runtime/
+COPY packages/territory/package.json packages/territory/
 COPY services/api/package.json services/api/
 COPY services/worker/package.json services/worker/
 RUN npm ci --no-audit --no-fund
