@@ -8,7 +8,13 @@
 
 <!-- coderabbit-ai-generated-section:v1:2e7fec0b127fb94f346185897ee8b6b175607995f27835fcc8c7f42697d23be5 -->
 
-**Base comprobada (2026-12-12, `959e93d`):** portal, identidad, administración, territorio, movimiento autoritativo, teléfono de dos jugadores, chat, notificaciones, NPC, misiones, economía y ledger están en `main`. La PR #38 ya se integró. `npm run test:e2e` cubre cinco tamaños de Chromium y el recorrido de dos jugadores. Ver [desarrollo local](docs/operations/LOCAL_DEVELOPMENT.md) y [decisiones de mundo pendientes de implementación](docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
+
+**Base comprobada (2026-12-12, `51bfdcf`):** portal, identidad, administración, territorio, movimiento autoritativo e interacción con lugares, teléfono de dos jugadores, chat, notificaciones, NPC, misiones, economía y ledger están en `main`. La PR #38 ya se integró. `npm run test:e2e` cubre cinco tamaños de Chromium en el recorrido individual. Ver [desarrollo local](docs/operations/LOCAL_DEVELOPMENT.md) y [decisiones de mundo pendientes de implementación](docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

@@ -20,6 +20,10 @@ Las operaciones administrativas que cambian estado deben:
 
 ## 2. Superficie actual
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2949e807a9ad9876fea30c3129666d3430e986e83ef0c7f6bc2caefb027bbd6c -->
+
 | Dominio | Endpoint | Servicio dueño |
 |---|---|---|
 | Auditoría | `GET /worlds/:worldId/admin/audit` | `game_audit_log` |
@@ -45,7 +49,9 @@ Las operaciones administrativas que cambian estado deben:
 | Chat | `POST /worlds/:worldId/admin/chat/moderation` | `ChatStore` |
 | Chat | `POST /worlds/:worldId/admin/chat/announcements` | `ChatStore` |
 | Chat | `POST /worlds/:worldId/admin/chat/channels` | `ChatStore` |
-| Chat | `POST /worlds/:worldId/admin/chat/conversations/:conversationId/members` | `ChatStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/conversations/:conversationId/members` | `ChatStore` |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 3. Límites deliberados
 
@@ -120,15 +126,21 @@ La siembra es idempotente: no sobrescribe entradas ya editadas.
 
 ## 6. Operación local
 
-```bash
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:3fb4e361bd81f789027901a1eaeaef5f658083cd6ec628cc844a1d0542ace09c -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e4acfe9eb97b56f88c753186d600060fb39618adc2ee06cfbc20e5ca9ba5c2ad -->
+
+```bash
+# Desde la raíz, con DATABASE_URL y ADMIN_TOKEN inyectados en el entorno local.
 npm run build
-# Inyectar DATABASE_URL y ADMIN_TOKEN en el entorno local antes del arranque.
-npm run start -w @nemesis/api
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/api
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Desde otra terminal con el mismo entorno, consultar `GET /worlds/:worldId/admin/social/overview` con el token de administración. Ver [desarrollo local](../operations/LOCAL_DEVELOPMENT.md).
 
@@ -145,9 +157,13 @@ del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
 <!-- coderabbit-ai-generated-section:v1:601df7d6012aae5d94b5072ce1dbcbacd12f63a56491d01ec82db676faa693ec -->
 
-- Retención y moderación de chat: implementadas en el backend (migraciones
-  `0016` y `0019`, rutas `/worlds/:worldId/admin/chat/*`); falta la superficie
-  visual en el panel.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1f793832ab127b38357671056379652ef9803296b15abf9d28672ebe2ea0277c -->
+
+- Moderación de chat disponible en `/worlds/:worldId/admin/chat/*` con borrado lógico. Pendientes la interfaz y la política de retención de chat. `0019` aplica a notificaciones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.
 
 <!-- /coderabbit-ai-generated:v1 -->
