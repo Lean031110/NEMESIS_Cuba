@@ -15,6 +15,7 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { ORIGIN_TERRITORY_IDS } from '../../packages/domain/dist/index.js';
 
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -26,6 +27,17 @@ function connectionString(server, database) {
       ? encodeURIComponent(server.user)
       : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
   return `postgres://${auth}@${server.host}:${server.port}/${database}`;
+}
+
+async function dropFixture(client, name) {
+  assert.ok([`migration_${RUN_ID}`, `migration_${RUN_ID}_clean`].includes(name));
+  const sql = `DROP DATABASE IF EXISTS "${name}"`;
+  try {
+    await client.query(sql);
+  } catch (error) {
+    if (error.code !== '55006') throw error;
+    await client.query(sql + ' WITH (FORCE)');
+  }
 }
 
 async function main() {
@@ -82,7 +94,7 @@ async function main() {
       try {
         // The pool has drained. Drop normally so PostgreSQL waits for the last
         // disconnect instead of sending 57P01 to a socket still closing.
-        await admin.query(`DROP DATABASE IF EXISTS "${database}"`);
+        await dropFixture(admin, database);
       } finally {
         await admin.end();
       }
@@ -129,6 +141,29 @@ async function main() {
           .rows[0].energy_per_unit,
         9,
       );
+      // A fresh ruleset may claim pristine placeholder rows, never user-edited rows.
+      await clean.query(
+        "UPDATE economy_state_product SET price_minor=333 WHERE world_id='nemesis-cuba' AND product_id='arroz'",
+      );
+      clean.release();
+      clean = undefined;
+      const rules = structuredClone(new EconomyStore({ pool: cleanPool }).rules);
+      rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+      const economy = new EconomyStore({ pool: cleanPool, ruleSet: rules });
+      await economy.bootstrap('nemesis-cuba');
+      await economy.bootstrap('nemesis-cuba');
+      clean = await cleanPool.connect();
+      assert.deepEqual(
+        (
+          await clean.query(
+            "SELECT product_id, price_minor, initial_food_seed FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id IN ('pan','arroz') ORDER BY product_id",
+          )
+        ).rows.map(Object.values),
+        [
+          ['arroz', '333', false],
+          ['pan', '200', false],
+        ],
+      );
       await assert.rejects(
         runMigrations(
           sqlClientFrom(clean),
@@ -139,7 +174,7 @@ async function main() {
     } finally {
       clean?.release();
       await cleanPool.end();
-      await client.query(`DROP DATABASE "${cleanName}"`);
+      await dropFixture(client, cleanName);
     }
     await runMigrations(sqlClientFrom(client), before);
     const rows = await client.query(

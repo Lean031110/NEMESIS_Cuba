@@ -20,6 +20,17 @@ END $$;
 CREATE OR REPLACE TRIGGER economy_product_food_effect AFTER INSERT ON economy_state_product
 FOR EACH ROW EXECUTE FUNCTION initialize_game_food_effect();
 
+-- Mark only rows this migration actually inserts. The first subsequent
+-- write takes ownership, even when an operator writes the same value.
+ALTER TABLE economy_state_product ADD COLUMN IF NOT EXISTS initial_food_seed boolean NOT NULL DEFAULT false;
+CREATE OR REPLACE FUNCTION release_initial_food_seed() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  NEW.initial_food_seed := false;
+  RETURN NEW;
+END $$;
+CREATE OR REPLACE TRIGGER release_initial_food_seed BEFORE UPDATE ON economy_state_product
+FOR EACH ROW WHEN (OLD.initial_food_seed) EXECUTE FUNCTION release_initial_food_seed();
+
 -- Install the default world even before its first service starts. Other worlds
 -- already present in the economy or character store receive missing products.
 WITH worlds AS (
@@ -31,8 +42,8 @@ WITH worlds AS (
   ('frijol','Frijol negro (libra)','lb',9500,200,40,3),
   ('aceite','Aceite (litro)','l',12000,150,30,2)
 )
-INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer)
-SELECT world_id,id,name,'alimentos',unit,price,stock,restock,cap FROM worlds CROSS JOIN products
+INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer,initial_food_seed)
+SELECT world_id,id,name,'alimentos',unit,price,stock,restock,cap,true FROM worlds CROSS JOIN products
 ON CONFLICT DO NOTHING;
 INSERT INTO game_food_effect(world_id,product_id,satiety_per_unit,energy_per_unit,description,test_only)
 SELECT p.world_id,d.product_id,d.satiety,d.energy,d.description,false

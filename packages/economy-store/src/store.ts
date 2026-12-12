@@ -286,7 +286,11 @@ export class EconomyStore implements EconomyService {
         `INSERT INTO economy_state_product
            (world_id, product_id, display_name, category, unit, price_minor, stock_units, restock_units, max_per_buyer)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-         ON CONFLICT (world_id, product_id) DO NOTHING`,
+         ON CONFLICT (world_id, product_id) DO UPDATE SET
+           display_name=excluded.display_name, category=excluded.category, unit=excluded.unit,
+           price_minor=excluded.price_minor, stock_units=excluded.stock_units,
+           restock_units=excluded.restock_units, max_per_buyer=excluded.max_per_buyer
+         WHERE to_jsonb(economy_state_product)->>'initial_food_seed'='true'`,
         [
           worldId,
           product.productId,
