@@ -220,77 +220,75 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
-function hudVersion(text) {
-  const match = /v(\d+)/.exec(text ?? '');
-  return match === null ? 0 : Number(match[1]);
-}
-
-/** Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una condición. */
-async function holdKeyUntil(page, key, predicate, label, arg) {
+/**
+ * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
+ * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
+ * un paso largo puede sobrepasar el objetivo y la vuelta siguiente lo corrige.
+ */
+async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
   await page.keyboard.down(key);
+  let reached = false;
   try {
-    await page.waitForFunction(predicate, arg, { timeout: 30_000 });
+    await page.waitForFunction(predicate, arg, { timeout: maxMs, polling: 100 });
+    reached = true;
   } catch {
-    throw new Error(`no se alcanzó ${label} manteniendo ${key}`);
+    reached = false;
   } finally {
     await page.keyboard.up(key);
   }
+  return reached;
 }
+
+/** Altura confirmada del jugador. */
+const HUD_Y_IN_RANGE = (args) => {
+  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+  return match !== null && Math.abs(Number(match[2]) - args.target) <= args.tolerance;
+};
+
+const HUD_BELOW = (limit) => {
+  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+  return match !== null && Number(match[2]) >= limit;
+};
+
+const PLACE_ACTION_ENABLED = () =>
+  document.querySelector('[data-testid="place-action"]')?.disabled === false;
 
 /**
  * Camina hasta el lugar con los controles existentes: baja por la calle oeste
- * del edificio, corrige la altura con pulsaciones cortas y entra desde el sur
- * hasta que la acción contextual se habilita.
+ * del edificio, corrige la altura y entra desde el oeste hasta que la acción
+ * contextual se habilita. No se escribe ninguna coordenada del jugador.
  */
 async function walkToPlace(page, target) {
-  const minY = target.y - 400;
-  await holdKeyUntil(
-    page,
-    's',
-    (limit) => {
-      const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-      const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-      return match !== null && Number(match[2]) >= limit;
-    },
-    'la altura del lugar',
-    minY,
-  );
+  const tolerance = 300;
+  await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
     if (position === null) throw new Error('sin posición confirmada al corregir la altura');
     const delta = target.y - position.y;
-    if (Math.abs(delta) <= 300) break;
-    await tapKey(page, delta > 0 ? 's' : 'w');
+    if (Math.abs(delta) <= tolerance) break;
+    await holdKey(
+      page,
+      delta > 0 ? 's' : 'w',
+      HUD_Y_IN_RANGE,
+      { target: target.y, tolerance },
+      4_000,
+    );
   }
-  for (let attempt = 0; attempt < 30; attempt += 1) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
     if (await page.getByTestId('place-action').isEnabled()) return;
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
     if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
-    await tapKey(page, target.x - position.x >= 0 ? 'd' : 'a');
+    await holdKey(
+      page,
+      target.x - position.x >= 0 ? 'd' : 'a',
+      PLACE_ACTION_ENABLED,
+      undefined,
+      5_000,
+    );
   }
   throw new Error('la acción contextual no se habilitó al acercarse al lugar');
-}
-
-/**
- * Pulsación corta de una tecla de movimiento. Cada pulsación es una intención
- * real; se espera la confirmación del servidor antes de seguir.
- */
-async function tapKey(page, key, holdMs = 90) {
-  const before = hudVersion(await page.getByTestId('hud-metrics').textContent());
-  await page.keyboard.down(key);
-  await sleep(holdMs);
-  await page.keyboard.up(key);
-  await page
-    .waitForFunction(
-      (version) => {
-        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-        const match = /v(\d+)/.exec(text);
-        return match !== null && Number(match[1]) > version;
-      },
-      before,
-      { timeout: 15_000 },
-    )
-    .catch(() => undefined);
 }
 
 /**
@@ -852,12 +850,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     });
 
     await step('lugar-al-alejarse', async () => {
-      await holdKeyUntil(
+      const left = await holdKey(
         page,
         'a',
         () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
-        'salir del radio',
+        undefined,
+        15_000,
       );
+      assert.equal(left, true, 'al caminar debe salir del radio del lugar');
       assert.equal(
         await page.getByTestId('place-action').isEnabled(),
         false,
