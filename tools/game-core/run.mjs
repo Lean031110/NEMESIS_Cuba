@@ -332,6 +332,21 @@ async function main() {
         assert.equal(completed.worldTimeMs, paused.worldTimeMs);
       });
 
+      await test('una lectura o transición atrasada no precede una liquidación confirmada', async () => {
+        const world = 'siesta-stale-after-settlement';
+        const id = await registerCharacter('stale_settlement', world);
+        await game.startSiesta(world, id, T);
+        const completed = await game.getLife(world, id, T + 40000);
+        assert.equal(completed.timeOffsetMs, 30000);
+        assert.equal(completed.worldTimeMs, T + 10000);
+        assert.equal((await game.getLife(world, id, T + 10000)).worldTimeMs, completed.worldTimeMs);
+        const paused = await game.pauseClock(world, T + 10000, 'petición atrasada');
+        assert.equal(paused.worldTimeMs, T + 40000);
+        assert.equal((await game.getLife(world, id, T + 50000)).worldTimeMs, completed.worldTimeMs);
+        await game.resumeClock(world, T + 45000);
+        assert.equal((await game.getLife(world, id, T + 50000)).worldTimeMs, completed.worldTimeMs);
+      });
+
       await economy.bootstrap(METAB);
       await economy.bootstrap(OTHER);
       await game.ensureFoodCatalog(METAB);

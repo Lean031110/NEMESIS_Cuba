@@ -271,7 +271,7 @@ export class LifeStore {
       await client.query('COMMIT');
       return {
         ...this.#viewFrom(row, advanced, version),
-        worldTimeMs: characterWorldTimeAt(clock, nowMs, advanced),
+        worldTimeMs: characterWorldTimeAt(clock, advanced.lastAppliedMs, advanced),
       };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -322,7 +322,7 @@ export class LifeStore {
       await client.query('COMMIT');
       return {
         ...this.#viewFrom(row, next, version + 1),
-        worldTimeMs: characterWorldTimeAt(clock, nowMs, next),
+        worldTimeMs: characterWorldTimeAt(clock, next.lastAppliedMs, next),
       };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -407,11 +407,7 @@ export class LifeStore {
             nowMs,
           );
           const life = this.#viewFrom(lifeRow, advanced, version);
-          const worldTimeMs = characterWorldTimeAt(clock, nowMs, {
-            siesta: advanced.siesta,
-            timeOffsetMs: advanced.timeOffsetMs,
-            siestaWorldStartMs: advanced.siestaWorldStartMs,
-          });
+          const worldTimeMs = characterWorldTimeAt(clock, advanced.lastAppliedMs, advanced);
           const inventory = await listInventoryWithFood(client, worldId, characterId);
           await client.query('COMMIT');
           return {
@@ -490,11 +486,7 @@ export class LifeStore {
       row.updated_at = await this.#write(client, worldId, characterId, next, String(version));
 
       const life = this.#viewFrom(row, next, version + 1);
-      const worldTimeMs = characterWorldTimeAt(clock, nowMs, {
-        siesta: next.siesta,
-        timeOffsetMs: next.timeOffsetMs,
-        siestaWorldStartMs: next.siestaWorldStartMs,
-      });
+      const worldTimeMs = characterWorldTimeAt(clock, next.lastAppliedMs, next);
       const inventory = await listInventoryWithFood(client, worldId, characterId);
       const result: EatResult = {
         life,

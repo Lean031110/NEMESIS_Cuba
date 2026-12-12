@@ -170,7 +170,18 @@ export class WorldClockStore {
       const result = await client.query<ClockDbRow>(`${SELECT_CLOCK} FOR UPDATE`, [worldId]);
       const current = result.rows[0];
       if (current === undefined) throw new Error('reloj del mundo no disponible');
-      nowMs = Math.max(nowMs, Number(current.last_real_ms));
+      // A life transaction holding FOR SHARE may have committed a later
+      // observation while this request waited. Never backdate a transition
+      // into an interval already settled by that transaction.
+      const checkpoint = await client.query<{ latest: string | null }>(
+        'SELECT max(last_applied_ms) AS latest FROM game_character_life WHERE world_id = $1',
+        [worldId],
+      );
+      nowMs = Math.max(
+        nowMs,
+        Number(current.last_real_ms),
+        Number(checkpoint.rows[0]?.latest ?? 0),
+      );
       const next = change(toRow(current), nowMs);
       if (next.version !== Number(current.version)) {
         if (next.pausedAtMs !== null) {

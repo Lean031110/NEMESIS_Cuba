@@ -351,6 +351,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const network = [];
   const consoleErrors = [];
   let testingOutage = false;
+  let anonymous = true;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -383,6 +384,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   page.on('console', (message) => {
     if (message.type() === 'error') {
       const url = message.location().url;
+      if (
+        anonymous &&
+        url === WEB_ORIGIN + '/auth/session' &&
+        /^Failed to load resource: the server responded with a status of 401\b/.test(message.text())
+      )
+        return;
       if (
         testingOutage &&
         message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
@@ -526,6 +533,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     await step('login', async () => {
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(PASSWORD);
+      anonymous = false;
       await page.getByTestId('login-submit').click();
       await page.getByText('Paso 1 · Presentación').waitFor({ timeout: 20_000 });
     });
@@ -1087,6 +1095,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     });
 
     await step('logout', async () => {
+      anonymous = true;
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
       const after = await page.evaluate(async () => (await fetch('/auth/session')).status);
@@ -1109,8 +1118,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByText('Contraseña actualizada. Entra con la nueva.').waitFor();
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(NEW_PASSWORD);
+      anonymous = false;
       await page.getByTestId('login-submit').click();
       await page.waitForURL(/\/juego/, { timeout: 20_000 });
+      anonymous = true;
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
     });
@@ -1125,10 +1136,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       path.join(dir, 'network.json'),
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
-    // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
-    assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
+    assert.equal(consoleErrors.length, 0, `errores de consola: ${consoleErrors.join(' | ')}`);
     await context.close();
     return network;
   } catch (error) {
