@@ -32,7 +32,7 @@ jobs:
     # siguen ejecutándose sobre main; workflow_dispatch conserva su preflight.
     if: >-
       (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development') &&
-      !(github.event_name == 'push' && github.ref == 'refs/heads/main' && endsWith(github.event.head_commit.message, 'Staging: deferred'))
+      !(github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[defer-staging]'))
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
