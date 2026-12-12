@@ -136,7 +136,7 @@ function round(value: number): number {
 }
 
 export function clampStat(value: number): number {
-  return boundStat(round(value));
+  return round(boundStat(value));
 }
 
 function boundStat(value: number): number {
@@ -198,7 +198,7 @@ export function applyPassiveDecay(
  * la energía se ajusta; ambos quedan acotados a 0-100.
  */
 export function applyFoodEffect(state: LifeState, effect: FoodEffect): LifeState {
-  assertFinite(effect.satietyDelta, 'satietyDelta');
+  assertNonNegative(effect.satietyDelta, 'satietyDelta');
   assertFinite(effect.energyDelta, 'energyDelta');
   return {
     energy: boundStat(state.energy + effect.energyDelta),

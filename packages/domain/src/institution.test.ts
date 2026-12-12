@@ -119,6 +119,8 @@ describe('nombre, slug y descripción', () => {
   });
 
   it('normaliza la descripción y respeta el límite', () => {
+    expect(normalizeInstitutionDescription('😀'.repeat(280))).toBe('😀'.repeat(280));
+    expect(() => normalizeInstitutionDescription('😀'.repeat(281))).toThrow(InstitutionRuleError);
     expect(normalizeInstitutionDescription('  hola  ')).toBe('hola');
     expect(normalizeInstitutionDescription('   ')).toBeNull();
     expect(normalizeInstitutionDescription(undefined)).toBeNull();

@@ -1629,7 +1629,10 @@ button.link {
 .hud-vitals div.is-low span {
   color: var(--nc-color-warning);
 }
-.vital.is-low .meter i {
+.vital.is-low .meter::-webkit-progress-value {
+  background: linear-gradient(90deg, var(--nc-color-danger), var(--nc-color-warning));
+}
+.vital.is-low .meter::-moz-progress-bar {
   background: linear-gradient(90deg, var(--nc-color-danger), var(--nc-color-warning));
 }
 .hud-chips .is-low {

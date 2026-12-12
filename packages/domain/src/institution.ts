@@ -244,7 +244,7 @@ export function normalizeInstitutionDescription(raw: string | null | undefined):
   }
   const trimmed = raw.trim();
   if (trimmed === '') return null;
-  if (trimmed.length > MAX_INSTITUTION_DESCRIPTION_LENGTH) {
+  if ([...trimmed].length > MAX_INSTITUTION_DESCRIPTION_LENGTH) {
     throw new InstitutionRuleError(
       'invalid_description',
       `la descripción no puede superar ${MAX_INSTITUTION_DESCRIPTION_LENGTH} caracteres`,

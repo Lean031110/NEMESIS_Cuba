@@ -27,7 +27,7 @@ paths:
           description: Estado de vida actualizado
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LifeView' }
+              schema: { $ref: '#/components/schemas/LifeSnapshot' }
         '401':
           description: Sin sesión válida
         '403':
@@ -50,7 +50,7 @@ paths:
           description: Estado con la siesta iniciada o ya activa
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/LifeView' }
+              schema: { $ref: '#/components/schemas/LifeSnapshot' }
         '401':
           description: Sin sesión válida
         '403':
@@ -153,9 +153,8 @@ components:
       required: true
       schema: { type: string }
   schemas:
-    LifeView:
+    LifeFields:
       type: object
-      additionalProperties: false
       required:
         [worldId, characterId, energy, hunger, mood, siesta, timeOffsetMs, version, updatedAtMs]
       properties:
@@ -190,6 +189,16 @@ components:
           type: [integer, 'null']
         version: { type: integer, minimum: 1 }
         updatedAtMs: { type: integer }
+    LifeView:
+      allOf: [{ $ref: '#/components/schemas/LifeFields' }]
+      unevaluatedProperties: false
+    LifeSnapshot:
+      allOf: [{ $ref: '#/components/schemas/LifeFields' }]
+      type: object
+      required: [worldTimeMs]
+      properties:
+        worldTimeMs: { type: integer }
+      unevaluatedProperties: false
     InventoryItem:
       type: object
       additionalProperties: false

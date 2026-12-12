@@ -73,7 +73,16 @@ function countingPool(pool) {
         count += 1;
         return pool.query(...args);
       },
-      connect: () => pool.connect(),
+      connect: async () => {
+        const client = await pool.connect();
+        return {
+          query: (...args) => {
+            count++;
+            return client.query(...args);
+          },
+          release: (...args) => client.release(...args),
+        };
+      },
     },
     reset: () => {
       count = 0;
@@ -511,7 +520,7 @@ async function main() {
             WORLD,
             ownerId,
             communityId,
-            { inviteeCharacterId: ownerId, roleKey: 'member' },
+            { inviteeCharacterId: ownerId.toUpperCase(), roleKey: 'member' },
             'invite-self-0001',
             NOW,
           ),
@@ -580,17 +589,15 @@ async function main() {
 
       await test('la revocación concurrente no entrega el padrón privado', async () => {
         const writer = await pool.connect();
+        let reader;
         try {
           await writer.query('BEGIN');
           await writer.query(
             "UPDATE player_institution_membership SET status='removed' WHERE institution_id=$1 AND character_id=$2",
             [communityId, memberId],
           );
-          const reader = expectError(
-            store.listMembers(WORLD, memberId, communityId),
-            'not_member',
-            403,
-          );
+          reader = expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403);
+          void reader.catch(() => undefined);
           // Observe the actual lock wait; do not use a sleep to order the transactions.
           const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
           let blocked = false;
@@ -606,8 +613,14 @@ async function main() {
           await reader;
           assert.ok(blocked);
         } finally {
-          await writer.query('ROLLBACK');
+          try {
+            await writer.query('ROLLBACK');
+          } catch (error) {
+            writer.release(true);
+            throw error;
+          }
           writer.release();
+          await reader;
           await pool.query(
             "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
             [communityId, memberId],
@@ -615,9 +628,15 @@ async function main() {
         }
       });
       await test('SQL directo no reasigna el historial al remover', async () => {
+        const destination = await store.create(
+          WORLD,
+          ownerId,
+          { kind: 'community', name: 'Destino para historial' },
+          crypto.randomUUID(),
+        );
         for (const [column, value] of [
           ['world_id', OTHER_WORLD],
-          ['institution_id', hospitalId],
+          ['institution_id', destination.institutionId],
           ['character_id', outsiderId],
         ]) {
           await assert.rejects(
@@ -647,6 +666,15 @@ async function main() {
           crypto.randomUUID(),
           NOW + 1,
         );
+        const earlier = await store.invite(
+          WORLD,
+          memberId,
+          communityId,
+          { inviteeCharacterId: recipient, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW - DAY,
+        );
+        assert.equal(earlier.expiresAt, renewed.expiresAt);
         assert.equal(renewed.invitationId, original.invitationId);
         assert.equal(renewed.invitedByCharacterId, memberId);
         const record = (
@@ -1254,11 +1282,23 @@ async function main() {
     });
 
     await group('rendimiento de consultas', async () => {
+      await test('la página y el total buscan comodines como caracteres literales', async () => {
+        for (const query of ['%', '!', '_']) {
+          const result = await store.list(WORLD, ownerId, { query });
+          assert.equal(result.total, result.items.length);
+          assert.ok(result.items.every((r) => r.name.includes(query) || r.slug.includes(query)));
+        }
+      });
       await test('el listado usa un número constante de consultas', async () => {
         const counter = countingPool(pool);
         const countedStore = new PlayerInstitutionStore({ pool: counter.proxy });
         counter.reset();
+        const single = await countedStore.list(WORLD, ownerId, { limit: 1 });
+        assert.equal(single.items.length, 1);
+        const singleCount = counter.count;
+        counter.reset();
         const result = await countedStore.list(WORLD, ownerId, { limit: 50 });
+        assert.equal(counter.count, singleCount);
         assert.ok(result.items.length >= 3);
         assert.equal(counter.count, 2);
       });

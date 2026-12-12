@@ -448,7 +448,7 @@ export class PlayerInstitutionStore {
       }
 
       const baseSlug = this.#normalize(() => slugifyInstitutionName(name));
-      let slug = await this.#availableSlug(client, worldId, baseSlug);
+      let slug = await this.#availableSlug(client, worldId, baseSlug, institutionId);
       await client.query('SAVEPOINT institution_insert');
       try {
         await client.query(
@@ -531,8 +531,8 @@ export class PlayerInstitutionStore {
         index += 1;
       }
       if (query !== '') {
-        values.push(`%${query}%`);
-        parts.push(`(i.name ILIKE $${index} OR i.slug ILIKE $${index})`);
+        values.push(`%${query.replace(/[!%_]/g, '!$&')}%`);
+        parts.push(`(i.name ILIKE $${index} ESCAPE '!' OR i.slug ILIKE $${index} ESCAPE '!')`);
         index += 1;
       }
       return { sql: parts.join(' AND '), params: values };
@@ -636,7 +636,7 @@ export class PlayerInstitutionStore {
     assertUuid(institutionId, 'player_institution');
     assertUuid(input.inviteeCharacterId, 'character');
     assertIdempotencyKey(idempotencyKey);
-    if (input.inviteeCharacterId === actorId) {
+    if (input.inviteeCharacterId.toLowerCase() === actorId.toLowerCase()) {
       throw new PlayerInstitutionError('cannot_invite_self', 'no puedes invitarte a ti mismo', 409);
     }
 
@@ -721,7 +721,7 @@ export class PlayerInstitutionStore {
         } else {
           await client.query(
             `UPDATE player_institution_invitation
-                SET expires_at = $3, renewed_by=$4
+                SET expires_at = GREATEST(expires_at, $3), renewed_by=$4
               WHERE world_id = $1 AND invitation_id = $2`,
             [worldId, current.invitation_id, expiresAt, actorId],
           );
@@ -1650,7 +1650,12 @@ export class PlayerInstitutionStore {
     return toInvitation(row, nowMs);
   }
 
-  async #availableSlug(client: PoolClient, worldId: string, base: string): Promise<string> {
+  async #availableSlug(
+    client: PoolClient,
+    worldId: string,
+    base: string,
+    institutionId: string,
+  ): Promise<string> {
     const direct = await client.query(
       `SELECT 1 FROM player_institution WHERE world_id = $1 AND slug = $2`,
       [worldId, base],
@@ -1665,10 +1670,6 @@ export class PlayerInstitutionStore {
       );
       if (taken.rows.length === 0) return candidate;
     }
-    throw new PlayerInstitutionError(
-      'slug_taken',
-      'no se pudo generar un identificador único',
-      409,
-    );
+    return `${base.slice(0, 27)}-${institutionId.replaceAll('-', '')}`;
   }
 }

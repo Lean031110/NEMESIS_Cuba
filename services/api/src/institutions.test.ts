@@ -139,6 +139,12 @@ describe('validación del cuerpo de instituciones', () => {
     expect(
       parseCreateInstitutionBody({ kind: 'community', name: 'Bodega', characterId: CHARACTER_B }),
     ).toBeNull();
+    const unicode = { name: 'AB' + '𐐀'.repeat(58), description: '😀'.repeat(280) };
+    expect(parseUpdateInstitutionBody(unicode)).toEqual(unicode);
+    expect(parseCreateInstitutionBody({ kind: 'community', ...unicode })).toEqual({
+      kind: 'community',
+      ...unicode,
+    });
     expect(parseCreateInstitutionBody({ kind: 'nope', name: 'Bodega' })).toBeNull();
     expect(parseCreateInstitutionBody({ kind: 'community', name: '' })).toBeNull();
   });
