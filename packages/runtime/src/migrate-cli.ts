@@ -62,6 +62,9 @@ async function main(): Promise<void> {
   try {
     const manifest = loadMigrations(migrationsDir);
     const prepareFood = process.argv.includes('--prepare-food-bootstrap');
+    const resumeFood = process.argv.includes('--resume-isolated-food-bootstrap');
+    if (resumeFood && !prepareFood)
+      throw new MigrationError('la recuperación aislada requiere --prepare-food-bootstrap');
     if (prepareFood && process.argv.includes('--service-start'))
       throw new MigrationError('la preparación del catálogo es un paso de mantenimiento explícito');
     if (prepareFood && !manifest.some((file) => file.version === '0027'))
@@ -73,7 +76,7 @@ async function main(): Promise<void> {
     try {
       const report = await runMigrations(sqlClientFrom(client), files, {
         dryRun,
-        serviceStartup: prepareFood || process.argv.includes('--service-start'),
+        serviceStartup: (prepareFood && !resumeFood) || process.argv.includes('--service-start'),
       });
       console.log(
         JSON.stringify({

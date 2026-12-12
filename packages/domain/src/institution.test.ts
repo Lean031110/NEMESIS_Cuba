@@ -151,6 +151,9 @@ describe('invitaciones y límites', () => {
   it('calcula el vencimiento con el reloj recibido', () => {
     expect(invitationExpiresAt(1_000)).toBe(1_000 + INVITATION_TTL_MS);
     expect(invitationExpiresAt(1_000, 5_000)).toBe(6_000);
+    expect(invitationExpiresAt(8_640_000_000_000_000 - 1, 1)).toBe(8_640_000_000_000_000);
+    expect(() => invitationExpiresAt(8_640_000_000_000_000, 1)).toThrow(InstitutionRuleError);
+    expect(() => invitationExpiresAt(1e308, 1e308)).toThrow(InstitutionRuleError);
     expect(() => invitationExpiresAt(-1)).toThrow(InstitutionRuleError);
     expect(() => invitationExpiresAt(1_000, 0)).toThrow(InstitutionRuleError);
   });

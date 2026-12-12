@@ -31,7 +31,7 @@ const COUNTS = (process.env['METABOLISM_BENCH_COUNTS'] ?? '100,1000,10000')
   .split(',')
   .map((raw) => {
     const count = Number(raw.trim());
-    if (!Number.isSafeInteger(count) || count < 1)
+    if (!Number.isSafeInteger(count) || count < 1 || count > 2_147_483_647)
       throw Error('población inválida: ' + JSON.stringify(raw));
     return count;
   });
@@ -95,7 +95,7 @@ async function seed(pool, count, now) {
        SELECT gen_random_uuid(), $1 || '_' || g, lower($1 || '_' || g),
               $1 || '_' || g || '@example.test', lower($1 || '_' || g || '@example.test'),
               repeat('x', 64)
-         FROM generate_series(1, $2) AS g
+         FROM generate_series(1, $2::integer) AS g
        RETURNING account_id
      )
      INSERT INTO character (character_id, account_id, name, world_id)

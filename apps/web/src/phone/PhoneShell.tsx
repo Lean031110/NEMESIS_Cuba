@@ -5,13 +5,13 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type JSX,
 } from 'react';
 import type { AuthSession } from '../auth/authApi';
-import { ApiError } from '../api/client';
 import { PhoneApi } from '../api/phoneApi';
 import type { SocialSummary } from '../api/types';
 import { useNotify } from '../notifications/NotificationCenter';
@@ -93,15 +93,28 @@ export function PhoneShell({
   onSignOut,
   onUnauthorized,
 }: PhoneShellProps): JSX.Element {
+  const activeSession = useRef<AuthSession | null>(null);
+  const invalidated = useRef<AuthSession | null>(null);
+  useLayoutEffect(() => {
+    activeSession.current = session;
+    return () => {
+      activeSession.current = null;
+    };
+  }, [session]);
+  const invalidate = useCallback(() => {
+    if (activeSession.current !== session || invalidated.current === session) return;
+    invalidated.current = session;
+    (onUnauthorized ?? onSignOut)();
+  }, [session, onUnauthorized, onSignOut]);
   const api = useMemo(
     () =>
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
-        onUnauthorized: onSignOut,
+        onUnauthorized: invalidate,
         pendingMutations,
       }),
-    [onSignOut, pendingMutations, session.character.characterId, session.character.worldId],
+    [invalidate, pendingMutations, session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
@@ -124,9 +137,9 @@ export function PhoneShell({
     () =>
       new NotificationInboxStore({
         worldId: session.character.worldId,
-        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: onUnauthorized }),
+        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: invalidate }),
       }),
-    [onUnauthorized, session.character.worldId],
+    [invalidate, onUnauthorized, session.character.worldId],
   );
   const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
   const mountedRef = useRef(true);
@@ -145,11 +158,10 @@ export function PhoneShell({
     try {
       const next = await api.socialSummary();
       if (mountedRef.current && requestId === summaryRequestRef.current) setSummary(next);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) onSignOut();
+    } catch {
       // El resumen es una ayuda visual; las apps muestran su propio error.
     }
-  }, [api, onSignOut]);
+  }, [api]);
 
   useEffect(() => {
     void refreshSummary();
@@ -306,16 +318,14 @@ export function PhoneShell({
           if (!mountedRef.current || requestId !== unreadRequestRef.current) return;
           setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0));
         })
-        .catch((error: unknown) => {
-          if (error instanceof ApiError && error.status === 401) onSignOut();
-        });
+        .catch(() => undefined);
     };
     // El chat abierto ya reporta el contador exacto; este sondeo mantiene el
     // badge cuando otra app está visible y no compite cada pocos segundos.
     refreshUnread();
     const timer = setInterval(refreshUnread, 15_000);
     return () => clearInterval(timer);
-  }, [api, onSignOut]);
+  }, [api]);
 
   return (
     <div className="portal">
@@ -413,7 +423,7 @@ export function PhoneShell({
                 conversationTarget={chatConversation}
                 onConversationConsumed={consumeConversationTarget}
                 onUnread={setUnread}
-                onSessionRevoked={onSignOut}
+                onSessionRevoked={invalidate}
               />
             )}
             {worldMounted && (
@@ -422,7 +432,7 @@ export function PhoneShell({
                   api={api}
                   session={session}
                   active={app === 'world'}
-                  onUnauthorized={onSignOut}
+                  onUnauthorized={invalidate}
                   onNavigate={navigate}
                 />
               </div>

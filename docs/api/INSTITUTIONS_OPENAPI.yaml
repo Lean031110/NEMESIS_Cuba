@@ -27,7 +27,7 @@ paths:
           in: query
           schema:
             type: string
-            description: Hasta 60 puntos de código después de normalizar a NFC y quitar espacios externos.
+            description: Hasta 60 puntos de código después de normalizar a NFC, quitar espacios externos y reducir cada secuencia de espacios a uno. No se admite NUL.
         - name: limit
           in: query
           schema:

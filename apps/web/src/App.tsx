@@ -221,7 +221,7 @@ function GameRoute({
 }: {
   readonly pendingMutations: Map<string, string>;
 }): JSX.Element {
-  const { session, signOut, signingOut } = useSession();
+  const { session, signOut, signingOut, signOutError } = useSession();
   const { navigate } = useRouter();
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
@@ -237,21 +237,27 @@ function GameRoute({
     }
   }, [hasOrigin, navigate, session]);
 
-  if (session === null || session === undefined || !hasOrigin || signingOut) {
+  if (session === null || session === undefined || !hasOrigin) {
     return <SessionLoading />;
   }
   // El runtime canónico de #43: teléfono, notificaciones, chat, economía,
   // inventario, misiones y mundo comparten la misma sesión y el mismo cliente.
   return (
-    <NotificationProvider>
-      <PhoneShell
-        key={session.character.characterId}
-        session={session}
-        pendingMutations={pendingMutations}
-        onSignOut={signOut}
-        onUnauthorized={signOut}
-      />
-    </NotificationProvider>
+    <>
+      {signOutError && <p role="alert">{signOutError}</p>}
+      {signingOut && <SessionLoading />}
+      <div hidden={signingOut} inert={signingOut} aria-busy={signingOut}>
+        <NotificationProvider>
+          <PhoneShell
+            key={session.character.characterId}
+            session={session}
+            pendingMutations={pendingMutations}
+            onSignOut={signOut}
+            onUnauthorized={signOut}
+          />
+        </NotificationProvider>
+      </div>
+    </>
   );
 }
 

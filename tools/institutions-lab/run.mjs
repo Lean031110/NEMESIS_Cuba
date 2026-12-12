@@ -99,6 +99,20 @@ async function waitForBlockedSession(observer, pid) {
   throw new Error('no se observó la espera por la fila antes del plazo');
 }
 
+class FixtureInvalid extends Error {}
+async function withDeadline(work, timeout, label) {
+  let timer;
+  try {
+    return await Promise.race([
+      work,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(label)), timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function finishLock(client, open, outcome, primary, restore) {
   let error;
   try {
@@ -109,27 +123,26 @@ async function finishLock(client, open, outcome, primary, restore) {
     client.release(Boolean(error));
   }
   if (outcome) {
-    let timer;
     try {
-      await Promise.race([
+      await withDeadline(
         Promise.allSettled([outcome]),
-        new Promise((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error('worker no terminó tras liberar el bloqueo')),
-            5000,
-          );
-        }),
-      ]);
+        5000,
+        'worker no terminó tras liberar el bloqueo',
+      );
     } catch (e) {
       error ??= e;
-    } finally {
-      clearTimeout(timer);
     }
   }
   try {
-    if (restore) await restore();
+    if (restore) await withDeadline(restore(), 5000, 'restauración fuera de plazo');
   } catch (e) {
-    error ??= e;
+    throw new FixtureInvalid(
+      [primary, error, e]
+        .filter(Boolean)
+        .map((f) => f.message)
+        .join('; '),
+      { cause: primary ?? error ?? e },
+    );
   }
   if (error && !primary) throw error;
 }
@@ -160,6 +173,7 @@ async function main() {
     try {
       await fn();
     } catch (error) {
+      if (error instanceof FixtureInvalid) throw error;
       console.log(`  ✗ ${error.message}`);
       failed += 1;
     }
@@ -171,6 +185,7 @@ async function main() {
       console.log(`  ✓ ${name}`);
       passed += 1;
     } catch (error) {
+      if (error instanceof FixtureInvalid) throw error;
       console.log(`  ✗ ${name}: ${error.message}`);
       failed += 1;
     }
@@ -833,7 +848,10 @@ async function main() {
           await writer.query('COMMIT');
           open = false;
           committed = true;
-          assert.equal((await reader)[0].status, 'fulfilled');
+          assert.equal(
+            (await withDeadline(reader, 5000, 'lector bloqueado después de COMMIT'))[0].status,
+            'fulfilled',
+          );
         } catch (e) {
           primary = e;
           throw e;
@@ -845,10 +863,11 @@ async function main() {
             primary,
             committed
               ? () =>
-                  pool.query(
-                    "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
-                    [communityId, memberId],
-                  )
+                  pool.query({
+                    text: "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
+                    values: [communityId, memberId],
+                    query_timeout: 3000,
+                  })
               : undefined,
           );
         }
@@ -1147,6 +1166,14 @@ async function main() {
           [hospitalId],
         );
         assert.equal(renewal.rows[0].gap.milliseconds, 0.001);
+        assert.ok(
+          (
+            await pool.query(
+              "SELECT min(a.created_at) > i.created_at AS ordered FROM game_audit_log a JOIN player_institution_invitation i ON i.invitation_id=$1 WHERE a.subject=$2 AND a.action='player_institution.invite.update' GROUP BY i.created_at",
+              [invitation.invitationId, hospitalId],
+            )
+          ).rows[0].ordered,
+        );
         const parent = await pool.query(
           'SELECT updated_at=$2::timestamptz AS keyed FROM player_institution WHERE institution_id=$1',
           [hospitalId, renewal.rows[0].at],
@@ -1155,7 +1182,7 @@ async function main() {
         // This offer lies between the application sample and the durable future renewal.
         await pool.query(
           "UPDATE player_institution_invitation SET expires_at=$2::timestamptz - interval '1 second' WHERE invitation_id=$1",
-          [expired.invitationId, renewal.rows[0].at],
+          [invitation.invitationId, renewal.rows[0].at],
         );
         const archived = await store.archive(
           WORLD,
@@ -1167,7 +1194,7 @@ async function main() {
         assert.ok(
           (
             await pool.query(
-              'SELECT responded_at>$2::timestamptz AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+              "SELECT status='revoked' AND responded_at>$2::timestamptz AS ordered FROM player_institution_invitation WHERE invitation_id=$1",
               [invitation.invitationId, renewal.rows[0].at],
             )
           ).rows[0].ordered,

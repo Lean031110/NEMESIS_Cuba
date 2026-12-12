@@ -45,6 +45,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [invitations, setInvitations] = useState<PlayerInstitutionInvitationView[]>([]);
   const [selected, setSelected] = useState<PlayerInstitutionView | null>(null);
   const selectedId = useRef<string | null>(null);
+  const lastRoster = useRef<PlayerInstitutionMemberView[]>([]);
   const [members, setMembers] = useState<PlayerInstitutionMemberView[]>([]);
   const [roster, setRoster] = useState<'loading' | 'visible' | 'forbidden' | 'failed'>('loading');
   const membersVisible = roster === 'visible';
@@ -71,12 +72,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const [lastDirectoryError, setDirectoryError] = useState<string | null>(null);
+  const directoryError = page.key === pageKey ? lastDirectoryError : null;
   const [mineError, setMineError] = useState<string | null>(null);
   const [inboxError, setInboxError] = useState<string | null>(null);
   const generation = useRef(0);
   const listRequest = useRef(0);
-  const load = useCallback(async (): Promise<void> => {
+  const loadPersonal = useCallback(async (): Promise<void> => {
     const request = ++listRequest.current;
     const current = (): boolean => listRequest.current === request;
     await Promise.all([
@@ -92,30 +94,6 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           if (current()) setMineError(errorLabel(e));
         },
       ),
-      api
-        .institutions({
-          limit: 50,
-          offset,
-          query: filterText,
-          ...(filterKind ? { kind: filterKind } : {}),
-        })
-        .then(
-          (r) => {
-            if (current()) {
-              setLoaded((v) => ({ ...v, directory: true }));
-              setDirectory(r.items);
-              setPage({ key: pageKey, total: r.total });
-              setDirectoryError(null);
-            }
-          },
-          (e) => {
-            if (current()) {
-              setDirectory([]);
-              setPage({ key: pageKey, total: 0 });
-              setDirectoryError(errorLabel(e));
-            }
-          },
-        ),
       api.myInvitations().then(
         (r) => {
           if (current()) {
@@ -129,16 +107,56 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         },
       ),
     ]);
+  }, [api]);
+  const directoryRequest = useRef(0);
+  const loadDirectory = useCallback(async () => {
+    const request = ++directoryRequest.current;
+    const current = () => request === directoryRequest.current;
+    await api
+      .institutions({
+        limit: 50,
+        offset,
+        query: filterText,
+        ...(filterKind ? { kind: filterKind } : {}),
+      })
+      .then(
+        (r) => {
+          if (current()) {
+            setLoaded((v) => ({ ...v, directory: true }));
+            setDirectory(r.items);
+            setPage({ key: pageKey, total: r.total });
+            setDirectoryError(null);
+          }
+        },
+        (e) => {
+          if (current()) {
+            setDirectory([]);
+            setPage({ key: pageKey, total: 0 });
+            setDirectoryError(errorLabel(e));
+          }
+        },
+      );
   }, [api, filterKind, filterText, offset, pageKey]);
 
   // Mutation completions may outlive the render that started them. Always refresh
   // the directory with the most recent query, kind and page.
-  const loadRef = useRef(load);
-  loadRef.current = load;
-
+  const loadRef = useRef(() => {});
+  loadRef.current = () => {
+    void loadPersonal();
+    void loadDirectory();
+  };
   useEffect(() => {
-    void load();
-  }, [load]);
+    void loadPersonal();
+    return () => {
+      listRequest.current++;
+    };
+  }, [loadPersonal]);
+  useEffect(() => {
+    void loadDirectory();
+    return () => {
+      directoryRequest.current++;
+    };
+  }, [loadDirectory]);
 
   const actorRole = useMemo(() => {
     if (selected === null || selected.myRole === null) return null;
@@ -167,12 +185,15 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     async (institution: PlayerInstitutionView): Promise<void> => {
       const request = ++generation.current;
       navigation.current++;
+      if (selectedId.current !== institution.institutionId) {
+        lastRoster.current = [];
+        setRoleDrafts({});
+      }
       selectedId.current = institution.institutionId;
       setSelected({ ...institution, myRole: null });
       setInviteId('');
       setMembers([]);
       setRoster('loading');
-      setRoleDrafts({});
       setError(null);
       try {
         const [detail, rosterResult] = await Promise.allSettled([
@@ -187,11 +208,22 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         if (request !== generation.current) return;
         setMembers(response.items);
         setRoster('visible');
-        setRoleDrafts(
-          Object.fromEntries(response.items.map((member) => [member.characterId, member.roleKey])),
+        const prior = new Map(lastRoster.current.map((m) => [m.characterId, m.version]));
+        lastRoster.current = response.items;
+        setRoleDrafts((drafts) =>
+          Object.fromEntries(
+            response.items
+              .filter(
+                (m) =>
+                  prior.get(m.characterId) === m.version && drafts[m.characterId] !== undefined,
+              )
+              .map((m) => [m.characterId, drafts[m.characterId]!]),
+          ),
         );
       } catch (caught) {
         if (request !== generation.current) return;
+        lastRoster.current = [];
+        setRoleDrafts({});
         if (caught instanceof ApiError && caught.status === 403) {
           setRoster('forbidden');
         } else {
@@ -217,7 +249,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setName('');
       setDescription('');
       setShowCreate(false);
-      await loadRef.current();
+      loadRef.current();
       if (navigation.current === context) {
         setTab('mine');
         await open(created);
@@ -244,7 +276,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setNotice(`Invitación enviada a ${invitation.inviteeCharacterId.slice(0, 8)}…`);
       if (draftGeneration === generation.current)
         setInviteId((current) => (current === inviteId ? '' : current));
-      await loadRef.current();
+      loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -269,7 +301,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       setInvitations((current) =>
         current.filter((item) => item.invitationId !== invitation.invitationId),
       );
-      void loadRef.current();
+      loadRef.current();
       if (action === 'accept' && selectedId.current === invitation.institutionId) {
         if (selected && selected.institutionId === invitation.institutionId) await open(selected);
         else {
@@ -286,7 +318,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           caught.code,
         )
       )
-        await loadRef.current();
+        loadRef.current();
     } finally {
       setBusy(null);
     }
@@ -307,6 +339,11 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         member.version,
       );
       if (selectedId.current !== selected.institutionId) return;
+      setRoleDrafts((drafts) => {
+        const copy = { ...drafts };
+        delete copy[member.characterId];
+        return copy;
+      });
       setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
       await open(selected);
     } catch (caught) {
@@ -330,7 +367,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       }
 
       // Refresh list counts even if the player navigated away while the removal ran.
-      await loadRef.current();
+      loadRef.current();
       if (selectedId.current === institutionId) await open(selected);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
@@ -352,7 +389,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         selectedId.current = null;
         setSelected(null);
       }
-      await loadRef.current();
+      loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -373,7 +410,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         selectedId.current = null;
         setSelected(null);
       }
-      await loadRef.current();
+      loadRef.current();
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {

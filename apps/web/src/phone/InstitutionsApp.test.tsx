@@ -99,6 +99,53 @@ function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
 describe('InstitutionsApp', () => {
   afterEach(() => cleanup());
 
+  it('un filtro pendiente no vuelve a pedir los datos privados ni conserva el error anterior', async () => {
+    const api = fakeApi({
+      institutions: vi
+        .fn()
+        .mockRejectedValueOnce(new Error('directorio'))
+        .mockImplementation(() => new Promise(() => {})),
+      myInvitations: vi.fn(async () => ({ items: [INVITATION] })),
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    await waitFor(() => expect(document.querySelector('.inline-error')).toBeTruthy());
+    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+      target: { value: 'hospital' },
+    });
+    expect(screen.getByRole('status').textContent).toContain('Cargando');
+    expect(document.querySelector('.inline-error')).toBeNull();
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    expect(await screen.findByTestId('invitation-accept')).toBeTruthy();
+    expect(api.myInstitutions).toHaveBeenCalledTimes(1);
+    expect(api.myInvitations).toHaveBeenCalledTimes(1);
+  });
+
+  it('guardar un rol conserva el borrador vigente de otro miembro', async () => {
+    const items = ['uno', 'dos'].map((id) => ({
+      ...MEMBER,
+      characterId: id,
+      name: id,
+      roleKey: 'member',
+      rank: 10,
+    }));
+    const api = fakeApi({
+      institutionMembers: vi.fn(async () => ({ items })),
+      changeInstitutionMemberRole: vi.fn(async () => {
+        items[0] = { ...items[0]!, roleKey: 'admin', version: 2 };
+        return items[0];
+      }),
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    const first = await screen.findByTestId('member-role-uno');
+    fireEvent.change(first, { target: { value: 'admin' } });
+    fireEvent.change(screen.getByTestId('member-role-dos'), { target: { value: 'admin' } });
+    fireEvent.click(within(first.closest('li')!).getByText('Cambiar'));
+    await waitFor(() => expect(api.institutionMembers).toHaveBeenCalledTimes(2));
+    expect(await screen.findByTestId('member-role-dos')).toHaveProperty('value', 'admin');
+  });
+
   it('lista las instituciones del jugador y abre el padrón', async () => {
     const api = fakeApi();
     render(<InstitutionsApp api={api} />);
@@ -344,6 +391,7 @@ describe('InstitutionsApp', () => {
     fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
     fireEvent.click(await screen.findByTestId('invitation-accept'));
     await screen.findByText(/Ya eres parte/);
+    await waitFor(() => expect(api.myInvitations).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.queryByTestId('invitation-accept')).toBeNull());
   });
 

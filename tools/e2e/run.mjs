@@ -347,6 +347,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const consoleErrors = [];
   let testingOutage = false;
   const outageGetUrls = new Set();
+  const outageGets = new Map(),
+    outageConsole = new Map();
   let anonymous = true;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -379,6 +381,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     }
   });
   page.on('requestfailed', (request) => {
+    if (request.failure()?.errorText === 'net::ERR_INTERNET_DISCONNECTED') {
+      const url = request.url();
+      if (testingOutage && request.method() === 'GET' && outageGetUrls.has(url)) {
+        outageGets.set(url, (outageGets.get(url) ?? 0) + 1);
+      } else {
+        consoleErrors.push(`Desconexión imprevista: ${request.method()} ${url}`);
+      }
+    }
     if (request.url().includes('/auth/') || request.url().includes('/worlds/')) {
       network.push({
         method: request.method(),
@@ -416,6 +426,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
         outageGetUrls.has(url)
       ) {
+        outageConsole.set(url, (outageConsole.get(url) ?? 0) + 1);
         network.push({ url, failed: 'expected test outage' });
       } else {
         consoleErrors.push(`${message.text()} (${url})`);
@@ -1152,7 +1163,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const lifePath = '/worlds/' + encodeURIComponent(started.worldId) + '/players/me/life';
       const worldRoot = WEB_ORIGIN + '/worlds/' + encodeURIComponent(started.worldId);
       const polledUrls = [WEB_ORIGIN + lifePath, worldRoot + '/world-clock'];
-      for (const url of [...polledUrls, worldRoot + '/npcs']) outageGetUrls.add(url);
+      for (const url of [...polledUrls, worldRoot + '/npcs', worldRoot + '/players/me/position'])
+        outageGetUrls.add(url);
       testingOutage = true;
       try {
         // Both GETs start in one World poll. Chromium delivers a separate failure and
@@ -1180,6 +1192,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         testingOutage = false;
         outageGetUrls.clear();
       }
+      // Console and network notifications may arrive in either order. Require a separate
+      // failed GET in this outage for every exception, including concurrent position reads.
+      for (const [url, count] of outageConsole)
+        assert.ok(
+          (outageGets.get(url) ?? 0) >= count,
+          `Sin GET fallido durante la desconexión: ${url}`,
+        );
       // Food fixture started at energy 50. A completed nap must visibly change the mounted HUD.
       assert.ok(started.energy < 74);
       const recovered = await (

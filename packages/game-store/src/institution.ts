@@ -705,7 +705,7 @@ export class PlayerInstitutionStore {
       const current = pending.rows[0];
       const transitionAt = (
         await client.query<{ at: string }>(
-          `SELECT GREATEST(clock_timestamp(), ${renewalFloor('$3::uuid')}, (SELECT created_at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
+          `SELECT GREATEST(clock_timestamp(), ${renewalFloor('$3::uuid')}, (SELECT created_at + interval '1 microsecond' FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
           [worldId, current?.invitation_id ?? null, player_institution.institution_id],
         )
       ).rows[0]!.at;
@@ -1456,13 +1456,14 @@ export class PlayerInstitutionStore {
 
       if (player_institution.status === 'archived')
         throw new PlayerInstitutionError('institution_archived', 'institución archivada', 409);
+      const sampledAt = new Date(typeof clock === 'function' ? clock() : clock);
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution
             SET status = 'archived', updated_at = GREATEST(updated_at,$3::timestamptz,
               (SELECT max(updated_at) FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND status='active'),
               ${renewalFloor('$2::uuid')}, (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
-        [worldId, institutionId, new Date(typeof clock === 'function' ? clock() : clock)],
+        [worldId, institutionId, sampledAt],
       );
       await client.query(
         `UPDATE player_institution_membership
@@ -1472,9 +1473,9 @@ export class PlayerInstitutionStore {
       );
       await client.query(
         `UPDATE player_institution_invitation
-            SET status = CASE WHEN expires_at <= $3 THEN 'expired' ELSE 'revoked' END, responded_at = $3
+            SET status = CASE WHEN expires_at <= $4 THEN 'expired' ELSE 'revoked' END, responded_at = $3
           WHERE world_id = $1 AND institution_id = $2 AND status = 'pending'`,
-        [worldId, institutionId, transition.rows[0]!.at],
+        [worldId, institutionId, transition.rows[0]!.at, sampledAt],
       );
       await insertAudit(
         client,

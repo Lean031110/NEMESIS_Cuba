@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationProvider } from '../notifications/NotificationCenter';
+import App from '../App';
 import { PhoneShell } from './PhoneShell';
+
+vi.mock('../session/presenceClient', () => ({ startPresence: () => ({ stop() {} }) }));
 
 const notification = {
   notificationId: '11111111-1111-4111-8111-111111111111',
@@ -114,6 +117,67 @@ describe('PhoneShell', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  it('una respuesta 401 de una sesión sustituida no cierra la siguiente del mismo personaje', async () => {
+    const original = fetch;
+    const pending: Array<(r: Response) => void> = [];
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes('/players/me/social-summary')
+        ? new Promise<Response>((resolve) => pending.push(resolve))
+        : original(input, init),
+    );
+    const logout = vi.fn();
+    const phone = (current: typeof session) => (
+      <NotificationProvider>
+        <PhoneShell session={current} onSignOut={logout} />
+      </NotificationProvider>
+    );
+    const view = render(phone(session));
+    await waitFor(() => expect(pending).toHaveLength(1));
+    view.rerender(phone({ ...session, expiresAt: '2026-12-10T00:00:00Z' }));
+    await waitFor(() => expect(pending).toHaveLength(2));
+    const unauthorized = () =>
+      new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 });
+    await act(async () => pending[0]!(unauthorized()));
+    expect(logout).not.toHaveBeenCalled();
+    await act(async () => pending[1]!(unauthorized()));
+    expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('si falla el cierre automático conserva el teléfono y permite reintentar manualmente', async () => {
+    const original = fetch;
+    const logout = vi
+      .fn()
+      .mockImplementationOnce(() => new Response('{}', { status: 403 }))
+      .mockImplementationOnce(() => new Response(null, { status: 204 }));
+    const summary = vi.fn(() => new Response('{}', { status: 401 }));
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/auth/session'))
+        return Promise.resolve(
+          Response.json({
+            ...session,
+            character: { ...session.character, originTerritoryId: 'habana' },
+          }),
+        );
+      if (url.endsWith('/auth/logout')) return Promise.resolve(logout());
+      if (url.includes('/players/me/social-summary')) return Promise.resolve(summary());
+      return original(input, init);
+    });
+    window.history.replaceState({}, '', '/juego');
+    try {
+      render(<App />);
+      await screen.findByRole('alert');
+      expect(summary).toHaveBeenCalledTimes(1);
+      expect(logout).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByTestId('logout-button'));
+      await waitFor(() => expect(window.location.pathname).toBe('/entrar'));
+      expect(screen.queryByTestId('logout-button')).toBeNull();
+      expect(logout).toHaveBeenCalledTimes(2);
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
   });
 
   it('muestra el badge de no leídas y abre la bandeja persistente', async () => {

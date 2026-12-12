@@ -124,7 +124,13 @@ Cada mutación usa una transacción PostgreSQL con `BEGIN`/`COMMIT`/`ROLLBACK`:
 - bloquea el personaje fundador al crear para serializar reintentos;
 - verifica membresía y rango dentro de la misma transacción;
 - escribe la auditoría (`game_audit_log`) en la misma transacción;
-- si la auditoría o cualquier paso falla, revierte todo.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:25e50a56e270ceec0ce0e593aeea791d688ada89b9ef7a4be2393e2c77f40540 -->
+
+- un fallo antes del commit revierte todos los cambios, incluidos los de auditoría. Al aceptar o rechazar una oferta pendiente ya vencida, se confirman juntos la expiración, su auditoría y el recibo antes de devolver HTTP 410; repetir la misma clave devuelve 410. Al archivar, un único muestreo del reloj del servidor decide si cada oferta venció; su fecha de cierre respeta ese instante y las transiciones anteriores.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

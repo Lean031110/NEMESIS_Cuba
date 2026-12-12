@@ -184,7 +184,7 @@ async function main() {
       const name = 'pgopts_' + RUN_ID;
       const url = new URL(pool.options.connectionString);
       url.searchParams.delete('lock_timeout'); // Override only this probe, not the caller’s URL.
-      const options = url.searchParams.get('options');
+      const options = url.searchParams.getAll('options').at(-1);
       url.searchParams.set(
         'options',
         [options, '-c lock_timeout=1733ms'].filter(Boolean).join(' '),
@@ -584,6 +584,24 @@ async function main() {
           [METAB, id, 'metab-eat-key-1'],
         );
         assert.equal(stored.rows[0].status, 'committed');
+        await pool.query(
+          'UPDATE game_character_life SET energy=63.99549999999999, hunger=50.00000000000001 WHERE world_id=$1 AND character_id=$2',
+          [METAB, id],
+        );
+        const meal = await game.eat(METAB, id, { productId: 'pan' }, 'exact-food-boundary', T);
+        assert.equal(meal.life.energy, 65.995);
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT l.energy,l.hunger,l.updated_at=r.committed_at AND r.committed_at=a.created_at AS ordered
+          FROM game_character_life l JOIN game_food_consumption r USING(world_id,character_id)
+          JOIN game_audit_log a ON a.world_id=l.world_id AND a.correlation_id=r.idempotency_key AND a.action='game.life.eat'
+          WHERE l.world_id=$1 AND l.character_id=$2 AND r.idempotency_key='exact-food-boundary'`,
+              [METAB, id],
+            )
+          ).rows,
+          [{ energy: '65.99549999999999', hunger: '62.00000000000001', ordered: true }],
+        );
       });
 
       await test('inventario insuficiente no modifica vida ni inventario', async () => {
@@ -904,11 +922,13 @@ async function main() {
           for (let i = 1; i <= 3600; i++) {
             // Cada llamada relee la fila; otra instancia comprueba un reinicio a mitad del recorrido.
             const reader = i <= 1800 ? store : resumed;
-            await reader.processMetabolism(world, T + i * 1000, {
+            const batch = await reader.processMetabolism(world, T + i * 1000, {
               batchSize: 1,
               minAgeMs: 0,
               rates,
             });
+            assert.equal(batch.processed, 1);
+            assert.equal(batch.errors, 0);
           }
           const many = await stored();
           for (const stat of ['energy', 'hunger']) {
@@ -2365,6 +2385,12 @@ async function main() {
             ),
           /demasiado largo/,
         );
+        const registered = (
+          await pool.query(
+            'SELECT a.created_at FROM account a JOIN character c USING(account_id) WHERE c.character_id=$1',
+            [characterId],
+          )
+        ).rows[0].created_at;
         await assert.rejects(
           () =>
             game.sendChatMessage(
@@ -2373,7 +2399,7 @@ async function main() {
               conversation.conversationId,
               'hola',
               'chat-age-0001',
-              Date.now(),
+              registered.getTime() + 59_999,
               { ...chatPolicy, newAccountMinAgeMs: 60_000 },
             ),
           /demasiado reciente/,

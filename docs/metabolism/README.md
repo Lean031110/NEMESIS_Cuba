@@ -221,7 +221,15 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 ## Primera instalación con reglas económicas propias
 
-Antes de arrancar Compose, Render, el API o el worker sobre la base nueva y aislada, ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap` con la conexión directa del migrador y el manifiesto completo. Este modo aplica los archivos originales hasta 0027 y rechaza una base que ya pasó 0028. Inicializar con `EconomyStore.bootstrap('nemesis-cuba')` y el mismo conjunto de reglas autorizado que usará el servicio; comprobar precio, límite por comprador, existencias y marca con el preflight. Entonces completar con `node packages/runtime/dist/migrate-cli.js --service-start` y verificar readiness antes de habilitar escritores. No ejecutar el arranque automático entre los dos pasos. La instalación ordinaria con catálogo predeterminado puede continuar en un solo paso. Si la base ya tiene productos, no sobrescribirlos para aceptar una política distinta.
+Antes de arrancar Compose, Render, el API o el worker sobre la base nueva y aislada, ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap` con la conexión directa del migrador y el manifiesto completo. Este modo aplica los archivos originales hasta 0027 y rechaza una base que ya pasó 0028. Inicializar con `EconomyStore.bootstrap('nemesis-cuba')` y el mismo conjunto de reglas autorizado que usará el servicio; comprobar precio, límite por comprador, existencias y marca con el preflight. Entonces completar con `node packages/runtime/dist/migrate-cli.js --service-start` y verificar readiness antes de habilitar escritores. No ejecutar el arranque automático entre los dos pasos. La instalación ordinaria con catálogo predeterminado puede continuar en un solo paso. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c032f8199c1b18b0ac18627438d3faadc2b8fcf34fd7c4f1875cea4b329bd84f -->
+
+Si la base ya tiene productos, no sobrescribirlos para aceptar una política distinta.
+
+Si la primera preparación se interrumpe antes de 0027, comprobar los checksums y demostrar que la base nueva ha permanecido aislada desde su creación, sin API, worker ni escrituras de juego. Solo en esa ventana de mantenimiento ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap --resume-isolated-food-bootstrap`: reanuda el prefijo original sin llegar a 0028. Continuar con el bootstrap personalizado y las verificaciones anteriores. Si no se puede demostrar el aislamiento o falta historial, detenerse; no usar esta opción para el arranque automático ni para reconstruir datos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Corte de 0026 a 0027
 

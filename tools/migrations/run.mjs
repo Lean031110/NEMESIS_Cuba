@@ -133,7 +133,20 @@ async function main() {
         },
       });
     try {
-      migrate('--prepare-food-bootstrap');
+      const partial = await firstPool.connect();
+      try {
+        await runMigrations(
+          sqlClientFrom(partial),
+          files.filter((f) => f.version === '0001'),
+        );
+      } finally {
+        partial.release();
+      }
+      assert.throws(
+        () => migrate('--prepare-food-bootstrap'),
+        (error) => /corte de mantenimiento/.test(String(error.stderr)),
+      );
+      migrate('--prepare-food-bootstrap', '--resume-isolated-food-bootstrap');
       const rules = structuredClone(new EconomyStore({ pool: firstPool }).rules);
       Object.assign(
         rules.stateMarket.products.find((p) => p.productId === 'pan'),
@@ -151,7 +164,14 @@ async function main() {
         ).rows,
         [{ price_minor: '200', max_per_buyer: 2, satiety_per_unit: 12 }],
       );
-      assert.throws(() => migrate('--prepare-food-bootstrap'));
+      const history = async () =>
+        (await firstPool.query('SELECT * FROM schema_migrations ORDER BY version')).rows;
+      const before = await history();
+      assert.throws(
+        () => migrate('--prepare-food-bootstrap'),
+        (error) => /0028.*está aplicada pero no existe/.test(String(error.stderr)),
+      );
+      assert.deepEqual(await history(), before);
       // Trigger for a valid new world, before any rerun or backfill.
       await store.bootstrap('world-after-food');
       assert.equal(

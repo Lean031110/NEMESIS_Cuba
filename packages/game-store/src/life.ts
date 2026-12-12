@@ -7,7 +7,6 @@ import {
   DEFAULT_SATIETY_DECAY_PER_HOUR,
   SIESTA_DURATION_MS,
   SIESTA_ENERGY_RECOVERY,
-  applyFoodEffect,
   applyPassiveDecay,
   clampStat,
   completeSiesta,
@@ -169,6 +168,11 @@ function storedStat(raw: string): bigint {
 }
 function statText(value: bigint): string {
   return (value / STAT_SCALE).toString() + '.' + (value % STAT_SCALE).toString().padStart(14, '0');
+}
+
+function addFoodStat(raw: string, delta: number): string {
+  const next = storedStat(raw) + BigInt(delta) * STAT_SCALE;
+  return statText(next < 0n ? 0n : next > MAX_STORED ? MAX_STORED : next);
 }
 
 // The difference of cumulative integer quanta is independent of the number of checkpoints.
@@ -596,11 +600,17 @@ export class LifeStore {
         energyPerUnit: Number(definition.energy_per_unit),
       };
       const foodRuleVersion = createHash('sha256').update(JSON.stringify(foodRule)).digest('hex');
-      const after = applyFoodEffect(before, effect);
+      const prior = advanced.exact ?? row;
+      const exact = {
+        energy: addFoodStat(prior.energy, effect.energyDelta),
+        hunger: addFoodStat(prior.hunger, effect.satietyDelta),
+      };
+      const after = { energy: Number(exact.energy), hunger: Number(exact.hunger) };
       const from = checkpointStats(before),
         to = checkpointStats(after);
       const next: AdvancedLife = {
         state: after,
+        exact,
         siesta: advanced.siesta,
         siestaWorldStartMs: advanced.siestaWorldStartMs,
         timeOffsetMs: advanced.timeOffsetMs,
@@ -655,7 +665,7 @@ export class LifeStore {
         `UPDATE game_food_consumption
             SET status = 'committed', satiety_before = $4, satiety_after = $5,
                 energy_before = $6, energy_after = $7, result = $8::jsonb,
-                committed_at = now()
+                committed_at = $9
           WHERE world_id = $1 AND character_id = $2 AND idempotency_key = $3`,
         [
           worldId,
@@ -666,6 +676,7 @@ export class LifeStore {
           from.publicEnergy,
           to.publicEnergy,
           JSON.stringify({ ...result, foodRule, foodRuleVersion }),
+          occurredAt,
         ],
       );
       await client.query('COMMIT');
