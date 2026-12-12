@@ -316,54 +316,59 @@ async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
   return reached;
 }
 
-const HUD_BELOW = (limit) => {
-  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-  return match !== null && Number(match[2]) >= limit;
-};
-
-/**
- * Camina hasta el lugar con los controles existentes: baja por la calle oeste
- * del edificio, corrige la altura y entra desde el oeste hasta que la acción
- * contextual se habilita. No se escribe ninguna coordenada del jugador.
- */
-/**
- * Una pulsación corta seguida de la confirmación del servidor.
- *
- * El servidor avanza `min(tiempo transcurrido, 1 s) × 3` unidades por intención,
- * así que pulsar justo después de una confirmación mantiene el paso pequeño y
- * evita saltar por encima del radio del lugar.
- */
+/** Phaser lee el teclado por fotograma y limita las intenciones a una cada
+ * 180 ms. No soltar la tecla hasta observar el POST de esa dirección. */
 async function stepKey(page, key, timeoutMs = 5_000) {
-  const before = await page.getByTestId('hud-metrics').textContent();
-  await page.keyboard.down(key);
-  await sleep(80);
-  await page.keyboard.up(key);
-  await page
-    .waitForFunction(
-      (previous) =>
-        (document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '') !== previous,
-      before,
-      { timeout: timeoutMs },
-    )
-    .catch(() => undefined);
+  const direction = { w: 'north', s: 'south', a: 'west', d: 'east' }[key];
+  let request;
+  try {
+    [request] = await Promise.all([
+      page.waitForRequest(
+        (req) =>
+          req.method() === 'POST' &&
+          req.url().endsWith('/players/me/movement') &&
+          req.postDataJSON().direction === direction,
+        { timeout: timeoutMs },
+      ),
+      page.keyboard.down(key),
+    ]);
+  } finally {
+    await page.keyboard.up(key);
+  }
+  const response = await request.response();
+  assert.equal(response?.status(), 200, `movimiento ${direction} no confirmado`);
+  const { sequence } = request.postDataJSON();
+  await page.waitForFunction(
+    (expected) => {
+      const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+      const match = /seq (\d+)/.exec(text);
+      return match !== null && Number(match[1]) >= expected;
+    },
+    sequence,
+    { timeout: timeoutMs },
+  );
 }
 
+/** Aproximación con el teclado real, sin escribir coordenadas. Al volver a la
+ * bodega no hay que bajar otra vez si ya estamos a la altura de su entrada. */
 async function walkToPlace(page, target) {
-  const tolerance = 250;
-  await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
   for (let attempt = 0; attempt < 90; attempt += 1) {
     if (await page.getByTestId('place-action').isEnabled()) return;
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
     if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
-    // Primero la altura; después el avance lateral hacia el lugar.
-    if (Math.abs(position.y - target.y) > tolerance) {
-      await stepKey(page, position.y < target.y ? 's' : 'w');
-      continue;
-    }
-    await stepKey(page, position.x < target.x ? 'd' : 'a');
+    const dx = target.x - position.x;
+    const dy = target.y - position.y;
+    // La fachada termina 500 unidades al norte de la entrada. Bajar primero
+    // por la calle oeste y dejar margen antes de avanzar hacia el este.
+    const vertical = dy > 400 || Math.abs(dy) >= Math.abs(dx);
+    const key = vertical ? (dy > 0 ? 's' : 'w') : dx > 0 ? 'd' : 'a';
+    await stepKey(page, key);
   }
-  throw new Error('la acción contextual no se habilitó al acercarse al lugar');
+  assert.equal(
+    await page.getByTestId('place-action').isEnabled(),
+    true,
+    'la acción contextual no se habilitó al acercarse al lugar',
+  );
 }
 
 /**
