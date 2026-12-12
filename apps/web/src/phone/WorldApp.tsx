@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -11,6 +12,19 @@ import type {
   WorldEventView,
 } from '../api/types';
 import { HttpMovementApi } from '../game/httpMovementApi';
+import type { AuthoritativeState } from '../game/movementClient';
+import {
+  NO_PLACE_SELECTION,
+  acceptConfirmedPosition,
+  canInteractWithPlace,
+  clearPlace,
+  describePlaceProximity,
+  findPlaceAtPosition,
+  resolveSelectedPlace,
+  selectPlace,
+  type ConfirmedPosition,
+  type PlaceSelection,
+} from '../game/placeInteraction';
 import { havanaTime, relativeTime } from './format';
 
 const GameView = lazy(() =>
@@ -41,6 +55,8 @@ export function WorldApp({
   const [events, setEvents] = useState<WorldEventView[]>([]);
   const [npcs, setNpcs] = useState<NpcView[]>([]);
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
+  const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
+  const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -68,6 +84,9 @@ export function WorldApp({
       setClock(nextClock);
       setLife(nextLife);
       setPosition(nextPosition);
+      // La lectura inicial también es una posición del servidor; se guarda con
+      // la misma regla de versiones que las actualizaciones de movimiento.
+      setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
       setNpcs(nextNpcs.items);
@@ -127,14 +146,20 @@ export function WorldApp({
     }
   }
 
-  const currentPlace =
-    position === null || neighborhood === null
-      ? null
-      : (neighborhood.places.find((place) => {
-          const dx = place.x - position.x;
-          const dy = place.y - position.y;
-          return Math.sqrt(dx * dx + dy * dy) <= place.radius;
-        }) ?? null);
+  // Cada confirmación del servidor actualiza el lugar actual. Nunca se usan
+  // coordenadas optimistas del cliente.
+  const acceptConfirmed = useCallback((state: AuthoritativeState | null) => {
+    if (state === null) return;
+    setConfirmedPosition((current) => acceptConfirmedPosition(current, state));
+  }, []);
+
+  const places = neighborhood?.places ?? [];
+  const currentPlace = findPlaceAtPosition(places, confirmedPosition)?.place ?? null;
+  const selectedPlace = resolveSelectedPlace(places, placeSelection);
+  const selectedProximity =
+    selectedPlace === null ? null : describePlaceProximity(selectedPlace, confirmedPosition);
+  const canInteract =
+    selectedPlace !== null && canInteractWithPlace(selectedPlace, confirmedPosition);
 
   const siestaSeconds =
     siestaActive && life?.siesta !== null && life?.siesta !== undefined
@@ -212,7 +237,7 @@ export function WorldApp({
           </p>
           <ul className="neighborhood-place-list">
             {neighborhood.places.map((place) => (
-              <li key={place.id}>
+              <li key={place.id} data-testid={`place-item-${place.id}`}>
                 <div>
                   <strong>{place.name}</strong>
                   <small>{place.description}</small>
@@ -225,6 +250,64 @@ export function WorldApp({
           </ul>
         </section>
       )}
+
+      <Card className="place-panel" data-testid="place-panel">
+        <div className="panel-heading">
+          <h3>Lugar del barrio</h3>
+          <span className="tag" data-testid="place-current">
+            {currentPlace?.name ?? 'En la calle'}
+          </span>
+        </div>
+        {selectedPlace === null ? (
+          <p className="muted small" data-testid="place-hint">
+            Toca un marcador del mapa para seleccionar un lugar. También puedes entrar desde la
+            lista de lugares.
+          </p>
+        ) : (
+          <div className="place-interaction" data-testid="place-interaction">
+            <div className="place-interaction__body">
+              <strong data-testid="place-selected-name">{selectedPlace.name}</strong>
+              <p className="muted small">{selectedPlace.description}</p>
+            </div>
+            <Badge
+              className={`place-state ${canInteract ? 'is-available' : 'is-far'}`}
+              data-testid="place-proximity"
+            >
+              {canInteract ? 'Puedes interactuar' : 'Fuera de alcance'}
+            </Badge>
+            <p className="small" data-testid="place-proximity-message">
+              {canInteract
+                ? `Estás dentro del área de ${selectedPlace.name}.`
+                : `Acércate a ${selectedPlace.name} para interactuar.`}
+            </p>
+            {selectedProximity !== null && (
+              <p className="muted small" data-testid="place-distance">
+                Distancia al lugar: {Math.round(selectedProximity.distance / 1_000)} de{' '}
+                {Math.round(selectedPlace.radius / 1_000)} de radio.
+              </p>
+            )}
+            <div className="place-interaction__actions">
+              <Button
+                type="button"
+                variant="primary"
+                data-testid="place-action"
+                disabled={!canInteract}
+                onClick={() => onNavigate(selectedPlace.app)}
+              >
+                {selectedPlace.actionLabel}
+              </Button>
+              <Button
+                type="button"
+                variant="quiet"
+                data-testid="place-clear"
+                onClick={() => setPlaceSelection(clearPlace())}
+              >
+                Cerrar
+              </Button>
+            </div>
+          </div>
+        )}
+      </Card>
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
@@ -239,6 +322,12 @@ export function WorldApp({
             life={life}
             selectedNpc={selectedNpc}
             onSelectNpc={setSelectedNpc}
+            selectedPlaceId={placeSelection.selectedPlaceId}
+            placeAvailable={canInteract}
+            onSelectPlace={(placeId) =>
+              setPlaceSelection((current) => selectPlace(current, placeId))
+            }
+            onConfirmedPosition={acceptConfirmed}
             onOpenPhone={() => onNavigate('home')}
           />
         </Suspense>
