@@ -398,6 +398,13 @@ async function main() {
       assert.equal(employment.status, 'active');
     });
 
+    await suite.test('contratar a un personaje no cambia el desempleo de hogares NPC', async () => {
+      const before = await world.snapshotIndicators(WORLD, 5);
+      const after = await world.snapshotIndicators(WORLD, 8);
+      assert.equal(before.unemploymentBp, 4_600);
+      assert.equal(after.unemploymentBp, before.unemploymentBp);
+    });
+
     await suite.test('idempotencia: misma clave con cuerpo distinto es conflicto', async () => {
       await assert.rejects(
         () =>

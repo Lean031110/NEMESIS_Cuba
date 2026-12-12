@@ -4611,19 +4611,19 @@ export class EconomyWorldStore implements WorldEconomyService {
            FROM economy_household_consumption WHERE world_id = $1 AND cycle_no = $2`,
         [worldId, cycleNo],
       );
-      const employment = await client.query<{
-        employed: string | number;
-        wage: string | number;
-      }>(
-        `SELECT COALESCE(sum(e.positions), 0) AS employed,
-                COALESCE(sum(e.positions * e.wage_minor), 0) AS wage
-           FROM economy_employment e
-          WHERE e.world_id = $1 AND e.status = 'active'`,
-        [worldId],
-      );
-      const population = await client.query<{ population: string | number }>(
-        `SELECT COALESCE(sum(population), 0) AS population FROM economy_household_cohort
-          WHERE world_id = $1 AND active`,
+      // Una fila por cohorte activa: varios contratos no multiplican su población.
+      // Los personajes participan en la nómina y en el salario medio, no en este censo.
+      const labor = await client.query<{ employed: string | number; population: string | number }>(
+        `SELECT COALESCE(sum(h.population), 0) AS population,
+                COALESCE(sum(j.positions), 0) AS employed
+           FROM economy_household_cohort h
+           LEFT JOIN (
+             SELECT worker_id, sum(positions) AS positions
+               FROM economy_employment
+              WHERE world_id = $1 AND worker_kind = 'household' AND status = 'active'
+              GROUP BY worker_id
+           ) j ON j.worker_id = h.cohort_id
+          WHERE h.world_id = $1 AND h.active`,
         [worldId],
       );
       const foreign = await client.query<{
@@ -4677,8 +4677,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         prices: observations,
         productionUnits: asInt(production.rows[0]?.units ?? 0, 'production'),
         consumptionUnits: asInt(consumption.rows[0]?.units ?? 0, 'consumption'),
-        employedWorkers: asInt(employment.rows[0]?.employed ?? 0, 'employed'),
-        laborForce: asInt(population.rows[0]?.population ?? 0, 'population'),
+        employedWorkers: asInt(labor.rows[0]?.employed ?? 0, 'employed'),
+        laborForce: asInt(labor.rows[0]?.population ?? 0, 'population'),
         wages,
         unsatisfiedUnits: asInt(consumption.rows[0]?.unsatisfied ?? 0, 'unsatisfied'),
         importsMinor: asInt(foreign.rows[0]?.imports ?? 0, 'imports'),

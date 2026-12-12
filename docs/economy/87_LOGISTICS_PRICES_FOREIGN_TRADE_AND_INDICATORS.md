@@ -66,7 +66,13 @@ exportaciones consumen inventario real y acreditan a la empresa.
 - importaciones y exportaciones,
 - caja de Tesorería.
 
-`computeIndicators` es determinista y se prueba con datos sintéticos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:690a6168175f95c82ce07f21c7f77fff349042108f6415456749a5ce6c3a9585 -->
+
+`computeIndicators` es determinista y se prueba con datos sintéticos. El desempleo mide la población de las cohortes de hogares NPC activas frente a las plazas activas de esas mismas cohortes. Cada cohorte aporta su población una sola vez, incluso con varios empleos. Los contratos de personajes sí intervienen en el salario medio y las nóminas. Las instantáneas ya registradas se conservan.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 6. Presupuesto público
 
