@@ -2,9 +2,9 @@
 
 **Fecha:** 2026-12-12
 **Rama local:** `feat/omega-economy`
-**Commit local:** `1b245e4`
+**Commit local:** HEAD de `feat/omega-economy`; cambios funcionales en `4cb8d63`
 **PR existente:** #72, abierta sobre el SHA remoto `baceda8`
-**Estado remoto:** el commit local no pudo publicarse; GitHub devolvió `403`
+**Estado remoto:** los commits locales no pudieron publicarse; GitHub devolvió `403`
 para el token disponible. La integración en `main` sigue pendiente de un
 token con permiso de escritura.
 
