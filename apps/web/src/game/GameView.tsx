@@ -244,7 +244,7 @@ export function GameView({
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
-      <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
+      <div ref={hostRef} className="game-canvas" role="img" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
         <div>
           <span>Energía</span>

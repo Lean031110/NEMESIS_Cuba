@@ -1455,7 +1455,8 @@ button.link {
   align-items: center;
 }
 .hud-identity strong {
-  color: var(--nc-color-text-inverse);
+  /* El HUD vive sobre el fondo oscuro del juego: texto claro, no inverso. */
+  color: var(--nc-color-text);
 }
 .hud-identity small {
   color: var(--nc-color-text-muted);
