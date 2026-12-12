@@ -383,6 +383,7 @@ async function main() {
         ['antes', -15, -5, 30],
         ['desde_antes', -10, 10, 20],
         ['dentro', 5, 15, 20],
+        ['drenaje_tardio', 5, 25, 10],
         ['hasta_despues', 10, 40, 10],
         ['despues', 40, 60, 30],
       ])
@@ -403,6 +404,13 @@ async function main() {
           assert.ok(Math.abs(life.energy - (65 - (3 * 40000) / HOUR)) < 1e-8);
           assert.ok(Math.abs(life.hunger - (70 - (4 * 40000) / HOUR)) < 1e-8);
           const global = T + (70 - (resume - pause)) * 1000;
+          if (scope === 'drenaje_tardio') {
+            // 0026 would incorrectly include world time after the nap ended.
+            assert.equal(Math.min(30000, global - T), 30000);
+            assert.equal(life.timeOffsetMs, 10000);
+            await game.getLife(world, id, T + 70000);
+            assert.equal((await persisted(world, id, T + 70000)).timeOffsetMs, 10000);
+          }
           assert.equal((await game.getClock(world, T + 70000)).worldTimeMs, global);
           assert.equal(
             (await game.getLife(world, id, T + 70000)).worldTimeMs,

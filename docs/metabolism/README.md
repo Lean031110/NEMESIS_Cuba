@@ -146,9 +146,19 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 ## Corte de 0026 a 0027
 
-Antes de migrar una base poblada, bloquear nuevas siestas y cambios del reloj en todos los procesos antiguos. Identificar las filas con `siesta_started_ms IS NOT NULL` en `game_character_life`, también las de personajes desconectados. Esperar a que termine su duración real y liquidar cada una con `GameStore.getLife(worldId, characterId, nowMs)` del runtime **0026**. Mantener el reloj estable durante el drenaje, detener los escritores antiguos y verificar que no queda ninguna de esas filas. No borrar campos ni ajustar offsets manualmente.
+<!-- coderabbit-ai-generated:v1 -->
 
-0026 no conservaba las pausas ya cerradas. Si quedan siestas pendientes, 0027 detiene la transacción y deja intactos los datos y el historial para que se complete el drenaje. No arrancar procesos de versiones mezcladas. Antes de restaurar tráfico, comprobar readiness, pausa, reanudación y siesta sobre una copia desechable actualizada. Para un revert tras el corte hay que conservar el manifiesto y los tres archivos aplicados, así como el protocolo de escritura del historial de pausas.
+<!-- coderabbit-ai-generated-section:v1:bdc8968a0ee5df409d18daa674d6f362868ed955822883dc77ec628dd273666a -->
+
+Aislar el tráfico y detener todos los procesos capaces de liquidar siestas o modificar el reloj, incluidos los workers. Obtener una copia consistente y enumerar todas las filas con `siesta_started_ms IS NOT NULL`, también las de jugadores desconectados. Una lectura de vida en 0026 puede modificar la fila: empezar por una inspección SQL de solo lectura.
+
+0026 no conservaba las pausas cerradas. Para cada siesta pendiente, reconstruir con evidencia externa completa y fiable qué intervalos del mundo estuvieron en marcha entre su inicio y su fin. Contar solo el solapamiento con esa ventana, incluida cualquier pausa que ya estuviera abierta al inicio. Si falta el estado inicial o algún intervalo, **detener la actualización sin modificar la fila**. El reloj actual y la mera espera de 30 segundos no prueban el historial.
+
+Con un instante fijo posterior al fin, comparar ese tiempo demostrado con el incremento que calcularía 0026: la diferencia entre el reloj del mundo en ese instante y el reloj guardado al inicio, limitada a entre cero y la duración de la siesta. Ensayar primero en la copia con el mismo instante. Solo si coinciden para todas las filas, ejecutar bajo el mismo bloqueo operativo `GameStore.getLife(worldId, characterId, nowMs)` de 0026 con ese instante y verificar los offsets y que no quede ninguna siesta pendiente. Si difieren, parar y preparar una recuperación específica revisada; no borrar campos ni corregir offsets a mano. La migración 0027 rechaza las filas pendientes y revierte la transacción.
+
+Para revertir la aplicación mediante otra PR, conservar el manifiesto y los tres archivos de migración aplicados. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 5. Verificación
 
