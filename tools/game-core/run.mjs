@@ -636,6 +636,7 @@ async function main() {
             batchSize: 10,
           });
           assert.equal(batch.errors, 1);
+          assert.equal(batch.policyError, 'invalid_metabolism_policy');
           assert.equal(batch.scanned, 1);
           assert.equal(batch.processed, 0);
           assert.equal(
@@ -1034,6 +1035,72 @@ async function main() {
         }
         const second = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
         assert.equal(second.processed, 1, 'el segundo lote debe alcanzar la otra fila');
+      });
+
+      await test('abortar antes del lote no inicializa un mundo', async () => {
+        const world = 'cancelled-before-clock';
+        const result = await game.processMetabolism(world, T, { signal: AbortSignal.abort() });
+        assert.deepEqual(result, { scanned: 0, processed: 0, skipped: 0, errors: 0, lagMs: 0 });
+        assert.equal(
+          (await pool.query('SELECT 1 FROM game_world_clock WHERE world_id=$1', [world])).rowCount,
+          0,
+        );
+      });
+
+      await test('el ánimo persistido coincide con las tres cifras públicas sin redondear el desgaste', async () => {
+        const world = 'mood-rounding';
+        const id = await registerCharacter('metab_mood_round', world);
+        await game.getLife(world, id, T);
+        await setLife(world, id, 70.000001, 70.000001, T);
+        const next = await game.getLife(world, id, T + 1);
+        const row = (
+          await pool.query(
+            'SELECT energy,hunger,mood FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+            [world, id],
+          )
+        ).rows[0];
+        assert.ok(Number(row.hunger) < 70 && Number(row.hunger) > 69.9995);
+        assert.equal(next.hunger, 70);
+        assert.equal(next.mood, 'bien');
+        assert.equal(row.mood, next.mood);
+      });
+
+      await test('un error específico no monopoliza los lotes de tamaño uno', async () => {
+        const world = 'metabolism-retry';
+        const bad = await registerCharacter('metab_retry_old', world);
+        const other = await registerCharacter('metab_retry_next', world);
+        await game.getLife(world, bad, T);
+        await game.getLife(world, other, T);
+        await setLife(world, bad, 75, 75, T - 2 * HOUR);
+        await setLife(world, other, 75, 75, T - HOUR);
+        let retryNow = 0;
+        const store = new LifeStore({ pool, retryClock: () => retryNow });
+        const run = () => store.processMetabolism(world, T, { batchSize: 1 });
+        const read = async (id) =>
+          Number(
+            (
+              await pool.query(
+                'SELECT last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                [world, id],
+              )
+            ).rows[0].last_applied_ms,
+          );
+        await pool.query(`CREATE FUNCTION lab_reject_old() RETURNS trigger LANGUAGE plpgsql AS $$
+          BEGIN RAISE EXCEPTION 'fallo simulado al persistir'; END $$`);
+        try {
+          await pool.query(`CREATE TRIGGER lab_reject_old BEFORE UPDATE ON game_character_life
+            FOR EACH ROW WHEN (OLD.character_id='${bad}'::uuid) EXECUTE FUNCTION lab_reject_old()`);
+          assert.equal((await run()).errors, 1);
+          assert.equal(await read(bad), T - 2 * HOUR);
+          assert.equal((await run()).processed, 1);
+          assert.equal(await read(other), T);
+        } finally {
+          await pool.query('DROP TRIGGER IF EXISTS lab_reject_old ON game_character_life');
+          await pool.query('DROP FUNCTION lab_reject_old()');
+        }
+        retryNow += 60_000;
+        assert.equal((await run()).processed, 1);
+        assert.equal(await read(bad), T);
       });
 
       await test('procesa a un jugador desconectado sin que abra la app', async () => {

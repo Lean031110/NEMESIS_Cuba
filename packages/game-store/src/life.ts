@@ -42,6 +42,7 @@ export interface MetabolismReport {
   /** Candidatos saltados (bloqueados por otro trabajador o ya al día). */
   readonly skipped: number;
   readonly errors: number;
+  readonly policyError?: 'invalid_metabolism_policy' | 'metabolism_policy_mismatch';
   /** Mayor retraso (ms) entre `last_applied_ms` y `nowMs` de las filas procesadas. */
   readonly lagMs: number;
 }
@@ -247,10 +248,20 @@ function clampBatch(value: number | undefined): number {
 
 export class LifeStore {
   readonly #pool: Pool;
+  // Scheduling hints only: failed writes roll back, so PostgreSQL remains authoritative.
+  // Character IDs are globally unique. Expire hints even if wall time moves backwards.
+  readonly #retryAfter = new Map<string, number>();
+  readonly #retryClock: () => number;
 
   readonly #clock: WorldClockStore;
   readonly #rates: Partial<LifeRates>;
-  constructor(options: { pool: Pool; tickMs?: number; lifeRates?: Partial<LifeRates> }) {
+  constructor(options: {
+    pool: Pool;
+    tickMs?: number;
+    lifeRates?: Partial<LifeRates>;
+    retryClock?: () => number;
+  }) {
+    this.#retryClock = options.retryClock ?? (() => performance.now());
     this.#clock = new WorldClockStore(options);
     this.#rates = options.lifeRates ?? {};
     this.#pool = options.pool;
@@ -611,14 +622,22 @@ export class LifeStore {
     const batchSize = clampBatch(options.batchSize);
     const minAgeMs = Math.max(0, Math.trunc(options.minAgeMs ?? 0));
     const rates = options.rates ?? this.#rates;
+    const empty = { scanned: 0, processed: 0, skipped: 0, errors: 0, lagMs: 0 };
+    if (options.signal?.aborted) return empty;
     const client = await this.#pool.connect();
     let scanned = 0;
     let processed = 0;
     let skipped = 0;
-    const failedIds: string[] = [];
+    const retryNow = this.#retryClock();
+    for (const [id, expiry] of this.#retryAfter) {
+      if (expiry <= retryNow) this.#retryAfter.delete(id);
+    }
+    const failedIds = [...this.#retryAfter.keys()];
     let errors = 0;
     let lagMs = 0;
+    let policyError: MetabolismReport['policyError'];
     try {
+      if (options.signal?.aborted) return empty;
       await this.#clock.read(client, worldId, nowMs, false);
       for (let i = 0; i < batchSize && !options.signal?.aborted; i++) {
         let attempted: string | undefined;
@@ -660,15 +679,24 @@ export class LifeStore {
         } catch (error) {
           await client.query('ROLLBACK').catch(() => undefined);
           errors += 1;
-          if (attempted === undefined || (error instanceof MetabolismError && error.status === 503))
+          if (error instanceof MetabolismError && error.status === 503) {
+            if (
+              error.code === 'invalid_metabolism_policy' ||
+              error.code === 'metabolism_policy_mismatch'
+            ) {
+              policyError = error.code;
+            }
             break;
+          }
+          if (attempted === undefined) break;
           failedIds.push(attempted);
+          this.#retryAfter.set(attempted, this.#retryClock() + 30_000);
         }
       }
     } finally {
       client.release();
     }
-    return { scanned, processed, skipped, errors, lagMs };
+    return { scanned, processed, skipped, errors, lagMs, ...(policyError && { policyError }) };
   }
 
   async #advanceAndWrite(
@@ -804,14 +832,17 @@ export class LifeStore {
           SET energy = $3, hunger = $4, mood = $5,
               siesta_started_ms = $6, siesta_ends_ms = $7,
               siesta_world_start_ms = $8, time_offset_ms = $9,
-              last_applied_ms = $10, version = version + 1, updated_at = now()
+              last_applied_ms = $10, version = version + 1, updated_at = clock_timestamp()
         WHERE world_id = $1 AND character_id = $2 AND version = $11 RETURNING updated_at`,
       [
         worldId,
         characterId,
         advanced.state.energy.toFixed(14),
         advanced.state.hunger.toFixed(14),
-        deriveMood(advanced.state),
+        deriveMood({
+          energy: Number(advanced.state.energy.toFixed(3)),
+          hunger: Number(advanced.state.hunger.toFixed(3)),
+        }),
         advanced.siesta === null ? null : advanced.siesta.startedAtMs,
         advanced.siesta === null ? null : advanced.siesta.endsAtMs,
         advanced.siestaWorldStartMs,
