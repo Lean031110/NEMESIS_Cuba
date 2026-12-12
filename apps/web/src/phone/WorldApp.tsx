@@ -21,7 +21,7 @@ export interface WorldAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly active: boolean;
-  readonly movementSignal?: AbortSignal;
+  readonly sessionSignal?: AbortSignal;
   readonly onUnauthorized: () => void;
   readonly onNavigate: (
     app: 'home' | 'social' | 'chat' | 'economy' | 'missions' | 'profile',
@@ -40,7 +40,7 @@ export function WorldApp({
   api,
   session,
   active,
-  movementSignal,
+  sessionSignal,
   onUnauthorized,
   onNavigate,
 }: WorldAppProps): JSX.Element {
@@ -60,9 +60,9 @@ export function WorldApp({
       new HttpMovementApi({
         baseUrl: import.meta.env['VITE_API_URL'] ?? '',
         worldId: session.character.worldId,
-        sessionSignal: movementSignal,
+        sessionSignal,
       }),
-    [movementSignal, session.character.worldId],
+    [sessionSignal, session.character.worldId],
   );
 
   const confirmPosition = useCallback((next: PlayerStateView) => {
@@ -81,12 +81,12 @@ export function WorldApp({
         await Promise.all([
           api.clock(),
           api.life(),
-          api.position(movementSignal),
+          api.position(sessionSignal),
           api.neighborhood(),
           api.events(12),
           api.npcs(),
         ]);
-      if (movementSignal?.aborted) return;
+      if (sessionSignal?.aborted) return;
       setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
       confirmPosition(nextPosition);
@@ -99,9 +99,9 @@ export function WorldApp({
           : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
       );
     } catch (caught) {
-      if (!movementSignal?.aborted) setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api, confirmPosition, movementSignal]);
+  }, [api, confirmPosition, sessionSignal]);
 
   useEffect(() => {
     if (active) void load();

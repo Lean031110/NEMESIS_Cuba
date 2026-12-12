@@ -221,7 +221,7 @@ function GameRoute({
 }: {
   readonly pendingMutations: Map<string, string>;
 }): JSX.Element {
-  const { session, signOut, signingOut, movementSignal, signOutError } = useSession();
+  const { session, signOut, signingOut, sessionSignal, signOutError } = useSession();
   const { navigate } = useRouter();
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
@@ -251,7 +251,7 @@ function GameRoute({
           <PhoneShell
             key={session.character.characterId}
             session={session}
-            movementSignal={movementSignal}
+            sessionSignal={sessionSignal}
             pendingMutations={pendingMutations}
             onSignOut={signOut}
             onUnauthorized={signOut}

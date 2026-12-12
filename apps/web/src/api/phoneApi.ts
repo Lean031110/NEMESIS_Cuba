@@ -39,6 +39,7 @@ function world(worldId: string, path: string): string {
 }
 
 export interface PhoneApiOptions {
+  readonly sessionSignal?: () => AbortSignal | undefined;
   readonly pendingMutations?: Map<string, string> | undefined;
   readonly worldId: string;
   readonly characterId: string;
@@ -51,16 +52,24 @@ export class PhoneApi {
   readonly characterId: string;
   readonly #onUnauthorized?: () => void;
   #unauthorizedNotified = false;
+  readonly #sessionSignal?: () => AbortSignal | undefined;
 
   constructor(options: PhoneApiOptions) {
     this.#pendingMutations = options.pendingMutations ?? new Map();
     this.worldId = options.worldId;
     this.characterId = options.characterId;
     this.#onUnauthorized = options.onUnauthorized;
+    this.#sessionSignal = options.sessionSignal;
   }
 
   #call<T>(path: string, init: RequestInit = {}, idempotencyKey?: string): Promise<T> {
-    return apiRequest<T>(path, init, idempotencyKey).catch((error: unknown) => {
+    const session = this.#sessionSignal?.();
+    if (session?.aborted) return Promise.reject(new ApiError(0, 'cancelled'));
+    const signal =
+      session && init.signal && session !== init.signal
+        ? AbortSignal.any([session, init.signal])
+        : (session ?? init.signal);
+    return apiRequest<T>(path, { ...init, signal }, idempotencyKey).catch((error: unknown) => {
       if (error instanceof ApiError && error.status === 401 && !this.#unauthorizedNotified) {
         this.#unauthorizedNotified = true;
         this.#onUnauthorized?.();

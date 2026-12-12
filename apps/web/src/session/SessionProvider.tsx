@@ -27,7 +27,7 @@ interface SessionValue {
   readonly refresh: () => Promise<AuthSession | null>;
   readonly signOut: () => Promise<void>;
   readonly signingOut: boolean;
-  readonly movementSignal: AbortSignal;
+  readonly sessionSignal: AbortSignal;
   readonly signOutError: string | null;
   readonly clearSignOutError: () => void;
 }
@@ -39,9 +39,9 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const signOutInFlight = useRef(false);
-  const [movementLifetime, setMovementLifetime] = useState(() => new AbortController());
-  const movement = useRef(movementLifetime);
-  const movementSignal = movementLifetime.signal;
+  const [requestLifetime, setRequestLifetime] = useState(() => new AbortController());
+  const requests = useRef(requestLifetime);
+  const sessionSignal = requestLifetime.signal;
 
   useEffect(() => {
     let active = true;
@@ -81,8 +81,8 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   const signOut = useCallback(async (): Promise<void> => {
     if (signOutInFlight.current) return;
     signOutInFlight.current = true;
-    // Stop both pending reads and late Phaser mounts before the server revokes the cookie.
-    movement.current.abort();
+    // Stop authenticated game requests before the server revokes the cookie.
+    requests.current.abort();
     setSigningOut(true);
     setSignOutError(null);
     try {
@@ -97,8 +97,8 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     } catch {
       setSignOutError(errorMessage('transport'));
     } finally {
-      movement.current = new AbortController();
-      setMovementLifetime(movement.current);
+      requests.current = new AbortController();
+      setRequestLifetime(requests.current);
       signOutInFlight.current = false;
       setSigningOut(false);
     }
@@ -111,7 +111,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
       refresh,
       signOut,
       signingOut,
-      movementSignal,
+      sessionSignal,
       signOutError,
       clearSignOutError,
     }),
@@ -121,7 +121,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
       refresh,
       signOut,
       signingOut,
-      movementSignal,
+      sessionSignal,
       signOutError,
       clearSignOutError,
     ],

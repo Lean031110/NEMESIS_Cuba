@@ -16,7 +16,7 @@ import { PhoneApi } from '../api/phoneApi';
 import type { SocialSummary } from '../api/types';
 import { useNotify } from '../notifications/NotificationCenter';
 import { NotificationInboxStore } from '../notifications/inboxStore';
-import type { InboxNotification } from '../notifications/notificationApi';
+import { createHttpInboxApi, type InboxNotification } from '../notifications/notificationApi';
 import { parseNotificationAction } from '../notifications/navigation';
 import { ChatApp } from './ChatApp';
 import { EconomyApp } from './EconomyApp';
@@ -76,7 +76,7 @@ const TITLES: Record<AppId, string> = {
 export interface PhoneShellProps {
   readonly session: AuthSession;
   readonly pendingMutations?: Map<string, string>;
-  readonly movementSignal?: AbortSignal;
+  readonly sessionSignal?: AbortSignal;
   readonly onSignOut: () => void;
   readonly onUnauthorized?: () => void;
 }
@@ -91,18 +91,24 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
 export function PhoneShell({
   session,
   pendingMutations,
-  movementSignal,
+  sessionSignal,
   onSignOut,
   onUnauthorized,
 }: PhoneShellProps): JSX.Element {
+  const activeSignal = useRef<AbortSignal | undefined>(undefined);
   const activeSession = useRef<AuthSession | null>(null);
   const invalidated = useRef<AuthSession | null>(null);
   useLayoutEffect(() => {
     activeSession.current = session;
+    activeSignal.current = sessionSignal;
     return () => {
       activeSession.current = null;
     };
-  }, [session]);
+  }, [session, sessionSignal]);
+  const readSignal = useCallback(
+    () => (activeSession.current === session ? activeSignal.current : AbortSignal.abort()),
+    [session],
+  );
   const invalidate = useCallback(() => {
     if (activeSession.current !== session || invalidated.current === session) return;
     invalidated.current = session;
@@ -114,9 +120,16 @@ export function PhoneShell({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
         onUnauthorized: invalidate,
+        sessionSignal: readSignal,
         pendingMutations,
       }),
-    [invalidate, pendingMutations, session.character.characterId, session.character.worldId],
+    [
+      invalidate,
+      readSignal,
+      pendingMutations,
+      session.character.characterId,
+      session.character.worldId,
+    ],
   );
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
@@ -138,10 +151,11 @@ export function PhoneShell({
   const inbox = useMemo(
     () =>
       new NotificationInboxStore({
+        api: createHttpInboxApi(sessionSignal),
         worldId: session.character.worldId,
         ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: invalidate }),
       }),
-    [invalidate, onUnauthorized, session.character.worldId],
+    [invalidate, onUnauthorized, session.character.worldId, sessionSignal],
   );
   const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
   const mountedRef = useRef(true);
@@ -433,7 +447,7 @@ export function PhoneShell({
                 <WorldApp
                   api={api}
                   session={session}
-                  movementSignal={movementSignal}
+                  sessionSignal={sessionSignal}
                   active={app === 'world'}
                   onUnauthorized={invalidate}
                   onNavigate={navigate}
