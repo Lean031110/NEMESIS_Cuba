@@ -100,7 +100,13 @@ function signed(value: number): string {
   return value >= 0 ? `+${value}` : String(value);
 }
 
-export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
+export function InventoryApp({
+  api,
+  sessionSignal,
+}: {
+  readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
+}): JSX.Element {
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +118,7 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
   const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     const request = ++generation.current;
-    const current = () => request === generation.current;
+    const current = () => request === generation.current && !sessionSignal?.aborted;
     await Promise.all([
       api.inventory().then(
         (r) => {
@@ -134,8 +140,9 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
         },
       ),
     ]);
-  }, [api]);
+  }, [api, sessionSignal]);
   useEffect(() => {
+    if (sessionSignal?.aborted) return;
     void load();
     return () => {
       generation.current++;

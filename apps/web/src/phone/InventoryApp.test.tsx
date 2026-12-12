@@ -50,6 +50,23 @@ describe('InventoryApp', () => {
     sessionStorage.clear();
   });
 
+  it('reanuda las lecturas canceladas tras un cierre fallido sin cambiar de API', async () => {
+    const first = new AbortController();
+    const api = fakeApi(vi.fn());
+    const cancelled = () =>
+      new Promise<never>((_, reject) =>
+        first.signal.addEventListener('abort', () => reject(first.signal.reason), { once: true }),
+      );
+    vi.mocked(api.inventory).mockImplementationOnce(cancelled);
+    vi.mocked(api.life).mockImplementationOnce(cancelled);
+    const view = render(<InventoryApp api={api} sessionSignal={first.signal} />);
+    await act(async () => first.abort());
+    view.rerender(<InventoryApp api={api} sessionSignal={new AbortController().signal} />);
+    await screen.findByTestId('eat-pan');
+    expect(screen.getByTestId('inventory-energy').textContent).toBe('50%');
+    expect(view.container.querySelector('.inline-error')).toBeNull();
+  });
+
   it('reutiliza la clave de idempotencia al reintentar tras un fallo de red', async () => {
     const receipts = new Set<string>();
     let stock = 1;

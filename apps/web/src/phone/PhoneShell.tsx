@@ -461,7 +461,7 @@ export function PhoneShell({
               </Suspense>
             )}
             {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
-            {app === 'inventory' && <InventoryApp api={api} />}
+            {app === 'inventory' && <InventoryApp api={api} sessionSignal={sessionSignal} />}
             {app === 'missions' && (
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
