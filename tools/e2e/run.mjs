@@ -688,6 +688,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('institution-members').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByText(name).first().waitFor({ timeout: 20_000 });
 
+      const captureInstitution = async (file, target) => {
+        await target.scrollIntoViewIfNeeded();
+        await target.waitFor({ state: 'visible' });
+        await page.screenshot({ path: path.join(dir, file + '.png') });
+      };
+      await captureInstitution(
+        'instituciones-detalle',
+        page.getByTestId('institution-detail').getByRole('heading', { name, exact: true }),
+      );
       const p = '/worlds/nemesis-cuba/player-institutions';
       const peerGet = async (path) => {
         const r = await fetch(WEB_ORIGIN + path, { headers: peerHeaders });
@@ -701,6 +710,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('institution-invite-role').selectOption('member');
       await page.getByTestId('institution-invite-submit').click();
       await page.getByText(/Invitación enviada a/).waitFor();
+      await captureInstitution('instituciones-invitacion', page.getByText(/Invitación enviada a/));
       const inbox = await peerGet(p + '/me/invitations');
       const invite = inbox.items.find((i) => i.institutionName === name);
       assert.ok(invite);
@@ -734,9 +744,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         'el teléfono debe fundar la institución contra la API real',
       );
 
-      await page.getByTestId('nav-world').click();
-      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      const card = page
+        .getByTestId('institution-card')
+        .filter({ has: page.getByText(name, { exact: true }) });
+      await captureInstitution('instituciones-directorio', card);
+      await card.click();
+      const rosterView = page.getByTestId('institution-members');
+      await rosterView.locator('li').nth(1).waitFor();
+      assert.equal(await rosterView.locator('li').count(), 2);
+      await captureInstitution('instituciones-aceptacion-padron', rosterView);
     });
+
+    await page.getByTestId('nav-world').click();
+    await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
 
     await step('perfil-edicion', async () => {
       await page.goto('/personaje');
