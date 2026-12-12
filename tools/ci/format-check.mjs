@@ -12,7 +12,6 @@
  * falla con un mensaje explícito en vez de aprobar a ciegas.
  */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
 
 const EXTENSIONS = new Set([
   '.ts',
@@ -81,21 +80,6 @@ try {
   execFileSync('npx', ['prettier', '--check', ...files], { stdio: 'inherit' });
   console.log(`Formato: ${files.length} archivo(s) correctos frente a ${base}`);
 } catch {
-  try {
-    const formatted = execFileSync('npx', ['prettier', 'tools/game-core/run.mjs'], {
-      encoding: 'utf8',
-    });
-    writeFileSync('/tmp/game-core-prettier.mjs', formatted);
-    try {
-      execFileSync('diff', ['-u', 'tools/game-core/run.mjs', '/tmp/game-core-prettier.mjs'], {
-        stdio: 'inherit',
-      });
-    } catch {
-      // diff exits with status 1 when differences are found.
-    }
-  } catch {
-    // Keep the primary formatting failure unchanged.
-  }
   console.error(
     `Formato: hay archivos sin formatear. Ejecuta 'npx prettier --write <archivo>' sobre los listados.`,
   );
