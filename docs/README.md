@@ -63,9 +63,11 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
 | 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| — | Prompt operativo de movimiento, cámara y reloj continuo | Instrucciones de implementación y aceptación NC-101–NC-105 | CANÓNICO (implementation/) |
 | 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
 | 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
-| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo P2 actual | IMPLEMENTED (architecture/) |
+| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
 | 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
@@ -147,12 +149,13 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
-| Reloj, calendario y tareas | 07 |
+| Reloj, calendario y tareas | 07 + WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md |
 | Cuentas, privacidad y confianza | 06; administración en 19 y 33 |
 | Modelo de datos | 12 |
 | Monedas, NEM, CUP-R y mercados | 25; circuitos en 31 |
 | Banca, ahorro y préstamos | 37; instituciones en 04 |
 | Mapa, provincias, perfiles costeros/interiores y parcelas | 05 + VIS-001 |
+| Movimiento del jugador, proximidad, cámara y zoom | WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md; transporte en 16 |
 | Vivienda, energía y descanso | 30; vida en 14; fachadas y niveles visuales en VIS-001 |
 | Transporte y viajes | 16 |
 | Empleo, negocios y producción | 02; cadena en 31 |
