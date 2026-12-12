@@ -349,6 +349,7 @@ async function main() {
           { kind: 'community', name: unicodeName },
           'create-unicode-name-0001',
         );
+        await expectError(store.list(WORLD, outsiderId, { query: 'A\0B' }), 'invalid_query', 400);
         const found = await store.list(WORLD, outsiderId, { query: unicodeName });
         assert.ok(found.items.some((item) => item.institutionId === created.institutionId));
         await expectError(
@@ -795,6 +796,50 @@ async function main() {
           }
         });
 
+      await test('un rollback incierto después de crear descarta el cliente y no deja recibos ni membresías', async () => {
+        const key = crypto.randomUUID();
+        let discarded = false,
+          id;
+        const guarded = new PlayerInstitutionStore({
+          pool: {
+            connect: async () => {
+              const writer = await pool.connect();
+              return {
+                query: async (...args) => {
+                  if (args[0] === 'ROLLBACK') throw Error('rollback perdido');
+                  const result = await writer.query(...args);
+                  if (String(args[0]).includes('INSERT INTO player_institution_membership')) {
+                    id = args[1][1];
+                    throw Error('respuesta perdida');
+                  }
+                  return result;
+                },
+                release: (flag) => {
+                  discarded = flag;
+                  writer.release(flag);
+                },
+              };
+            },
+          },
+        });
+        await assert.rejects(
+          guarded.create(WORLD, ownerId, { kind: 'community', name: 'Prueba transaccional' }, key),
+          /respuesta perdida/,
+        );
+        assert.ok(discarded);
+        assert.ok(id);
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT EXISTS(SELECT FROM player_institution_receipt WHERE idempotency_key=$1) AS receipt,
+        EXISTS(SELECT FROM player_institution WHERE institution_id=$2) AS institution, EXISTS(SELECT FROM player_institution_membership WHERE institution_id=$2) AS membership`,
+              [key, id],
+            )
+          ).rows,
+          [{ receipt: false, institution: false, membership: false }],
+        );
+      });
+
       await test('la baja no puede eliminar al invitado entre su validación y la escritura', async () => {
         const id = await register('pending_offboard', WORLD);
         let checked = false;
@@ -927,6 +972,58 @@ async function main() {
         await expectError(store.listMembers(WORLD, outsiderId, communityId), 'not_member', 403);
       });
 
+      await test('una degradación mientras el padrón espera devuelve el rol y versión nuevos', async () => {
+        const worker = raceWorker(pool);
+        const writer = await pool.connect();
+        let reader,
+          primary,
+          attempted = false,
+          committed = false,
+          open = false;
+        try {
+          await writer.query('BEGIN');
+          open = true;
+          const changed = await writer.query(
+            "UPDATE player_institution_membership SET role_key='member',version=version+1 WHERE institution_id=$1 AND character_id=$2 RETURNING version",
+            [communityId, memberId],
+          );
+          reader = Promise.allSettled([worker.store.listMembers(WORLD, memberId, communityId)]);
+          // Observe the actual lock wait; do not use a sleep to order the transactions.
+          const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+          await waitForBlockedSession(writer, pid);
+          attempted = true;
+          await writer.query({ text: 'COMMIT', query_timeout: 3000 });
+          open = false;
+          committed = true;
+          const [r] = await withDeadline(reader, 5000, 'padrón bloqueado tras COMMIT');
+          assert.equal(r.status, 'fulfilled');
+          const member = r.value.items.find((m) => m.characterId === memberId);
+          assert.equal(member.roleKey, 'member');
+          assert.equal(member.version, Number(changed.rows[0].version));
+        } catch (e) {
+          primary = e;
+          throw e;
+        } finally {
+          await finishLock(
+            writer,
+            open,
+            reader,
+            primary,
+            attempted
+              ? async () => {
+                  const result = await pool.query({
+                    text: "UPDATE player_institution_membership SET role_key='admin',version=version+1 WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 RETURNING status",
+                    values: [WORLD, communityId, memberId],
+                    query_timeout: 3000,
+                  });
+                  assert.deepEqual(result.rows, [{ status: 'active' }]);
+                }
+              : undefined,
+            worker,
+            attempted && !committed,
+          );
+        }
+      });
       await test('la revocación concurrente no entrega el padrón privado', async () => {
         const worker = raceWorker(pool);
         const writer = await pool.connect();
@@ -1115,7 +1212,22 @@ async function main() {
           'forbidden',
           403,
         );
+        const previous = (
+          await pool.query(
+            'SELECT updated_at::text AS at FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND character_id=$3',
+            [WORLD, communityId, memberId],
+          )
+        ).rows[0].at;
         await store.changeRole(WORLD, ownerId, communityId, memberId, 'admin', crypto.randomUUID());
+        assert.deepEqual(
+          (
+            await pool.query(
+              'SELECT updated_at>$4::timestamptz AS newer FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND character_id=$3',
+              [WORLD, communityId, memberId, previous],
+            )
+          ).rows,
+          [{ newer: true }],
+        );
       });
 
       await test('remover a un miembro le quita el acceso y permite reintegrarlo', async () => {
@@ -2042,6 +2154,7 @@ async function main() {
     });
 
     await group('API HTTP', async () => {
+      let institutionNow = NOW;
       const now = () => new Date(NOW);
       const origin = 'https://institutions.example.test';
       const principals = new SessionPrincipalResolver(identity, now);
@@ -2065,7 +2178,7 @@ async function main() {
         institutions: {
           service: store,
           principals,
-          now: () => NOW,
+          now: () => institutionNow,
         },
       });
       async function sessionHeaders(id) {
@@ -2229,7 +2342,16 @@ async function main() {
           assert.equal(leave.statusCode, 409);
         });
 
-        await test('archivar por HTTP y comprobar el estado', async () => {
+        await test('archivar por HTTP usa la hora configurada para revocar una oferta vigente', async () => {
+          const deadline = Date.now() - DAY;
+          institutionNow = deadline - DAY;
+          const offer = (
+            await pool.query(
+              "UPDATE player_institution_invitation SET expires_at=$3 WHERE institution_id=$1 AND invitee_character_id=$2 AND status='pending' RETURNING invitation_id",
+              [apiInstitutionId, memberId, new Date(deadline)],
+            )
+          ).rows[0].invitation_id;
+
           const archived = await app.inject({
             method: 'POST',
             url: `/worlds/${WORLD}/player-institutions/${apiInstitutionId}/archive`,
@@ -2237,6 +2359,21 @@ async function main() {
           });
           assert.equal(archived.statusCode, 200);
           assert.equal(archived.json().status, 'archived');
+          assert.deepEqual(
+            (
+              await pool.query(
+                'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+                [offer],
+              )
+            ).rows,
+            [{ status: 'revoked' }],
+          );
+          const response = await app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/player-institutions/me/invitations/${offer}/accept`,
+            headers: { ...member, 'idempotency-key': crypto.randomUUID() },
+          });
+          assert.equal(response.statusCode, 409);
         });
       } finally {
         await app.close();

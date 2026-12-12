@@ -103,7 +103,11 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     const message = error instanceof MigrationError ? error.message : String(error);
-    console.error(`migrate: ${message}`);
+    if (message.includes('0027: unsettled legacy siestas')) {
+      console.error(
+        'migrate: 0027: unsettled legacy siestas. Mantén los escritores aislados. Antes de liquidar con el runtime 0026, verifica el historial completo de pausas para cada siesta en docs/metabolism/README.md (actualización desde 0026). Si falta evidencia o difieren los offsets, detente sin modificar datos.',
+      );
+    } else console.error(`migrate: ${message}`);
     process.exitCode = 1;
   } finally {
     await pool.end().catch(() => undefined);

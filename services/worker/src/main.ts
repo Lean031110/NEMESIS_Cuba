@@ -57,6 +57,7 @@ const metabolismDeadlineMs = Math.min(5000, shutdownTimeoutMs);
 const metabolismPool = createPgPool({
   connectionString: metabolismConnectionString(env.databaseUrl, metabolismDeadlineMs),
   maxConnections: 2,
+  connectionTimeoutMs: metabolismDeadlineMs,
   applicationName: 'nemesis-worker-metabolism',
 });
 

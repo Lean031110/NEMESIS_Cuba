@@ -11,6 +11,7 @@ import {
   invitationExpiresAt,
   isInstitutionKind,
   isInvitationExpired,
+  institutionDirectoryQuery,
   normalizeInstitutionDescription,
   normalizeInstitutionName,
   requireInstitutionRole,
@@ -437,6 +438,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       // El bloqueo del personaje serializa dos creaciones del mismo jugador y
@@ -529,10 +531,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return created;
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -549,10 +554,9 @@ export class PlayerInstitutionStore {
     if (kind !== undefined && !isInstitutionKind(kind)) {
       throw new PlayerInstitutionError('invalid_kind', 'tipo de institución inválido', 400);
     }
-    const query = options.query?.normalize('NFC').trim().replace(/\s+/g, ' ') ?? '';
-    if ([...query].length > 60) {
-      throw new PlayerInstitutionError('invalid_query', 'búsqueda demasiado larga', 400);
-    }
+    const query = institutionDirectoryQuery(options.query);
+    if (query === null)
+      throw new PlayerInstitutionError('invalid_query', 'búsqueda no válida', 400);
     const buildFilters = (startIndex: number): { sql: string; params: unknown[] } => {
       const parts: string[] = ["i.status = 'active'"];
       const values: unknown[] = [];
@@ -625,29 +629,39 @@ export class PlayerInstitutionStore {
     assertWorld(worldId);
     assertUuid(viewerId, 'character');
     assertUuid(institutionId, 'player_institution');
-    const player_institution = await this.#institutionOrThrow(this.#pool, worldId, institutionId);
-    // A revocation already holding the viewer row wins. The roster itself and
-    // the authorization gate use one snapshot; no names leave a failed gate.
-    const rows = await this.#pool.query<MemberRow & { viewer_role: string }>(
-      `WITH viewer AS MATERIALIZED (
-         SELECT role_key FROM player_institution_membership
-          WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 AND status='active'
-          FOR SHARE
-       )
-       SELECT m.character_id, c.name, i.kind, m.role_key, m.status, m.version,
-              m.joined_at, m.updated_at, viewer.role_key AS viewer_role
-         FROM viewer CROSS JOIN player_institution_membership m
-         JOIN character c ON c.character_id=m.character_id AND c.world_id=m.world_id
-         JOIN player_institution i ON i.world_id=m.world_id AND i.institution_id=m.institution_id
+    const client = await this.#pool.connect();
+    let discard = false;
+    try {
+      await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
+      const institution = await this.#institutionOrThrow(client, worldId, institutionId);
+      const viewer = await client.query<{ role_key: string }>(
+        `SELECT role_key FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 AND status='active' FOR SHARE`,
+        [worldId, institutionId, viewerId],
+      );
+      if (!viewer.rows[0])
+        throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
+      this.#requireRole(institution.kind, viewer.rows[0].role_key);
+      // READ COMMITTED takes a new snapshot after the viewer's row lock is acquired.
+      const rows = await client.query<MemberRow>(
+        `SELECT m.character_id,c.name,i.kind,m.role_key,m.status,m.version,m.joined_at,m.updated_at
+        FROM player_institution_membership m JOIN character c ON c.character_id=m.character_id AND c.world_id=m.world_id
+        JOIN player_institution i ON i.world_id=m.world_id AND i.institution_id=m.institution_id
         WHERE m.world_id=$1 AND m.institution_id=$2 AND m.status='active'`,
-      [worldId, institutionId, viewerId],
-    );
-    if (!rows.rows[0])
-      throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
-    this.#requireRole(player_institution.kind, rows.rows[0].viewer_role);
-    const items = rows.rows.map(toMember);
-    items.sort((left, right) => right.rank - left.rank || left.name.localeCompare(right.name));
-    return { items };
+        [worldId, institutionId],
+      );
+      const items = rows.rows
+        .map(toMember)
+        .sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
+      await client.query('COMMIT');
+      return { items };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => {
+        discard = true;
+      });
+      throw error;
+    } finally {
+      client.release(discard);
+    }
   }
 
   async invite(
@@ -669,6 +683,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -836,10 +851,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return created;
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -874,6 +892,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const parent = await client.query<{ institution_id: string }>(
@@ -1103,10 +1122,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return { invitation: accepted, membership, replayed: false };
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -1126,6 +1148,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -1189,7 +1212,7 @@ export class PlayerInstitutionStore {
         );
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET role_key = $4, updated_at = GREATEST(updated_at,clock_timestamp(),${renewalFloor('$2::uuid')}), version = version + 1
+            SET role_key = $4, updated_at = GREATEST(updated_at + interval '1 microsecond',clock_timestamp(),${renewalFloor('$2::uuid')}), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, targetId, nextRole.key],
       );
@@ -1211,10 +1234,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return member;
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -1234,6 +1260,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -1342,10 +1369,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return { removed: true };
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -1362,6 +1392,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -1421,10 +1452,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return { left: true };
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -1441,6 +1475,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -1513,10 +1548,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return archived;
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -1536,6 +1574,7 @@ export class PlayerInstitutionStore {
 
     const client = await this.#pool.connect();
     let committed = false;
+    let discard = false;
     try {
       await client.query('BEGIN');
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
@@ -1614,10 +1653,13 @@ export class PlayerInstitutionStore {
       committed = true;
       return updated;
     } catch (error) {
-      if (!committed) await client.query('ROLLBACK').catch(() => undefined);
+      if (!committed)
+        await client.query('ROLLBACK').catch(() => {
+          discard = true;
+        });
       throw this.#mapRuleError(error);
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 

@@ -116,6 +116,24 @@ describe('InstitutionsApp', () => {
     expect(api.institutions).toHaveBeenCalledTimes(2);
   });
 
+  it('reabre un detalle tras renovar la sesión y no entrega controles de un padrón anterior al archivo', async () => {
+    const api = fakeApi({
+      institution: vi
+        .fn()
+        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockResolvedValue({ ...INSTITUTION, status: 'archived' }),
+    });
+    const old = new AbortController();
+    const view = render(<InstitutionsApp api={api} sessionSignal={old.signal} />);
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    await screen.findByText('Cargando miembros…');
+    old.abort();
+    view.rerender(<InstitutionsApp api={api} sessionSignal={new AbortController().signal} />);
+    await screen.findByText('archivada', { selector: 'dd' });
+    expect(screen.queryByTestId('institution-archive')).toBeNull();
+    expect(screen.queryByTestId('institution-invite-role')).toBeNull();
+    expect(screen.queryByText('Ana · Presidente/a')).toBeNull();
+  });
   it.each(['ausente', 'prohibido'])(
     'el detalle anterior no concede permisos si el padrón está %s',
     async (state) => {
@@ -515,9 +533,14 @@ describe('InstitutionsApp', () => {
     );
   });
 
-  it.each([true, false])(
-    'refresca el padrón seleccionado tras una remoción (reabrir la misma: %s)',
-    async (reopen) => {
+  it.each([
+    [true, false],
+    [false, false],
+    [true, true],
+    [false, true],
+  ])(
+    'refresca el padrón seleccionado tras una remoción (reabrir la misma: %s, remontar: %s)',
+    async (reopen, remount) => {
       const secondId = '55555555-5555-4555-8555-555555555555';
       const second: PlayerInstitutionView = {
         ...INSTITUTION,
@@ -555,7 +578,7 @@ describe('InstitutionsApp', () => {
           return { removed: true };
         }),
       });
-      render(<InstitutionsApp api={api} />);
+      const view = render(<InstitutionsApp api={api} />);
 
       const cards = await screen.findAllByTestId('institution-card');
       fireEvent.click(cards[0]!);
@@ -570,6 +593,11 @@ describe('InstitutionsApp', () => {
         ),
       );
 
+      if (remount) {
+        view.unmount();
+        render(<InstitutionsApp api={api} />);
+        await screen.findAllByTestId('institution-card');
+      }
       fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
       await waitFor(() =>
         expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),

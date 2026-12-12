@@ -215,6 +215,7 @@ export class WorldClockStore {
     audit?: AppendAuditInput,
   ): Promise<ClockView> {
     const client = await this.#pool.connect();
+    let discard = false;
     try {
       await client.query('BEGIN');
       await this.#ensureWithClient(client, worldId, nowMs);
@@ -264,10 +265,12 @@ export class WorldClockStore {
       await client.query('COMMIT');
       return toView(next, nowMs);
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('ROLLBACK').catch(() => {
+        discard = true;
+      });
       throw error;
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 

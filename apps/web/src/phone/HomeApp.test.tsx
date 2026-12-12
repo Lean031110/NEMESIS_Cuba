@@ -41,3 +41,29 @@ it('presenta la respuesta lenta y solo entonces permite otro sondeo', async () =
     vi.useRealTimers();
   }
 });
+
+it('muestra el reloj con vida no disponible sin presentar cero energía', async () => {
+  const api = {
+    life: async () => {
+      throw Error('indisponible');
+    },
+    clock: async () => ({ tick: 123, worldTimeMs: 1234 }),
+    wallet: async () => ({ balances: { CUP: 240 } }),
+  } as unknown as PhoneApi;
+  const view = render(
+    <HomeApp
+      api={api}
+      session={{ character: { name: 'Ana', characterId: 'a' } } as AuthSession}
+      summary={null}
+      onNavigate={() => {}}
+      onCopyId={() => {}}
+    />,
+  );
+  try {
+    await screen.findByText('tick 123');
+    expect(screen.getByTestId('home-energy').textContent).toBe('—');
+    expect(screen.queryByRole('progressbar', { name: 'Energía' })).toBeNull();
+  } finally {
+    view.unmount();
+  }
+});

@@ -189,6 +189,14 @@ export function canInviteWithInstitutionRole(
   );
 }
 
+/** Normalized literal directory filter. Null means the value cannot be searched. */
+export function institutionDirectoryQuery(raw: unknown): string | null {
+  if (raw === undefined) return '';
+  if (typeof raw !== 'string' || raw.includes('\0')) return null;
+  const text = raw.normalize('NFC').trim().replace(/\s+/g, ' ');
+  return [...text].length <= 60 ? text : null;
+}
+
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .'’()_-]*$/u;
 
 export function normalizeInstitutionName(raw: string): string {

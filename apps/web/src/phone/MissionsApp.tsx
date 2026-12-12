@@ -10,9 +10,11 @@ function dateLabel(ms: number): string {
 
 export function MissionsApp({
   api,
+  sessionSignal,
   onChanged,
 }: {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }): JSX.Element {
   const [missions, setMissions] = useState<MissionProgressView[]>([]);
@@ -21,13 +23,16 @@ export function MissionsApp({
   const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
+    if (sessionSignal?.aborted) return;
     try {
       const response = await api.missions();
+      if (sessionSignal?.aborted) return;
+      setError(null);
       setMissions(response.items);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();

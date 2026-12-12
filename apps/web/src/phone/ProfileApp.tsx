@@ -11,11 +11,17 @@ import type { ProfileView } from '../api/types';
 
 export interface ProfileAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly session: AuthSession;
   readonly onCopyId: (id: string) => void;
 }
 
-export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Element {
+export function ProfileApp({
+  api,
+  sessionSignal,
+  session,
+  onCopyId,
+}: ProfileAppProps): JSX.Element {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,24 +32,30 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
   const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    if (sessionSignal?.aborted) return;
     let active = true;
     void api
       .profile()
       .then((next) => {
-        if (active) setProfile(next);
+        if (active && !sessionSignal?.aborted) {
+          setProfile(next);
+          setError(null);
+        }
       })
       .catch((caught) => {
-        if (active) setError(errorLabel(caught));
+        if (active && !sessionSignal?.aborted) setError(errorLabel(caught));
       });
     void getPrivateProfile().then((result) => {
-      if (!active) return;
-      if (result.ok) setPrivateProfile(result.data);
-      else setPrivateError(result.error);
+      if (!active || sessionSignal?.aborted) return;
+      if (result.ok) {
+        setPrivateProfile(result.data);
+        setPrivateError(null);
+      } else setPrivateError(result.error);
     });
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, sessionSignal]);
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();

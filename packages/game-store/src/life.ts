@@ -331,6 +331,11 @@ function validateDeadline(deadline: number | undefined) {
   )
     throw new RangeError('invalid metabolism statement timeout');
 }
+// pg 8.x exposes a client-side read timeout as an Error without SQLSTATE.
+function clientReadTimedOut(error: unknown) {
+  return error instanceof Error && error.message === 'Query read timeout';
+}
+
 async function applyDeadline(client: PoolClient, deadline: number | undefined) {
   // pg gives URL parameters precedence over pool options. Bound every row locally,
   // before the clock lock, without extending a shorter server deadline.
@@ -375,6 +380,7 @@ export class LifeStore {
     nowMs: number,
   ): Promise<LifeView & { worldTimeMs: number }> {
     const client = await this.#pool.connect();
+    let discard = false;
     try {
       await client.query('BEGIN');
       const clock = await this.#clock.read(client, worldId, nowMs, true);
@@ -392,10 +398,12 @@ export class LifeStore {
         worldTimeMs: characterWorldTimeAt(clock, advanced.lastAppliedMs, advanced),
       };
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('ROLLBACK').catch(() => {
+        discard = true;
+      });
       throw error;
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -407,6 +415,7 @@ export class LifeStore {
     auditRequest = false,
   ): Promise<LifeView & { worldTimeMs: number }> {
     const client = await this.#pool.connect();
+    let discard = false;
     try {
       await client.query('BEGIN');
       const clock = await this.#clock.read(client, worldId, nowMs, true);
@@ -470,10 +479,12 @@ export class LifeStore {
         worldTimeMs: characterWorldTimeAt(clock, next.lastAppliedMs, next),
       };
     } catch (error) {
-      await client.query('ROLLBACK').catch(() => undefined);
+      await client.query('ROLLBACK').catch(() => {
+        discard = true;
+      });
       throw error;
     } finally {
-      client.release();
+      client.release(discard);
     }
   }
 
@@ -786,6 +797,10 @@ export class LifeStore {
       await client.query('COMMIT');
       return seeded;
     } catch (error) {
+      if (clientReadTimedOut(error)) {
+        discard = true;
+        throw error;
+      }
       try {
         await client.query('ROLLBACK');
       } catch {
@@ -913,6 +928,10 @@ export class LifeStore {
           }
         } catch (error) {
           errors += 1;
+          if (clientReadTimedOut(error)) {
+            discard = true;
+            break;
+          }
           try {
             await client.query('ROLLBACK');
           } catch {

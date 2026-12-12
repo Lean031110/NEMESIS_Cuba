@@ -196,10 +196,13 @@ describe('PhoneShell', () => {
     async (mode) => {
       const original = fetch;
       let expired = false;
-      const monotonic = vi.spyOn(performance, 'now');
+      const monotonic = vi.spyOn(performance, 'now').mockReturnValue(1000);
       const logout = vi
         .fn()
-        .mockImplementationOnce(() => new Response('{}', { status: 403 }))
+        .mockImplementationOnce(() => {
+          monotonic.mockReturnValue(3100);
+          return new Response('{}', { status: 403 });
+        })
         .mockImplementationOnce(() => new Response(null, { status: 204 }));
       const summary = vi.fn(() => new Response('{}', { status: 401 }));
       vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
