@@ -194,6 +194,9 @@ describe('validación del cuerpo de instituciones', () => {
       limit: 50,
       offset: 0,
     });
+    expect(parseInstitutionListQuery({ q: '  ' + supplementary + '  ' })).toEqual(
+      parseInstitutionListQuery({ q: supplementary }),
+    );
     expect(parseInstitutionListQuery({ q: 'x'.repeat(61) })).toBeNull();
   });
 });

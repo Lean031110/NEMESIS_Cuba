@@ -155,7 +155,7 @@ components:
       required: true
       schema:
         type: string
-        pattern: '^[a-z0-9][a-z0-9-]{1,63}$'
+        pattern: '^[a-z0-9][a-z0-9-]{0,63}$'
         example: nemesis-cuba
     CsrfToken:
       name: X-CSRF-Token
