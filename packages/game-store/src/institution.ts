@@ -1143,7 +1143,7 @@ export class PlayerInstitutionStore {
         actorId,
         player_institution.kind,
       );
-      if (targetId === player_institution.owner_character_id) {
+      if (targetId.toLowerCase() === player_institution.owner_character_id) {
         throw new PlayerInstitutionError(
           'owner_immutable',
           'el rol del fundador no se puede cambiar',
@@ -1244,7 +1244,7 @@ export class PlayerInstitutionStore {
         actorId,
         player_institution.kind,
       );
-      if (targetId === player_institution.owner_character_id) {
+      if (targetId.toLowerCase() === player_institution.owner_character_id) {
         throw new PlayerInstitutionError('owner_immutable', 'no se puede remover al fundador', 409);
       }
       const target = await this.#membershipRow(client, worldId, institutionId, targetId);
@@ -1369,7 +1369,7 @@ export class PlayerInstitutionStore {
       if (membership === null) {
         throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
       }
-      if (characterId === player_institution.owner_character_id) {
+      if (characterId.toLowerCase() === player_institution.owner_character_id) {
         throw new PlayerInstitutionError(
           'owner_cannot_leave',
           'el fundador no puede salir; puede archivar la institución',
@@ -1479,7 +1479,7 @@ export class PlayerInstitutionStore {
         `UPDATE player_institution
             SET status = 'archived', updated_at = GREATEST(updated_at,$3::timestamptz,
               (SELECT max(updated_at) FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND status='active'),
-              ${renewalFloor('$2::uuid')}, (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
+              ${renewalFloor('$2::uuid')}, (SELECT max(created_at) + interval '1 microsecond' FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
         [worldId, institutionId, sampledAt],
       );
@@ -1708,7 +1708,7 @@ export class PlayerInstitutionStore {
 
   async #assertCharacter(db: Queryable, worldId: string, characterId: string): Promise<void> {
     const result = await db.query(
-      `SELECT 1 FROM character WHERE character_id = $1::uuid AND world_id = $2`,
+      `SELECT 1 FROM character WHERE character_id = $1::uuid AND world_id = $2 FOR KEY SHARE`,
       [characterId, worldId],
     );
     if (result.rows.length === 0) {

@@ -794,6 +794,53 @@ async function main() {
           }
         });
 
+      await test('la baja no puede eliminar al invitado entre su validación y la escritura', async () => {
+        const id = await register('pending_offboard', WORLD);
+        let checked = false;
+        const guarded = new PlayerInstitutionStore({
+          pool: {
+            connect: async () => {
+              const writer = await pool.connect();
+              return {
+                query: async (...args) => {
+                  const result = await writer.query(...args);
+                  if (!checked && String(args[0]).includes('SELECT 1 FROM character WHERE')) {
+                    const admin = await pool.connect();
+                    try {
+                      await admin.query('BEGIN');
+                      await admin.query("SET LOCAL lock_timeout='150ms'");
+                      await assert.rejects(
+                        admin.query('DELETE FROM character WHERE world_id=$1 AND character_id=$2', [
+                          WORLD,
+                          id,
+                        ]),
+                        (e) => e.code === '55P03',
+                      );
+                      checked = true;
+                    } finally {
+                      await admin.query('ROLLBACK');
+                      admin.release();
+                    }
+                  }
+                  return result;
+                },
+                release: (discard) => writer.release(discard),
+              };
+            },
+          },
+        });
+        const result = await guarded.invite(
+          WORLD,
+          ownerId,
+          communityId,
+          { inviteeCharacterId: id, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
+        assert.ok(checked);
+        assert.equal(result.inviteeCharacterId, id);
+      });
+
       await test('no se invita a un personaje de otro mundo ni a uno mismo', async () => {
         await expectError(
           store.invite(
@@ -1158,6 +1205,11 @@ async function main() {
           'owner_cannot_leave',
           409,
         );
+        await expectError(
+          store.leave(WORLD, ownerId.toUpperCase(), communityId, crypto.randomUUID()),
+          'owner_cannot_leave',
+          409,
+        );
         // The wall clock may have moved back since the previous role edit.
         const prev = (
           await pool.query(
@@ -1289,6 +1341,10 @@ async function main() {
         );
         assert.deepEqual(between.rows, [{ valid: true }]);
         assert.ok(Date.parse(expired.expiresAt) <= sample);
+        await pool.query(
+          "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '2 hours' WHERE invitation_id=$1",
+          [expired.invitationId],
+        );
         const archived = await store.archive(
           WORLD,
           ownerId,
@@ -1333,7 +1389,7 @@ async function main() {
         assert.deepEqual(
           (
             await pool.query(
-              'SELECT responded_at>=expires_at AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+              'SELECT responded_at>=expires_at AND responded_at>created_at AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
               [expired.invitationId],
             )
           ).rows,
