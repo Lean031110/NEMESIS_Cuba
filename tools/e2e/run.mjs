@@ -1066,11 +1066,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         },
       );
       assert.equal(sent.status, 201);
+      const live = message + ' en vivo';
+      let subscribed = false;
+      let delivered = false;
+      page.on('websocket', (socket) => {
+        if (new URL(socket.url()).pathname !== '/ws/chat') return;
+        socket.on('framereceived', ({ payload }) => {
+          if (typeof payload !== 'string') return;
+          const frame = JSON.parse(payload);
+          if (
+            frame.type === 'subscribed' &&
+            frame.conversationId === chat.conversationId &&
+            frame.hasMore === false
+          )
+            subscribed = true;
+          if (
+            frame.type === 'message' &&
+            frame.message.conversationId === chat.conversationId &&
+            frame.message.body === live
+          )
+            delivered = true;
+        });
+      });
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('conversation-' + chat.conversationId).click();
       await page.getByTestId('chat-messages').getByText(message, { exact: true }).waitFor();
-      await page.locator('[data-testid=chat-socket-status][data-status=live]').waitFor();
-      const live = message + ' en vivo';
+      await page
+        .locator('[data-testid=chat-socket-status][data-status=live]')
+        .waitFor({ state: 'attached' });
+      assert.ok(subscribed, 'el servidor confirmó la suscripción a este chat');
       const published = await fetch(
         WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
         {
@@ -1081,6 +1105,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       );
       assert.equal(published.status, 201);
       await page.getByTestId('chat-messages').getByText(live, { exact: true }).waitFor();
+      assert.ok(delivered, 'el segundo mensaje llegó por WebSocket');
       await page.getByTestId('nav-home').click();
     });
     await step('notificaciones', async () => {
