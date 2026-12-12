@@ -523,6 +523,8 @@ export class LifeStore {
       };
       const foodRuleVersion = createHash('sha256').update(JSON.stringify(foodRule)).digest('hex');
       const after = applyFoodEffect(before, effect);
+      const from = checkpointStats(before),
+        to = checkpointStats(after);
       const next: AdvancedLife = {
         state: after,
         siesta: advanced.siesta,
@@ -563,11 +565,11 @@ export class LifeStore {
           details: {
             productId: input.productId,
             units,
-            satietyBefore: round(before.hunger),
-            satietyAfter: round(after.hunger),
+            satietyBefore: Number(from.publicHunger),
+            satietyAfter: Number(to.publicHunger),
             foodRuleVersion,
-            energyBefore: round(before.energy),
-            energyAfter: round(after.energy),
+            energyBefore: Number(from.publicEnergy),
+            energyAfter: Number(to.publicEnergy),
             idempotencyKey,
           },
           correlationId: idempotencyKey,
@@ -585,10 +587,10 @@ export class LifeStore {
           worldId,
           characterId,
           idempotencyKey,
-          before.hunger.toFixed(3),
-          after.hunger.toFixed(3),
-          before.energy.toFixed(3),
-          after.energy.toFixed(3),
+          from.publicHunger,
+          to.publicHunger,
+          from.publicEnergy,
+          to.publicEnergy,
           JSON.stringify({ ...result, foodRule, foodRuleVersion }),
         ],
       );
@@ -650,13 +652,12 @@ export class LifeStore {
     let processed = 0;
     let skipped = 0;
     const retryNow = this.#retryClock();
-    const failedIds: string[] = [];
-    for (const [id, retry] of this.#retryAfter) {
-      if (retry.world === worldId && (!retry.yielded || retry.until > retryNow)) {
-        failedIds.push(id);
-        retry.yielded = true;
-      } else if (retry.yielded && retry.until <= retryNow) this.#retryAfter.delete(id);
-    }
+    const pending = [...this.#retryAfter].filter(([, entry]) => entry.world === worldId);
+    const failedIds = pending.map(([id]) => id);
+    const eligible = pending.filter(([, entry]) => entry.until <= retryNow).map(([id]) => id);
+    // A successful ordinary row earns one retry turn. Never return an expired hint to the
+    // ordinary oldest-first queue: several poison rows could otherwise monopolize it.
+    let retryTurn = pending.some(([, entry]) => entry.yielded);
     let errors = 0;
     let lagMs = 0;
     let policyError: MetabolismReport['policyError'];
@@ -673,17 +674,39 @@ export class LifeStore {
             await client.query('ROLLBACK');
             break;
           }
-          const result = await client.query<LifeDbRow>(
-            `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
-             ORDER BY last_applied_ms LIMIT 1 FOR UPDATE SKIP LOCKED`,
-            [worldId, nowMs - minAgeMs, failedIds],
-          );
-          const row = result.rows[0];
+          const ordinaryRow = async () =>
+            (
+              await client.query<LifeDbRow>(
+                `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
+             ORDER BY last_applied_ms,character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+                [worldId, nowMs - minAgeMs, failedIds],
+              )
+            ).rows[0];
+          const retryRow = async () =>
+            eligible.length === 0
+              ? undefined
+              : (
+                  await client.query<LifeDbRow>(
+                    `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND character_id=ANY($3::uuid[])
+             ORDER BY array_position($3::uuid[],character_id) LIMIT 1 FOR UPDATE SKIP LOCKED`,
+                    [worldId, nowMs - minAgeMs, eligible],
+                  )
+                ).rows[0];
+          const row =
+            retryTurn && eligible.length
+              ? ((await retryRow()) ?? (await ordinaryRow()))
+              : ((await ordinaryRow()) ?? (await retryRow()));
           if (row === undefined) {
             await client.query('ROLLBACK');
             break;
           }
           attempted = row.character_id;
+          const retryIndex = eligible.indexOf(attempted);
+          if (retryIndex >= 0) {
+            eligible.splice(retryIndex, 1);
+            retryTurn = false;
+            for (const [, entry] of pending) entry.yielded = false;
+          }
           scanned++;
           const lag = Math.max(0, nowMs - Number(row.last_applied_ms));
           const { advanced } = await this.#advanceAndWrite(
@@ -695,6 +718,12 @@ export class LifeStore {
             rates,
           );
           await client.query('COMMIT');
+          this.#retryAfter.delete(attempted);
+          if (retryIndex < 0 && failedIds.length) {
+            retryTurn = true;
+            for (const entry of this.#retryAfter.values())
+              if (entry.world === worldId) entry.yielded = true;
+          }
           if (advanced.changed) {
             processed += 1;
             lagMs = Math.max(lagMs, lag);
@@ -715,6 +744,7 @@ export class LifeStore {
           }
           if (attempted === undefined) break;
           failedIds.push(attempted);
+          this.#retryAfter.delete(attempted); // move a failed retry to the back
           if (this.#retryAfter.size >= 2048) {
             const oldest = this.#retryAfter.keys().next();
             if (!oldest.done) this.#retryAfter.delete(oldest.value);

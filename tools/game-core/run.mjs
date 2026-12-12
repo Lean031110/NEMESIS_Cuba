@@ -219,6 +219,43 @@ async function main() {
         assert.equal(later.tick, 1);
       });
 
+      await test('pausar y reanudar no confirman reloj ni historial si falla su auditoría', async () => {
+        const w = 'clock-audit-rollback';
+        await game.getClock(w, 1000);
+        const state = async () =>
+          (
+            await pool.query(
+              `SELECT c.version, c.paused_at_ms, (SELECT count(*)::int FROM game_clock_pause p WHERE p.world_id=c.world_id) AS intervals, (SELECT count(*)::int FROM game_clock_pause p WHERE p.world_id=c.world_id AND end_ms IS NULL) AS open FROM game_world_clock c WHERE world_id=$1`,
+              [w],
+            )
+          ).rows[0];
+        for (const op of ['pause', 'resume']) {
+          const change = () =>
+            op === 'pause'
+              ? game.pauseClock(w, 2000, 'cierre de prueba', 'actor-lab')
+              : game.resumeClock(w, 3000, 'actor-lab');
+          const before = await state();
+          await pool.query(
+            `ALTER TABLE game_audit_log ADD CONSTRAINT lab_clock_audit_fault CHECK (world_id<>'clock-audit-rollback' OR action<>'game.world_clock.${op}') NOT VALID`,
+          );
+          try {
+            await assert.rejects(change(), { code: '23514' });
+            assert.deepEqual(await state(), before);
+          } finally {
+            await pool.query('ALTER TABLE game_audit_log DROP CONSTRAINT lab_clock_audit_fault');
+          }
+          await change();
+          assert.equal(
+            (
+              await pool.query(
+                'SELECT 1 FROM game_audit_log WHERE world_id=$1 AND action=$2 AND actor_id=$3',
+                [w, 'game.world_clock.' + op, 'actor-lab'],
+              )
+            ).rowCount,
+            1,
+          );
+        }
+      });
       await test('la pausa congela el reloj y la reanudación lo continúa', async () => {
         const paused = await game.pauseClock(WORLD, 61_000, 'evento de prueba');
         assert.equal(paused.paused, true);
@@ -1088,14 +1125,27 @@ async function main() {
           (await game.processMetabolism(PAGE, T, { signal: AbortSignal.abort() })).processed,
           0,
         );
+        await pool.query(
+          'UPDATE game_character_life SET last_applied_ms=$3 WHERE world_id=$1 AND character_id=$2',
+          [PAGE, firstId, T - 2],
+        );
+        const boundedPool = createPgPool({
+          connectionString: pool.options.connectionString,
+          maxConnections: 1,
+          statementTimeoutMs: 3000,
+          applicationName: 'skip-locked-lab',
+        });
         const holder = await pool.connect();
         try {
           await holder.query('BEGIN');
           await holder.query(
-            'UPDATE game_character_life SET last_applied_ms=$3 WHERE world_id=$1 AND character_id=$2',
-            [PAGE, firstId, T - 2],
+            'SELECT 1 FROM game_character_life WHERE world_id=$1 AND character_id=$2 FOR UPDATE',
+            [PAGE, firstId],
           );
-          const first = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
+          const first = await new LifeStore({ pool: boundedPool }).processMetabolism(PAGE, T, {
+            batchSize: 1,
+            minAgeMs: 0,
+          });
           assert.equal(first.processed, 1);
           await persisted(PAGE, secondId, T);
         } finally {
@@ -1103,6 +1153,7 @@ async function main() {
             await holder.query('ROLLBACK');
           } finally {
             holder.release();
+            await boundedPool.end();
           }
         }
         const second = await game.processMetabolism(PAGE, T, { batchSize: 1, minAgeMs: 0 });
@@ -1188,6 +1239,9 @@ async function main() {
       await test('un error específico no monopoliza los lotes de tamaño uno', async () => {
         const world = 'metabolism-retry';
         const bad = await registerCharacter('metab_retry_old', world);
+        const bad2 = await registerCharacter('metab_retry_bad2', world);
+        await game.getLife(world, bad2, T);
+        await setLife(world, bad2, 75, 75, T - 1.5 * HOUR);
         const other = await registerCharacter('metab_retry_next', world);
         await game.getLife(world, bad, T);
         await game.getLife(world, other, T);
@@ -1209,10 +1263,12 @@ async function main() {
           BEGIN RAISE EXCEPTION 'fallo simulado al persistir'; END $$`);
         try {
           await pool.query(`CREATE TRIGGER lab_reject_old BEFORE UPDATE ON game_character_life
-            FOR EACH ROW WHEN (OLD.character_id='${bad}'::uuid) EXECUTE FUNCTION lab_reject_old()`);
+            FOR EACH ROW WHEN (OLD.character_id IN ('${bad}'::uuid,'${bad2}'::uuid)) EXECUTE FUNCTION lab_reject_old()`);
           assert.equal((await run()).errors, 1);
           assert.equal(await read(bad), T - 2 * HOUR);
           retryNow += 60_000; // worker intervals can be longer than the retry delay
+          assert.equal((await run()).errors, 1);
+          retryNow += 60_000;
           assert.equal((await run()).processed, 1);
           assert.equal(await read(other), T);
         } finally {
@@ -1222,6 +1278,9 @@ async function main() {
         retryNow += 60_000;
         assert.equal((await run()).processed, 1);
         assert.equal(await read(bad), T);
+        retryNow += 60_000;
+        assert.equal((await run()).processed, 1);
+        assert.equal(await read(bad2), T);
       });
 
       await test('procesa a un jugador desconectado sin que abra la app', async () => {

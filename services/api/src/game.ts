@@ -31,8 +31,13 @@ export interface GameService {
     worldId: string,
     options: { limit?: number; offset?: number },
   ): Promise<{ items: AuditEntry[]; total: number }>;
-  pauseClock(worldId: string, nowMs: number, reason: string): Promise<ClockView>;
-  resumeClock(worldId: string, nowMs: number): Promise<ClockView>;
+  pauseClock(
+    worldId: string,
+    nowMs: number,
+    reason: string,
+    adminActor?: string,
+  ): Promise<ClockView>;
+  resumeClock(worldId: string, nowMs: number, adminActor?: string): Promise<ClockView>;
   appendAudit(input: AppendAuditInput): Promise<AuditEntry>;
 }
 
@@ -243,16 +248,7 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
       if (reason.length < 3 || reason.length > 120) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
-      const clock = await options.service.pauseClock(worldId, now(), reason);
-      await options.service.appendAudit({
-        worldId,
-        actorId: actor,
-        actorKind: 'admin',
-        action: 'game.world_clock.pause',
-        subject: worldId,
-        details: { reason },
-      });
-      return clock;
+      return options.service.pauseClock(worldId, now(), reason, actor);
     },
   );
 
@@ -265,15 +261,7 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
       }
       const actor = admins === undefined ? null : await admins.resolve(request);
       if (actor === null) return reply.code(403).send({ error: 'forbidden' });
-      const clock = await options.service.resumeClock(worldId, now());
-      await options.service.appendAudit({
-        worldId,
-        actorId: actor,
-        actorKind: 'admin',
-        action: 'game.world_clock.resume',
-        subject: worldId,
-      });
-      return clock;
+      return options.service.resumeClock(worldId, now(), actor);
     },
   );
 }

@@ -60,7 +60,13 @@ Estados: LOCKED, PROVISIONAL, PENDING_SIMULATION, PENDING_LEGAL, PENDING_OWNER, 
 | FOOD-003 | frijol | 28 | 5 | PROVISIONAL |
 | FOOD-004 | aceite | 20 | 15 | PROVISIONAL |
 
-Fuente y versión: valores base persistidos por 0028, PR #65; no son valores de prueba. Unidad: puntos por unidad consumida; rango de saciedad 0–100 y de energía −100–100. La instalación solo completa efectos ausentes. Cada mundo conserva sus valores y cada recibo sus deltas efectivos; el laboratorio de migraciones prueba esta preservación. Versionar cualquier ajuste posterior con su decisión de balance y aprobación del propietario. Este registro documenta la implementación, sin atribuirle aprobación de balance para producción.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:452c4803e4bbd9a65eafbb390286ccaa12003a9e13ad9c38b92875caafd30414 -->
+
+Fuente y versión: valores base persistidos por 0028, PR #65; no son valores de prueba. Unidad: puntos por unidad consumida; rango de saciedad 0–100 y de energía −100–100. La instalación solo completa efectos ausentes. Cada mundo conserva sus valores y cada recibo sus deltas efectivos; el laboratorio de migraciones prueba esta preservación. Versionar cualquier ajuste posterior con su decisión de balance y aprobación del propietario. Este registro documenta la implementación, sin atribuirle aprobación de balance para producción. Para cada uno de FOOD-001–004, responsable de aprobación: propietario del juego (aprobación de producción pendiente); simulación de balance: pendiente para cada producto, separada de las pruebas de migración; rollback: restaurar mediante una revisión versionada del efecto por mundo el valor anterior previamente registrado y aprobado. Si no hay valor previo acreditado, detener el cambio. Nunca reescribir consumos, recibos ni migraciones aplicadas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 3. Configuración versionada
 

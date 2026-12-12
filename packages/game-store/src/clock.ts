@@ -1,3 +1,4 @@
+import { insertAudit, type AppendAuditInput } from './audit.js';
 import type { Pool, PoolClient } from 'pg';
 import type { Siesta } from '@nemesis/domain';
 
@@ -148,37 +149,70 @@ export class WorldClockStore {
     return toView(await this.row(worldId, nowMs), nowMs);
   }
 
-  async pause(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row, nowMs) => {
-      if (row.pausedAtMs !== null) return row;
-      return {
-        ...row,
-        epochMs: worldTimeAt(row, nowMs),
-        lastRealMs: nowMs,
-        pausedAtMs: nowMs,
-        pauseReason: reason,
-        version: row.version + 1,
-      };
-    });
+  async pause(
+    worldId: string,
+    nowMs: number,
+    reason: string,
+    adminActor?: string,
+  ): Promise<ClockView> {
+    return this.#mutate(
+      worldId,
+      nowMs,
+      (row, nowMs) => {
+        if (row.pausedAtMs !== null) return row;
+        return {
+          ...row,
+          epochMs: worldTimeAt(row, nowMs),
+          lastRealMs: nowMs,
+          pausedAtMs: nowMs,
+          pauseReason: reason,
+          version: row.version + 1,
+        };
+      },
+      adminActor === undefined
+        ? undefined
+        : {
+            worldId,
+            actorId: adminActor,
+            actorKind: 'admin',
+            action: 'game.world_clock.pause',
+            subject: worldId,
+            details: { reason },
+          },
+    );
   }
 
-  async resume(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row, nowMs) => {
-      if (row.pausedAtMs === null) return row;
-      return {
-        ...row,
-        lastRealMs: nowMs,
-        pausedAtMs: null,
-        pauseReason: null,
-        version: row.version + 1,
-      };
-    });
+  async resume(worldId: string, nowMs: number, adminActor?: string): Promise<ClockView> {
+    return this.#mutate(
+      worldId,
+      nowMs,
+      (row, nowMs) => {
+        if (row.pausedAtMs === null) return row;
+        return {
+          ...row,
+          lastRealMs: nowMs,
+          pausedAtMs: null,
+          pauseReason: null,
+          version: row.version + 1,
+        };
+      },
+      adminActor === undefined
+        ? undefined
+        : {
+            worldId,
+            actorId: adminActor,
+            actorKind: 'admin',
+            action: 'game.world_clock.resume',
+            subject: worldId,
+          },
+    );
   }
 
   async #mutate(
     worldId: string,
     nowMs: number,
     change: (row: ClockRow, nowMs: number) => ClockRow,
+    audit?: AppendAuditInput,
   ): Promise<ClockView> {
     const client = await this.#pool.connect();
     try {
@@ -221,6 +255,12 @@ export class WorldClockStore {
           [worldId, next.epochMs, next.lastRealMs, next.pausedAtMs, next.pauseReason, next.version],
         );
       }
+      if (audit)
+        await insertAudit(
+          client,
+          audit,
+          (await client.query<{ at: string }>('SELECT clock_timestamp()::text AS at')).rows[0]!.at,
+        );
       await client.query('COMMIT');
       return toView(next, nowMs);
     } catch (error) {

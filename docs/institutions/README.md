@@ -136,7 +136,13 @@ Cada mutación usa una transacción PostgreSQL con `BEGIN`/`COMMIT`/`ROLLBACK`:
 
 Toda mutación requiere `Idempotency-Key`. El recibo se identifica por mundo, actor autenticado, operación y clave. Guarda el hash de los parámetros y el resultado en la misma transacción que el cambio. Un reintento autorizado devuelve el resultado original; reutilizar la clave con otro contenido devuelve 409.
 
-**Retención y baja del actor.** La FK de 0029 exige conservar los recibos mientras exista la identidad: abandonar una institución, expulsar o archivar no los elimina. Una baja administrativa autorizada se prepara sin sesiones ni escritores del actor. En una única transacción, bloquear su personaje, comprobar las referencias como fundador, invitador y miembro, y retirar exclusivamente sus recibos por mundo e ID como parte de la eliminación de esa identidad. Si cualquier referencia impide la baja, revertir toda la transacción; no borrar recibos por antigüedad ni en el flujo normal de juego. La auditoría histórica y las restricciones sobre otros personajes se conservan.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:814e18d4b536a57fee7fac6689fb630df9fa71c2a9d9f4df9758f28c32c01ee2 -->
+
+**Retención y baja del actor.** La FK de 0029 exige conservar los recibos mientras exista la identidad: abandonar una institución, expulsar o archivar no los elimina. Una baja administrativa autorizada se prepara sin sesiones ni escritores del actor. En una única transacción, bloquear su personaje, comprobar las referencias como fundador, invitador original, renovador (renewed_by) y miembro, y retirar exclusivamente sus recibos por mundo e ID como parte de la eliminación de esa identidad. Si cualquier referencia impide la baja, revertir toda la transacción; no borrar recibos por antigüedad ni en el flujo normal de juego. La auditoría histórica y las restricciones sobre otros personajes se conservan. Si existe una referencia de renovación, detener la baja: no vaciar renewed_by ni sustituir al actor original. Se conserva la atribución de la renovación con la FK publicada de 0029.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

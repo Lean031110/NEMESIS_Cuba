@@ -552,12 +552,17 @@ export class GameStore {
     return this.audit.list(worldId, options);
   }
 
-  async pauseClock(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.clock.pause(worldId, nowMs, reason);
+  async pauseClock(
+    worldId: string,
+    nowMs: number,
+    reason: string,
+    adminActor?: string,
+  ): Promise<ClockView> {
+    return this.clock.pause(worldId, nowMs, reason, adminActor);
   }
 
-  async resumeClock(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.clock.resume(worldId, nowMs);
+  async resumeClock(worldId: string, nowMs: number, adminActor?: string): Promise<ClockView> {
+    return this.clock.resume(worldId, nowMs, adminActor);
   }
 
   async listNpcs(worldId: string): Promise<NpcAgentView[]> {
