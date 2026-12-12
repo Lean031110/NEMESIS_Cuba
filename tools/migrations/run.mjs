@@ -794,6 +794,24 @@ async function main() {
       runMigrations(sqlClientFrom(client), files),
       /0027: unsettled legacy siestas/,
     );
+    assert.throws(
+      () =>
+        execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js'], {
+          cwd: REPO_ROOT,
+          stdio: 'pipe',
+          timeout: 15000,
+          env: {
+            ...process.env,
+            NODE_ENV: 'test',
+            MIGRATION_DATABASE_URL: pool.options.connectionString,
+            MIGRATIONS_DIR: path.join(REPO_ROOT, 'db', 'migrations'),
+          },
+        }),
+      (e) =>
+        e.status === 1 &&
+        String(e.stderr).includes('verifica el historial completo de pausas') &&
+        String(e.stderr).includes('detente sin modificar datos'),
+    );
     assert.deepEqual(
       (
         await client.query(

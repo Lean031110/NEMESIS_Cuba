@@ -103,6 +103,13 @@ export function PhoneShell({
     at: number;
   } | null>(null);
   useLayoutEffect(() => {
+    const prior = invalidated.current;
+    if (
+      prior?.session === session &&
+      activeSignal.current !== sessionSignal &&
+      !sessionSignal?.aborted
+    )
+      prior.at = performance.now();
     activeSession.current = session;
     activeSignal.current = sessionSignal;
     return () => {
@@ -472,13 +479,30 @@ export function PhoneShell({
                 <TerritoryExplorer />
               </Suspense>
             )}
-            {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
+            {app === 'economy' && (
+              <EconomyApp
+                api={api}
+                sessionSignal={sessionSignal}
+                onChanged={() => void refreshSummary()}
+              />
+            )}
             {app === 'inventory' && <InventoryApp api={api} sessionSignal={sessionSignal} />}
             {app === 'missions' && (
-              <MissionsApp api={api} onChanged={() => void refreshSummary()} />
+              <MissionsApp
+                api={api}
+                sessionSignal={sessionSignal}
+                onChanged={() => void refreshSummary()}
+              />
             )}
             {app === 'institutions' && <InstitutionsApp api={api} sessionSignal={sessionSignal} />}
-            {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
+            {app === 'profile' && (
+              <ProfileApp
+                api={api}
+                sessionSignal={sessionSignal}
+                session={session}
+                onCopyId={copyId}
+              />
+            )}
             {app === 'notifications' && (
               <NotificationsApp
                 state={inboxState}

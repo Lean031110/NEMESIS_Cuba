@@ -42,19 +42,20 @@ export function HomeApp({
     loading.current = true;
     const request = ++generation.current;
     try {
-      const [nextClock, nextLife, nextWallet] = await Promise.all([
+      const [nextClock, nextLife, nextWallet] = await Promise.allSettled([
         api.clock(),
         api.life(),
         api.wallet(),
       ]);
       if (sessionSignal?.aborted || request !== generation.current) return;
-      setClock(nextClock);
-      setLife(nextLife);
-      setWallet(nextWallet);
-      setError(null);
-    } catch {
-      if (sessionSignal?.aborted || request !== generation.current) return;
-      setError('No se pudo leer el estado del personaje.');
+      setClock(nextClock.status === 'fulfilled' ? nextClock.value : null);
+      setLife(nextLife.status === 'fulfilled' ? nextLife.value : null);
+      setWallet(nextWallet.status === 'fulfilled' ? nextWallet.value : null);
+      setError(
+        [nextClock, nextLife, nextWallet].some((r) => r.status === 'rejected')
+          ? 'No se pudo leer todo el estado del personaje.'
+          : null,
+      );
     } finally {
       if (request === generation.current) loading.current = false;
     }
@@ -104,9 +105,11 @@ export function HomeApp({
         <article className={`vital vital--energy${lowClass(life?.energy)}`}>
           <span>Energía</span>
           <strong data-testid="home-energy">
-            {life === null ? '—' : Math.round(life.energy)}%
+            {life === null ? '—' : `${Math.round(life.energy)}%`}
           </strong>
-          <progress className="meter" max={100} value={life?.energy ?? 0} aria-label="Energía" />
+          {life !== null && (
+            <progress className="meter" max={100} value={life.energy} aria-label="Energía" />
+          )}
           {life !== null && life.energy <= LOW_THRESHOLD && (
             <small className="vital__warning">Energía baja: toma una siesta.</small>
           )}
@@ -114,9 +117,11 @@ export function HomeApp({
         <article className={`vital vital--hunger${lowClass(life?.hunger)}`}>
           <span>Saciedad</span>
           <strong data-testid="home-satiety">
-            {life === null ? '—' : Math.round(life.hunger)}%
+            {life === null ? '—' : `${Math.round(life.hunger)}%`}
           </strong>
-          <progress className="meter" max={100} value={life?.hunger ?? 0} aria-label="Saciedad" />
+          {life !== null && (
+            <progress className="meter" max={100} value={life.hunger} aria-label="Saciedad" />
+          )}
           {life !== null && life.hunger <= LOW_THRESHOLD && (
             <small className="vital__warning">Tienes hambre: come algo del inventario.</small>
           )}

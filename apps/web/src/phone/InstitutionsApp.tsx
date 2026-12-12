@@ -37,6 +37,8 @@ function dateLabel(iso: string): string {
   });
 }
 
+// Subscribers share the authenticated API instance across phone navigation.
+const membershipChanges = new WeakMap<PhoneApi, Set<(id: string) => void>>();
 export function InstitutionsApp({
   api,
   sessionSignal,
@@ -212,6 +214,13 @@ export function InstitutionsApp({
         if (detail.status === 'fulfilled')
           setSelected({ ...detail.value, myRole: null, myMembershipVersion: null });
         else throw detail.reason;
+        if (detail.value.status !== 'active') {
+          lastRoster.current = [];
+          setRoleDrafts({});
+          setMembers([]);
+          setRoster('forbidden');
+          return;
+        }
         if (rosterResult.status === 'rejected') throw rosterResult.reason;
         const response = rosterResult.value;
         if (request !== generation.current) return;
@@ -250,6 +259,28 @@ export function InstitutionsApp({
     },
     [api],
   );
+
+  const selectedView = useRef(selected);
+  selectedView.current = selected;
+  useEffect(() => {
+    if (sessionSignal?.aborted) return;
+    const refreshDetail = (id: string) => {
+      const next = selectedView.current;
+      if (next && selectedId.current === id && next.institutionId === id) void open(next);
+    };
+    if (selectedId.current) refreshDetail(selectedId.current);
+    const subscribers = membershipChanges.get(api) ?? new Set<(id: string) => void>();
+    membershipChanges.set(api, subscribers);
+    const refresh = (id: string) => {
+      loadRef.current();
+      refreshDetail(id);
+    };
+    subscribers.add(refresh);
+    return () => {
+      generation.current++;
+      subscribers.delete(refresh);
+    };
+  }, [api, open, sessionSignal]);
 
   async function create(): Promise<void> {
     setBusy('create');
@@ -389,8 +420,7 @@ export function InstitutionsApp({
       }
 
       // Refresh list counts even if the player navigated away while the removal ran.
-      loadRef.current();
-      if (selectedId.current === institutionId) await open(selected);
+      for (const notify of membershipChanges.get(api) ?? []) notify(institutionId);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
     } finally {

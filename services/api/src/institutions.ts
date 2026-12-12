@@ -1,5 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { isInstitutionKind, type InstitutionKind } from '@nemesis/domain';
+import {
+  institutionDirectoryQuery,
+  isInstitutionKind,
+  type InstitutionKind,
+} from '@nemesis/domain';
 import {
   PlayerInstitutionError,
   type PlayerInstitutionCreateInput,
@@ -84,6 +88,7 @@ export interface PlayerInstitutionService {
     actorId: string,
     institutionId: string,
     idempotencyKey: string,
+    now?: () => number,
   ): Promise<PlayerInstitutionView>;
   update(
     worldId: string,
@@ -217,20 +222,18 @@ function parseOffset(value: unknown): number | null {
 export function parseInstitutionListQuery(query: unknown): InstitutionListQuery | null {
   if (!isRecord(query)) return { limit: 50, offset: 0 };
   const kind = query['kind'];
-  const raw = query['q'];
-  const text = typeof raw === 'string' ? raw.normalize('NFC').trim().replace(/\s+/g, ' ') : raw;
+  const text = institutionDirectoryQuery(query['q']);
   const limit = parseLimit(query['limit']);
   const offset = parseOffset(query['offset']);
   if (limit === null || offset === null) return null;
   if (kind !== undefined && !isInstitutionKind(kind)) return null;
-  if (text !== undefined && (typeof text !== 'string' || [...text].length > 60)) return null;
+  if (text === null) return null;
   const result: { kind?: InstitutionKind; query?: string; limit: number; offset: number } = {
     limit,
     offset,
   };
   if (kind !== undefined) result.kind = kind;
-  if (typeof text === 'string' && text.includes('\0')) return null;
-  if (typeof text === 'string' && text.trim() !== '') result.query = text.trim();
+  if (text) result.query = text;
   return result;
 }
 
@@ -549,7 +552,13 @@ export function registerPlayerInstitutionRoutes(
           !(isRecord(request.body) && hasOnlyKeys(request.body, []))
         )
           return reply.code(400).send({ error: 'invalid_request' });
-        return await options.service.archive(worldId, playerId, request.params.institutionId, key);
+        return await options.service.archive(
+          worldId,
+          playerId,
+          request.params.institutionId,
+          key,
+          now,
+        );
       } catch (error) {
         return mapError(reply, error);
       }

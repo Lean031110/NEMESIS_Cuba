@@ -50,6 +50,18 @@ describe('InventoryApp', () => {
     sessionStorage.clear();
   });
 
+  it('borra el error de lectura cuando se recuperan las necesidades', async () => {
+    const api = fakeApi(vi.fn());
+    vi.mocked(api.life).mockRejectedValueOnce(new ApiError(0, 'transport'));
+    const old = new AbortController();
+    const view = render(<InventoryApp api={api} sessionSignal={old.signal} />);
+    await screen.findByTestId('eat-pan');
+    await waitFor(() => expect(view.container.querySelector('.inline-error')).toBeTruthy());
+    old.abort();
+    view.rerender(<InventoryApp api={api} sessionSignal={new AbortController().signal} />);
+    await waitFor(() => expect(screen.getByTestId('inventory-energy').textContent).toBe('50%'));
+    expect(view.container.querySelector('.inline-error')).toBeNull();
+  });
   it('reanuda las lecturas canceladas tras un cierre fallido sin cambiar de API', async () => {
     const first = new AbortController();
     const api = fakeApi(vi.fn());

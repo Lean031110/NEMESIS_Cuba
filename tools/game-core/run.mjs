@@ -1078,10 +1078,19 @@ async function main() {
           });
           const ended = once(child, 'exit');
           const observed = [];
+          let stderrBuffer = '';
           child.stderr.on('data', (chunk) => {
-            for (const line of String(chunk).trim().split('\n')) {
+            stderrBuffer += chunk;
+            const lines = stderrBuffer.split('\n');
+            stderrBuffer = lines.pop();
+            for (const line of lines) {
               try {
-                observed.push(JSON.parse(line).event);
+                const event = JSON.parse(line);
+                observed.push(
+                  event.event === 'worker.pool_idle_error'
+                    ? event.event + ':' + event.pool
+                    : event.event,
+                );
               } catch {
                 /* non-JSON diagnostic */
               }
@@ -1178,7 +1187,11 @@ async function main() {
                   "SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND NOT(pid=ANY($1::int[]))",
                   [terminated],
                 );
-                if (other.rowCount && (await checkpoint()) > beforeLoss) {
+                if (
+                  observed.includes('worker.pool_idle_error:metabolism') &&
+                  other.rowCount &&
+                  (await checkpoint()) > beforeLoss
+                ) {
                   replacement = true;
                   break;
                 }
@@ -1257,6 +1270,7 @@ async function main() {
         }
         const [result] = await outcome;
         assert.equal(result.status, 'fulfilled');
+        assert.equal(result.value.errors, 0);
         assert.equal(result.value.processed, 0);
         assert.equal(
           Number(
@@ -1396,6 +1410,89 @@ async function main() {
         }
       });
 
+      await test('fallo al revertir una pausa no deja una fila histórica confirmable', async () => {
+        const w = 'clock-rollback-unknown';
+        await game.getClock(w, T);
+        let discarded = false;
+        const bad = new GameStore({
+          pool: {
+            connect: async () => {
+              const c = await pool.connect();
+              return {
+                query: async (...args) => {
+                  const sql = String(args[0]);
+                  if (sql === 'ROLLBACK') throw Error('rollback perdido');
+                  const result = await c.query(...args);
+                  if (sql.includes('INSERT INTO game_clock_pause'))
+                    throw Error('respuesta perdida');
+                  return result;
+                },
+                release: (d) => {
+                  discarded = d;
+                  c.release(d);
+                },
+              };
+            },
+          },
+        });
+        await assert.rejects(bad.clock.pause(w, T + 1, 'prueba'), /respuesta perdida/);
+        assert.equal(discarded, true);
+        assert.deepEqual(
+          (
+            await pool.query(
+              'SELECT paused_at_ms,(SELECT count(*)::int FROM game_clock_pause WHERE world_id=$1) AS n FROM game_world_clock WHERE world_id=$1',
+              [w],
+            )
+          ).rows,
+          [{ paused_at_ms: null, n: 0 }],
+        );
+      });
+      await test('el timeout de lectura del driver descarta la transacción sin esperar ROLLBACK', async () => {
+        const url = new URL(pool.options.connectionString);
+        url.searchParams.set('query_timeout', '100');
+        const slow = createPgPool({ connectionString: url.href, maxConnections: 1 });
+        try {
+          for (const step of ['seed', 'batch']) {
+            let discarded = false,
+              rolled = false;
+            const wrapped = {
+              connect: async () => {
+                const c = await slow.connect();
+                return {
+                  query: async (sql, ...args) => {
+                    if (sql === 'ROLLBACK') rolled = true;
+                    if (sql === 'BEGIN') {
+                      await c.query(sql);
+                      return c.query('SELECT pg_sleep(3)');
+                    }
+                    return c.query(sql, ...args);
+                  },
+                  release: (d) => {
+                    discarded = d;
+                    c.release(d);
+                  },
+                };
+              },
+            };
+            const store = new LifeStore({ pool: wrapped });
+            if (step === 'seed')
+              await assert.rejects(
+                store.seedMetabolism('silent', T, { statementTimeoutMs: 200 }),
+                /Query read timeout/,
+              );
+            else
+              assert.equal(
+                (await store.processMetabolism('silent', T, { statementTimeoutMs: 200 })).errors,
+                1,
+              );
+            assert.equal(rolled, false);
+            assert.equal(discarded, true);
+            assert.equal((await slow.query('SELECT 1 AS ok')).rows[0].ok, 1);
+          }
+        } finally {
+          await slow.end();
+        }
+      });
       await test('descarta la conexión si falla el rollback después de escribir vida', async () => {
         const world = 'metab-rollback-unknown',
           id = await registerCharacter('lost_rollback', world);

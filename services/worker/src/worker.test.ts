@@ -9,7 +9,20 @@ const VALID = { DATABASE_URL: 'postgres://user:pass@localhost:5432/nemesis' };
 
 describe('services/worker — configuración', () => {
   it('limita la siembra incluso cuando la URL desactiva el plazo', () => {
-    expect(metabolismConnectionString(VALID.DATABASE_URL, 200)).toBe(VALID.DATABASE_URL);
+    const config = new URL(metabolismConnectionString(VALID.DATABASE_URL, 200));
+    expect(config.searchParams.has('statement_timeout')).toBe(false);
+    expect(config.searchParams.get('query_timeout')).toBe('200');
+    for (const [before, after] of [
+      ['0', '200'],
+      ['90', '90'],
+      ['900', '200'],
+    ]) {
+      expect(
+        new URL(
+          metabolismConnectionString(VALID.DATABASE_URL + '?query_timeout=' + before, 200),
+        ).searchParams.get('query_timeout'),
+      ).toBe(after);
+    }
     for (const [value, want] of [
       ['0', '200'],
       ['900', '200'],

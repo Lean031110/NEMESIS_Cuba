@@ -12,12 +12,13 @@ import { formatMinor } from './format';
 
 export interface EconomyAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }
 
 type Tab = 'cartera' | 'bodega' | 'revolico';
 
-export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
+export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('cartera');
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [rate, setRate] = useState<CadecaRatePublic | null>(null);
@@ -32,6 +33,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
 
   const load = useCallback(async (): Promise<void> => {
     setError(null);
+    if (sessionSignal?.aborted) return;
     try {
       const [nextWallet, nextRate, nextProducts, nextListings] = await Promise.all([
         api.wallet(),
@@ -39,14 +41,15 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
         api.products(),
         api.revolicoListings(),
       ]);
+      if (sessionSignal?.aborted) return;
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
       setListings(nextListings);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
@@ -65,6 +68,15 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     } finally {
       setBusy(false);
     }
+  }
+
+  const pending = api.pendingCadeca ?? null;
+  async function convert(nem: number): Promise<string> {
+    const result = await api.convertCadeca(nem);
+    setQuote(null);
+    return result.replayed
+      ? `Conversión ya registrada: ${result.nemMinor} NEM. Recibo: ${formatMinor(result.netCuprMinor, 'CUP-R')}.`
+      : `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;
   }
 
   async function quoteNem(): Promise<void> {
@@ -147,12 +159,21 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   type="button"
                   className="ghost"
                   onClick={() => void quoteNem()}
-                  disabled={busy}
+                  disabled={busy || pending !== null}
                 >
                   Cotizar
                 </button>
               </div>
-              {quote !== null && (
+              {pending !== null && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void action(() => convert(pending))}
+                >
+                  Reintentar conversión pendiente de {pending} NEM
+                </button>
+              )}
+              {pending === null && quote !== null && (
                 <div className="quote-box">
                   <span>{formatMinor(quote.netCuprMinor, 'CUP-R')} netos</span>
                   <small>
@@ -163,13 +184,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     type="button"
                     className="primary"
                     disabled={busy}
-                    onClick={() =>
-                      void action(async () => {
-                        const result = await api.convertCadeca(quote.nemMinor);
-                        setQuote(null);
-                        return `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;
-                      })
-                    }
+                    onClick={() => void action(() => convert(quote.nemMinor))}
                   >
                     Confirmar conversión
                   </button>

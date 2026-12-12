@@ -277,16 +277,14 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
 export function metabolismConnectionString(raw: string, deadlineMs: number): string {
   const url = new URL(raw);
   // Let PostgreSQL supply role/database defaults. Transaction-local limits also cover zero.
-  const rawTimeout = url.searchParams.get('statement_timeout');
-  if (rawTimeout === null || !/^\d+$/.test(rawTimeout)) return raw;
-  const configured = Number(rawTimeout);
-  url.searchParams.set(
-    'statement_timeout',
-    String(
-      Number.isSafeInteger(configured) && configured > 0
-        ? Math.min(configured, deadlineMs)
-        : deadlineMs,
-    ),
-  );
+  for (const key of ['query_timeout', 'statement_timeout']) {
+    const configured = url.searchParams.get(key);
+    if (key === 'statement_timeout' && (configured === null || !/^\d+$/.test(configured))) continue;
+    const limit = Number(configured);
+    url.searchParams.set(
+      key,
+      String(Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, deadlineMs) : deadlineMs),
+    );
+  }
   return url.href;
 }

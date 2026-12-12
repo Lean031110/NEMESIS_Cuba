@@ -170,11 +170,35 @@ export class PhoneApi {
     });
   }
 
-  convertCadeca(nem: number): Promise<CadecaConversionView> {
-    return this.#retryableMutation(world(this.worldId, '/economy/cadeca/conversions'), {
-      method: 'POST',
-      body: JSON.stringify({ nem }),
-    });
+  get #cadecaSlot(): string {
+    return JSON.stringify(['cadeca-pending', this.worldId, this.characterId]);
+  }
+  get pendingCadeca(): number | null {
+    const value = this.#pendingMutations.get(this.#cadecaSlot);
+    return value === undefined ? null : Number(value.split(':', 1)[0]);
+  }
+  async convertCadeca(nem: number): Promise<CadecaConversionView> {
+    const slot = this.#cadecaSlot;
+    const prior = this.#pendingMutations.get(slot);
+    if (prior && this.pendingCadeca !== nem) throw new ApiError(409, 'conversion_pending');
+    const operation = prior ?? nem + ':' + newIdempotencyKey();
+    const key = operation.slice(operation.indexOf(':') + 1);
+    this.#pendingMutations.set(slot, operation);
+    const clear = () => {
+      if (this.#pendingMutations.get(slot) === operation) this.#pendingMutations.delete(slot);
+    };
+    try {
+      const result = await this.#call<CadecaConversionView>(
+        world(this.worldId, '/economy/cadeca/conversions'),
+        { method: 'POST', body: JSON.stringify({ nem }) },
+        key,
+      );
+      clear();
+      return result;
+    } catch (e) {
+      if (e instanceof ApiError && [409, 422].includes(e.status)) clear();
+      throw e;
+    }
   }
 
   revolicoListings(): Promise<RevolicoListingView[]> {

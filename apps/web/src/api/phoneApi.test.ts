@@ -84,6 +84,27 @@ describe('PhoneApi — sesión', () => {
     expect(pendingMutations.size).toBe(0);
   });
 
+  it('reconcilia la conversión pendiente tras remontar antes de confirmar una cotización nueva', async () => {
+    const pendingMutations = new Map<string, string>();
+    const keys: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1) throw Error('respuesta perdida');
+      return response(200, { replayed: keys.length === 2 });
+    });
+    const phone = (characterId = 'ana') =>
+      new PhoneApi({ worldId: 'cuba', characterId, pendingMutations });
+    await expect(phone().convertCadeca(5)).rejects.toMatchObject({ status: 0 });
+    expect(phone('bea').pendingCadeca).toBeNull();
+    const current = phone();
+    expect(current.pendingCadeca).toBe(5);
+    await expect(current.convertCadeca(6)).rejects.toMatchObject({ code: 'conversion_pending' });
+    expect((await current.convertCadeca(5)).replayed).toBe(true);
+    expect(current.pendingCadeca).toBeNull();
+    expect((await current.convertCadeca(5)).replayed).toBe(false);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
   it.each(['mercado', 'cadeca', 'revolico', 'oferta', 'invitación'] as const)(
     'una respuesta perdida en %s solo confirma una operación al reintentar',
     async (op) => {

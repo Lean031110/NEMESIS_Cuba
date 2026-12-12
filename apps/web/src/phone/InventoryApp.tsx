@@ -110,6 +110,9 @@ export function InventoryApp({
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inventoryError, setInventoryError] = useState<string | null>(null);
+  const [vitalsError, setVitalsError] = useState<string | null>(null);
+  const readError = inventoryError ?? vitalsError;
   const [notice, setNotice] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   // Reutiliza la clave si un intento anterior no llegó a confirmarse: un
@@ -123,20 +126,26 @@ export function InventoryApp({
     await Promise.all([
       api.inventory().then(
         (r) => {
-          if (current()) setItems(r.items);
+          if (current()) {
+            setItems(r.items);
+            setInventoryError(null);
+          }
         },
         (e) => {
-          if (current()) setError(errorLabel(e));
+          if (current()) setInventoryError(errorLabel(e));
         },
       ),
       api.life().then(
         (r) => {
-          if (current()) setLife(r);
+          if (current()) {
+            setLife(r);
+            setVitalsError(null);
+          }
         },
         (e) => {
           if (current()) {
             setLife(null);
-            setError(errorLabel(e));
+            setVitalsError(errorLabel(e));
           }
         },
       ),
@@ -232,6 +241,7 @@ export function InventoryApp({
         </article>
       </Section>
 
+      {readError !== null && <p className="inline-error">{readError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && (
         <p className="inline-notice" data-testid="inventory-notice" role="status">
@@ -239,7 +249,7 @@ export function InventoryApp({
         </p>
       )}
 
-      {items.length === 0 && error === null && (
+      {items.length === 0 && error === null && readError === null && (
         <div className="empty-state">
           <strong>La mochila está vacía.</strong>
           <p>Compra en la bodega o recibe un objeto de otra persona.</p>

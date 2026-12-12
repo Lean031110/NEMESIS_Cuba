@@ -1527,7 +1527,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const lifePath = '/worlds/' + encodeURIComponent(started.worldId) + '/players/me/life';
       const worldRoot = WEB_ORIGIN + '/worlds/' + encodeURIComponent(started.worldId);
       const polledUrls = [WEB_ORIGIN + lifePath, worldRoot + '/world-clock'];
-      for (const url of [...polledUrls, worldRoot + '/npcs', worldRoot + '/players/me/position'])
+      for (const url of [
+        ...polledUrls,
+        worldRoot + '/npcs',
+        worldRoot + '/chat/conversations',
+        worldRoot + '/players/me/position',
+      ])
         outageGetUrls.add(url);
       testingOutage = true;
       try {
