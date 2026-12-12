@@ -37,8 +37,15 @@ Las operaciones administrativas que cambian estado deben:
 | Economía | `GET /worlds/:worldId/economy/admin/journals/:journalId` | `EconomyStore` |
 | Economía | `POST /worlds/:worldId/economy/admin/adjustments` | `EconomyStore` |
 | Social | `GET /worlds/:worldId/admin/social/overview` | `SocialStore` |
-| Social | `GET /worlds/:worldId/admin/players/:characterId/social` | `SocialStore` |
+| Social | `GET /worlds/:worldId/admin/players/:targetId/social` | `SocialStore` |
 | Social | `DELETE /worlds/:worldId/admin/social/relationships/:ownerId/:targetId/:kind` | `SocialStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/overview` | `ChatStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/reports` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/reports/:reportId/resolve` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/moderation` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/announcements` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/channels` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/conversations/:conversationId/members` | `ChatStore` |
 
 ## 3. Límites deliberados
 
@@ -114,10 +121,18 @@ La siembra es idempotente: no sobrescribe entradas ya editadas.
 ## 6. Operación local
 
 ```bash
-ADMIN_TOKEN=<token-local> npm run dev:api
-curl -H "Authorization: Bearer $ADMIN_TOKEN" \
-  http://localhost:3000/worlds/nemesis-cuba/admin/social/overview
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3fb4e361bd81f789027901a1eaeaef5f658083cd6ec628cc844a1d0542ace09c -->
+
+npm run build
+# Inyectar DATABASE_URL y ADMIN_TOKEN en el entorno local antes del arranque.
+npm run start -w @nemesis/api
 ```
+
+Desde otra terminal con el mismo entorno, consultar `GET /worlds/:worldId/admin/social/overview` con el token de administración. Ver [desarrollo local](../operations/LOCAL_DEVELOPMENT.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El token no se guarda en el repositorio. En producción se inyecta como secreto
 del runtime (Cloudflare/VPS) y se rota fuera de banda.
@@ -126,5 +141,13 @@ del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
 - Roles administrativos granulares más allá de `admin`/`superadmin`.
 - Alertas automáticas de anomalías económicas.
-- Moderación de chat y retención cuando exista la mensajería.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:601df7d6012aae5d94b5072ce1dbcbacd12f63a56491d01ec82db676faa693ec -->
+
+- Retención y moderación de chat: implementadas en el backend (migraciones
+  `0016` y `0019`, rutas `/worlds/:worldId/admin/chat/*`); falta la superficie
+  visual en el panel.
 - Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.
+
+<!-- /coderabbit-ai-generated:v1 -->
