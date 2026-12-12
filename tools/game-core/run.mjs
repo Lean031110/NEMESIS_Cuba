@@ -311,7 +311,7 @@ async function main() {
         return items.find((item) => item.productId === productId)?.units ?? 0;
       };
 
-      await test('siesta respeta una pausa confirmada antes de la solicitud', async () => {
+      await test('siesta respeta la hora de una pausa confirmada', async () => {
         const world = 'siesta-pause-start-race';
         const id = await registerCharacter('siesta_pause_race', world);
         const sampledAt = 8_000_000;
@@ -319,8 +319,7 @@ async function main() {
         const pauseAt = sampledAt + 5_000;
         const paused = await game.pauseClock(world, pauseAt, 'pausa previa');
 
-        // La petición capturó sampledAt antes de la pausa, pero llega a la DB después
-        // de que la transacción de pausa haya confirmado.
+        // La petición usa una hora muestreada antes de confirmar la pausa.
         const started = await game.startSiesta(world, id, sampledAt + 1_000);
         assert.equal(started.siesta.startedAtMs, pauseAt);
         assert.equal(started.timeOffsetMs, 0);
