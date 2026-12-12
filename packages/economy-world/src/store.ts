@@ -2491,9 +2491,18 @@ export class EconomyWorldStore implements WorldEconomyService {
     );
     const destRow = dest.rows[0];
     if (destRow === undefined) {
-      throw new EconomyError('product_not_found', 'el comprador no tiene almacén con capacidad', 404);
+      throw new EconomyError(
+        'product_not_found',
+        'el comprador no tiene almacén con capacidad',
+        404,
+      );
     }
-    await this.#assertWarehouseCapacity(client, options.worldId, destRow.warehouse_id, options.units);
+    await this.#assertWarehouseCapacity(
+      client,
+      options.worldId,
+      destRow.warehouse_id,
+      options.units,
+    );
     const priceRow = await client.query<{ price_minor: string | number }>(
       `SELECT price_minor FROM economy_price_state WHERE world_id = $1 AND good_id = $2`,
       [options.worldId, options.goodId],
@@ -3070,13 +3079,7 @@ export class EconomyWorldStore implements WorldEconomyService {
            GROUP BY l.warehouse_id
            HAVING sum(l.quantity_units - l.reserved_units) >= $4
            ORDER BY l.warehouse_id LIMIT 1`,
-          [
-            request.worldId,
-            request.companyId,
-            request.goodId,
-            request.units,
-            nowMs,
-          ],
+          [request.worldId, request.companyId, request.goodId, request.units, nowMs],
         );
         const originRow = origin.rows[0];
         if (originRow === undefined) {

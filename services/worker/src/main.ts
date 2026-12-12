@@ -140,24 +140,24 @@ try {
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   const state = await worker.persistedState();
+  if (state === null) throw new Error('No se recuperó el calendario del mundo inicializado');
   log.info({
     event: 'worker.started',
     worldId: env.worldId,
     owner: env.owner,
-    tick: state?.clock.tick ?? 0,
+    tick: state.clock.tick,
   });
 
   // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
-  const state0 = await worker.persistedState();
-  if (state0 !== null) {
-    await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
-  }
+  await scheduleEconomyCycleJobs(worker, env.worldId, state.clock.tick);
 
   const report = await runWorkerLoop({
     worker,
     publish: createEconomyOutboxPublisher({
       store: economyStore,
       world: economyWorldStore,
+      worldEpochMs: state.clock.epochMs,
+      tickMs: state.clock.tickMs,
       worldId: env.worldId,
       write: (line) => process.stdout.write(line),
     }),

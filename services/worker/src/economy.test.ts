@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { OutboxMessage, ScheduledJob } from '@nemesis/runtime';
+import type { JobContext, OutboxMessage, ScheduledJob } from '@nemesis/runtime';
 import type { EconomyStore } from '@nemesis/economy-store';
 import type { EconomyWorldStore } from '@nemesis/economy-world';
 import {
   ECONOMY_CYCLE_TICKS,
   ECONOMY_WORLD_CYCLE_TICKS,
+  createEconomyCycleHandlers,
   createEconomyOutboxPublisher,
   scheduleEconomyCycleJobs,
 } from './economy.js';
@@ -156,6 +157,8 @@ describe('worker — consumidor de la economía viva', () => {
     } as unknown as EconomyWorldStore;
     const publish = createEconomyOutboxPublisher({
       store: {} as EconomyStore,
+      worldEpochMs: 10_000,
+      tickMs: 500,
       world,
       worldId: 'world',
       write: () => undefined,
@@ -168,7 +171,25 @@ describe('worker — consumidor de la economía viva', () => {
       } as unknown as OutboxMessage,
       new AbortController().signal,
     );
-    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
-    expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
+    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, {
+      tick: 1_440,
+      nowMs: 730_000,
+    });
+    expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, {
+      tick: 1_440,
+      nowMs: 730_000,
+    });
   });
+});
+
+it('fecha la nómina con el origen y el paso persistidos del mundo', async () => {
+  const publish = vi.fn();
+  const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs: 30_000, tick: 1_440 };
+  await createEconomyCycleHandlers()['economy.world.daily']!(
+    { dedupeKey: 'daily' } as ScheduledJob,
+    { clock, publish } as unknown as JobContext,
+  );
+  expect(publish).toHaveBeenCalledWith(
+    expect.objectContaining({ payload: { cycle: 1, tick: 1_440, day: '2031-04-08' } }),
+  );
 });

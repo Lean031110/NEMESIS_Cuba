@@ -13,6 +13,7 @@
  */
 import {
   WORLD_EPOCH_MS,
+  clockToUtcMs,
   createJob,
   type HandlerMap,
   type JobContext,
@@ -114,7 +115,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
       const tick = ctx.clock.tick;
       const cycle = Math.floor(tick / ECONOMY_WORLD_CYCLE_TICKS.daily);
-      const worldMs = WORLD_EPOCH_MS + tick * 60_000;
+      const worldMs = clockToUtcMs(ctx.clock);
       const payload: WorldDailyPayload = {
         cycle,
         tick,
