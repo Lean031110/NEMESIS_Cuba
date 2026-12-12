@@ -832,7 +832,7 @@ async function main() {
       `ALTER TABLE economy_account ADD CONSTRAINT local_owner_guard CHECK (length(owner_kind) > 0)`,
     );
     const balances = async () =>
-      (await client.query('SELECT * FROM economy_account ORDER BY world_id, account_id')).rows;
+      (await client.query('SELECT * FROM economy_account ORDER BY world_id, id')).rows;
     const priorAccounts = await balances();
     assert.ok(priorAccounts.length > 0);
     await runMigrations(sqlClientFrom(client), files);
