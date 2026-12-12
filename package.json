@@ -5,7 +5,7 @@
   "type": "module",
   "description": "NÉMESIS CUBA — monorepo de producción. Fase A: fundación (estructura, CI, licencia/avisos y base de pruebas).",
   "engines": {
-    "node": ">=22.0.0"
+    "node": "^22.0.0 || >=24.0.0"
   },
   "workspaces": [
     "apps/*",

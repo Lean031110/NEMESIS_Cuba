@@ -77,12 +77,18 @@ async function main() {
   let cleanup;
 
   if (externalUrl !== undefined && externalUrl.trim() !== '') {
-    const admin = createPgPool({
-      connectionString: externalUrl,
-      maxConnections: 1,
-      applicationName: 'migration-admin',
-    });
-    await admin.query(`CREATE DATABASE "${database}"`);
+    const openAdmin = () =>
+      createPgPool({
+        connectionString: externalUrl,
+        maxConnections: 1,
+        applicationName: 'migration-admin',
+      });
+    const admin = openAdmin();
+    try {
+      await admin.query(`CREATE DATABASE "${database}"`);
+    } finally {
+      await admin.end();
+    }
     const target = new URL(externalUrl);
     target.pathname = `/${database}`;
     pool = createPgPool({
@@ -92,6 +98,7 @@ async function main() {
     });
     cleanup = async () => {
       await pool.end();
+      const admin = openAdmin();
       try {
         // The pool has drained. Drop normally so PostgreSQL waits for the last
         // disconnect instead of sending 57P01 to a socket still closing.
