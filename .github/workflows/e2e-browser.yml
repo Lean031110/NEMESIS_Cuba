@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   browser:
-    name: Chromium headless · 3 viewports
+    name: Chromium headless · 5 viewports
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
