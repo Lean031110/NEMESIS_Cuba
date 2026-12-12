@@ -558,24 +558,32 @@ const THREAD_SELECT = `
 export class PublicPortalStore implements PublicPortalService {
   readonly #pool: Pool;
   readonly #kernel: { snapshot(): KernelSnapshot } | undefined;
+  readonly #checkMetabolismPolicy: (() => Promise<void>) | undefined;
   readonly #expectedMigrations: readonly MigrationIdentity[];
   readonly #presence: PresenceService | undefined;
 
   constructor(options: {
     pool: Pool;
     kernel?: { snapshot(): KernelSnapshot };
+    checkMetabolismPolicy?: () => Promise<void>;
     expectedMigrations?: readonly MigrationIdentity[];
     presence?: PresenceService;
   }) {
     this.#pool = options.pool;
     this.#kernel = options.kernel;
+    this.#checkMetabolismPolicy = options.checkMetabolismPolicy;
     this.#expectedMigrations = options.expectedMigrations ?? [];
     this.#presence = options.presence;
   }
 
   async status(): Promise<PublicStatusView> {
     const checkedAt = new Date().toISOString();
-    const inspection = await inspectReadiness(this.#pool, this.#expectedMigrations, this.#kernel);
+    const inspection = await inspectReadiness(
+      this.#pool,
+      this.#expectedMigrations,
+      this.#kernel,
+      this.#checkMetabolismPolicy,
+    );
     const components: StatusComponentView[] = [
       { id: 'api', name: 'API HTTP', status: 'operational', detail: 'Respondiendo peticiones' },
     ];
@@ -605,6 +613,13 @@ export class PublicPortalStore implements PublicPortalService {
       detail: migrationDetail[inspection.migrations],
     });
 
+    if (inspection.metabolism)
+      components.push({
+        id: 'metabolism',
+        name: 'Metabolismo',
+        status: inspection.metabolism === 'ok' ? 'operational' : 'unavailable',
+        detail: null,
+      });
     if (inspection.kernel !== null) {
       const ready = inspection.kernel.state === 'READY' || inspection.kernel.state === 'DEGRADED';
       components.push({

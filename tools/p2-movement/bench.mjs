@@ -13,7 +13,11 @@
 import { execFileSync } from 'node:child_process';
 import { cpus } from 'node:os';
 import path from 'node:path';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
@@ -30,14 +34,6 @@ const WORLD = TEST_ZONE.id;
 const RUN_ID = `${Date.now().toString(36)}`;
 const SEQUENTIAL = Number(process.env['BENCH_SEQUENTIAL'] ?? 300);
 const CONCURRENCY = Number(process.env['BENCH_CONCURRENCY'] ?? 20);
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 function percentile(values, p) {
   const sorted = [...values].sort((a, b) => a - b);

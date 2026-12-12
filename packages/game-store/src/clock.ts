@@ -1,3 +1,4 @@
+import { insertAudit, type AppendAuditInput } from './audit.js';
 import type { Pool, PoolClient } from 'pg';
 import type { Siesta } from '@nemesis/domain';
 
@@ -94,6 +95,22 @@ const SELECT_CLOCK = `SELECT world_id, epoch_ms, last_real_ms, tick_ms, paused_a
                              pause_reason, version
                       FROM game_world_clock WHERE world_id = $1`;
 
+// Inspect both records after acquiring the world lock, using a fresh READ COMMITTED snapshot.
+async function requirePauseHistory(db: Pool | PoolClient, row: ClockDbRow): Promise<void> {
+  const open = (
+    await db.query<{ clock_version: string; start_ms: string }>(
+      'SELECT clock_version,start_ms FROM game_clock_pause WHERE world_id=$1 AND end_ms IS NULL',
+      [row.world_id],
+    )
+  ).rows[0];
+  if (
+    row.paused_at_ms === null
+      ? open !== undefined
+      : !open || open.clock_version !== row.version || open.start_ms !== row.paused_at_ms
+  )
+    throw new Error('Historial de pausas incoherente: detener los escritores antes de liquidar');
+}
+
 export class WorldClockStore {
   readonly #pool: Pool;
   readonly #tickMs: number;
@@ -107,19 +124,24 @@ export class WorldClockStore {
   }
 
   async ensure(worldId: string, nowMs: number): Promise<void> {
-    await this.#pool.query(
-      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
-       VALUES ($1, $2, $2, $3)
-       ON CONFLICT (world_id) DO NOTHING`,
-      [worldId, nowMs, this.#tickMs],
-    );
+    await this.#ensureWithClient(this.#pool, worldId, nowMs);
   }
 
   async row(worldId: string, nowMs: number): Promise<ClockRow> {
-    await this.ensure(worldId, nowMs);
-    const result = await this.#pool.query<ClockDbRow>(SELECT_CLOCK, [worldId]);
+    return this.read(this.#pool, worldId, nowMs, false);
+  }
+
+  async read(
+    db: Pool | PoolClient,
+    worldId: string,
+    nowMs: number,
+    lock: boolean,
+  ): Promise<ClockRow> {
+    await this.#ensureWithClient(db, worldId, nowMs);
+    const result = await db.query<ClockDbRow>(SELECT_CLOCK + (lock ? ' FOR SHARE' : ''), [worldId]);
     const row = result.rows[0];
     if (row === undefined) throw new Error('reloj del mundo no disponible');
+    if (lock) await requirePauseHistory(db, row);
     return toRow(row);
   }
 
@@ -127,37 +149,70 @@ export class WorldClockStore {
     return toView(await this.row(worldId, nowMs), nowMs);
   }
 
-  async pause(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
-      if (row.pausedAtMs !== null) return row;
-      return {
-        ...row,
-        epochMs: worldTimeAt(row, nowMs),
-        lastRealMs: nowMs,
-        pausedAtMs: nowMs,
-        pauseReason: reason,
-        version: row.version + 1,
-      };
-    });
+  async pause(
+    worldId: string,
+    nowMs: number,
+    reason: string,
+    adminActor?: string,
+  ): Promise<ClockView> {
+    return this.#mutate(
+      worldId,
+      nowMs,
+      (row, nowMs) => {
+        if (row.pausedAtMs !== null) return row;
+        return {
+          ...row,
+          epochMs: worldTimeAt(row, nowMs),
+          lastRealMs: nowMs,
+          pausedAtMs: nowMs,
+          pauseReason: reason,
+          version: row.version + 1,
+        };
+      },
+      adminActor === undefined
+        ? undefined
+        : {
+            worldId,
+            actorId: adminActor,
+            actorKind: 'admin',
+            action: 'game.world_clock.pause',
+            subject: worldId,
+            details: { reason },
+          },
+    );
   }
 
-  async resume(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
-      if (row.pausedAtMs === null) return row;
-      return {
-        ...row,
-        lastRealMs: nowMs,
-        pausedAtMs: null,
-        pauseReason: null,
-        version: row.version + 1,
-      };
-    });
+  async resume(worldId: string, nowMs: number, adminActor?: string): Promise<ClockView> {
+    return this.#mutate(
+      worldId,
+      nowMs,
+      (row, nowMs) => {
+        if (row.pausedAtMs === null) return row;
+        return {
+          ...row,
+          lastRealMs: nowMs,
+          pausedAtMs: null,
+          pauseReason: null,
+          version: row.version + 1,
+        };
+      },
+      adminActor === undefined
+        ? undefined
+        : {
+            worldId,
+            actorId: adminActor,
+            actorKind: 'admin',
+            action: 'game.world_clock.resume',
+            subject: worldId,
+          },
+    );
   }
 
   async #mutate(
     worldId: string,
     nowMs: number,
-    change: (row: ClockRow) => ClockRow,
+    change: (row: ClockRow, nowMs: number) => ClockRow,
+    audit?: AppendAuditInput,
   ): Promise<ClockView> {
     const client = await this.#pool.connect();
     try {
@@ -166,8 +221,32 @@ export class WorldClockStore {
       const result = await client.query<ClockDbRow>(`${SELECT_CLOCK} FOR UPDATE`, [worldId]);
       const current = result.rows[0];
       if (current === undefined) throw new Error('reloj del mundo no disponible');
-      const next = change(toRow(current));
+      await requirePauseHistory(client, current);
+      // A life transaction holding FOR SHARE may have committed a later
+      // observation while this request waited. Never backdate a transition
+      // into an interval already settled by that transaction.
+      const checkpoint = await client.query<{ latest: string | null }>(
+        'SELECT max(last_applied_ms) AS latest FROM game_character_life WHERE world_id = $1',
+        [worldId],
+      );
+      nowMs = Math.max(
+        nowMs,
+        Number(current.last_real_ms),
+        Number(checkpoint.rows[0]?.latest ?? 0),
+      );
+      const next = change(toRow(current), nowMs);
       if (next.version !== Number(current.version)) {
+        if (next.pausedAtMs !== null) {
+          await client.query(
+            'INSERT INTO game_clock_pause(world_id,clock_version,start_ms) VALUES ($1,$2,$3)',
+            [worldId, next.version, nowMs],
+          );
+        } else {
+          await client.query(
+            'UPDATE game_clock_pause SET end_ms=$2 WHERE world_id=$1 AND end_ms IS NULL',
+            [worldId, nowMs],
+          );
+        }
         await client.query(
           `UPDATE game_world_clock
               SET epoch_ms = $2, last_real_ms = $3, paused_at_ms = $4,
@@ -176,6 +255,12 @@ export class WorldClockStore {
           [worldId, next.epochMs, next.lastRealMs, next.pausedAtMs, next.pauseReason, next.version],
         );
       }
+      if (audit)
+        await insertAudit(
+          client,
+          audit,
+          (await client.query<{ at: string }>('SELECT clock_timestamp()::text AS at')).rows[0]!.at,
+        );
       await client.query('COMMIT');
       return toView(next, nowMs);
     } catch (error) {
@@ -186,7 +271,11 @@ export class WorldClockStore {
     }
   }
 
-  async #ensureWithClient(client: PoolClient, worldId: string, nowMs: number): Promise<void> {
+  async #ensureWithClient(
+    client: Pool | PoolClient,
+    worldId: string,
+    nowMs: number,
+  ): Promise<void> {
     await client.query(
       `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
        VALUES ($1, $2, $2, $3)

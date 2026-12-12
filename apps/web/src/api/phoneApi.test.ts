@@ -13,6 +13,167 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('deduplica los 401 de cada intento pero vuelve a avisar tras recuperar la sesión', async () => {
+    let controller = new AbortController();
+    const onUnauthorized = vi.fn();
+    vi.stubGlobal('fetch', async () => response(401, {}));
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'ana',
+      sessionSignal: () => controller.signal,
+      onUnauthorized,
+    });
+    await Promise.allSettled([api.wallet(), api.wallet()]);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    controller.abort();
+    controller = new AbortController();
+    await expect(api.wallet()).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(2);
+  });
+  it('reutiliza las claves de compra cancelada e invitación con UUID equivalentes hasta recibir confirmación', async () => {
+    let controller = new AbortController();
+    const keys: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1) {
+        controller.abort();
+        throw new Error('cancelled');
+      }
+      if (keys.length === 4) throw new Error('transport');
+      return response(200, {});
+    });
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'ana',
+      sessionSignal: () => controller.signal,
+    });
+    await expect(api.buyProduct('pan', 2)).rejects.toMatchObject({ status: 0 });
+    controller = new AbortController();
+    await api.buyProduct('pan', 2);
+    await api.buyProduct('pan', 2);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[2]);
+    const id = 'abcdefab-1111-4111-8111-abcdefabcdef';
+    await expect(api.inviteToInstitution(id, id, 'member')).rejects.toMatchObject({ status: 0 });
+    await api.inviteToInstitution(id.toUpperCase(), id.toUpperCase(), 'member');
+    expect(keys[3]).toBe(keys[4]);
+    expect(keys.every(Boolean)).toBe(true);
+  });
+
+  it('conserva una creación incierta solo para el mismo personaje y mundo al volver a entrar', async () => {
+    const pendingMutations = new Map<string, string>();
+    const keys: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1) throw new Error('respuesta perdida');
+      return response(201, {});
+    });
+    const create = (worldId: string, characterId: string) =>
+      new PhoneApi({ worldId, characterId, pendingMutations }).createInstitution({
+        kind: 'community',
+        name: 'Grupo',
+      });
+    await expect(create('cuba', 'ana')).rejects.toMatchObject({ status: 0 });
+    await create('cuba', 'bea');
+    await create('otro', 'ana');
+    await create('cuba', 'ana');
+    await create('cuba', 'ana');
+    expect(keys.every(Boolean)).toBe(true);
+    expect(keys[0]).toBe(keys[3]);
+    expect(new Set(keys).size).toBe(4);
+    expect(pendingMutations.size).toBe(0);
+  });
+
+  it('cancela la posición del teléfono al cerrar sesión sin volver a invalidarla', async () => {
+    const onUnauthorized = vi.fn();
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana', onUnauthorized });
+    const lifetime = new AbortController();
+    const request = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(new Error('abort')), { once: true });
+        }),
+    );
+    vi.stubGlobal('fetch', request);
+    const pending = api.position(lifetime.signal);
+    lifetime.abort();
+    expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    await expect(pending).rejects.toMatchObject({ status: 0, code: 'cancelled' });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('una respuesta perdida seguida de CSRF y límite de tráfico conserva la clave original', async () => {
+    const keys: (string | null)[] = [];
+    const replies = [0, 403, 429, 201];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key'));
+      const status = replies.shift()!;
+      if (!status) throw Error('respuesta perdida');
+      return response(status, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const create = () => api.createInstitution({ kind: 'community', name: 'Grupo' });
+    for (const status of [0, 403, 429]) await expect(create()).rejects.toMatchObject({ status });
+    await create();
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it('envía nombres equivalentes ya compuestos dentro del límite de transporte', async () => {
+    const bodies: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      bodies.push(JSON.parse(String(init.body)).name);
+      return response(200, {});
+    });
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const name = '각'.repeat(60);
+    const decomposed = name.normalize('NFD');
+    expect([...decomposed].length).toBe(180);
+    await api.createInstitution({ kind: 'community', name: decomposed });
+    await api.updateInstitution('group', { name: decomposed });
+    expect(bodies).toEqual([name, name]);
+  });
+
+  it.each([201, 409])('una respuesta tardía (%i) no borra una clave posterior', async (status) => {
+    const calls: {
+      key: string | null;
+      finish: (response: Response) => void;
+      fail: (error: Error) => void;
+    }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      (_url: unknown, init: RequestInit) =>
+        new Promise<Response>((finish, fail) => {
+          calls.push({ key: new Headers(init.headers).get('idempotency-key'), finish, fail });
+        }),
+    );
+    const options = {
+      worldId: 'cuba',
+      characterId: 'me',
+      pendingMutations: new Map<string, string>(),
+    };
+    let api = new PhoneApi(options);
+    const create = () => api.createInstitution({ kind: 'community', name: 'Comunidad' });
+    const original = create().catch(() => null);
+    const retry = create();
+    calls[1]!.finish(response(201, {}));
+    await retry;
+    const next = create();
+    calls[0]!.finish(response(status, {}));
+    await original;
+    calls[2]!.fail(new Error('lost'));
+    await expect(next).rejects.toMatchObject({ status: 0 });
+    api = new PhoneApi(options); // el mismo personaje vuelve del cierre de sesión fallido
+    const last = create();
+    calls[3]!.finish(response(201, {}));
+    await last;
+    const keys = calls.map((c) => c.key);
+    expect(keys.every(Boolean)).toBe(true);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[2]);
+    expect(keys[3]).toBe(keys[2]);
+  });
+
   it('notifica una sola vez un 401 y conserva el error', async () => {
     const onUnauthorized = vi.fn();
     vi.stubGlobal(

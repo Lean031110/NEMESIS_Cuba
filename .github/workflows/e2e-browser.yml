@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - integrate/40-metabolism
       - feature/frontend-progressive-development
       - main
       - feature/p2-account-auth-browser-e2e

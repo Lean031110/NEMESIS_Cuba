@@ -605,12 +605,6 @@ export function ChatApp({
       <aside className="chat-list">
         <div className="chat-list__head">
           <h2>Mensajes</h2>
-          <span
-            className={`socket-dot socket-dot--${status}`}
-            title={status}
-            data-testid="chat-socket-status"
-            data-status={status}
-          />
         </div>
         {conversations.length === 0 && <p className="muted small">Aún no hay conversaciones.</p>}
         {conversations.map((conversation) => (
@@ -655,6 +649,18 @@ export function ChatApp({
                 <h3 data-testid="chat-thread-title">{conversationLabel(active)}</h3>
                 <small>
                   {active.status === 'read_only' ? 'canal de solo lectura' : 'privado con amistad'}
+                  {' · '}
+                  <span role="status" data-testid="chat-socket-status" data-status={status}>
+                    <span className={`socket-dot socket-dot--${status}`} aria-hidden="true" />{' '}
+                    {
+                      {
+                        live: 'En línea',
+                        connecting: 'Conectando',
+                        reconnecting: 'Reconectando',
+                        offline: 'Sin conexión',
+                      }[status]
+                    }
+                  </span>
                 </small>
               </div>
               {hasMore && (

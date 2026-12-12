@@ -83,7 +83,13 @@ El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el 
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
 - Build Command: npm ci && npm run build.
-- Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b74f8ea9c680d94cb31b5cdd75e9331a0b9221eb9add3dd1fa401d78f83109d1 -->
+
+- Start Command: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js`. En bases pobladas anteriores a 0027, completar primero el [corte aislado de metabolismo](../metabolism/README.md) con los escritores detenidos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Health Check Path: /ready, no solo /health.
 - Auto-Deploy: `checksPass`; Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.

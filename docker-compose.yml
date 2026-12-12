@@ -29,7 +29,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: nemesis-cuba-app:local
-    command: ['node', 'packages/runtime/dist/migrate-cli.js']
+    command: ['node', 'packages/runtime/dist/migrate-cli.js', '--service-start']
     environment:
       DATABASE_URL: postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba
       MIGRATIONS_DIR: /app/db/migrations

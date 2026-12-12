@@ -7,8 +7,14 @@ import type {
   ChatMessagePage,
   ChatMessageView,
   ClockView,
+  EatResult,
   EconomyWalletView,
   FriendRequestView,
+  PlayerInstitutionInvitationView,
+  InstitutionKind,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionRespondResult,
+  PlayerInstitutionView,
   InventoryItem,
   LifeSnapshot,
   MissionClaimView,
@@ -33,6 +39,8 @@ function world(worldId: string, path: string): string {
 }
 
 export interface PhoneApiOptions {
+  readonly sessionSignal?: () => AbortSignal | undefined;
+  readonly pendingMutations?: Map<string, string> | undefined;
   readonly worldId: string;
   readonly characterId: string;
   /** Se invoca una sola vez si cualquier llamada devuelve 401. */
@@ -43,22 +51,62 @@ export class PhoneApi {
   readonly worldId: string;
   readonly characterId: string;
   readonly #onUnauthorized?: () => void;
-  #unauthorizedNotified = false;
+  #unauthorizedNotified: AbortSignal | null | undefined;
+  readonly #sessionSignal?: () => AbortSignal | undefined;
 
   constructor(options: PhoneApiOptions) {
+    this.#pendingMutations = options.pendingMutations ?? new Map();
     this.worldId = options.worldId;
     this.characterId = options.characterId;
     this.#onUnauthorized = options.onUnauthorized;
+    this.#sessionSignal = options.sessionSignal;
   }
 
   #call<T>(path: string, init: RequestInit = {}, idempotencyKey?: string): Promise<T> {
-    return apiRequest<T>(path, init, idempotencyKey).catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 401 && !this.#unauthorizedNotified) {
-        this.#unauthorizedNotified = true;
+    const session = this.#sessionSignal?.();
+    if (session?.aborted) return Promise.reject(new ApiError(0, 'cancelled'));
+    const signal =
+      session && init.signal && session !== init.signal
+        ? AbortSignal.any([session, init.signal])
+        : (session ?? init.signal);
+    return apiRequest<T>(path, { ...init, signal }, idempotencyKey).catch((error: unknown) => {
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        !session?.aborted &&
+        session === this.#sessionSignal?.() &&
+        this.#unauthorizedNotified !== (session ?? null)
+      ) {
+        this.#unauthorizedNotified = session ?? null;
         this.#onUnauthorized?.();
       }
       throw error;
     });
+  }
+
+  readonly #pendingMutations: Map<string, string>;
+  async #retryableMutation<T>(path: string, init: RequestInit, explicitKey?: string): Promise<T> {
+    const signature = JSON.stringify([
+      this.worldId,
+      this.characterId,
+      init.method,
+      path,
+      init.body ?? null,
+    ]);
+    if (explicitKey) return this.#call(path, init, explicitKey);
+    const key = this.#pendingMutations.get(signature) ?? newIdempotencyKey();
+    this.#pendingMutations.set(signature, key);
+    const clearOwnedKey = (): void => {
+      if (this.#pendingMutations.get(signature) === key) this.#pendingMutations.delete(signature);
+    };
+    try {
+      const result = await this.#call<T>(path, init, key);
+      clearOwnedKey();
+      return result;
+    } catch (error) {
+      if (error instanceof ApiError && [409, 422].includes(error.status)) clearOwnedKey();
+      throw error;
+    }
   }
 
   clock(): Promise<ClockView> {
@@ -73,12 +121,20 @@ export class PhoneApi {
     return this.#call(world(this.worldId, '/players/me/rest'), { method: 'POST' });
   }
 
-  position(): Promise<PlayerStateView> {
-    return this.#call(world(this.worldId, '/players/me/position'));
+  position(signal?: AbortSignal): Promise<PlayerStateView> {
+    return this.#call(world(this.worldId, '/players/me/position'), signal ? { signal } : {});
   }
 
   inventory(): Promise<{ items: InventoryItem[] }> {
     return this.#call(world(this.worldId, '/players/me/inventory'));
+  }
+
+  eat(productId: string, units = 1, idempotencyKey = newIdempotencyKey()): Promise<EatResult> {
+    return this.#call(
+      world(this.worldId, '/players/me/eat'),
+      { method: 'POST', body: JSON.stringify({ productId, units }) },
+      idempotencyKey,
+    );
   }
 
   neighborhood(): Promise<NeighborhoodView> {
@@ -98,11 +154,10 @@ export class PhoneApi {
   }
 
   buyProduct(productId: string, units: number): Promise<StatePurchaseView> {
-    return this.#call(
-      world(this.worldId, '/economy/state-market/purchases'),
-      { method: 'POST', body: JSON.stringify({ productId, units }) },
-      newIdempotencyKey(),
-    );
+    return this.#retryableMutation(world(this.worldId, '/economy/state-market/purchases'), {
+      method: 'POST',
+      body: JSON.stringify({ productId, units }),
+    });
   }
 
   cadecaRate(): Promise<CadecaRatePublic> {
@@ -291,6 +346,164 @@ export class PhoneApi {
     return this.#call(
       world(this.worldId, `/chat/conversations/${encodeURIComponent(conversationId)}/read`),
       { method: 'POST', body: JSON.stringify({ seq }) },
+    );
+  }
+
+  institutions(
+    options: {
+      kind?: InstitutionKind;
+      query?: string;
+      limit?: number;
+      offset?: number;
+    } = {},
+  ): Promise<{ items: PlayerInstitutionView[]; total: number }> {
+    const params = new URLSearchParams();
+    if (options.kind !== undefined) params.set('kind', options.kind);
+    if (options.query !== undefined && options.query.trim() !== '') params.set('q', options.query);
+    if (options.limit !== undefined) params.set('limit', String(options.limit));
+    if (options.offset !== undefined) params.set('offset', String(options.offset));
+    const suffix = params.toString();
+    return this.#call(
+      world(this.worldId, `/player-institutions${suffix === '' ? '' : `?${suffix}`}`),
+    );
+  }
+
+  myInstitutions(): Promise<{ items: PlayerInstitutionView[] }> {
+    return this.#call(world(this.worldId, '/player-institutions/me'));
+  }
+
+  institution(institutionId: string): Promise<PlayerInstitutionView> {
+    return this.#call(
+      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}`),
+    );
+  }
+
+  createInstitution(
+    input: { kind: InstitutionKind; name: string; description?: string | null },
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionView> {
+    return this.#retryableMutation(
+      world(this.worldId, '/player-institutions'),
+      { method: 'POST', body: JSON.stringify({ ...input, name: input.name?.normalize('NFC') }) },
+      idempotencyKey,
+    );
+  }
+
+  updateInstitution(
+    institutionId: string,
+    input: { name?: string; description?: string | null },
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionView> {
+    return this.#retryableMutation(
+      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}`),
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ ...input, name: input.name?.normalize('NFC') }),
+      },
+      idempotencyKey,
+    );
+  }
+
+  institutionMembers(institutionId: string): Promise<{ items: PlayerInstitutionMemberView[] }> {
+    return this.#call(
+      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/members`),
+    );
+  }
+
+  inviteToInstitution(
+    institutionId: string,
+    inviteeCharacterId: string,
+    roleKey: string,
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionInvitationView> {
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/player-institutions/${encodeURIComponent(institutionId.toLowerCase())}/invitations`,
+      ),
+      {
+        method: 'POST',
+        body: JSON.stringify({ inviteeCharacterId: inviteeCharacterId.toLowerCase(), roleKey }),
+      },
+      idempotencyKey,
+    );
+  }
+
+  myInvitations(): Promise<{ items: PlayerInstitutionInvitationView[] }> {
+    return this.#call(world(this.worldId, '/player-institutions/me/invitations'));
+  }
+
+  respondInvitation(
+    invitationId: string,
+    action: 'accept' | 'decline',
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionRespondResult> {
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/player-institutions/me/invitations/${encodeURIComponent(invitationId)}/${action}`,
+      ),
+      { method: 'POST' },
+      idempotencyKey,
+    );
+  }
+
+  changeInstitutionMemberRole(
+    institutionId: string,
+    characterId: string,
+    roleKey: string,
+    expectedVersion: number,
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionMemberView> {
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
+      ),
+      { method: 'PATCH', body: JSON.stringify({ roleKey, expectedVersion }) },
+      idempotencyKey,
+    );
+  }
+
+  removeInstitutionMember(
+    institutionId: string,
+    characterId: string,
+    expectedVersion: number,
+    idempotencyKey?: string,
+  ): Promise<{ removed: boolean }> {
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
+      ),
+      { method: 'DELETE', body: JSON.stringify({ expectedVersion }) },
+      idempotencyKey,
+    );
+  }
+
+  leaveInstitution(
+    institutionId: string,
+    idempotencyKey?: string,
+    expectedVersion?: number,
+  ): Promise<{ left: boolean }> {
+    return this.#retryableMutation(
+      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/leave`),
+      {
+        method: 'POST',
+        ...(expectedVersion === undefined ? {} : { body: JSON.stringify({ expectedVersion }) }),
+      },
+      idempotencyKey,
+    );
+  }
+
+  archiveInstitution(
+    institutionId: string,
+    idempotencyKey?: string,
+  ): Promise<PlayerInstitutionView> {
+    return this.#retryableMutation(
+      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/archive`),
+      { method: 'POST' },
+      idempotencyKey,
     );
   }
 }

@@ -1,3 +1,4 @@
+import { debitInventory } from './inventory.js';
 /**
  * Implementación autoritativa del servicio económico sobre PostgreSQL.
  *
@@ -216,6 +217,37 @@ export class EconomyStore implements EconomyService {
       }
       await this.#assertBootstrapIntegrity(client, worldId);
       return;
+    }
+
+    // On first bootstrap, a migrated catalog can predate a custom ruleset.
+    // Never silently adopt a different price or overwrite an existing market.
+    const defaults = new Map(ECONOMY_RULE_SET_V0.stateMarket.products.map((p) => [p.productId, p]));
+    const customized = this.#rules.stateMarket.products.filter((product) => {
+      const base = defaults.get(product.productId);
+      return product.priceMinor !== base?.priceMinor || product.maxPerBuyer !== base?.maxPerBuyer;
+    });
+    if (customized.length) {
+      const present = await client.query<{
+        product_id: string;
+        price_minor: string;
+        max_per_buyer: number;
+      }>(
+        'SELECT product_id,price_minor,max_per_buyer FROM economy_state_product WHERE world_id=$1 AND product_id=ANY($2::text[]) FOR SHARE',
+        [worldId, customized.map((p) => p.productId)],
+      );
+      for (const row of present.rows) {
+        const p = customized.find((p) => p.productId === row.product_id)!;
+        const base = defaults.get(p.productId);
+        if (
+          (p.priceMinor !== base?.priceMinor && p.priceMinor !== Number(row.price_minor)) ||
+          (p.maxPerBuyer !== base?.maxPerBuyer && p.maxPerBuyer !== row.max_per_buyer)
+        )
+          throw new EconomyError(
+            'rule_set_mismatch',
+            'El precio o límite configurado contradice el catálogo persistido',
+            409,
+          );
+      }
     }
 
     for (const institution of INSTITUTIONS) {
@@ -1394,13 +1426,7 @@ export class EconomyStore implements EconomyService {
     productId: string,
     units: number,
   ): Promise<void> {
-    const result = await client.query(
-      `UPDATE economy_inventory SET units = units - $5, version = version + 1, updated_at = now()
-       WHERE world_id = $1 AND owner_kind = $2 AND owner_id = $3 AND product_id = $4 AND units >= $5
-       RETURNING units`,
-      [worldId, fromKind, fromId, productId, units],
-    );
-    if (result.rowCount === null || result.rowCount === 0) {
+    if (!(await debitInventory(client, worldId, fromKind, fromId, productId, units))) {
       throw new EconomyError(
         'inventory_insufficient',
         `existencias insuficientes de ${productId} en ${fromKind}/${fromId}`,

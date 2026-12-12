@@ -5,6 +5,10 @@ const VALID_URL = 'postgres://user:pass@localhost:5432/nemesis';
 const EDGE = 's'.repeat(32);
 
 describe('services/api — validación de entorno', () => {
+  it('usa el mismo tick que el worker con TICK_MS vacío', () => {
+    expect(parseApiEnv({ DATABASE_URL: VALID_URL, TICK_MS: '' }).env?.tickMs).toBe(60_000);
+  });
+
   it('exige DATABASE_URL', () => {
     const result = parseApiEnv({});
 
