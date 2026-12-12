@@ -584,7 +584,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           <dl className="stat-row">
             <div>
               <dt>Miembros</dt>
-              <dd>{selected.memberCount}</dd>
+              <dd data-testid="institution-member-count">
+                {membersVisible ? members.length : selected.memberCount}
+              </dd>
             </div>
             <div>
               <dt>Mi rol</dt>

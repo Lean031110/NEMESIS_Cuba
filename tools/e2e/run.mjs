@@ -764,6 +764,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const rosterView = page.getByTestId('institution-members');
       await rosterView.locator('li').nth(1).waitFor();
       assert.equal(await rosterView.locator('li').count(), 2);
+      assert.equal(await page.getByTestId('institution-member-count').textContent(), '2');
       await captureInstitution('instituciones-aceptacion-padron', rosterView);
     });
 
