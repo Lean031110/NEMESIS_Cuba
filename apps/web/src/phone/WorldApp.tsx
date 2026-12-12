@@ -21,6 +21,7 @@ export interface WorldAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly active: boolean;
+  readonly movementSignal?: AbortSignal;
   readonly onUnauthorized: () => void;
   readonly onNavigate: (
     app: 'home' | 'social' | 'chat' | 'economy' | 'missions' | 'profile',
@@ -39,6 +40,7 @@ export function WorldApp({
   api,
   session,
   active,
+  movementSignal,
   onUnauthorized,
   onNavigate,
 }: WorldAppProps): JSX.Element {
@@ -58,8 +60,9 @@ export function WorldApp({
       new HttpMovementApi({
         baseUrl: import.meta.env['VITE_API_URL'] ?? '',
         worldId: session.character.worldId,
+        sessionSignal: movementSignal,
       }),
-    [session.character.worldId],
+    [movementSignal, session.character.worldId],
   );
 
   const confirmPosition = useCallback((next: PlayerStateView) => {

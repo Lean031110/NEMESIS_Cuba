@@ -76,6 +76,7 @@ const TITLES: Record<AppId, string> = {
 export interface PhoneShellProps {
   readonly session: AuthSession;
   readonly pendingMutations?: Map<string, string>;
+  readonly movementSignal?: AbortSignal;
   readonly onSignOut: () => void;
   readonly onUnauthorized?: () => void;
 }
@@ -90,6 +91,7 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
 export function PhoneShell({
   session,
   pendingMutations,
+  movementSignal,
   onSignOut,
   onUnauthorized,
 }: PhoneShellProps): JSX.Element {
@@ -431,6 +433,7 @@ export function PhoneShell({
                 <WorldApp
                   api={api}
                   session={session}
+                  movementSignal={movementSignal}
                   active={app === 'world'}
                   onUnauthorized={invalidate}
                   onNavigate={navigate}
