@@ -377,39 +377,89 @@ async function main() {
         );
       });
 
-      await test('una invitación vencida no se acepta y queda marcada', async () => {
-        const invitation = await store.invite(
-          WORLD,
-          ownerId,
-          communityId,
-          { inviteeCharacterId: outsiderId, roleKey: 'member' },
-          'invite-expired-0001',
-          NOW,
-        );
-        await pool.query(
-          `UPDATE player_institution_invitation
-              SET expires_at = to_timestamp($3::double precision / 1000) - interval '1 second'
-            WHERE world_id = $1 AND invitation_id = $2`,
-          [WORLD, invitation.invitationId, NOW],
-        );
-        await expectError(
-          store.respondInvitation(
-            WORLD,
-            outsiderId,
-            invitation.invitationId,
-            'accept',
-            NOW,
-            `respond-${invitation.invitationId}-accept`,
-          ),
-          'invitation_expired',
-          410,
-        );
-        const row = await pool.query(
-          `SELECT status FROM player_institution_invitation WHERE world_id = $1 AND invitation_id = $2`,
-          [WORLD, invitation.invitationId],
-        );
-        assert.equal(row.rows[0].status, 'expired');
-      });
+      for (const action of ['accept', 'decline'])
+        await test('expiración atómica y replay: ' + action, async () => {
+          const invite = () =>
+            store.invite(
+              WORLD,
+              ownerId,
+              communityId,
+              { inviteeCharacterId: outsiderId, roleKey: 'member' },
+              crypto.randomUUID(),
+              NOW,
+            );
+          const id = (await invite()).invitationId;
+          const key = crypto.randomUUID();
+          const respond = (target = id) =>
+            store.respondInvitation(WORLD, outsiderId, target, action, NOW + 365 * 86400000, key);
+          const audit = () =>
+            pool.query(
+              "SELECT 1 FROM game_audit_log WHERE action='player_institution.invitation.expire' AND details->>'invitationId'=$1",
+              [id],
+            );
+          const status = async () =>
+            (
+              await pool.query(
+                'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+                [id],
+              )
+            ).rows[0].status;
+          await pool.query(
+            'ALTER TABLE player_institution_receipt ADD CONSTRAINT lab_expiry_fault CHECK (result IS DISTINCT FROM \'{"error":"invitation_expired"}\'::jsonb) NOT VALID',
+          );
+          try {
+            await assert.rejects(respond(), { code: '23514' });
+            assert.equal(await status(), 'pending');
+            assert.equal((await audit()).rowCount, 0);
+            assert.equal(
+              (
+                await pool.query(
+                  'SELECT 1 FROM player_institution_receipt WHERE idempotency_key=$1',
+                  [key],
+                )
+              ).rowCount,
+              0,
+            );
+          } finally {
+            await pool.query(
+              'ALTER TABLE player_institution_receipt DROP CONSTRAINT lab_expiry_fault',
+            );
+          }
+          for (let n = 0; n < 2; n++) await expectError(respond(), 'invitation_expired', 410);
+          assert.equal(await status(), 'expired');
+          assert.equal((await audit()).rowCount, 1);
+          assert.equal(
+            (
+              await pool.query(
+                "SELECT 1 FROM player_institution_membership WHERE institution_id=$1 AND character_id=$2 AND status='active'",
+                [communityId, outsiderId],
+              )
+            ).rowCount,
+            0,
+          );
+          assert.equal(
+            (await pool.query('SELECT 1 FROM player_institution_receipt WHERE result IS NULL'))
+              .rowCount,
+            0,
+          );
+          const next = (await invite()).invitationId;
+          await expectError(respond(next), 'idempotency_conflict', 409);
+          await pool.query(
+            "UPDATE player_institution_invitation SET status='revoked' WHERE invitation_id=$1",
+            [next],
+          );
+          await pool.query(
+            'UPDATE player_institution_receipt SET result=NULL WHERE idempotency_key=$1',
+            [key],
+          );
+          try {
+            await assert.rejects(respond(), /inconsistent institution receipt/);
+          } finally {
+            await pool.query('DELETE FROM player_institution_receipt WHERE idempotency_key=$1', [
+              key,
+            ]);
+          }
+        });
 
       await test('no se invita a un personaje de otro mundo ni a uno mismo', async () => {
         await expectError(

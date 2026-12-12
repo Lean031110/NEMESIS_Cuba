@@ -351,7 +351,7 @@ async function claim<T>(
   );
   let prior: T | undefined;
   if (!inserted.rowCount) {
-    const { rows } = await client.query<{ request_hash: string; result: T }>(
+    const { rows } = await client.query<{ request_hash: string; result: T | null }>(
       `SELECT request_hash,result FROM player_institution_receipt
        WHERE (world_id,actor_id,operation,idempotency_key)=($1,$2,$3,$4)`,
       args,
@@ -362,6 +362,8 @@ async function claim<T>(
         'la misma clave se usó con otro contenido',
         409,
       );
+    if (rows[0].result === null)
+      throw new Error('inconsistent institution receipt: missing result');
     prior = rows[0].result;
   }
   return {
@@ -833,7 +835,7 @@ export class PlayerInstitutionStore {
         throw new PlayerInstitutionError('invitation_not_found', 'la invitación no existe', 404);
       }
 
-      const receipt = await claim<PlayerInstitutionRespondResult>(
+      const receipt = await claim<PlayerInstitutionRespondResult | { error: 'invitation_expired' }>(
         client,
         worldId,
         characterId,
@@ -842,6 +844,8 @@ export class PlayerInstitutionStore {
         [invitationId],
       );
       if (receipt.prior !== undefined) {
+        if ('error' in receipt.prior)
+          throw new PlayerInstitutionError('invitation_expired', 'la invitación venció', 410);
         if (action === 'accept')
           await this.#requireMembership(
             client,
@@ -869,6 +873,15 @@ export class PlayerInstitutionStore {
             WHERE world_id = $1 AND invitation_id = $2`,
           [worldId, invitationId],
         );
+        await insertAudit(client, {
+          worldId,
+          actorId: characterId,
+          actorKind: 'player',
+          action: 'player_institution.invitation.expire',
+          subject: invitation.institution_id,
+          details: { invitationId },
+        });
+        await receipt.save({ error: 'invitation_expired' });
         await client.query('COMMIT');
         committed = true;
         throw new PlayerInstitutionError('invitation_expired', 'la invitación venció', 410);
