@@ -379,6 +379,43 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(states).toHaveLength(notified);
   });
 
+  it('un conflicto con una posición antigua no reemplaza la última confirmada', async () => {
+    const api = new SimServer();
+    const states: AuthoritativeState[] = [];
+    const conflicts: AuthoritativeState[] = [];
+    const subject = new AuthoritativeMovementClient({
+      api,
+      keyFactory: (value) => `stale-conflict-${value}`,
+      retryDelayMs: 0,
+      maxConflictRetries: 0,
+      onState: (next) => states.push(next),
+      onConflict: (_reason, next) => conflicts.push(next),
+    });
+    await subject.sync();
+    await subject.intend('east');
+    const confirmed = subject.state;
+    expect(confirmed).not.toBeNull();
+    expect(confirmed?.version).toBe(2);
+    const notified = states.length;
+
+    // El servidor responde un conflicto con una versión anterior a la que ya
+    // se confirmó (respuesta reordenada por la red).
+    api.move = async () => ({
+      kind: 'conflict',
+      reason: 'version',
+      state: state({ x: 0, y: 0, version: 1, sequence: 0 }),
+    });
+    await subject.intend('north');
+
+    // Ni la pantalla ni el padre reciben la posición antigua: `onConflict`
+    // entrega la posición vigente, no la del cuerpo del conflicto.
+    expect(subject.state).toBe(confirmed);
+    expect(states).toHaveLength(notified);
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0]).toBe(confirmed);
+    expect(conflicts[0]?.version).toBe(2);
+  });
+
   it('dispose cancela y deja de procesar la cola', async () => {
     const api = new SimServer();
     const subject = client(api);

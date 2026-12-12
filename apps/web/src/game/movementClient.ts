@@ -268,8 +268,11 @@ export class AuthoritativeMovementClient {
       case 'conflict': {
         const intent = this.#intentOf(command);
         this.#command = null;
-        this.#onConflict?.(result.reason, result.state);
-        this.#accept(result.state);
+        // Primero se acepta el estado del servidor y solo después se notifica:
+        // si la respuesta era más antigua que la posición confirmada, la
+        // reconciliación recibe la posición vigente, nunca la obsoleta.
+        const authoritative = this.#accept(result.state);
+        this.#onConflict?.(result.reason, authoritative);
         if (intent.conflictRetries < this.#maxConflictRetries) {
           // La misma intención, con la clave intacta, vuelve al frente; al
           // procesarse tomará la secuencia y la versión reconciliadas.
@@ -351,15 +354,20 @@ export class AuthoritativeMovementClient {
     return null;
   }
 
-  #accept(state: AuthoritativeState): void {
+  /**
+   * Guarda el estado si es más nuevo que el confirmado y devuelve siempre la
+   * posición vigente, para que quien notifique a la UI no use una antigua.
+   */
+  #accept(state: AuthoritativeState): AuthoritativeState {
     const current = this.#state;
     if (current !== null && !isNewerState(state, current)) {
       // Respuesta antigua o repetida: no reemplaza una posición confirmada
       // más nueva y no notifica al consumidor otra vez.
-      return;
+      return current;
     }
     this.#state = state;
     this.#onState?.(state);
+    return state;
   }
 }
 

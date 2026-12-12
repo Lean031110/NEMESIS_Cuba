@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
 import {
   AuthoritativeMovementClient,
+  isNewerState,
   type AuthoritativeState,
   type MovementApi,
   type MovementDirection,
@@ -76,11 +77,26 @@ export function GameView({
   const activeRef = useRef(active);
   const selectPlaceRef = useRef(onSelectPlace);
   const confirmedRef = useRef(onConfirmedPosition);
+  const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
   const [state, setState] = useState<AuthoritativeState | null>(null);
+
+  /**
+   * Única puerta de entrada de posiciones del servidor. Una respuesta más
+   * antigua que la última confirmada no se muestra ni se propaga al padre.
+   */
+  const acceptState = useCallback((next: AuthoritativeState) => {
+    const current = acceptedStateRef.current;
+    if (current !== null && !isNewerState(next, current)) {
+      return;
+    }
+    acceptedStateRef.current = next;
+    setState(next);
+    confirmedRef.current(next);
+  }, []);
   const [status, setStatus] = useState('sincronizando…');
   const [havana, setHavana] = useState(() => havanaTime());
 
@@ -94,15 +110,13 @@ export function GameView({
       api,
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
-        setState(next);
-        confirmedRef.current(next);
+        acceptState(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
-        setState(next);
         // La reconciliación también es una posición confirmada: el padre la
-        // recibe para recalcular el lugar actual.
-        confirmedRef.current(next);
+        // recibe para recalcular el lugar actual. Solo si es más nueva.
+        acceptState(next);
         setStatus(
           reason === 'version'
             ? 'conflicto de versión: reconciliado'

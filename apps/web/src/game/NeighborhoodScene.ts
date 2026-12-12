@@ -164,8 +164,11 @@ export class NeighborhoodScene extends Phaser.Scene {
         .circle(x, y, PLACE_RING_PX, PLACE_COLOR, 0)
         .setStrokeStyle(2, PLACE_COLOR, 0.75)
         .setDepth(23);
+      // Por encima de NPC y personaje: el marcador conserva su zona táctil
+      // aunque un vecino esté dibujado en el mismo punto.
       const zone = this.add
         .zone(x, y, PLACE_TOUCH_PX * 2, PLACE_TOUCH_PX * 2)
+        .setDepth(24)
         .setInteractive({ useHandCursor: true });
       zone.on('pointerdown', () => {
         this.#selectedPlaceId = place.id;

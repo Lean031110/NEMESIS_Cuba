@@ -6,9 +6,9 @@ import type { PhoneApi } from '../api/phoneApi';
 import type {
   ClockView,
   LifeSnapshot,
+  NeighborhoodPlaceView,
   NeighborhoodView,
   NpcView,
-  PlayerStateView,
   WorldEventView,
 } from '../api/types';
 import { HttpMovementApi } from '../game/httpMovementApi';
@@ -31,6 +31,15 @@ const GameView = lazy(() =>
   import('../game/GameView').then((module) => ({ default: module.GameView })),
 );
 
+/** Nombre visible de la app que abre cada lugar. */
+const PLACE_APP_LABELS: Record<NeighborhoodPlaceView['app'], string> = {
+  economy: 'Economía',
+  missions: 'Misiones',
+  social: 'Gente',
+  chat: 'Mensajes',
+  profile: 'Perfil',
+};
+
 export interface WorldAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
@@ -50,12 +59,16 @@ export function WorldApp({
 }: WorldAppProps): JSX.Element {
   const [clock, setClock] = useState<ClockView | null>(null);
   const [life, setLife] = useState<LifeSnapshot | null>(null);
-  const [position, setPosition] = useState<PlayerStateView | null>(null);
+  /**
+   * Única fuente de verdad de la posición mostrada: la última posición
+   * confirmada por el servidor. La lectura inicial y cada movimiento pasan por
+   * `acceptConfirmedPosition`, que descarta respuestas más antiguas.
+   */
+  const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
   const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
   const [npcs, setNpcs] = useState<NpcView[]>([]);
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
-  const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,7 +96,6 @@ export function WorldApp({
         ]);
       setClock(nextClock);
       setLife(nextLife);
-      setPosition(nextPosition);
       // La lectura inicial también es una posición del servidor; se guarda con
       // la misma regla de versiones que las actualizaciones de movimiento.
       setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
@@ -191,11 +203,11 @@ export function WorldApp({
         <article>
           <span>Posición</span>
           <strong>
-            {position === null
+            {confirmedPosition === null
               ? '—'
-              : `${Math.round(position.x / 1000)}, ${Math.round(position.y / 1000)}`}
+              : `${Math.round(confirmedPosition.x / 1000)}, ${Math.round(confirmedPosition.y / 1000)}`}
           </strong>
-          <small>versión {position?.version ?? '—'}</small>
+          <small>versión {confirmedPosition?.version ?? '—'}</small>
         </article>
         <article>
           <span>Energía / saciedad</span>
@@ -279,6 +291,9 @@ export function WorldApp({
               {canInteract
                 ? `Estás dentro del área de ${selectedPlace.name}.`
                 : `Acércate a ${selectedPlace.name} para interactuar.`}
+            </p>
+            <p className="muted small" data-testid="place-destination" data-app={selectedPlace.app}>
+              Te lleva a {PLACE_APP_LABELS[selectedPlace.app]}
             </p>
             {selectedProximity !== null && (
               <p className="muted small" data-testid="place-distance">
