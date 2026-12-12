@@ -72,6 +72,7 @@ const INVITATION: PlayerInstitutionInvitationView = {
 
 function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
   return {
+    characterId: MEMBER.characterId,
     myInstitutions: vi.fn(async () => ({ items: [INSTITUTION] })),
     institutions: vi.fn(async () => ({ items: [INSTITUTION], total: 1 })),
     myInvitations: vi.fn(async () => ({ items: [] })),
@@ -115,6 +116,23 @@ describe('InstitutionsApp', () => {
     expect(api.institutions).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['ausente', 'prohibido'])(
+    'el detalle anterior no concede permisos si el padrón está %s',
+    async (state) => {
+      const api = fakeApi({
+        institutionMembers: async () => {
+          if (state === 'prohibido') throw new ApiError(403, 'forbidden');
+          return { items: [] };
+        },
+      });
+      render(<InstitutionsApp api={api} />);
+      fireEvent.click(await screen.findByTestId('institution-card'));
+      await screen.findByText('ninguno', { selector: 'dd' });
+      await waitFor(() => expect(screen.queryByText('Cargando miembros…')).toBeNull());
+      expect(screen.queryByTestId('institution-archive')).toBeNull();
+      expect(screen.queryByTestId('institution-invite-role')).toBeNull();
+    },
+  );
   it('un filtro pendiente no vuelve a pedir los datos privados ni conserva el error anterior', async () => {
     const api = fakeApi({
       institutions: vi
@@ -150,7 +168,7 @@ describe('InstitutionsApp', () => {
       finish = resolve;
     });
     const api = fakeApi({
-      institutionMembers: vi.fn(async () => ({ items })),
+      institutionMembers: vi.fn(async () => ({ items: [MEMBER, ...items] })),
       changeInstitutionMemberRole: vi.fn(async () => {
         await gate;
         items[0] = { ...items[0]!, roleKey: 'admin', version: 2 };

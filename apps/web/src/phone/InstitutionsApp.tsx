@@ -209,7 +209,8 @@ export function InstitutionsApp({
           api.institutionMembers(institution.institutionId),
         ]);
         if (request !== generation.current) return;
-        if (detail.status === 'fulfilled') setSelected(detail.value);
+        if (detail.status === 'fulfilled')
+          setSelected({ ...detail.value, myRole: null, myMembershipVersion: null });
         else throw detail.reason;
         if (rosterResult.status === 'rejected') throw rosterResult.reason;
         const response = rosterResult.value;

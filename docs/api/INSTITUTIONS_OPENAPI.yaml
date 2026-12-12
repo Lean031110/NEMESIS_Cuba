@@ -291,10 +291,7 @@ paths:
               required: [inviteeCharacterId, roleKey]
               properties:
                 inviteeCharacterId:
-                  type: string
-                  format: uuid
-                  description: UUID de versión 1 a 5 con variante RFC.
-                  pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
+                  $ref: '#/components/schemas/RequestUuid'
                 roleKey:
                   type: string
                   pattern: '^[a-z][a-z_]{1,31}$'
@@ -517,22 +514,19 @@ components:
       in: path
       required: true
       schema:
-        type: string
-        format: uuid
+        $ref: '#/components/schemas/RequestUuid'
     CharacterId:
       name: characterId
       in: path
       required: true
       schema:
-        type: string
-        format: uuid
+        $ref: '#/components/schemas/RequestUuid'
     InvitationId:
       name: invitationId
       in: path
       required: true
       schema:
-        type: string
-        format: uuid
+        $ref: '#/components/schemas/RequestUuid'
     Origin:
       name: Origin
       in: header
@@ -554,6 +548,11 @@ components:
         maxLength: 128
         pattern: '^[A-Za-z0-9._:-]+$'
   schemas:
+    RequestUuid:
+      type: string
+      format: uuid
+      description: UUID de versión 1 a 5 con variante RFC.
+      pattern: '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$'
     InstitutionKind:
       type: string
       enum: [hospital, enterprise, government, community]

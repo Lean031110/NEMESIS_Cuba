@@ -1436,6 +1436,81 @@ async function main() {
         await persisted(world, id, T);
         assert.equal((await game.processMetabolism(world, T + HOUR)).processed, 1);
       });
+      await test('la siembra del worker respeta cancelación, bloqueo y un timeout menor', async () => {
+        const world = 'cancel-seed',
+          id = await registerCharacter('cancel_seed', world);
+        await economy.bootstrap(world);
+        await pool.query('DELETE FROM game_food_effect WHERE world_id=$1', [world]);
+        const ctrl = new AbortController();
+        let beganLife = false;
+        const wrapped = {
+          connect: async () => {
+            const c = await pool.connect();
+            await c.query('SET statement_timeout=100');
+            return {
+              query: async (...args) => {
+                const sql = String(args[0]);
+                if (sql.includes('INSERT INTO game_character_life')) beganLife = true;
+                const r = await c.query(...args);
+                if (sql.includes('INSERT INTO game_food_effect')) {
+                  assert.equal(
+                    (await c.query('SHOW statement_timeout')).rows[0].statement_timeout,
+                    '100ms',
+                  );
+                  ctrl.abort();
+                }
+                return r;
+              },
+              release: () => c.release(true),
+            };
+          },
+        };
+        await new LifeStore({ pool: wrapped }).seedMetabolism(world, T, {
+          statementTimeoutMs: 200,
+          signal: ctrl.signal,
+        });
+        assert.ok(ctrl.signal.aborted);
+        assert.equal(beganLife, false);
+        assert.equal(
+          (await pool.query('SELECT 1 FROM game_food_effect WHERE world_id=$1', [world])).rowCount,
+          0,
+        );
+        const url = new URL(pool.options.connectionString);
+        url.searchParams.set('statement_timeout', '0');
+        const bounded = createPgPool({ connectionString: url.href, maxConnections: 1 });
+        const holder = await pool.connect();
+        let timer;
+        try {
+          await bounded.query('SET lock_timeout=0');
+          await holder.query('BEGIN');
+          await holder.query('LOCK TABLE game_character_life IN ACCESS EXCLUSIVE MODE');
+          timer = setTimeout(() => {
+            void holder.query('ROLLBACK').catch(() => {});
+          }, 3000);
+          await assert.rejects(
+            new LifeStore({ pool: bounded }).seedMetabolism(world, T, { statementTimeoutMs: 150 }),
+            (e) => e.code === '57014',
+          );
+        } finally {
+          clearTimeout(timer);
+          try {
+            await holder.query('ROLLBACK');
+          } finally {
+            holder.release();
+            await bounded.end();
+          }
+        }
+        assert.equal(
+          (
+            await pool.query(
+              'SELECT 1 FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+              [world, id],
+            )
+          ).rowCount,
+          0,
+        );
+      });
+
       await test('cancelar al devolver candidatos revierte incluso la inicialización del reloj', async () => {
         const world = 'metab-cancel-candidate';
         const controller = new AbortController();

@@ -55,7 +55,6 @@ const metabolismPool = createPgPool({
   connectionString: metabolismConnectionString(env.databaseUrl, metabolismDeadlineMs),
   maxConnections: 2,
   applicationName: 'nemesis-worker-metabolism',
-  statementTimeoutMs: metabolismDeadlineMs,
 });
 
 for (const [label, workerPool] of [
@@ -208,8 +207,11 @@ try {
       if (!env.metabolismEnabled) return;
       const nowMs = Date.now();
       if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
-        await lifeStore.ensureFoodCatalog(env.worldId);
-        const seeded = await lifeStore.ensureLifeRows(env.worldId, nowMs);
+        const seeded = await lifeStore.seedMetabolism(env.worldId, nowMs, {
+          signal: controller.signal,
+          statementTimeoutMs: metabolismDeadlineMs,
+        });
+        if (controller.signal.aborted) return;
         lastMetabolismSeedMs = nowMs;
         if (seeded > 0) {
           log.info({ event: 'metabolism.life_rows_seeded', seeded });

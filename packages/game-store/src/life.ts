@@ -324,6 +324,22 @@ function clampBatch(value: number | undefined): number {
   return Math.min(batch, MAX_METABOLISM_BATCH);
 }
 
+function validateDeadline(deadline: number | undefined) {
+  if (
+    deadline !== undefined &&
+    (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > 2147483647)
+  )
+    throw new RangeError('invalid metabolism statement timeout');
+}
+async function applyDeadline(client: PoolClient, deadline: number | undefined) {
+  // pg gives URL parameters precedence over pool options. Bound every row locally,
+  // before the clock lock, without extending a shorter server deadline.
+  if (deadline !== undefined)
+    await client.query(
+      `SELECT set_config('statement_timeout', LEAST(NULLIF(setting::int,0), $1::int)::text, true) FROM pg_settings WHERE name='statement_timeout'`,
+      [deadline],
+    );
+}
 export class LifeStore {
   readonly #pool: Pool;
   // Scheduling hints only: failed writes roll back, so PostgreSQL remains authoritative.
@@ -717,7 +733,10 @@ export class LifeStore {
    * productos que ya existan en el catálogo estatal; es idempotente.
    */
   async ensureFoodCatalog(worldId: string): Promise<number> {
-    const result = await this.#pool.query(
+    return this.#insertFood(this.#pool, worldId);
+  }
+  async #insertFood(db: Pick<PoolClient, 'query'>, worldId: string) {
+    const result = await db.query(
       `INSERT INTO game_food_effect(world_id,product_id,satiety_per_unit,energy_per_unit,description,test_only)
        SELECT p.world_id,d.product_id,d.satiety,d.energy,d.description,false
        FROM economy_state_product p JOIN game_food_default d USING(product_id)
@@ -732,7 +751,10 @@ export class LifeStore {
    * Permite que el trabajador procese también a quien nunca abrió la app.
    */
   async ensureLifeRows(worldId: string, nowMs: number): Promise<number> {
-    const result = await this.#pool.query(
+    return this.#insertLife(this.#pool, worldId, nowMs);
+  }
+  async #insertLife(db: Pick<PoolClient, 'query'>, worldId: string, nowMs: number) {
+    const result = await db.query(
       `INSERT INTO game_character_life (world_id, character_id, last_applied_ms, mood)
        SELECT world_id, character_id, $2, $3 FROM character WHERE world_id = $1
        ON CONFLICT (world_id, character_id) DO NOTHING`,
@@ -741,6 +763,39 @@ export class LifeStore {
     return result.rowCount ?? 0;
   }
 
+  /** The worker seeds both tables under its own deadline and commits only a complete pass. */
+  async seedMetabolism(
+    worldId: string,
+    nowMs: number,
+    options: Pick<MetabolismOptions, 'statementTimeoutMs' | 'signal'>,
+  ): Promise<number> {
+    validateDeadline(options.statementTimeoutMs);
+    if (options.signal?.aborted) return 0;
+    const client = await this.#pool.connect();
+    let discard = false;
+    try {
+      if (options.signal?.aborted) return 0;
+      await client.query('BEGIN');
+      await applyDeadline(client, options.statementTimeoutMs);
+      if (!options.signal?.aborted) await this.#insertFood(client, worldId);
+      const seeded = options.signal?.aborted ? 0 : await this.#insertLife(client, worldId, nowMs);
+      if (options.signal?.aborted) {
+        await client.query('ROLLBACK');
+        return 0;
+      }
+      await client.query('COMMIT');
+      return seeded;
+    } catch (error) {
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        discard = true;
+      }
+      throw error;
+    } finally {
+      client.release(discard);
+    }
+  }
   /**
    * Avanza el metabolismo de un lote de personajes atrasados. No depende de que
    * el jugador esté conectado. Usa `last_applied_ms` como punto de control y
@@ -753,11 +808,7 @@ export class LifeStore {
   ): Promise<MetabolismReport> {
     const batchSize = clampBatch(options.batchSize);
     const deadline = options.statementTimeoutMs;
-    if (
-      deadline !== undefined &&
-      (!Number.isSafeInteger(deadline) || deadline < 1 || deadline > 2147483647)
-    )
-      throw new RangeError('invalid metabolism statement timeout');
+    validateDeadline(deadline);
     const minAgeMs = Math.max(0, Math.trunc(options.minAgeMs ?? 0));
     const rates = options.rates ?? this.#rates;
     const empty = { scanned: 0, processed: 0, skipped: 0, errors: 0, lagMs: 0 };
@@ -783,13 +834,7 @@ export class LifeStore {
         let attempted: string | undefined;
         try {
           await client.query('BEGIN');
-          // pg gives URL parameters precedence over pool options. Bound every row locally,
-          // before the clock lock, without extending a shorter server deadline.
-          if (deadline !== undefined)
-            await client.query(
-              `SELECT set_config('statement_timeout', LEAST(NULLIF(setting::int,0), $1::int)::text, true) FROM pg_settings WHERE name='statement_timeout'`,
-              [deadline],
-            );
+          await applyDeadline(client, deadline);
           await this.#clock.read(client, worldId, nowMs, true);
           if (options.signal?.aborted) {
             await client.query('ROLLBACK');

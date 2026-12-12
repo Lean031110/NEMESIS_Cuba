@@ -84,6 +84,53 @@ describe('PhoneApi — sesión', () => {
     expect(pendingMutations.size).toBe(0);
   });
 
+  it.each(['mercado', 'cadeca', 'revolico', 'oferta', 'invitación'] as const)(
+    'una respuesta perdida en %s solo confirma una operación al reintentar',
+    async (op) => {
+      const committed = new Set<string>();
+      const keys: string[] = [];
+      let life = new AbortController();
+      vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+        const key = new Headers(init.headers).get('idempotency-key')!;
+        keys.push(key);
+        committed.add(key);
+        if (keys.length === 1) {
+          life.abort();
+          throw Error('respuesta perdida tras commit');
+        }
+        return response(201, {});
+      });
+      const api = new PhoneApi({
+        worldId: 'cuba',
+        characterId: 'ana',
+        sessionSignal: () => life.signal,
+      });
+      const call = (upper = false) => {
+        switch (op) {
+          case 'mercado':
+            return api.buyProduct('pan', 1);
+          case 'cadeca':
+            return api.convertCadeca(2);
+          case 'revolico':
+            return api.buyRevolico('listing', 1);
+          case 'oferta':
+            return api.createRevolico('pan', 1, 10);
+          case 'invitación': {
+            const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+            return api.inviteToInstitution(id, upper ? id.toUpperCase() : id, 'member');
+          }
+        }
+      };
+      await expect(call()).rejects.toMatchObject({ status: 0 });
+      life = new AbortController();
+      await call(true);
+      expect(keys[0]).toBe(keys[1]);
+      expect(committed.size).toBe(1);
+      await call();
+      expect(committed.size).toBe(2);
+    },
+  );
+
   it('cancela la posición del teléfono al cerrar sesión sin volver a invalidarla', async () => {
     const onUnauthorized = vi.fn();
     const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana', onUnauthorized });
