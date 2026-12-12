@@ -29,9 +29,12 @@ import { LifeStore } from '../../packages/game-store/dist/index.js';
 
 const COUNTS = (process.env['METABOLISM_BENCH_COUNTS'] ?? '100,1000,10000')
   .split(',')
-  .map((value) => Number(value.trim()))
-  .filter((value) => Number.isInteger(value) && value > 0);
-if (!COUNTS.length) throw Error('se requiere al menos una población positiva');
+  .map((raw) => {
+    const count = Number(raw.trim());
+    if (!Number.isSafeInteger(count) || count < 1)
+      throw Error('población inválida: ' + JSON.stringify(raw));
+    return count;
+  });
 const requestedBatch = Number(process.env['METABOLISM_BENCH_BATCH'] ?? 500);
 if (!Number.isSafeInteger(requestedBatch) || requestedBatch < 1) throw Error('lote inválido');
 const BATCH = Math.min(1000, requestedBatch);
@@ -137,17 +140,22 @@ async function main() {
       const memoryBefore = process.memoryUsage();
       const started = performance.now();
       let batches = 0;
+      let processingMs = 0;
       let scanned = 0;
       let processed = 0;
       let skipped = 0;
       let errors = 0;
       let lagMs = 0;
       for (;;) {
+        const batchStarted = performance.now();
         const report = await store.processMetabolism(WORLD, now, {
           batchSize: BATCH,
           minAgeMs: 1,
         });
-        batches += 1;
+        if (report.scanned > 0) {
+          batches++;
+          processingMs += performance.now() - batchStarted;
+        }
         scanned += report.scanned;
         processed += report.processed;
         skipped += report.skipped;
@@ -170,7 +178,7 @@ async function main() {
         errors,
         elapsedMs: Math.round(elapsedMs),
         charactersPerSecond: Number((processed / (elapsedMs / 1000)).toFixed(1)),
-        avgBatchMs: Number((elapsedMs / batches).toFixed(1)),
+        avgBatchMs: Number((processingMs / batches).toFixed(1)),
         queries: QUERY_STATS.queries,
         queriesPerCharacter: Number((QUERY_STATS.queries / count).toFixed(2)),
         maxLagMs: lagMs,

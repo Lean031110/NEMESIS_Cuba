@@ -38,7 +38,8 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
         .fn()
         .mockResolvedValueOnce({ worldTimeMs: latest - 5000, version: 1 })
         .mockResolvedValue({ worldTimeMs: latest, version: 1 }),
-      life: vi.fn().mockResolvedValue({ energy: 100, hunger: 100, version: 1, siesta: null }),
+      life: vi.fn().mockResolvedValue({ energy: 92, hunger: 75, version: 3, siesta: null }),
+      rest: () => delay.then(() => ({ energy: 40, hunger: 12, version: 2, siesta: null })),
       position: () =>
         delay.then(() => ({
           worldId: 'world',
@@ -62,6 +63,9 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
       />,
     );
     await act(async () => {
+      screen.getByRole('button', { name: 'Descansar' }).click();
+    });
+    await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
     const value = new Date(latest).toLocaleTimeString('es-CU');
@@ -76,6 +80,7 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
     });
     expect(screen.getByText(value)).toBeTruthy();
     expect(screen.getByText('9, 8')).toBeTruthy();
+    expect(screen.getByText('92 / 75')).toBeTruthy();
   } finally {
     cleanup();
     vi.useRealTimers();

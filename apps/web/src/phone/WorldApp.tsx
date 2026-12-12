@@ -161,7 +161,7 @@ export function WorldApp({
     setNotice(null);
     try {
       const next = await api.rest();
-      setLife(next);
+      setLife((old) => (old && old.version > next.version ? old : next));
       setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
     } catch (caught) {
       setError(errorLabel(caught));

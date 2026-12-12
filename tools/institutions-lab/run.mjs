@@ -386,9 +386,40 @@ async function main() {
         assert.equal(pending.rows[0].n, 1);
       });
 
+      await test('reemplazar una oferta une el final, el alta y su auditoría', async () => {
+        const target = await register('inst_offer_time', WORLD);
+        const invite = (roleKey) =>
+          store.invite(
+            WORLD,
+            ownerId,
+            communityId,
+            { inviteeCharacterId: target, roleKey },
+            crypto.randomUUID(),
+            NOW,
+          );
+        const old = await invite('admin');
+        await pool.query(
+          "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '30 seconds' WHERE invitation_id=$1",
+          [old.invitationId],
+        );
+        const next = await invite('member');
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT o.responded_at>=o.created_at AS ordered, o.responded_at=n.created_at AND n.created_at=a.created_at AS same FROM player_institution_invitation o JOIN player_institution_invitation n ON n.invitation_id=$2 JOIN game_audit_log a ON a.world_id=n.world_id AND a.details->>'invitationId'=n.invitation_id::text AND a.action='player_institution.invite' WHERE o.invitation_id=$1`,
+              [old.invitationId, next.invitationId],
+            )
+          ).rows,
+          [{ ordered: true, same: true }],
+        );
+      });
       await test('rechazar una invitación y no poder aceptarla después', async () => {
         const inbox = await store.listInvitations(WORLD, outsiderId, NOW);
         const invitationId = inbox.items[0].invitationId;
+        await pool.query(
+          "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '1 minute' WHERE invitation_id=$1",
+          [invitationId],
+        );
         const declined = await store.respondInvitation(
           WORLD,
           outsiderId,
@@ -398,6 +429,15 @@ async function main() {
           `respond-${invitationId}-decline`,
         );
         assert.equal(declined.invitation.status, 'declined');
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT i.responded_at >= i.created_at AS ordered,i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.decline' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
+              [invitationId],
+            )
+          ).rows,
+          [{ ordered: true, same: true }],
+        );
         const replay = await store.respondInvitation(
           WORLD,
           outsiderId,
@@ -441,12 +481,14 @@ async function main() {
           crypto.randomUUID(),
         );
         const db = await pool.connect();
+        let transactionOpen = false;
         try {
           await assert.rejects(
             db.query('DELETE FROM character WHERE world_id=$1 AND character_id=$2', args),
             { code: '23503' },
           );
           await db.query('BEGIN');
+          transactionOpen = true;
           assert.equal(
             (
               await db.query(
@@ -462,6 +504,7 @@ async function main() {
             1,
           );
           await db.query('ROLLBACK');
+          transactionOpen = false;
           assert.equal(
             (
               await db.query(
@@ -472,8 +515,15 @@ async function main() {
             1,
           );
         } finally {
-          await db.query('ROLLBACK');
-          db.release();
+          let discard = false;
+          try {
+            if (transactionOpen) await db.query('ROLLBACK');
+          } catch {
+            // Cleanup runs after the failing assertion: preserve its diagnostic.
+            discard = true;
+          } finally {
+            db.release(discard);
+          }
         }
       });
       for (const op of ['responder', 'renovar'])
@@ -1000,10 +1050,29 @@ async function main() {
           'invite-nurse-0001',
           NOW,
         );
+        await pool.query(
+          "UPDATE player_institution_membership SET updated_at=clock_timestamp()+interval '3 minutes' WHERE world_id=$1 AND institution_id=$2",
+          [WORLD, hospitalId],
+        );
+        const latestChild = (
+          await pool.query(
+            "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '5 minutes' WHERE invitation_id=$1 RETURNING created_at::text AS at",
+            [invitation.invitationId],
+          )
+        ).rows[0].at;
         const archived = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
         assert.equal(archived.status, 'archived');
         const again = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
         assert.equal(again.status, 'archived');
+        assert.equal(
+          (
+            await pool.query(
+              'SELECT responded_at>=created_at AND responded_at>=$2::timestamptz AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+              [invitation.invitationId, latestChild],
+            )
+          ).rows[0].ordered,
+          true,
+        );
         const transition = await pool.query(
           "SELECT i.updated_at = a.created_at AS same FROM player_institution i JOIN game_audit_log a ON a.world_id=i.world_id AND a.subject=i.institution_id::text WHERE i.world_id=$1 AND i.institution_id=$2 AND a.action='player_institution.archive'",
           [WORLD, hospitalId],

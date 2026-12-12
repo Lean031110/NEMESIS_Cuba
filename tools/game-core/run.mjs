@@ -641,6 +641,7 @@ async function main() {
         await seedInventory(METAB, id, 'pan', 3);
         await game.getLife(METAB, id, T);
         await setLife(METAB, id, 50, 50, T);
+        await setLife(METAB, id, 50.0005, 50.0005, T);
         const first = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
         await seedInventory(METAB, id, 'pan', 3);
         const second = await game.eat(METAB, id, { productId: 'pan', units: 1 }, 'metab-idem-1', T);
@@ -664,6 +665,11 @@ async function main() {
           ).rows[0].exact,
           true,
         );
+        const projections = await pool.query(
+          `SELECT r.satiety_before=(a.details->>'satietyBefore')::numeric AND r.satiety_after=(a.details->>'satietyAfter')::numeric AND r.energy_before=(a.details->>'energyBefore')::numeric AND r.energy_after=(a.details->>'energyAfter')::numeric AS same FROM game_food_consumption r JOIN game_audit_log a ON a.world_id=r.world_id AND a.correlation_id=r.idempotency_key AND a.action='game.life.eat' WHERE r.world_id=$1 AND r.character_id=$2 AND r.idempotency_key='metab-idem-1'`,
+          [METAB, id],
+        );
+        assert.deepEqual(projections.rows, [{ same: true }]);
         assert.equal(first.consumed.replayed, false);
         assert.equal(second.consumed.replayed, true);
         assert.equal(second.life.hunger, first.life.hunger);

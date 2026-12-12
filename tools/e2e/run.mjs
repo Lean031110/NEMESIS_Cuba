@@ -1152,27 +1152,38 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       testingOutage = true;
       try {
         await context.setOffline(true);
-        const [, disconnected] = await Promise.all([
+        await Promise.all([
+          page.waitForEvent('requestfailed', {
+            timeout: 15000,
+            predicate: (req) =>
+              req.method() === 'GET' &&
+              req.url() === WEB_ORIGIN + lifePath &&
+              req.failure()?.errorText === 'net::ERR_INTERNET_DISCONNECTED',
+          }),
           page.waitForEvent('console', {
-            timeout: 10000,
+            timeout: 15000,
             predicate: (msg) =>
               msg.location().url === WEB_ORIGIN + lifePath &&
               msg.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED',
           }),
-          page.evaluate(async (path) => {
-            try {
-              await fetch(path, { cache: 'no-store' });
-              return false;
-            } catch {
-              return true;
-            }
-          }, lifePath),
         ]);
-        assert.ok(disconnected, 'la lectura de vida falló sin red');
       } finally {
         await context.setOffline(false);
         testingOutage = false;
       }
+      const recovered = await (
+        await page.waitForResponse(
+          (r) => r.url() === WEB_ORIGIN + lifePath && r.request().method() === 'GET' && r.ok(),
+          { timeout: 15000 },
+        )
+      ).json();
+      assert.equal(recovered.characterId, started.characterId);
+      await page
+        .getByTestId('world-vitals')
+        .getByText(`${Math.round(recovered.energy)} / ${Math.round(recovered.hunger)}`, {
+          exact: true,
+        })
+        .waitFor();
       await page.reload();
       await page.getByTestId('nav-world').click();
       const resumed = await page.evaluate(async (worldId) => {
@@ -1264,7 +1275,8 @@ async function launchBrowser() {
   ];
   try {
     return await chromium.launch({ args, executablePath: process.env['E2E_CHROMIUM_PATH'] });
-  } catch {
+  } catch (error) {
+    if (process.env['E2E_CHROMIUM_PATH']) throw error;
     console.log('Chromium no disponible; instalando navegador de Playwright…');
     const install = spawnSync('npx', ['playwright', 'install', '--with-deps', 'chromium'], {
       cwd: REPO_ROOT,
