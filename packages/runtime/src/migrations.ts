@@ -341,7 +341,8 @@ export async function runMigrations(
               AND pg_get_constraintdef(oid) LIKE '%owner_kind%'`);
           if (
             guards.rows.length !== 1 ||
-            guards.rows[0]?.['conname'] !== 'economy_account_owner_kind_check'
+            (guards.rows[0] as { conname?: unknown } | undefined)?.conname !==
+              'economy_account_owner_kind_check'
           )
             throw new MigrationError(
               '0030: restricción local o inesperada de owner_kind; revisar antes de actualizar',
