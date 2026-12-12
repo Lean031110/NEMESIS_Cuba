@@ -21,9 +21,15 @@ import {
   PlayerInstitutionError,
   PlayerInstitutionStore,
 } from '../../packages/game-store/dist/index.js';
-import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
+import {
+  IdentityStore,
+  hashPassword,
+  SessionPrincipalResolver,
+  CaptureEmailTransport,
+  SESSION_COOKIE,
+  CSRF_COOKIE,
+} from '../../services/api/dist/auth.js';
 import { buildApp } from '../../services/api/dist/app.js';
-import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -1037,27 +1043,83 @@ async function main() {
     });
 
     await group('API HTTP', async () => {
+      const now = () => new Date(NOW);
+      const origin = 'https://institutions.example.test';
+      const principals = new SessionPrincipalResolver(identity, now);
       const app = buildApp({
         pool,
         nodeEnv: 'test',
         logger: false,
         expectedMigrations: migrationIdentities(files),
+        auth: {
+          store: identity,
+          config: {
+            nodeEnv: 'test',
+            appOrigin: origin,
+            mail: new CaptureEmailTransport(),
+            now,
+            sessionTtlMs: 3600000,
+            emailTokenTtlMs: 3600000,
+            resetTokenTtlMs: 3600000,
+          },
+        },
         institutions: {
           service: store,
-          principals: createStaticTokenPrincipalResolver({
-            'token-owner': { playerId: ownerId, worldIds: [WORLD] },
-            'token-member': { playerId: memberId, worldIds: [WORLD] },
-            'token-outsider': { playerId: outsiderId, worldIds: [WORLD] },
-            'token-foreign': { playerId: foreignId, worldIds: [OTHER_WORLD] },
-          }),
+          principals,
           now: () => NOW,
         },
       });
-      const owner = { authorization: 'Bearer token-owner' };
-      const outsider = { authorization: 'Bearer token-outsider' };
-      const foreign = { authorization: 'Bearer token-foreign' };
-
+      async function sessionHeaders(id) {
+        const { rows } = await pool.query(
+          'SELECT account_id FROM character WHERE character_id=$1',
+          [id],
+        );
+        const session = await identity.createSession(rows[0].account_id, id, now(), 3600000, null);
+        return {
+          origin,
+          cookie: `${SESSION_COOKIE}=${session.token}; ${CSRF_COOKIE}=${session.csrfToken}`,
+          'x-csrf-token': session.csrfToken,
+        };
+      }
+      const [owner, member, outsider, foreign] = await Promise.all(
+        [ownerId, memberId, outsiderId, foreignId].map(sessionHeaders),
+      );
       try {
+        await test('sesión persistida, Origin, CSRF, mundo y actor en transporte HTTP', async () => {
+          const address = await app.listen({ host: '127.0.0.1', port: 0 });
+          const payload = { kind: 'community', name: 'Club con sesión' };
+          for (const [field, value, reason] of [
+            ['origin', null, 'forbidden_origin'],
+            ['origin', 'https://incorrect.invalid', 'forbidden_origin'],
+            ['x-csrf-token', null, 'invalid_csrf'],
+            ['x-csrf-token', 'incorrect', 'invalid_csrf'],
+            [null, null, null],
+          ]) {
+            const headers = {
+              ...owner,
+              'content-type': 'application/json',
+              'idempotency-key': 'http-real-session',
+            };
+            if (field) {
+              if (value === null) delete headers[field];
+              else headers[field] = value;
+            }
+            const url = address + '/worlds/' + WORLD + '/player-institutions';
+            const post = (url, body) =>
+              fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+            if (!field) {
+              assert.equal(
+                (await post(address + '/worlds/' + OTHER_WORLD + '/player-institutions', payload))
+                  .status,
+                403,
+              );
+              assert.equal((await post(url, { ...payload, characterId: outsiderId })).status, 400);
+            }
+            const response = await post(url, payload);
+            assert.equal(response.status, reason ? 403 : 201);
+            if (reason) assert.equal((await response.json()).error, reason);
+          }
+        });
         await test('sin sesión devuelve 401 y otro mundo 403', async () => {
           const anonymous = await app.inject({
             method: 'GET',
@@ -1157,7 +1219,7 @@ async function main() {
           const members = await app.inject({
             method: 'GET',
             url: `/worlds/${WORLD}/player-institutions/${apiInstitutionId}/members`,
-            headers: { authorization: 'Bearer token-member' },
+            headers: member,
           });
           assert.equal(members.statusCode, 403);
           const leave = await app.inject({
