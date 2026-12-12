@@ -56,8 +56,10 @@ async function freePort() {
 }
 const ALL_VIEWPORTS = [
   { name: '360x640', width: 360, height: 640 },
+  { name: '390x844', width: 390, height: 844 },
   { name: '768x1024', width: 768, height: 1024 },
   { name: '1280x720', width: 1280, height: 720 },
+  { name: '1366x768', width: 1366, height: 768 },
 ];
 const selected = (process.env['E2E_VIEWPORTS'] ?? '')
   .split(',')
@@ -216,6 +218,98 @@ function pixels(buffer) {
 function hudPosition(text) {
   const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text ?? '');
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
+}
+
+function hudVersion(text) {
+  const match = /v(\d+)/.exec(text ?? '');
+  return match === null ? 0 : Number(match[1]);
+}
+
+/** Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una condición. */
+async function holdKeyUntil(page, key, predicate, label, arg) {
+  await page.keyboard.down(key);
+  try {
+    await page.waitForFunction(predicate, arg, { timeout: 30_000 });
+  } catch {
+    throw new Error(`no se alcanzó ${label} manteniendo ${key}`);
+  } finally {
+    await page.keyboard.up(key);
+  }
+}
+
+/**
+ * Camina hasta el lugar con los controles existentes: baja por la calle oeste
+ * del edificio, corrige la altura con pulsaciones cortas y entra desde el sur
+ * hasta que la acción contextual se habilita.
+ */
+async function walkToPlace(page, target) {
+  const minY = target.y - 400;
+  await holdKeyUntil(
+    page,
+    's',
+    (limit) => {
+      const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+      const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+      return match !== null && Number(match[2]) >= limit;
+    },
+    'la altura del lugar',
+    minY,
+  );
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    if (position === null) throw new Error('sin posición confirmada al corregir la altura');
+    const delta = target.y - position.y;
+    if (Math.abs(delta) <= 300) break;
+    await tapKey(page, delta > 0 ? 's' : 'w');
+  }
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    if (await page.getByTestId('place-action').isEnabled()) return;
+    const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
+    await tapKey(page, target.x - position.x >= 0 ? 'd' : 'a');
+  }
+  throw new Error('la acción contextual no se habilitó al acercarse al lugar');
+}
+
+/**
+ * Pulsación corta de una tecla de movimiento. Cada pulsación es una intención
+ * real; se espera la confirmación del servidor antes de seguir.
+ */
+async function tapKey(page, key, holdMs = 90) {
+  const before = hudVersion(await page.getByTestId('hud-metrics').textContent());
+  await page.keyboard.down(key);
+  await sleep(holdMs);
+  await page.keyboard.up(key);
+  await page
+    .waitForFunction(
+      (version) => {
+        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+        const match = /v(\d+)/.exec(text);
+        return match !== null && Number(match[1]) > version;
+      },
+      before,
+      { timeout: 15_000 },
+    )
+    .catch(() => undefined);
+}
+
+/**
+ * Pulsa un marcador de la escena Phaser. El canvas se estira al contenedor, así
+ * que la coordenada de la escena (unidades de mundo × 0,04 px) se escala al
+ * tamaño real del elemento.
+ */
+async function clickScenePoint(page, canvas, point) {
+  const box = await canvas.boundingBox();
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  const sceneWidth = 960;
+  const sceneHeight = 640;
+  const pixelsPerUnit = 0.04;
+  await canvas.click({
+    position: {
+      x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
+      y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
+    },
+  });
 }
 
 async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
@@ -691,6 +785,98 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const stats = pixels(shot);
       assert.ok(stats.colors > 12, `la escena debe mostrar el barrio (${stats.colors} colores)`);
       await page.screenshot({ path: path.join(ARTIFACTS, `${viewport.name}-barrio.png`) });
+    });
+
+    let bodega = null;
+    await step('lugar-fuera-de-alcance', async () => {
+      await page.getByTestId('place-panel').waitFor({ timeout: 20_000 });
+      assert.equal(
+        await page.locator('[data-testid^="place-item-"]').count(),
+        7,
+        'el barrio debe ofrecer los siete lugares',
+      );
+      assert.equal(
+        await page.getByTestId('place-hint').count(),
+        1,
+        'sin lugar seleccionado no debe existir una acción contextual',
+      );
+      const canvas = page.locator('.game-canvas canvas').first();
+      await canvas.waitFor({ state: 'visible', timeout: 20_000 });
+      const neighborhood = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return (await fetch(`/worlds/${world}/neighborhood`)).json();
+      });
+      bodega = neighborhood.places.find((place) => place.id === 'bodega-la-esquina');
+      assert.ok(bodega !== undefined, 'el contrato del barrio debe incluir la bodega');
+
+      // Selección real desde la escena Phaser: se pulsa su marcador.
+      await clickScenePoint(page, canvas, bodega);
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      const action = page.getByTestId('place-action');
+      assert.equal(
+        await action.isEnabled(),
+        false,
+        'fuera del radio la interacción física debe estar deshabilitada',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity').textContent()) ?? '',
+        /Fuera de alcance/,
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Acércate/,
+      );
+    });
+
+    await step('lugar-en-alcance', async () => {
+      assert.ok(bodega !== null, 'la bodega debe haberse resuelto antes de caminar');
+      // Ruta real por la calle con los controles existentes. No se escribe
+      // ninguna coordenada del jugador.
+      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      assert.equal(
+        await page.getByTestId('place-action').isEnabled(),
+        true,
+        'la acción debe habilitarse al entrar en el radio',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity').textContent()) ?? '',
+        /Puedes interactuar/,
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Estás dentro/,
+      );
+      assert.match((await page.getByTestId('place-current').textContent()) ?? '', /Bodega/);
+      assert.match((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+    });
+
+    await step('lugar-al-alejarse', async () => {
+      await holdKeyUntil(
+        page,
+        'a',
+        () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
+        'salir del radio',
+      );
+      assert.equal(
+        await page.getByTestId('place-action').isEnabled(),
+        false,
+        'al salir del radio la acción debe volver a deshabilitarse',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Acércate/,
+      );
+      assert.doesNotMatch((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+    });
+
+    await step('lugar-abre-app', async () => {
+      assert.ok(bodega !== null, 'la bodega debe estar resuelta');
+      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      await page.getByTestId('place-action').click();
+      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
     });
 
     const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
