@@ -9,7 +9,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
@@ -36,14 +40,6 @@ const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'game-lab';
 const NOW = new Date('2026-12-08T12:00:00.000Z');
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);
@@ -182,6 +178,36 @@ async function main() {
 
     const game = new GameStore({ pool, rewards: economy, policies });
 
+    await test('el pool de una base externa desechable conserva las opciones de conexión', async () => {
+      const name = 'pgopts_' + RUN_ID;
+      const url = new URL(pool.options.connectionString);
+      const options = url.searchParams.get('options');
+      url.searchParams.set(
+        'options',
+        [options, '-c lock_timeout=1733ms'].filter(Boolean).join(' '),
+      );
+      const external = await startPostgres({ database: name, externalUrl: url.href });
+      let poolProbe;
+      try {
+        const target = connectionString(external, name);
+        assert.equal(new URL(target).search, url.search);
+        poolProbe = createPgPool({
+          connectionString: target,
+          maxConnections: 1,
+          applicationName: 'pg-options-lab',
+        });
+        const { rows } = await poolProbe.query(
+          "SELECT current_database() AS db,current_setting('lock_timeout') AS setting",
+        );
+        assert.deepEqual(rows, [{ db: name, setting: '1733ms' }]);
+      } finally {
+        try {
+          await poolProbe?.end();
+        } finally {
+          await external.stop();
+        }
+      }
+    });
     await group('reloj del mundo', async () => {
       await test('avanza y calcula ticks', async () => {
         const start = await game.getClock(WORLD, 1_000);

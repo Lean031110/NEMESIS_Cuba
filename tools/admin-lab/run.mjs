@@ -9,7 +9,11 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { hash } from '@node-rs/argon2';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
@@ -32,14 +36,6 @@ const ORIGIN = 'http://localhost:5173';
 const PASSWORD = 'admin-password-2026';
 const SECRET_KEY = 'clave-de-administracion-de-32-caracteres';
 const TOTP_SECRET = generateTotpSecret();
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 function cookies(response) {
   const raw = response.headers['set-cookie'];

@@ -15,20 +15,17 @@ import { fileURLToPath } from 'node:url';
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { EventLog, loadMigrations, runMigrations } from '../../packages/runtime/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
-import { asSqlClient, startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as urlFor,
+  asSqlClient,
+  startPostgres,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
 const WORLD = 'nemesis-cuba-demo';
 const NOW = new Date('2026-12-07T12:00:00.000Z');
 const TTL_MS = 60 * 60 * 1_000;
-
-function urlFor(server, database) {
-  const credentials = server.password
-    ? `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`
-    : encodeURIComponent(server.user);
-  return `postgres://${credentials}@${server.host}:${server.port}/${database}`;
-}
 
 async function migrate(pool) {
   const client = await pool.connect();

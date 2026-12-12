@@ -57,6 +57,19 @@ export function externalDatabaseUrl(server, database) {
   return url.toString();
 }
 
+// Pools, child processes and one-off clients use identical options.
+export function labDatabaseUrl(server, database) {
+  const external = externalDatabaseUrl(server, database);
+  if (external) return external;
+  const url = new URL('postgres://localhost');
+  url.hostname = server.host;
+  url.port = String(server.port);
+  url.username = server.user;
+  if (server.password !== undefined) url.password = server.password;
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
 /** Crea una conexión `pg` normal (TCP) al servidor del laboratorio. */
 export function makeClient(server, database = 'postgres') {
   const connectionString = externalDatabaseUrl(server, database);
@@ -173,8 +186,10 @@ async function attachExternal(url, database) {
  * La limpieza se garantiza también cuando `initdb`, `pg_ctl` o la conexión
  * inicial fallan: el directorio temporal y el proceso no quedan vivos.
  */
-export async function startPostgres({ database = 'nemesis' } = {}) {
-  const externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim();
+export async function startPostgres({
+  database = 'nemesis',
+  externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim(),
+} = {}) {
   if (externalUrl) {
     return attachExternal(externalUrl, database);
   }

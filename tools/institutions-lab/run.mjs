@@ -10,7 +10,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import {
-  externalDatabaseUrl,
+  labDatabaseUrl as connectionString,
   startPostgres,
   REPO_ROOT,
 } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -41,16 +41,6 @@ const WORLD = 'institutions-lab';
 const OTHER_WORLD = 'other-world';
 const NOW = Date.parse('2026-12-09T12:00:00.000Z');
 const DAY = 24 * 60 * 60 * 1000;
-
-function connectionString(server, database) {
-  const external = externalDatabaseUrl(server, database);
-  if (external) return external;
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 async function expectError(promise, code, status) {
   let thrown;

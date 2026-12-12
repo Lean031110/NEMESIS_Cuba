@@ -29,7 +29,10 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -99,14 +102,6 @@ async function waitForHttp(url, attempts = 60, delayMs = 250) {
     await sleep(delayMs);
   }
   throw new Error(`no respondió ${url}`);
-}
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
 }
 
 async function freshDatabase(adminUrl, name) {
