@@ -814,12 +814,10 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         pending: Map<number, ChatMessageView>;
       }
       const subscriptions = new Map<string, ChatSubscriber>();
-      const syncStates = new Map<string, SyncState>();
       let closed = false;
       const cleanup = (): void => {
         for (const subscriber of subscriptions.values()) hub.unsubscribe(subscriber);
         subscriptions.clear();
-        syncStates.clear();
       };
       const sessionTimer = setInterval(() => {
         if (closed) return;
@@ -906,17 +904,12 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             );
             return;
           }
-          if (existing !== undefined) {
-            hub.unsubscribe(existing);
-            subscriptions.delete(conversationId);
-            syncStates.delete(conversationId);
-          }
           const state: SyncState = {
             ready: false,
             seen: new Set<number>(),
             pending: new Map<number, ChatMessageView>(),
           };
-          syncStates.set(conversationId, state);
+
           let subscriberActive = true;
           const subscriber: ChatSubscriber = {
             characterId: auth.playerId,
@@ -946,10 +939,14 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
                 if (state.seen.has(view.seq)) return;
                 state.seen.add(view.seq);
               }
-              if (!closed && subscriberActive) socket.send(data);
+              if (!closed && subscriberActive && subscriptions.get(conversationId) === subscriber)
+                socket.send(data);
             },
             close: (code, reason) => {
+              closed = true;
               subscriberActive = false;
+              clearInterval(sessionTimer);
+              cleanup();
               socket.close(code, reason);
             },
           };
@@ -962,6 +959,22 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               conversationId,
               options.includeTestOnly,
             );
+            if (closed) return;
+            // Keep the active subscription visible to block notifications until
+            // its replacement is authorized. Swap both entries synchronously.
+            const previous = subscriptions.get(conversationId);
+            if (previous !== undefined) hub.unsubscribe(previous);
+            else if (subscriptions.size >= 50) {
+              socket.send(
+                JSON.stringify({
+                  type: 'error',
+                  error: 'too_many_subscriptions',
+                  conversationId,
+                  terminal: true,
+                }),
+              );
+              return;
+            }
             subscriber.scopeId = conversation.scopeId;
             subscriptions.set(conversationId, subscriber);
             hub.subscribe(subscriber);
@@ -985,7 +998,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             );
             for (const item of backlog.items) state.seen.add(item.seq);
             state.ready = true;
-            if (!closed && subscriberActive) {
+            if (!closed && subscriberActive && subscriptions.get(conversationId) === subscriber) {
               socket.send(
                 JSON.stringify({
                   type: 'subscribed',
@@ -1001,7 +1014,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               .sort((a, b) => a.seq - b.seq);
             for (const item of pending) {
               state.seen.add(item.seq);
-              if (!closed && subscriberActive) {
+              if (!closed && subscriberActive && subscriptions.get(conversationId) === subscriber) {
                 socket.send(JSON.stringify({ type: 'message', message: item }));
               }
             }
@@ -1009,8 +1022,12 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           } catch (error) {
             subscriberActive = false;
             hub.unsubscribe(subscriber);
-            subscriptions.delete(conversationId);
-            syncStates.delete(conversationId);
+            const active = subscriptions.get(conversationId);
+            if (active !== undefined && (active === subscriber || active === existing)) {
+              // A failed reauthorization must also retire the previous listener.
+              hub.unsubscribe(active);
+              subscriptions.delete(conversationId);
+            }
             if (!closed) {
               const code = errorCode(error);
               socket.send(

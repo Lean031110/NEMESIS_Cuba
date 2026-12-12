@@ -28,68 +28,79 @@ function conversation() {
 }
 
 describe('services/api — carrera bloqueo/suscripción WebSocket', () => {
-  it('no entrega backlog si el bloqueo ocurre mientras se suscribe', async () => {
-    let releaseSecond: () => void = () => {};
-    const secondGate = new Promise<void>((resolve) => {
-      releaseSecond = resolve;
-    });
-    let calls = 0;
-    const service = {
-      getChatConversation: vi.fn(async () => {
-        calls += 1;
-        if (calls === 2) await secondGate;
-        return conversation();
-      }),
-      listChatMessagePage: vi.fn(async () => ({ items: [], hasMore: false })),
-    } as unknown as ChatService;
-    const hub = new ChatHub();
-    const app = buildApp({
-      pool: {} as Pool,
-      nodeEnv: 'test',
-      logger: false,
-      expectedMigrations: [],
-      chat: {
-        service,
-        principals: createStaticTokenPrincipalResolver({
-          'token-a': { playerId: A, worldIds: [WORLD] },
+  it.each([false, true])(
+    'el bloqueo sigue viendo la suscripción mientras se autoriza (renovación: %s)',
+    async (renewal) => {
+      let releaseSecond: () => void = () => {};
+      const secondGate = new Promise<void>((resolve) => {
+        releaseSecond = resolve;
+      });
+      let calls = 0;
+      const service = {
+        getChatConversation: vi.fn(async () => {
+          calls += 1;
+          if (calls === (renewal ? 3 : 2)) await secondGate;
+          return conversation();
         }),
-        policy: {
-          maxMessageLength: 1000,
-          rateLimitPerMinute: 100,
-          playerRateLimitPerMinute: 200,
-          allowLinks: true,
-          newAccountMinAgeMs: 0,
-          allowPublicWrite: false,
+        listChatMessagePage: vi.fn(async () => ({ items: [], hasMore: false })),
+      } as unknown as ChatService;
+      const hub = new ChatHub();
+      const app = buildApp({
+        pool: {} as Pool,
+        nodeEnv: 'test',
+        logger: false,
+        expectedMigrations: [],
+        chat: {
+          service,
+          principals: createStaticTokenPrincipalResolver({
+            'token-a': { playerId: A, worldIds: [WORLD] },
+          }),
+          policy: {
+            maxMessageLength: 1000,
+            rateLimitPerMinute: 100,
+            playerRateLimitPerMinute: 200,
+            allowLinks: true,
+            newAccountMinAgeMs: 0,
+            allowPublicWrite: false,
+          },
+          enabled: true,
+          privateEnabled: true,
+          includeTestOnly: false,
+          allowedOrigins: ['http://localhost'],
+          hub,
         },
-        enabled: true,
-        privateEnabled: true,
-        includeTestOnly: false,
-        allowedOrigins: ['http://localhost'],
-        hub,
-      },
-    });
-    await app.ready();
-    const received: string[] = [];
-    const socket = await app.injectWS(
-      `/ws/chat?worldId=${WORLD}`,
-      { headers: { authorization: 'Bearer token-a', origin: 'http://localhost' } },
-      {
-        onInit: (ws) => {
-          ws.on('message', (raw: unknown) => received.push(String(raw)));
+      });
+      await app.ready();
+      const received: string[] = [];
+      const socket = await app.injectWS(
+        `/ws/chat?worldId=${WORLD}`,
+        { headers: { authorization: 'Bearer token-a', origin: 'http://localhost' } },
+        {
+          onInit: (ws) => {
+            ws.on('message', (raw: unknown) => received.push(String(raw)));
+          },
         },
-      },
-    );
-    const closed = new Promise<number>((resolve) => socket.on('close', resolve));
-    socket.send(JSON.stringify({ type: 'subscribe', conversationId: CONVERSATION_ID }));
-    for (let attempt = 0; attempt < 100 && calls < 2; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    expect(calls).toBeGreaterThanOrEqual(2);
-    expect(hub.closePair(WORLD, A, B, 'chat_blocked')).toBe(1);
-    expect(await closed).toBe(1008);
-    releaseSecond();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(received.some((raw) => raw.includes('"type":"subscribed"'))).toBe(false);
-    await app.close();
-  });
+      );
+      const closed = new Promise<number>((resolve) => socket.on('close', resolve));
+      socket.send(JSON.stringify({ type: 'subscribe', conversationId: CONVERSATION_ID }));
+      if (renewal) {
+        await vi.waitFor(() =>
+          expect(received.some((raw) => JSON.parse(raw).type === 'subscribed')).toBe(true),
+        );
+        received.length = 0;
+        socket.send(JSON.stringify({ type: 'subscribe', conversationId: CONVERSATION_ID }));
+      }
+      const expected = renewal ? 3 : 2;
+      for (let attempt = 0; attempt < 100 && calls < expected; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(calls).toBe(expected);
+      expect(hub.closePair(WORLD, A, B, 'chat_blocked')).toBe(1);
+      expect(await closed).toBe(1008);
+      releaseSecond();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(received.some((raw) => raw.includes('"type":"subscribed"'))).toBe(false);
+      await app.close();
+    },
+  );
 });
