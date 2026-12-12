@@ -176,7 +176,9 @@ const kernel = new Kernel({
   },
 });
 
+const checkMetabolismPolicy = () => gameStore.life.checkMetabolismPolicy(env.worldId);
 const portal = new PublicPortalStore({
+  checkMetabolismPolicy,
   pool,
   kernel,
   expectedMigrations,
@@ -236,6 +238,7 @@ for (const [id, name, owner, dependency] of kernelServices) {
 }
 
 const app = buildApp({
+  checkMetabolismPolicy,
   pool,
   nodeEnv: env.nodeEnv,
   ...(env.edgeProxySecret === null ? {} : { edgeProxy: { secret: env.edgeProxySecret } }),

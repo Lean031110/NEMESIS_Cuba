@@ -244,7 +244,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     }
     return value === 'true';
   };
-  const tickMs = parseInteger(source['TICK_MS'] ?? '60000', 'TICK_MS', 1, 86400000, issues);
+  const tickMs = parseInteger(source['TICK_MS'] || '60000', 'TICK_MS', 1, 86400000, issues);
   const lifeRates = {
     energyDecayPerHour: parseInteger(
       source['METABOLISM_ENERGY_DECAY_PER_HOUR'] || '3',

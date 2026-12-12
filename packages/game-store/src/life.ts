@@ -397,14 +397,18 @@ export class LifeStore {
       );
       const siesta = advanced.siesta ?? createSiesta(startMs);
       if (auditRequest) {
-        await insertAudit(client, {
-          worldId,
-          actorId: characterId,
-          actorKind: 'player',
-          action: 'game.life.siesta.start',
-          subject: characterId,
-          details: { siesta },
-        });
+        await insertAudit(
+          client,
+          {
+            worldId,
+            actorId: characterId,
+            actorKind: 'player',
+            action: 'game.life.siesta.start',
+            subject: characterId,
+            details: { siesta },
+          },
+          (await client.query<{ at: string }>('SELECT clock_timestamp()::text AS at')).rows[0]!.at,
+        );
       }
       if (advanced.siesta !== null) {
         await client.query('COMMIT');
@@ -814,6 +818,10 @@ export class LifeStore {
             nowMs,
             rates,
           );
+          if (options.signal?.aborted) {
+            await client.query('ROLLBACK');
+            break;
+          }
           await client.query('COMMIT');
           this.#retryAfter.delete(attempted);
           if (retryIndex < 0 && failedIds.length) {
@@ -863,14 +871,12 @@ export class LifeStore {
     return { scanned, processed, skipped, errors, lagMs, ...(policyError && { policyError }) };
   }
 
-  async #advanceAndWrite(
-    client: PoolClient,
-    worldId: string,
-    characterId: string,
-    row: LifeDbRow,
-    nowMs: number,
-    rates: Partial<LifeRates> = this.#rates,
-  ): Promise<{ advanced: AdvancedLife; version: number }> {
+  /** Read-only probe: never initialize the clock, life rows or a checkpoint. */
+  async checkMetabolismPolicy(worldId: string): Promise<void> {
+    await this.#resolveRates(this.#pool, worldId, this.#rates);
+  }
+
+  async #resolveRates(client: Pool | PoolClient, worldId: string, rates: Partial<LifeRates>) {
     // Defaults and overrides come from the world, not the process that won
     // the row lock. Explicit non-default env values are configuration checks.
     // Read the database setting itself, never a session/role override. Pools
@@ -919,6 +925,22 @@ export class LifeStore {
         503,
       );
     }
+    return { energyDecayPerHour, satietyDecayPerHour };
+  }
+
+  async #advanceAndWrite(
+    client: PoolClient,
+    worldId: string,
+    characterId: string,
+    row: LifeDbRow,
+    nowMs: number,
+    rates: Partial<LifeRates> = this.#rates,
+  ): Promise<{ advanced: AdvancedLife; version: number }> {
+    const { energyDecayPerHour, satietyDecayPerHour } = await this.#resolveRates(
+      client,
+      worldId,
+      rates,
+    );
     const advanced = advanceLife(
       stateOf(row),
       siestaOf(row),

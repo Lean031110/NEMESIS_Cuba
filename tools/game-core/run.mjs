@@ -889,6 +889,33 @@ async function main() {
               await configure('{"precision-slow":[1,1]}');
             }
             const wrongWriter = new LifeStore({ pool, lifeRates: { energyDecayPerHour: 20 } });
+            const matching = new LifeStore({
+              pool,
+              lifeRates: { energyDecayPerHour: 1, satietyDecayPerHour: 1 },
+            });
+            for (const [source, expected] of [
+              [store, 200],
+              [matching, 200],
+              [wrongWriter, 503],
+            ]) {
+              const probe = buildApp({
+                pool,
+                nodeEnv: 'test',
+                logger: false,
+                expectedMigrations: migrationIdentities(files),
+                checkMetabolismPolicy: () => source.checkMetabolismPolicy(world),
+              });
+              try {
+                for (const url of ['/ready', '/health/ready']) {
+                  const result = await probe.inject({ method: 'GET', url });
+                  assert.equal(result.statusCode, expected);
+                  if (expected === 503)
+                    assert.equal(result.json().reason, 'metabolism_unavailable');
+                }
+              } finally {
+                await probe.close();
+              }
+            }
             await assert.rejects(
               wrongWriter.get(world, id, T + HOUR),
               (e) => e.code === 'metabolism_policy_mismatch',
@@ -1296,6 +1323,32 @@ async function main() {
           (await pool.query('SELECT 1 FROM game_world_clock WHERE world_id=$1', [world])).rowCount,
           1,
         );
+      });
+      await test('abortar mientras se lee la política no confirma un checkpoint', async () => {
+        const world = 'cancel-policy';
+        const id = await registerCharacter('cancel_policy', world);
+        await game.getLife(world, id, T);
+        const controller = new AbortController();
+        const wrapped = {
+          connect: async () => {
+            const client = await pool.connect();
+            return {
+              query: async (...args) => {
+                const result = await client.query(...args);
+                if (String(args[0]).includes('pg_db_role_setting')) controller.abort();
+                return result;
+              },
+              release: () => client.release(),
+            };
+          },
+        };
+        const report = await new LifeStore({ pool: wrapped }).processMetabolism(world, T + HOUR, {
+          signal: controller.signal,
+        });
+        assert.ok(controller.signal.aborted);
+        assert.equal(report.processed, 0);
+        assert.equal(report.errors, 0);
+        await persisted(world, id, T);
       });
       await test('abortar antes del lote no inicializa un mundo', async () => {
         const world = 'cancelled-before-clock';

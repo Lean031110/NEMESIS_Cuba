@@ -77,6 +77,7 @@ export interface EdgeProxyOptions {
 }
 
 export interface BuildAppOptions {
+  readonly checkMetabolismPolicy?: () => Promise<void>;
   readonly pool: Pool;
   readonly nodeEnv: string;
   /**
@@ -225,7 +226,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
     }
 
-    const inspection = await inspectReadiness(options.pool, expected, options.kernel);
+    const inspection = await inspectReadiness(
+      options.pool,
+      expected,
+      options.kernel,
+      options.checkMetabolismPolicy,
+    );
     if (inspection.database === 'unavailable') {
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
@@ -249,6 +255,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
+    if (inspection.metabolism === 'unavailable')
+      return reply.code(503).send({ status: 'not_ready', reason: 'metabolism_unavailable' });
     const kernel = inspection.kernel;
     if (kernel?.state === 'FAILED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
