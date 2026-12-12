@@ -346,6 +346,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const network = [];
   const consoleErrors = [];
   let testingOutage = false;
+  const outageGetUrls = new Set();
   let anonymous = true;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
@@ -413,11 +414,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       if (
         testingOutage &&
         message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
-        url.startsWith(WEB_ORIGIN + '/worlds/')
+        outageGetUrls.has(url)
       ) {
         network.push({ url, failed: 'expected test outage' });
       } else {
-        consoleErrors.push(message.text());
+        consoleErrors.push(`${message.text()} (${url})`);
       }
     }
   });
@@ -1149,27 +1150,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.ok(started.siesta.endsAtMs > started.siesta.startedAtMs);
       await page.getByRole('button', { name: 'En siesta' }).waitFor();
       const lifePath = '/worlds/' + encodeURIComponent(started.worldId) + '/players/me/life';
+      const worldRoot = WEB_ORIGIN + '/worlds/' + encodeURIComponent(started.worldId);
+      const polledUrls = [WEB_ORIGIN + lifePath, worldRoot + '/world-clock'];
+      for (const url of [...polledUrls, worldRoot + '/npcs']) outageGetUrls.add(url);
       testingOutage = true;
       try {
-        await context.setOffline(true);
+        // Both GETs start in one World poll. Chromium delivers a separate failure and
+        // console event for each; finish observing them before restoring the network.
         await Promise.all([
-          page.waitForEvent('requestfailed', {
-            timeout: 15000,
-            predicate: (req) =>
-              req.method() === 'GET' &&
-              req.url() === WEB_ORIGIN + lifePath &&
-              req.failure()?.errorText === 'net::ERR_INTERNET_DISCONNECTED',
-          }),
-          page.waitForEvent('console', {
-            timeout: 15000,
-            predicate: (msg) =>
-              msg.location().url === WEB_ORIGIN + lifePath &&
-              msg.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED',
-          }),
+          ...polledUrls.flatMap((url) => [
+            page.waitForEvent('requestfailed', {
+              timeout: 15000,
+              predicate: (req) =>
+                req.method() === 'GET' &&
+                req.url() === url &&
+                req.failure()?.errorText === 'net::ERR_INTERNET_DISCONNECTED',
+            }),
+            page.waitForEvent('console', {
+              timeout: 15000,
+              predicate: (msg) =>
+                msg.location().url === url &&
+                msg.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED',
+            }),
+          ]),
+          context.setOffline(true),
         ]);
       } finally {
         await context.setOffline(false);
         testingOutage = false;
+        outageGetUrls.clear();
       }
       const recovered = await (
         await page.waitForResponse(
