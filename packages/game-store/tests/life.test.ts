@@ -1,7 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import { advanceLife } from '../src/life.js';
+import pg from 'pg';
+import { describe, expect, it, vi } from 'vitest';
+import { advanceLife, LifeStore } from '../src/life.js';
 
 describe('vida y siesta', () => {
+  it('no pide una conexión si falla el reloj de planificación', async () => {
+    const pool = new pg.Pool();
+    const connect = vi.spyOn(pool, 'connect').mockImplementation(() => {
+      throw new Error('checkout inesperado');
+    });
+    try {
+      const store = new LifeStore({
+        pool,
+        retryClock() {
+          throw new Error('reloj interrumpido');
+        },
+      });
+      await expect(store.processMetabolism('nemesis-cuba', 123)).rejects.toThrow(
+        'reloj interrumpido',
+      );
+      expect(connect).not.toHaveBeenCalled();
+    } finally {
+      connect.mockRestore();
+      await pool.end();
+    }
+  });
+
   it('aplica desgaste fuera de la siesta', () => {
     const result = advanceLife({ energy: 100, hunger: 100 }, null, 0, 3_600_000);
     expect(result.state.energy).toBe(97);

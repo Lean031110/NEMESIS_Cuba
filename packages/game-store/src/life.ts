@@ -639,7 +639,6 @@ export class LifeStore {
     const rates = options.rates ?? this.#rates;
     const empty = { scanned: 0, processed: 0, skipped: 0, errors: 0, lagMs: 0 };
     if (options.signal?.aborted) return empty;
-    const client = await this.#pool.connect();
     let scanned = 0;
     let processed = 0;
     let skipped = 0;
@@ -654,6 +653,7 @@ export class LifeStore {
     let errors = 0;
     let lagMs = 0;
     let policyError: MetabolismReport['policyError'];
+    const client = await this.#pool.connect();
     try {
       if (options.signal?.aborted) return empty;
       await this.#clock.read(client, worldId, nowMs, false);
