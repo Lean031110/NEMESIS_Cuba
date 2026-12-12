@@ -1,0 +1,680 @@
+import { Button, Section } from '../ui';
+import { useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import {
+  assignableInstitutionRoles,
+  canAssignInstitutionRole,
+  canInviteWithInstitutionRole,
+  canManageInstitutionMember,
+  institutionRole,
+} from '@nemesis/domain';
+import { ApiError, errorLabel } from '../api/client';
+import type { PhoneApi } from '../api/phoneApi';
+import type {
+  PlayerInstitutionInvitationView,
+  InstitutionKind,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
+} from '../api/types';
+
+const KIND_LABELS: Record<InstitutionKind, string> = {
+  hospital: 'Hospital',
+  enterprise: 'Empresa',
+  government: 'Gobierno',
+  community: 'Comunidad',
+};
+
+const KINDS: readonly InstitutionKind[] = ['community', 'enterprise', 'hospital', 'government'];
+
+type Tab = 'mine' | 'directory' | 'invitations';
+
+function dateLabel(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-CU', { day: '2-digit', month: 'short' });
+}
+
+export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Element {
+  const [tab, setTab] = useState<Tab>('mine');
+  const [mine, setMine] = useState<PlayerInstitutionView[]>([]);
+  const [directory, setDirectory] = useState<PlayerInstitutionView[]>([]);
+  const [invitations, setInvitations] = useState<PlayerInstitutionInvitationView[]>([]);
+  const [selected, setSelected] = useState<PlayerInstitutionView | null>(null);
+  const [members, setMembers] = useState<PlayerInstitutionMemberView[]>([]);
+  const [membersVisible, setMembersVisible] = useState(false);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, string>>({});
+  const [showCreate, setShowCreate] = useState(false);
+  const [kind, setKind] = useState<InstitutionKind>('community');
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [filterKind, setFilterKind] = useState<InstitutionKind | ''>('');
+  const [filterText, setFilterText] = useState('');
+  const [inviteId, setInviteId] = useState('');
+  const [inviteRole, setInviteRole] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const load = useCallback(async (): Promise<void> => {
+    try {
+      const [mineResponse, directoryResponse, invitationsResponse] = await Promise.all([
+        api.myInstitutions(),
+        api.institutions({ limit: 50 }),
+        api.myInvitations(),
+      ]);
+      setMine(mineResponse.items);
+      setDirectory(directoryResponse.items);
+      setInvitations(invitationsResponse.items);
+      setError(null);
+    } catch (caught) {
+      setError(errorLabel(caught));
+    }
+  }, [api]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const actorRole = useMemo(() => {
+    if (selected === null || selected.myRole === null) return null;
+    return institutionRole(selected.kind, selected.myRole.key);
+  }, [selected]);
+
+  const inviteRoles = useMemo(() => {
+    if (selected === null || actorRole === null) return [];
+    return assignableInstitutionRoles(selected.kind).filter((role) =>
+      canInviteWithInstitutionRole(actorRole, role),
+    );
+  }, [actorRole, selected]);
+
+  const assignableRoles = useMemo(() => {
+    if (selected === null || actorRole === null) return [];
+    return assignableInstitutionRoles(selected.kind).filter((role) =>
+      canAssignInstitutionRole(actorRole, role),
+    );
+  }, [actorRole, selected]);
+
+  useEffect(() => {
+    setInviteRole(inviteRoles[0]?.key ?? '');
+  }, [inviteRoles]);
+
+  const open = useCallback(
+    async (institution: PlayerInstitutionView): Promise<void> => {
+      setSelected(institution);
+      setMembers([]);
+      setMembersVisible(false);
+      setRoleDrafts({});
+      setError(null);
+      try {
+        const response = await api.institutionMembers(institution.institutionId);
+        setMembers(response.items);
+        setMembersVisible(true);
+        setRoleDrafts(
+          Object.fromEntries(response.items.map((member) => [member.characterId, member.roleKey])),
+        );
+      } catch (caught) {
+        if (caught instanceof ApiError && caught.status === 403) {
+          setMembersVisible(false);
+        } else {
+          setError(errorLabel(caught));
+        }
+      }
+    },
+    [api],
+  );
+
+  async function create(): Promise<void> {
+    setBusy('create');
+    setError(null);
+    setNotice(null);
+    try {
+      const trimmed = name.trim();
+      if (trimmed.length < 3) {
+        setError('El nombre debe tener al menos 3 caracteres.');
+        return;
+      }
+      const body =
+        description.trim() === ''
+          ? { kind, name: trimmed }
+          : { kind, name: trimmed, description: description.trim() };
+      const created = await api.createInstitution(body);
+      setNotice(`Institución creada: ${created.name}.`);
+      setName('');
+      setDescription('');
+      setShowCreate(false);
+      setTab('mine');
+      await load();
+      await open(created);
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function invite(): Promise<void> {
+    if (selected === null) return;
+    setBusy('invite');
+    setError(null);
+    setNotice(null);
+    try {
+      const invitation = await api.inviteToInstitution(
+        selected.institutionId,
+        inviteId.trim(),
+        inviteRole,
+      );
+      setNotice(`Invitación enviada a ${invitation.inviteeCharacterId.slice(0, 8)}…`);
+      setInviteId('');
+      await load();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function respond(
+    invitation: PlayerInstitutionInvitationView,
+    action: 'accept' | 'decline',
+  ): Promise<void> {
+    setBusy(invitation.invitationId);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api.respondInvitation(invitation.invitationId, action);
+      setNotice(
+        action === 'accept'
+          ? `Ya eres parte de ${result.invitation.institutionName}.`
+          : `Rechazaste la invitación a ${result.invitation.institutionName}.`,
+      );
+      await load();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function changeRole(member: PlayerInstitutionMemberView): Promise<void> {
+    if (selected === null) return;
+    setBusy(`role-${member.characterId}`);
+    setError(null);
+    setNotice(null);
+    try {
+      const roleKey = roleDrafts[member.characterId] ?? member.roleKey;
+      const updated = await api.changeInstitutionMemberRole(
+        selected.institutionId,
+        member.characterId,
+        roleKey,
+      );
+      setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
+      await open(selected);
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove(member: PlayerInstitutionMemberView): Promise<void> {
+    if (selected === null) return;
+    setBusy(`remove-${member.characterId}`);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.removeInstitutionMember(selected.institutionId, member.characterId);
+      setNotice(`${member.name} ya no pertenece a la institución.`);
+      await open(selected);
+      await load();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function leave(): Promise<void> {
+    if (selected === null) return;
+    setBusy('leave');
+    setError(null);
+    setNotice(null);
+    try {
+      await api.leaveInstitution(selected.institutionId);
+      setNotice(`Saliste de ${selected.name}.`);
+      setSelected(null);
+      await load();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function archive(): Promise<void> {
+    if (selected === null) return;
+    setBusy('archive');
+    setError(null);
+    setNotice(null);
+    try {
+      const archived = await api.archiveInstitution(selected.institutionId);
+      setNotice(`${archived.name} quedó archivada.`);
+      setSelected(null);
+      await load();
+    } catch (caught) {
+      setError(errorLabel(caught));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const visibleDirectory = directory.filter((institution) => {
+    if (filterKind !== '' && institution.kind !== filterKind) return false;
+    if (filterText.trim() === '') return true;
+    const needle = filterText.trim().toLowerCase();
+    return institution.name.toLowerCase().includes(needle) || institution.slug.includes(needle);
+  });
+
+  return (
+    <div className="app-scroll" data-testid="institutions-app">
+      <Section className="page-heading">
+        <p className="eyebrow">Organizaciones del barrio</p>
+        <h2>Instituciones</h2>
+        <p className="muted small">
+          Hospitales, empresas, gobierno y comunidades. El rango decide quién invita y quién
+          administra; el servidor lo comprueba en cada operación.
+        </p>
+      </Section>
+
+      {error !== null && <p className="inline-error">{error}</p>}
+      {notice !== null && <p className="inline-notice">{notice}</p>}
+
+      <div className="segmented" role="tablist" aria-label="Vistas de instituciones">
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'mine'}
+          className={tab === 'mine' ? 'is-active' : ''}
+          data-testid="institutions-tab-mine"
+          onClick={() => setTab('mine')}
+        >
+          Mías {mine.length > 0 ? `(${mine.length})` : ''}
+        </Button>
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'directory'}
+          className={tab === 'directory' ? 'is-active' : ''}
+          data-testid="institutions-tab-directory"
+          onClick={() => setTab('directory')}
+        >
+          Directorio
+        </Button>
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'invitations'}
+          className={tab === 'invitations' ? 'is-active' : ''}
+          data-testid="institutions-tab-invitations"
+          onClick={() => setTab('invitations')}
+        >
+          Invitaciones {invitations.length > 0 ? `(${invitations.length})` : ''}
+        </Button>
+      </div>
+
+      {tab === 'mine' && (
+        <Section className="list-stack" data-testid="institutions-list">
+          {mine.length === 0 && (
+            <p className="muted small">
+              Todavía no perteneces a ninguna institución. Puedes fundar una o esperar una
+              invitación.
+            </p>
+          )}
+          {mine.map((institution) => (
+            <Button
+              key={institution.institutionId}
+              type="button"
+              className="quick-card"
+              data-testid="institution-card"
+              onClick={() => void open(institution)}
+            >
+              <span className="quick-card__icon">⌂</span>
+              <strong>{institution.name}</strong>
+              <small>
+                {KIND_LABELS[institution.kind]} · {institution.memberCount} miembros ·{' '}
+                {institution.myRole?.displayName ?? 'sin rol'}
+              </small>
+            </Button>
+          ))}
+        </Section>
+      )}
+
+      {tab === 'directory' && (
+        <Section className="list-stack">
+          <div className="field-row">
+            <label>
+              Tipo
+              <select
+                value={filterKind}
+                data-testid="institutions-filter-kind"
+                onChange={(event) =>
+                  setFilterKind(
+                    event.target.value === '' ? '' : (event.target.value as InstitutionKind),
+                  )
+                }
+              >
+                <option value="">Todos</option>
+                {KINDS.map((candidate) => (
+                  <option key={candidate} value={candidate}>
+                    {KIND_LABELS[candidate]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Buscar
+              <input
+                value={filterText}
+                data-testid="institutions-filter-text"
+                onChange={(event) => setFilterText(event.target.value)}
+                placeholder="Nombre"
+              />
+            </label>
+          </div>
+          {visibleDirectory.length === 0 && (
+            <p className="muted small">No hay instituciones que coincidan.</p>
+          )}
+          {visibleDirectory.map((institution) => (
+            <Button
+              key={institution.institutionId}
+              type="button"
+              className="quick-card"
+              data-testid="institution-card"
+              onClick={() => void open(institution)}
+            >
+              <span className="quick-card__icon">◎</span>
+              <strong>{institution.name}</strong>
+              <small>
+                {KIND_LABELS[institution.kind]} · {institution.memberCount} miembros
+                {institution.myRole === null ? '' : ` · ${institution.myRole.displayName}`}
+              </small>
+            </Button>
+          ))}
+        </Section>
+      )}
+
+      {tab === 'invitations' && (
+        <Section className="list-stack" data-testid="institutions-invitations">
+          {invitations.length === 0 && (
+            <p className="muted small">No tienes invitaciones pendientes.</p>
+          )}
+          {invitations.map((invitation) => (
+            <article
+              key={invitation.invitationId}
+              className="mission-card"
+              data-testid="invitation-card"
+            >
+              <div className="mission-card__head">
+                <div>
+                  <strong>{invitation.institutionName}</strong>
+                  <p className="muted small">
+                    {KIND_LABELS[invitation.institutionKind]} · rol {invitation.roleDisplayName} ·
+                    invita {invitation.invitedByName}
+                  </p>
+                </div>
+                <span className={`tag${invitation.expired ? ' tag--danger' : ''}`}>
+                  {invitation.expired ? 'vencida' : `vence ${dateLabel(invitation.expiresAt)}`}
+                </span>
+              </div>
+              <div className="mission-card__foot">
+                <Button
+                  type="button"
+                  className="primary small"
+                  disabled={busy !== null || invitation.expired}
+                  data-testid="invitation-accept"
+                  onClick={() => void respond(invitation, 'accept')}
+                >
+                  {busy === invitation.invitationId ? 'Aceptando…' : 'Aceptar'}
+                </Button>
+                <Button
+                  type="button"
+                  className="ghost small"
+                  disabled={busy !== null}
+                  data-testid="invitation-decline"
+                  onClick={() => void respond(invitation, 'decline')}
+                >
+                  Rechazar
+                </Button>
+              </div>
+            </article>
+          ))}
+        </Section>
+      )}
+
+      <Section className="panel">
+        <div className="panel-heading">
+          <h3>Fundar una institución</h3>
+          <Button
+            type="button"
+            className="text-action"
+            data-testid="institutions-create-toggle"
+            onClick={() => setShowCreate((current) => !current)}
+          >
+            {showCreate ? 'cerrar' : 'abrir'}
+          </Button>
+        </div>
+        {showCreate && (
+          <form
+            className="profile-form"
+            data-testid="institution-create-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void create();
+            }}
+          >
+            <label>
+              Tipo
+              <select
+                value={kind}
+                data-testid="institution-kind"
+                onChange={(event) => setKind(event.target.value as InstitutionKind)}
+              >
+                {KINDS.map((candidate) => (
+                  <option key={candidate} value={candidate}>
+                    {KIND_LABELS[candidate]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Nombre
+              <input
+                value={name}
+                maxLength={60}
+                data-testid="institution-name"
+                onChange={(event) => setName(event.target.value)}
+                placeholder="Bodega Central"
+              />
+            </label>
+            <label>
+              Descripción (opcional)
+              <textarea
+                value={description}
+                maxLength={280}
+                rows={2}
+                data-testid="institution-description"
+                onChange={(event) => setDescription(event.target.value)}
+                placeholder="Qué hace y a quién sirve"
+              />
+            </label>
+            <Button
+              type="submit"
+              className="primary"
+              disabled={busy !== null}
+              data-testid="institution-submit"
+            >
+              {busy === 'create' ? 'Fundando…' : 'Fundar'}
+            </Button>
+          </form>
+        )}
+      </Section>
+
+      {selected !== null && (
+        <Section className="panel" data-testid="institution-detail">
+          <div className="panel-heading">
+            <div>
+              <p className="eyebrow">{KIND_LABELS[selected.kind]}</p>
+              <h3>{selected.name}</h3>
+            </div>
+            <Button type="button" className="text-action" onClick={() => setSelected(null)}>
+              cerrar
+            </Button>
+          </div>
+          <p className="muted small">{selected.description ?? 'Sin descripción.'}</p>
+          <dl className="stat-row">
+            <div>
+              <dt>Miembros</dt>
+              <dd>{selected.memberCount}</dd>
+            </div>
+            <div>
+              <dt>Mi rol</dt>
+              <dd>{selected.myRole?.displayName ?? 'ninguno'}</dd>
+            </div>
+            <div>
+              <dt>Estado</dt>
+              <dd>{selected.status === 'active' ? 'activa' : 'archivada'}</dd>
+            </div>
+          </dl>
+
+          {!membersVisible && (
+            <p className="muted small">Necesitas una invitación para ver el padrón de miembros.</p>
+          )}
+
+          {membersVisible && (
+            <div data-testid="institution-members">
+              <h4>Miembros</h4>
+              <ul className="list-stack">
+                {members.map((member) => {
+                  const targetRole = institutionRole(selected.kind, member.roleKey);
+                  const canManage =
+                    actorRole !== null &&
+                    targetRole !== null &&
+                    canManageInstitutionMember(actorRole, targetRole);
+                  return (
+                    <li key={member.characterId} className="member-row">
+                      <span>
+                        {member.name} · {member.roleDisplayName}
+                      </span>
+                      {canManage && (
+                        <span className="member-actions">
+                          <select
+                            value={roleDrafts[member.characterId] ?? member.roleKey}
+                            data-testid={`member-role-${member.characterId}`}
+                            onChange={(event) =>
+                              setRoleDrafts((current) => ({
+                                ...current,
+                                [member.characterId]: event.target.value,
+                              }))
+                            }
+                          >
+                            {assignableRoles.map((role) => (
+                              <option key={role.key} value={role.key}>
+                                {role.displayName}
+                              </option>
+                            ))}
+                          </select>
+                          <Button
+                            type="button"
+                            className="ghost small"
+                            disabled={busy !== null}
+                            onClick={() => void changeRole(member)}
+                          >
+                            Cambiar
+                          </Button>
+                          <Button
+                            type="button"
+                            className="ghost small"
+                            disabled={busy !== null}
+                            onClick={() => void remove(member)}
+                          >
+                            Remover
+                          </Button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {inviteRoles.length > 0 && (
+            <form
+              className="profile-form"
+              data-testid="institution-invite-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void invite();
+              }}
+            >
+              <h4>Invitar</h4>
+              <label>
+                ID del personaje
+                <input
+                  value={inviteId}
+                  data-testid="institution-invite-id"
+                  onChange={(event) => setInviteId(event.target.value)}
+                  placeholder="00000000-0000-4000-8000-000000000000"
+                />
+              </label>
+              <label>
+                Rol
+                <select
+                  value={inviteRole}
+                  data-testid="institution-invite-role"
+                  onChange={(event) => setInviteRole(event.target.value)}
+                >
+                  {inviteRoles.map((role) => (
+                    <option key={role.key} value={role.key}>
+                      {role.displayName}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button
+                type="submit"
+                className="primary small"
+                disabled={busy !== null || inviteId.trim() === ''}
+                data-testid="institution-invite-submit"
+              >
+                {busy === 'invite' ? 'Invitando…' : 'Enviar invitación'}
+              </Button>
+            </form>
+          )}
+
+          <div className="side-actions">
+            {selected.myRole !== null &&
+              !selected.myRole.permissions.includes('archive_institution') && (
+                <Button
+                  type="button"
+                  className="ghost small"
+                  disabled={busy !== null}
+                  data-testid="institution-leave"
+                  onClick={() => void leave()}
+                >
+                  Salir
+                </Button>
+              )}
+            {selected.myRole?.permissions.includes('archive_institution') === true && (
+              <Button
+                type="button"
+                className="ghost small"
+                disabled={busy !== null}
+                data-testid="institution-archive"
+                onClick={() => void archive()}
+              >
+                Archivar
+              </Button>
+            )}
+          </div>
+        </Section>
+      )}
+    </div>
+  );
+}

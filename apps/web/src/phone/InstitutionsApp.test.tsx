@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/client';
+import type { PhoneApi } from '../api/phoneApi';
+import type {
+  PlayerInstitutionInvitationView,
+  PlayerInstitutionMemberView,
+  PlayerInstitutionView,
+} from '../api/types';
+import { InstitutionsApp } from './InstitutionsApp';
+
+const INSTITUTION_ID = '33333333-3333-4333-8333-333333333333';
+const INVITATION_ID = '44444444-4444-4444-8444-444444444444';
+
+const INSTITUTION: PlayerInstitutionView = {
+  institutionId: INSTITUTION_ID,
+  worldId: 'world',
+  kind: 'community',
+  name: 'Bodega Central',
+  slug: 'bodega-central',
+  description: 'Compra y trueque',
+  status: 'active',
+  ownerCharacterId: 'character-1',
+  memberCount: 1,
+  myRole: {
+    key: 'owner',
+    displayName: 'Presidente/a',
+    rank: 100,
+    permissions: [
+      'view_members',
+      'invite_members',
+      'manage_members',
+      'manage_institution',
+      'archive_institution',
+    ],
+  },
+  version: 1,
+  createdAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+};
+
+const MEMBER: PlayerInstitutionMemberView = {
+  characterId: 'character-1',
+  name: 'Ana',
+  roleKey: 'owner',
+  roleDisplayName: 'Presidente/a',
+  rank: 100,
+  status: 'active',
+  joinedAt: '2026-12-09T00:00:00.000Z',
+  updatedAt: '2026-12-09T00:00:00.000Z',
+};
+
+const INVITATION: PlayerInstitutionInvitationView = {
+  invitationId: INVITATION_ID,
+  worldId: 'world',
+  institutionId: INSTITUTION_ID,
+  institutionName: 'Hospital del Vedado',
+  institutionKind: 'hospital',
+  inviteeCharacterId: 'character-2',
+  invitedByCharacterId: 'character-1',
+  invitedByName: 'Ana',
+  roleKey: 'nurse',
+  roleDisplayName: 'Enfermero/a',
+  status: 'pending',
+  expiresAt: '2026-12-16T00:00:00.000Z',
+  createdAt: '2026-12-09T00:00:00.000Z',
+  expired: false,
+};
+
+function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
+  return {
+    myInstitutions: vi.fn(async () => ({ items: [INSTITUTION] })),
+    institutions: vi.fn(async () => ({ items: [INSTITUTION], total: 1 })),
+    myInvitations: vi.fn(async () => ({ items: [] })),
+    institutionMembers: vi.fn(async () => ({ items: [MEMBER] })),
+    createInstitution: vi.fn(async () => ({ ...INSTITUTION, name: 'Nueva' })),
+    inviteToInstitution: vi.fn(async () => INVITATION),
+    respondInvitation: vi.fn(async () => ({
+      invitation: { ...INVITATION, status: 'accepted' },
+      membership: MEMBER,
+      replayed: false,
+    })),
+    changeInstitutionMemberRole: vi.fn(async () => MEMBER),
+    removeInstitutionMember: vi.fn(async () => ({ removed: true })),
+    leaveInstitution: vi.fn(async () => ({ left: true })),
+    archiveInstitution: vi.fn(async () => ({ ...INSTITUTION, status: 'archived' })),
+    ...overrides,
+  } as unknown as PhoneApi;
+}
+
+describe('InstitutionsApp', () => {
+  afterEach(() => cleanup());
+
+  it('lista las instituciones del jugador y abre el padrón', async () => {
+    const api = fakeApi();
+    render(<InstitutionsApp api={api} />);
+
+    const card = await screen.findByText('Bodega Central');
+    expect(card).toBeTruthy();
+    fireEvent.click(screen.getByTestId('institution-card'));
+
+    await waitFor(() => expect(api.institutionMembers).toHaveBeenCalledWith(INSTITUTION_ID));
+    expect(await screen.findByText(/Ana/)).toBeTruthy();
+    expect(screen.getByTestId('institution-detail')).toBeTruthy();
+  });
+
+  it('funda una institución y refresca la lista', async () => {
+    const api = fakeApi();
+    render(<InstitutionsApp api={api} />);
+    await screen.findByText('Bodega Central');
+
+    fireEvent.click(screen.getByTestId('institutions-create-toggle'));
+    fireEvent.change(screen.getByTestId('institution-name'), {
+      target: { value: 'Nueva' },
+    });
+    fireEvent.click(screen.getByTestId('institution-submit'));
+
+    await waitFor(() =>
+      expect(api.createInstitution).toHaveBeenCalledWith({ kind: 'community', name: 'Nueva' }),
+    );
+    expect(await screen.findByText(/Institución creada/)).toBeTruthy();
+  });
+
+  it('acepta una invitación desde la bandeja', async () => {
+    const api = fakeApi({ myInvitations: vi.fn(async () => ({ items: [INVITATION] })) });
+    render(<InstitutionsApp api={api} />);
+    await screen.findByText('Bodega Central');
+
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    expect(await screen.findByText('Hospital del Vedado')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('invitation-accept'));
+
+    await waitFor(() =>
+      expect(api.respondInvitation).toHaveBeenCalledWith(INVITATION_ID, 'accept'),
+    );
+    expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
+  });
+
+  it('muestra un mensaje claro cuando el servidor rechaza la consulta', async () => {
+    const api = fakeApi({
+      myInstitutions: vi.fn(async () => {
+        throw new ApiError(403, 'not_member');
+      }),
+    });
+    render(<InstitutionsApp api={api} />);
+    expect(await screen.findByText('No perteneces a esa institución.')).toBeTruthy();
+  });
+});
