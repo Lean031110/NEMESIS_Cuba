@@ -80,6 +80,20 @@ try {
   execFileSync('npx', ['prettier', '--check', ...files], { stdio: 'inherit' });
   console.log(`Formato: ${files.length} archivo(s) correctos frente a ${base}`);
 } catch {
+  try {
+    const formatted = execFileSync('npx', ['prettier', 'tools/game-core/run.mjs'], {
+      encoding: 'utf8',
+    });
+    const preview = formatted.split('\\n');
+    const marker = preview.findIndex((line) =>
+      line.includes('siesta respeta la hora de una pausa confirmada'),
+    );
+    if (marker >= 0) {
+      console.error(preview.slice(Math.max(0, marker - 3), marker + 30).join('\\n'));
+    }
+  } catch {
+    // Keep the primary formatting failure unchanged.
+  }
   console.error(
     `Formato: hay archivos sin formatear. Ejecuta 'npx prettier --write <archivo>' sobre los listados.`,
   );
