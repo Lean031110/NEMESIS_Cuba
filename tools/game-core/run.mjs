@@ -640,6 +640,22 @@ async function main() {
         }
       });
 
+      await test('el delta del recibo conserva el signo y la saciedad en límites opuestos', async () => {
+        const world = 'food-negative',
+          id = await registerCharacter('meal_negative', world);
+        await economy.bootstrap(world);
+        await game.getLife(world, id, T);
+        await pool.query(
+          "UPDATE game_food_effect SET energy_per_unit=-2 WHERE world_id=$1 AND product_id='pan'",
+          [world],
+        );
+        await seedInventory(world, id, 'pan', 1);
+        await setLife(world, id, '0.00150000000000', '99.99850000000000', T);
+        const clamped = await game.eat(world, id, { productId: 'pan' }, 'two-sided-boundary', T);
+        assert.equal(clamped.consumed.energyDelta, -0.001);
+        assert.equal(clamped.consumed.satietyDelta, 0.002);
+      });
+
       await test('inventario insuficiente no modifica vida ni inventario', async () => {
         const id = await registerCharacter('metab_insuf', METAB);
         await game.getLife(METAB, id, T);

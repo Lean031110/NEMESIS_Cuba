@@ -8,6 +8,7 @@
  *   node tools/institutions-lab/run.mjs
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import {
   labDatabaseUrl as connectionString,
@@ -1589,6 +1590,17 @@ async function main() {
         assert.deepEqual(
           await invite(a.toUpperCase(), other.toUpperCase(), 'member', 'pending-before'),
           initial,
+        );
+        // Older writers hashed the original spelling; an exact replay still returns its historical result.
+        const original = [a.toUpperCase(), other.toUpperCase(), 'member'];
+        const historical = await invite(original[0], original[1], original[2], 'legacy-uppercase');
+        await pool.query(
+          "UPDATE player_institution_receipt SET request_hash=$2 WHERE world_id=$1 AND actor_id=$3 AND operation='invite' AND idempotency_key='legacy-uppercase'",
+          [WORLD, createHash('sha256').update(JSON.stringify(original)).digest('hex'), owner],
+        );
+        assert.deepEqual(
+          await invite(original[0], original[1], original[2], 'legacy-uppercase'),
+          historical,
         );
         const replacement = await invite(a, other, 'admin', 'pending-update');
         assert.notEqual(replacement.invitationId, initial.invitationId);

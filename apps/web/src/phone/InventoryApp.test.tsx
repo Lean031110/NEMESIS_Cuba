@@ -67,6 +67,37 @@ describe('InventoryApp', () => {
     expect(view.container.querySelector('.inline-error')).toBeNull();
   });
 
+  it('recupera un consumo cancelado con su clave y sin mostrar un error de la sesión anterior', async () => {
+    const old = new AbortController();
+    const eat = vi
+      .fn<PhoneApi['eat']>()
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) =>
+            old.signal.addEventListener('abort', () => reject(new ApiError(0, 'transport')), {
+              once: true,
+            }),
+          ),
+      )
+      .mockResolvedValueOnce({
+        life: LIFE,
+        worldTimeMs: LIFE.worldTimeMs,
+        inventory: [],
+        consumed: { productId: 'pan', units: 1, satietyDelta: 12, energyDelta: 2, replayed: true },
+      });
+    const api = fakeApi(eat);
+    const view = render(<InventoryApp api={api} sessionSignal={old.signal} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await waitFor(() => expect(eat).toHaveBeenCalledTimes(1));
+    await act(async () => old.abort());
+    view.rerender(<InventoryApp api={api} sessionSignal={new AbortController().signal} />);
+    await waitFor(() => expect(api.inventory).toHaveBeenCalledTimes(2));
+    expect(view.container.querySelector('.inline-error')).toBeNull();
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await screen.findByTestId('inventory-notice');
+    expect(eat.mock.calls[1]?.[2]).toBe(eat.mock.calls[0]?.[2]);
+  });
+
   it('reutiliza la clave de idempotencia al reintentar tras un fallo de red', async () => {
     const receipts = new Set<string>();
     let stock = 1;

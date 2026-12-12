@@ -117,6 +117,7 @@ export function InventoryApp({
 
   const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
+    if (sessionSignal?.aborted) return;
     const request = ++generation.current;
     const current = () => request === generation.current && !sessionSignal?.aborted;
     await Promise.all([
@@ -185,6 +186,7 @@ export function InventoryApp({
         ].includes(caught.code)
       )
         clearPendingEatKey(slot, key);
+      if (sessionSignal?.aborted || mutation !== generation.current) return;
       setError(errorLabel(caught));
       await load();
     } finally {

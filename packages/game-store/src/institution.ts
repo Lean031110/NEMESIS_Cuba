@@ -372,7 +372,9 @@ async function claim<T>(
   const canonical = payload.map((value, index) =>
     index < idCount && typeof value === 'string' ? value.toLowerCase() : value,
   );
-  const hash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
+  const digest = (values: readonly unknown[]) =>
+    createHash('sha256').update(JSON.stringify(values)).digest('hex');
+  const hash = digest(canonical);
   const inserted = await client.query(
     `INSERT INTO player_institution_receipt(world_id,actor_id,operation,idempotency_key,request_hash)
      VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
@@ -385,7 +387,8 @@ async function claim<T>(
        WHERE (world_id,actor_id,operation,idempotency_key)=($1,$2,$3,$4)`,
       args,
     );
-    if (!rows[0] || rows[0].request_hash !== hash)
+    // A pre-canonical receipt must still recognize the original exact request.
+    if (!rows[0] || (rows[0].request_hash !== hash && rows[0].request_hash !== digest(payload)))
       throw new PlayerInstitutionError(
         'idempotency_conflict',
         'la misma clave se usó con otro contenido',
