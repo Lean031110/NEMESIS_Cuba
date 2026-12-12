@@ -83,7 +83,6 @@ paths:
                 name:
                   type: string
                   minLength: 3
-                  maxLength: 80
                   description: Máximo 60 puntos de código tras normalización.
                 description:
                   type: [string, 'null']
@@ -139,7 +138,6 @@ paths:
                 name:
                   type: string
                   minLength: 3
-                  maxLength: 80
                   description: Máximo 60 puntos de código tras normalización.
                 description:
                   type: [string, 'null']
