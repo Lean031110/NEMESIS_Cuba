@@ -640,6 +640,11 @@ async function main() {
               pool.query(
                 `ALTER DATABASE "game_${RUN_ID}" SET nemesis.metabolism_rates TO '${value}'`,
               );
+            await configure('[');
+            await assert.rejects(
+              game.getLife(world, id, T + HOUR),
+              (e) => e.code === 'invalid_metabolism_policy',
+            );
             await configure('{"precision-slow":[1,21]}');
             await assert.rejects(
               game.getLife(world, id, T + HOUR),
@@ -814,6 +819,53 @@ async function main() {
           )
         ).rows[0];
         assert.equal(checkpoint.last_applied_ms, b.last_applied_ms);
+      });
+      await test('cancelar mientras espera el reloj no avanza el personaje', async () => {
+        const world = 'metab-cancel-wait';
+        const id = await registerCharacter('metab_cancel_wait', world);
+        await game.getLife(world, id, T);
+        const lock = await pool.connect();
+        const controller = new AbortController();
+        let outcome;
+        try {
+          await lock.query('BEGIN');
+          await lock.query('SELECT 1 FROM game_world_clock WHERE world_id=$1 FOR UPDATE', [world]);
+          const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+          outcome = Promise.allSettled([
+            game.processMetabolism(world, T + HOUR, { signal: controller.signal }),
+          ]);
+          let waiting = false;
+          for (let i = 0; i < 300 && !waiting; i++)
+            waiting = (
+              await pool.query(
+                'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+                [pid],
+              )
+            ).rows[0].waiting;
+          assert.ok(waiting);
+        } finally {
+          controller.abort();
+          try {
+            await lock.query('ROLLBACK');
+          } finally {
+            lock.release();
+          }
+          if (outcome) await outcome;
+        }
+        const [result] = await outcome;
+        assert.equal(result.status, 'fulfilled');
+        assert.equal(result.value.processed, 0);
+        assert.equal(
+          Number(
+            (
+              await pool.query(
+                'SELECT last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                [world, id],
+              )
+            ).rows[0].last_applied_ms,
+          ),
+          T,
+        );
       });
       await test('recupera el tiempo de una interrupción sin saltos ni duplicados', async () => {
         const id = await registerCharacter('metab_recover', METAB);

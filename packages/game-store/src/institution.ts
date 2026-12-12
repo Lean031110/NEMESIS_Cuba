@@ -451,7 +451,7 @@ export class PlayerInstitutionStore {
         );
       }
 
-      const baseSlug = this.#normalize(() => slugifyInstitutionName(name));
+      const baseSlug = this.#normalize(() => slugifyInstitutionName(name, institutionId));
       let slug = await this.#availableSlug(client, worldId, baseSlug, institutionId);
       await client.query('SAVEPOINT institution_insert');
       try {
@@ -521,7 +521,7 @@ export class PlayerInstitutionStore {
     if (kind !== undefined && !isInstitutionKind(kind)) {
       throw new PlayerInstitutionError('invalid_kind', 'tipo de institución inválido', 400);
     }
-    const query = options.query?.trim() ?? '';
+    const query = options.query?.normalize('NFC').trim() ?? '';
     if ([...query].length > 60) {
       throw new PlayerInstitutionError('invalid_query', 'búsqueda demasiado larga', 400);
     }
@@ -542,22 +542,17 @@ export class PlayerInstitutionStore {
       return { sql: parts.join(' AND '), params: values };
     };
     const listFilters = buildFilters(3);
-    const countFilters = buildFilters(2);
-    const rows = await this.#pool.query<InstitutionRow>(
-      `${SELECT_INSTITUTION} AND ${listFilters.sql}
-        ORDER BY i.name, i.institution_id
-        LIMIT $${3 + listFilters.params.length} OFFSET $${4 + listFilters.params.length}`,
+    const rows = await this.#pool.query<InstitutionRow & { total: string }>(
+      `WITH page AS (${SELECT_INSTITUTION} AND ${listFilters.sql}
+           ORDER BY i.name, i.institution_id
+           LIMIT $${3 + listFilters.params.length} OFFSET $${4 + listFilters.params.length}),
+         tally AS (SELECT count(*)::text AS total FROM player_institution i WHERE i.world_id=$1 AND ${listFilters.sql})
+       SELECT page.*, tally.total FROM tally LEFT JOIN page ON true ORDER BY page.name, page.institution_id`,
       [worldId, viewerId, ...listFilters.params, limit, offset],
     );
-    const count = await this.#pool.query<{ total: string }>(
-      `SELECT count(*)::text AS total
-         FROM player_institution i
-        WHERE i.world_id = $1 AND ${countFilters.sql}`,
-      [worldId, ...countFilters.params],
-    );
     return {
-      items: rows.rows.map(toInstitution),
-      total: Number(count.rows[0]?.total ?? '0'),
+      items: rows.rows.filter((r) => r.institution_id !== null).map(toInstitution),
+      total: Number(rows.rows[0]?.total ?? 0),
     };
   }
 
@@ -633,7 +628,7 @@ export class PlayerInstitutionStore {
     institutionId: string,
     input: PlayerInstitutionInviteInput,
     idempotencyKey: string,
-    nowMs: number,
+    clock: number | (() => number),
   ): Promise<PlayerInstitutionInvitationView> {
     assertWorld(worldId);
     assertUuid(actorId, 'character');
@@ -691,6 +686,7 @@ export class PlayerInstitutionStore {
            FOR UPDATE OF inv`,
         [worldId, institutionId, input.inviteeCharacterId],
       );
+      const nowMs = typeof clock === 'function' ? clock() : clock;
       const current = pending.rows[0];
       let replacedInvitationId: string | undefined;
       const expiresAt = new Date(invitationExpiresAt(nowMs));
@@ -950,6 +946,13 @@ export class PlayerInstitutionStore {
         invitation.institution_id,
         characterId,
       );
+      if (existingMembership && existingMembership.roleKey !== role.key) {
+        throw new PlayerInstitutionError(
+          'membership_role_conflict',
+          'La oferta no coincide con el rol activo',
+          409,
+        );
+      }
       if (existingMembership === null) {
         const memberships = await client.query<{ n: number }>(
           `SELECT count(*)::int AS n
@@ -1030,6 +1033,7 @@ export class PlayerInstitutionStore {
     targetId: string,
     roleKey: string,
     idempotencyKey: string,
+    expectedVersion?: number,
   ): Promise<PlayerInstitutionMemberView> {
     assertWorld(worldId);
     assertUuid(actorId, 'character');
@@ -1080,7 +1084,9 @@ export class PlayerInstitutionStore {
         actorId,
         'changeRole',
         idempotencyKey,
-        [institutionId, targetId, roleKey],
+        expectedVersion === undefined
+          ? [institutionId, targetId, roleKey]
+          : [institutionId, targetId, roleKey, expectedVersion],
       );
       if (receipt.prior !== undefined) {
         await client.query('COMMIT');
@@ -1088,6 +1094,12 @@ export class PlayerInstitutionStore {
         return receipt.prior;
       }
 
+      if (expectedVersion !== undefined && Number(target.version) !== expectedVersion)
+        throw new PlayerInstitutionError(
+          'membership_changed',
+          'La membresía cambió, actualiza el padrón',
+          409,
+        );
       await client.query(
         `UPDATE player_institution_membership
             SET role_key = $4, updated_at = now(), version = version + 1
@@ -1121,7 +1133,7 @@ export class PlayerInstitutionStore {
     institutionId: string,
     targetId: string,
     idempotencyKey: string,
-    nowMs = Date.now(),
+    clock: number | (() => number) = Date.now,
     expectedVersion?: number,
   ): Promise<{ removed: boolean }> {
     assertWorld(worldId);
@@ -1183,6 +1195,7 @@ export class PlayerInstitutionStore {
              AND status='pending' FOR UPDATE`,
         [worldId, institutionId, targetId],
       );
+      const nowMs = typeof clock === 'function' ? clock() : clock;
       for (const offer of offers.rows) {
         if (
           !isInvitationExpired(offer.expires_at.getTime(), nowMs) &&

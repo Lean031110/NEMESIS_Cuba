@@ -605,9 +605,13 @@ export class LifeStore {
         try {
           await client.query('BEGIN');
           await this.#clock.read(client, worldId, nowMs, true);
+          if (options.signal?.aborted) {
+            await client.query('ROLLBACK');
+            break;
+          }
           const result = await client.query<LifeDbRow>(
             `SELECT * FROM game_character_life WHERE world_id=$1 AND last_applied_ms < $2 AND NOT(character_id=ANY($3::uuid[]))
-             ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+             ORDER BY last_applied_ms LIMIT 1 FOR UPDATE SKIP LOCKED`,
             [worldId, nowMs - minAgeMs, failedIds],
           );
           const row = result.rows[0];
@@ -658,8 +662,8 @@ export class LifeStore {
     // the row lock. Explicit non-default env values are configuration checks.
     // Read the database setting itself, never a session/role override. Pools
     // with different startup options therefore agree, even before reconnecting.
-    const { rows } = await client.query<{ policy: unknown }>(
-      `SELECT option_value::jsonb AS policy FROM pg_catalog.pg_db_role_setting s
+    const { rows } = await client.query<{ policy: string }>(
+      `SELECT option_value AS policy FROM pg_catalog.pg_db_role_setting s
        JOIN pg_catalog.pg_database d ON d.oid=s.setdatabase
        CROSS JOIN LATERAL pg_catalog.pg_options_to_table(s.setconfig) o
        WHERE d.datname=current_database() AND s.setrole=0 AND o.option_name='nemesis.metabolism_rates'`,
@@ -667,9 +671,14 @@ export class LifeStore {
     let energyDecayPerHour = DEFAULT_ENERGY_DECAY_PER_HOUR;
     let satietyDecayPerHour = DEFAULT_SATIETY_DECAY_PER_HOUR;
     if (rows[0]) {
-      const map = rows[0].policy;
       const invalid = () =>
         new MetabolismError('invalid_metabolism_policy', 'Política de metabolismo inválida', 503);
+      let map: unknown;
+      try {
+        map = JSON.parse(rows[0].policy);
+      } catch {
+        throw invalid();
+      }
       if (typeof map !== 'object' || map === null || Array.isArray(map)) throw invalid();
       if (Object.hasOwn(map, worldId)) {
         const pair: unknown = (map as Record<string, unknown>)[worldId];

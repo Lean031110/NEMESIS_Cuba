@@ -83,10 +83,12 @@ paths:
                 name:
                   type: string
                   minLength: 3
-                  maxLength: 60
+                  maxLength: 80
+                  description: Máximo 60 puntos de código tras normalización.
                 description:
                   type: [string, 'null']
-                  maxLength: 280
+                  maxLength: 400
+                  description: Máximo 280 puntos de código tras normalización.
       responses:
         '201':
           description: Institución creada o reutilizada por idempotencia
@@ -137,10 +139,12 @@ paths:
                 name:
                   type: string
                   minLength: 3
-                  maxLength: 60
+                  maxLength: 80
+                  description: Máximo 60 puntos de código tras normalización.
                 description:
                   type: [string, 'null']
-                  maxLength: 280
+                  maxLength: 400
+                  description: Máximo 280 puntos de código tras normalización.
       responses:
         '200':
           description: Institución actualizada
@@ -199,8 +203,9 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [roleKey]
+              required: [roleKey, expectedVersion]
               properties:
+                expectedVersion: { type: integer, minimum: 1 }
                 roleKey:
                   type: string
                   pattern: '^[a-z][a-z_]{1,31}$'

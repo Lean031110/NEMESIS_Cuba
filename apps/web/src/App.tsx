@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type JSX, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, type JSX, type ReactNode } from 'react';
 import { characterApi } from './character/characterApi';
 import { AuthLayout } from './app/layouts/AuthLayout';
 import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
@@ -219,6 +219,10 @@ function AuthRoute({
 function GameRoute(): JSX.Element {
   const { session, signOut, signingOut } = useSession();
   const { navigate } = useRouter();
+  const pendingMutations = useMemo(
+    () => new Map<string, string>(),
+    [session?.character.characterId, session?.character.worldId],
+  );
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
     session?.character.originTerritoryId !== undefined;
@@ -243,6 +247,7 @@ function GameRoute(): JSX.Element {
       <PhoneShell
         key={session.character.characterId}
         session={session}
+        pendingMutations={pendingMutations}
         onSignOut={signOut}
         onUnauthorized={signOut}
       />

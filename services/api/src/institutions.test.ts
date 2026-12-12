@@ -165,7 +165,11 @@ describe('validación del cuerpo de instituciones', () => {
     expect(
       parseInviteInstitutionBody({ inviteeCharacterId: CHARACTER_B, roleKey: 'ROOT' }),
     ).toBeNull();
-    expect(parseRoleBody({ roleKey: 'admin' })).toEqual({ roleKey: 'admin' });
+    expect(parseRoleBody({ roleKey: 'admin' })).toBeNull();
+    expect(parseRoleBody({ roleKey: 'admin', expectedVersion: 2 })).toEqual({
+      roleKey: 'admin',
+      expectedVersion: 2,
+    });
     expect(parseRoleBody({ roleKey: 'admin', extra: 1 })).toBeNull();
   });
 

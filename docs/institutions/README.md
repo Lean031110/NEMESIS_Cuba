@@ -98,7 +98,13 @@ Invariantes:
 <!-- coderabbit-ai-generated-section:v1:461f34ba65383a8fb54e4f980312531d746115049e4ee9b102bc27cd17b968d4 -->
 
 - el fundador puede archivar la institución;
-- el padrón expone la versión de la membresía; la expulsión HTTP exige esa versión en `expectedVersion`. Un primer intento contra una readmisión devuelve 409 sin expulsarla.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d8999769d40cbf6274d77727e75d6bdb92897632a771be66bf39e537609a3a41 -->
+
+- el padrón expone la versión de la membresía; la expulsión y el cambio de rol por HTTP exigen esa versión en `expectedVersion`. Un primer intento contra una readmisión devuelve 409 sin modificar la membresía.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - una persona pertenece como máximo a 10 instituciones;

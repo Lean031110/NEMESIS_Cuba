@@ -34,7 +34,10 @@ export function HomeApp({
   const [error, setError] = useState<string | null>(null);
 
   const generation = useRef(0);
+  const loading = useRef(false);
   const load = useCallback(async (): Promise<void> => {
+    if (loading.current) return;
+    loading.current = true;
     const request = ++generation.current;
     try {
       const [nextClock, nextLife, nextWallet] = await Promise.all([
@@ -50,6 +53,8 @@ export function HomeApp({
     } catch {
       if (request !== generation.current) return;
       setError('No se pudo leer el estado del personaje.');
+    } finally {
+      if (request === generation.current) loading.current = false;
     }
   }, [api]);
 
@@ -64,6 +69,7 @@ export function HomeApp({
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       generation.current++;
+      loading.current = false;
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };

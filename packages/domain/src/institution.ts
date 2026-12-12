@@ -215,7 +215,7 @@ export function normalizeInstitutionName(raw: string): string {
   return collapsed;
 }
 
-export function slugifyInstitutionName(name: string): string {
+export function slugifyInstitutionName(name: string, fallbackId?: string): string {
   const normalized = normalizeInstitutionName(name);
   const withoutMarks = normalized.normalize('NFD').replace(/\p{M}+/gu, '');
   const slug = withoutMarks
@@ -224,6 +224,7 @@ export function slugifyInstitutionName(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, MAX_INSTITUTION_NAME_LENGTH);
   if (slug.length < 2) {
+    if (fallbackId && /^[0-9a-f-]{36}$/.test(fallbackId)) return `inst-${fallbackId}`;
     throw new InstitutionRuleError('invalid_name', 'el nombre no produce un identificador válido');
   }
   return slug;

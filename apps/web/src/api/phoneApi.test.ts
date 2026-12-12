@@ -26,7 +26,12 @@ describe('PhoneApi — sesión', () => {
           calls.push({ key: new Headers(init.headers).get('idempotency-key'), finish, fail });
         }),
     );
-    const api = new PhoneApi({ worldId: 'cuba', characterId: 'me' });
+    const options = {
+      worldId: 'cuba',
+      characterId: 'me',
+      pendingMutations: new Map<string, string>(),
+    };
+    let api = new PhoneApi(options);
     const create = () => api.createInstitution({ kind: 'community', name: 'Comunidad' });
     const original = create().catch(() => null);
     const retry = create();
@@ -37,6 +42,7 @@ describe('PhoneApi — sesión', () => {
     await original;
     calls[2]!.fail(new Error('lost'));
     await expect(next).rejects.toMatchObject({ status: 0 });
+    api = new PhoneApi(options); // el mismo personaje vuelve del cierre de sesión fallido
     const last = create();
     calls[3]!.finish(response(201, {}));
     await last;

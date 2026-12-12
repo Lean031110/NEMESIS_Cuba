@@ -581,6 +581,22 @@ async function main() {
     );
     // Limpieza de la fila de prueba.
     await client.query(`DELETE FROM character WHERE character_id = $1`, [islaId]);
+    // The operator initializes custom rules on 0026, before the immutable
+    // 0028 seed can add prices to a character-only world.
+    const customWorld = 'migration-custom';
+    await client.query(
+      "INSERT INTO character (character_id,account_id,name,world_id) VALUES(gen_random_uuid(),$1,'Especial',$2)",
+      [islaAccount.rows[0].account_id, customWorld],
+    );
+    assert.equal(
+      (await client.query('SELECT 1 FROM economy_state_product WHERE world_id=$1', [customWorld]))
+        .rowCount,
+      0,
+    );
+    const customRules = structuredClone(new EconomyStore({ pool }).rules);
+    customRules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+    const customized = new EconomyStore({ pool, ruleSet: customRules });
+    await customized.bootstrap(customWorld);
     const portalTables = await client.query(
       `SELECT to_regclass('public.character_origin') AS origin,
               to_regclass('public.character_appearance') AS appearance,
@@ -674,6 +690,16 @@ async function main() {
         )
       ).rows[0].time_offset_ms,
       '20177',
+    );
+    await customized.bootstrap(customWorld);
+    assert.equal(
+      (
+        await client.query(
+          "SELECT price_minor FROM economy_state_product JOIN game_food_effect USING(world_id,product_id) WHERE world_id=$1 AND product_id='pan'",
+          [customWorld],
+        )
+      ).rows[0].price_minor,
+      '200',
     );
     await addLegacyProduct('arroz'); // Después de 0028: trigger.
     assert.deepEqual(

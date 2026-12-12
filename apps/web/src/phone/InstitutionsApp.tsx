@@ -236,6 +236,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
     invitation: PlayerInstitutionInvitationView,
     action: 'accept' | 'decline',
   ): Promise<void> {
+    const request = generation.current;
     setBusy(invitation.invitationId);
     setError(null);
     setNotice(null);
@@ -247,6 +248,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           : `Rechazaste la invitación a ${result.invitation.institutionName}.`,
       );
       await loadRef.current();
+      if (
+        action === 'accept' &&
+        selected?.institutionId === invitation.institutionId &&
+        request === generation.current
+      ) {
+        const fresh = await api.institution(invitation.institutionId);
+        if (request === generation.current) await open(fresh);
+      }
     } catch (caught) {
       setError(errorLabel(caught));
       if (
@@ -273,6 +282,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         selected.institutionId,
         member.characterId,
         roleKey,
+        member.version,
       );
       if (request !== generation.current) return;
       setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
@@ -355,7 +365,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const visibleDirectory = directory.filter((institution) => {
     if (filterKind !== '' && institution.kind !== filterKind) return false;
     if (filterText.trim() === '') return true;
-    const needle = filterText.trim().toLowerCase();
+    const needle = filterText.normalize('NFC').trim().toLowerCase();
     return institution.name.toLowerCase().includes(needle) || institution.slug.includes(needle);
   });
 
@@ -634,6 +644,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               className="text-action"
               onClick={() => {
                 generation.current++;
+                navigation.current++;
                 setSelected(null);
               }}
             >

@@ -248,6 +248,34 @@ describe('InstitutionsApp', () => {
     expect(screen.queryByTestId('institution-detail')).toBeNull();
   });
 
+  it('aceptar desde un detalle público reemplaza el padrón prohibido por el autorizado', async () => {
+    let joined = false;
+    const api = fakeApi({
+      myInstitutions: async () => ({ items: [] }),
+      institutions: async () => ({ items: [{ ...INSTITUTION, myRole: null }], total: 1 }),
+      institution: async () => INSTITUTION,
+      institutionMembers: async () => {
+        if (!joined) throw new ApiError(403, 'not_member');
+        return { items: [MEMBER] };
+      },
+      myInvitations: async () => ({ items: joined ? [] : [INVITATION] }),
+      respondInvitation: async () => {
+        joined = true;
+        return { invitation: INVITATION, membership: MEMBER, replayed: false };
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    await waitFor(() =>
+      expect(screen.getByTestId('institution-detail').textContent).toContain('ninguno'),
+    );
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    expect(await screen.findByText(/Ana/)).toBeTruthy();
+    expect(screen.getByTestId('institution-detail').textContent).toContain('Presidente/a');
+  });
+
   it('refresca invitaciones después de aceptar aunque el directorio falle', async () => {
     let accepted = false;
     const api = fakeApi({

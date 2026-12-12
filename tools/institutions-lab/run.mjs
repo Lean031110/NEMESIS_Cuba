@@ -418,65 +418,79 @@ async function main() {
         );
       });
 
-      await test('la oferta vence durante la espera por el bloqueo de institución', async () => {
-        const offer = await store.invite(
-          WORLD,
-          ownerId,
-          communityId,
-          { inviteeCharacterId: outsiderId, roleKey: 'member' },
-          crypto.randomUUID(),
-          NOW,
-        );
-        let clock = NOW;
-        const lock = await pool.connect();
-        let outcome;
-        try {
-          await lock.query('BEGIN');
-          await lock.query('SELECT 1 FROM player_institution WHERE institution_id=$1 FOR UPDATE', [
+      for (const op of ['responder', 'renovar'])
+        await test('la oferta vence durante la espera por el bloqueo: ' + op, async () => {
+          const offer = await store.invite(
+            WORLD,
+            ownerId,
             communityId,
-          ]);
-          const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-          outcome = expectError(
-            store.respondInvitation(
-              WORLD,
-              outsiderId,
-              offer.invitationId,
-              'accept',
-              () => clock,
-              crypto.randomUUID(),
-            ),
-            'invitation_expired',
-            410,
+            { inviteeCharacterId: outsiderId, roleKey: 'member' },
+            crypto.randomUUID(),
+            NOW,
           );
-          void outcome.catch(() => undefined);
-          let waiting = false;
-          for (let i = 0; i < 300 && !waiting; i++)
-            waiting = (
-              await pool.query(
-                'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
-                [pid],
-              )
-            ).rows[0].waiting;
-          assert.ok(waiting, 'la operación esperó por la fila');
-          clock = Date.parse(offer.expiresAt) + 1;
-        } finally {
+          let clock = NOW;
+          const lock = await pool.connect();
+          let outcome;
           try {
-            await lock.query('ROLLBACK');
+            await lock.query('BEGIN');
+            await lock.query(
+              'SELECT 1 FROM player_institution WHERE institution_id=$1 FOR UPDATE',
+              [communityId],
+            );
+            const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+            outcome =
+              op === 'renovar'
+                ? store
+                    .invite(
+                      WORLD,
+                      ownerId,
+                      communityId,
+                      { inviteeCharacterId: outsiderId, roleKey: 'member' },
+                      crypto.randomUUID(),
+                      () => clock,
+                    )
+                    .then((renewed) => assert.notEqual(renewed.invitationId, offer.invitationId))
+                : expectError(
+                    store.respondInvitation(
+                      WORLD,
+                      outsiderId,
+                      offer.invitationId,
+                      'accept',
+                      () => clock,
+                      crypto.randomUUID(),
+                    ),
+                    'invitation_expired',
+                    410,
+                  );
+            void outcome.catch(() => undefined);
+            let waiting = false;
+            for (let i = 0; i < 300 && !waiting; i++)
+              waiting = (
+                await pool.query(
+                  'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+                  [pid],
+                )
+              ).rows[0].waiting;
+            assert.ok(waiting, 'la operación esperó por la fila');
+            clock = Date.parse(offer.expiresAt) + 1;
           } finally {
-            lock.release();
+            try {
+              await lock.query('ROLLBACK');
+            } finally {
+              lock.release();
+            }
+            await outcome;
           }
-          await outcome;
-        }
-        assert.equal(
-          (
-            await pool.query(
-              'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
-              [offer.invitationId],
-            )
-          ).rows[0].status,
-          'expired',
-        );
-      });
+          assert.equal(
+            (
+              await pool.query(
+                'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+                [offer.invitationId],
+              )
+            ).rows[0].status,
+            'expired',
+          );
+        });
 
       for (const action of ['accept', 'decline'])
         await test('expiración atómica y replay: ' + action, async () => {
@@ -1234,6 +1248,7 @@ async function main() {
         await accept(await invite(inst, moderator, 'admin'), moderator);
         await accept(await invite(inst, target), target);
         const offer = await invite(inst, target, 'admin');
+        await expectError(accept(offer, target), 'membership_role_conflict', 409);
         const key = crypto.randomUUID();
         const read = async () =>
           (
@@ -1278,6 +1293,9 @@ async function main() {
           crypto.randomUUID(),
           NOW,
         );
+        const original = (await store.listMembers(WORLD, moderator, managed)).items.find(
+          (m) => m.characterId === target,
+        );
         const stale = await invite(managed, target);
         const key = crypto.randomUUID();
         const remove = () => store.removeMember(WORLD, moderator, managed, target, key, NOW);
@@ -1303,15 +1321,35 @@ async function main() {
         const current = (await store.listMembers(WORLD, moderator, managed)).items.find(
           (m) => m.characterId === target,
         );
+        assert.ok(current.version > original.version);
+        await expectError(
+          store.changeRole(
+            WORLD,
+            owner,
+            managed,
+            target,
+            'admin',
+            crypto.randomUUID(),
+            original.version,
+          ),
+          'membership_changed',
+          409,
+        );
+        const promotionKey = crypto.randomUUID();
+        const promote = () =>
+          store.changeRole(WORLD, owner, managed, target, 'admin', promotionKey, current.version);
+        const promoted = await promote();
+        assert.equal(promoted.roleKey, 'admin');
+        assert.deepEqual(await promote(), promoted);
         await expectError(
           store.removeMember(
             WORLD,
-            moderator,
+            owner,
             managed,
             target,
             crypto.randomUUID(),
             NOW,
-            current.version - 1,
+            original.version,
           ),
           'membership_changed',
           409,
@@ -1361,6 +1399,27 @@ async function main() {
 
     await group('rendimiento de consultas', async () => {
       await test('la página y el total buscan comodines como caracteres literales', async () => {
+        const named = await store.create(
+          WORLD,
+          ownerId,
+          { kind: 'community', name: 'Café_Centro' },
+          crypto.randomUUID(),
+        );
+        const exact = await store.list(WORLD, ownerId, { query: 'Cafe\u0301_' });
+        assert.deepEqual(
+          exact.items.map((r) => r.institutionId),
+          [named.institutionId],
+        );
+        assert.equal(exact.total, 1);
+        const emptyPage = await store.list(WORLD, ownerId, { query: 'Café_', offset: 1 });
+        assert.deepEqual(emptyPage, { items: [], total: 1 });
+        const cjk = await store.create(
+          WORLD,
+          ownerId,
+          { kind: 'community', name: '中央医院' },
+          crypto.randomUUID(),
+        );
+        assert.match(cjk.slug, /^inst-/);
         for (const query of ['%', '!', '_']) {
           const result = await store.list(WORLD, ownerId, { query });
           assert.equal(result.total, result.items.length);
@@ -1382,7 +1441,7 @@ async function main() {
         counter.reset();
         assert.equal((await countedStore.list(WORLD, ownerId, { limit: 1 })).items.length, 1);
         assert.equal(counter.count, largePageQueries);
-        assert.equal(largePageQueries, 2);
+        assert.equal(largePageQueries, 1);
       });
     });
 

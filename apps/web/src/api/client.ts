@@ -245,6 +245,8 @@ export function errorLabel(error: unknown): string {
         return 'El rol del fundador no se puede cambiar.';
       case 'member_limit':
         return 'La institución alcanzó su límite de miembros.';
+      case 'membership_role_conflict':
+        return 'Ya eres miembro con otro rol. El cambio debe hacerse desde el padrón.';
       case 'membership_changed':
         return 'La membresía cambió. Vuelve a abrir el padrón antes de reintentar.';
       case 'membership_limit':

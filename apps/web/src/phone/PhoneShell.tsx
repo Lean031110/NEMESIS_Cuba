@@ -75,6 +75,7 @@ const TITLES: Record<AppId, string> = {
 
 export interface PhoneShellProps {
   readonly session: AuthSession;
+  readonly pendingMutations?: Map<string, string>;
   readonly onSignOut: () => void;
   readonly onUnauthorized?: () => void;
 }
@@ -86,15 +87,21 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
   return 'INFO';
 }
 
-export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellProps): JSX.Element {
+export function PhoneShell({
+  session,
+  pendingMutations,
+  onSignOut,
+  onUnauthorized,
+}: PhoneShellProps): JSX.Element {
   const api = useMemo(
     () =>
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
         onUnauthorized: onSignOut,
+        pendingMutations,
       }),
-    [onSignOut, session.character.characterId, session.character.worldId],
+    [onSignOut, pendingMutations, session.character.characterId, session.character.worldId],
   );
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');

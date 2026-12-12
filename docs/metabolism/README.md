@@ -77,7 +77,13 @@ Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
 - Índice `game_character_life_due_idx (world_id, last_applied_ms)` para que el
   trabajador recorra solo los personajes atrasados.
 
-El catálogo base de 0028 instala pan, arroz, frijol y aceite. Al crear un producto nuevo, PostgreSQL registra su efecto alimenticio. API y worker leen el efecto persistido; reiniciar no cambia precios, existencias ni efectos personalizados. Si el primer arranque de la economía pide un precio personalizado incompatible con una fila existente, se rechaza la transacción completa. Para estrenar un mundo con precios propios, inicializar la economía con sus reglas antes de sembrar ese catálogo. Nunca deducir que una fila pertenece al instalador porque coincida con el precio inicial.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1eae8a24197208ac1f04e34e01ebf31722bb23f7a81005556286ad038184f346 -->
+
+El catálogo base de 0028 instala pan, arroz, frijol y aceite. Al crear un producto nuevo, PostgreSQL registra su efecto alimenticio. API y worker leen el efecto persistido; reiniciar no cambia precios, existencias ni efectos personalizados. Si el primer arranque de la economía pide un precio personalizado incompatible con una fila existente, se rechaza la transacción completa. Para estrenar un mundo con precios propios, inicializar la economía con sus reglas antes de sembrar ese catálogo. Nunca deducir que una fila pertenece al instalador porque coincida con el precio inicial. Antes de migrar una base 0026/0027, enumerar los mundos con personajes y sin catálogo: `SELECT DISTINCT c.world_id FROM character c WHERE NOT EXISTS (SELECT 1 FROM economy_state_product p WHERE p.world_id=c.world_id)`. Con el tráfico aislado y las siestas verificadas, ejecutar `EconomyStore.bootstrap(worldId)` con las reglas del mundo que requiera precios propios **antes de aplicar 0028**, y comprobar precios y existencias. El laboratorio de actualización reproduce ese corte con un personaje y pan a 200. Si 0028 ya fue aplicada, no hay procedencia fiable para distinguir una semilla de un precio editado: no reclamar ni sobrescribir la fila automáticamente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -114,9 +120,13 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
 <!-- coderabbit-ai-generated-section:v1:43862cca48aae4728e3cc3119016bcb04e6f8f940caed9dffe14c8b50e448804 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3d90f56dbd7ac8334e3083a14bdded9910d78f93ac805a09de689861b1218ed7 -->
+
 - procesa personajes **desconectados**; no requiere una petición del jugador;
-- lee candidatos con
-  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
+- lee candidatos por antigüedad; a igualdad de checkpoint elige una fila desbloqueada con
+  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms LIMIT 1 FOR UPDATE SKIP LOCKED`,
   apoyado por `game_character_life_due_idx`, sin barrer toda la tabla;
 - bloquea cada fila con `FOR UPDATE SKIP LOCKED`, de modo que dos trabajadores
   no procesan el mismo personaje;
@@ -126,6 +136,8 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 - una transacción por personaje, para no mantener bloqueos largos ni frenar la
   economía o los NPC;
 - devuelve `{ scanned, processed, skipped, errors, lagMs }`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

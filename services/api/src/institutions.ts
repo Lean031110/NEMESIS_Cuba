@@ -39,7 +39,7 @@ export interface PlayerInstitutionService {
     institutionId: string,
     input: { inviteeCharacterId: string; roleKey: string },
     idempotencyKey: string,
-    nowMs: number,
+    nowMs: number | (() => number),
   ): Promise<PlayerInstitutionInvitationView>;
   listInvitations(
     worldId: string,
@@ -61,6 +61,7 @@ export interface PlayerInstitutionService {
     targetId: string,
     roleKey: string,
     idempotencyKey: string,
+    expectedVersion: number,
   ): Promise<PlayerInstitutionMemberView>;
   removeMember(
     worldId: string,
@@ -68,7 +69,7 @@ export interface PlayerInstitutionService {
     institutionId: string,
     targetId: string,
     idempotencyKey: string,
-    nowMs: number,
+    nowMs: number | (() => number),
     expectedVersion: number,
   ): Promise<{ removed: boolean }>;
   leave(
@@ -184,11 +185,18 @@ export function parseInviteInstitutionBody(body: unknown): InviteInstitutionBody
   return { inviteeCharacterId, roleKey };
 }
 
-export function parseRoleBody(body: unknown): { roleKey: string } | null {
-  if (!isRecord(body) || !hasOnlyKeys(body, ['roleKey'])) return null;
+export function parseRoleBody(body: unknown): { roleKey: string; expectedVersion: number } | null {
+  if (!isRecord(body) || !hasOnlyKeys(body, ['roleKey', 'expectedVersion'])) return null;
   const roleKey = body['roleKey'];
   if (typeof roleKey !== 'string' || !ROLE_PATTERN.test(roleKey)) return null;
-  return { roleKey };
+  const expectedVersion = body['expectedVersion'];
+  if (
+    typeof expectedVersion !== 'number' ||
+    !Number.isSafeInteger(expectedVersion) ||
+    expectedVersion < 1
+  )
+    return null;
+  return { roleKey, expectedVersion };
 }
 
 function parseLimit(value: unknown): number | null {
@@ -208,7 +216,8 @@ function parseOffset(value: unknown): number | null {
 export function parseInstitutionListQuery(query: unknown): InstitutionListQuery | null {
   if (!isRecord(query)) return { limit: 50, offset: 0 };
   const kind = query['kind'];
-  const text = query['q'];
+  const raw = query['q'];
+  const text = typeof raw === 'string' ? raw.normalize('NFC') : raw;
   const limit = parseLimit(query['limit']);
   const offset = parseOffset(query['offset']);
   if (limit === null || offset === null) return null;
@@ -415,7 +424,7 @@ export function registerPlayerInstitutionRoutes(
           request.params.institutionId,
           body,
           idempotencyKey,
-          now(),
+          now,
         );
         return reply.code(201).send(invitation);
       } catch (error) {
@@ -448,6 +457,7 @@ export function registerPlayerInstitutionRoutes(
           request.params.characterId,
           body.roleKey,
           key,
+          body.expectedVersion,
         );
       } catch (error) {
         return mapError(reply, error);
@@ -467,7 +477,10 @@ export function registerPlayerInstitutionRoutes(
       try {
         const key = parseIdempotencyKey(request.headers['idempotency-key']);
         if (key === null) return reply.code(400).send({ error: 'invalid_idempotency_key' });
-        const version = isRecord(request.body) ? request.body['expectedVersion'] : undefined;
+        const version =
+          isRecord(request.body) && hasOnlyKeys(request.body, ['expectedVersion'])
+            ? request.body['expectedVersion']
+            : undefined;
         if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
           return reply.code(400).send({ error: 'invalid_membership_version' });
         return await options.service.removeMember(
@@ -476,7 +489,7 @@ export function registerPlayerInstitutionRoutes(
           request.params.institutionId,
           request.params.characterId,
           key,
-          now(),
+          now,
           version,
         );
       } catch (error) {

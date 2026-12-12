@@ -54,6 +54,7 @@ const metabolismPool = createPgPool({
   connectionString: env.databaseUrl,
   maxConnections: 2,
   applicationName: 'nemesis-worker-metabolism',
+  statementTimeoutMs: Math.min(5000, shutdownTimeoutMs),
 });
 
 // El worker necesita una conexión dedicada: sus operaciones abren transacción

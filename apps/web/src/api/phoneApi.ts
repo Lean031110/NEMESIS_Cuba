@@ -39,6 +39,7 @@ function world(worldId: string, path: string): string {
 }
 
 export interface PhoneApiOptions {
+  readonly pendingMutations?: Map<string, string> | undefined;
   readonly worldId: string;
   readonly characterId: string;
   /** Se invoca una sola vez si cualquier llamada devuelve 401. */
@@ -52,6 +53,7 @@ export class PhoneApi {
   #unauthorizedNotified = false;
 
   constructor(options: PhoneApiOptions) {
+    this.#pendingMutations = options.pendingMutations ?? new Map();
     this.worldId = options.worldId;
     this.characterId = options.characterId;
     this.#onUnauthorized = options.onUnauthorized;
@@ -67,7 +69,7 @@ export class PhoneApi {
     });
   }
 
-  readonly #pendingMutations = new Map<string, string>();
+  readonly #pendingMutations: Map<string, string>;
   async #institutionMutation<T>(path: string, init: RequestInit, explicitKey?: string): Promise<T> {
     const signature = JSON.stringify([init.method, path, init.body ?? null]);
     if (explicitKey) return this.#call(path, init, explicitKey);
@@ -424,6 +426,7 @@ export class PhoneApi {
     institutionId: string,
     characterId: string,
     roleKey: string,
+    expectedVersion: number,
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionMemberView> {
     return this.#institutionMutation(
@@ -431,7 +434,7 @@ export class PhoneApi {
         this.worldId,
         `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
       ),
-      { method: 'PATCH', body: JSON.stringify({ roleKey }) },
+      { method: 'PATCH', body: JSON.stringify({ roleKey, expectedVersion }) },
       idempotencyKey,
     );
   }
