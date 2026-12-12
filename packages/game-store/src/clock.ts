@@ -94,6 +94,22 @@ const SELECT_CLOCK = `SELECT world_id, epoch_ms, last_real_ms, tick_ms, paused_a
                              pause_reason, version
                       FROM game_world_clock WHERE world_id = $1`;
 
+// Inspect both records after acquiring the world lock, using a fresh READ COMMITTED snapshot.
+async function requirePauseHistory(db: Pool | PoolClient, row: ClockDbRow): Promise<void> {
+  const open = (
+    await db.query<{ clock_version: string; start_ms: string }>(
+      'SELECT clock_version,start_ms FROM game_clock_pause WHERE world_id=$1 AND end_ms IS NULL',
+      [row.world_id],
+    )
+  ).rows[0];
+  if (
+    row.paused_at_ms === null
+      ? open !== undefined
+      : !open || open.clock_version !== row.version || open.start_ms !== row.paused_at_ms
+  )
+    throw new Error('Historial de pausas incoherente: detener los escritores antes de liquidar');
+}
+
 export class WorldClockStore {
   readonly #pool: Pool;
   readonly #tickMs: number;
@@ -124,6 +140,7 @@ export class WorldClockStore {
     const result = await db.query<ClockDbRow>(SELECT_CLOCK + (lock ? ' FOR SHARE' : ''), [worldId]);
     const row = result.rows[0];
     if (row === undefined) throw new Error('reloj del mundo no disponible');
+    if (lock) await requirePauseHistory(db, row);
     return toRow(row);
   }
 
@@ -170,6 +187,7 @@ export class WorldClockStore {
       const result = await client.query<ClockDbRow>(`${SELECT_CLOCK} FOR UPDATE`, [worldId]);
       const current = result.rows[0];
       if (current === undefined) throw new Error('reloj del mundo no disponible');
+      await requirePauseHistory(client, current);
       // A life transaction holding FOR SHARE may have committed a later
       // observation while this request waited. Never backdate a transition
       // into an interval already settled by that transaction.

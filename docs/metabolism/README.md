@@ -119,10 +119,13 @@ catálogo estatal.
    (`game.life.eat`);
 8. devuelve vida e inventario actualizados.
 
-Si cualquier paso falla, `ROLLBACK` deja intactos alimento y vida. Repetir la
-misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo, junto
-con la vida y el inventario **actuales**, no una copia congelada del primer
-resultado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:010193bc0ec8bc039fdc0f5a0e71cd2dde5e6e80969427a70b928a7a35c1c65f -->
+
+Si cualquier paso falla, el rollback deja intactos alimento y vida. Repetir la misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo. El servidor devuelve vida e inventario actuales si puede refrescarlos. Si la política impide el refresco, `snapshotSource: committed_receipt` indica que vida, inventario y reloj corresponden al consumo confirmado; no usarlos como existencias actuales.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
@@ -206,7 +209,15 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 <!-- coderabbit-ai-generated-section:v1:bdc8968a0ee5df409d18daa674d6f362868ed955822883dc77ec628dd273666a -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bddc311526d99a0b0890525de483760f2bcdd3275f8a952368c9dd439f0e3901 -->
+
 Aislar el tráfico y detener todos los procesos capaces de liquidar siestas o modificar el reloj, incluidos los workers. Obtener una copia consistente y enumerar todas las filas con `siesta_started_ms IS NOT NULL`, también las de jugadores desconectados. Una lectura de vida en 0026 puede modificar la fila: empezar por una inspección SQL de solo lectura.
+
+El arranque automático de Render usa `--service-start`: admite una base vacía y un esquema actualizado, pero rechaza cruzar 0027 desde un esquema existente. El bloqueo del migrador no detiene a un proceso antiguo. Impedir que los escritores de 0026 se reconecten y aplicar el migrador explícito sin ese argumento sólo desde la ventana aislada. Si el checksum de una migración ya aplicada no corresponde al manifiesto, detenerse y conservar ambos para diagnóstico; no reemplazar el archivo ni editar el historial. Una discrepancia entre el reloj y su pausa abierta detiene las nuevas liquidaciones, pero esa comprobación no puede reconstruir una pausa cerrada que nunca se registró.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 0026 no conservaba las pausas cerradas. Para cada siesta pendiente, reconstruir con evidencia externa completa y fiable qué intervalos del mundo estuvieron en marcha entre su inicio y su fin. Contar solo el solapamiento con esa ventana, incluida cualquier pausa que ya estuviera abierta al inicio. Si falta el estado inicial o algún intervalo, **detener la actualización sin modificar la fila**. El reloj actual y la mera espera de 30 segundos no prueban el historial.
 

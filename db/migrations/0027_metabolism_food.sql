@@ -90,24 +90,3 @@ CREATE UNIQUE INDEX game_clock_pause_open ON game_clock_pause(world_id) WHERE en
 CREATE INDEX game_clock_pause_end ON game_clock_pause(world_id,end_ms);
 INSERT INTO game_clock_pause(world_id,clock_version,start_ms)
   SELECT world_id,version,paused_at_ms FROM game_world_clock WHERE paused_at_ms IS NOT NULL;
-
--- A 0026 process updates only game_world_clock. Refuse its transitions after
--- cutover: both parts of a transition must already agree in this transaction.
-CREATE FUNCTION check_clock_pause_transition() RETURNS trigger LANGUAGE plpgsql AS $$
-BEGIN
-  IF NEW.paused_at_ms IS NOT DISTINCT FROM OLD.paused_at_ms THEN RETURN NEW; END IF;
-  IF NEW.paused_at_ms IS NULL THEN
-    IF EXISTS (SELECT 1 FROM game_clock_pause WHERE world_id=NEW.world_id AND end_ms IS NULL)
-       OR NOT EXISTS (SELECT 1 FROM game_clock_pause WHERE world_id=OLD.world_id
-                      AND clock_version=OLD.version AND start_ms=OLD.paused_at_ms
-                      AND end_ms=NEW.last_real_ms) THEN
-      RAISE EXCEPTION '0027: clock resume requires the matching closed pause' USING ERRCODE='23514';
-    END IF;
-  ELSIF NOT EXISTS (SELECT 1 FROM game_clock_pause WHERE world_id=NEW.world_id
-                    AND clock_version=NEW.version AND start_ms=NEW.paused_at_ms AND end_ms IS NULL) THEN
-    RAISE EXCEPTION '0027: clock transition requires the matching open pause' USING ERRCODE='23514';
-  END IF;
-  RETURN NEW;
-END $$;
-CREATE TRIGGER check_clock_pause_transition BEFORE UPDATE OF paused_at_ms ON game_world_clock
-FOR EACH ROW EXECUTE FUNCTION check_clock_pause_transition();

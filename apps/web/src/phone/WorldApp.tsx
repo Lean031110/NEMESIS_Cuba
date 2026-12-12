@@ -27,6 +27,14 @@ export interface WorldAppProps {
   ) => void;
 }
 
+function latestClock(old: ClockView | null, next: ClockView): ClockView {
+  return old &&
+    (old.version > next.version ||
+      (old.version === next.version && old.worldTimeMs > next.worldTimeMs))
+    ? old
+    : next;
+}
+
 export function WorldApp({
   api,
   session,
@@ -65,7 +73,7 @@ export function WorldApp({
           api.events(12),
           api.npcs(),
         ]);
-      setClock(nextClock);
+      setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
       setPosition(nextPosition);
       setNeighborhood(nextNeighborhood);
@@ -120,14 +128,7 @@ export function WorldApp({
               if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
             }),
             api.clock().then((next) => {
-              if (mounted)
-                setClock((old) =>
-                  old &&
-                  (old.version > next.version ||
-                    (old.version === next.version && old.worldTimeMs > next.worldTimeMs))
-                    ? old
-                    : next,
-                );
+              if (mounted) setClock((old) => latestClock(old, next));
             }),
           ]);
         } catch {

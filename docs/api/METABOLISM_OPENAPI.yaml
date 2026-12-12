@@ -268,4 +268,4 @@ components:
             replayed:
               type: boolean
               description: >-
-                `true` si se devolvió el recibo de una petición previa; `life` e `inventory` reflejan el estado actual.
+                `true` si se devolvió el recibo de una petición previa; `life` e `inventory` reflejan el estado actual salvo que `snapshotSource` sea `committed_receipt`, en cuyo caso corresponden al consumo original.

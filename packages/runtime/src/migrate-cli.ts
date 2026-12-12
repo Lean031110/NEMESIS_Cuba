@@ -63,7 +63,10 @@ async function main(): Promise<void> {
     const files = loadMigrations(migrationsDir);
     const client = await pool.connect();
     try {
-      const report = await runMigrations(sqlClientFrom(client), files, { dryRun });
+      const report = await runMigrations(sqlClientFrom(client), files, {
+        dryRun,
+        serviceStartup: process.argv.includes('--service-start'),
+      });
       console.log(
         JSON.stringify({
           event: 'migrations.done',

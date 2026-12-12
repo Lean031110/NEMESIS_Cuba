@@ -458,6 +458,33 @@ async function main() {
             global - excluded * 1000,
           );
         });
+      await test('un escritor antiguo no puede inducir una liquidación sobre historial divergente', async () => {
+        const w = 'legacy-clock-split',
+          id = await registerCharacter('split_clock', w);
+        await game.getLife(w, id, T);
+        await setLife(w, id, 40, 70, T);
+        await game.startSiesta(w, id, T);
+        await game.pauseClock(w, T + 5000, 'fixture');
+        await pool.query(
+          'UPDATE game_world_clock SET paused_at_ms=NULL,pause_reason=NULL,last_real_ms=$2,version=version+1 WHERE world_id=$1',
+          [w, T + 25000],
+        );
+        const snapshot = async () =>
+          (
+            await pool.query(
+              'SELECT version,time_offset_ms,siesta_started_ms,last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+              [w, id],
+            )
+          ).rows;
+        const before = await snapshot();
+        await assert.rejects(game.getLife(w, id, T + 70000), /Historial de pausas incoherente/);
+        assert.equal((await game.processMetabolism(w, T + 70000)).errors, 1);
+        assert.deepEqual(await snapshot(), before);
+        await assert.rejects(
+          game.pauseClock(w, T + 80000, 'otro'),
+          /Historial de pausas incoherente/,
+        );
+      });
       await test('el ánimo de la respuesta coincide con la precisión pública', async () => {
         const world = 'metab-mood-boundary';
         const id = await registerCharacter('mood_boundary', world);

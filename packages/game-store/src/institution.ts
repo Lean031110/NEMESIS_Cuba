@@ -50,6 +50,7 @@ export interface PlayerInstitutionView {
   readonly status: PlayerInstitutionStatus;
   readonly ownerCharacterId: string;
   readonly memberCount: number;
+  readonly myMembershipVersion?: number | null;
   readonly myRole: PlayerInstitutionRoleView | null;
   readonly version: number;
   readonly createdAt: string;
@@ -139,6 +140,7 @@ interface InstitutionRow {
   created_at: Date;
   updated_at: Date;
   member_count: number;
+  my_membership_version: string | null;
   my_role_key: string | null;
 }
 
@@ -200,7 +202,7 @@ const SELECT_INSTITUTION = `
            WHERE m.world_id = i.world_id
              AND m.institution_id = i.institution_id
              AND m.status = 'active') AS member_count,
-         my.role_key AS my_role_key
+         my.version AS my_membership_version, my.role_key AS my_role_key
     FROM player_institution i
     LEFT JOIN player_institution_membership my
       ON my.world_id = i.world_id
@@ -244,6 +246,8 @@ function toInstitution(row: InstitutionRow): PlayerInstitutionView {
     status: row.status,
     ownerCharacterId: row.owner_character_id,
     memberCount: Number(row.member_count),
+    myMembershipVersion:
+      row.my_membership_version === null ? null : Number(row.my_membership_version),
     myRole: row.my_role_key === null ? null : roleView(row.kind, row.my_role_key),
     version: Number(row.version),
     createdAt: row.created_at.toISOString(),
@@ -1261,6 +1265,7 @@ export class PlayerInstitutionStore {
     characterId: string,
     institutionId: string,
     idempotencyKey: string,
+    expectedVersion?: number,
   ): Promise<{ left: boolean }> {
     assertWorld(worldId);
     assertUuid(characterId, 'character');
@@ -1288,7 +1293,7 @@ export class PlayerInstitutionStore {
         characterId,
         'leave',
         idempotencyKey,
-        [institutionId],
+        expectedVersion === undefined ? [institutionId] : [institutionId, expectedVersion],
       );
       if (receipt.prior !== undefined) {
         await client.query('COMMIT');
@@ -1298,6 +1303,12 @@ export class PlayerInstitutionStore {
 
       if (membership.status !== 'active')
         throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
+      if (expectedVersion !== undefined && Number(membership.version) !== expectedVersion)
+        throw new PlayerInstitutionError(
+          'membership_changed',
+          'La membresía cambió, actualiza el padrón',
+          409,
+        );
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
             SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1

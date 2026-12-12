@@ -368,6 +368,7 @@ export interface PlayerInstitutionView {
   readonly status: 'active' | 'archived';
   readonly ownerCharacterId: string;
   readonly memberCount: number;
+  readonly myMembershipVersion?: number | null;
   readonly myRole: PlayerInstitutionRoleView | null;
   readonly version: number;
   readonly createdAt: string;

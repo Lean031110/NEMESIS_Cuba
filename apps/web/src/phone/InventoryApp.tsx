@@ -201,21 +201,25 @@ export function InventoryApp({ api }: { readonly api: PhoneApi }): JSX.Element {
           <strong data-testid="inventory-energy">
             {life === null ? '—' : `${Math.round(life.energy)}%`}
           </strong>
-          <Meter
-            label="Energía"
-            value={life?.energy ?? 0}
-            tone={lowClass(life?.energy ?? null) ? 'danger' : 'energy'}
-          />
+          {life !== null && (
+            <Meter
+              label="Energía"
+              value={life.energy}
+              tone={lowClass(life?.energy ?? null) ? 'danger' : 'energy'}
+            />
+          )}
         </article>
         <article className={`vital vital--hunger${lowClass(life?.hunger ?? null)}`}>
           <strong data-testid="inventory-satiety">
             {life === null ? '—' : `${Math.round(life.hunger)}%`}
           </strong>
-          <Meter
-            label="Saciedad"
-            value={life?.hunger ?? 0}
-            tone={lowClass(life?.hunger ?? null) ? 'danger' : 'success'}
-          />
+          {life !== null && (
+            <Meter
+              label="Saciedad"
+              value={life.hunger}
+              tone={lowClass(life?.hunger ?? null) ? 'danger' : 'success'}
+            />
+          )}
         </article>
       </Section>
 

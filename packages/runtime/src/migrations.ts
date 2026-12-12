@@ -269,6 +269,8 @@ export interface RunMigrationsOptions {
   readonly dryRun?: boolean;
   /** Clave del advisory lock (inyectable en pruebas). */
   readonly lockKey?: number;
+  /** Automatic service startup must not cross the legacy writer cutover on a populated schema. */
+  readonly serviceStartup?: boolean;
 }
 
 /**
@@ -309,6 +311,15 @@ export async function runMigrations(
     await ensureHistoryTable(client);
     const applied = await readApplied(client);
     const plan = planMigrations(files, applied);
+    if (
+      options.serviceStartup &&
+      applied.length > 0 &&
+      plan.pending.some((file) => file.version === '0027')
+    ) {
+      throw new MigrationError(
+        '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
+      );
+    }
     const appliedNow: string[] = [];
 
     for (const file of plan.pending) {

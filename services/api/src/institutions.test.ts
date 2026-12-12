@@ -220,6 +220,26 @@ describe('API de instituciones', () => {
     await app.close();
   });
 
+  it('la salida condicionada comprueba la versión sin cambiar la petición histórica sin cuerpo', async () => {
+    const service = fakeService(),
+      app = build(service),
+      key = 'leave-version-0001';
+    const base = {
+      method: 'POST' as const,
+      url: `/worlds/cuba/player-institutions/${INSTITUTION_ID}/leave`,
+      headers: { ...auth, 'idempotency-key': key },
+    };
+    try {
+      expect((await app.inject({ ...base, payload: { expectedVersion: 0 } })).statusCode).toBe(400);
+      expect(service.leave).not.toHaveBeenCalled();
+      expect((await app.inject({ ...base, payload: { expectedVersion: 3 } })).statusCode).toBe(200);
+      expect(service.leave).toHaveBeenLastCalledWith('cuba', CHARACTER_A, INSTITUTION_ID, key, 3);
+      expect((await app.inject(base)).statusCode).toBe(200);
+      expect(service.leave).toHaveBeenLastCalledWith('cuba', CHARACTER_A, INSTITUTION_ID, key);
+    } finally {
+      await app.close();
+    }
+  });
   it('exige clave de idempotencia al crear', async () => {
     const service = fakeService();
     const app = build(service);

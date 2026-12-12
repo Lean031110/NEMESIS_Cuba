@@ -1380,6 +1380,16 @@ async function main() {
           (m) => m.characterId === target,
         );
         assert.ok(current.version > original.version);
+        assert.equal(
+          (await store.get(WORLD, target, managed)).myMembershipVersion,
+          current.version,
+        );
+        await expectError(
+          store.leave(WORLD, target, managed, crypto.randomUUID(), original.version),
+          'membership_changed',
+          409,
+        );
+        assert.equal(await count(managed, target), 1);
         await expectError(
           store.changeRole(
             WORLD,

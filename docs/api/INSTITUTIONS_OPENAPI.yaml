@@ -303,6 +303,17 @@ paths:
         - $ref: '#/components/parameters/Csrf'
         - $ref: '#/components/parameters/IdempotencyKey'
       summary: Salir de una institución
+      description: Sin cuerpo solicita abandonar la membresía vigente al procesar. El teléfono envía la versión observada para impedir que una petición retrasada abandone una readmisión posterior.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [expectedVersion]
+              properties:
+                expectedVersion: { type: integer, minimum: 1 }
       responses:
         '200':
           description: Resultado
@@ -551,6 +562,9 @@ components:
           format: uuid
         memberCount:
           type: integer
+        myMembershipVersion:
+          type: [integer, 'null']
+          minimum: 1
         myRole:
           oneOf:
             - $ref: '#/components/schemas/Role'

@@ -336,12 +336,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   }
 
   async function leave(): Promise<void> {
-    if (selected === null) return;
+    if (selected?.myMembershipVersion == null) return;
     setBusy('leave');
     setError(null);
     setNotice(null);
     try {
-      await api.leaveInstitution(selected.institutionId);
+      await api.leaveInstitution(selected.institutionId, undefined, selected.myMembershipVersion);
       setNotice(`Saliste de ${selected.name}.`);
       if (selectedId.current === selected.institutionId) {
         generation.current++;
@@ -800,7 +800,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
                 <Button
                   type="button"
                   className="ghost small"
-                  disabled={busy !== null}
+                  disabled={busy !== null || selected.myMembershipVersion == null}
                   data-testid="institution-leave"
                   onClick={() => void leave()}
                 >

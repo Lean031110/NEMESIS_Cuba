@@ -118,6 +118,7 @@ describe('InventoryApp', () => {
     expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
     expect(eat).toHaveBeenCalledWith('pan', 1, 'eat-pendiente');
     expect(screen.getByTestId('inventory-energy').textContent).toBe('—');
+    expect(screen.getByTestId('inventory-vitals').querySelector('[aria-valuenow]')).toBeNull();
     expect(screen.queryByTestId('inventory-item-pan')).toBeNull();
     expect(sessionStorage.getItem(slot)).toBeNull();
   });
@@ -150,6 +151,7 @@ describe('InventoryApp', () => {
     render(<InventoryApp api={api} />);
     expect(await screen.findByTestId('eat-pan')).toBeTruthy();
     expect(screen.getByTestId('inventory-energy').textContent).toBe('—');
+    expect(screen.getByTestId('inventory-vitals').querySelector('[aria-valuenow]')).toBeNull();
   });
 
   it('consume y reutiliza la clave aunque sessionStorage falle y el componente se remonte', async () => {

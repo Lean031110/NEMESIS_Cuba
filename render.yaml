@@ -15,7 +15,7 @@ projects:
             autoDeployTrigger: checksPass
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
-            startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
+            startCommand: node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js
             envVars:
               - key: NODE_ENV
                 value: staging

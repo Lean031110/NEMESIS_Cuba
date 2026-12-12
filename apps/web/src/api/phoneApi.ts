@@ -455,10 +455,17 @@ export class PhoneApi {
     );
   }
 
-  leaveInstitution(institutionId: string, idempotencyKey?: string): Promise<{ left: boolean }> {
+  leaveInstitution(
+    institutionId: string,
+    idempotencyKey?: string,
+    expectedVersion?: number,
+  ): Promise<{ left: boolean }> {
     return this.#institutionMutation(
       world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/leave`),
-      { method: 'POST' },
+      {
+        method: 'POST',
+        ...(expectedVersion === undefined ? {} : { body: JSON.stringify({ expectedVersion }) }),
+      },
       idempotencyKey,
     );
   }

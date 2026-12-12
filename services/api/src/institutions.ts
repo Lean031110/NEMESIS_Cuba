@@ -77,6 +77,7 @@ export interface PlayerInstitutionService {
     characterId: string,
     institutionId: string,
     idempotencyKey: string,
+    expectedVersion?: number,
   ): Promise<{ left: boolean }>;
   archive(
     worldId: string,
@@ -510,7 +511,21 @@ export function registerPlayerInstitutionRoutes(
       try {
         const key = parseIdempotencyKey(request.headers['idempotency-key']);
         if (key === null) return reply.code(400).send({ error: 'invalid_idempotency_key' });
-        return await options.service.leave(worldId, playerId, request.params.institutionId, key);
+        if (request.body === undefined)
+          return await options.service.leave(worldId, playerId, request.params.institutionId, key);
+        const version =
+          isRecord(request.body) && hasOnlyKeys(request.body, ['expectedVersion'])
+            ? request.body['expectedVersion']
+            : undefined;
+        if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+          return reply.code(400).send({ error: 'invalid_membership_version' });
+        return await options.service.leave(
+          worldId,
+          playerId,
+          request.params.institutionId,
+          key,
+          version,
+        );
       } catch (error) {
         return mapError(reply, error);
       }
