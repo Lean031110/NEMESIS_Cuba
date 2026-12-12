@@ -91,9 +91,21 @@ Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
 
 <!-- coderabbit-ai-generated-section:v1:ce3c254546f822a47da0c436441804efd8a1454cb8a672682453bc1191ebead4 -->
 
-0028 añade los productos base que falten y crea efectos únicamente para los SKU conocidos de `game_food_default`. Conserva filas, precios, existencias y efectos existentes. Antes de migrar desde 0026/0027, aislar el tráfico, verificar las siestas y ejecutar [la consulta previa del catálogo](../../tools/migrations/food-preflight.sql). Devuelve cuatro filas por mundo: incluye `nemesis-cuba` aunque esté vacío, los mundos con personajes y los que ya tienen algún producto. Para cada SKU muestra si falta, el precio y stock de la semilla, los valores persistidos y la marca de bootstrap si existe.
+0028 añade los productos base que falten y crea efectos únicamente para los SKU conocidos de `game_food_default`. Conserva filas, precios, existencias y efectos existentes. Antes de migrar desde 0026/0027, aislar el tráfico, verificar las siestas y ejecutar [la consulta previa del catálogo](../../tools/migrations/food-preflight.sql). Devuelve cuatro filas por mundo: incluye `nemesis-cuba` aunque esté vacío, los mundos con personajes y los que ya tienen algún producto. <!-- coderabbit-ai-generated:v1 -->
 
-Comparar cada fila con las reglas operativas de ese mundo. Si falta un producto que exige precio propio, inicializar con `EconomyStore.bootstrap(worldId)` y las reglas autorizadas **antes de aplicar 0028**. Volver a ejecutar la consulta y verificar precios, existencias y marca. Si el bootstrap existente es incompleto, falla o deja un SKU incompatible, detener el corte e investigar; no completar ni corregir datos a mano. Si 0028 ya se aplicó, el precio no prueba su procedencia: no sobrescribir filas existentes.
+<!-- coderabbit-ai-generated-section:v1:68e45ecfb3b249e509000d35bc782d6ce5e43622235323c5e74f2347761c9c0c -->
+
+Para cada SKU muestra si falta y compara nombre, categoría, unidad, precio, existencias, reposición, máximo por comprador y estado activo de la semilla con el catálogo persistido. También muestra la marca de bootstrap si existe.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Comparar cada fila con las reglas operativas de ese mundo. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:797faf2efa304c2ebdfdcee7aaa21817bf7a61ef5a6925e55b48e82434c0f25f -->
+
+Si falta un producto y cualquier campo de la semilla (incluso sólo el máximo por comprador) no coincide con sus reglas,
+
+<!-- /coderabbit-ai-generated:v1 --> inicializar con `EconomyStore.bootstrap(worldId)` y las reglas autorizadas **antes de aplicar 0028**. Volver a ejecutar la consulta y verificar precios, existencias y marca. Si el bootstrap existente es incompleto, falla o deja un SKU incompatible, detener el corte e investigar; no completar ni corregir datos a mano. Si 0028 ya se aplicó, el precio no prueba su procedencia: no sobrescribir filas existentes.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

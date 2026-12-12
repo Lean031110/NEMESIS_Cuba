@@ -599,6 +599,7 @@ async function main() {
     }
     const customRules = structuredClone(new EconomyStore({ pool }).rules);
     customRules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+    customRules.stateMarket.products.find((p) => p.productId === 'arroz').maxPerBuyer = 9;
     const customized = new EconomyStore({ pool, ruleSet: customRules });
     await customized.bootstrap(customWorld);
     const prepared = (await client.query(preflight)).rows.find(
@@ -606,6 +607,14 @@ async function main() {
     );
     assert.equal(prepared.price_minor, '200');
     assert.ok(prepared.checksum && !prepared.missing);
+    const rice = async () =>
+      (await client.query(preflight)).rows.find(
+        (r) => r.world_id === customWorld && r.product_id === 'arroz',
+      );
+    const beforeRice = await rice();
+    assert.equal(Number(beforeRice.price_minor), beforeRice.seed_price_minor);
+    assert.equal(beforeRice.max_per_buyer, 9);
+    assert.equal(beforeRice.seed_max_per_buyer, 4);
 
     const portalTables = await client.query(
       `SELECT to_regclass('public.character_origin') AS origin,
@@ -727,6 +736,7 @@ async function main() {
       ).rows[0].price_minor,
       '200',
     );
+    assert.deepEqual(await rice(), beforeRice); // 0028 preserves even a cap-only customization.
     await addLegacyProduct('arroz'); // Después de 0028: trigger.
     assert.deepEqual(
       (
