@@ -264,8 +264,8 @@ export function invitationExpiresAt(nowMs: number, ttlMs: number = INVITATION_TT
   if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
     throw new InstitutionRuleError('invalid_time', 'el plazo debe ser finito y positivo');
   }
-  const expires = nowMs + ttlMs;
-  if (!Number.isFinite(new Date(expires).getTime()))
+  const expires = new Date(nowMs + ttlMs).getTime();
+  if (!Number.isFinite(expires) || expires <= nowMs)
     throw new InstitutionRuleError('invalid_time', 'el vencimiento excede el intervalo de fechas');
   return expires;
 }

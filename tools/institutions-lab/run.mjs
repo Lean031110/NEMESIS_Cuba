@@ -1261,6 +1261,22 @@ async function main() {
           [hospitalId, renewal.rows[0].at],
         );
         assert.deepEqual(parent.rows, [{ keyed: true }]);
+        await store.update(
+          WORLD,
+          ownerId,
+          hospitalId,
+          { description: 'Después de renovación' },
+          crypto.randomUUID(),
+        );
+        assert.equal(
+          (
+            await pool.query(
+              'SELECT updated_at > $2::timestamptz AS ordered FROM player_institution WHERE institution_id=$1',
+              [hospitalId, renewal.rows[0].at],
+            )
+          ).rows[0].ordered,
+          true,
+        );
         // This offer lies between the application sample and the durable future renewal.
         await pool.query(
           "UPDATE player_institution_invitation SET expires_at=$2::timestamptz - interval '1 second' WHERE invitation_id=$1",
@@ -1570,6 +1586,10 @@ async function main() {
         assert.equal(both.filter((r) => r.status === 'fulfilled').length, 1);
         assert.equal(both.find((r) => r.status === 'rejected').reason.code, 'idempotency_conflict');
         const initial = await invite(a, other, 'member', 'pending-before');
+        assert.deepEqual(
+          await invite(a.toUpperCase(), other.toUpperCase(), 'member', 'pending-before'),
+          initial,
+        );
         const replacement = await invite(a, other, 'admin', 'pending-update');
         assert.notEqual(replacement.invitationId, initial.invitationId);
         await expectError(accept(initial, other), 'invitation_not_pending', 409);
@@ -1659,7 +1679,7 @@ async function main() {
         const inv = await invite(inst, other);
         const outcomes = await Promise.allSettled([
           accept(inv, other),
-          store.archive(WORLD, owner, inst, 'archive-contended'),
+          store.archive(WORLD, owner, inst, 'archive-contended', NOW),
         ]);
         assert.equal(outcomes[1].status, 'fulfilled');
         if (outcomes[0].status === 'rejected') {

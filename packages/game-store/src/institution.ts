@@ -362,7 +362,17 @@ async function claim<T>(
 ) {
   assertIdempotencyKey(key);
   const args = [world, actor, operation, key];
-  const hash = createHash('sha256').update(JSON.stringify(payload)).digest('hex');
+  // Only the leading identifier fields are UUIDs. Names and descriptions are case-sensitive.
+  const idCount =
+    operation === 'create'
+      ? 0
+      : ['invite', 'changeRole', 'removeMember'].includes(operation)
+        ? 2
+        : 1;
+  const canonical = payload.map((value, index) =>
+    index < idCount && typeof value === 'string' ? value.toLowerCase() : value,
+  );
+  const hash = createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
   const inserted = await client.query(
     `INSERT INTO player_institution_receipt(world_id,actor_id,operation,idempotency_key,request_hash)
      VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,
@@ -1576,7 +1586,7 @@ export class PlayerInstitutionStore {
           : this.#normalize(() => normalizeInstitutionDescription(input.description));
       const change = await client.query<{ occurred_at: string }>(
         `UPDATE player_institution
-            SET name = $3, description = $4, updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+            SET name = $3, description = $4, updated_at = GREATEST(updated_at + interval '1 microsecond',clock_timestamp()), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS occurred_at`,
         [worldId, institutionId, name, description],
       );
