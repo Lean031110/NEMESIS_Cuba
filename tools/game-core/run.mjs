@@ -315,12 +315,14 @@ async function main() {
         const id = await registerCharacter('siesta_pause_race', world);
         const sampledAt = 8_000_000;
         await game.getLife(world, id, sampledAt);
-        const pauseAt = sampledAt + 5_000;
+        const pauseAt = sampledAt + 3_600_000;
         const paused = await game.pauseClock(world, pauseAt, 'pausa previa');
 
         // La petición usa una hora muestreada antes de confirmar la pausa.
         const started = await game.startSiesta(world, id, sampledAt + 1_000);
         assert.equal(started.siesta.startedAtMs, pauseAt);
+        assert.equal(started.energy, 97);
+        assert.equal(started.hunger, 96);
         assert.equal(started.timeOffsetMs, 0);
         assert.equal(started.worldTimeMs, paused.worldTimeMs);
 

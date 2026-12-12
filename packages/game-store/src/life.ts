@@ -292,21 +292,21 @@ export class LifeStore {
       await client.query('BEGIN');
       const clock = await this.#clock.read(client, worldId, nowMs, true);
       const row = await this.#loadForUpdate(client, worldId, characterId, nowMs);
+      const startMs = Math.max(nowMs, Number(row.last_applied_ms), clock.lastRealMs);
       const { advanced, version } = await this.#advanceAndWrite(
         client,
         worldId,
         characterId,
         row,
-        nowMs,
+        startMs,
       );
       if (advanced.siesta !== null) {
         await client.query('COMMIT');
         return {
           ...this.#viewFrom(row, advanced, version),
-          worldTimeMs: characterWorldTimeAt(clock, nowMs, advanced),
+          worldTimeMs: characterWorldTimeAt(clock, startMs, advanced),
         };
       }
-      const startMs = Math.max(nowMs, advanced.lastAppliedMs, clock.lastRealMs);
       const siesta = createSiesta(startMs);
       const next: AdvancedLife = {
         state: advanced.state,
