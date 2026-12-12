@@ -17,7 +17,6 @@ export interface GameViewProps {
   readonly api: MovementApi;
   readonly active?: boolean;
   readonly onUnauthorized?: () => void;
-  readonly onPosition?: (position: AuthoritativeState) => void;
   readonly npcs?: readonly NpcView[];
   readonly playerName?: string;
   readonly clockMs?: number | null;
@@ -30,6 +29,11 @@ export interface GameViewProps {
   /** Posición confirmada dentro del radio del lugar seleccionado. */
   readonly placeAvailable?: boolean;
   readonly onSelectPlace?: (placeId: string | null) => void;
+  /**
+   * Recibe cada posición confirmada por el servidor (y `null` si no hay
+   * ninguna). El padre recalcula el lugar actual con este estado.
+   */
+  readonly onConfirmedPosition?: (state: AuthoritativeState | null) => void;
   readonly onOpenPhone?: () => void;
 }
 
@@ -53,7 +57,6 @@ export function GameView({
   api,
   active = true,
   onUnauthorized,
-  onPosition,
   npcs = [],
   playerName = 'Jugador',
   clockMs = null,
@@ -64,6 +67,7 @@ export function GameView({
   selectedPlaceId = null,
   placeAvailable = false,
   onSelectPlace = () => undefined,
+  onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -71,14 +75,14 @@ export function GameView({
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
-  const positionRef = useRef(onPosition);
-  positionRef.current = onPosition;
   const activeRef = useRef(active);
   const selectPlaceRef = useRef(onSelectPlace);
+  const confirmedRef = useRef(onConfirmedPosition);
   const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
   selectPlaceRef.current = onSelectPlace;
+  confirmedRef.current = onConfirmedPosition;
   const [state, setState] = useState<AuthoritativeState | null>(null);
 
   /**
@@ -92,7 +96,7 @@ export function GameView({
     }
     acceptedStateRef.current = next;
     setState(next);
-    positionRef.current?.(next);
+    confirmedRef.current(next);
   }, []);
   const [status, setStatus] = useState('sincronizando…');
   const [havana, setHavana] = useState(() => havanaTime());
@@ -132,6 +136,7 @@ export function GameView({
     clientRef.current = client;
     void client.sync().then((synced) => {
       if (clientRef.current === client && synced === null) {
+        confirmedRef.current(null);
         setStatus((current) =>
           current.startsWith('conectado') || current.startsWith('sin conexión')
             ? current

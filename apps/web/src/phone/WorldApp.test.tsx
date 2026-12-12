@@ -6,10 +6,10 @@ import { WorldApp } from './WorldApp';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
 vi.mock('../game/GameView', () => ({
-  GameView: ({ onPosition }: GameViewProps) => (
+  GameView: ({ onConfirmedPosition }: GameViewProps) => (
     <button
       onClick={() =>
-        onPosition?.({
+        onConfirmedPosition?.({
           worldId: 'world',
           playerId: 'actor',
           x: 9000,

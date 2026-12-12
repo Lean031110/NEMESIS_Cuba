@@ -12,6 +12,7 @@ import type {
   WorldEventView,
 } from '../api/types';
 import { HttpMovementApi } from '../game/httpMovementApi';
+import type { AuthoritativeState } from '../game/movementClient';
 import {
   NO_PLACE_SELECTION,
   acceptConfirmedPosition,
@@ -99,9 +100,6 @@ export function WorldApp({
     [sessionSignal, session.character.worldId],
   );
 
-  const confirmPosition = useCallback((next: ConfirmedPosition) => {
-    setConfirmedPosition((current) => acceptConfirmedPosition(current, next));
-  }, []);
   const load = useCallback(async (): Promise<void> => {
     try {
       const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
@@ -116,7 +114,7 @@ export function WorldApp({
       if (sessionSignal?.aborted) return;
       setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
-      confirmPosition(nextPosition);
+      setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
       setNpcs(nextNpcs.items);
@@ -128,7 +126,7 @@ export function WorldApp({
     } catch (caught) {
       if (!sessionSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api, confirmPosition, sessionSignal]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     if (active) void load();
@@ -200,6 +198,13 @@ export function WorldApp({
       setBusy(false);
     }
   }
+
+  // Cada confirmación del servidor actualiza el lugar actual. Nunca se usan
+  // coordenadas optimistas del cliente.
+  const acceptConfirmed = useCallback((state: AuthoritativeState | null) => {
+    if (state === null) return;
+    setConfirmedPosition((current) => acceptConfirmedPosition(current, state));
+  }, []);
 
   const places = neighborhood?.places ?? [];
   const currentPlace = findPlaceAtPosition(places, confirmedPosition)?.place ?? null;
@@ -378,7 +383,6 @@ export function WorldApp({
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
           <GameView
             api={movement}
-            onPosition={confirmPosition}
             active={active}
             onUnauthorized={onUnauthorized}
             npcs={npcs}
@@ -393,6 +397,7 @@ export function WorldApp({
             onSelectPlace={(placeId) =>
               setPlaceSelection((current) => selectPlace(current, placeId))
             }
+            onConfirmedPosition={acceptConfirmed}
             onOpenPhone={() => onNavigate('home')}
           />
         </Suspense>
