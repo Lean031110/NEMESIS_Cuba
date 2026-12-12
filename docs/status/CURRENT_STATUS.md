@@ -1,6 +1,14 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-11.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
+
+**Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## Historial hasta 2026-12-11
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
 

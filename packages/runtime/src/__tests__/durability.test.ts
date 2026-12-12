@@ -380,3 +380,18 @@ describe('outbox e inbox durables', () => {
     expect(log.length).toBe(1);
   });
 });
+
+it('conserva el cursor relativo al origen persistido tras reinicio y corrección del reloj', async () => {
+  const epoch = 1_767_225_600_123;
+  const first = worker('clock-origin');
+  await first.ensureWorld('seed', epoch, TICK_MS);
+  expect(await first.advanceWorldToNow(epoch + 5 * TICK_MS)).toMatchObject({
+    tick: 5,
+    targetTick: 5,
+  });
+  const next = worker('clock-origin', 'worker-b');
+  for (const now of [epoch + TICK_MS, epoch - 1, epoch + 6 * TICK_MS - 1]) {
+    expect(await next.advanceWorldToNow(now)).toMatchObject({ tick: 5, advanced: 0 });
+  }
+  expect(await next.advanceWorldToNow(epoch + 6 * TICK_MS)).toMatchObject({ tick: 6, advanced: 1 });
+});

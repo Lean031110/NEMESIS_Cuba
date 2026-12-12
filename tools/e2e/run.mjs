@@ -367,7 +367,7 @@ async function walkToPlace(page, target) {
   assert.equal(
     await page.getByTestId('place-action').isEnabled(),
     true,
-    'la acción contextual no se habilitó al acercarse al lugar',
+    `la acción contextual no se habilitó: objetivo ${target.x},${target.y}; HUD ${await page.getByTestId('hud-metrics').textContent()}`,
   );
 }
 
