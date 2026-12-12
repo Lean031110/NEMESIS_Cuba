@@ -51,7 +51,7 @@ export class PhoneApi {
   readonly worldId: string;
   readonly characterId: string;
   readonly #onUnauthorized?: () => void;
-  #unauthorizedNotified = false;
+  #unauthorizedNotified: AbortSignal | null | undefined;
   readonly #sessionSignal?: () => AbortSignal | undefined;
 
   constructor(options: PhoneApiOptions) {
@@ -70,8 +70,14 @@ export class PhoneApi {
         ? AbortSignal.any([session, init.signal])
         : (session ?? init.signal);
     return apiRequest<T>(path, { ...init, signal }, idempotencyKey).catch((error: unknown) => {
-      if (error instanceof ApiError && error.status === 401 && !this.#unauthorizedNotified) {
-        this.#unauthorizedNotified = true;
+      if (
+        error instanceof ApiError &&
+        error.status === 401 &&
+        !session?.aborted &&
+        session === this.#sessionSignal?.() &&
+        this.#unauthorizedNotified !== (session ?? null)
+      ) {
+        this.#unauthorizedNotified = session ?? null;
         this.#onUnauthorized?.();
       }
       throw error;
@@ -79,7 +85,7 @@ export class PhoneApi {
   }
 
   readonly #pendingMutations: Map<string, string>;
-  async #institutionMutation<T>(path: string, init: RequestInit, explicitKey?: string): Promise<T> {
+  async #retryableMutation<T>(path: string, init: RequestInit, explicitKey?: string): Promise<T> {
     const signature = JSON.stringify([
       this.worldId,
       this.characterId,
@@ -148,11 +154,10 @@ export class PhoneApi {
   }
 
   buyProduct(productId: string, units: number): Promise<StatePurchaseView> {
-    return this.#call(
-      world(this.worldId, '/economy/state-market/purchases'),
-      { method: 'POST', body: JSON.stringify({ productId, units }) },
-      newIdempotencyKey(),
-    );
+    return this.#retryableMutation(world(this.worldId, '/economy/state-market/purchases'), {
+      method: 'POST',
+      body: JSON.stringify({ productId, units }),
+    });
   }
 
   cadecaRate(): Promise<CadecaRatePublic> {
@@ -377,7 +382,7 @@ export class PhoneApi {
     input: { kind: InstitutionKind; name: string; description?: string | null },
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionView> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(this.worldId, '/player-institutions'),
       { method: 'POST', body: JSON.stringify({ ...input, name: input.name?.normalize('NFC') }) },
       idempotencyKey,
@@ -389,7 +394,7 @@ export class PhoneApi {
     input: { name?: string; description?: string | null },
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionView> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}`),
       {
         method: 'PATCH',
@@ -411,9 +416,15 @@ export class PhoneApi {
     roleKey: string,
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionInvitationView> {
-    return this.#institutionMutation(
-      world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/invitations`),
-      { method: 'POST', body: JSON.stringify({ inviteeCharacterId, roleKey }) },
+    return this.#retryableMutation(
+      world(
+        this.worldId,
+        `/player-institutions/${encodeURIComponent(institutionId.toLowerCase())}/invitations`,
+      ),
+      {
+        method: 'POST',
+        body: JSON.stringify({ inviteeCharacterId: inviteeCharacterId.toLowerCase(), roleKey }),
+      },
       idempotencyKey,
     );
   }
@@ -427,7 +438,7 @@ export class PhoneApi {
     action: 'accept' | 'decline',
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionRespondResult> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/player-institutions/me/invitations/${encodeURIComponent(invitationId)}/${action}`,
@@ -444,7 +455,7 @@ export class PhoneApi {
     expectedVersion: number,
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionMemberView> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
@@ -460,7 +471,7 @@ export class PhoneApi {
     expectedVersion: number,
     idempotencyKey?: string,
   ): Promise<{ removed: boolean }> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(
         this.worldId,
         `/player-institutions/${encodeURIComponent(institutionId)}/members/${encodeURIComponent(characterId)}`,
@@ -475,7 +486,7 @@ export class PhoneApi {
     idempotencyKey?: string,
     expectedVersion?: number,
   ): Promise<{ left: boolean }> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/leave`),
       {
         method: 'POST',
@@ -489,7 +500,7 @@ export class PhoneApi {
     institutionId: string,
     idempotencyKey?: string,
   ): Promise<PlayerInstitutionView> {
-    return this.#institutionMutation(
+    return this.#retryableMutation(
       world(this.worldId, `/player-institutions/${encodeURIComponent(institutionId)}/archive`),
       { method: 'POST' },
       idempotencyKey,

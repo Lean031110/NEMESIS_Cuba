@@ -99,6 +99,22 @@ function fakeApi(overrides: Record<string, unknown> = {}): PhoneApi {
 describe('InstitutionsApp', () => {
   afterEach(() => cleanup());
 
+  it('reanuda las listas tras cancelar el cierre y usa el rol del padrón actualizado', async () => {
+    const controller = new AbortController();
+    const api = fakeApi({
+      characterId: MEMBER.characterId,
+      institution: async () => ({ ...INSTITUTION, myRole: null }),
+    });
+    vi.mocked(api.myInstitutions).mockImplementationOnce(() => new Promise(() => {}));
+    const view = render(<InstitutionsApp api={api} sessionSignal={controller.signal} />);
+    controller.abort();
+    view.rerender(<InstitutionsApp api={api} sessionSignal={new AbortController().signal} />);
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    await screen.findByText('Presidente/a', { selector: 'dd' });
+    expect(api.myInvitations).toHaveBeenCalledTimes(2);
+    expect(api.institutions).toHaveBeenCalledTimes(2);
+  });
+
   it('un filtro pendiente no vuelve a pedir los datos privados ni conserva el error anterior', async () => {
     const api = fakeApi({
       institutions: vi
@@ -347,6 +363,42 @@ describe('InstitutionsApp', () => {
     fireEvent.keyDown(tabs[1]!, { key: 'Home' });
     expect(document.activeElement).toBe(tabs[0]);
   });
+  it('un refresco tardío fallido no invalida la aceptación tras cerrar el detalle', async () => {
+    let accept!: () => void, fail!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      accept = resolve;
+    });
+    const institution = vi
+      .fn()
+      .mockResolvedValueOnce(INSTITUTION)
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            fail = () => reject(new Error('read failed'));
+          }),
+      );
+    const api = fakeApi({
+      institution,
+      myInvitations: async () => ({ items: [INVITATION] }),
+      respondInvitation: async () => {
+        await pending;
+        return { invitation: INVITATION, membership: MEMBER, replayed: false };
+      },
+    });
+    const view = render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    await screen.findByTestId('institution-detail');
+    await act(async () => accept());
+    await waitFor(() => expect(institution).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole('button', { name: 'cerrar' }));
+    await act(async () => fail());
+    expect(screen.getByText(/Ya eres parte/)).toBeTruthy();
+    expect(view.container.querySelector('.inline-error')).toBeNull();
+  });
+
   it('aceptar desde un detalle público reemplaza el padrón prohibido por el autorizado', async () => {
     let joined = false;
     const api = fakeApi({

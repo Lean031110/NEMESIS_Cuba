@@ -99,6 +99,7 @@ export function PhoneShell({
   const activeSession = useRef<AuthSession | null>(null);
   const invalidated = useRef<AuthSession | null>(null);
   useLayoutEffect(() => {
+    if (activeSignal.current !== sessionSignal) invalidated.current = null;
     activeSession.current = session;
     activeSignal.current = sessionSignal;
     return () => {
@@ -465,7 +466,7 @@ export function PhoneShell({
             {app === 'missions' && (
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
-            {app === 'institutions' && <InstitutionsApp api={api} />}
+            {app === 'institutions' && <InstitutionsApp api={api} sessionSignal={sessionSignal} />}
             {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
             {app === 'notifications' && (
               <NotificationsApp

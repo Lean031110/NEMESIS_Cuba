@@ -37,7 +37,13 @@ function dateLabel(iso: string): string {
   });
 }
 
-export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Element {
+export function InstitutionsApp({
+  api,
+  sessionSignal,
+}: {
+  readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
+}): JSX.Element {
   const tabId = useId();
   const [tab, setTab] = useState<Tab>('mine');
   const [mine, setMine] = useState<PlayerInstitutionView[]>([]);
@@ -79,8 +85,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const generation = useRef(0);
   const listRequest = useRef(0);
   const loadPersonal = useCallback(async (): Promise<void> => {
+    if (sessionSignal?.aborted) return;
     const request = ++listRequest.current;
-    const current = (): boolean => listRequest.current === request;
+    const current = (): boolean => listRequest.current === request && !sessionSignal?.aborted;
     await Promise.all([
       api.myInstitutions().then(
         (r) => {
@@ -107,11 +114,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         },
       ),
     ]);
-  }, [api]);
+  }, [api, sessionSignal]);
   const directoryRequest = useRef(0);
   const loadDirectory = useCallback(async () => {
+    if (sessionSignal?.aborted) return;
     const request = ++directoryRequest.current;
-    const current = () => request === directoryRequest.current;
+    const current = () => request === directoryRequest.current && !sessionSignal?.aborted;
     await api
       .institutions({
         limit: 50,
@@ -136,7 +144,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
           }
         },
       );
-  }, [api, filterKind, filterText, offset, pageKey]);
+  }, [api, filterKind, filterText, offset, pageKey, sessionSignal]);
 
   // Mutation completions may outlive the render that started them. Always refresh
   // the directory with the most recent query, kind and page.
@@ -206,6 +214,13 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         if (rosterResult.status === 'rejected') throw rosterResult.reason;
         const response = rosterResult.value;
         if (request !== generation.current) return;
+        const viewer = response.items.find((m) => m.characterId === api.characterId);
+        if (viewer)
+          setSelected({
+            ...detail.value,
+            myRole: institutionRole(detail.value.kind, viewer.roleKey),
+            myMembershipVersion: viewer.version,
+          });
         setMembers(response.items);
         setRoster('visible');
         const prior = new Map(lastRoster.current.map((m) => [m.characterId, m.version]));
@@ -306,8 +321,14 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         if (selected && selected.institutionId === invitation.institutionId) await open(selected);
         else {
           const request = generation.current;
-          const fresh = await api.institution(invitation.institutionId);
-          if (request === generation.current) await open(fresh);
+          const stillOpen = () =>
+            request === generation.current && selectedId.current === invitation.institutionId;
+          try {
+            const fresh = await api.institution(invitation.institutionId);
+            if (stillOpen()) await open(fresh);
+          } catch (readError) {
+            if (stillOpen()) setError(errorLabel(readError));
+          }
         }
       }
     } catch (caught) {

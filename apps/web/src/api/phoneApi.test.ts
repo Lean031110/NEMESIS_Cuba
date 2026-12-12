@@ -13,6 +13,53 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('deduplica los 401 de cada intento pero vuelve a avisar tras recuperar la sesión', async () => {
+    let controller = new AbortController();
+    const onUnauthorized = vi.fn();
+    vi.stubGlobal('fetch', async () => response(401, {}));
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'ana',
+      sessionSignal: () => controller.signal,
+      onUnauthorized,
+    });
+    await Promise.allSettled([api.wallet(), api.wallet()]);
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    controller.abort();
+    controller = new AbortController();
+    await expect(api.wallet()).rejects.toMatchObject({ status: 401 });
+    expect(onUnauthorized).toHaveBeenCalledTimes(2);
+  });
+  it('reutiliza las claves de compra cancelada e invitación con UUID equivalentes hasta recibir confirmación', async () => {
+    let controller = new AbortController();
+    const keys: string[] = [];
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1) {
+        controller.abort();
+        throw new Error('cancelled');
+      }
+      if (keys.length === 4) throw new Error('transport');
+      return response(200, {});
+    });
+    const api = new PhoneApi({
+      worldId: 'cuba',
+      characterId: 'ana',
+      sessionSignal: () => controller.signal,
+    });
+    await expect(api.buyProduct('pan', 2)).rejects.toMatchObject({ status: 0 });
+    controller = new AbortController();
+    await api.buyProduct('pan', 2);
+    await api.buyProduct('pan', 2);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[2]);
+    const id = 'abcdefab-1111-4111-8111-abcdefabcdef';
+    await expect(api.inviteToInstitution(id, id, 'member')).rejects.toMatchObject({ status: 0 });
+    await api.inviteToInstitution(id.toUpperCase(), id.toUpperCase(), 'member');
+    expect(keys[3]).toBe(keys[4]);
+    expect(keys.every(Boolean)).toBe(true);
+  });
+
   it('conserva una creación incierta solo para el mismo personaje y mundo al volver a entrar', async () => {
     const pendingMutations = new Map<string, string>();
     const keys: string[] = [];
