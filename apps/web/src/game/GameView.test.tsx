@@ -12,9 +12,11 @@ vi.mock('phaser', () => ({
     Scale: {},
   },
 }));
+const selectPlace = vi.hoisted(() => vi.fn());
 vi.mock('./NeighborhoodScene', () => ({
   NeighborhoodScene: class {
     setNpcs() {}
+    setPlaceSelection = selectPlace;
   },
 }));
 afterEach(cleanup);
@@ -26,4 +28,14 @@ it('no muestra cantidades de vida hasta conocerlas y conserva los ceros confirma
   expect(view.container.querySelector('progress')).toBeNull();
   view.rerender(<GameView api={api} life={{ energy: 0, hunger: 0 } as LifeSnapshot} />);
   expect(screen.getAllByText('0/100')).toHaveLength(2);
+});
+
+it('actualiza el lugar y su proximidad al cambiar la selección', () => {
+  const api = { getState: () => new Promise(() => {}) } as unknown as MovementApi;
+  const view = render(<GameView api={api} selectedPlaceId="mercado" />);
+  expect(selectPlace).toHaveBeenLastCalledWith('mercado', false);
+  view.rerender(<GameView api={api} selectedPlaceId="mercado" placeAvailable />);
+  expect(selectPlace).toHaveBeenLastCalledWith('mercado', true);
+  view.rerender(<GameView api={api} />);
+  expect(selectPlace).toHaveBeenLastCalledWith(null, false);
 });
