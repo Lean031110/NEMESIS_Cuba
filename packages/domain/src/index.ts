@@ -13,3 +13,4 @@ export * from './characterAppearance.js';
 export * from './avatarSprite.js';
 export * from './markdown.js';
 export * from './institution.js';
+export * from './mission.js';

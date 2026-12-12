@@ -1,7 +1,7 @@
 /**
- * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0031 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
- * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
+ * NPC existentes, la llegada de 0025–0031 sobre ese historial y la
  * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -192,6 +192,23 @@ async function main() {
         ).rows,
         [{ price_minor: '200', max_per_buyer: 2, satiety_per_unit: 12 }],
       );
+      const missionWindowColumns = await client.query(
+        `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'game_mission'
+          AND column_name IN ('starts_at_ms', 'expires_at_ms')`,
+      );
+      assert.equal(missionWindowColumns.rows.length, 2, 'columnas de ventana de 0031 presentes');
+      await assert.rejects(
+        () =>
+          client.query(
+            `INSERT INTO game_mission
+             (world_id, mission_id, title, condition, starts_at_ms, expires_at_ms)
+           VALUES ($1, 'ventana-invalida', 'Ventana inválida', '{"type":"movement_count","min":1}'::jsonb, 200, 200)`,
+            [worldId],
+          ),
+        /game_mission_window_order_check/,
+      );
+
       const history = async () =>
         (await firstPool.query('SELECT * FROM schema_migrations ORDER BY version')).rows;
       const before = await history();
@@ -928,7 +945,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0031, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();

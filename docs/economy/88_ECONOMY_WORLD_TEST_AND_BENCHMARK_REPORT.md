@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:21823b3d1545a5b802475f3f2960e9f22e360cac6d12f2976bdad2c91b53ad7c -->
+
 # 88 — Informe de pruebas y benchmark de la economía viva
+
+> Evidencia histórica de la rama #72. El número 0027 de este informe no se aplica al árbol consolidado: OMEGA ocupa 0030 tras metabolismo e instituciones. No usar el SQL antiguo para actualizar bases.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Fecha de ejecución:** 2026-12-12 (America/Havana).
 **Entorno:** Node.js 24.22.3; PostgreSQL 17 embebido; migraciones 0001–0027.

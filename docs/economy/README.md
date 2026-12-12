@@ -33,7 +33,13 @@ colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
 - `89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` — parámetros
   `TEST_ONLY`, deuda técnica y siguientes pasos.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b46108e55962db592c3730f9ed3cffd5b44e20cf2889348f548543c2051d7da1 -->
+
 Implementación: `packages/economy-world`, migración
-`db/migrations/0027_economy_production.sql`, rutas
+`db/migrations/0030_economy_production.sql`, rutas
 `services/api/src/economy-world.ts`, ciclos `services/worker/src/economy.ts` y
 laboratorio `tools/economy-world/run.mjs`.
+
+<!-- /coderabbit-ai-generated:v1 -->

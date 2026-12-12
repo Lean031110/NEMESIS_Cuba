@@ -85,7 +85,7 @@ jobs:
           if-no-files-found: warn
 
   migration-upgrade:
-    name: Actualización 0016 → 0030 · PostgreSQL ${{ matrix.pg }}
+    name: Actualización 0016 → 0031 · PostgreSQL ${{ matrix.pg }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
