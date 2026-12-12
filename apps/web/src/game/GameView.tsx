@@ -22,6 +22,16 @@ export interface GameViewProps {
   readonly life?: LifeSnapshot | null;
   readonly selectedNpc?: NpcView | null;
   readonly onSelectNpc?: (npc: NpcView | null) => void;
+  /** Lugar elegido en la escena o en la lista; `null` = ninguno. */
+  readonly selectedPlaceId?: string | null;
+  /** Posición confirmada dentro del radio del lugar seleccionado. */
+  readonly placeAvailable?: boolean;
+  readonly onSelectPlace?: (placeId: string | null) => void;
+  /**
+   * Recibe cada posición confirmada por el servidor (y `null` si no hay
+   * ninguna). El padre recalcula el lugar actual con este estado.
+   */
+  readonly onConfirmedPosition?: (state: AuthoritativeState | null) => void;
   readonly onOpenPhone?: () => void;
 }
 
@@ -52,6 +62,10 @@ export function GameView({
   life = null,
   selectedNpc = null,
   onSelectNpc = () => undefined,
+  selectedPlaceId = null,
+  placeAvailable = false,
+  onSelectPlace = () => undefined,
+  onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -60,8 +74,12 @@ export function GameView({
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
   const activeRef = useRef(active);
+  const selectPlaceRef = useRef(onSelectPlace);
+  const confirmedRef = useRef(onConfirmedPosition);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
+  selectPlaceRef.current = onSelectPlace;
+  confirmedRef.current = onConfirmedPosition;
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [status, setStatus] = useState('sincronizando…');
   const [havana, setHavana] = useState(() => havanaTime());
@@ -77,10 +95,14 @@ export function GameView({
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
         setState(next);
+        confirmedRef.current(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
         setState(next);
+        // La reconciliación también es una posición confirmada: el padre la
+        // recibe para recalcular el lugar actual.
+        confirmedRef.current(next);
         setStatus(
           reason === 'version'
             ? 'conflicto de versión: reconciliado'
@@ -99,6 +121,7 @@ export function GameView({
     clientRef.current = client;
     void client.sync().then((synced) => {
       if (synced === null) {
+        confirmedRef.current(null);
         setStatus((current) =>
           current.startsWith('conectado') || current.startsWith('sin conexión')
             ? current
@@ -132,6 +155,7 @@ export function GameView({
       () => activeRef.current,
       (npc) => onSelectNpc(npc),
       npcs,
+      (placeId) => selectPlaceRef.current(placeId),
     );
     sceneRef.current = scene;
     const game = new Phaser.Game({
@@ -169,6 +193,10 @@ export function GameView({
   useEffect(() => {
     sceneRef.current?.setNpcs(npcs);
   }, [npcs]);
+
+  useEffect(() => {
+    sceneRef.current?.setPlaceSelection(selectedPlaceId, placeAvailable);
+  }, [selectedPlaceId, placeAvailable]);
 
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;

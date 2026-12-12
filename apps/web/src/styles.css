@@ -1588,3 +1588,41 @@ button.link {
   color: var(--nc-color-info);
   font-size: var(--nc-font-size-2xs);
 }
+
+/* Interacción con los lugares del barrio: selección, alcance y acción. */
+.place-panel {
+  margin-bottom: var(--nc-space-2);
+}
+.place-interaction {
+  display: grid;
+  gap: var(--nc-space-1);
+  margin-top: var(--nc-space-2);
+  padding: var(--nc-space-2);
+  border: 1px solid color-mix(in srgb, var(--nc-color-warning) 24%, transparent);
+  border-radius: var(--nc-radius-md);
+  background: color-mix(in srgb, var(--nc-color-warning) 6%, transparent);
+}
+.place-interaction__body {
+  display: grid;
+  gap: var(--nc-space-half);
+}
+.place-interaction__body strong {
+  font-size: var(--nc-font-size-sm);
+}
+.place-interaction__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nc-space-1);
+}
+.place-state {
+  font-size: var(--nc-font-size-2xs);
+}
+.place-state.is-available {
+  background: color-mix(in srgb, var(--nc-color-success) 16%, transparent);
+  color: var(--nc-color-success);
+}
+.place-state.is-far {
+  background: color-mix(in srgb, var(--nc-color-text-muted) 16%, transparent);
+  color: var(--nc-color-text-muted);
+}

@@ -15,6 +15,18 @@ import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilot
 
 const SCALE = PILOT_PIXELS_PER_UNIT;
 const INTENT_INTERVAL_MS = 180;
+/** Aro visible y zona táctil mínima de cada marcador de lugar. */
+const PLACE_RING_PX = 15;
+const PLACE_TOUCH_PX = 26;
+const PLACE_COLOR = 0x38bdf8;
+const PLACE_SELECTED = 0xfff1d2;
+const PLACE_AVAILABLE = 0x7cb342;
+
+interface PlaceMarker {
+  readonly ring: Phaser.GameObjects.Arc;
+  readonly radiusCircle: Phaser.GameObjects.Arc;
+}
+
 interface NpcSprite {
   readonly container: Phaser.GameObjects.Container;
   readonly label: Phaser.GameObjects.Text;
@@ -39,18 +51,24 @@ export class NeighborhoodScene extends Phaser.Scene {
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
+  #placeMarkers = new Map<string, PlaceMarker>();
+  #selectedPlaceId: string | null = null;
+  #placeAvailable = false;
+  readonly #onSelectPlace: (placeId: string | null) => void;
 
   constructor(
     client: AuthoritativeMovementClient,
     isActive: () => boolean = () => true,
     onSelect: (npc: NpcView | null) => void = () => undefined,
     npcs: readonly NpcView[] = [],
+    onSelectPlace: (placeId: string | null) => void = () => undefined,
   ) {
     super('Neighborhood');
     this.#client = client;
     this.#isActive = isActive;
     this.#onSelect = onSelect;
     this.#npcs = npcs;
+    this.#onSelectPlace = onSelectPlace;
   }
 
   create(): void {
@@ -100,6 +118,8 @@ export class NeighborhoodScene extends Phaser.Scene {
       .setDepth(21);
 
     for (const npc of this.#npcs) this.#upsertNpc(npc);
+    this.#createPlaceMarkers();
+    this.setPlaceSelection(this.#selectedPlaceId, this.#placeAvailable);
 
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
@@ -121,6 +141,63 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
+  }
+
+  /**
+   * Marcadores interactivos de los siete lugares.
+   *
+   * Se dibujan con `FIRST_NEIGHBORHOOD.places` (el mismo catálogo que valida el
+   * servidor y que la escena ya pinta). No hay una segunda tabla de
+   * coordenadas: `pilotNeighborhoodScene()` comprueba que cada punto de
+   * interacción coincide con el dominio antes de dibujar.
+   */
+  #createPlaceMarkers(): void {
+    for (const place of FIRST_NEIGHBORHOOD.places) {
+      const x = place.x * SCALE;
+      const y = place.y * SCALE;
+      const radiusCircle = this.add
+        .circle(x, y, place.radius * SCALE, PLACE_COLOR, 0)
+        .setStrokeStyle(1, PLACE_COLOR, 0.35)
+        .setDepth(17)
+        .setVisible(false);
+      const ring = this.add
+        .circle(x, y, PLACE_RING_PX, PLACE_COLOR, 0)
+        .setStrokeStyle(2, PLACE_COLOR, 0.75)
+        .setDepth(23);
+      const zone = this.add
+        .zone(x, y, PLACE_TOUCH_PX * 2, PLACE_TOUCH_PX * 2)
+        .setInteractive({ useHandCursor: true });
+      zone.on('pointerdown', () => {
+        this.#selectedPlaceId = place.id;
+        this.#onSelectPlace(place.id);
+      });
+      this.#placeMarkers.set(place.id, { ring, radiusCircle });
+    }
+  }
+
+  /**
+   * Refleja la selección del lugar y si el jugador está dentro de su radio.
+   * `available` lo decide la posición confirmada, no la escena.
+   */
+  setPlaceSelection(placeId: string | null, available = false): void {
+    this.#selectedPlaceId = placeId;
+    this.#placeAvailable = available;
+    if (this.#placeMarkers.size === 0) return;
+    const stateColor = available ? PLACE_AVAILABLE : PLACE_COLOR;
+    for (const [id, marker] of this.#placeMarkers) {
+      const selected = id === placeId;
+      marker.ring
+        .setStrokeStyle(
+          selected ? 3 : 2,
+          selected ? PLACE_SELECTED : PLACE_COLOR,
+          selected ? 1 : 0.75,
+        )
+        .setFillStyle(stateColor, selected ? 0.25 : 0)
+        .setScale(selected ? 1.2 : 1);
+      marker.radiusCircle
+        .setVisible(selected)
+        .setStrokeStyle(selected ? 2 : 1, stateColor, selected ? 0.6 : 0.35);
+    }
   }
 
   setNpcs(npcs: readonly NpcView[]): void {
