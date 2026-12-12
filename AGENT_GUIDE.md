@@ -62,10 +62,11 @@ Fuentes generales especialmente importantes:
 - Documento 48: línea base y orden de implementación.
 - Documento 49: prompt operativo de implementación.
 - Documento 52: trazabilidad de requisitos.
+- WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md: regla canónica obligatoria para reloj continuo, siesta, movimiento por destino, proximidad, cámara y zoom.
 
 Los documentos 47, 48, 49 y 52 deben consultarse antes de implementar vistas, arquitectura, fases o requisitos nuevos. Para el dominio concreto, prevalece su documento canónico más reciente y el registro de decisiones vigente.
 
-Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas.
+Si un documento contiene instrucciones antiguas que contradicen decisiones posteriores del propietario, identifica la contradicción y aplica la decisión posterior que esté documentada. No conserves como vigentes instrucciones históricas supersedidas. Para tareas de tiempo, movimiento, cámara o interacción espacial, WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md y NC-101–NC-105 son lectura obligatoria y prevalecen sobre la pausa y el movimiento cardinal históricos.
 
 ## 4. Mandato de implementación completa
 
@@ -292,7 +293,15 @@ Utiliza estos estados de forma consistente:
 
 No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE por iniciativa propia.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d18ed80ff25cfba38a307dd444e5470b737d53e8dfabfc45ea2e67c0f8865177 -->
+
 ## 12. Ramas, PRs e integración
+
+Preferir una funcionalidad por PR desde `main` actualizado. Declarar dependencias y contratos, coordinar el siguiente número SQL con las demás PR antes de publicar y probar instalación vacía y actualización con datos en PG17/18. No renumerar una migración aplicada. Ejecutar regresiones específicas y revisar los checks sobre el SHA actualizado antes de integrar.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Comprueba el estado real de GitHub antes de crear o actualizar una rama.
 - Utiliza una rama independiente por fase o entrega coherente.
