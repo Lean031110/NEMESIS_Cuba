@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -138,6 +138,53 @@ describe('InventoryApp', () => {
     expect(keys[1]).toBe(keys[0]);
     expect(stock).toBe(1);
     expect((await screen.findByTestId('inventory-notice')).textContent).toContain('ya registrado');
+  });
+
+  it('una confirmación tardía no borra la clave del consumo siguiente sin storage', async () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw Error('disabled');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw Error('disabled');
+    });
+    const result = {
+      life: LIFE,
+      inventory: [PAN],
+      worldTimeMs: 1000,
+      consumed: { productId: 'pan', units: 1, satietyDelta: 12, energyDelta: 2, replayed: true },
+    };
+    let confirmFirst!: () => void;
+    const delayed = new Promise<typeof result>((resolve) => {
+      confirmFirst = () => resolve(result);
+    });
+    const eat = vi
+      .fn<PhoneApi['eat']>()
+      .mockReturnValueOnce(delayed)
+      .mockResolvedValueOnce(result)
+      .mockRejectedValueOnce(new ApiError(0, 'transport'))
+      .mockResolvedValueOnce(result);
+    const first = render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    first.unmount();
+    const second = render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await screen.findByTestId('inventory-notice');
+    fireEvent.click(screen.getByTestId('eat-pan'));
+    await waitFor(() => expect(eat).toHaveBeenCalledTimes(3));
+    await act(async () => {
+      confirmFirst();
+      await delayed;
+    });
+    second.unmount();
+    render(<InventoryApp api={fakeApi(eat)} />);
+    fireEvent.click(await screen.findByTestId('eat-pan'));
+    await screen.findByTestId('inventory-notice');
+    const keys = eat.mock.calls.map((call) => call[2]);
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBeTruthy();
+    expect(keys[2]).not.toBe(keys[0]);
+    expect(keys[3]).toBe(keys[2]);
   });
 
   it('conserva el error visible después de refrescar el inventario', async () => {

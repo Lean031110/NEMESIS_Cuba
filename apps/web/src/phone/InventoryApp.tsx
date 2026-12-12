@@ -48,6 +48,7 @@ function pendingEatKey(slot: string): string {
 }
 
 function clearPendingEatKey(slot: string, key: string): void {
+  if (pendingEatKeys.get(slot) !== key) return;
   pendingEatKeys.delete(slot);
   try {
     if (sessionStorage.getItem(slot) === key) sessionStorage.removeItem(slot);
