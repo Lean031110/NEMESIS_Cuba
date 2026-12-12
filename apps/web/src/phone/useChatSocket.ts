@@ -174,10 +174,10 @@ export function useChatSocket({
             statusRef.current('offline');
             fatalRef.current?.(code);
             closed = true;
-            ws.close(1008, 'protocol_error');
+            ws.close(4000, 'protocol_error');
           } else {
             statusRef.current('reconnecting');
-            ws.close(1011, 'chat_error');
+            ws.close(4001, 'chat_error');
           }
           return;
         }
