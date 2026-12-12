@@ -161,6 +161,12 @@ describe('validación del cuerpo de instituciones', () => {
     expect(
       parseInviteInstitutionBody({ inviteeCharacterId: CHARACTER_B, roleKey: 'member' }),
     ).toEqual({ inviteeCharacterId: CHARACTER_B, roleKey: 'member' });
+    expect(
+      parseInviteInstitutionBody({
+        inviteeCharacterId: '01900000-0000-7000-8000-000000000001',
+        roleKey: 'member',
+      }),
+    ).toBeNull();
     expect(parseInviteInstitutionBody({ characterId: CHARACTER_B, roleKey: 'member' })).toBeNull();
     expect(
       parseInviteInstitutionBody({ inviteeCharacterId: CHARACTER_B, roleKey: 'ROOT' }),
