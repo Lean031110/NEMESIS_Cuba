@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { PNG } from 'pngjs';
+import { runTwoPlayer } from './two-player.mjs';
 import { chromium } from 'playwright';
 import {
   createPgPool,
@@ -1781,28 +1782,42 @@ async function main() {
   console.log(seed.stdout.trim());
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
-  const api = spawn('node', ['services/api/dist/server.js'], {
-    cwd: REPO_ROOT,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      PORT: String(API_PORT),
-      DATABASE_URL: databaseUrl,
-      APP_ORIGIN: WEB_ORIGIN,
-      MAIL_TRANSPORT: 'capture',
-      CHAT_NEW_ACCOUNT_MIN_AGE_MS: '0',
-      MIGRATIONS_DIR: migrationsDir,
-      SESSION_TTL_MS: String(60 * 60 * 1_000),
-    },
-  });
   let apiOutput = '';
-  api.stdout.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
-  api.stderr.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
+  function startApi() {
+    const api = spawn('node', ['services/api/dist/server.js'], {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        PORT: String(API_PORT),
+        DATABASE_URL: databaseUrl,
+        APP_ORIGIN: WEB_ORIGIN,
+        MAIL_TRANSPORT: 'capture',
+        CHAT_NEW_ACCOUNT_MIN_AGE_MS: '0',
+        MIGRATIONS_DIR: migrationsDir,
+        SESSION_TTL_MS: String(60 * 60 * 1_000),
+      },
+    });
+
+    api.stdout.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+    api.stderr.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+
+    return api;
+  }
+  let api = startApi();
+  async function restartApi() {
+    const exited = new Promise((resolve) => api.once('exit', resolve));
+    api.kill('SIGTERM');
+    await Promise.race([exited, sleep(10_000)]);
+    assert.ok(api.exitCode !== null || api.signalCode !== null, 'la API no se detuvo');
+    api = startApi();
+    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`);
+  }
 
   const worker = spawn(process.execPath, ['services/worker/dist/main.js'], {
     cwd: REPO_ROOT,
@@ -1851,6 +1866,17 @@ async function main() {
     writeFileSync(apiLog, apiOutput);
 
     browser = await launchBrowser();
+    if (process.argv.includes('--two-player')) {
+      await runTwoPlayer(browser, {
+        webOrigin: WEB_ORIGIN,
+        artifacts: ARTIFACTS,
+        restartApi,
+        password: PASSWORD,
+      });
+      console.log(`Artefactos: ${ARTIFACTS}`);
+      return;
+    }
+    assert.ok(VIEWPORTS.length, 'E2E_VIEWPORTS no seleccionó ningún tamaño válido');
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
       await runViewport(
