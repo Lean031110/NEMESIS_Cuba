@@ -520,7 +520,7 @@ async function main() {
             WORLD,
             ownerId,
             communityId,
-            { inviteeCharacterId: ownerId, roleKey: 'member' },
+            { inviteeCharacterId: ownerId.toUpperCase(), roleKey: 'member' },
             'invite-self-0001',
             NOW,
           ),
@@ -667,6 +667,15 @@ async function main() {
           crypto.randomUUID(),
           NOW + 1,
         );
+        const earlier = await store.invite(
+          WORLD,
+          memberId,
+          communityId,
+          { inviteeCharacterId: recipient, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW - DAY,
+        );
+        assert.equal(earlier.expiresAt, renewed.expiresAt);
         assert.equal(renewed.invitationId, original.invitationId);
         assert.equal(renewed.invitedByCharacterId, memberId);
         const record = (
@@ -1291,11 +1300,23 @@ async function main() {
     });
 
     await group('rendimiento de consultas', async () => {
+      await test('la página y el total buscan comodines como caracteres literales', async () => {
+        for (const query of ['%', '!', '_']) {
+          const result = await store.list(WORLD, ownerId, { query });
+          assert.equal(result.total, result.items.length);
+          assert.ok(result.items.every((r) => r.name.includes(query) || r.slug.includes(query)));
+        }
+      });
       await test('el listado usa un número constante de consultas', async () => {
         const counter = countingPool(pool);
         const countedStore = new PlayerInstitutionStore({ pool: counter.proxy });
         counter.reset();
+        const single = await countedStore.list(WORLD, ownerId, { limit: 1 });
+        assert.equal(single.items.length, 1);
+        const singleCount = counter.count;
+        counter.reset();
         const result = await countedStore.list(WORLD, ownerId, { limit: 50 });
+        assert.equal(counter.count, singleCount);
         assert.ok(result.items.length >= 3);
         const largePageQueries = counter.count;
         counter.reset();

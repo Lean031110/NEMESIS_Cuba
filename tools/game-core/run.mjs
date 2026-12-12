@@ -432,6 +432,16 @@ async function main() {
             global - excluded * 1000,
           );
         });
+      await test('el ánimo de la respuesta coincide con la precisión pública', async () => {
+        const world = 'metab-mood-boundary';
+        const id = await registerCharacter('mood_boundary', world);
+        await game.getLife(world, id, T);
+        await setLife(world, id, 80, 25.0004, T);
+        const view = await game.getLife(world, id, T);
+        assert.equal(view.hunger, 25);
+        assert.equal(view.mood, 'hambriento');
+        assert.equal((await persisted(world, id, T)).hunger, 25.0004);
+      });
       await test('el catálogo alimenticio distingue alimentos de no alimentos', async () => {
         const id = await registerCharacter('metab_catalog', METAB);
         await seedInventory(METAB, id, 'pan', 1);
@@ -680,8 +690,8 @@ async function main() {
           const life = await persisted(world, id, T);
           assert.equal(life.energy, 97, 'una hora de desgaste, no dos');
           assert.equal(life.hunger, 96);
-          assert.equal(r1.processed + r2.processed, 1);
           assert.equal(r1.errors + r2.errors, 0);
+          assert.equal(r1.processed + r2.processed, 1);
         } finally {
           await secondPool.end();
         }
@@ -752,6 +762,7 @@ async function main() {
             const [code, signal] = await ended;
             assert.deepEqual([code, signal], [0, null], 'el worker debe terminar limpiamente');
           }
+          assert.deepEqual(await ended, [0, null], 'el worker debe salir limpiamente');
           return (
             await pool.query(
               'SELECT energy,hunger,last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',

@@ -15,6 +15,7 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
+import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { ORIGIN_TERRITORY_IDS } from '../../packages/domain/dist/index.js';
 
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
@@ -29,6 +30,7 @@ function connectionString(server, database) {
 }
 
 async function dropFixture(client, name) {
+  assert.ok([`migration_${RUN_ID}`, `migration_${RUN_ID}_clean`].includes(name));
   const sql = `DROP DATABASE IF EXISTS "${name}"`;
   try {
     await client.query(sql);
@@ -138,6 +140,32 @@ async function main() {
         (await clean.query("SELECT energy_per_unit FROM game_food_effect WHERE product_id='pan'"))
           .rows[0].energy_per_unit,
         9,
+      );
+      // An applied seed cannot prove ownership of a persisted price. Reject conflicting rules atomically.
+      await clean.query(
+        "UPDATE economy_state_product SET price_minor=333 WHERE world_id='nemesis-cuba' AND product_id='arroz'",
+      );
+      clean.release();
+      clean = undefined;
+      const rules = structuredClone(new EconomyStore({ pool: cleanPool }).rules);
+      rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+      const economy = new EconomyStore({ pool: cleanPool, ruleSet: rules });
+      await assert.rejects(
+        economy.bootstrap('nemesis-cuba'),
+        (err) => err.code === 'rule_set_mismatch',
+      );
+      await new EconomyStore({ pool: cleanPool }).bootstrap('nemesis-cuba');
+      clean = await cleanPool.connect();
+      assert.deepEqual(
+        (
+          await clean.query(
+            "SELECT product_id, price_minor FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id IN ('pan','arroz') ORDER BY product_id",
+          )
+        ).rows.map(Object.values),
+        [
+          ['arroz', '333'],
+          ['pan', '100'],
+        ],
       );
       await assert.rejects(
         runMigrations(

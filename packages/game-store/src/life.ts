@@ -706,14 +706,13 @@ export class LifeStore {
   }
 
   #viewFrom(row: LifeDbRow, advanced: AdvancedLife, version: number): LifeView {
+    const energy = advanced.state.energy.toFixed(3);
+    const hunger = advanced.state.hunger.toFixed(3);
     return toView({
       ...row,
-      energy: advanced.state.energy.toFixed(3),
-      hunger: advanced.state.hunger.toFixed(3),
-      mood: deriveMood({
-        energy: clampStat(advanced.state.energy),
-        hunger: clampStat(advanced.state.hunger),
-      }),
+      energy,
+      hunger,
+      mood: deriveMood({ energy: Number(energy), hunger: Number(hunger) }),
       siesta_started_ms: advanced.siesta === null ? null : String(advanced.siesta.startedAtMs),
       siesta_ends_ms: advanced.siesta === null ? null : String(advanced.siesta.endsAtMs),
       siesta_world_start_ms:

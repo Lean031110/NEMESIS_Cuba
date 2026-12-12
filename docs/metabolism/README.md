@@ -58,6 +58,10 @@ La siesta mantiene su regla actual:
 
 ## 3. Alimentación con inventario real
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6e817bd136951cb8fb8b59f225384bf1301207816cfceb46dddfa2c61f3d53f0 -->
+
 Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
 
 <!-- coderabbit-ai-generated:v1 -->
@@ -72,6 +76,10 @@ Tablas nuevas de la migración aditiva `db/migrations/0027_metabolism_food.sql`:
   `request_hash` detecta la reutilización de una clave con otro contenido.
 - Índice `game_character_life_due_idx (world_id, last_applied_ms)` para que el
   trabajador recorra solo los personajes atrasados.
+
+El catálogo base de 0028 instala pan, arroz, frijol y aceite. Al crear un producto nuevo, PostgreSQL registra su efecto alimenticio. API y worker leen el efecto persistido; reiniciar no cambia precios, existencias ni efectos personalizados. Si el primer arranque de la economía pide un precio personalizado incompatible con una fila existente, se rechaza la transacción completa. Para estrenar un mundo con precios propios, inicializar la economía con sus reglas antes de sembrar ese catálogo. Nunca deducir que una fila pertenece al instalador porque coincida con el precio inicial.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Productos con efecto en el catálogo base actual: `pan`, `arroz`, `frijol` y
 `aceite`. Productos como `jabon` o `papel-higienico` no tienen fila y devuelven
@@ -102,15 +110,13 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 
 `LifeStore.processMetabolism(worldId, nowMs, { batchSize, minAgeMs })`:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:43862cca48aae4728e3cc3119016bcb04e6f8f940caed9dffe14c8b50e448804 -->
+
 - procesa personajes **desconectados**; no requiere una petición del jugador;
 - lee candidatos con
-  <!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:833b04b623b7016ddf569434f1a9dd9881fdb1ab82fc72211e8523f384d9ecf9 -->
-
-`WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED` por transacción hasta el límite del lote
-
-<!-- /coderabbit-ai-generated:v1 -->,
+  `WHERE world_id = $1 AND last_applied_ms < $2 ORDER BY last_applied_ms, character_id LIMIT 1 FOR UPDATE SKIP LOCKED`,
   apoyado por `game_character_life_due_idx`, sin barrer toda la tabla;
 - bloquea cada fila con `FOR UPDATE SKIP LOCKED`, de modo que dos trabajadores
   no procesan el mismo personaje;
@@ -120,6 +126,8 @@ Contrato HTTP: `docs/api/METABOLISM_OPENAPI.yaml`.
 - una transacción por personaje, para no mantener bloqueos largos ni frenar la
   economía o los NPC;
 - devuelve `{ scanned, processed, skipped, errors, lagMs }`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El trabajador (`services/worker/src/main.ts`) usa un **pool separado** de dos
 conexiones para el metabolismo, con su propio intervalo. Variables:
@@ -134,15 +142,15 @@ conexiones para el metabolismo, con su propio intervalo. Variables:
 | `METABOLISM_ENERGY_DECAY_PER_HOUR` | `3` | 0–20 |
 | `METABOLISM_SATIETY_DECAY_PER_HOUR` | `4` | 0–20 |
 
-`METABOLISM_HUNGER_GAIN_PER_HOUR` se acepta como alias obsoleto si no está
 <!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:a61a07938141cf80a98e092d1a7196525ee6c7b2a2510f9c350a0682500e9365 -->
+<!-- coderabbit-ai-generated-section:v1:0db6a03f2ee6c7b68d8b590c9daf470cf9a15db1d439d003f8f14493f5e3e316 -->
 
+`METABOLISM_HUNGER_GAIN_PER_HOUR` se acepta como alias obsoleto si no está
 definida la variable canónica. Ambas tasas se acotan en el dominio; el cliente
 nunca las envía.
 
-Desde 0030, API y worker leen la misma política persistida en `game_world_metabolism_policy`. Sin una fila se aplican 3 puntos de energía y 4 de saciedad por hora. Para configurar otras tasas, preparar la fila del mundo antes de habilitar escritores. Las variables no sustituyen la política: un valor no predeterminado incompatible impide avanzar el checkpoint. Para cambiar una política, detener los escritores y liquidar todos los intervalos anteriores con las tasas vigentes antes del cambio. Conservar también 0030 y su lector al revertir.
+Desde 0030, API y worker leen la misma política en `game_world_metabolism_policy`. Sin fila se aplican 3 puntos de energía y 4 de saciedad por hora. Antes de actualizar un mundo con tasas propias, aislar el tráfico y detener los escritores, aplicar 0030 y registrar sus tasas vigentes antes de reanudar el servicio. Un valor de entorno no predeterminado incompatible impide avanzar el checkpoint. Para cambiar las tasas, aislar primero los escritores y liquidar los intervalos anteriores con la política vigente.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

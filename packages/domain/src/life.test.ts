@@ -127,6 +127,14 @@ describe('metabolismo pasivo (saciedad = 100)', () => {
     expect(empty.energy).toBe(0);
     expect(empty.hunger).toBe(0);
     expect(clampStat(-5)).toBe(0);
+    expect(clampStat(Number.MAX_VALUE)).toBe(100);
+    expect(() => clampStat(Infinity)).toThrow(LifeRuleError);
+    expect(() => applyFoodEffect(createLifeState(), { satietyDelta: -1, energyDelta: 0 })).toThrow(
+      LifeRuleError,
+    );
+    expect(applyFoodEffect(createLifeState(), { satietyDelta: 0, energyDelta: -1 }).energy).toBe(
+      99,
+    );
     expect(clampStat(105)).toBe(100);
     expect(clampStat(Number.MAX_VALUE)).toBe(100);
     expect(() =>
