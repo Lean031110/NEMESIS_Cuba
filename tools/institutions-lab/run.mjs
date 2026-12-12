@@ -93,6 +93,19 @@ function countingPool(pool) {
   };
 }
 
+async function waitForBlockedSession(pool, pid) {
+  const deadline = performance.now() + 10000;
+  do {
+    const r = await pool.query(
+      'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
+      [pid],
+    );
+    if (r.rows[0].waiting) return;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  } while (performance.now() < deadline);
+  throw new Error('no se observó la espera por la fila antes del plazo');
+}
+
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);
   assert.ok(
@@ -463,15 +476,7 @@ async function main() {
                     410,
                   );
             void outcome.catch(() => undefined);
-            let waiting = false;
-            for (let i = 0; i < 300 && !waiting; i++)
-              waiting = (
-                await pool.query(
-                  'SELECT EXISTS(SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
-                  [pid],
-                )
-              ).rows[0].waiting;
-            assert.ok(waiting, 'la operación esperó por la fila');
+            await waitForBlockedSession(pool, pid);
             clock = Date.parse(offer.expiresAt) + 1;
           } finally {
             try {
@@ -479,8 +484,9 @@ async function main() {
             } finally {
               lock.release();
             }
-            await outcome;
+            if (outcome) await Promise.allSettled([outcome]);
           }
+          await outcome;
           assert.equal(
             (
               await pool.query(
@@ -675,18 +681,9 @@ async function main() {
           ]);
           // Observe the actual lock wait; do not use a sleep to order the transactions.
           const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-          let blocked = false;
-          for (let i = 0; i < 300 && !blocked; i++) {
-            blocked = (
-              await pool.query(
-                'SELECT EXISTS (SELECT FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))) AS waiting',
-                [pid],
-              )
-            ).rows[0].waiting;
-          }
+          await waitForBlockedSession(pool, pid);
           await writer.query('COMMIT');
           assert.equal((await reader)[0].status, 'fulfilled');
-          assert.ok(blocked);
         } finally {
           let discard = true;
           try {
@@ -882,7 +879,22 @@ async function main() {
           'owner_cannot_leave',
           409,
         );
+        // The wall clock may have moved back since the previous role edit.
+        const prev = (
+          await pool.query(
+            "UPDATE player_institution_membership SET updated_at=clock_timestamp()+interval '2 minutes' WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 RETURNING updated_at::text AS at",
+            [WORLD, communityId, memberId],
+          )
+        ).rows[0].at;
         const left = await store.leave(WORLD, memberId, communityId, crypto.randomUUID());
+        const times = await pool.query(
+          `SELECT m.updated_at >= $4::timestamptz AS monotonic,m.updated_at=a.created_at AS same
+           FROM player_institution_membership m JOIN game_audit_log a ON a.world_id=m.world_id
+           AND a.subject=m.institution_id::text AND a.actor_id=m.character_id::text AND a.action='player_institution.leave'
+           WHERE m.world_id=$1 AND m.institution_id=$2 AND m.character_id=$3`,
+          [WORLD, communityId, memberId, prev],
+        );
+        assert.deepEqual(times.rows, [{ monotonic: true, same: true }]);
         assert.equal(left.left, true);
         await expectError(
           store.leave(WORLD, memberId, communityId, crypto.randomUUID()),
@@ -1353,7 +1365,8 @@ async function main() {
         );
         const stale = await invite(managed, target);
         const key = crypto.randomUUID();
-        const remove = () => store.removeMember(WORLD, moderator, managed, target, key, NOW);
+        const remove = () =>
+          store.removeMember(WORLD, moderator, managed, target, key, NOW, original.version);
         const [decision, removed] = await Promise.allSettled([accept(stale, target), remove()]);
         assert.equal(removed.status, 'fulfilled');
         if (decision.status === 'rejected')

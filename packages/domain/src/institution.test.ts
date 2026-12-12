@@ -72,6 +72,10 @@ describe('catálogo de instituciones', () => {
     expect(canAssignInstitutionRole(admin, admin)).toBe(false);
     expect(canAssignInstitutionRole(admin, owner)).toBe(false);
     expect(canAssignInstitutionRole(member, member)).toBe(false);
+    const doctor = requireInstitutionRole('hospital', 'doctor');
+    const nurse = requireInstitutionRole('hospital', 'nurse');
+    expect(canInviteWithInstitutionRole(doctor, nurse)).toBe(true);
+    expect(canManageInstitutionMember(doctor, nurse)).toBe(false);
     expect(canManageInstitutionMember(owner, admin)).toBe(true);
     expect(canManageInstitutionMember(admin, owner)).toBe(false);
     expect(canInviteWithInstitutionRole(admin, member)).toBe(true);

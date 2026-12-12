@@ -1298,20 +1298,24 @@ export class PlayerInstitutionStore {
 
       if (membership.status !== 'active')
         throw new PlayerInstitutionError('not_member', 'no perteneces a la institución', 403);
-      await client.query(
+      const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET status = 'removed', updated_at = now(), version = version + 1
-          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid`,
+            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+          WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, characterId],
       );
-      await insertAudit(client, {
-        worldId,
-        actorId: characterId,
-        actorKind: 'player',
-        action: 'player_institution.leave',
-        subject: institutionId,
-        details: { roleKey: membership.role_key },
-      });
+      await insertAudit(
+        client,
+        {
+          worldId,
+          actorId: characterId,
+          actorKind: 'player',
+          action: 'player_institution.leave',
+          subject: institutionId,
+          details: { roleKey: membership.role_key },
+        },
+        transition.rows[0]!.at,
+      );
       await receipt.save({ left: true });
       await client.query('COMMIT');
       committed = true;
@@ -1694,20 +1698,18 @@ export class PlayerInstitutionStore {
     base: string,
     institutionId: string,
   ): Promise<string> {
-    const direct = await client.query(
-      `SELECT 1 FROM player_institution WHERE world_id = $1 AND slug = $2`,
-      [worldId, base],
+    const candidates = Array.from({ length: 50 }, (_, i) => {
+      if (!i) return base;
+      const suffix = '-' + (i + 1);
+      return base.slice(0, 60 - suffix.length) + suffix;
+    });
+    const available = await client.query<{ slug: string }>(
+      `SELECT c.slug FROM unnest($2::text[]) WITH ORDINALITY c(slug,rank)
+        WHERE NOT EXISTS (SELECT 1 FROM player_institution i WHERE i.world_id=$1 AND i.slug=c.slug)
+        ORDER BY c.rank LIMIT 1`,
+      [worldId, candidates],
     );
-    if (direct.rows.length === 0) return base;
-    for (let index = 2; index <= 50; index += 1) {
-      const suffix = `-${index}`;
-      const candidate = `${base.slice(0, 60 - suffix.length)}${suffix}`;
-      const taken = await client.query(
-        `SELECT 1 FROM player_institution WHERE world_id = $1 AND slug = $2`,
-        [worldId, candidate],
-      );
-      if (taken.rows.length === 0) return candidate;
-    }
+    if (available.rows[0]) return available.rows[0].slug;
     return `${base.slice(0, 27)}-${institutionId.replaceAll('-', '')}`;
   }
 }
