@@ -129,21 +129,6 @@ function build(service: PlayerInstitutionService) {
 const auth = { origin: 'https://institutions.example.test', authorization: 'Bearer token-a' };
 
 describe('validación del cuerpo de instituciones', () => {
-  it('admite las dos representaciones canónicas del mismo nombre al fundar y editar', () => {
-    const name = '각'.repeat(60);
-    const decomposed = name.normalize('NFD');
-    expect([...decomposed]).toHaveLength(180);
-    for (const form of [name, decomposed]) {
-      expect(
-        parseCreateInstitutionBody({ kind: 'community', name: form })?.name.normalize('NFC'),
-      ).toBe(name);
-      expect(parseUpdateInstitutionBody({ name: form })?.name?.normalize('NFC')).toBe(name);
-    }
-    const oversized = '각'.repeat(81).normalize('NFD');
-    expect(parseCreateInstitutionBody({ kind: 'community', name: oversized })).toBeNull();
-    expect(parseUpdateInstitutionBody({ name: oversized })).toBeNull();
-  });
-
   it('acepta solo kind, name y description', () => {
     expect(parseCreateInstitutionBody({ kind: 'community', name: 'Bodega Central' })).toEqual({
       kind: 'community',

@@ -142,11 +142,7 @@ export function parseCreateInstitutionBody(body: unknown): CreateInstitutionBody
   const name = body['name'];
   const description = body['description'];
   if (!isInstitutionKind(kind)) return null;
-  if (
-    typeof name !== 'string' ||
-    name.length === 0 ||
-    [...name.normalize('NFC')].length > MAX_NAME_INPUT
-  )
+  if (typeof name !== 'string' || name.length === 0 || [...name].length > MAX_NAME_INPUT)
     return null;
   if (
     description !== undefined &&
@@ -165,10 +161,7 @@ export function parseUpdateInstitutionBody(body: unknown): UpdateInstitutionBody
   const name = body['name'];
   const description = body['description'];
   if (name === undefined && description === undefined) return null;
-  if (
-    name !== undefined &&
-    (typeof name !== 'string' || [...name.normalize('NFC')].length > MAX_NAME_INPUT)
-  )
+  if (name !== undefined && (typeof name !== 'string' || [...name].length > MAX_NAME_INPUT))
     return null;
   if (
     description !== undefined &&
