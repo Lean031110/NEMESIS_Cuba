@@ -13,6 +13,40 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([201, 409])('una respuesta tardía (%i) no borra una clave posterior', async (status) => {
+    const calls: {
+      key: string | null;
+      finish: (response: Response) => void;
+      fail: (error: Error) => void;
+    }[] = [];
+    vi.stubGlobal(
+      'fetch',
+      (_url: unknown, init: RequestInit) =>
+        new Promise<Response>((finish, fail) => {
+          calls.push({ key: new Headers(init.headers).get('idempotency-key'), finish, fail });
+        }),
+    );
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'me' });
+    const create = () => api.createInstitution({ kind: 'community', name: 'Comunidad' });
+    const original = create().catch(() => null);
+    const retry = create();
+    calls[1]!.finish(response(201, {}));
+    await retry;
+    const next = create();
+    calls[0]!.finish(response(status, {}));
+    await original;
+    calls[2]!.fail(new Error('lost'));
+    await expect(next).rejects.toMatchObject({ status: 0 });
+    const last = create();
+    calls[3]!.finish(response(201, {}));
+    await last;
+    const keys = calls.map((c) => c.key);
+    expect(keys.every(Boolean)).toBe(true);
+    expect(keys[0]).toBe(keys[1]);
+    expect(keys[1]).not.toBe(keys[2]);
+    expect(keys[3]).toBe(keys[2]);
+  });
+
   it('notifica una sola vez un 401 y conserva el error', async () => {
     const onUnauthorized = vi.fn();
     vi.stubGlobal(

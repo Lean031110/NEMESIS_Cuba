@@ -73,13 +73,15 @@ export class PhoneApi {
     if (explicitKey) return this.#call(path, init, explicitKey);
     const key = this.#pendingMutations.get(signature) ?? newIdempotencyKey();
     this.#pendingMutations.set(signature, key);
+    const clearOwnedKey = (): void => {
+      if (this.#pendingMutations.get(signature) === key) this.#pendingMutations.delete(signature);
+    };
     try {
       const result = await this.#call<T>(path, init, key);
-      this.#pendingMutations.delete(signature);
+      clearOwnedKey();
       return result;
     } catch (error) {
-      if (error instanceof ApiError && error.status >= 400 && error.status < 500)
-        this.#pendingMutations.delete(signature);
+      if (error instanceof ApiError && error.status >= 400 && error.status < 500) clearOwnedKey();
       throw error;
     }
   }

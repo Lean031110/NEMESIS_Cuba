@@ -54,30 +54,61 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const [mineError, setMineError] = useState<string | null>(null);
+  const [inboxError, setInboxError] = useState<string | null>(null);
   const generation = useRef(0);
   const listRequest = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     const request = ++listRequest.current;
-    try {
-      const [mineResponse, directoryResponse, invitationsResponse] = await Promise.all([
-        api.myInstitutions(),
-        api.institutions({
+    const current = (): boolean => listRequest.current === request;
+    await Promise.all([
+      api.myInstitutions().then(
+        (r) => {
+          if (current()) {
+            setMine(r.items);
+            setMineError(null);
+          }
+        },
+        (e) => {
+          if (current()) setMineError(errorLabel(e));
+        },
+      ),
+      api
+        .institutions({
           limit: 50,
           offset,
           query: filterText,
           ...(filterKind ? { kind: filterKind } : {}),
-        }),
-        api.myInvitations(),
-      ]);
-      if (request !== listRequest.current) return;
-      setMine(mineResponse.items);
-      setDirectory(directoryResponse.items);
-      setTotal(directoryResponse.total);
-      setInvitations(invitationsResponse.items);
-      setError(null);
-    } catch (caught) {
-      if (request === listRequest.current) setError(errorLabel(caught));
-    }
+        })
+        .then(
+          (r) => {
+            if (current()) {
+              setDirectory(r.items);
+              setTotal(r.total);
+              setDirectoryError(null);
+            }
+          },
+          (e) => {
+            if (current()) {
+              setDirectory([]);
+              setTotal(0);
+              setDirectoryError(errorLabel(e));
+            }
+          },
+        ),
+      api.myInvitations().then(
+        (r) => {
+          if (current()) {
+            setInvitations(r.items);
+            setInboxError(null);
+          }
+        },
+        (e) => {
+          if (current()) setInboxError(errorLabel(e));
+        },
+      ),
+    ]);
   }, [api, filterKind, filterText, offset]);
 
   // Mutation completions may outlive the render that started them. Always refresh
@@ -315,6 +346,9 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         </p>
       </Section>
 
+      {tab === 'directory' && directoryError && <p className="inline-error">{directoryError}</p>}
+      {tab === 'mine' && mineError && <p className="inline-error">{mineError}</p>}
+      {tab === 'invitations' && inboxError && <p className="inline-error">{inboxError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
