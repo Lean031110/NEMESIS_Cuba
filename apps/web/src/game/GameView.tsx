@@ -16,6 +16,7 @@ export interface GameViewProps {
   readonly api: MovementApi;
   readonly active?: boolean;
   readonly onUnauthorized?: () => void;
+  readonly onPosition?: (position: AuthoritativeState) => void;
   readonly npcs?: readonly NpcView[];
   readonly playerName?: string;
   readonly clockMs?: number | null;
@@ -46,6 +47,7 @@ export function GameView({
   api,
   active = true,
   onUnauthorized,
+  onPosition,
   npcs = [],
   playerName = 'Jugador',
   clockMs = null,
@@ -60,6 +62,8 @@ export function GameView({
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
   const sceneRef = useRef<NeighborhoodScene | null>(null);
   const unauthorizedRef = useRef(onUnauthorized);
+  const positionRef = useRef(onPosition);
+  positionRef.current = onPosition;
   const activeRef = useRef(active);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
@@ -78,10 +82,12 @@ export function GameView({
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
         setState(next);
+        positionRef.current?.(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
         setState(next);
+        positionRef.current?.(next);
         setStatus(
           reason === 'version'
             ? 'conflicto de versión: reconciliado'
@@ -213,18 +219,18 @@ export function GameView({
       <div ref={hostRef} className="game-canvas" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
         <div className={energy !== null && energy <= 25 ? 'is-low' : undefined}>
-          <Meter
-            label="Energía"
-            value={energy ?? 0}
-            tone={energy !== null && energy <= 25 ? 'danger' : 'energy'}
-          />
+          {energy === null ? (
+            <span>Energía: —</span>
+          ) : (
+            <Meter label="Energía" value={energy} tone={energy <= 25 ? 'danger' : 'energy'} />
+          )}
         </div>
         <div className={hunger !== null && hunger <= 25 ? 'is-low' : undefined}>
-          <Meter
-            label="Saciedad"
-            value={hunger ?? 0}
-            tone={hunger !== null && hunger <= 25 ? 'danger' : 'energy'}
-          />
+          {hunger === null ? (
+            <span>Saciedad: —</span>
+          ) : (
+            <Meter label="Saciedad" value={hunger} tone={hunger <= 25 ? 'danger' : 'energy'} />
+          )}
         </div>
       </div>
       {selectedNpc !== null && (

@@ -43,6 +43,17 @@ describe('catálogo de instituciones', () => {
       const top = topInstitutionRole(kind);
       expect(top.rank).toBe(Math.max(...ranks));
       expect(top.assignable).toBe(false);
+      const expectedKeys = {
+        hospital: ['doctor', 'nurse'],
+        enterprise: ['manager', 'worker'],
+        government: ['clerk'],
+        community: ['admin', 'member'],
+      };
+      expect(
+        assignableInstitutionRoles(kind)
+          .map((role) => role.key)
+          .sort(),
+      ).toEqual(expectedKeys[kind]);
       expect(assignableInstitutionRoles(kind).every((role) => role.rank < top.rank)).toBe(true);
     }
   });

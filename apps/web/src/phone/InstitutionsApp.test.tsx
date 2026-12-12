@@ -419,6 +419,7 @@ describe('InstitutionsApp', () => {
       const cards = await screen.findAllByTestId('institution-card');
       fireEvent.click(cards[0]!);
       await screen.findByText('Luis · Miembro/a');
+      expect(screen.getByRole('combobox', { name: 'Rol de Luis' })).toBeTruthy();
       fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
       await waitFor(() =>
         expect(api.removeInstitutionMember).toHaveBeenCalledWith(

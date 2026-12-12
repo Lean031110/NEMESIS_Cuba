@@ -62,6 +62,16 @@ export function WorldApp({
     [session.character.worldId],
   );
 
+  const confirmPosition = useCallback((next: PlayerStateView) => {
+    setPosition((old) =>
+      old &&
+      old.worldId === next.worldId &&
+      old.playerId === next.playerId &&
+      old.version > next.version
+        ? old
+        : next,
+    );
+  }, []);
   const load = useCallback(async (): Promise<void> => {
     try {
       const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
@@ -75,7 +85,7 @@ export function WorldApp({
         ]);
       setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
-      setPosition(nextPosition);
+      confirmPosition(nextPosition);
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
       setNpcs(nextNpcs.items);
@@ -87,7 +97,7 @@ export function WorldApp({
     } catch (caught) {
       setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, confirmPosition]);
 
   useEffect(() => {
     if (active) void load();
@@ -271,6 +281,7 @@ export function WorldApp({
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
           <GameView
             api={movement}
+            onPosition={confirmPosition}
             active={active}
             onUnauthorized={onUnauthorized}
             npcs={npcs}

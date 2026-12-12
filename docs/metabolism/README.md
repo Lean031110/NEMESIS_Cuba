@@ -227,7 +227,13 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 Aislar el tráfico y detener todos los procesos capaces de liquidar siestas o modificar el reloj, incluidos los workers. Obtener una copia consistente y enumerar todas las filas con `siesta_started_ms IS NOT NULL`, también las de jugadores desconectados. Una lectura de vida en 0026 puede modificar la fila: empezar por una inspección SQL de solo lectura.
 
-El arranque automático de Render usa `--service-start`: admite una base vacía y un esquema actualizado, pero rechaza cruzar 0027 desde un esquema existente. El bloqueo del migrador no detiene a un proceso antiguo. Impedir que los escritores de 0026 se reconecten y aplicar el migrador explícito sin ese argumento sólo desde la ventana aislada. Si el checksum de una migración ya aplicada no corresponde al manifiesto, detenerse y conservar ambos para diagnóstico; no reemplazar el archivo ni editar el historial. Una discrepancia entre el reloj y su pausa abierta detiene las nuevas liquidaciones, pero esa comprobación no puede reconstruir una pausa cerrada que nunca se registró.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9e377583104b7bb0e45a08c39e6acdafd8396036d7a0d783a8e6038ff2f64db0 -->
+
+El arranque automático de Render usa `--service-start`: admite una base vacía y un esquema actualizado, pero rechaza cruzar 0027 desde un esquema existente. El bloqueo del migrador no detiene a un proceso antiguo. Impedir que los escritores de 0026 se reconecten y aplicar el migrador explícito sin ese argumento sólo desde la ventana aislada. Si el checksum de una migración ya aplicada no corresponde al manifiesto, detenerse y conservar ambos para diagnóstico; no reemplazar el archivo ni editar el historial. Una discrepancia entre el reloj y su pausa abierta detiene las nuevas liquidaciones, pero esa comprobación no puede reconstruir una pausa cerrada que nunca se registró. Si una instalación nueva se interrumpe después de confirmar un archivo y antes de 0027, el siguiente arranque también se detiene. Ese esquema parcial no demuestra que nunca haya tenido escritores antiguos. Verificar el historial y completar la misma actualización aislada conservando lo ya aplicado; no resetear la base.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

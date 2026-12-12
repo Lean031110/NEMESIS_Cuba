@@ -1,4 +1,4 @@
-import { Button, Section } from '../ui';
+import { Button, Field, Section } from '../ui';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import {
   assignableInstitutionRoles,
@@ -708,23 +708,31 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
                         {member.name} · {member.roleDisplayName}
                       </span>
                       {canManage && (
-                        <span className="member-actions">
-                          <select
-                            value={roleDrafts[member.characterId] ?? member.roleKey}
-                            data-testid={`member-role-${member.characterId}`}
-                            onChange={(event) =>
-                              setRoleDrafts((current) => ({
-                                ...current,
-                                [member.characterId]: event.target.value,
-                              }))
-                            }
+                        <div className="member-actions">
+                          <Field
+                            id={`member-role-${member.characterId}`}
+                            label={`Rol de ${member.name}`}
                           >
-                            {assignableRoles.map((role) => (
-                              <option key={role.key} value={role.key}>
-                                {role.displayName}
-                              </option>
-                            ))}
-                          </select>
+                            {(control) => (
+                              <select
+                                {...control}
+                                value={roleDrafts[member.characterId] ?? member.roleKey}
+                                data-testid={`member-role-${member.characterId}`}
+                                onChange={(event) =>
+                                  setRoleDrafts((current) => ({
+                                    ...current,
+                                    [member.characterId]: event.target.value,
+                                  }))
+                                }
+                              >
+                                {assignableRoles.map((role) => (
+                                  <option key={role.key} value={role.key}>
+                                    {role.displayName}
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </Field>
                           <Button
                             type="button"
                             className="ghost small"
@@ -741,7 +749,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
                           >
                             Remover
                           </Button>
-                        </span>
+                        </div>
                       )}
                     </li>
                   );
