@@ -3102,6 +3102,15 @@ async function main() {
         });
         assert.equal(rest.statusCode, 200);
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
+        assert.deepEqual(
+          (
+            await pool.query(
+              "SELECT a.created_at=l.updated_at AS same FROM game_character_life l JOIN game_audit_log a ON a.world_id=l.world_id AND a.subject=l.character_id::text WHERE l.world_id=$1 AND l.character_id=$2 AND a.action='game.life.siesta.start' ORDER BY a.created_at DESC LIMIT 1",
+              [WORLD, characterId],
+            )
+          ).rows,
+          [{ same: true }],
+        );
         assert.deepEqual((await app.inject(request)).json().siesta, rest.json().siesta);
         const audits = await pool.query(
           "SELECT details->'siesta' AS siesta FROM game_audit_log WHERE world_id=$1 AND actor_id=$2 AND subject=$2 AND action='game.life.siesta.start' ORDER BY created_at DESC LIMIT 2",

@@ -396,7 +396,7 @@ export class LifeStore {
         startMs,
       );
       const siesta = advanced.siesta ?? createSiesta(startMs);
-      if (auditRequest) {
+      const audit = async (at: string) => {
         await insertAudit(
           client,
           {
@@ -407,10 +407,19 @@ export class LifeStore {
             subject: characterId,
             details: { siesta },
           },
-          (await client.query<{ at: string }>('SELECT clock_timestamp()::text AS at')).rows[0]!.at,
+          at,
         );
-      }
+      };
       if (advanced.siesta !== null) {
+        if (auditRequest)
+          await audit(
+            (
+              await client.query<{ at: string }>(
+                'SELECT GREATEST(clock_timestamp(),updated_at)::text AS at FROM game_character_life WHERE world_id=$1 AND character_id=$2',
+                [worldId, characterId],
+              )
+            ).rows[0]!.at,
+          );
         await client.query('COMMIT');
         return {
           ...this.#viewFrom(row, advanced, version),
@@ -428,9 +437,9 @@ export class LifeStore {
       };
       // `#advanceAndWrite` pudo haber incrementado la versión; se usa la
       // versión devuelta para que esta segunda escritura no sea un no-op.
-      row.updated_at = new Date(
-        await this.#write(client, worldId, characterId, next, String(version)),
-      );
+      const occurredAt = await this.#write(client, worldId, characterId, next, String(version));
+      row.updated_at = new Date(occurredAt);
+      if (auditRequest) await audit(occurredAt);
       await client.query('COMMIT');
       return {
         ...this.#viewFrom(row, next, version + 1),

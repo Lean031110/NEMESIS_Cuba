@@ -820,6 +820,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
                               <select
                                 {...control}
                                 value={roleDrafts[member.characterId] ?? member.roleKey}
+                                disabled={busy === `role-${member.characterId}`}
                                 data-testid={`member-role-${member.characterId}`}
                                 onChange={(event) =>
                                   setRoleDrafts((current) => ({

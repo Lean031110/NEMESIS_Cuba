@@ -60,7 +60,7 @@ paths:
         '401':
           description: Sin sesión válida
         '403':
-          description: CSRF u origen inválido
+          description: CSRF u origen inválido, o el personaje autenticado no pertenece al mundo solicitado.
         '404':
           description: Mundo inválido
   /worlds/{worldId}/players/me/inventory:
@@ -106,6 +106,7 @@ paths:
             type: string
             minLength: 8
             maxLength: 128
+            pattern: '^[A-Za-z0-9._:-]{8,128}$'
             example: eat-0001
       requestBody:
         required: true
@@ -138,7 +139,7 @@ paths:
         '401':
           description: Sin sesión válida
         '403':
-          description: CSRF u origen inválido
+          description: CSRF u origen inválido, o el personaje autenticado no pertenece al mundo solicitado.
         '404':
           description: Mundo o producto inexistente
         '409':
@@ -194,7 +195,7 @@ components:
                 endsAtMs: { type: integer }
         timeOffsetMs:
           type: integer
-          description: Tiempo real excluido del mundo por siestas.
+          description: Tiempo de mundo transcurrido durante las siestas que se descuenta del reloj personal; excluye las pausas del mundo.
         siestaWorldStartMs:
           type: [integer, 'null']
         version: { type: integer, minimum: 1 }
@@ -246,7 +247,7 @@ components:
       properties:
         snapshotSource:
           const: committed_receipt
-          description: La política impide refrescar la vida; vida, inventario y reloj corresponden al consumo confirmado, no al estado actual.
+          description: No fue posible refrescar el estado actual (por ejemplo, por política o timeout); vida, inventario y reloj corresponden al consumo confirmado, no al estado actual.
         life: { $ref: '#/components/schemas/LifeView' }
         worldTimeMs: { type: integer }
         inventory:

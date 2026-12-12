@@ -682,12 +682,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         'debe mostrar las unidades poseídas',
       );
 
-      await page.getByTestId('eat-pan').click();
+      const [mealResponse] = await Promise.all([
+        page.waitForResponse(
+          (r) => r.url().endsWith('/players/me/eat') && r.request().method() === 'POST',
+        ),
+        page.getByTestId('eat-pan').click(),
+      ]);
+      assert.ok(mealResponse.ok());
+      const meal = await mealResponse.json();
       await page.getByTestId('inventory-notice').waitFor({ state: 'visible', timeout: 20_000 });
       const notice = (await page.getByTestId('inventory-notice').textContent()) ?? '';
       assert.match(notice, /Comiste/, 'debe confirmar el consumo');
       assert.match(notice, /\+12 saciedad/, 'la saciedad sube según el catálogo');
       const satietyAfter = await readPercent('inventory-satiety');
+      assert.equal(satietyAfter, Math.round(meal.life.hunger));
       assert.ok(
         satietyAfter > homeSatiety,
         `la saciedad debe subir (${homeSatiety}→${satietyAfter})`,
@@ -1150,6 +1158,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
 
     await step('siesta-y-reconexion', async () => {
       await page.getByTestId('nav-world').click();
+      const clockDisplay = page.getByTestId('world-clock-display');
+      await clockDisplay.filter({ hasText: /\d/ }).waitFor();
+      const originalDisplay = await clockDisplay.elementHandle();
+      const beforeClock = await clockDisplay.textContent();
       const [response] = await Promise.all([
         page.waitForResponse(
           (r) => r.url().endsWith('/players/me/rest') && r.request().method() === 'POST',
@@ -1224,6 +1236,26 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         started.siesta.endsAtMs - started.siesta.startedAtMs,
       );
       assert.ok(recovered.worldTimeMs >= started.worldTimeMs);
+      // A later successful server poll must drive the same mounted display before the next nap.
+      const nextClock = await (
+        await page.waitForResponse(
+          async (r) => {
+            if (r.url() !== polledUrls[1] || !r.ok() || r.request().method() !== 'GET')
+              return false;
+            const v = await r.json();
+            return v.worldTimeMs > started.worldTimeMs;
+          },
+          { timeout: 20000 },
+        )
+      ).json();
+      const clockText = await page.evaluate(
+        (ms) => new Date(ms).toLocaleTimeString('es-CU'),
+        nextClock.worldTimeMs,
+      );
+      assert.notEqual(clockText, beforeClock);
+      await clockDisplay.filter({ hasText: clockText }).waitFor();
+      assert.equal(await clockDisplay.textContent(), clockText);
+      assert.ok(await originalDisplay.evaluate((el) => el.isConnected));
       // A second nap independently exercises reloading with a still-pending interval.
       const [nextResponse] = await Promise.all([
         page.waitForResponse(

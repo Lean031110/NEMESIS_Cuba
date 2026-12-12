@@ -12,15 +12,21 @@ Este documento distingue explícitamente **implementado**, **probado**,
 
 El personaje tiene una fila en `game_character_life` con:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3111e6c7f27f31d2161e84948613d6903209a6c1f36839097686c3f6c9c08d13 -->
+
 | Campo | Significado | Rango |
 |---|---|---|
 | `energy` | Energía disponible | 0–100 |
 | `hunger` | **Saciedad**; `100` = saciado. Disminuye con el tiempo activo | 0–100 |
 | `mood` | Estado general derivado de energía y saciedad | texto |
 | `siesta_started_ms` / `siesta_ends_ms` | Ventana de siesta real | enteros |
-| `time_offset_ms` | Tiempo real excluido del mundo por siestas | entero |
+| `time_offset_ms` | Tiempo que avanzó el mundo durante las siestas; no incluye las pausas del mundo | entero |
 | `last_applied_ms` | Punto de control del metabolismo | entero |
 | `version` | Versión optimista de la fila | entero |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Reglas puras en `packages/domain/src/life.ts`:
 
@@ -135,7 +141,13 @@ catálogo estatal.
 
 <!-- coderabbit-ai-generated-section:v1:010193bc0ec8bc039fdc0f5a0e71cd2dde5e6e80969427a70b928a7a35c1c65f -->
 
-Si cualquier paso falla, el rollback deja intactos alimento y vida. Repetir la misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo. El servidor devuelve vida e inventario actuales si puede refrescarlos. Si la política impide el refresco, `snapshotSource: committed_receipt` indica que vida, inventario y reloj corresponden al consumo confirmado; no usarlos como existencias actuales.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0638fa5e326e5c7b65d7ea271c78fdd655b5a236881b9fe13429aeeaad0664ef -->
+
+Si cualquier paso falla, el rollback deja intactos alimento y vida. Repetir la misma clave devuelve el recibo con `replayed: true` sin descontar de nuevo. El servidor devuelve vida e inventario actuales si puede refrescarlos. Si no puede refrescarse el estado actual (por ejemplo, por política o por tiempo de espera agotado), `snapshotSource: committed_receipt` indica que vida, inventario y reloj corresponden al consumo confirmado; no usarlos como existencias actuales.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

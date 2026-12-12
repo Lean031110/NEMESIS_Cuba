@@ -4,7 +4,7 @@
  * Cubre creación idempotente, invitaciones, rangos, concurrencia, aislamiento
  * entre mundos, persistencia tras reiniciar el pool y las rutas HTTP.
  *
- * Ejecutar (desde la raíz, tras `npm run build`):
+ * Ejecutar (desde la raíz, tras preparar PostgreSQL y el build según docs/institutions/README.md):
  *   node tools/institutions-lab/run.mjs
  */
 import assert from 'node:assert/strict';
@@ -113,16 +113,57 @@ async function withDeadline(work, timeout, label) {
     clearTimeout(timer);
   }
 }
-async function finishLock(client, open, outcome, primary, restore) {
-  let error;
+// Each race owns its worker connections so a stalled socket cannot hold the pool open.
+function raceWorker(pool) {
+  let stopped = false;
+  const live = new Set();
+  const connect = async () => {
+    const client = await pool.connect();
+    if (stopped) {
+      client.release(true);
+      throw new Error('worker cancelado');
+    }
+    const release = (discard = false) => {
+      if (live.delete(release)) client.release(discard);
+    };
+    live.add(release);
+    return { query: client.query.bind(client), release };
+  };
+  const store = new PlayerInstitutionStore({
+    pool: {
+      connect,
+      query: async (...args) => {
+        const c = await connect();
+        try {
+          return await c.query(...args);
+        } finally {
+          c.release();
+        }
+      },
+    },
+  });
+  return {
+    store,
+    cancel() {
+      stopped = true;
+      for (const release of live) release(true);
+    },
+  };
+}
+function invalidFixture(...errors) {
+  const all = errors.filter(Boolean);
+  return new FixtureInvalid(all.map((e) => e.message).join('; '), { cause: all[0] });
+}
+async function finishLock(client, open, outcome, primary, restore, worker, uncertain = false) {
+  let rollback, timeout;
   try {
-    if (open) await client.query({ text: 'ROLLBACK', query_timeout: 3000 });
+    if (open && !uncertain) await client.query({ text: 'ROLLBACK', query_timeout: 3000 });
   } catch (e) {
-    error = e;
+    rollback = e;
   } finally {
-    client.release(Boolean(error));
+    client.release(uncertain || Boolean(rollback));
   }
-  if (outcome) {
+  if (outcome)
     try {
       await withDeadline(
         Promise.allSettled([outcome]),
@@ -130,21 +171,15 @@ async function finishLock(client, open, outcome, primary, restore) {
         'worker no terminó tras liberar el bloqueo',
       );
     } catch (e) {
-      error ??= e;
+      timeout = e;
+      worker.cancel();
     }
-  }
   try {
     if (restore) await withDeadline(restore(), 5000, 'restauración fuera de plazo');
   } catch (e) {
-    throw new FixtureInvalid(
-      [primary, error, e]
-        .filter(Boolean)
-        .map((f) => f.message)
-        .join('; '),
-      { cause: primary ?? error ?? e },
-    );
+    throw invalidFixture(primary, rollback, timeout, e);
   }
-  if (error && !primary) throw error;
+  if (timeout || rollback) throw invalidFixture(primary, rollback, timeout);
 }
 
 async function main() {
@@ -595,6 +630,7 @@ async function main() {
             NOW,
           );
           let clock = NOW;
+          const worker = raceWorker(pool);
           const lock = await pool.connect();
           let outcome,
             primary,
@@ -609,7 +645,7 @@ async function main() {
             const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
             outcome =
               op === 'renovar'
-                ? store
+                ? worker.store
                     .invite(
                       WORLD,
                       ownerId,
@@ -620,7 +656,7 @@ async function main() {
                     )
                     .then((renewed) => assert.notEqual(renewed.invitationId, offer.invitationId))
                 : expectError(
-                    store.respondInvitation(
+                    worker.store.respondInvitation(
                       WORLD,
                       outsiderId,
                       offer.invitationId,
@@ -638,17 +674,17 @@ async function main() {
             throw e;
           } finally {
             clock = Date.parse(offer.expiresAt) + 1;
-            await finishLock(lock, open, outcome, primary);
+            await finishLock(lock, open, outcome, primary, undefined, worker);
           }
           await outcome;
-          assert.equal(
+          assert.deepEqual(
             (
               await pool.query(
-                'SELECT status FROM player_institution_invitation WHERE invitation_id=$1',
+                'SELECT status,responded_at>=expires_at AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
                 [offer.invitationId],
               )
-            ).rows[0].status,
-            'expired',
+            ).rows,
+            [{ status: 'expired', ordered: true }],
           );
         });
 
@@ -682,6 +718,7 @@ async function main() {
           await pool.query(
             'ALTER TABLE player_institution_receipt ADD CONSTRAINT lab_expiry_fault CHECK (result IS DISTINCT FROM \'{"error":"invitation_expired"}\'::jsonb) NOT VALID',
           );
+          let primary;
           try {
             await assert.rejects(respond(), { code: '23514' });
             assert.equal(await status(), 'pending');
@@ -695,11 +732,17 @@ async function main() {
               ).rowCount,
               0,
             );
-          } finally {
+          } catch (e) {
+            primary = e;
+          }
+          try {
             await pool.query(
               'ALTER TABLE player_institution_receipt DROP CONSTRAINT lab_expiry_fault',
             );
+          } catch (e) {
+            throw invalidFixture(primary, e);
           }
+          if (primary) throw primary;
           for (let n = 0; n < 2; n++) await expectError(respond(), 'invitation_expired', 410);
           assert.equal(await status(), 'expired');
           await expectError(
@@ -708,6 +751,15 @@ async function main() {
             410,
           );
           assert.equal((await audit()).rowCount, 1);
+          assert.deepEqual(
+            (
+              await pool.query(
+                'SELECT responded_at>=expires_at AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+                [id],
+              )
+            ).rows,
+            [{ ordered: true }],
+          );
           assert.equal(
             (
               await pool.query(
@@ -827,9 +879,11 @@ async function main() {
       });
 
       await test('la revocación concurrente no entrega el padrón privado', async () => {
+        const worker = raceWorker(pool);
         const writer = await pool.connect();
         let reader,
           primary,
+          attempted = false,
           committed = false,
           open = false;
         try {
@@ -840,12 +894,13 @@ async function main() {
             [communityId, memberId],
           );
           reader = Promise.allSettled([
-            expectError(store.listMembers(WORLD, memberId, communityId), 'not_member', 403),
+            expectError(worker.store.listMembers(WORLD, memberId, communityId), 'not_member', 403),
           ]);
           // Observe the actual lock wait; do not use a sleep to order the transactions.
           const pid = (await writer.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
           await waitForBlockedSession(writer, pid);
-          await writer.query('COMMIT');
+          attempted = true;
+          await writer.query({ text: 'COMMIT', query_timeout: 3000 });
           open = false;
           committed = true;
           assert.equal(
@@ -861,14 +916,18 @@ async function main() {
             open,
             reader,
             primary,
-            committed
-              ? () =>
-                  pool.query({
-                    text: "UPDATE player_institution_membership SET status='active' WHERE institution_id=$1 AND character_id=$2",
-                    values: [communityId, memberId],
+            attempted
+              ? async () => {
+                  const result = await pool.query({
+                    text: "UPDATE player_institution_membership SET status='active' WHERE world_id=$1 AND institution_id=$2 AND character_id=$3 RETURNING status",
+                    values: [WORLD, communityId, memberId],
                     query_timeout: 3000,
-                  })
+                  });
+                  assert.deepEqual(result.rows, [{ status: 'active' }]);
+                }
               : undefined,
+            worker,
+            attempted && !committed,
           );
         }
       });
@@ -962,6 +1021,12 @@ async function main() {
         );
       });
       await test('el fundador cambia el rol y el degradado pierde permisos', async () => {
+        const floor = (
+          await pool.query(
+            "UPDATE player_institution SET updated_at=clock_timestamp()+interval '30 minutes' WHERE world_id=$1 AND institution_id=$2 RETURNING updated_at::text AS at",
+            [WORLD, communityId],
+          )
+        ).rows[0].at;
         const changed = await store.changeRole(
           WORLD,
           ownerId,
@@ -969,6 +1034,15 @@ async function main() {
           memberId,
           'member',
           crypto.randomUUID(),
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              'SELECT updated_at>$4::timestamptz AS ordered FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND character_id=$3',
+              [WORLD, communityId, memberId, floor],
+            )
+          ).rows,
+          [{ ordered: true }],
         );
         assert.equal(changed.roleKey, 'member');
         assert.equal(
@@ -1090,13 +1164,19 @@ async function main() {
             [WORLD, communityId, memberId],
           )
         ).rows[0].at;
+        const parentAt = (
+          await pool.query(
+            "UPDATE player_institution SET updated_at=clock_timestamp()+interval '60 minutes' WHERE world_id=$1 AND institution_id=$2 RETURNING updated_at::text AS at",
+            [WORLD, communityId],
+          )
+        ).rows[0].at;
         const left = await store.leave(WORLD, memberId, communityId, crypto.randomUUID());
         const times = await pool.query(
-          `SELECT m.updated_at >= $4::timestamptz AS monotonic,m.updated_at=a.created_at AS same
+          `SELECT m.updated_at >= $4::timestamptz AND m.updated_at > $5::timestamptz AS monotonic,m.updated_at=a.created_at AS same
            FROM player_institution_membership m JOIN game_audit_log a ON a.world_id=m.world_id
            AND a.subject=m.institution_id::text AND a.actor_id=m.character_id::text AND a.action='player_institution.leave'
            WHERE m.world_id=$1 AND m.institution_id=$2 AND m.character_id=$3`,
-          [WORLD, communityId, memberId, prev],
+          [WORLD, communityId, memberId, prev, parentAt],
         );
         assert.deepEqual(times.rows, [{ monotonic: true, same: true }]);
         assert.equal(left.left, true);
@@ -1108,6 +1188,8 @@ async function main() {
       });
 
       await test('archivar revoca membresías e invitaciones y es idempotente', async () => {
+        const baseline = (await pool.query('SELECT clock_timestamp() AS sampled')).rows[0].sampled;
+        const sample = baseline.getTime();
         const hospital = await store.create(
           WORLD,
           ownerId,
@@ -1121,16 +1203,16 @@ async function main() {
           hospitalId,
           { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
           'invite-nurse-0001',
-          NOW,
+          sample,
         );
         await pool.query(
-          "UPDATE player_institution_membership SET updated_at=clock_timestamp()+interval '3 minutes' WHERE world_id=$1 AND institution_id=$2",
-          [WORLD, hospitalId],
+          "UPDATE player_institution_membership SET updated_at=$3::timestamptz+interval '3 minutes' WHERE world_id=$1 AND institution_id=$2",
+          [WORLD, hospitalId, baseline],
         );
         const latestChild = (
           await pool.query(
-            "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '5 minutes' WHERE invitation_id=$1 RETURNING created_at::text AS at",
-            [invitation.invitationId],
+            "UPDATE player_institution_invitation SET created_at=$2::timestamptz+interval '5 minutes' WHERE invitation_id=$1 RETURNING created_at::text AS at",
+            [invitation.invitationId, baseline],
           )
         ).rows[0].at;
         const expired = await store.invite(
@@ -1139,7 +1221,7 @@ async function main() {
           hospitalId,
           { inviteeCharacterId: memberId, roleKey: 'nurse' },
           crypto.randomUUID(),
-          NOW - 9 * DAY,
+          sample - 9 * DAY,
         );
         await store.invite(
           WORLD,
@@ -1147,11 +1229,11 @@ async function main() {
           hospitalId,
           { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
           crypto.randomUUID(),
-          NOW,
+          sample,
         );
         await pool.query(
-          "UPDATE game_audit_log SET created_at=clock_timestamp()+interval '20 minutes' WHERE subject=$1 AND action='player_institution.invite.update'",
-          [hospitalId],
+          "UPDATE game_audit_log SET created_at=$2::timestamptz+interval '20 minutes' WHERE subject=$1 AND action='player_institution.invite.update'",
+          [hospitalId, baseline],
         );
         await store.invite(
           WORLD,
@@ -1159,7 +1241,7 @@ async function main() {
           hospitalId.toUpperCase(),
           { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
           crypto.randomUUID(),
-          NOW,
+          sample,
         );
         const renewal = await pool.query(
           "SELECT max(created_at)-min(created_at) AS gap, max(created_at)::text AS at FROM game_audit_log WHERE subject=$1 AND action='player_institution.invite.update'",
@@ -1184,12 +1266,18 @@ async function main() {
           "UPDATE player_institution_invitation SET expires_at=$2::timestamptz - interval '1 second' WHERE invitation_id=$1",
           [invitation.invitationId, renewal.rows[0].at],
         );
+        const between = await pool.query(
+          'SELECT expires_at>$2 AND expires_at<$3 AS valid FROM player_institution_invitation WHERE invitation_id=$1',
+          [invitation.invitationId, baseline, renewal.rows[0].at],
+        );
+        assert.deepEqual(between.rows, [{ valid: true }]);
+        assert.ok(Date.parse(expired.expiresAt) <= sample);
         const archived = await store.archive(
           WORLD,
           ownerId,
           hospitalId,
           'lab-retry-0001',
-          () => NOW,
+          () => sample,
         );
         assert.ok(
           (
@@ -1206,15 +1294,34 @@ async function main() {
               memberId,
               expired.invitationId,
               'accept',
-              NOW,
+              sample,
               'archive-expired-replay',
             ),
             'invitation_expired',
             410,
           );
         assert.equal(archived.status, 'archived');
-        const again = await store.archive(WORLD, ownerId, hospitalId, 'lab-retry-0001');
+        const again = await store.archive(
+          WORLD,
+          ownerId.toUpperCase(),
+          hospitalId,
+          'lab-retry-0001',
+        );
         assert.equal(again.status, 'archived');
+        await expectError(
+          store.archive(WORLD, ownerId.toUpperCase(), hospitalId, 'fresh-archive-0001'),
+          'institution_archived',
+          409,
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              'SELECT responded_at>=expires_at AS ordered FROM player_institution_invitation WHERE invitation_id=$1',
+              [expired.invitationId],
+            )
+          ).rows,
+          [{ ordered: true }],
+        );
         assert.equal(
           (
             await pool.query(
@@ -1248,7 +1355,7 @@ async function main() {
             hospitalId,
             { inviteeCharacterId: outsiderId, roleKey: 'nurse' },
             'invite-archived-0001',
-            NOW,
+            sample,
           ),
           'institution_archived',
           409,
@@ -2051,9 +2158,11 @@ async function main() {
     if (failed > 0) process.exitCode = 1;
   } finally {
     shuttingDown = true;
-    await pool.end().catch(() => undefined);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    await server.stop();
+    try {
+      await withDeadline(pool.end(), 5000, 'cierre del pool fuera de plazo');
+    } finally {
+      await server.stop();
+    }
   }
 }
 

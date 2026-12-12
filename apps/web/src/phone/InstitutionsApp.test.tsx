@@ -129,9 +129,14 @@ describe('InstitutionsApp', () => {
       roleKey: 'member',
       rank: 10,
     }));
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
     const api = fakeApi({
       institutionMembers: vi.fn(async () => ({ items })),
       changeInstitutionMemberRole: vi.fn(async () => {
+        await gate;
         items[0] = { ...items[0]!, roleKey: 'admin', version: 2 };
         return items[0];
       }),
@@ -142,6 +147,9 @@ describe('InstitutionsApp', () => {
     fireEvent.change(first, { target: { value: 'admin' } });
     fireEvent.change(screen.getByTestId('member-role-dos'), { target: { value: 'admin' } });
     fireEvent.click(within(first.closest('li')!).getByText('Cambiar'));
+    await waitFor(() => expect(first).toHaveProperty('disabled', true));
+    expect(screen.getByTestId('member-role-dos')).toHaveProperty('disabled', false);
+    await act(async () => finish());
     await waitFor(() => expect(api.institutionMembers).toHaveBeenCalledTimes(2));
     expect(await screen.findByTestId('member-role-dos')).toHaveProperty('value', 'admin');
   });

@@ -205,7 +205,7 @@ export function WorldApp({
       <section className="world-stats">
         <article>
           <span>Hora del mundo</span>
-          <strong>
+          <strong data-testid="world-clock-display">
             {clock === null ? '—' : new Date(clock.worldTimeMs).toLocaleTimeString('es-CU')}
           </strong>
           <small>La Habana {havanaTime()}</small>

@@ -705,8 +705,13 @@ export class PlayerInstitutionStore {
       const current = pending.rows[0];
       const transitionAt = (
         await client.query<{ at: string }>(
-          `SELECT GREATEST(clock_timestamp(), ${renewalFloor('$3::uuid')}, (SELECT created_at + interval '1 microsecond' FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
-          [worldId, current?.invitation_id ?? null, player_institution.institution_id],
+          `SELECT GREATEST(clock_timestamp(),$4::timestamptz, ${renewalFloor('$3::uuid')}, (SELECT created_at + interval '1 microsecond' FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2))::text AS at`,
+          [
+            worldId,
+            current?.invitation_id ?? null,
+            player_institution.institution_id,
+            new Date(nowMs),
+          ],
         )
       ).rows[0]!.at;
       let replacedInvitationId: string | undefined;
@@ -930,8 +935,8 @@ export class PlayerInstitutionStore {
         expired || action === 'decline'
           ? (
               await client.query<{ at: string }>(
-                `SELECT GREATEST(clock_timestamp(),created_at,${renewalFloor('player_institution_invitation.institution_id')})::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
-                [worldId, invitationId],
+                `SELECT GREATEST(clock_timestamp(),$3::timestamptz,created_at,${renewalFloor('player_institution_invitation.institution_id')})::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
+                [worldId, invitationId, new Date(nowMs)],
               )
             ).rows[0]!.at
           : undefined;
@@ -1008,11 +1013,11 @@ export class PlayerInstitutionStore {
         );
       }
       const acceptedTime = await client.query<{ at: string }>(
-        `SELECT GREATEST(clock_timestamp(), i.created_at, m.updated_at, ${renewalFloor('i.institution_id')})::text AS at
+        `SELECT GREATEST(clock_timestamp(),$3::timestamptz, i.created_at, m.updated_at, ${renewalFloor('i.institution_id')})::text AS at
            FROM player_institution_invitation i LEFT JOIN player_institution_membership m
              ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id)
           WHERE i.world_id=$1 AND i.invitation_id=$2`,
-        [worldId, invitationId],
+        [worldId, invitationId, new Date(nowMs)],
       );
       const acceptedAt = acceptedTime.rows[0]!.at;
       if (existingMembership === null) {
@@ -1171,7 +1176,7 @@ export class PlayerInstitutionStore {
         );
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET role_key = $4, updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+            SET role_key = $4, updated_at = GREATEST(updated_at,clock_timestamp(),${renewalFloor('$2::uuid')}), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, targetId, nextRole.key],
       );
@@ -1286,10 +1291,10 @@ export class PlayerInstitutionStore {
       }
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp(),
+            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp(),$4::timestamptz,
               ${renewalFloor('$2::uuid')}, (SELECT max(created_at) FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND invitee_character_id=$3 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
-        [worldId, institutionId, targetId],
+        [worldId, institutionId, targetId, new Date(nowMs)],
       );
       // Under the same institution lock, invalidate offers made before removal.
       const invalidated = await client.query<{ invitation_id: string; status: string }>(
@@ -1382,7 +1387,7 @@ export class PlayerInstitutionStore {
         );
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution_membership
-            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
+            SET status = 'removed', updated_at = GREATEST(updated_at,clock_timestamp(),${renewalFloor('$2::uuid')}), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 AND character_id = $3::uuid RETURNING updated_at::text AS at`,
         [worldId, institutionId, characterId],
       );
@@ -1428,7 +1433,7 @@ export class PlayerInstitutionStore {
       const player_institution = await this.#lockInstitution(client, worldId, institutionId);
       const actorRole =
         player_institution.status === 'archived' &&
-        player_institution.owner_character_id === actorId
+        player_institution.owner_character_id === actorId.toLowerCase()
           ? topInstitutionRole(player_institution.kind)
           : await this.#requireMembership(
               client,

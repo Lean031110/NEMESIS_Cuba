@@ -102,7 +102,13 @@ Invariantes:
 
 <!-- coderabbit-ai-generated-section:v1:d8999769d40cbf6274d77727e75d6bdb92897632a771be66bf39e537609a3a41 -->
 
-- el padrón expone la versión de la membresía; la expulsión y el cambio de rol por HTTP exigen esa versión en `expectedVersion`. Un primer intento contra una readmisión devuelve 409 sin modificar la membresía.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:36aa04660a499bf20aa5e8994cd5a7140a30e10e8b7829b0c4606826287eb655 -->
+
+- el padrón expone la versión de la membresía; la expulsión y el cambio de rol por HTTP exigen esa versión en `expectedVersion`. Con autorización vigente, una versión obsoleta devuelve 409. Si el rango actual ya no permite la operación, puede devolverse 403 antes de comprobar la versión. Ningún rechazo modifica la membresía.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
