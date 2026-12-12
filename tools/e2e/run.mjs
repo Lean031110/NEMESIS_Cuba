@@ -350,6 +350,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   mkdirSync(dir, { recursive: true });
   const network = [];
   const consoleErrors = [];
+  let testingOutage = false;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -381,7 +382,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   });
   page.on('console', (message) => {
     if (message.type() === 'error') {
-      consoleErrors.push(message.text());
+      const url = message.location().url;
+      if (
+        testingOutage &&
+        message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
+        url.startsWith(WEB_ORIGIN + '/worlds/')
+      ) {
+        network.push({ url, failed: 'expected test outage' });
+      } else {
+        consoleErrors.push(message.text());
+      }
     }
   });
   page.on('pageerror', (error) => consoleErrors.push(String(error)));
@@ -1038,27 +1048,30 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       const started = await response.json();
       assert.ok(started.siesta.endsAtMs > started.siesta.startedAtMs);
       await page.getByRole('button', { name: 'En siesta' }).waitFor();
-      // La sonda comparte red y sesión con el juego; sus errores provocados
-      // no se mezclan con los errores de consola de la aplicación.
-      const probe = await context.newPage();
-      assert.equal((await probe.goto('/auth/session')).status(), 200);
-      await context.setOffline(true);
+      const lifePath = '/worlds/' + encodeURIComponent(started.worldId) + '/players/me/life';
+      testingOutage = true;
       try {
-        assert.equal(
-          await probe.evaluate(async () => {
+        await context.setOffline(true);
+        const [, disconnected] = await Promise.all([
+          page.waitForEvent('console', {
+            timeout: 10000,
+            predicate: (msg) =>
+              msg.location().url === WEB_ORIGIN + lifePath &&
+              msg.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED',
+          }),
+          page.evaluate(async (path) => {
             try {
-              await fetch('/auth/session', { cache: 'no-store' });
+              await fetch(path, { cache: 'no-store' });
               return false;
             } catch {
               return true;
             }
-          }),
-          true,
-          'el navegador perdió la conexión',
-        );
+          }, lifePath),
+        ]);
+        assert.ok(disconnected, 'la lectura de vida falló sin red');
       } finally {
         await context.setOffline(false);
-        await probe.close();
+        testingOutage = false;
       }
       await page.reload();
       await page.getByTestId('nav-world').click();
