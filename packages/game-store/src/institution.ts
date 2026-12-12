@@ -1371,7 +1371,7 @@ export class PlayerInstitutionStore {
         throw new PlayerInstitutionError('institution_archived', 'institución archivada', 409);
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution
-            SET status = 'archived', updated_at = clock_timestamp(), version = version + 1
+            SET status = 'archived', updated_at = GREATEST(updated_at,clock_timestamp()), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
         [worldId, institutionId],
       );

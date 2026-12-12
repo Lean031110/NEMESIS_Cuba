@@ -885,10 +885,15 @@ async function main() {
                   ).rows[0].last_applied_ms,
                 );
               const beforeLoss = await checkpoint();
-              const lost = await pool.query(
-                "SELECT pid,pg_terminate_backend(pid) AS lost FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND state='idle'",
-              );
-              const terminated = lost.rows.filter((r) => r.lost).map((r) => r.pid);
+              let terminated = [];
+              const idleDeadline = Date.now() + 20000;
+              while (!terminated.length && Date.now() < idleDeadline && child.exitCode === null) {
+                const lost = await pool.query(
+                  "SELECT pid,pg_terminate_backend(pid) AS lost FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND state='idle'",
+                );
+                terminated = lost.rows.filter((r) => r.lost).map((r) => r.pid);
+                if (!terminated.length) await new Promise((resolve) => setTimeout(resolve, 50));
+              }
               assert.ok(terminated.length);
               const until = Date.now() + 20000;
               let replacement = false;
@@ -1092,6 +1097,7 @@ async function main() {
             FOR EACH ROW WHEN (OLD.character_id='${bad}'::uuid) EXECUTE FUNCTION lab_reject_old()`);
           assert.equal((await run()).errors, 1);
           assert.equal(await read(bad), T - 2 * HOUR);
+          retryNow += 60_000; // worker intervals can be longer than the retry delay
           assert.equal((await run()).processed, 1);
           assert.equal(await read(other), T);
         } finally {

@@ -302,11 +302,11 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
         roleKey,
         member.version,
       );
-      if (request !== generation.current) return;
+      if (selectedId.current !== selected.institutionId) return;
       setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
       await open(selected);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (request === generation.current) setError(errorLabel(caught));
     } finally {
       setBusy(null);
     }
@@ -327,10 +327,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
 
       // Refresh list counts even if the player navigated away while the removal ran.
       await loadRef.current();
-      if (request !== generation.current) return;
-
-      const fresh = await api.institution(institutionId);
-      if (request === generation.current) await open(fresh);
+      if (selectedId.current === institutionId) await open(selected);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
     } finally {
@@ -396,7 +393,7 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
       {tab === 'directory' && directoryError && <p className="inline-error">{directoryError}</p>}
       {tab === 'mine' && mineError && <p className="inline-error">{mineError}</p>}
       {tab === 'invitations' && inboxError && <p className="inline-error">{inboxError}</p>}
-      {!loaded[tab] &&
+      {(!loaded[tab] || (tab === 'directory' && page.key !== pageKey)) &&
         !(tab === 'mine' ? mineError : tab === 'directory' ? directoryError : inboxError) && (
           <p role="status">Cargando…</p>
         )}
@@ -499,9 +496,12 @@ export function InstitutionsApp({ api }: { readonly api: PhoneApi }): JSX.Elemen
               />
             </label>
           </div>
-          {loaded.directory && !directoryError && visibleDirectory.length === 0 && (
-            <p className="muted small">No hay instituciones que coincidan.</p>
-          )}
+          {loaded.directory &&
+            page.key === pageKey &&
+            !directoryError &&
+            visibleDirectory.length === 0 && (
+              <p className="muted small">No hay instituciones que coincidan.</p>
+            )}
           {visibleDirectory.map((institution) => (
             <Button
               key={institution.institutionId}

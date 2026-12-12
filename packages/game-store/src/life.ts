@@ -250,7 +250,7 @@ export class LifeStore {
   readonly #pool: Pool;
   // Scheduling hints only: failed writes roll back, so PostgreSQL remains authoritative.
   // Character IDs are globally unique. Expire hints even if wall time moves backwards.
-  readonly #retryAfter = new Map<string, number>();
+  readonly #retryAfter = new Map<string, { world: string; until: number; yielded: boolean }>();
   readonly #retryClock: () => number;
 
   readonly #clock: WorldClockStore;
@@ -629,10 +629,13 @@ export class LifeStore {
     let processed = 0;
     let skipped = 0;
     const retryNow = this.#retryClock();
-    for (const [id, expiry] of this.#retryAfter) {
-      if (expiry <= retryNow) this.#retryAfter.delete(id);
+    const failedIds: string[] = [];
+    for (const [id, retry] of this.#retryAfter) {
+      if (retry.world === worldId && (!retry.yielded || retry.until > retryNow)) {
+        failedIds.push(id);
+        retry.yielded = true;
+      } else if (retry.yielded && retry.until <= retryNow) this.#retryAfter.delete(id);
     }
-    const failedIds = [...this.#retryAfter.keys()];
     let errors = 0;
     let lagMs = 0;
     let policyError: MetabolismReport['policyError'];
@@ -690,7 +693,15 @@ export class LifeStore {
           }
           if (attempted === undefined) break;
           failedIds.push(attempted);
-          this.#retryAfter.set(attempted, this.#retryClock() + 30_000);
+          if (this.#retryAfter.size >= 2048) {
+            const oldest = this.#retryAfter.keys().next();
+            if (!oldest.done) this.#retryAfter.delete(oldest.value);
+          }
+          this.#retryAfter.set(attempted, {
+            world: worldId,
+            until: this.#retryClock() + 30_000,
+            yielded: false,
+          });
         }
       }
     } finally {
@@ -832,7 +843,7 @@ export class LifeStore {
           SET energy = $3, hunger = $4, mood = $5,
               siesta_started_ms = $6, siesta_ends_ms = $7,
               siesta_world_start_ms = $8, time_offset_ms = $9,
-              last_applied_ms = $10, version = version + 1, updated_at = clock_timestamp()
+              last_applied_ms = $10, version = version + 1, updated_at = GREATEST(updated_at,clock_timestamp())
         WHERE world_id = $1 AND character_id = $2 AND version = $11 RETURNING updated_at`,
       [
         worldId,

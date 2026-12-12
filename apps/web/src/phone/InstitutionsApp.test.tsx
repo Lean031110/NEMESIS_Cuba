@@ -374,73 +374,83 @@ describe('InstitutionsApp', () => {
     );
   });
 
-  it('refresca los contadores aunque se cambie de institución durante una remoción', async () => {
-    const secondId = '55555555-5555-4555-8555-555555555555';
-    const second: PlayerInstitutionView = {
-      ...INSTITUTION,
-      institutionId: secondId,
-      name: 'Segunda',
-      slug: 'segunda',
-    };
-    const removable: PlayerInstitutionMemberView = {
-      ...MEMBER,
-      characterId: 'character-3',
-      name: 'Luis',
-      roleKey: 'member',
-      roleDisplayName: 'Miembro/a',
-      rank: 10,
-    };
-    let removed = false;
-    let finishRemoval!: () => void;
-    const pendingRemoval = new Promise<void>((resolve) => {
-      finishRemoval = resolve;
-    });
-    const api = fakeApi({
-      myInstitutions: vi.fn(async () => ({
-        items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
-      })),
-      institutions: vi.fn(async () => ({
-        items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
-        total: 2,
-      })),
-      institutionMembers: vi.fn(async (id: string) => ({
-        items: id === INSTITUTION_ID ? [MEMBER, removable] : [MEMBER],
-      })),
-      removeInstitutionMember: vi.fn(async () => {
+  it.each([true, false])(
+    'refresca el padrón seleccionado tras una remoción (reabrir la misma: %s)',
+    async (reopen) => {
+      const secondId = '55555555-5555-4555-8555-555555555555';
+      const second: PlayerInstitutionView = {
+        ...INSTITUTION,
+        institutionId: secondId,
+        name: 'Segunda',
+        slug: 'segunda',
+      };
+      const removable: PlayerInstitutionMemberView = {
+        ...MEMBER,
+        characterId: 'character-3',
+        name: 'Luis',
+        roleKey: 'member',
+        roleDisplayName: 'Miembro/a',
+        rank: 10,
+      };
+      let removed = false;
+      let finishRemoval!: () => void;
+      const pendingRemoval = new Promise<void>((resolve) => {
+        finishRemoval = resolve;
+      });
+      const api = fakeApi({
+        myInstitutions: vi.fn(async () => ({
+          items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+        })),
+        institutions: vi.fn(async () => ({
+          items: [{ ...INSTITUTION, memberCount: removed ? 1 : 2 }, second],
+          total: 2,
+        })),
+        institutionMembers: vi.fn(async (id: string) => ({
+          items: id === INSTITUTION_ID && !removed ? [MEMBER, removable] : [MEMBER],
+        })),
+        removeInstitutionMember: vi.fn(async () => {
+          await pendingRemoval;
+          removed = true;
+          return { removed: true };
+        }),
+      });
+      render(<InstitutionsApp api={api} />);
+
+      const cards = await screen.findAllByTestId('institution-card');
+      fireEvent.click(cards[0]!);
+      await screen.findByText('Luis · Miembro/a');
+      fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
+      await waitFor(() =>
+        expect(api.removeInstitutionMember).toHaveBeenCalledWith(
+          INSTITUTION_ID,
+          removable.characterId,
+          removable.version,
+        ),
+      );
+
+      fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
+      await waitFor(() =>
+        expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),
+      );
+
+      if (reopen) {
+        fireEvent.click(screen.getAllByTestId('institution-card')[0]!);
+        await screen.findByText('Luis · Miembro/a');
+      }
+      await act(async () => {
+        finishRemoval();
         await pendingRemoval;
-        removed = true;
-        return { removed: true };
-      }),
-    });
-    render(<InstitutionsApp api={api} />);
-
-    const cards = await screen.findAllByTestId('institution-card');
-    fireEvent.click(cards[0]!);
-    await screen.findByText('Luis · Miembro/a');
-    fireEvent.click(screen.getByRole('button', { name: 'Remover' }));
-    await waitFor(() =>
-      expect(api.removeInstitutionMember).toHaveBeenCalledWith(
-        INSTITUTION_ID,
-        removable.characterId,
-        removable.version,
-      ),
-    );
-
-    fireEvent.click(screen.getAllByTestId('institution-card')[1]!);
-    await waitFor(() =>
-      expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),
-    );
-
-    await act(async () => {
-      finishRemoval();
-      await pendingRemoval;
-    });
-    await waitFor(() => {
-      const firstCard = screen.getAllByTestId('institution-card')[0];
-      expect(firstCard?.textContent).toContain('1 miembros');
-    });
-    expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda');
-  });
+      });
+      await waitFor(() => {
+        const firstCard = screen.getAllByTestId('institution-card')[0];
+        expect(firstCard?.textContent).toContain('1 miembros');
+      });
+      expect(screen.getByTestId('institution-detail').textContent).toContain(
+        reopen ? INSTITUTION.name : 'Segunda',
+      );
+      await waitFor(() => expect(screen.queryByText('Luis · Miembro/a')).toBeNull());
+    },
+  );
 
   it('muestra un mensaje claro cuando el servidor rechaza la consulta', async () => {
     const api = fakeApi({

@@ -635,7 +635,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         ((await page.getByTestId('economy-app').textContent())?.length ?? 0) > 20,
         'la cartera debe mostrar contenido real',
       );
-      await page.getByTestId('nav-home').click();
     });
 
     await step('alimentacion', async () => {
@@ -1007,17 +1006,37 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       ]);
       assert.equal((await unread.json()).count, 0, 'el servidor debe conservar la lectura');
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
-      assert.equal(
-        await page.locator('[data-testid="notification-badge"]').count(),
-        0,
-        'la lectura persiste tras recargar',
-      );
+
       await page.getByTestId('phone-bell').click();
       await page
         .locator('[data-testid="notification-list"]')
         .getByText('Nueva solicitud de amistad')
         .waitFor({ timeout: 10_000 });
-      await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
+      assert.equal(
+        await page.locator('[data-testid="notification-badge"]').count(),
+        0,
+        'la lectura persiste tras recargar',
+      );
+      const [archived] = await Promise.all([
+        page.waitForResponse(
+          (r) =>
+            r.request().method() === 'POST' &&
+            /\/notifications\/[^/]+\/archive$/.test(new URL(r.url()).pathname),
+        ),
+        page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click(),
+      ]);
+      assert.ok(archived.ok());
+      const { notificationId } = await archived.json();
+      assert.equal(typeof notificationId, 'string');
+      const listed = await page.evaluate(
+        async (url) => {
+          const response = await fetch(url, { cache: 'no-store' });
+          if (!response.ok) throw new Error('No se pudo releer la bandeja');
+          return response.json();
+        },
+        archived.url().replace(/\/[^/]+\/archive$/, ''),
+      );
+      assert.ok(!listed.items.some((item) => item.notificationId === notificationId));
       await page.waitForFunction(
         () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
         undefined,
@@ -1050,6 +1069,18 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('conversation-' + chat.conversationId).click();
       await page.getByTestId('chat-messages').getByText(message, { exact: true }).waitFor();
+      await page.locator('[data-testid=chat-socket-status][data-status=live]').waitFor();
+      const live = message + ' en vivo';
+      const published = await fetch(
+        WEB_ORIGIN + '/worlds/nemesis-cuba/chat/conversations/' + chat.conversationId + '/messages',
+        {
+          method: 'POST',
+          headers: { ...peerHeaders, 'content-type': 'application/json' },
+          body: JSON.stringify({ body: live }),
+        },
+      );
+      assert.equal(published.status, 201);
+      await page.getByTestId('chat-messages').getByText(live, { exact: true }).waitFor();
       await page.getByTestId('nav-home').click();
     });
     await step('notificaciones', async () => {

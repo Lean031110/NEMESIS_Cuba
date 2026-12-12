@@ -83,6 +83,8 @@ export function useChatSocket({
       const ws = new WebSocket(socketUrl(worldId));
       socket = ws;
       let catchingUp = true;
+      backlogPages = 0;
+      backlogCursor = lastSeq;
       ws.onopen = () => {
         if (closed || socket !== ws) return;
         ws.send(JSON.stringify({ type: 'subscribe', conversationId, afterSeq: lastSeq }));
@@ -127,7 +129,7 @@ export function useChatSocket({
               for (const message of messages) messageRef.current(message);
             }
           }
-          attempt = 0;
+          if (pageMax > backlogCursor || !subscribedHasMore(record)) attempt = 0;
           statusRef.current('live');
           if (!subscribedHasMore(record)) {
             catchingUp = false;
@@ -136,13 +138,17 @@ export function useChatSocket({
             return;
           }
           if (pageMax <= backlogCursor) {
+            statusRef.current('reconnecting');
             backlogErrorRef.current?.('backlog_not_advanced');
+            ws.close(4001, 'backlog_recovery');
             return;
           }
           backlogPages += 1;
           backlogCursor = pageMax;
           if (backlogPages >= maxBacklogPages) {
+            statusRef.current('reconnecting');
             backlogErrorRef.current?.('backlog_page_limit');
+            ws.close(4001, 'backlog_recovery');
             return;
           }
           catchingUp = true;
