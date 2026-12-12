@@ -814,10 +814,12 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
         pending: Map<number, ChatMessageView>;
       }
       const subscriptions = new Map<string, ChatSubscriber>();
+      const syncing = new Map<string, { afterSeq: number }>();
       let closed = false;
       const cleanup = (): void => {
         for (const subscriber of subscriptions.values()) hub.unsubscribe(subscriber);
         subscriptions.clear();
+        syncing.clear();
       };
       const sessionTimer = setInterval(() => {
         if (closed) return;
@@ -892,8 +894,12 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             typeof message['afterSeq'] === 'number' && Number.isSafeInteger(message['afterSeq'])
               ? Math.max(0, message['afterSeq'])
               : 0;
+          if (closed || syncing.get(conversationId)?.afterSeq === afterSeq) return;
           const existing = subscriptions.get(conversationId);
-          if (existing === undefined && subscriptions.size >= 50) {
+          if (
+            (existing === undefined && subscriptions.size >= 50) ||
+            (!syncing.has(conversationId) && syncing.size >= 50)
+          ) {
             socket.send(
               JSON.stringify({
                 type: 'error',
@@ -904,6 +910,10 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
             );
             return;
           }
+          // A retry at the same cursor shares the outstanding acknowledgement.
+          // A new cursor supersedes it; only its owner may install or retire it.
+          const attempt = { afterSeq };
+          syncing.set(conversationId, attempt);
           const state: SyncState = {
             ready: false,
             seen: new Set<number>(),
@@ -959,7 +969,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
               conversationId,
               options.includeTestOnly,
             );
-            if (closed) return;
+            if (closed || syncing.get(conversationId) !== attempt) return;
             // Keep the active subscription visible to block notifications until
             // its replacement is authorized. Swap both entries synchronously.
             const previous = subscriptions.get(conversationId);
@@ -1022,6 +1032,7 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
           } catch (error) {
             subscriberActive = false;
             hub.unsubscribe(subscriber);
+            if (closed || syncing.get(conversationId) !== attempt) return;
             const active = subscriptions.get(conversationId);
             if (active !== undefined && (active === subscriber || active === existing)) {
               // A failed reauthorization must also retire the previous listener.
@@ -1039,6 +1050,8 @@ export function registerChatRoutes(app: FastifyInstance, options: ChatRouteOptio
                 }),
               );
             }
+          } finally {
+            if (syncing.get(conversationId) === attempt) syncing.delete(conversationId);
           }
         })().catch(() => {
           // El socket ya se cerró; la limpieza la hace el evento close.

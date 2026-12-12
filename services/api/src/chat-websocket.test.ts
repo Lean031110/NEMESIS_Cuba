@@ -28,9 +28,10 @@ function conversation() {
 }
 
 describe('services/api — carrera bloqueo/suscripción WebSocket', () => {
-  it.each([false, true])(
+  it.each(['initial-block', 'renew-block', 'retry-pending'])(
     'el bloqueo sigue viendo la suscripción mientras se autoriza (renovación: %s)',
-    async (renewal) => {
+    async (scenario) => {
+      const renewal = scenario === 'renew-block';
       let releaseSecond: () => void = () => {};
       const secondGate = new Promise<void>((resolve) => {
         releaseSecond = resolve;
@@ -95,6 +96,25 @@ describe('services/api — carrera bloqueo/suscripción WebSocket', () => {
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
       expect(calls).toBe(expected);
+      if (scenario === 'retry-pending') {
+        // The first acknowledgement is still pending. Equal cursor retries
+        // must not replace the conversation that's already synchronizing.
+        socket.send(JSON.stringify({ type: 'subscribe', conversationId: CONVERSATION_ID }));
+        socket.send(JSON.stringify({ type: 'ping' }));
+        await vi.waitFor(() =>
+          expect(received.some((raw) => JSON.parse(raw).type === 'pong')).toBe(true),
+        );
+        releaseSecond();
+        await vi.waitFor(() =>
+          expect(received.filter((raw) => JSON.parse(raw).type === 'subscribed')).toHaveLength(1),
+        );
+        expect(calls).toBe(2);
+        expect(hub.connectionCount(CONVERSATION_ID)).toBe(1);
+        socket.close();
+        await closed;
+        await app.close();
+        return;
+      }
       expect(hub.closePair(WORLD, A, B, 'chat_blocked')).toBe(1);
       expect(await closed).toBe(1008);
       releaseSecond();
