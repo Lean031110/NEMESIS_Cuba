@@ -13,6 +13,24 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('cancela la posición del teléfono al cerrar sesión sin volver a invalidarla', async () => {
+    const onUnauthorized = vi.fn();
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana', onUnauthorized });
+    const lifetime = new AbortController();
+    const request = vi.fn<typeof fetch>(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init!.signal!.addEventListener('abort', () => reject(new Error('abort')), { once: true });
+        }),
+    );
+    vi.stubGlobal('fetch', request);
+    const pending = api.position(lifetime.signal);
+    lifetime.abort();
+    expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    await expect(pending).rejects.toMatchObject({ status: 0, code: 'cancelled' });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
   it('una respuesta perdida seguida de CSRF y límite de tráfico conserva la clave original', async () => {
     const keys: (string | null)[] = [];
     const replies = [0, 403, 429, 201];

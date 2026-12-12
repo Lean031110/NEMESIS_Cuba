@@ -81,11 +81,12 @@ export function WorldApp({
         await Promise.all([
           api.clock(),
           api.life(),
-          api.position(),
+          api.position(movementSignal),
           api.neighborhood(),
           api.events(12),
           api.npcs(),
         ]);
+      if (movementSignal?.aborted) return;
       setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
       confirmPosition(nextPosition);
@@ -98,9 +99,9 @@ export function WorldApp({
           : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
       );
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (!movementSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api, confirmPosition]);
+  }, [api, confirmPosition, movementSignal]);
 
   useEffect(() => {
     if (active) void load();

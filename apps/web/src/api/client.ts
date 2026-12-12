@@ -194,6 +194,7 @@ export async function apiRequest<T>(
     body = init.body;
   }
   const result = await compatClient.request<T>(path, {
+    ...(init.signal ? { signal: init.signal } : {}),
     method,
     ...(body === undefined ? {} : { body }),
     ...(idempotencyKey === undefined ? {} : { idempotencyKey }),

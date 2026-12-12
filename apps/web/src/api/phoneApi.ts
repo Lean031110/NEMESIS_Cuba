@@ -100,8 +100,8 @@ export class PhoneApi {
     return this.#call(world(this.worldId, '/players/me/rest'), { method: 'POST' });
   }
 
-  position(): Promise<PlayerStateView> {
-    return this.#call(world(this.worldId, '/players/me/position'));
+  position(signal?: AbortSignal): Promise<PlayerStateView> {
+    return this.#call(world(this.worldId, '/players/me/position'), signal ? { signal } : {});
   }
 
   inventory(): Promise<{ items: InventoryItem[] }> {
