@@ -196,32 +196,29 @@ try {
           log.error({ event: 'notification.dispatch_failed', error: String(error) });
         }
       }
-      if (env.metabolismEnabled) {
-        const nowMs = Date.now();
-        try {
-          if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
-            lastMetabolismSeedMs = nowMs;
-            const seeded = await lifeStore.ensureLifeRows(env.worldId, nowMs);
-            if (seeded > 0) {
-              log.info({ event: 'metabolism.life_rows_seeded', seeded });
-            }
-          }
-          if (nowMs - lastMetabolismMs >= env.metabolismIntervalMs) {
-            lastMetabolismMs = nowMs;
-            const metabolism = await lifeStore.processMetabolism(env.worldId, nowMs, {
-              batchSize: env.metabolismBatch,
-              minAgeMs: env.metabolismMinAgeMs,
-              rates: {
-                energyDecayPerHour: env.metabolismEnergyDecayPerHour,
-                satietyDecayPerHour: env.metabolismSatietyDecayPerHour,
-              },
-            });
-            if (metabolism.scanned > 0 || metabolism.errors > 0) {
-              log.info({ event: 'metabolism.batch', ...metabolism });
-            }
-          }
-        } catch (error) {
-          log.error({ event: 'metabolism.batch_failed', error: String(error) });
+    },
+    onMetabolismTick: async () => {
+      if (!env.metabolismEnabled) return;
+      const nowMs = Date.now();
+      if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
+        lastMetabolismSeedMs = nowMs;
+        const seeded = await lifeStore.ensureLifeRows(env.worldId, nowMs);
+        if (seeded > 0) {
+          log.info({ event: 'metabolism.life_rows_seeded', seeded });
+        }
+      }
+      if (nowMs - lastMetabolismMs >= env.metabolismIntervalMs) {
+        lastMetabolismMs = nowMs;
+        const metabolism = await lifeStore.processMetabolism(env.worldId, nowMs, {
+          batchSize: env.metabolismBatch,
+          minAgeMs: env.metabolismMinAgeMs,
+          rates: {
+            energyDecayPerHour: env.metabolismEnergyDecayPerHour,
+            satietyDecayPerHour: env.metabolismSatietyDecayPerHour,
+          },
+        });
+        if (metabolism.scanned > 0 || metabolism.errors > 0) {
+          log.info({ event: 'metabolism.batch', ...metabolism });
         }
       }
     },

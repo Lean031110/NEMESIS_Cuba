@@ -153,6 +153,65 @@ describe('services/worker — bucle', () => {
     expect(scheduled).toBe(4);
   });
 
+  it('mantiene runOnce y outbox sirviendo durante un lote y espera el lote al apagar', async () => {
+    const stop = new AbortController();
+    let finishBatch!: () => void;
+    const slow = new Promise<void>((resolve) => {
+      finishBatch = resolve;
+    });
+    let drainedTwice!: () => void;
+    const drained = new Promise<void>((resolve) => {
+      drainedTwice = resolve;
+    });
+    let starts = 0;
+    let completed = false;
+    let jobs = 0;
+    let drains = 0;
+    const worker = {
+      async advanceWorldToNow() {
+        return { advanced: 0, tick: 0, catchUpPending: false };
+      },
+      async runOnce() {
+        jobs++;
+        return 'idle';
+      },
+      async drainOutboxLeased() {
+        if (++drains === 2) {
+          stop.abort();
+          drainedTwice();
+        }
+        return { published: 1, failed: 0, leasesLost: 0 };
+      },
+    } as unknown as DurableWorker;
+    const running = runWorkerLoop({
+      worker,
+      publish: async () => undefined,
+      signal: stop.signal,
+      pollMs: 1,
+      onMetabolismTick: async () => {
+        starts++;
+        await slow;
+      },
+    }).then((result) => {
+      completed = true;
+      return result;
+    });
+    try {
+      await drained;
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect({ starts, jobs, drains, completed }).toEqual({
+        starts: 1,
+        jobs: 2,
+        drains: 2,
+        completed: false,
+      });
+    } finally {
+      stop.abort();
+      finishBatch();
+    }
+    expect(await running).toMatchObject({ iterations: 2, published: 2 });
+  });
+
   it('un error de base de datos no aborta el bucle ni confirma tiempo', async () => {
     let calls = 0;
     const fake = {
