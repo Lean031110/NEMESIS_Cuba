@@ -144,7 +144,12 @@ const startedAt = Date.now();
 
 const EDGE_PUBLIC_PATHS = new Set(['/health', '/health/live', '/ready']);
 
-const DIAGNOSTIC_ROUTES = new Set([...EDGE_PUBLIC_PATHS, '/health/kernel', '/health/ready']);
+const DIAGNOSTIC_ROUTES = new Set([
+  ...EDGE_PUBLIC_PATHS,
+  '/health/kernel',
+  '/health/ready',
+  '/public/status',
+]);
 
 function secretsEqual(left: string, right: string): boolean {
   const a = Buffer.from(left, 'utf8');

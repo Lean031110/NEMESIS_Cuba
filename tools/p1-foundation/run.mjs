@@ -758,6 +758,12 @@ async function main() {
               if (partial) {
                 assert.equal(ready.reason, 'migrations_pending');
                 assert.equal((await fetch(`http://127.0.0.1:${port}/health/live`)).status, 200);
+                const status = await fetch(`http://127.0.0.1:${port}/public/status`);
+                assert.equal(status.status, 200);
+                const { components } = await status.json();
+                for (const id of ['kernel', 'migrations']) {
+                  assert.equal(components.find((part) => part.id === id)?.status, 'degraded');
+                }
                 const mutation = await fetch(
                   `http://127.0.0.1:${port}/worlds/test-zone-01/player-institutions`,
                   { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },

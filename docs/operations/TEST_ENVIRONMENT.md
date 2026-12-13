@@ -13,27 +13,13 @@ El worker acota el avance al menor de `WORKER_MAX_CATCHUP_TICKS`, 60 ticks y un 
 
 Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los escritores, detener API, tareas administrativas y workers, drenar sesiones y comprobar transacciones preparadas. Verificar una restauración completa, checksums y continuidad de pausas y siestas. Sin evidencia íntegra, detenerse. Ejecutar el migrador explícito en la copia; el plan no prueba el DDL.
 
-Para cada trabajo antiguo futuro sin intentos, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir una secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda, efecto previo o día ya liquidado, detenerse. Con el corte mantenido, abrir transacción, bloquear runtime_world, runtime_jobs, runtime_events y runtime_outbox en modo exclusivo y parametrizar mundo ($1) y ciclo ($2). Solo para un tick legado distinto del esperado:
+<!-- coderabbit-ai-generated:v1 -->
 
-```sql
-UPDATE runtime_jobs j SET run_at_tick = ceil((1440::numeric * 60000 * $2::bigint
-    - mod(w.epoch_ms,86400000)) / w.tick_ms)::bigint, updated_at = now()
-FROM runtime_world w
-WHERE w.id = $1 AND w.id = j.world_id AND $2::bigint > 0
-  AND w.tick_ms BETWEEN 1 AND 86400000
-  AND j.subsystem = 'economy' AND j.handler = 'economy.world.daily'
-  AND j.id = 'economy-world-daily-' || $2::bigint
-  AND j.dedupe_key = 'economy.world.daily:' || $2::bigint
-  AND j.payload = jsonb_build_object('cycle', $2::bigint)
-  AND j.status = 'pending' AND j.attempts = 0 AND j.last_error IS NULL
-  AND j.lease_owner IS NULL AND j.lease_until_ms IS NULL
-  AND j.run_at_tick = 1440 * $2::bigint AND j.run_at_tick > w.tick
-  AND NOT EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=w.id
-    AND o.dedupe_key=j.dedupe_key || ':apply')
-  AND NOT EXISTS (SELECT 1 FROM runtime_events e WHERE e.world_id=w.id
-    AND (e.subject=j.id OR e.idempotency_key=j.dedupe_key || ':event'))
-RETURNING j.world_id, j.id, j.run_at_tick;
-```
+<!-- coderabbit-ai-generated-section:v1:e3b8ce807a6a153e9f39440ba8173db564c04d04861c7eee3c641ebd668ac9b0 -->
+
+Para cada trabajo legado futuro o vencido **sin reclamar**, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda o efecto previo, detenerse. Solo con el corte mantenido y copia verificada, abrir una transacción dedicada y bloquear en modo exclusivo `runtime_world`, `runtime_jobs`, `runtime_events`, `runtime_outbox`, `economy_cycle_run` y `economy_payroll_run`. Ejecutar `tools/economy-world/handoff-daily.sql` con mundo ($1), ciclo original ($2) y tick observado del mundo ($3). Exigir el tick legado 1440 × ciclo distinto del esperado; si ya coincide, no convertir. La operación conserva identidad y comprueba ausencia de intentos, lease, error, eventos, mensajes y recibos económicos del período o posteriores. Un trabajo vencido queda elegible solo cuando se alcance su tick UTC corregido. Nunca aplicar durante el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Exigir una fila y comparar con el primer tick en o después de la medianoche UTC del ciclo. Si no coincide, revertir toda la transacción. Conservar prueba antes/después. No editar intentos, claves, pagos ni mensajes. Un mensaje emitido con fecha incorrecta necesita conciliación independiente. Antes de reabrir verificar saldos, existencias, posiciones, colas, reloj e historial, y ensayar reinicio con binarios compatibles. Ante discrepancias mantener aislamiento y restaurar íntegramente la copia, sin retocar el registro del migrador. No autoriza un corte real.
 
@@ -218,7 +204,13 @@ Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dis
 
 <!-- coderabbit-ai-generated-section:v1:0edb14d921da4d2006d99c176fec5baebb84809cc1185972ee08a04a1da0e974 -->
 
-- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos conservan las restricciones del borde.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0f7283ae7c3eecd466b4fa94d39fc1222b3bb4be279671cf599ad09c6a78aee1 -->
+
+- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

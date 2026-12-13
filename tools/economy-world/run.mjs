@@ -5,6 +5,7 @@
  * una economía paralela: las pruebas ejercitan `EconomyWorldStore` sobre el
  * ledger existente y comprueban conciliación contable y de inventario.
  */
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { createSuite, assert } from '../runtime-hardening-pg17/lib/harness.mjs';
 import { startPostgres, REPO_ROOT, labDatabaseUrl } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -79,6 +80,70 @@ async function main() {
     } finally {
       client.release();
     }
+
+    await suite.test(
+      'relevo manual de un diario vencido sin reclamar, sin duplicar efectos',
+      async () => {
+        const sql = readFileSync(new URL('./handoff-daily.sql', import.meta.url), 'utf8');
+        const db = await pool.connect();
+        try {
+          await db.query('BEGIN');
+          await db.query(
+            'LOCK runtime_world, runtime_jobs, runtime_events, runtime_outbox, economy_cycle_run, economy_payroll_run IN EXCLUSIVE MODE',
+          );
+          const id = 'handoff-lab';
+          await db.query(
+            `INSERT INTO runtime_world(id,tick,epoch_ms,tick_ms,seed,state_hash,state)
+          VALUES($1,1500,79200000,60000,'lab',repeat('0',64),'{"clock":{"tick":1500,"epochMs":79200000,"tickMs":60000}}')`,
+            [id],
+          );
+          await db.query(
+            `INSERT INTO runtime_jobs(world_id,id,subsystem,handler,run_at_tick,payload,dedupe_key,status)
+          VALUES($1,'economy-world-daily-1','economy','economy.world.daily',1440,'{"cycle":1}','economy.world.daily:1','pending')`,
+            [id],
+          );
+          await db.query(
+            `INSERT INTO economy_company(world_id,company_id,display_name,ownership,sector)
+            VALUES($1,'lab','Lab','state','lab')`,
+            [id],
+          );
+          const convert = (tick = 1500) => db.query(sql, [id, 1, tick]);
+          assert.equal((await convert(1499)).rowCount, 0);
+          for (const effect of [
+            `UPDATE runtime_jobs SET attempts=1 WHERE world_id=$1`,
+            `UPDATE runtime_jobs SET lease_owner='other', lease_until_ms=777 WHERE world_id=$1`,
+            `INSERT INTO economy_payroll_run(world_id,run_id,company_id,day,gross_minor,tax_minor,net_minor,status,idempotency_key)
+              VALUES($1,gen_random_uuid(),'lab','1970-01-02',10,0,10,'paid','lab-payroll')`,
+            `INSERT INTO economy_cycle_run(world_id,cycle_kind,cycle_no,status) VALUES($1,'production',1,'completed')`,
+            `INSERT INTO runtime_outbox(world_id,id,topic,payload,dedupe_key,created_at_ms) VALUES($1,'message','economy.world.daily','{"cycle":1}','economy.world.daily:1:apply',1)`,
+            `INSERT INTO runtime_events(world_id,sequence,id,type,version,producer,subject,tick,payload,idempotency_key,previous_hash,hash,recorded_at)
+            VALUES($1,1,'event','daily',1,'worker','economy-world-daily-1',1440,'{}','event-1',repeat('0',64),repeat('1',64),now())`,
+          ]) {
+            await db.query('SAVEPOINT effect');
+            await db.query(effect, [id]);
+            assert.equal((await convert()).rowCount, 0);
+            await db.query('ROLLBACK TO effect');
+          }
+          const identity = async () =>
+            (
+              await db.query(
+                `SELECT to_jsonb(j)-'run_at_tick'-'updated_at' AS identity FROM runtime_jobs j WHERE world_id=$1`,
+                [id],
+              )
+            ).rows;
+          const original = await identity();
+          assert.equal((await convert()).rows[0].run_at_tick, '120');
+          assert.deepEqual(await identity(), original);
+          assert.equal((await convert()).rowCount, 0);
+        } finally {
+          try {
+            await db.query('ROLLBACK');
+          } finally {
+            db.release();
+          }
+        }
+      },
+    );
 
     const ledger = new EconomyStore({ pool });
     const world = new EconomyWorldStore({ pool, ledger, now: () => tickMs(5 * DAY) });
