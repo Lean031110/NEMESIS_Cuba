@@ -298,7 +298,13 @@ Flujo:
 2. Las previews Cloudflare de PR pueden compartir el backend y base de QA común, identificando explícitamente que los datos son compartidos.
 3. No crear automáticamente una base Neon distinta por cada PR.
 4. Push/merge a la rama estable: Render utiliza After CI Checks Pass; no On Commit.
-5. El workflow `deploy-cloudflare.yml` despliega el Worker cuando existe `CLOUDFLARE_API_TOKEN`; `staging-smoke.yml` valida el origen público.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fb31a74e6c20df1088626d6a04cdeeed140894427835664f8a0b1ea563f5db8d -->
+
+5. En `main`, `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama independiente `feature/frontend-progressive-development` conserva su disparador. No enviar cambios allí como parte de la consolidación. `staging-smoke.yml` valida el origen público.
+
+<!-- /coderabbit-ai-generated:v1 -->
 6. Render aplica migraciones antes de arrancar Fastify (`startCommand` del blueprint).
 7. Smoke tests contra el origen Cloudflare: portada, deep links, /health, /ready, cookies, login/registro si SMTP está verificado y WebSocket.
 8. Si un smoke test falla, detener la promoción y conservar logs. No ocultar el fallo.

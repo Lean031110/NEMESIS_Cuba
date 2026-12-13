@@ -13,7 +13,6 @@ on:
         type: string
   push:
     branches:
-      - main
       - feature/frontend-progressive-development
 
 permissions:
@@ -28,11 +27,10 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    # Un squash de integración puede aplazar staging. CI y branch protection
-    # siguen ejecutándose sobre main; workflow_dispatch conserva su preflight.
+    # En main solo se permite la selección manual, nunca una fusión automática.
     if: >-
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development') &&
-      !(github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[defer-staging]'))
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      github.ref == 'refs/heads/feature/frontend-progressive-development'
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
