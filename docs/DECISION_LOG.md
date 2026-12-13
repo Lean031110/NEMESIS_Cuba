@@ -232,3 +232,66 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 - **TERR-015: territorio de origen tipado.** `character.origin_territory_id`
   admite solo los 16 ids de primer nivel; `GET/PUT /auth/character/origin` exige
   sesión y CSRF. Es un dato de procedencia, no la ubicación actual.
+
+## 2026-12-12 — Economía nacional viva (misión OMEGA ECONOMY)
+
+- **ECON-110: el ledger sigue siendo la única autoridad financiera.** La
+  economía viva añade inventario, producción y relaciones económicas; no crea
+  una contabilidad paralela. Toda operación con dinero termina en
+  `economy_journal`.
+- **ECON-111: toda mercancía tiene lote y movimiento.** No hay reposición
+  arbitraria: producción, compra, transferencia, pérdida y consumo dejan
+  `economy_inventory_movement` y una clave idempotente.
+- **ECON-112: los ciclos son durables e idempotentes.** El worker usa el
+  scheduler existente con `economy.world.daily` y `economy.world.logistics`.
+  Repetir `(world, kind, cycle)` devuelve el mismo resultado y no duplica
+  efectos.
+- **ECON-113: la producción continúa sin jugadores.** Una instalación operativa
+  sin orden activa recibe planificación recurrente por su capacidad. El jugador
+  influye, pero no sostiene la economía.
+- **ECON-114: los hogares NPC son cohortes agregadas.** El consumo prioriza
+  necesidades, respeta presupuesto y existencias, y registra demanda
+  insatisfecha. El nivel individual se reserva a NPC detallados.
+- **ECON-115: precios versionados y suavizados.** No hay reprecio por compra.
+  La regla combina coste, oferta, demanda, referencia, competencia y límites.
+- **ECON-116: comercio exterior con cuota y pago.** La importación automática
+  de combustible paga con caja de la importadora contra `EXTERNAL_SECTOR`; no
+  es un grifo infinito.
+- **ECON-117: parámetros `TEST_ONLY`.** Salarios, impuestos, precios, cuotas y
+  presupuestos quedan versionados y marcados; no se presentan como aprobados.
+- **ECON-118: administración sin escritura directa de saldos.** El panel
+  económico es de lectura y las acciones pasan por casos de uso auditados.
+- **ECON-119: las reservas no son inventario paralelo.** `reserveInventory`
+  incrementa `reserved_units` en el lote existente y `releaseInventory` lo
+  reduce. La cantidad física no cambia; toda disponibilidad se calcula como
+  `quantity_units - reserved_units`, y el consumo exige que esa diferencia
+  cubra la operación.
+- **ECON-120: numeración de migraciones.** La economía viva usa
+  `0030_economy_production.sql` para no colisionar con `0027`–`0029` de la
+  línea de metabolismo e instituciones. La secuencia se mantiene contigua y
+  esas migraciones se incorporan con sus checksums originales.
+- **ECON-121: la misma clave de reserva no duplica existencias.** Las
+  solicitudes concurrentes con la misma clave se serializan con un advisory
+  lock por actor y clave; la inserción usa `ON CONFLICT` y revierte el
+  `reserved_units` si otra transacción ganó. El reintento devuelve la reserva
+  existente.
+- **ECON-122: un almacén lleno no bloquea la logística.** La orden de compra
+  elige un destino con capacidad o falla antes de crear el envío. Si el destino
+  se llena antes de la llegada, la entrega se rechaza, se reembolsa al
+  comprador y las mercancías vuelven al proveedor; la cola sigue procesando.
+- **ECON-123: empleo y salario usan la misma población.** El desempleo y el
+  salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
+  `economy_household_cohort`. Un personaje empleado no altera el denominador de
+  los cohortes ni el salario medio NPC.
+
+## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
+
+| ID | Decisión aprobada por el propietario | Regla obligatoria |
+|---|---|---|
+| NC-101 | El reloj mundial nunca se detiene, ni global ni individualmente. | Retirar pausa administrativa y cualquier compensación de tiempo personal. Continuidad 1:1 en desconexión, siesta, mantenimiento y downtime; migrar filas antiguas sin perder el tiempo transcurrido. |
+| NC-102 | La siesta de 30 segundos es una actividad del personaje, no una pausa. | El mundo y las necesidades continúan; el personaje descansa y recibe una recuperación configurada una sola vez al completar. |
+| NC-103 | El movimiento principal es tocar/clicar terreno caminable para fijar un destino. | Teléfono por toque y PC por clic; sin botones direccionales ni joystick visual. La ruta, velocidad y posición son autoridad del servidor. |
+| NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
+| NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
+
+Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.

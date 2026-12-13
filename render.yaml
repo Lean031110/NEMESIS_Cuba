@@ -1,0 +1,38 @@
+# Infraestructura aislada de NÉMESIS CUBA dentro del workspace LBA-SERVER.
+# El servicio comparte únicamente esta aplicación; Neon sigue siendo la base externa.
+projects:
+  - name: Nemesis Cuba
+    environments:
+      - name: staging
+        services:
+          - type: web
+            name: nemesis-cuba-test-api
+            runtime: node
+            plan: free
+            region: ohio
+            branch: feature/frontend-progressive-development
+            # Render solo despliega cuando los checks de GitHub del commit están verdes.
+            autoDeployTrigger: checksPass
+            healthCheckPath: /ready
+            buildCommand: npm ci && npm run build
+            startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
+            envVars:
+              - key: NODE_ENV
+                value: staging
+              - key: WORLD_ID
+                value: cuba-dev
+              - key: DB_POOL_MAX
+                value: '5'
+              - key: EMAIL_VERIFICATION_REQUIRED
+                value: 'true'
+              # El transporte real (brevo_api) y sus credenciales viven en el
+              # dashboard. `sync: false` evita que un sync del Blueprint lo
+              # sustituya por `disabled` y rompa el correo ya configurado.
+              - key: MAIL_TRANSPORT
+                sync: false
+              - key: APP_ORIGIN
+                value: https://nemesis-cuba-edge.lean031110-lba.workers.dev
+              - key: ECONOMY_RULE_SET_ALLOW_TEST_ONLY
+                value: 'true'
+              - key: ADMIN_SECRET_KEY
+                generateValue: true

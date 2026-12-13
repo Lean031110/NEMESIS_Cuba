@@ -1,0 +1,73 @@
+name: Smoke del entorno de pruebas
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: URL HTTPS del entorno (vacío usa la variable STAGING_BASE_URL)
+        required: false
+        type: string
+  schedule:
+    - cron: '17 6 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Portal y sesión reales
+    environment: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      E2E_BASE_URL: >-
+        ${{ github.event.inputs.base_url || vars.STAGING_BASE_URL ||
+        vars.STAGING_SITE_ORIGIN || 'https://nemesis-cuba-edge.lean031110-lba.workers.dev' }}
+      E2E_USERNAME: ${{ secrets.E2E_USERNAME }}
+      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+    steps:
+      - name: Comprobar entorno configurado
+        id: check
+        run: |
+          if [ -z "$E2E_BASE_URL" ]; then
+            echo "::notice::Sin STAGING_BASE_URL ni base_url: no hay entorno remoto que probar."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            if [ -z "$E2E_USERNAME" ] || [ -z "$E2E_PASSWORD" ]; then
+              echo "::warning::Sin E2E_USERNAME/E2E_PASSWORD: se valida el portal público, no la sesión."
+            fi
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        if: steps.check.outputs.configured == 'true'
+        run: npm ci
+
+      - name: Instalar Chromium
+        if: steps.check.outputs.configured == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar smoke remoto
+        if: steps.check.outputs.configured == 'true'
+        run: npm run test:e2e:remote
+
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.check.outputs.configured == 'true'
+        with:
+          name: e2e-remote
+          path: artifacts/e2e-remote
+          if-no-files-found: ignore
+          retention-days: 14

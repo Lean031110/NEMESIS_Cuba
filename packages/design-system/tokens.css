@@ -3,32 +3,32 @@
   color-scheme: dark;
 
   /* Brand */
-  --nc-color-brand-50: #eff6ff;
-  --nc-color-brand-100: #dbeafe;
-  --nc-color-brand-400: #60a5fa;
-  --nc-color-brand-500: #3b82f6;
-  --nc-color-brand-600: #2563eb;
-  --nc-color-brand-700: #1d4ed8;
+  --nc-color-brand-50: #fdf3ea;
+  --nc-color-brand-100: #f9dccd;
+  --nc-color-brand-400: #f28b64;
+  --nc-color-brand-500: #e8764f;
+  --nc-color-brand-600: #d9653f;
+  --nc-color-brand-700: #b94f31;
 
   /* Surfaces */
-  --nc-color-canvas: #070a10;
-  --nc-color-surface: #0b1220;
-  --nc-color-surface-raised: #111827;
-  --nc-color-surface-overlay: #0f172a;
-  --nc-color-border: #1e293b;
-  --nc-color-border-strong: #334155;
+  --nc-color-canvas: #08131a;
+  --nc-color-surface: #10232d;
+  --nc-color-surface-raised: #17323e;
+  --nc-color-surface-overlay: #0c2029;
+  --nc-color-border: #23414d;
+  --nc-color-border-strong: #37616f;
 
   /* Text */
-  --nc-color-text: #e2e8f0;
-  --nc-color-text-muted: #94a3b8;
-  --nc-color-text-subtle: #64748b;
-  --nc-color-text-inverse: #eff6ff;
+  --nc-color-text: #f3ead6;
+  --nc-color-text-muted: #a9bdb8;
+  --nc-color-text-subtle: #7f9691;
+  --nc-color-text-inverse: #1a0d08;
 
   /* Semantic */
-  --nc-color-info: #7dd3fc;
-  --nc-color-success: #86efac;
-  --nc-color-warning: #fcd34d;
-  --nc-color-danger: #fca5a5;
+  --nc-color-info: #3fb8a8;
+  --nc-color-success: #5cc98a;
+  --nc-color-warning: #e0a23c;
+  --nc-color-danger: #e05d5d;
 
   /* Semantic surfaces for dense overlays */
   --nc-color-info-soft: color-mix(in srgb, var(--nc-color-info) 16%, var(--nc-color-canvas));
@@ -64,6 +64,7 @@
   --nc-space-5: 20px;
   --nc-space-6: 24px;
   --nc-space-8: 32px;
+  --nc-space-12: 48px;
   --nc-space-10: 40px;
   --nc-space-12: 48px;
 
@@ -101,4 +102,168 @@
   --nc-layer-sticky: 10;
   --nc-layer-overlay: 100;
   --nc-layer-modal: 200;
+  /* Alias de compatibilidad semántica: consumidos por el portal y el juego. */
+  --nc-bg: var(--nc-color-canvas);
+  --nc-bg-glow: var(--nc-color-surface-overlay);
+  --nc-surface: var(--nc-color-surface);
+  --nc-surface-raised: var(--nc-color-surface-raised);
+  --nc-surface-sunken: #060f14;
+  --nc-border: var(--nc-color-border);
+  --nc-border-strong: var(--nc-color-border-strong);
+  --nc-text: var(--nc-color-text);
+  --nc-text-muted: var(--nc-color-text-muted);
+  --nc-text-faint: var(--nc-color-text-subtle);
+  --nc-text-inverse: var(--nc-color-text-inverse);
+  --nc-primary: var(--nc-color-brand-500);
+  --nc-primary-strong: var(--nc-color-brand-400);
+  --nc-secondary: var(--nc-color-info);
+  --nc-gold: #d9a441;
+  --nc-success: var(--nc-color-success);
+  --nc-warning: var(--nc-color-warning);
+  --nc-danger: var(--nc-color-danger);
+  --nc-focus: #8fe3d3;
+
+  /* Matices de superficie, estado y pixel-art usados por componentes compartidos. */
+  --nc-color-canvas-deep: #081820;
+  --nc-color-text-warm: #f2ead7;
+  --nc-color-border-admin: #2a4a53;
+  --nc-color-border-admin-strong: #33555f;
+  --nc-color-text-admin: #cfe0d8;
+  --nc-color-text-admin-muted: #9db6ae;
+  --nc-color-teal-dark: #143d43;
+  --nc-color-teal-hover: #1a5057;
+  --nc-color-teal-soft: #7fd8cb;
+  --nc-color-teal-bright: #9de8db;
+  --nc-color-teal-mid: #1e3a42;
+  --nc-color-surface-deep: #0b2129;
+  --nc-color-surface-admin: #102b34;
+  --nc-color-surface-alt: #0c232b;
+  --nc-color-danger-deep: #3a1c18;
+  --nc-color-danger-soft: #ffd9cf;
+  --nc-color-success-deep: #10352f;
+  --nc-color-success-soft: #d8fff6;
+  --nc-color-warning-soft: #f3d27a;
+  --nc-color-border-soft: #24454e;
+  --nc-color-white: #ffffff;
+  --nc-color-sky-deep: #123240;
+  --nc-color-sky-mid: #0b1c25;
+  --nc-color-tile: #1d3b47;
+  --nc-color-tile-border: #2c5563;
+  --nc-color-tile-alt: #244a57;
+  --nc-color-tile-shadow: #18333e;
+  --nc-color-street: #0d222b;
+  --nc-color-street-alt: #102a34;
+  --nc-color-wood: #b07a52;
+  --nc-color-sand: #f0b46a;
+  --nc-color-skin-mamey: #8a5a3b;
+  --nc-color-skin-canela: #b07a52;
+  --nc-color-skin-trigueno: #c99a72;
+  --nc-color-skin-jaguey: #e0b894;
+  --nc-color-skin-ebano: #5a3826;
+  --nc-color-hair-negro: #1b1410;
+  --nc-color-hair-castano: #4a2c1a;
+  --nc-color-hair-rubio: #b98b4e;
+  --nc-color-hair-cano: #cfc9bf;
+  --nc-color-hair-tinte: #8a3d5a;
+  --nc-color-outfit-guayabera: #e8e1cf;
+  --nc-color-outfit-camiseta: #3fb8a8;
+  --nc-color-outfit-vestido: #e8764f;
+  --nc-color-outfit-uniforme: #5b7f8c;
+
+  /* Transparencias semánticas. */
+  --nc-color-secondary-a8: rgb(63 184 168 / 8%);
+  --nc-color-secondary-a10: rgb(63 184 168 / 10%);
+  --nc-color-secondary-a12: rgb(63 184 168 / 12%);
+  --nc-color-secondary-a14: rgb(63 184 168 / 14%);
+  --nc-color-secondary-a18: rgb(63 184 168 / 18%);
+  --nc-color-gold-a18: rgb(217 164 65 / 18%);
+  --nc-color-gold-a35: rgb(217 164 65 / 35%);
+  --nc-color-warning-a12: rgb(224 162 60 / 12%);
+  --nc-color-danger-a12: rgb(224 93 93 / 12%);
+  --nc-color-text-a4: rgb(243 234 214 / 4%);
+  --nc-color-canvas-a92: rgb(8 19 26 / 92%);
+  --nc-color-surface-a60: rgb(16 35 45 / 60%);
+  --nc-color-black-a18: rgb(0 0 0 / 18%);
+  --nc-color-black-a25: rgb(0 0 0 / 25%);
+  --nc-color-black-a28: rgb(0 0 0 / 28%);
+  --nc-color-black-a30: rgb(0 0 0 / 30%);
+  --nc-color-black-a35: rgb(0 0 0 / 35%);
+  --nc-color-black-a36: rgb(0 0 0 / 36%);
+  --nc-color-white-a4: rgb(255 255 255 / 4%);
+  --nc-color-focus-a55: rgb(143 227 211 / 55%);
+
+  /* Tipografía extendida. */
+  --nc-font-sans: var(--nc-font-family);
+  --nc-font-ui: var(--nc-font-family);
+  --nc-font-mono: var(--nc-font-family-mono);
+  --nc-text-xs: var(--nc-font-size-xs);
+  --nc-text-sm: var(--nc-font-size-sm);
+  --nc-text-md: var(--nc-font-size-base);
+  --nc-text-lg: var(--nc-font-size-lg);
+  --nc-text-xl: var(--nc-font-size-xl);
+  --nc-text-2xl: var(--nc-font-size-display);
+  --nc-font-size-2xl: 1.8rem;
+  --nc-font-size-3xl: 2.4rem;
+  --nc-font-size-md: 1.1rem;
+  --nc-font-size-display-sm: clamp(1.4rem, 3vw, 1.9rem);
+  --nc-font-size-display-md: clamp(1.5rem, 3vw, 2.1rem);
+  --nc-font-size-display-lg: clamp(1.6rem, 4vw, 2.4rem);
+  --nc-font-size-display-xl: clamp(2rem, 5vw, 3.2rem);
+  --nc-font-size-display-2xl: clamp(2.4rem, 7vw, 4.4rem);
+  --nc-leading-tight: 1.2;
+  --nc-leading: 1.5;
+  --nc-letter-spacing-tight: 0.02em;
+  --nc-letter-spacing-tight-negative: -0.02em;
+  --nc-letter-spacing-wide: 0.08em;
+  --nc-tracking-wide: 0.08em;
+  --nc-letter-spacing-wider: 0.12em;
+
+  /* Medidas de layout y componentes. */
+  --nc-space-half: 2px;
+  --nc-space-24: 6rem;
+  --nc-space-0-45: 0.45rem;
+  --nc-space-0-55: 0.55rem;
+  --nc-space-0-85: 0.85rem;
+  --nc-space-clamp-panel: clamp(1rem, 3vw, 2.5rem);
+  --nc-space-offset-3-vertical: calc(var(--nc-space-3) * -1) 0 0;
+  --nc-radius-circle: 50%;
+  --nc-radius-inherit: inherit;
+  --nc-control-height-6rem: 6rem;
+  --nc-size-chip: 36px;
+  --nc-width-skeleton-wide: 85%;
+  --nc-width-skeleton-compact: 45%;
+
+  --nc-space-offset-3: calc(var(--nc-space-3) * -1);
+  --nc-space-offset-4: calc(var(--nc-space-4) * -1);
+  --nc-size-half: 50%;
+  --nc-size-none: none;
+  --nc-size-inherit: inherit;
+  --nc-border-offset-negative: -1px;
+  --nc-width-panel: 560px;
+  --nc-width-panel-sm: 540px;
+  --nc-content-width-wide: 1180px;
+  --nc-width-avatar-sm: 180px;
+  --nc-width-avatar-lg: 220px;
+  --nc-size-avatar-lg: 92px;
+  --nc-size-icon-md: 34px;
+  --nc-size-icon-lg: 36px;
+  --nc-size-control-xl: 84px;
+  --nc-reading-width-2xs: 14ch;
+  --nc-reading-width-xs: 34ch;
+  --nc-reading-width-tight: 46ch;
+  --nc-reading-width-compact: 62ch;
+  --nc-reading-width-narrow: 56ch;
+  --nc-reading-width: 70ch;
+  --nc-reading-width-wide: 78ch;
+  --nc-viewport-height-40: 40vh;
+  --nc-viewport-height-70: 70vh;
+  --nc-radius-xl: 1rem;
+  --nc-shadow-sm: 0 1px 2px var(--nc-color-black-a35);
+  --nc-shadow-md: 0 8px 24px var(--nc-color-black-a28);
+  --nc-shadow-lg: 0 20px 48px var(--nc-color-black-a36);
+  --nc-transition-fast: 120ms ease;
+  --nc-transition: 180ms ease;
+  --nc-shell-max: var(--nc-content-width-wide);
+  --nc-touch: var(--nc-control-height);
+  --nc-touch-lg: var(--nc-control-height-touch);
 }

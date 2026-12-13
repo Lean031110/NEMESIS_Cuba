@@ -493,3 +493,49 @@ describe('services/api — kernel', () => {
     await app.close();
   });
 });
+
+describe('services/api — secreto de borde', () => {
+  const secret = 's'.repeat(32);
+
+  function edgeApp() {
+    return buildApp({
+      pool: fakePool({}),
+      nodeEnv: 'test',
+      logger: false,
+      expectedMigrations: [MIGRATION_ONE],
+      edgeProxy: { secret },
+    });
+  }
+
+  it('deja abiertos liveness y readiness', async () => {
+    const app = edgeApp();
+    const health = await app.inject({ method: 'GET', url: '/health' });
+    const ready = await app.inject({ method: 'GET', url: '/ready' });
+    expect(health.statusCode).toBe(200);
+    expect(ready.statusCode).not.toBe(403);
+  });
+
+  it('rechaza rutas privadas sin el secreto o con uno incorrecto', async () => {
+    const app = edgeApp();
+    const missing = await app.inject({ method: 'GET', url: '/health/kernel' });
+    const wrong = await app.inject({
+      method: 'GET',
+      url: '/health/kernel',
+      headers: { 'x-nemesis-edge-secret': 'x'.repeat(32) },
+    });
+    expect(missing.statusCode).toBe(403);
+    expect(missing.json()).toEqual({ error: 'forbidden' });
+    expect(wrong.statusCode).toBe(403);
+  });
+
+  it('permite la petición con el secreto correcto', async () => {
+    const app = edgeApp();
+    const response = await app.inject({
+      method: 'GET',
+      url: '/health/kernel',
+      headers: { 'x-nemesis-edge-secret': secret },
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'kernel_not_configured' });
+  });
+});

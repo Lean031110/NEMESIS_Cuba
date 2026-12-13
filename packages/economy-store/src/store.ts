@@ -214,6 +214,10 @@ export class EconomyStore implements EconomyService {
           409,
         );
       }
+      // Un mundo arrancado con una versión anterior puede no tener las
+      // cuentas de sistema añadidas después (p. ej. TRADE_ESCROW). Se
+      // completan de forma idempotente antes de validar la integridad.
+      await this.#ensureSystemAccounts(client, worldId);
       await this.#assertBootstrapIntegrity(client, worldId);
       return;
     }
@@ -232,24 +236,7 @@ export class EconomyStore implements EconomyService {
         [worldId, book.bookCode, book.institutionCode, book.currency],
       );
     }
-    for (const account of SYSTEM_ACCOUNTS) {
-      await client.query(
-        `INSERT INTO economy_account (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
-         VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 (SELECT currency FROM economy_ledger_book WHERE world_id = $1 AND book_code = $3), $8)
-         ON CONFLICT (world_id, book_code, code) WHERE owner_kind <> 'character' DO NOTHING`,
-        [
-          worldId,
-          randomUUID(),
-          account.bookCode,
-          account.code,
-          account.kind,
-          account.ownerKind,
-          account.ownerId,
-          account.allowNegative,
-        ],
-      );
-    }
+    await this.#ensureSystemAccounts(client, worldId);
 
     // Regla versionada y tasa inicial de CADECA.
     await client.query(
@@ -350,6 +337,29 @@ export class EconomyStore implements EconomyService {
              completed_at = now()`,
       [worldId, this.#rules.ruleSet, this.#rules.version, ruleSetChecksum(this.#rules)],
     );
+  }
+
+  /** Inserta cuentas de sistema ausentes sin tocar las existentes. */
+  async #ensureSystemAccounts(client: PoolClient, worldId: string): Promise<void> {
+    for (const account of SYSTEM_ACCOUNTS) {
+      await client.query(
+        `INSERT INTO economy_account (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
+         SELECT $1, $2, $3, $4, $5, $6, $7, b.currency, $8
+           FROM economy_ledger_book b
+          WHERE b.world_id = $1 AND b.book_code = $3
+         ON CONFLICT (world_id, book_code, code) WHERE owner_kind <> 'character' DO NOTHING`,
+        [
+          worldId,
+          randomUUID(),
+          account.bookCode,
+          account.code,
+          account.kind,
+          account.ownerKind,
+          account.ownerId,
+          account.allowNegative,
+        ],
+      );
+    }
   }
 
   /** Comprueba que la marca de bootstrap no oculta datos faltantes o corruptos. */

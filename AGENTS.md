@@ -31,3 +31,91 @@ Los valores numéricos de color requeridos por el motor de juego, shaders, gener
 ### Orden de trabajo
 
 No desarrolles páginas nuevas hasta comprobar que los componentes y patrones compartidos cubren el caso. Si falta algo, propone primero una extensión al sistema compartido; no construyas una alternativa local. Toda nueva pantalla debe componerse con el mismo layout y componentes, manteniendo identidad visual y comportamiento responsive/accesible.
+
+## Comandos de referencia
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run design:check
+npm run test:design-system
+npm run test:migrations
+npm run test:portal
+npm run test:admin
+npm run test:e2e
+```
+
+Los laboratorios usan PostgreSQL 17 embebido. Si falla `libpq.so.5`:
+
+```bash
+LD_LIBRARY_PATH=$PWD/tools/runtime-hardening-pg17/node_modules/@embedded-postgres/linux-x64/native/lib npm run test:e2e
+```
+
+El E2E sirve `apps/web/dist`, así que hay que ejecutar `npm run build -w @nemesis/web`
+antes de probar cambios de UI.
+
+## Arquitectura que no se debe romper
+
+- El servidor es la autoridad. El cliente no calcula saldos, movimiento,
+  permisos ni estados de publicación.
+- Las cookies de sesión son `HttpOnly`; el CSRF va en una cookie legible y se
+  envía por cabecera. No usar `localStorage` para sesiones.
+- La administración (`/admin`) tiene tabla, cookie y MFA propios. No reutiliza
+  la sesión de jugador ni el `ADMIN_TOKEN` de economía/mundo.
+- Las migraciones históricas no se reescriben. Añadir una migración nueva.
+- El portal público no importa Phaser ni el mundo jugable; el motor se carga
+  solo en `/juego`.
+- El contenido editorial se sirve desde PostgreSQL mediante
+  `/public/content/:kind`. El HTML llega saneado del servidor.
+
+## Rutas y superficies
+
+- Público: `/`, `/el-juego`, `/mundo`, `/novedades`, `/noticias`,
+  `/anuncios`, `/anuncios/:slug`, `/eventos`, `/eventos/:slug`, `/comunidad`,
+  `/comunidad/debates`, `/comunidad/debates/:slug`, `/sugerencias`,
+  `/reportar`, `/estado`, `/ayuda`, `/tutoriales`, `/documentacion`,
+  `/preguntas-frecuentes`, `/reglas`.
+- Autenticación: `/entrar`, `/registro`, `/verificar-correo`, `/recuperar`,
+  `/restablecer`.
+- Onboarding: `/crear-personaje` configura el personaje existente; no crea uno
+  nuevo.
+- Juego: `/juego`, `/personaje`.
+- Administración: `/admin` (no enlazada desde el portal público).
+
+## Contenido y datos
+
+- `npm run content:seed` siembra noticias, anuncios y versiones desde
+  `apps/web/src/content/*` de forma idempotente. Requiere `DATABASE_URL`.
+- `npm run admin:create -- <usuario> <rol>` crea el primer administrador y
+  muestra el secreto TOTP una sola vez. Requiere `ADMIN_SECRET_KEY`.
+- `EMAIL_VERIFICATION_REQUIRED=false` permite registro sin correo; es una
+  decisión explícita. Con verificación activa y correo deshabilitado, el
+  registro responde `email_unavailable`.
+
+## Pruebas
+
+- `tools/portal-lab/run.mjs`: portal, onboarding, comunidad, reportes,
+  sugerencias, estado y estadísticas.
+- `tools/admin-lab/run.mjs`: MFA, CSRF, CMS, publicación y auditoría.
+- `tools/e2e/run.mjs`: Playwright en 360×640, 390×844, 768×1024, 1280×720 y
+  1366×768. Incluye axe (WCAG 2.2 AA), desbordamiento horizontal y consola.
+- `artifacts/` está ignorado por git; las capturas se citan desde la última
+  ejecución.
+
+## Entorno de pruebas Free
+
+- Arquitectura y límites: `docs/operations/TEST_ENVIRONMENT.md`.
+- Pasos operativos: `docs/operations/FREE_TIER_RUNBOOK.md`.
+- Borde Cloudflare: `docs/operations/CLOUDFLARE_DEPLOYMENT.md`.
+- El Worker exige `NEMESIS_EDGE_SECRET` compartido con la API. Sin él, la API
+  responde `403` fuera de `/health`, `/health/live` y `/ready`.
+- `MIGRATION_DATABASE_URL` es obligatoria en staging/producción; el migrador no
+  usa la conexión pooled.
+- Render Free no puede enviar SMTP: usar `MAIL_TRANSPORT=brevo_api`.
+- La cuenta sintética se prepara con `tools/test-env/create-test-account.mjs`,
+  que exige `ALLOW_TEST_ACCOUNT=yes` y confirmación explícita del host.
+- `npm run test:edge` valida el Worker sin desplegarlo.
+- `npm run test:e2e:remote` se omite sin `E2E_BASE_URL` y usa
+  `E2E_USERNAME`/`E2E_PASSWORD` cuando existen.

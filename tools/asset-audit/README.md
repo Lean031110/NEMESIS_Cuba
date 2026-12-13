@@ -4,7 +4,19 @@ Herramientas reproducibles de la auditoria del paquete grafico de la PR #2
 (`art/visual-foundation-pack-2026-12-04`). No modifican el paquete original,
 no escriben en la rama de arte y no tocan el runtime del juego.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b533fa0d9e77801704c80a2b0dd4209245cce219311a97bb5e1473aa7072abab -->
+
+## Procedencia y permisos
+
+Con la referencia de #2 disponible, ejecutar `python3 tools/asset-audit/provenance.py --check`. Sin `--check` regenera `docs/art/provenance-review.csv` desde el commit de origen fijado y compara los bytes con la auditoría. Es una lista de revisión, no una licencia ni un paquete distribuible. La URL identifica el archivo en el proyecto; no acredita por sí misma la autoría original. El registro no publica binarios ni datos de contacto.
+
+Ningún dictamen técnico autoriza la distribución. Los cuatro glifos UI-MISC-025 a 028 y cualquier recurso no aprobado técnicamente quedan excluidos. Antes de seleccionar un recurso, acreditar origen, titular, licencia y versión, permiso de adaptación y redistribución, atribución y aprobación explícita referida al hash en un expediente separado. Revisar individualmente toda obligación de atribución o distribución compartida. No sustituir el expediente editando el CSV generado.
+
 ## Requisitos
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Python 3.11+
 - Pillow (`python3 -m pip install pillow`)

@@ -16,7 +16,9 @@ body {
   min-width: var(--nc-viewport-min);
   min-height: var(--nc-viewport-height);
   margin: 0;
-  background: var(--nc-color-canvas);
+  background:
+    radial-gradient(1200px 600px at 15% -10%, var(--nc-color-surface-overlay), transparent 60%),
+    var(--nc-color-canvas);
   color: var(--nc-color-text);
   font-family: var(--nc-font-family);
   font-size: var(--nc-font-size-base);

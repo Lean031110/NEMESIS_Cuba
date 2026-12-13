@@ -5,7 +5,7 @@
  * clave de idempotencia. La base de la API se configura con `VITE_API_URL`
  * (por defecto, mismo origen).
  */
-import { readCsrfToken } from '../auth/authApi';
+import { readCsrfToken } from '../api/csrf';
 import type {
   AuthoritativeState,
   MoveApiResult,

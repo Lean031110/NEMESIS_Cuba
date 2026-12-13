@@ -139,5 +139,18 @@ describe('services/api — cookies y origen', () => {
     expect(originAllowed(request({}), CONFIG)).toBe(true);
     // En producción no se acepta http://localhost como origen de confianza.
     expect(originAllowed(request({ origin: 'http://localhost:5173' }), CONFIG)).toBe(false);
+    // Staging tampoco: el bypass local solo existe en desarrollo y pruebas.
+    expect(
+      originAllowed(request({ origin: 'http://localhost:5173' }), {
+        ...CONFIG,
+        nodeEnv: 'staging',
+      }),
+    ).toBe(false);
+    expect(
+      originAllowed(request({ origin: 'http://localhost:5173' }), {
+        ...CONFIG,
+        nodeEnv: 'development',
+      }),
+    ).toBe(true);
   });
 });

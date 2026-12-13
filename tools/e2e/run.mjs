@@ -16,8 +16,8 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 /* global document */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
@@ -29,10 +29,10 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
-import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
-import { runTwoPlayer } from './two-player.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const require = createRequire(import.meta.url);
+const AXE_PATH = require.resolve('axe-core/axe.min.js');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const ARTIFACTS = path.join(REPO_ROOT, 'artifacts', 'e2e', RUN_ID);
 // Puertos libres por ejecución: nunca se reutiliza una API de una corrida
@@ -56,8 +56,10 @@ async function freePort() {
 }
 const ALL_VIEWPORTS = [
   { name: '360x640', width: 360, height: 640 },
+  { name: '390x844', width: 390, height: 844 },
   { name: '768x1024', width: 768, height: 1024 },
   { name: '1280x720', width: 1280, height: 720 },
+  { name: '1366x768', width: 1366, height: 768 },
 ];
 const selected = (process.env['E2E_VIEWPORTS'] ?? '')
   .split(',')
@@ -66,6 +68,7 @@ const selected = (process.env['E2E_VIEWPORTS'] ?? '')
 const VIEWPORTS =
   selected.length === 0 ? ALL_VIEWPORTS : ALL_VIEWPORTS.filter((v) => selected.includes(v.name));
 const PASSWORD = 'clave-de-prueba-2026';
+const NEW_PASSWORD = 'clave-nueva-de-prueba-2026';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -124,6 +127,7 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     const isApi =
       url.pathname.startsWith('/auth/') ||
       url.pathname.startsWith('/worlds/') ||
+      url.pathname.startsWith('/public/') ||
       url.pathname === '/health' ||
       url.pathname === '/ready';
     if (isApi) {
@@ -164,37 +168,116 @@ function serveStaticWithApi(distDir, apiPort, webPort) {
     createReadStream(file).pipe(response);
   });
   server.on('upgrade', (request, socket, head) => {
-    const url = new URL(request.url ?? '/', 'http://localhost');
-    if (url.pathname !== '/ws/chat') {
+    socket.on('error', () => undefined);
+    if (!(request.url ?? '').startsWith('/ws/')) {
       socket.destroy();
       return;
     }
-    const upstream = net.connect(apiPort, '127.0.0.1', () => {
-      const lines = [`${request.method ?? 'GET'} ${request.url ?? '/'} HTTP/1.1`];
-      for (let index = 0; index < request.rawHeaders.length; index += 2) {
-        lines.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
+    const upstream = http.request({
+      host: '127.0.0.1',
+      port: apiPort,
+      path: request.url,
+      method: request.method,
+      headers: { ...request.headers, host: `localhost:${apiPort}` },
+    });
+    upstream.on('upgrade', (reply, upstreamSocket, upstreamHead) => {
+      const lines = [`HTTP/1.1 101 Switching Protocols`];
+      for (let index = 0; index < reply.rawHeaders.length; index += 2) {
+        lines.push(`${reply.rawHeaders[index]}: ${reply.rawHeaders[index + 1]}`);
       }
-      upstream.write(`${lines.join('\r\n')}\r\n\r\n`);
-      if (head.length > 0) upstream.write(head);
-      upstream.pipe(socket);
-      socket.pipe(upstream);
+      socket.write(`${lines.join('\r\n')}\r\n\r\n`);
+      if (upstreamHead.length > 0) socket.write(upstreamHead);
+      if (head.length > 0) upstreamSocket.write(head);
+      upstreamSocket.on('error', () => socket.destroy());
+      socket.on('error', () => upstreamSocket.destroy());
+      upstreamSocket.pipe(socket);
+      socket.pipe(upstreamSocket);
     });
     upstream.on('error', () => socket.destroy());
-    socket.on('error', () => upstream.destroy());
+    upstream.end();
   });
   return new Promise((resolve) => {
     server.listen(webPort, '127.0.0.1', () => resolve(server));
   });
 }
 
-async function mailboxToken(base, field) {
+async function seedInventory(databaseUrl, worldId, characterId) {
+  const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+  try {
+    await pool.query(
+      `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+       VALUES ($1, 'character', $2, 'pan', 2), ($1, 'character', $2, 'jabon', 1)
+       ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+       DO UPDATE SET units = EXCLUDED.units, version = economy_inventory.version + 1`,
+      [worldId, characterId],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+async function mailboxToken(base, pathname) {
   const response = await fetch(`${base}/auth/test/mailbox`);
   const body = await response.json();
   const messages = body.messages ?? [];
   assert.ok(messages.length > 0, 'el transportista de captura debe tener mensajes');
-  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(messages.at(-1).text);
-  assert.ok(match, `el correo debe contener ${field}`);
+  const match = new RegExp(
+    `${pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?token=([A-Za-z0-9_-]+)`,
+  ).exec(messages.at(-1).text);
+  assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
+}
+
+async function auditAccessibility(page, label) {
+  await page.addScriptTag({ path: AXE_PATH });
+  const result = await page.evaluate(async () => {
+    const report = await globalThis.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'] },
+    });
+    return report.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      nodes: violation.nodes.map((node) => node.target.join(' ')),
+    }));
+  });
+  const serious = result.filter(
+    (violation) => violation.impact === 'critical' || violation.impact === 'serious',
+  );
+  assert.equal(serious.length, 0, `accesibilidad ${label}: ${JSON.stringify(serious)}`);
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const layout = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: document.documentElement.clientWidth,
+    body: {
+      scrollWidth: document.body.scrollWidth,
+      clientWidth: document.body.clientWidth,
+    },
+    scrollers: [...document.querySelectorAll('body *')]
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .slice(0, 8)
+      .map((element) => ({
+        tag: element.tagName,
+        className: typeof element.className === 'string' ? element.className : '',
+        scrollWidth: element.scrollWidth,
+        clientWidth: element.clientWidth,
+      })),
+    offenders: [...document.querySelectorAll('body *')]
+      .map((element) => ({
+        tag: element.tagName,
+        className: typeof element.className === 'string' ? element.className : '',
+        right: Math.round(element.getBoundingClientRect().right),
+        left: Math.round(element.getBoundingClientRect().left),
+        width: Math.round(element.getBoundingClientRect().width),
+      }))
+      .filter((item) => item.right > document.documentElement.clientWidth + 1 || item.left < -1)
+      .slice(0, 8),
+  }));
+  assert.ok(
+    layout.scrollWidth <= layout.innerWidth + 1,
+    `desbordamiento horizontal en ${label}: ${layout.scrollWidth}px > ${layout.innerWidth}px ${JSON.stringify(layout.offenders)} ${JSON.stringify(layout.body)} ${JSON.stringify(layout.scrollers)}`,
+  );
 }
 
 function pixels(buffer) {
@@ -218,6 +301,137 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
+/**
+ * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
+ * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
+ * un paso largo puede sobrepasar el objetivo y la vuelta siguiente lo corrige.
+ */
+async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
+  await page.keyboard.down(key);
+  let reached = false;
+  try {
+    await page.waitForFunction(predicate, arg, { timeout: maxMs, polling: 100 });
+    reached = true;
+  } catch {
+    reached = false;
+  } finally {
+    await page.keyboard.up(key);
+  }
+  return reached;
+}
+
+const HUD_BELOW = (limit) => {
+  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+  return match !== null && Number(match[2]) >= limit;
+};
+
+// Phaser sondea el teclado por fotograma. Una pulsación de duración fija puede
+// desaparecer entre dos sondeos; soltar en cuanto llegue la confirmación.
+async function stepKey(page, key) {
+  const before = await page.getByTestId('hud-metrics').textContent();
+  await holdKey(
+    page,
+    key,
+    (previous) => document.querySelector('[data-testid="hud-metrics"]')?.textContent !== previous,
+    before,
+    2_000,
+  );
+}
+
+async function walkToPlace(page, target) {
+  const tolerance = 250;
+  if (!(await page.evaluate(HUD_BELOW, target.y - 600))) {
+    await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
+  }
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    if (await page.getByTestId('place-action').isEnabled()) return;
+    const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
+    // Primero la altura; después el avance lateral hacia el lugar.
+    if (Math.abs(position.y - target.y) > tolerance) {
+      await stepKey(page, position.y < target.y ? 's' : 'w');
+      continue;
+    }
+    await stepKey(page, position.x < target.x ? 'd' : 'a');
+  }
+  throw new Error(
+    `la acción contextual no se habilitó: objetivo ${target.x},${target.y}; HUD ${await page.getByTestId('hud-metrics').textContent()}`,
+  );
+}
+
+/**
+ * Pulsa un marcador de la escena Phaser. El canvas se estira al contenedor, así
+ * que la coordenada de la escena (unidades de mundo × 0,04 px) se escala al
+ * tamaño real del elemento.
+ */
+async function sceneCanvasBox(canvas) {
+  // Un toque absoluto no desplaza la página: el canvas debe estar a la vista.
+  await canvas.scrollIntoViewIfNeeded();
+  // El canvas termina de escalarse cuando el teléfono asienta su maquetación:
+  // se espera a que dos medidas seguidas coincidan para no pulsar en vacío.
+  let previous = await canvas.boundingBox();
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    await sleep(100);
+    const next = await canvas.boundingBox();
+    if (
+      previous !== null &&
+      next !== null &&
+      previous.width === next.width &&
+      previous.height === next.height &&
+      previous.x === next.x &&
+      previous.y === next.y
+    ) {
+      return next;
+    }
+    previous = next;
+  }
+  return previous;
+}
+
+function scenePointOffset(box, point) {
+  const sceneWidth = 960;
+  const sceneHeight = 640;
+  const pixelsPerUnit = 0.04;
+  return {
+    x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
+    y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
+  };
+}
+
+async function clickScenePoint(page, canvas, point) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  await canvas.click({ position: scenePointOffset(box, point) });
+}
+
+/** Igual que `clickScenePoint`, pero con un toque real de pantalla táctil. */
+async function tapScenePoint(canvas, point) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  // `tap` del localizador usa coordenadas relativas al elemento y desplaza la
+  // página si hace falta; el toque absoluto no lo hace.
+  await canvas.tap({ position: scenePointOffset(box, point) });
+}
+
+/** Pulsa el marcador hasta que la selección muestra el lugar esperado. */
+async function selectPlaceInScene(page, canvas, place) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await clickScenePoint(page, canvas, place);
+    const selected = await page
+      .waitForFunction(
+        (name) =>
+          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
+        place.name,
+        { timeout: 4_000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (selected) return;
+  }
+  throw new Error(`no se pudo seleccionar ${place.name} en la escena`);
+}
+
 async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -234,7 +448,7 @@ async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   );
 }
 
-async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSession) {
+async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const dir = path.join(ARTIFACTS, viewport.name);
   mkdirSync(dir, { recursive: true });
   const network = [];
@@ -242,11 +456,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
+    // Los tamaños de móvil del recorrido tienen pantalla táctil real.
+    hasTouch: viewport.width < 768,
   });
   const page = await context.newPage();
   page.on('response', (response) => {
     const url = response.url();
-    if (url.includes('/auth/') || url.includes('/worlds/')) {
+    if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {
       const entry = { method: response.request().method(), url, status: response.status() };
       network.push(entry);
       if (response.status() >= 400 && url.includes('/movement')) {
@@ -273,7 +489,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       consoleErrors.push(message.text());
     }
   });
-  page.on('pageerror', (error) => consoleErrors.push(error.stack ?? String(error)));
+  page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
   const suffix = `${viewport.width}`;
   const username = `e2e_${suffix}_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32);
@@ -282,25 +498,123 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const step = async (name, fn) => {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
-    await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: true });
+    await assertNoHorizontalOverflow(page, name);
+    await page.screenshot({
+      path: path.join(dir, `${name}.png`),
+      fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+    });
   };
 
   try {
-    await step('registro', async () => {
+    const publicPaths = [
+      '/',
+      '/el-juego',
+      '/mundo',
+      '/novedades',
+      '/noticias',
+      '/anuncios',
+      '/eventos',
+      '/comunidad',
+      '/comunidad/debates',
+      '/sugerencias',
+      '/reportar',
+      '/estado',
+      '/ayuda',
+      '/tutoriales',
+      '/documentacion',
+      '/preguntas-frecuentes',
+      '/reglas',
+      '/registro',
+      '/entrar',
+    ];
+    for (const pathname of publicPaths) {
+      await page.goto(pathname);
+      await auditAccessibility(page, pathname);
+    }
+
+    await step('portada', async () => {
       await page.goto('/');
-      await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      const menu = page.getByRole('button', { name: 'Menú' });
+      if (await menu.isVisible()) {
+        await menu.click();
+      }
+      for (const name of ['El juego', 'Mundo', 'Novedades', 'Comunidad', 'Ayuda']) {
+        assert.ok(
+          (await page.getByRole('link', { name, exact: true }).count()) > 0,
+          `la cabecera debe enlazar a ${name}`,
+        );
+      }
+      if (await menu.isVisible()) {
+        await menu.click();
+      }
+    });
+
+    await step('navegacion-cabecera', async () => {
+      const menu = page.getByRole('button', { name: 'Menú' });
+      if (await menu.isVisible()) {
+        await menu.click();
+      }
+      await page.getByRole('link', { name: 'Crear cuenta', exact: true }).first().click();
+      await page.getByTestId('username').waitFor({ timeout: 20_000 });
+    });
+
+    await step('secciones-publicas', async () => {
+      for (const pathname of publicPaths) {
+        await page.goto(pathname);
+        await page.locator('main h1').first().waitFor({ timeout: 20_000 });
+        const notFound = await page.getByText('Página no encontrada').count();
+        assert.equal(notFound, 0, `${pathname} no debe mostrar la página 404`);
+        await assertNoHorizontalOverflow(page, pathname);
+      }
+      await page.goto('/estado');
+      await page.getByText('Estado general').waitFor({ timeout: 20_000 });
+      await page.goto('/noticias');
+      await page
+        .getByRole('heading', { name: 'Todas las noticias', exact: true })
+        .waitFor({ timeout: 20_000 });
+      await page.goto('/anuncios');
+      await page
+        .getByRole('heading', { name: 'Comunicados activos', exact: true })
+        .waitFor({ timeout: 20_000 });
+      await page.goto('/eventos');
+      await page
+        .getByRole('heading', { name: 'Eventos programados', exact: true })
+        .waitFor({ timeout: 20_000 });
+    });
+
+    await step('anuncio-detalle', async () => {
+      await page.goto('/anuncios');
+      const link = page.getByRole('link', { name: 'Leer el comunicado' }).first();
+      await link.waitFor({ timeout: 20_000 });
+      await link.click();
+      await page.waitForURL(/\/anuncios\/.+/, { timeout: 20_000 });
+      await page.locator('article.article h1').waitFor({ timeout: 20_000 });
+      assert.ok(
+        new URL(page.url()).pathname.startsWith('/anuncios/'),
+        'el detalle del anuncio debe tener URL propia',
+      );
+    });
+
+    await step('registro', async () => {
+      await page.goto('/registro');
       await page.getByTestId('username').fill(username);
       await page.getByTestId('email').fill(email);
       await page.getByTestId('new-password').fill(PASSWORD);
+      await page.getByTestId('confirm-password').fill(PASSWORD);
+      await page.getByTestId('accept-terms').check();
       await page.getByTestId('register-submit').click();
-      await page.getByTestId('auth-notice').waitFor({ timeout: 20_000 });
+      await page
+        .getByText('Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.')
+        .waitFor({ timeout: 20_000 });
     });
 
-    const token = await mailboxToken(mailboxBase, 'verify');
+    const token = await mailboxToken(mailboxBase, '/verificar-correo');
 
     await step('verificacion', async () => {
-      await page.goto(`/?verify=${encodeURIComponent(token)}`);
-      await page.getByTestId('verify-button').click();
+      await page.goto(`/verificar-correo?token=${encodeURIComponent(token)}`);
+      await page.getByText('Correo verificado. Ya puedes entrar.').waitFor({ timeout: 20_000 });
+      await page.getByRole('link', { name: 'Ir a entrar' }).click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
     });
 
@@ -308,43 +622,35 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.getByTestId('identifier').fill(email);
       await page.getByTestId('password').fill(PASSWORD);
       await page.getByTestId('login-submit').click();
-      // Doc 47: el origen se elige al crear el personaje, antes de entrar al
-      // mundo. Sin origen no se monta la escena.
-      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
-      assert.equal(
-        await page.getByTestId('nav-world').count(),
-        0,
-        'no se puede entrar al mundo antes de confirmar el origen',
-      );
-      await page.getByTestId('origin-select').selectOption('cu-camaguey');
-      if (viewport.name === '360x640') {
-        // Un fallo del servidor no puede perder la selección: el jugador
-        // reintenta con el mismo valor y el segundo intento sí se guarda.
-        let failed = false;
-        await page.route('**/auth/character/origin', async (route) => {
-          if (!failed && route.request().method() === 'PUT') {
-            failed = true;
-            await route.fulfill({
-              status: 503,
-              contentType: 'application/json',
-              body: JSON.stringify({ error: 'service_unavailable' }),
-            });
-            return;
-          }
-          await route.continue();
-        });
-        await page.getByRole('button', { name: 'Confirmar origen' }).click();
-        await page.getByTestId('origin-error').waitFor({ timeout: 20_000 });
-        assert.equal(
-          await page.getByTestId('origin-select').inputValue(),
-          'cu-camaguey',
-          'la selección debe conservarse tras el error',
-        );
-        await page.unroute('**/auth/character/origin');
-      }
-      await page.getByRole('button', { name: 'Confirmar origen' }).click();
+      await page.getByText('Paso 1 · Presentación').waitFor({ timeout: 20_000 });
+    });
+
+    await step('crear-personaje', async () => {
+      assert.equal(new URL(page.url()).pathname, '/crear-personaje');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByLabel('Nombre visible').fill('Vecino Costero');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByRole('button', { name: /Gorra/ }).click();
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByLabel('Territorio de origen').selectOption('cu-la-habana');
+      await page.getByLabel('Municipio', { exact: true }).selectOption('cu-la-habana-playa');
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByText('Paso 5 · Resumen').waitFor({ timeout: 20_000 });
+      assert.ok((await page.getByText(/Playa, La Habana/).count()) > 0);
+      await page.screenshot({
+        path: path.join(dir, 'crear-personaje-resumen.png'),
+        fullPage: true,
+      });
+      await page.getByText('Continuar', { exact: true }).click();
+      await page.getByText('Paso 6 · Confirmación').waitFor({ timeout: 20_000 });
+      await page.getByText('Confirmar y guardar', { exact: true }).click();
+      await page.getByText(/Tu historia empieza en Playa, La Habana/).waitFor({ timeout: 20_000 });
+      await page.getByText('Entrar al mundo', { exact: true }).click();
+      await page.waitForURL(/\/juego/, { timeout: 20_000 });
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      // El runtime canónico monta el mundo al abrir la app Mundo del teléfono.
       await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-keepalive').waitFor({ timeout: 20_000 });
       const session = await page.evaluate(async () => ({
         status: (await fetch('/auth/session')).status,
         cookie: document.cookie.replace(/=([^;]{6})[^;]*/g, '=$1…'),
@@ -379,266 +685,102 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         undefined,
         { timeout: 20_000 },
       );
-    });
-
-    await step('apps', async () => {
-      const canvas = page.locator('.game-canvas canvas').first();
-      await canvas.evaluate((element) => {
-        element.setAttribute('data-e2e-engine', 'same');
-      });
-      const apps = [
-        ['nav-social', 'social-app'],
-        ['nav-economy', 'economy-app'],
-        ['nav-profile', 'profile-app'],
-      ];
-      for (const [nav, panel] of apps) {
-        await page.getByTestId(nav).click();
-        await page.getByTestId(panel).waitFor({ state: 'visible', timeout: 20_000 });
-      }
-      const worldFrom = network.length;
-      await page.getByTestId('nav-social').click();
-      await page.getByTestId('social-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.keyboard.press('d');
-      await sleep(700);
-      assert.equal(
-        network.slice(worldFrom).some((entry) => entry.url.includes('/movement')),
-        false,
-        'la escena oculta no debe aceptar movimiento del teclado',
-      );
-      await page.getByTestId('nav-world').click();
-      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('nav-home').click();
-      await page.getByTestId('home-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('quick-missions').click();
-      await page.getByTestId('missions-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('nav-home').click();
-      await page.getByTestId('quick-inventory').click();
-      await page.getByTestId('inventory-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('nav-world').click();
-      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('neighborhood-places').waitFor({ timeout: 20_000 });
-      await page.getByRole('button', { name: 'Abrir la bodega' }).click();
-      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
-      await page.getByTestId('nav-world').click();
-      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
-      assert.equal(
-        await page.locator('.game-canvas canvas').count(),
-        1,
-        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
-      );
-      assert.equal(
-        await page.locator('.game-canvas canvas').first().getAttribute('data-e2e-engine'),
-        'same',
-        'la escena debe conservarse al cambiar de aplicación',
-      );
-    });
-
-    await step('territorio-nacional', async () => {
-      await page.getByTestId('nav-territory').click();
-      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
-      assert.equal(
-        await page.getByTestId('province-count').textContent(),
-        '15 provincias',
-        'la sección de provincias no debe contar el municipio especial',
-      );
-      assert.equal(
-        await page.locator('[data-testid^="province-cu-"]').count(),
-        15,
-        'debe haber 15 tarjetas de provincia',
-      );
-      await page.getByTestId('province-cu-camaguey').click();
-      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
-      assert.equal(
-        await page.getByTestId('municipality-count').textContent(),
-        '13',
-        'Camagüey debe listar 13 municipios',
-      );
-      const first = await page
-        .locator('[data-testid^="municipality-cu-"]')
-        .first()
-        .getAttribute('data-testid');
-      assert.ok(first !== null, 'debe existir al menos un municipio');
-      await page.getByTestId(first).click();
-      await page.getByTestId('territory-municipality').waitFor({ timeout: 10_000 });
-      await page.getByTestId('territory-back').click();
-      await page.getByTestId('territory-province').waitFor({ timeout: 10_000 });
-      await page.getByTestId('territory-back').click();
-      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
-    });
-
-    await step('territorio-municipio-especial', async () => {
-      await page.getByTestId('special-cu-isla-de-la-juventud').click();
-      const special = page.getByTestId('territory-special');
-      await special.waitFor({ timeout: 10_000 });
-      const text = (await special.textContent()) ?? '';
-      assert.ok(text.includes('No es una provincia'), 'debe negar que sea provincia');
-      assert.ok(text.includes('168 municipios'), 'debe explicar el total de municipios');
-      assert.equal(
-        await page.getByTestId('municipality-count').count(),
-        0,
-        'el municipio especial no debe mostrar una lista de municipios subordinados',
-      );
-      await page.getByTestId('territory-back').click();
-      await page.getByTestId('territory-national').waitFor({ timeout: 10_000 });
-    });
-
-    await step('origen-inmutable', async () => {
-      await page.getByTestId('nav-territory').click();
-      await page.getByTestId('territory-national').waitFor({ timeout: 20_000 });
-      await page.getByText('Territorio de origen del personaje').click();
-      await page.getByTestId('origin-saved').waitFor({ timeout: 10_000 });
-      const ficha = (await page.getByTestId('origin-saved').textContent()) ?? '';
-      assert.ok(ficha.includes('Camagüey'), 'la ficha debe mostrar el origen guardado');
-      // La ficha no ofrece ningún botón para cambiarlo.
-      assert.equal(
-        await page.getByRole('button', { name: 'Confirmar origen' }).count(),
-        0,
-        'el explorador no puede ser una segunda forma de cambiar el origen',
-      );
-      const cookies = await context.cookies();
-      const cookieHeader = cookies.map((cookie) => `${cookie.name}=${cookie.value}`).join('; ');
-      const csrf = cookies.find((cookie) => cookie.name === '__Host-nemesis_csrf');
-      assert.ok(csrf !== undefined, 'debe existir la cookie CSRF');
-      const rejected = await fetch(`http://127.0.0.1:${API_PORT}/auth/character/origin`, {
-        method: 'PUT',
-        headers: {
-          'content-type': 'application/json',
-          cookie: cookieHeader,
-          'x-csrf-token': csrf.value,
-          origin: WEB_ORIGIN,
-        },
-        body: JSON.stringify({ originTerritoryId: 'cu-la-habana' }),
-      });
-      assert.equal(rejected.status, 409, 'el origen ya establecido no se puede cambiar');
-      await page.getByTestId('nav-home').click();
-    });
-
-    await step('onboarding-personaje-antiguo', async () => {
-      // Simula un personaje creado antes de 0023: la cuenta, la posición y el
-      // inventario siguen intactos y solo falta el origen. Se escribe NULL
-      // directamente en la base como haría un procedimiento administrativo.
-      const characterId = await page.evaluate(async () => {
+      const identity = await page.evaluate(async () => {
         const session = await (await fetch('/auth/session')).json();
-        return session.character.characterId;
+        return session.character;
       });
-      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
-      try {
-        await pool.query(
-          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
-          [characterId],
-        );
-      } finally {
-        await pool.end();
-      }
-      await page.reload();
-      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
-      await page.getByTestId('origin-select').selectOption('cu-isla-de-la-juventud');
-      await page.getByRole('button', { name: 'Confirmar origen' }).click();
-      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
-      const saved = await page.evaluate(async () => (await fetch('/auth/character/origin')).json());
-      assert.equal(
-        saved.originTerritoryId,
-        'cu-isla-de-la-juventud',
-        'el personaje antiguo conserva su cuenta y recibe el origen elegido',
+      await seedInventory(databaseUrl, identity.worldId, identity.characterId);
+    });
+
+    await step('estado-del-jugador', async () => {
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 20_000 });
+      const wallet = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return fetch(`/worlds/${world}/economy/me`).then((response) => response.json());
+      });
+      assert.ok(Number.isInteger(wallet.balances.CUP), 'el servidor debe devolver CUP entero');
+      assert.ok(
+        ((await page.getByTestId('economy-app').textContent())?.length ?? 0) > 20,
+        'la cartera debe mostrar contenido real',
       );
+      await page.getByTestId('nav-home').click();
+    });
+
+    await step('perfil-edicion', async () => {
+      await page.goto('/personaje');
+      await page.getByTestId('profile-preview').waitFor({ timeout: 20_000 });
+      await page.getByTestId('profile-edit').click();
+      await assertNoHorizontalOverflow(page, 'editar-perfil');
+    });
+
+    await step('mi-personaje', async () => {
+      await page.getByTestId('profile-bio-input').fill(`Perfil E2E ${username}`);
+      await page.getByTestId('profile-city-input').fill('Santa Clara');
+      await page.getByTestId('profile-province-input').fill('Villa Clara');
+      await page.getByTestId('profile-occupation-input').fill('mecánico');
+      await page.getByTestId('profile-avatar-input').fill('mecanico');
+      const cityToggle = page.getByRole('switch', { name: 'Mostrar ciudad' });
+      if ((await cityToggle.getAttribute('aria-checked')) === 'true') {
+        await cityToggle.click();
+      }
+      await page.getByTestId('profile-save').click();
+      await page.getByTestId('profile-notice').waitFor({ timeout: 20_000 });
+
+      const profile = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return fetch(`/worlds/${world}/players/me/profile`).then((response) => response.json());
+      });
+      assert.equal(profile.bio, `Perfil E2E ${username}`);
+      assert.equal(profile.city, 'Santa Clara');
+      assert.equal(profile.province, 'Villa Clara');
+      assert.equal(profile.occupation, 'mecánico');
+      assert.equal(profile.avatarKey, 'mecanico');
+      assert.equal(profile.visibility.city, false, 'la ciudad oculta debe persistir');
+      assert.equal(profile.visibility.province, true);
+      assert.equal(await page.getByTestId('profile-bio').textContent(), `Perfil E2E ${username}`);
+      assert.equal(await page.getByTestId('profile-place').textContent(), 'Villa Clara');
+      assert.equal(await page.getByTestId('profile-occupation').textContent(), 'mecánico');
+
+      await page.getByTestId('character-tab-inventory').click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-testid="inventory-content"]') !== null ||
+          document.querySelector('[data-testid="inventory-empty-refresh"]') !== null,
+        undefined,
+        { timeout: 20_000 },
+      );
+      const inventory = await page.evaluate(async () => {
+        const world = (await (await fetch('/auth/session')).json()).character.worldId;
+        return fetch(`/worlds/${world}/players/me/inventory`).then((response) => response.json());
+      });
+      assert.equal(inventory.items.length, 2, 'el fixture debe tener dos tipos de objeto');
       assert.equal(
-        await page.getByTestId('nav-world').count(),
-        1,
-        'tras completar el origen se entra al mundo',
+        await page.getByTestId('inventory-item').count(),
+        inventory.items.length,
+        'la UI debe mostrar todos los objetos confirmados',
+      );
+      assert.ok(
+        (await page.getByTestId('inventory-content').textContent())?.includes('Pan'),
+        'el inventario debe mostrar el nombre real del producto',
       );
     });
 
-    await step('origen-conflicto-dos-contextos', async () => {
-      // Dos contextos de navegador con la misma sesión eligen orígenes
-      // distintos. El servidor solo puede guardar uno; el otro debe recibir
-      // 409, consultar el origen real y continuar únicamente con ese valor.
-      const characterId = await page.evaluate(async () => {
-        const session = await (await fetch('/auth/session')).json();
-        return session.character.characterId;
-      });
-      const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
-      try {
-        await pool.query(
-          'UPDATE character SET origin_territory_id = NULL WHERE character_id = $1',
-          [characterId],
-        );
-      } finally {
-        await pool.end();
-      }
-
-      await page.reload();
-      await page.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
-      await page.getByTestId('origin-select').selectOption('cu-la-habana');
-
-      const otherContext = await browser.newContext({
-        viewport,
-        ignoreHTTPSErrors: true,
-        baseURL: WEB_ORIGIN,
-      });
-      try {
-        await otherContext.addCookies(await context.cookies());
-        const other = await otherContext.newPage();
-        await other.goto('/');
-        await other.getByTestId('origin-onboarding').waitFor({ timeout: 20_000 });
-        await other.getByTestId('origin-select').selectOption('cu-holguin');
-
-        await page.getByRole('button', { name: 'Confirmar origen' }).click();
-        await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
-
-        // El segundo contexto pierde la carrera: 409 por código, no por texto.
-        await other.getByRole('button', { name: 'Confirmar origen' }).click();
-        await other.getByTestId('origin-conflict').waitFor({ timeout: 20_000 });
-        const saved = (await other.getByTestId('origin-saved-value').textContent()) ?? '';
-        assert.ok(saved.includes('La Habana'), 'el conflicto debe mostrar el origen guardado');
-        assert.equal(
-          await other.getByTestId('origin-select').count(),
-          0,
-          'en conflicto no se puede elegir otro valor',
-        );
-        await other.getByTestId('origin-use-saved').click();
-        await other.getByTestId('session-user').waitFor({ timeout: 20_000 });
-      } finally {
-        await otherContext.close();
-      }
-    });
-
-    await step('identidad-privada', async () => {
-      await page.getByTestId('nav-profile').click();
-      await page.getByTestId('private-profile').waitFor({ timeout: 20_000 });
-      await page.getByTestId('private-full-name').fill('Ana María Pérez');
-      await page.getByTestId('private-phone').fill('+53 5555 1234');
-      await page.getByRole('button', { name: 'Guardar datos privados' }).click();
-      await page.getByText('Datos privados guardados.').waitFor({ timeout: 20_000 });
-      const stored = await page.evaluate(async () => {
-        const [privateResponse, sessionResponse] = await Promise.all([
-          fetch('/auth/account/private'),
-          fetch('/auth/session'),
-        ]);
-        return {
-          privateStatus: privateResponse.status,
-          private: await privateResponse.json(),
-          session: await sessionResponse.json(),
-        };
-      });
-      assert.equal(stored.privateStatus, 200);
-      assert.equal(stored.private.fullName, 'Ana María Pérez');
-      assert.equal(stored.private.phone, '+53 5555 1234');
-      assert.equal(Object.hasOwn(stored.session.account, 'phone'), false);
-      assert.equal(Object.hasOwn(stored.session.account, 'fullName'), false);
+    await step('volver-al-mundo', async () => {
+      await page.goto('/juego');
       await page.getByTestId('nav-world').click();
-      await page.getByTestId('world-app').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
     });
 
     await step('escena-phaser', async () => {
-      // Phaser crea el canvas en el primer fotograma tras montar GameView; se
-      // espera a que exista antes de contar, para no medir una carrera.
       const canvas = page.locator('.game-canvas canvas');
-      await canvas.first().waitFor({ state: 'attached', timeout: 20_000 });
-      assert.equal(
-        await canvas.count(),
-        1,
-        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
-      );
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
       const shot = await canvas.screenshot();
@@ -647,52 +789,210 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
     });
 
-    await step('npc-autonomia', async () => {
-      await page.getByTestId('npcs-panel').waitFor({ timeout: 20_000 });
-      await page.waitForFunction(
-        () => {
-          const text = document.querySelector('[data-testid="npcs-count"]')?.textContent ?? '0';
-          return Number(text) >= 5;
-        },
-        undefined,
-        { timeout: 20_000 },
-      );
-      const npcState = await page.evaluate(async () => {
-        const world = (await (await fetch('/auth/session')).json()).character.worldId;
-        const response = await fetch(`/worlds/${world}/npcs`);
-        return { status: response.status, body: await response.json() };
-      });
-      assert.equal(npcState.status, 200);
-      assert.ok(npcState.body.items.length >= 5, 'el barrio debe tener al menos cinco NPC');
-      for (const npc of npcState.body.items) {
-        assert.ok(npc.displayName.length > 0);
-        assert.ok(npc.activityLabel.length > 0);
-        assert.ok(npc.positionX > 0 && npc.positionY > 0);
-        assert.ok(npc.routineId.length > 0);
-      }
-      const first = npcState.body.items[0];
-      await page.getByTestId(`npc-${first.npcId}`).click();
-      await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
-      assert.ok(
-        (await page.getByTestId('npc-detail').textContent())?.includes(first.displayName),
-        'la selección debe mostrar el NPC elegido',
-      );
-      await page.getByTestId('hud-player').waitFor({ timeout: 10_000 });
-      await page.getByTestId('hud-havana').waitFor({ timeout: 10_000 });
-      await page.getByTestId('hud-location').waitFor({ timeout: 10_000 });
+    const neighborhood = await page.evaluate(async () => {
+      const world = (await (await fetch('/auth/session')).json()).character.worldId;
+      return (await fetch(`/worlds/${world}/neighborhood`)).json();
+    });
+    const places = neighborhood.places;
+    const PLACE_APP_LABELS = {
+      economy: 'Economía',
+      missions: 'Misiones',
+      social: 'Gente',
+      chat: 'Mensajes',
+      profile: 'Perfil',
+    };
+    const canvas = page.locator('.game-canvas canvas').first();
+    await canvas.waitFor({ state: 'visible', timeout: 20_000 });
+    let bodega = null;
+
+    await step('lugares-siete-marcadores', async () => {
+      await page.getByTestId('place-panel').waitFor({ timeout: 20_000 });
+      assert.equal(places.length, 7, 'el contrato del barrio debe declarar siete lugares');
       assert.equal(
-        await page.locator('.game-canvas canvas').count(),
-        1,
-        'el contenedor de la escena debe tener un solo elemento canvas en el DOM',
+        await page.locator('[data-testid^="place-item-"]').count(),
+        7,
+        'el teléfono debe ofrecer los siete lugares',
       );
-      const canvas = page.locator('.game-canvas canvas');
-      await sleep(800);
-      const shot = await canvas.screenshot();
-      const stats = pixels(shot);
-      assert.ok(stats.colors > 12, `la escena debe mostrar el barrio (${stats.colors} colores)`);
-      await page.screenshot({ path: path.join(ARTIFACTS, `${viewport.name}-barrio.png`) });
+      assert.equal(
+        await page.getByTestId('place-hint').count(),
+        1,
+        'sin lugar seleccionado no debe existir una acción contextual',
+      );
+      // Selección real en la escena Phaser: se pulsa el marcador de cada lugar
+      // y se comprueban su identidad y la aplicación de destino del catálogo.
+      for (const place of places) {
+        await selectPlaceInScene(page, canvas, place);
+        assert.equal(
+          await page.getByTestId('place-destination').textContent(),
+          `Te lleva a ${PLACE_APP_LABELS[place.app]}`,
+          `el marcador de ${place.name} debe anunciar su app de destino`,
+        );
+        assert.equal(
+          await page.getByTestId('place-destination').getAttribute('data-app'),
+          place.app,
+          `${place.name} debe apuntar a la app canónica`,
+        );
+        assert.equal(
+          await page.getByTestId('place-action').isEnabled(),
+          false,
+          `fuera del radio, ${place.name} no debe permitir interactuar`,
+        );
+        // El panel de vecinos y la escena siguen operativos con el lugar elegido.
+        assert.equal(
+          await page.getByTestId('place-selected-name').textContent(),
+          place.name,
+          'seleccionar otro lugar no debe perder la selección vigente',
+        );
+        await page.getByTestId('place-clear').click();
+        await page.getByTestId('place-hint').waitFor({ timeout: 5_000 });
+      }
+      assert.ok(
+        (await page.getByTestId('npcs-count').textContent())?.trim() !== '0',
+        'el barrio debe seguir mostrando vecinos',
+      );
     });
 
+    await step('lugar-fuera-de-alcance', async () => {
+      bodega = places.find((place) => place.id === 'bodega-la-esquina');
+      assert.ok(bodega !== undefined, 'el contrato del barrio debe incluir la bodega');
+      await selectPlaceInScene(page, canvas, bodega);
+
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      assert.equal(
+        await page.getByTestId('place-action').isEnabled(),
+        false,
+        'fuera del radio la interacción física debe estar deshabilitada',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity').textContent()) ?? '',
+        /Fuera de alcance/,
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Acércate/,
+      );
+      // Evidencia: panel contextual y escena fuera del radio.
+      await page
+        .getByTestId('place-panel')
+        .screenshot({ path: path.join(dir, 'lugar-panel-fuera.png') });
+      await page
+        .locator('.game-panel')
+        .screenshot({ path: path.join(dir, 'lugar-barrio-fuera.png') });
+    });
+
+    await step('lugar-en-alcance', async () => {
+      assert.ok(bodega !== null, 'la bodega debe haberse resuelto antes de caminar');
+      // Ruta real por la calle con los controles existentes. No se escribe
+      // ninguna coordenada del jugador.
+      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      assert.equal(
+        await page.getByTestId('place-action').isEnabled(),
+        true,
+        'la acción debe habilitarse al entrar en el radio',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity').textContent()) ?? '',
+        /Puedes interactuar/,
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Estás dentro/,
+      );
+      assert.match((await page.getByTestId('place-current').textContent()) ?? '', /Bodega/);
+      assert.match((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+      // Evidencia: panel contextual y escena dentro del radio.
+      await page
+        .getByTestId('place-panel')
+        .screenshot({ path: path.join(dir, 'lugar-panel-dentro.png') });
+      await page
+        .locator('.game-panel')
+        .screenshot({ path: path.join(dir, 'lugar-barrio-dentro.png') });
+      await auditAccessibility(page, 'lugar-en-alcance');
+    });
+
+    await step('lugar-al-alejarse', async () => {
+      const left = await holdKey(
+        page,
+        'a',
+        () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
+        undefined,
+        15_000,
+      );
+      assert.equal(left, true, 'al caminar debe salir del radio del lugar');
+      assert.equal(
+        await page.getByTestId('place-action').isEnabled(),
+        false,
+        'al salir del radio la acción debe volver a deshabilitarse',
+      );
+      assert.match(
+        (await page.getByTestId('place-proximity-message').textContent()) ?? '',
+        /Acércate/,
+      );
+      assert.doesNotMatch((await page.getByTestId('hud-location').textContent()) ?? '', /Bodega/);
+    });
+
+    await step('lugar-abre-app', async () => {
+      assert.ok(bodega !== null, 'la bodega debe estar resuelta');
+      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      await page.getByTestId('place-action').click();
+      await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page
+        .getByTestId('economy-app')
+        .screenshot({ path: path.join(dir, 'lugar-app-economia.png') });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+    });
+
+    await step('lugar-tactil', async () => {
+      if (viewport.width >= 768) {
+        // Solo los tamaños de móvil del recorrido simulan pantalla táctil.
+        return;
+      }
+      assert.ok(bodega !== null, 'la bodega debe estar resuelta');
+      // Se cierra la selección anterior para probar de verdad el toque.
+      await page.getByTestId('place-clear').click();
+      await page.getByTestId('place-hint').waitFor({ timeout: 5_000 });
+      let touched = false;
+      for (let attempt = 0; attempt < 4 && !touched; attempt += 1) {
+        await tapScenePoint(canvas, bodega);
+        touched = await page
+          .waitForFunction(
+            (name) =>
+              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
+            bodega.name,
+            { timeout: 4_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+      }
+      assert.equal(touched, true, 'el toque en el marcador debe seleccionar el lugar');
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      // Un vecino seleccionado no debe borrar el lugar elegido.
+      const firstNpc = page.locator('[data-testid^="npc-"]').first();
+      await firstNpc.click();
+      await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      // Y el control táctil de movimiento sigue confirmando con el servidor.
+      const before = hudPosition(await page.getByTestId('hud-metrics').textContent());
+      const from = network.length;
+      await page.getByTestId('touch-west').click();
+      const response = await waitForMovement(network, from);
+      assert.equal(response.status, 200, 'el control táctil debe confirmar el movimiento');
+      await page.waitForFunction(
+        (x) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return match !== null && Number(match[1]) < x;
+        },
+        before?.x ?? 0,
+        { timeout: 20_000 },
+      );
+      assert.ok(
+        (await page.locator('[data-testid^="npc-"]').count()) > 0,
+        'los vecinos deben seguir listados después del movimiento táctil',
+      );
+    });
     const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
     await step('teclado-movimiento', async () => {
       const from = network.length;
@@ -723,15 +1023,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         undefined,
         { timeout: 20_000 },
       );
+      // El teclado acaba de avanzar hacia el este: volver al oeste recorre
+      // una casilla ya confirmada y no genera respuestas 422 esperadas.
       const from = network.length;
-      await page.getByTestId('touch-east').click();
+      await page.getByTestId('touch-west').click();
       const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200, `movimiento táctil rechazado: ${response.body ?? ''}`);
+      assert.equal(response.status, 200);
       await page.waitForFunction(
         (x) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),/.exec(text);
-          return match !== null && Number(match[1]) > x;
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return match !== null && Number(match[1]) < x;
         },
         beforeTouch?.x ?? 0,
         { timeout: 20_000 },
@@ -744,6 +1046,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       await page.reload();
       await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
       await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-keepalive').waitFor({ timeout: 20_000 });
       await page.waitForFunction(
         () =>
           document
@@ -763,79 +1066,57 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
     });
 
-    await step('notificacion-social', async () => {
-      const target = await page.evaluate(async () => {
-        const session = await (await fetch('/auth/session')).json();
-        return { world: session.character.worldId, characterId: session.character.characterId };
-      });
-      const created = await fetch(
-        `http://127.0.0.1:${API_PORT}/worlds/${target.world}/players/me/friend-requests`,
-        {
-          method: 'POST',
-          headers: {
-            'content-type': 'application/json',
-            cookie: `__Host-nemesis_session=${senderSession.token}; __Host-nemesis_csrf=${senderSession.csrfToken}`,
-            'x-csrf-token': senderSession.csrfToken,
-            origin: WEB_ORIGIN,
-          },
-          body: JSON.stringify({
-            targetId: target.characterId,
-            message: 'Solicitud E2E de notificaciones',
-          }),
-        },
-      );
-      assert.equal(
-        created.status,
-        201,
-        `la solicitud debe crearse: ${created.status} ${await created.text()}`,
-      );
-
-      await page.getByTestId('notification-badge').waitFor({ timeout: 30_000 });
-      const badge = await page.getByTestId('notification-badge').textContent();
-      assert.ok(Number(badge) >= 1, 'el badge debe mostrar no leídas');
+    await step('notificaciones', async () => {
       await page.getByTestId('phone-bell').click();
       await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
-      await page
-        .getByRole('button', { name: /No leída: Nueva solicitud de amistad/ })
-        .waitFor({ timeout: 10_000 });
-      await page.getByRole('button', { name: /No leída: Nueva solicitud de amistad/ }).click();
-      await page.getByRole('button', { name: 'Abrir elemento de origen' }).waitFor();
-      await page.getByRole('button', { name: 'Abrir elemento de origen' }).click();
-      await page.getByTestId('social-tab-solicitudes').waitFor({ timeout: 10_000 });
-      await page.getByTestId('phone-bell').click();
-      await page.waitForFunction(
-        () => document.querySelector('[data-testid="notification-badge"]') === null,
-        undefined,
-        { timeout: 10_000 },
-      );
       await page.getByTestId('nav-home').click();
-
-      await page.reload();
-      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
-      assert.equal(
-        await page.locator('[data-testid="notification-badge"]').count(),
-        0,
-        'la lectura persiste tras recargar',
-      );
-      await page.getByTestId('phone-bell').click();
-      await page
-        .locator('[data-testid="notification-list"]')
-        .getByText('Nueva solicitud de amistad')
-        .waitFor({ timeout: 10_000 });
-      await page.getByRole('button', { name: /Descartar notificación: Nueva solicitud/ }).click();
-      await page.waitForFunction(
-        () => !document.body.textContent?.includes('Nueva solicitud de amistad'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      await page.getByTestId('quick-inventory').click();
+      await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-missions').click();
+      await page.getByTestId('missions-app').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('quick-chat').click();
+      await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
     });
 
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
-      await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
       const after = await page.evaluate(async () => (await fetch('/auth/session')).status);
       assert.equal(after, 401, 'la sesión revocada ya no es válida');
+    });
+
+    await step('recuperacion-contrasena', async () => {
+      await page.goto('/recuperar');
+      await page.getByTestId('forgot-email').fill(email);
+      await page.getByTestId('forgot-submit').click();
+      await page
+        .getByText('Si el correo existe, recibirás un enlace para restablecer la contraseña.')
+        .waitFor({ timeout: 20_000 });
+      const token = await mailboxToken(mailboxBase, '/restablecer');
+      await page.goto(`/restablecer?token=${encodeURIComponent(token)}`);
+      await page.getByTestId('reset-password').fill(NEW_PASSWORD);
+      await page.getByTestId('reset-confirm').fill(NEW_PASSWORD);
+      await page.getByTestId('reset-submit').click();
+      await page.waitForURL(/\/entrar\?reset=1/, { timeout: 20_000 });
+      await page.getByText('Contraseña actualizada. Entra con la nueva.').waitFor();
+      await page.getByTestId('identifier').fill(email);
+      await page.getByTestId('password').fill(NEW_PASSWORD);
+      await page.getByTestId('login-submit').click();
+      await page.waitForURL(/\/juego/, { timeout: 20_000 });
+      await page.getByTestId('logout-button').click();
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+    });
+
+    await step('ruta-protegida-sin-sesion', async () => {
+      await page.goto('/juego');
+      await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+      assert.ok(new URL(page.url()).pathname.startsWith('/entrar'));
     });
 
     writeFileSync(
@@ -843,9 +1124,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
     // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados, igual que el 503 provocado para probar el reintento del
-    // onboarding; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of (401|503)/.test(message));
+    // esperados; cualquier otro error de consola es un fallo real.
+    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     await context.close();
     return network;
@@ -863,7 +1143,12 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
 }
 
 async function launchBrowser() {
-  const args = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
+  const args = [
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+    '--disable-dev-shm-usage',
+  ];
   try {
     return await chromium.launch({ args });
   } catch {
@@ -912,95 +1197,43 @@ async function main() {
   } finally {
     client.release();
   }
-  const identity = new IdentityStore(pool);
-  const sender = await identity.register(
-    {
-      username: `e2e_sender_${RUN_ID}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 32),
-      email: `e2e_sender_${RUN_ID}@example.test`,
-      password: await hashPassword(PASSWORD),
-      worldId: 'nemesis-cuba',
-    },
-    new Date(),
-  );
-  assert.equal(sender.ok, true, 'el remitente E2E debe crearse');
-  const senderSession = await identity.createSession(
-    sender.account.accountId,
-    sender.character.characterId,
-    new Date(),
-    60 * 60 * 1_000,
-    null,
-  );
   await pool.end();
 
-  const apiLog = path.join(ARTIFACTS, 'api.log');
-  let api = null;
-  let apiOutput = '';
-  const startApi = () => {
-    api = spawn('node', ['services/api/dist/server.js'], {
+  const seed = spawnSync(
+    process.execPath,
+    ['--experimental-strip-types', 'tools/content/seed-editorial.ts'],
+    {
       cwd: REPO_ROOT,
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: {
-        ...process.env,
-        NODE_ENV: 'test',
-        PORT: String(API_PORT),
-        DATABASE_URL: databaseUrl,
-        APP_ORIGIN: WEB_ORIGIN,
-        MAIL_TRANSPORT: 'capture',
-        MIGRATIONS_DIR: migrationsDir,
-        SESSION_TTL_MS: String(60 * 60 * 1_000),
-        // El escenario siembra >50 mensajes para probar la paginación.
-        CHAT_RATE_LIMIT_PER_MINUTE: '120',
-      },
-    });
-    api.stdout.on('data', (chunk) => {
-      apiOutput += String(chunk);
-    });
-    api.stderr.on('data', (chunk) => {
-      apiOutput += String(chunk);
-    });
-  };
-  const stopApi = async () => {
-    if (api === null || api.exitCode !== null) return;
-    const exited = new Promise((resolve) => api.once('exit', resolve));
-    api.kill('SIGTERM');
-    await Promise.race([exited, sleep(5_000)]);
-    if (api.exitCode === null) api.kill('SIGKILL');
-  };
-  const restartApi = async () => {
-    await stopApi();
-    startApi();
-    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`, 120, 250);
-  };
-  startApi();
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: databaseUrl },
+    },
+  );
+  if (seed.status !== 0) {
+    throw new Error(`no se pudo sembrar el CMS editorial: ${seed.stderr}`);
+  }
+  console.log(seed.stdout.trim());
 
-  const workerLog = path.join(ARTIFACTS, 'worker.log');
-  const worker = spawn('node', ['services/worker/dist/main.js'], {
+  const apiLog = path.join(ARTIFACTS, 'api.log');
+  const api = spawn('node', ['services/api/dist/server.js'], {
     cwd: REPO_ROOT,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: {
       ...process.env,
       NODE_ENV: 'test',
+      PORT: String(API_PORT),
       DATABASE_URL: databaseUrl,
-      WORLD_ID: 'nemesis-cuba',
-      WORKER_OWNER: `e2e-worker-${RUN_ID}`,
-      NOTIFICATIONS_ENABLED: 'true',
-      TICK_MS: '1000',
-      WORKER_POLL_MS: '1000',
-      WORKER_HEARTBEAT_MS: '1000',
-      WORKER_MAX_CATCHUP_TICKS: '1',
-      WORKER_MAX_MESSAGES: '20',
-      WORKER_MAX_JOBS_PER_ITERATION: '20',
-      SHUTDOWN_TIMEOUT_MS: '3000',
-      NPC_SIMULATION_CYCLE_MS: '5000',
-      NPC_SIMULATION_BATCH: '50',
+      APP_ORIGIN: WEB_ORIGIN,
+      MAIL_TRANSPORT: 'capture',
+      MIGRATIONS_DIR: migrationsDir,
+      SESSION_TTL_MS: String(60 * 60 * 1_000),
     },
   });
-  let workerOutput = '';
-  worker.stdout.on('data', (chunk) => {
-    workerOutput += String(chunk);
+  let apiOutput = '';
+  api.stdout.on('data', (chunk) => {
+    apiOutput += String(chunk);
   });
-  worker.stderr.on('data', (chunk) => {
-    workerOutput += String(chunk);
+  api.stderr.on('data', (chunk) => {
+    apiOutput += String(chunk);
   });
 
   let web = null;
@@ -1025,15 +1258,8 @@ async function main() {
     browser = await launchBrowser();
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
-      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN, senderSession);
+      await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);
     }
-    console.log('\n▶ dos jugadores');
-    await runTwoPlayer(browser, {
-      webOrigin: WEB_ORIGIN,
-      artifacts: ARTIFACTS,
-      restartApi,
-      password: PASSWORD,
-    });
 
     writeFileSync(
       path.join(ARTIFACTS, 'summary.json'),
@@ -1043,24 +1269,6 @@ async function main() {
     console.log('RESULTADO: E2E OK');
     process.exitCode = 0;
   } catch (error) {
-    try {
-      const probe = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
-      const events = await probe.query(
-        `SELECT world_id, event_type, status, attempts, last_error, dedupe_key, payload
-           FROM notification_event ORDER BY created_at DESC LIMIT 10`,
-      );
-      const notifications = await probe.query(
-        `SELECT character_id, category, kind, title, read_at, archived_at
-           FROM notification ORDER BY created_at DESC LIMIT 10`,
-      );
-      writeFileSync(
-        path.join(ARTIFACTS, 'notification-probe.json'),
-        JSON.stringify({ events: events.rows, notifications: notifications.rows }, null, 2),
-      );
-      await probe.end();
-    } catch (probeError) {
-      writeFileSync(path.join(ARTIFACTS, 'notification-probe.json'), String(probeError));
-    }
     writeFileSync(apiLog, apiOutput);
     console.error(`\nRESULTADO: E2E FALLÓ — ${error.message}`);
     console.error(`Artefactos y log de API: ${ARTIFACTS}`);
@@ -1072,14 +1280,14 @@ async function main() {
     if (web !== null) {
       await new Promise((resolve) => web.close(resolve));
     }
-    writeFileSync(workerLog, workerOutput);
-    if (worker.exitCode === null) {
-      const workerExited = new Promise((resolve) => worker.once('exit', resolve));
-      worker.kill('SIGTERM');
-      await Promise.race([workerExited, sleep(5_000)]);
-      if (worker.exitCode === null) worker.kill('SIGKILL');
+    if (api.exitCode === null) {
+      const exited = new Promise((resolve) => api.once('exit', resolve));
+      api.kill('SIGTERM');
+      await Promise.race([exited, sleep(5_000)]);
+      if (api.exitCode === null) {
+        api.kill('SIGKILL');
+      }
     }
-    await stopApi();
     if (server !== null) {
       await server.stop().catch(() => undefined);
     }

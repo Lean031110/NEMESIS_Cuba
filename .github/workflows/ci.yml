@@ -5,7 +5,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/frontend-progressive-development]
 
 permissions:
   contents: read
@@ -57,12 +57,17 @@ jobs:
         run: |
           npm run territory:check
           npm run scenes:check
+          npm run territory:parity
+          npm run test:territory-parity
 
       - name: Pruebas del contenido jugable
         run: npm run test:territory-content
 
       - name: Pruebas
         run: npm test
+
+      - name: Pruebas del borde (Worker)
+        run: npm run test:edge
 
   secret-scan:
     name: Escaneo de secretos (árbol actual)

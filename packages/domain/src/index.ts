@@ -9,3 +9,6 @@ export * from './scene.js';
 export * from './scene-bundle.js';
 export * from './content-prefabs.js';
 export * from './housing-visual.js';
+export * from './characterAppearance.js';
+export * from './avatarSprite.js';
+export * from './markdown.js';
