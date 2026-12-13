@@ -34,7 +34,15 @@ the administrative pack is a territorial reference with no geometry.
 
 <!-- coderabbit-ai-generated-section:v1:21331737a1f5bdb71ae9586444ac110ef68f41b9c4d1ff70d33e0ec5f47a716f -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:08c517fe809b4dc73a82a3855976a8ba2cf35148befc3bf12bc74a3022c9071a -->
+
 `@nemesis/world-content/geo` es la entrada de Node para el motor. Exporta contratos, proyección, geometría, grafo vial, partición, procedencia y validación. El cliente `@nemesis/world-content/geo/client` recibe `loadScene` y comprueba los hashes; no necesita el importador ni el catálogo completo en el navegador. Ejecutar `npm run verify` desde este directorio. Las pruebas usan datos sintéticos. El registro `data/geo-registry.json` empieza vacío: ninguno de los 168 municipios adquiere cobertura jugable por estar registrado. No cambia la escena activa del juego.
+
+`planTiles` calcula la envolvente geográfica de las cuatro esquinas con la zona UTM declarada. Regenerar escenas y hashes desde el origen validado si se usó el cálculo anterior de dos esquinas. El tamaño debe ser positivo y el margen no negativo, ambos finitos. Para acotar memoria, dividir paquetes de más de 100 000 teselas antes de planificarlos; no se devuelve cobertura parcial.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

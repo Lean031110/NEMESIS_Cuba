@@ -91,8 +91,14 @@ export function planTiles(bundle, options = {}) {
   const tileSize = options.tileSizeMeters ?? profile.tileSizeMeters;
   const padding = options.paddingMeters ?? 0;
   const { minX, minY, maxX, maxY } = bundle.extent.local;
+  if (!Number.isFinite(tileSize) || tileSize <= 0 || !Number.isFinite(padding) || padding < 0)
+    throw new RangeError('dimensiones de tesela inválidas');
+  if (![minX, minY, maxX, maxY].every(Number.isFinite) || maxX < minX || maxY < minY)
+    throw new RangeError('extensión de teselas inválida');
   const columns = Math.max(1, Math.ceil((maxX - minX) / tileSize));
   const rows = Math.max(1, Math.ceil((maxY - minY) / tileSize));
+  if (!Number.isSafeInteger(columns * rows) || columns * rows > 100_000)
+    throw new RangeError('demasiadas teselas para un paquete');
   const frame = createLocalFrame({ ...bundle.crs.origin, zone: bundle.crs.zone });
   const tiles = [];
   for (let row = 0; row < rows; row += 1) {
@@ -101,8 +107,14 @@ export function planTiles(bundle, options = {}) {
       const y = minY + row * tileSize;
       const width = Math.min(tileSize, maxX - x);
       const height = Math.min(tileSize, maxY - y);
-      const southWest = frame.toGeo({ x, y });
-      const northEast = frame.toGeo({ x: x + width, y: y + height });
+      const corners = [
+        frame.toGeo({ x, y }),
+        frame.toGeo({ x: x + width, y }),
+        frame.toGeo({ x, y: y + height }),
+        frame.toGeo({ x: x + width, y: y + height }),
+      ];
+      const longitudes = corners.map((point) => point.longitude);
+      const latitudes = corners.map((point) => point.latitude);
       tiles.push({
         id: `${bundle.bundleId}--${column}-${row}`,
         column,
@@ -116,10 +128,10 @@ export function planTiles(bundle, options = {}) {
           height: height + padding * 2,
         },
         geoBounds: {
-          west: southWest.longitude,
-          south: southWest.latitude,
-          east: northEast.longitude,
-          north: northEast.latitude,
+          west: Math.min(...longitudes),
+          south: Math.min(...latitudes),
+          east: Math.max(...longitudes),
+          north: Math.max(...latitudes),
         },
         neighbors: [],
       });
