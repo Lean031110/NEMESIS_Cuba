@@ -40,7 +40,15 @@ the administrative pack is a territorial reference with no geometry.
 
 `@nemesis/world-content/geo` es la entrada de Node para el motor. Exporta contratos, proyección, geometría, grafo vial, partición, procedencia y validación. El cliente `@nemesis/world-content/geo/client` recibe `loadScene` y comprueba los hashes; no necesita el importador ni el catálogo completo en el navegador. Ejecutar `npm run verify` desde este directorio. Las pruebas usan datos sintéticos. El registro `data/geo-registry.json` empieza vacío: ninguno de los 168 municipios adquiere cobertura jugable por estar registrado. No cambia la escena activa del juego.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:210bd65e5fd4e56c7fae466c4b474d13510cb2bd9eb85783cdc2de66ccec8830 -->
+
 `planTiles` calcula la envolvente geográfica de las cuatro esquinas con la zona UTM declarada. Regenerar escenas y hashes desde el origen validado si se usó el cálculo anterior de dos esquinas. El tamaño debe ser positivo y el margen no negativo, ambos finitos. Para acotar memoria, dividir paquetes de más de 100 000 teselas antes de planificarlos; no se devuelve cobertura parcial.
+
+El lector de extractos OSM admite etiquetas con atributos entre comillas y omite comentarios e instrucciones XML. Rechaza etiquetas truncadas, atributos repetidos y declaraciones fuera de ese subconjunto. No es un validador XML general; un error detiene la importación antes de generar escenas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

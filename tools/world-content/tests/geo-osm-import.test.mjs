@@ -167,3 +167,19 @@ test('preserva la procedencia del objeto sin exportar contactos del importador',
   assert.equal(cafe.sourceFeatureId, 'node/10');
   assert.equal(String(cafe.sourceVersion), '1');
 });
+
+test('respeta comillas y comentarios del extracto y rechaza etiquetas truncadas', () => {
+  const data = parseOsmXml(`<?xml version="1.0"?><osm><!-- <node id="2"/> -->
+    <node id='1' lat='21' lon='-77'><tag k = 'name' v="A > B &amp; C"/></node></osm>`);
+  assert.equal(data.nodes.size, 1);
+  assert.equal(data.nodes.get('1').tags.name, 'A > B & C');
+  for (const fragment of [
+    '<node',
+    '<node id="1',
+    '<node id=',
+    '<!-- comentario',
+    '<node id="1" id="2"/>',
+  ]) {
+    assert.throws(() => parseOsmXml(fragment), SyntaxError);
+  }
+});

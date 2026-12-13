@@ -31,17 +31,58 @@ function decodeEntities(value) {
   });
 }
 
-const TAG_PATTERN = /<(\/?)([A-Za-z0-9_:-]+)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
-const ATTRIBUTE_PATTERN = /([A-Za-z0-9_:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-
-function parseAttributes(text) {
-  const attributes = {};
-  let match;
-  ATTRIBUTE_PATTERN.lastIndex = 0;
-  while ((match = ATTRIBUTE_PATTERN.exec(text)) !== null) {
-    attributes[match[1]] = decodeEntities(match[2] ?? match[3] ?? '');
+// Subconjunto OSM: cada nombre se lee solo desde el cursor actual. Los valores
+// entre comillas pueden incluir «>»; nunca reinterpretar su contenido como XML.
+function* readTags(xml) {
+  const identifier = /[A-Za-z0-9_:.-]+/y;
+  let cursor = 0;
+  function readName() {
+    identifier.lastIndex = cursor;
+    const match = identifier.exec(xml);
+    if (!match) throw new SyntaxError('OSM: nombre ausente');
+    cursor = identifier.lastIndex;
+    return match[0];
   }
-  return attributes;
+  function space() {
+    while (cursor < xml.length && /\s/.test(xml[cursor])) cursor++;
+  }
+  while (cursor < xml.length) {
+    const start = xml.indexOf('<', cursor);
+    if (start === -1) return;
+    cursor = start + 1;
+    const terminator = xml.startsWith('!--', cursor) ? '-->' : xml[cursor] === '?' ? '?>' : null;
+    if (terminator) {
+      const end = xml.indexOf(terminator, cursor + (terminator === '-->' ? 3 : 1));
+      if (end === -1) throw new SyntaxError('OSM: comentario o instrucción incompletos');
+      cursor = end + terminator.length;
+      continue;
+    }
+    const closing = xml[cursor] === '/';
+    if (closing) cursor++;
+    const name = readName();
+    const attributes = Object.create(null);
+    space();
+    while (!closing && xml[cursor] !== '>' && xml[cursor] !== '/') {
+      const key = readName();
+      space();
+      if (xml[cursor++] !== '=') throw new SyntaxError('OSM: atributo incompleto');
+      space();
+      const quote = xml[cursor++];
+      if (quote !== '"' && quote !== "'") throw new SyntaxError('OSM: atributo sin comillas');
+      const end = xml.indexOf(quote, cursor);
+      if (end === -1) throw new SyntaxError('OSM: atributo sin cierre');
+      const value = xml.slice(cursor, end);
+      if (value.includes('<') || Object.hasOwn(attributes, key))
+        throw new SyntaxError('OSM: atributo inválido');
+      attributes[key] = decodeEntities(value);
+      cursor = end + 1;
+      space();
+    }
+    const selfClosing = !closing && xml[cursor] === '/';
+    if (selfClosing) cursor++;
+    if (xml[cursor++] !== '>') throw new SyntaxError('OSM: etiqueta incompleta');
+    yield { closing, name, attributes, selfClosing };
+  }
 }
 
 /**
@@ -56,14 +97,7 @@ export function parseOsmXml(xml) {
   const relations = [];
   let bounds = null;
   let current = null;
-  let match;
-  TAG_PATTERN.lastIndex = 0;
-  while ((match = TAG_PATTERN.exec(xml)) !== null) {
-    const closing = match[1] === '/';
-    const name = match[2];
-    const attributes = parseAttributes(match[3] ?? '');
-    const selfClosing = match[4] === '/';
-
+  for (const { closing, name, attributes, selfClosing } of readTags(xml)) {
     if (name === 'bounds' && !closing) {
       bounds = {
         minLat: Number(attributes.minlat),
