@@ -78,7 +78,13 @@ El único registro autoritativo es `runtime_events`. En el laboratorio `RoutedRu
 
 El ensayo provoca dos reversiones en el segundo evento y, tras el reintento, comprueba que cada versión llega únicamente a su consumidor y que hay un solo mensaje. Esto verifica el worker real en laboratorio; el servicio normal aún no configura rutas. Antes de activar: aprobar las rutas para cada servicio, comprobar causalidad semántica, fijar el ordinal desde la base integrada y ensayar recuperación operativa.
 
-Catálogo habilitado exclusivamente por inyección en el worker de ensayo: `supply@1 → region`, `supply@2 → national`; ningún servicio operativo suscrito. Para incorporar un consumidor, validar versión y causalidad, probar con un único worker aislado, comprobar recibos por mundo y detenerlo ante divergencia. No importar eventos pasados automáticamente.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3bf5470063f3a5a843e1234d3cc81f656f1589ec9cd38fa923fd74be9e499a56 -->
+
+Catálogo habilitado exclusivamente por inyección en el worker de ensayo: `supply@1 → region`, `supply@2 → national`; ningún servicio operativo suscrito. Para incorporar un consumidor, validar versión y causalidad, probar con un único worker aislado, comprobar recibos por mundo y detenerlo ante divergencia. No importar eventos pasados automáticamente. `createProjectionConsumer` procesa como máximo una entrega por llamada en una conexión dedicada por instancia. La búsqueda por mundo, consumidor, tipo y versión no otorga derechos: se exige lease y fence vigentes al confirmar. Un resultado falso significa que no se confirmó una entrega, no que la cola esté vacía. El laboratorio ejecuta dos instancias por ruta y comprueba que una reconexión no repite el efecto SQL. No usar para efectos de red ni compartir conexión entre llamadas concurrentes.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Recuperación manual en copia: detener al consumidor, comprobar que el efecto no se confirmó, corregir la causa y pasar la generación actual de `DEAD_LETTER` y un motivo a `recoverDeadLetter` desde una conexión de mantenimiento individual. La nueva generación y el recibo con usuario SQL se confirman juntos. Conservar el recibo; nunca reducir el fence. El ensayo interrumpe el backend entre efecto y acuse, espera el vencimiento real, reconecta y comprueba un único efecto. No exponer el método como endpoint ni conceder escritura de recuperaciones a consumidores ordinarios.
 

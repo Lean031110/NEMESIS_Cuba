@@ -12,7 +12,11 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { DurableDelivery, RoutedRuntimeStore } from '../../packages/kernel/dist/index.js';
+import {
+  createProjectionConsumer,
+  DurableDelivery,
+  RoutedRuntimeStore,
+} from '../../packages/kernel/dist/index.js';
 const url = new URL(process.env.NEMESIS_TEST_PG_URL);
 assert.equal(url.hostname, '127.0.0.1');
 assert.equal(url.pathname, '/postgres');
@@ -205,6 +209,21 @@ try {
     ],
   );
   assert.equal((await a.query("SELECT 1 FROM runtime_outbox WHERE world_id='worker'")).rowCount, 1);
+  const projection = (client, route) =>
+    createProjectionConsumer(sqlClientFrom(client), route, async (tx, event) => {
+      await tx.query('INSERT INTO effects VALUES($1)', [`supply:${event.version}`]);
+    });
+  assert.equal(await projection(a, catalog[0])('z', 5000), false);
+  assert.equal(await projection(a, { ...catalog[0], version: 2 })('worker', 5000), false);
+  for (const route of catalog) {
+    const race = await Promise.all([
+      projection(a, route)('worker', 5000),
+      projection(b, route)('worker', 5000),
+    ]);
+    assert.deepEqual(race.sort(), [false, true]);
+    assert.equal(await projection(await connect(), route)('worker', 5000), false);
+  }
+  assert.equal((await a.query("SELECT * FROM effects WHERE id LIKE 'supply:%'")).rowCount, 2);
   console.log(
     'OK: migrador repetido, rollback, reintento, dos consumidores, contención, mundos, reinicio, caducidad, fencing, efecto único y dead-letter',
   );

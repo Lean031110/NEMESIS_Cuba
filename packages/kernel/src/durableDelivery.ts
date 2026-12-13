@@ -159,3 +159,41 @@ export class RoutedRuntimeStore extends PostgresRuntimeStore {
     return count;
   }
 }
+
+/** Only explicitly registered projections may touch deliveries; no global worker switch. */
+export function createProjectionConsumer(
+  db: SqlClient,
+  route: Readonly<{ type: string; version: number; consumer: string }>,
+  apply: Parameters<DurableDelivery['settle']>[1],
+) {
+  const { type, version, consumer } = route;
+  if (!type.trim() || !consumer.trim() || !Number.isSafeInteger(version) || version < 1)
+    throw new Error('Ruta de consumidor inválida');
+  const deliveries = new DurableDelivery(db);
+  return async (world: string, leaseMs: number): Promise<boolean> => {
+    // Discovery is advisory. Only the conditional claim below grants a lease.
+    const { rows } = await db.query(
+      `SELECT d.event_id FROM runtime_event_deliveries d
+      JOIN runtime_events e ON (e.world_id,e.id)=(d.world_id,d.event_id)
+      WHERE d.world_id=$1 AND d.consumer_id=$2 AND e.type=$3 AND e.version=$4
+      AND ((d.state IN ('PENDING','FAILED') AND d.available_at<=clock_timestamp()) OR
+        (d.state='CLAIMED' AND d.lease_until<=clock_timestamp()))
+      ORDER BY e.sequence LIMIT 1`,
+      [world, consumer, type, version],
+    );
+    const row = rows[0] as { event_id: string } | undefined;
+    if (!row) return false;
+    const lease = await deliveries.claim({ world, event: row.event_id, consumer }, leaseMs);
+    if (!lease) return false;
+    try {
+      await deliveries.settle(lease, async (tx, event) => {
+        if (event.type !== type || event.version !== version) throw new Error('Ruta incompatible');
+        await apply(tx, event);
+      });
+    } catch (error) {
+      await deliveries.fail(lease);
+      throw error;
+    }
+    return true;
+  };
+}
