@@ -1,19 +1,18 @@
 name: Desplegar staging — Worker y assets
 
-# Se ejecuta en cada push a la rama de staging y espera a que *todos* los
-# checks obligatorios del mismo SHA estén verdes antes de desplegar:
-# CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y
-# escaneo de secretos. Render permanece en modo manual.
+# Exclusivo de QA: sincronizar main no autoriza desplegar ni reiniciar Render.
+# Confirmar primero el binario seguro, Neon sintético y el backend compatible.
 on:
   workflow_dispatch:
     inputs:
+      backend_sha:
+        description: SHA completo de este commit comprobado en el backend de QA con Neon sintético
+        required: true
+        type: string
       site_origin:
         description: Origen canónico opcional (por defecto el de wrangler.toml)
         required: false
         type: string
-  push:
-    branches:
-      - feature/frontend-progressive-development
 
 permissions:
   actions: read
@@ -27,10 +26,7 @@ concurrency:
 jobs:
   preflight:
     name: Comprobar secretos y rama
-    # En main solo se permite la selección manual, nunca una fusión automática.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      github.ref == 'refs/heads/feature/frontend-progressive-development'
+    if: github.event_name == 'workflow_dispatch' && inputs.backend_sha == github.sha && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/frontend-progressive-development')
     environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 5
