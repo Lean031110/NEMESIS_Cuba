@@ -3,7 +3,7 @@ name: Desplegar staging — Worker y assets
 # Se ejecuta en cada push a la rama de staging y espera a que *todos* los
 # checks obligatorios del mismo SHA estén verdes antes de desplegar:
 # CI, E2E, PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y
-# escaneo de secretos. Render usa `autoDeployTrigger: checksPass`.
+# escaneo de secretos. Render permanece en modo manual.
 on:
   workflow_dispatch:
     inputs:

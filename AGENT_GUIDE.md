@@ -303,7 +303,13 @@ No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE
 
 ## 12. Ramas, PRs e integración
 
-CODEOWNERS identifica al responsable de siete áreas. Hasta contar con un segundo mantenedor de confianza, no se exige una aprobación ficticia por área. Ningún agente aprueba su propio cambio. El propietario decide sobre cambios de alto riesgo; documentar datos afectados, escritores, reversión y recuperación. Verificar base, SHA, hilos, dependencias y CI antes de fusionar. Una fusión no autoriza despliegues ni migraciones reales.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f86fce65e477b748e569aaab32b8ecf95cc2a61b1fd2aba7439b4fa1a03f7c33 -->
+
+CODEOWNERS identifica al responsable de siete áreas. Hasta contar con un segundo mantenedor de confianza, no se exige una aprobación ficticia por área. Ningún agente aprueba su propio cambio. El propietario decide sobre cambios de alto riesgo; documentar datos afectados, escritores, reversión y recuperación. Verificar base, SHA, hilos, dependencias y CI antes de fusionar. Una fusión no autoriza despliegues ni migraciones reales. Comprobar rutas reales (`infrastructure/`, `tools/world-content/`, `apps/web/src/content/`) y mantener Dependabot en la raíz compartida y en los dos laboratorios con lock propio (`tools/economy-lab` y `tools/runtime-hardening-pg17`). No crear locks por workspace. Verificar por separado la configuración efectiva de GitHub.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Ejecutar E2E por PR y cada noche a las 03:00 UTC. Antes de una publicación importante, iniciarlo manualmente y verificar el SHA. Adjuntar recorridos específicos al cambiar autenticación, movimiento, economía o persistencia. Se mantiene el check de `main` que comprueba la puerta de publicación por SHA. Dependency Review falla con severidad alta o crítica. Mantenerlo fuera de los contextos obligatorios solo durante la sincronización de ramas y promoverlo al estabilizar la política. Toda excepción requiere justificación, responsable y fecha de revisión, sin exclusiones permanentes.
 

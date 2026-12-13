@@ -5,7 +5,7 @@
 /.github/ @Lean031110
 /SECURITY.md @Lean031110
 /tools/security/ @Lean031110
-/infra/ @Lean031110
+/infrastructure/ @Lean031110
 /render.yaml @Lean031110
 
 # Base de datos y migraciones
@@ -32,7 +32,11 @@
 # Mundo, geografía y contenido
 /packages/territory/ @Lean031110
 /packages/npc/ @Lean031110
-/content/ @Lean031110
+/tools/content/ @Lean031110
+/tools/world-content/ @Lean031110
+/docs/world/ @Lean031110
+/docs/world-content/ @Lean031110
+/apps/web/src/content/ @Lean031110
 
 # Frontend y experiencia de usuario
 /apps/ @Lean031110
