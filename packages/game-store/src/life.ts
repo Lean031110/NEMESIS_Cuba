@@ -930,14 +930,12 @@ export class LifeStore {
           errors += 1;
           if (clientReadTimedOut(error)) {
             discard = true;
-            break;
-          }
-          try {
-            await client.query('ROLLBACK');
-          } catch {
-            // A timed-out write may still be running; never reuse this transaction.
-            discard = true;
-            break;
+          } else {
+            try {
+              await client.query('ROLLBACK');
+            } catch {
+              discard = true;
+            }
           }
           if (error instanceof MetabolismError && error.status === 503) {
             if (
@@ -964,6 +962,8 @@ export class LifeStore {
             until: this.#retryClock() + 30_000,
             yielded: false,
           });
+          // Keep the retry hint even when the connection cannot be reused.
+          if (discard) break;
         }
       }
     } finally {

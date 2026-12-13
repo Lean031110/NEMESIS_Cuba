@@ -211,15 +211,18 @@ try {
       if (!env.metabolismEnabled) return;
       const nowMs = Date.now();
       if (nowMs - lastMetabolismSeedMs >= env.metabolismSeedIntervalMs) {
-        const seeded = await lifeStore.seedMetabolism(env.worldId, nowMs, {
-          signal: controller.signal,
-          statementTimeoutMs: metabolismDeadlineMs,
-        });
-        if (controller.signal.aborted) return;
         lastMetabolismSeedMs = nowMs;
-        if (seeded > 0) {
-          log.info({ event: 'metabolism.life_rows_seeded', seeded });
+        try {
+          const seeded = await lifeStore.seedMetabolism(env.worldId, nowMs, {
+            signal: controller.signal,
+            statementTimeoutMs: metabolismDeadlineMs,
+          });
+          if (seeded > 0) log.info({ event: 'metabolism.life_rows_seeded', seeded });
+        } catch {
+          // Retry seeding at its own cadence; existing rows must still advance.
+          if (!controller.signal.aborted) log.error({ event: 'metabolism.seed_failed' });
         }
+        if (controller.signal.aborted) return;
       }
       if (nowMs - lastMetabolismMs >= env.metabolismIntervalMs) {
         lastMetabolismMs = nowMs;

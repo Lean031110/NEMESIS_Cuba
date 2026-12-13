@@ -9,6 +9,16 @@ describe('services/api — validación de entorno', () => {
     expect(parseApiEnv({ DATABASE_URL: VALID_URL, TICK_MS: '' }).env?.tickMs).toBe(60_000);
   });
 
+  it('identifica la tasa inválida por su nombre efectivo y prioriza la canónica', () => {
+    const alias = 'METABOLISM_HUNGER_GAIN_PER_HOUR';
+    const canonical = 'METABOLISM_SATIETY_DECAY_PER_HOUR';
+    const env = { DATABASE_URL: VALID_URL, [alias]: '21' };
+    expect(parseApiEnv(env).issues.map((i) => i.field)).toEqual([alias]);
+    expect(parseApiEnv({ ...env, [canonical]: '22' }).issues.map((i) => i.field)).toEqual([
+      canonical,
+    ]);
+    expect(parseApiEnv({ ...env, [canonical]: '6' }).issues).toEqual([]);
+  });
   it('exige DATABASE_URL', () => {
     const result = parseApiEnv({});
 
