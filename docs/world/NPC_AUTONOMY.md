@@ -18,7 +18,13 @@ Con el runtime compilado y `NEMESIS_TEST_PG_URL` dirigido a una instancia local 
 
 El prototipo registra una propuesta de ayuda alimentaria u obras por decisión de un NPC activo. La FK conserva mundo, actor y decisión. El reintento debe coincidir, incluso tras reconectar. El borrado en cascada de una decisión vinculada queda bloqueado: la baja es lógica (`active=false`), conserva el origen y bloquea propuestas nuevas. No purgar decisiones referenciadas. El archivo conserva la propuesta y añade un recibo único con motivo, fecha e identidad SQL. `archive` exige una habilitación previa por mundo, tipo y `session_user`; no acepta identidad del cliente. Usar sesiones individuales sin privilegios de propietario ni bypass de RLS, nunca un pool compartido. Sin habilitaciones por defecto. El ensayo usa identidades sintéticas y no concede permisos operativos. No hay aprobación ni ejecución. Las propuestas no autorizan gastos. Cualquier uso futuro requiere permisos gubernamentales comprobados en servidor, motivo, auditoría e idempotencia en los servicios de OMEGA. No se crean saldos, inventarios, empresas ni producción paralelos. Para revertir el ensayo se descarta la base aislada; no hay migración operativa.
 
-**Retención en laboratorio.** No hay caducidad ni purga automática. Mantener la cadena NPC → decisión → propuesta → recibo hasta descartar la copia sintética completa. El revisor puede leer propuestas y habilitaciones, consultar sus recibos e insertar el recibo autorizado; no conceder `UPDATE`, `DELETE` ni `TRUNCATE`. La baja lógica y la revocación no borran recibos. No existe un plazo aprobado para datos operativos. El ensayo de retención prueba los permisos de una identidad SQL sin privilegios administrativos, no la resistencia ante un administrador.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3dcd09e327e0a0514afa2126023bf96687443b81519c76e5d68b607e3363c213 -->
+
+**Retención en laboratorio.** En esta propuesta no hay caducidad ni purga automática. Mantener la cadena NPC → decisión → propuesta → recibo hasta descartar la copia sintética completa. El revisor puede leer propuestas y habilitaciones, consultar sus recibos e insertar el recibo autorizado; no conceder `UPDATE`, `DELETE` ni `TRUNCATE`. La baja lógica y la revocación no borran recibos. No existe un plazo aprobado para datos operativos. El ensayo de retención prueba los permisos de una identidad SQL sin privilegios administrativos, no la resistencia ante un administrador.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
