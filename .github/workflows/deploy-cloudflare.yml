@@ -43,12 +43,16 @@ jobs:
         run: |
           missing=()
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then missing+=("CLOUDFLARE_API_TOKEN"); fi
+          if ! [[ "$CLOUDFLARE_ACCOUNT_ID" =~ ^[a-fA-F0-9]{32}$ ]]; then
+            echo '::error::Falta la cuenta explícita de Cloudflare de QA o su formato no es válido.'
+            exit 1
+          fi
           if [ -z "$DEPLOY_SHA" ]; then missing+=("SHA del commit"); fi
           if [ "${#missing[@]}" -gt 0 ]; then
             echo "::warning::Despliegue omitido: falta ${missing[*]} en el Environment staging."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
-            echo "::notice::Token de Cloudflare presente. Account ID: $([ -n "$CLOUDFLARE_ACCOUNT_ID" ] && echo configurado || echo se resolverá con la API)."
+            echo "::notice::Configuración de Cloudflare presente."
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
           echo "sha=$DEPLOY_SHA" >> "$GITHUB_OUTPUT"
@@ -80,6 +84,7 @@ jobs:
           cache: npm
 
       - name: Esperar los checks obligatorios del SHA
+        id: required_checks
         run: |
           set -euo pipefail
           required=(
@@ -138,16 +143,6 @@ jobs:
 
       - name: Compilar portal público
         run: npm run build -w @nemesis/web
-
-      - name: Resolver cuenta de Cloudflare si falta el Account ID
-        if: env.CLOUDFLARE_ACCOUNT_ID == ''
-        run: |
-          set -euo pipefail
-          account_id=$(curl -fsS \
-            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            https://api.cloudflare.com/client/v4/accounts |
-            node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const j=JSON.parse(d);if(!j.success||!j.result?.[0])process.exit(1);console.log(j.result[0].id)})")
-          echo "CLOUDFLARE_ACCOUNT_ID=$account_id" >> "$GITHUB_ENV"
 
       - name: Desplegar Worker y assets
         id: deploy
@@ -224,7 +219,7 @@ jobs:
             echo "- Commit: \`$DEPLOY_SHA\`"
             echo "- URL: ${{ steps.deploy.outputs.url }}"
             echo "- Resultado: ${{ job.status }}"
-            echo "- Checks: todos los obligatorios verificados antes de desplegar"
+            echo "- Comprobación de checks obligatorios: ${{ steps.required_checks.outcome }}"
             echo "- Render: publicación manual independiente; SHA del backend declarado por el operador"
           } >> "$GITHUB_STEP_SUMMARY"
 

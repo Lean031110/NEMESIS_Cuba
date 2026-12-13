@@ -294,7 +294,13 @@ Cloudflare Worker (`wrangler.toml`):
 
 GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
-- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2faaecbfb0b3da6c96f8ec34d7691462de39f1d0e6a491527c9c8a60d1b4d255 -->
+
+- `CLOUDFLARE_ACCOUNT_ID` debe configurarse como variable del Environment de QA. Si falta, el workflow se detiene.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
 <!-- coderabbit-ai-generated:v1 -->
 

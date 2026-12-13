@@ -5,7 +5,13 @@
 
 Este documento refleja el estado observado de los proveedores y de la PR #44. Los valores secretos no se documentan aquí.
 
-## 1. Estado real verificado
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a618e3f6a7bdfed32b794f88e4b35d46422d2818e5c61b3a315ca55703745e01 -->
+
+## 1. Registro histórico del 10 de diciembre de 2026 (no acredita la configuración actual)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Componente | Estado |
 |---|---|
@@ -35,13 +41,18 @@ En el repositorio:
 2. Crea el Environment con el nombre exacto `staging`.
 3. Añade los siguientes **Environment secrets**:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:593ad5f2547e3cd2b81eb8282d50d82eedf807748c72416561116f8aac0b5a45 -->
+
 | Nombre | Contenido |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | API Token de Cloudflare con Workers Scripts:Edit y Account Settings:Read |
-| `EDGE_PROXY_SECRET` | Secreto aleatorio, mínimo 32 caracteres; será idéntico en Render |
-| `E2E_USERNAME` | Usuario de la cuenta sintética, preferiblemente `qa_nemesis` |
-| `E2E_PASSWORD` | Contraseña de una cuenta sintética válida en la branch Neon `staging` |
+| `CLOUDFLARE_API_TOKEN` | Token acotado a la cuenta de QA para publicar el Worker |
+| `E2E_USERNAME` | Usuario sintético del entorno aislado |
+| `E2E_PASSWORD` | Contraseña de esa cuenta sintética |
 
+
+<!-- /coderabbit-ai-generated:v1 -->
 4. Añade estas **Environment variables**:
 
 | Nombre | Contenido |
@@ -49,7 +60,13 @@ En el repositorio:
 | `CLOUDFLARE_ACCOUNT_ID` | ID de la cuenta Cloudflare |
 | `STAGING_BASE_URL` | URL final del Worker; usar la URL `workers.dev` indicada arriba después de desplegar y verificar |
 
-El Account ID no es secreto. No crees una variable pública para ningún token o contraseña. `EDGE_PROXY_SECRET` no se almacena en GitHub: se provisiona directamente en Cloudflare y Render desde sus integraciones, y el workflow confirma que Cloudflare conserva el secret al desplegar.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d55205f9a874ce3df8b313d6e12b1ab1fc1e7bf4a22ca56ac579fb31c55ea173 -->
+
+La variable de cuenta de QA es obligatoria. No almacenar el secreto compartido en GitHub: corresponde a `EDGE_PROXY_SECRET` en Render y `NEMESIS_EDGE_SECRET` en Cloudflare. Verificar ambos extremos mediante el smoke sin imprimir valores.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 No envíes secretos por chat, PR, issue, prompt, commits, capturas ni logs. Introdúcelos directamente en GitHub.
 
@@ -168,10 +185,16 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 
 ## 7. Orden seguro de activación
 
-1. Confirmar workspace Render.
-2. Inspeccionar/planificar el Blueprint y revisar el plan con el propietario.
-3. Aprobar la creación del backend de staging y configurar sus variables.
-4. Verificar `/ready` y que la API solo acepta las rutas privadas con el secreto de borde.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:964caf61b20b6ba85afa370e6f981269aa9616d72e43c053bd22d929c53db4b8 -->
+
+1. Comprobar el servicio existente y Auto-Deploy desactivado. Identificar la rama Neon independiente y su origen sintético; no usar una copia con datos reales. Confirmar el rol de aplicación sin permisos de mantenimiento.
+2. Comparar el SHA integrado con el de la rama de pruebas, comprobar el nuevo binario, el historial completo y la preparación del mundo en una copia aislada. Detenerse ante cualquier discrepancia.
+3. Solo con los controles satisfechos, aplicar el comando verificador al binario compatible y publicar manualmente el servicio existente. Comprobar el SHA real antes de declarar `backend_sha` al workflow.
+
+
+<!-- /coderabbit-ai-generated:v1 -->4. Verificar `/ready` y que la API solo acepta las rutas privadas con el secreto de borde.
 5. Desplegar el Worker con el hostname Render real y secreto compartido.
 6. Guardar la URL del Worker como `STAGING_BASE_URL` en GitHub Environment `staging`.
 7. Ejecutar el workflow de smoke remoto.
@@ -183,7 +206,13 @@ Render Free bloquea SMTP 25/465/587; el código debe usar la API HTTPS de Brevo,
 
 - Neon Free no permite proteger branches ni cambiar el timeout de suspensión; la branch `staging` no está protegida.
 - GitHub connector permite modificar archivos y PR, pero no crear/leer/editar secretos o Environments desde esta sesión.
-- La integración Render exige que el propietario elija un workspace antes de cualquier operación.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:beb760a02bf5a88642274c4b9a0fa9fe7f06aa2b2b6a52091a0d55a300c59371 -->
+
+- El servicio y la base deben poder verificarse directamente en sus paneles antes de proceder.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - La integración Brevo no expone la API key transaccional para copiarla automáticamente a Render.
 - Cloudflare Worker no puede servir API privada correctamente hasta que el origen real y el secreto estén configurados.
 

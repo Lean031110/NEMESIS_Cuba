@@ -95,9 +95,14 @@ Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
    `Account Settings:Read`, guardado como secreto del Environment `staging`.
-2. `CLOUDFLARE_ACCOUNT_ID` como variable del Environment. Si falta, el workflow
-   la resuelve con la API usando el token; nunca imprime el token.
-3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b27790afedc88ad8282b3fd74249b80bcd9c61aab81d5192dcf90a99f8726ee3 -->
+
+2. `CLOUDFLARE_ACCOUNT_ID` debe identificar explícitamente la cuenta de QA en el Environment `staging`. No se elige una cuenta por orden de respuesta.
+
+
+<!-- /coderabbit-ai-generated:v1 -->3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
    Worker. Son el mismo origen visto desde cada lado. `render.yaml` fija
    `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
@@ -153,7 +158,13 @@ Resultados esperados:
 |---|---|
 | Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
-| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7b8f80e03fa7884f872e5db68c7c5b4725d7902c6fbafb9a91d16ae9b0169e94 -->
+
+| Cuenta de QA ausente o inválida | el preflight falla antes de publicar |
+
+<!-- /coderabbit-ai-generated:v1 -->
 | Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
 
 El backend, la base de datos, el secreto del borde y el correo de staging sí
