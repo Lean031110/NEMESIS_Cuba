@@ -513,11 +513,15 @@ export class MissionStore {
       }
       case 'siesta_count': {
         const row = await client.query<{ n: string }>(
-          // Starts and the active nap are written atomically. Count historical naps too.
-          `SELECT GREATEST(0, count(*) - (SELECT count(*) FROM game_character_life
-             WHERE world_id=$1 AND character_id=$2::text::uuid AND siesta_started_ms IS NOT NULL))::text AS n
+          // Legacy HTTP retries logged several starts for the same nap. Internal
+          // naps may have no start audit; settlement records their completion.
+          `SELECT count(DISTINCT (details #>> '{siesta,startedAtMs}'))::text AS n
              FROM game_audit_log
-            WHERE world_id = $1 AND actor_id = $2::text AND action = 'game.life.siesta.start'`,
+            WHERE world_id = $1 AND actor_id = $2::text
+              AND action IN ('game.life.siesta.start','game.life.siesta.complete')
+              AND (details #>> '{siesta,startedAtMs}') IS DISTINCT FROM
+                  (SELECT siesta_started_ms::text FROM game_character_life
+                    WHERE world_id=$1 AND character_id=$2::text::uuid)`,
           [worldId, characterId],
         );
         return Number(row.rows[0]?.n ?? 0);

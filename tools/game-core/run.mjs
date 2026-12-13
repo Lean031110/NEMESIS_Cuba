@@ -3750,7 +3750,8 @@ async function main() {
           (await game.listMissions(WORLD, characterId)).find((m) => m.missionId === 'descanso-real')
             .current;
         const priorNaps = await naps();
-        await game.startSiesta(WORLD, characterId, concurrentStart);
+        await game.startSiesta(WORLD, characterId, concurrentStart, true);
+        await game.startSiesta(WORLD, characterId, concurrentStart + 1, true);
         assert.equal(await naps(), priorNaps);
         const reads = await Promise.all(
           Array.from({ length: 10 }, () =>

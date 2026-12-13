@@ -4691,19 +4691,14 @@ export class EconomyWorldStore implements WorldEconomyService {
            FROM economy_household_consumption WHERE world_id = $1 AND cycle_no = $2`,
         [worldId, cycleNo],
       );
-      // Una fila por cohorte activa: varios contratos no multiplican su población.
-      // Los personajes participan en la nómina y en el salario medio, no en este censo.
+      // El censo no se multiplica por los contratos. Los jugadores cobran nómina
+      // pero no forman parte de los indicadores laborales de la población NPC.
       const labor = await client.query<{ employed: string | number; population: string | number }>(
-        `SELECT COALESCE(sum(h.population), 0) AS population,
-                COALESCE(sum(j.positions), 0) AS employed
-           FROM economy_household_cohort h
-           LEFT JOIN (
-             SELECT worker_id, sum(positions) AS positions
-               FROM economy_employment
-              WHERE world_id = $1 AND worker_kind = 'household' AND status = 'active'
-              GROUP BY worker_id
-           ) j ON j.worker_id = h.cohort_id
-          WHERE h.world_id = $1 AND h.active`,
+        `SELECT (SELECT COALESCE(sum(population), 0) FROM economy_household_cohort
+                  WHERE world_id = $1 AND active) AS population,
+                COALESCE(sum(positions), 0) AS employed
+           FROM economy_employment
+          WHERE world_id = $1 AND status = 'active' AND worker_kind IN ('npc', 'household')`,
         [worldId],
       );
       const foreign = await client.query<{
@@ -4744,7 +4739,8 @@ export class EconomyWorldStore implements WorldEconomyService {
       const wages: number[] = [];
       const employmentRows = await client.query<{ positions: number; wage_minor: string | number }>(
         `SELECT positions, wage_minor FROM economy_employment
-          WHERE world_id = $1 AND status = 'active'`,
+          WHERE world_id = $1 AND status = 'active'
+            AND worker_kind IN ('npc', 'household')`,
         [worldId],
       );
       for (const row of employmentRows.rows) {

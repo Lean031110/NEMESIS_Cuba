@@ -1079,9 +1079,22 @@ export class LifeStore {
         energy: Number(advanced.exact.energy),
         hunger: Number(advanced.exact.hunger),
       };
-      row.updated_at = new Date(
-        await this.#write(client, worldId, characterId, advanced, row.version),
-      );
+      const occurredAt = await this.#write(client, worldId, characterId, advanced, row.version);
+      row.updated_at = new Date(occurredAt);
+      if (nap !== null && advanced.siesta === null) {
+        await insertAudit(
+          client,
+          {
+            worldId,
+            actorId: characterId,
+            actorKind: 'player',
+            action: 'game.life.siesta.complete',
+            subject: characterId,
+            details: { siesta: nap },
+          },
+          occurredAt,
+        );
+      }
       return { advanced, version: Number(row.version) + 1 };
     }
     advanced.exact = { energy: row.energy, hunger: row.hunger };
