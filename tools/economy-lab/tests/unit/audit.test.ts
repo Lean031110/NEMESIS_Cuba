@@ -32,6 +32,7 @@ import {
   settleLoan,
   writeOffLoan,
 } from '../../src/banking/bank.ts';
+import { transition, restoreTransitions, exportTransitions } from '../../src/businesses/firms.ts';
 import { createSimulation } from '../../src/engine/simulation.ts';
 import { getScenario } from '../../src/scenarios/catalog.ts';
 import { runScenarioWithSeed } from '../../src/scenarios/suite.ts';
@@ -612,5 +613,71 @@ test('ECON-106: el cierre inmoviliza existencias e insumos y conserva atrasos', 
     assert.deepEqual([target.inventory, target.inputStock, target.arrears], [417, 29, 301]);
     assert.equal(target.salesToday, 0);
     assert.equal(target.productionToday, 0);
+  }
+});
+
+test('ECON-106: recuperación por etapas y reimportación sin reescribir la empresa', () => {
+  const firm = createSimulation({ seed: 9 }).firmWorld.firms[0];
+  assert.ok(firm);
+  firm.arrears = 70;
+  firm.inventory = 49;
+  firm.inputStock = 2;
+  firm.loanPrincipal = 99;
+  const initial = structuredClone(firm);
+  for (const [day, phase] of (['illiquid', 'default', 'suspended', 'insolvent'] as const).entries())
+    transition(firm, { phase, day, reason: 'tensión' });
+  assert.equal(firm.active, false);
+  const before = exportTransitions(firm);
+  assert.throws(() => transition(firm, { phase: 'operating', day: 4, reason: 'atajo' }));
+  assert.throws(() => transition(firm, { phase: 'restructuring', day: 1, reason: 'retroceso' }));
+  assert.throws(() => restoreTransitions(firm, before.replace('TEST_ONLY', 'live')));
+  assert.equal(exportTransitions(firm), before);
+  transition(firm, { phase: 'restructuring', day: 5, reason: 'plan de pagos' });
+  assert.equal(firm.active, false);
+  transition(firm, { phase: 'recovered', day: 6, reason: 'ensayo de reapertura' });
+  const text = exportTransitions(firm);
+  assert.throws(() => restoreTransitions(firm, before));
+  restoreTransitions(initial, text);
+  restoreTransitions(initial, text);
+  assert.deepEqual(initial, firm);
+  assert.equal(initial.active, true);
+  assert.equal(initial.bankruptDay, 3);
+  assert.deepEqual(
+    [initial.arrears, initial.inventory, initial.inputStock, initial.loanPrincipal],
+    [70, 49, 2, 99],
+  );
+});
+
+test('ECON-104: cada exportación interregional consume la capacidad común del importador', () => {
+  const sim = createSimulation({
+    seed: 9,
+    days: 2,
+    household: { households: 500 },
+    shocks: { startDay: 0, transportCapacityBp: 1000 },
+  });
+  const buyer = sim.firmWorld.firms.find((f) => f.sector === 'goods');
+  assert.ok(buyer);
+  for (const firm of sim.firmWorld.firms) {
+    firm.workers = firm === buyer ? 10 : 0;
+    if (firm.sector === 'materials')
+      firm.inventory = firm.regionIndex === buyer.regionIndex ? 0 : 100;
+  }
+  sim.stepDay();
+  const shipments = sim.ledger
+    .entries()
+    .filter((e) => e.reason === 'logistics:import' && e.meta.buyer === buyer.id);
+  assert.ok(shipments.length > 0);
+  assert.equal(
+    shipments.reduce((sum, e) => sum + Number(e.meta.units), 0),
+    10,
+  );
+  for (const e of shipments) {
+    const seller = sim.firmWorld.firms.find((f) => f.id === e.meta.seller);
+    assert.ok(seller);
+    assert.equal(seller.inventory + Number(e.meta.units), 100);
+    assert.equal(
+      e.lines.reduce((sum, line) => sum + line.amount, 0),
+      0,
+    );
   }
 });
