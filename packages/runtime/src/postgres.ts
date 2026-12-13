@@ -292,6 +292,7 @@ export class PostgresRuntimeStore {
     worldId: string,
     targetTick: number,
     maxAdvanceTicks: number,
+    jobForTick?: (tick: number) => ScheduledJob,
   ): Promise<ClockAdvanceReport> {
     requireSafeInt(targetTick, 'targetTick', 0);
     requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
@@ -335,6 +336,25 @@ export class PostgresRuntimeStore {
         [worldId, tick, JSON.stringify(nextState), stateHash],
       );
 
+      // El mismo cliente y bloqueo de mundo cubren reloj e intención durable.
+      if (jobForTick) {
+        const job = jobForTick(tick);
+        if (!(await this.insertJobIfAbsent(worldId, job))) {
+          const existing = await this.loadJob(worldId, job.id);
+          if (
+            !existing ||
+            existing.handler !== job.handler ||
+            existing.subsystem !== job.subsystem ||
+            existing.dedupeKey !== job.dedupeKey ||
+            existing.runAtTick !== tick ||
+            existing.status !== 'pending' ||
+            existing.attempts !== 0 ||
+            hashJson(existing.payload) !== hashJson(job.payload)
+          ) {
+            throw new PersistenceError('Conflicto de identidad al confirmar el tick');
+          }
+        }
+      }
       return { previousTick, tick, advanced, targetTick };
     });
   }

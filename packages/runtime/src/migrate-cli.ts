@@ -7,8 +7,8 @@
  *   DATABASE_URL=postgres://… node dist/migrate-cli.js --service-start
  *
  * Variables:
- *   MIGRATION_DATABASE_URL  conexión directa para migrar (preferida; nunca se imprime)
- *   DATABASE_URL            fallback si la anterior no existe
+ *   MIGRATION_DATABASE_URL  conexión directa obligatoria para mantenimiento
+ *   DATABASE_URL            solo verificación del historial
  *   MIGRATIONS_DIR     directorio de migraciones (por defecto `db/migrations`)
  *   MIGRATION_ROLE     solo informativo: nombre del rol que migra
  *
@@ -17,7 +17,7 @@
  */
 import path from 'node:path';
 import { Pool } from 'pg';
-import { createPgPool, redactConnectionString, sqlClientFrom } from './pg.js';
+import { createPgPool, sqlClientFrom } from './pg.js';
 import { loadMigrations, runMigrations, verifySchema, MigrationError } from './migrations.js';
 
 function fail(code: number, message: string): never {
@@ -50,18 +50,22 @@ async function main(): Promise<void> {
   if (resumeFood && !prepareFood)
     fail(2, 'la recuperación aislada requiere --prepare-food-bootstrap');
   const migrationUrl = verify ? '' : (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
-  const nodeEnv = process.env['NODE_ENV'] ?? 'development';
-  if (!verify && migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
-    fail(2, 'MIGRATION_DATABASE_URL es obligatoria en staging/producción (no uses el pooler)');
-  }
-  const connectionString = migrationUrl !== '' ? migrationUrl : (process.env['DATABASE_URL'] ?? '');
-  if (connectionString.trim() === '') {
-    fail(
-      2,
-      verify
-        ? 'DATABASE_URL es obligatoria'
-        : 'MIGRATION_DATABASE_URL o DATABASE_URL es obligatoria',
-    );
+  const connectionString = verify ? (process.env['DATABASE_URL'] ?? '').trim() : migrationUrl;
+  if (!connectionString)
+    fail(2, verify ? 'DATABASE_URL es obligatoria' : 'MIGRATION_DATABASE_URL directa obligatoria');
+  if (!verify) {
+    let endpoint: URL;
+    try {
+      endpoint = new URL(connectionString);
+    } catch {
+      fail(2, 'URL de mantenimiento inválida');
+    }
+    if (
+      endpoint.hostname.split('.')[0]?.endsWith('-pooler') ||
+      endpoint.searchParams.has('host') ||
+      endpoint.searchParams.has('hostaddr')
+    )
+      fail(2, 'Use el endpoint directo de mantenimiento, sin pooler ni host alternativo');
   }
 
   const migrationsDir =
@@ -82,7 +86,6 @@ async function main(): Promise<void> {
   console.log(
     JSON.stringify({
       event: verify ? 'schema.check' : 'migrations.start',
-      target: redactConnectionString(connectionString),
       dir: migrationsDir,
       dryRun,
     }),

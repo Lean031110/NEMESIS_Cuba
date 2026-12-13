@@ -21,7 +21,25 @@ Para cada trabajo legado futuro o vencido **sin reclamar**, conciliar primero ci
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a00e88eeb403eb6bda89eafeedc7aa6beafeddd5e215ef7ccfa8fa52c1cfb225 -->
+
 Exigir una fila y comparar con el primer tick en o después de la medianoche UTC del ciclo. Si no coincide, revertir toda la transacción. Conservar prueba antes/después. No editar intentos, claves, pagos ni mensajes. Un mensaje emitido con fecha incorrecta necesita conciliación independiente. Antes de reabrir verificar saldos, existencias, posiciones, colas, reloj e historial, y ensayar reinicio con binarios compatibles. Ante discrepancias mantener aislamiento y restaurar íntegramente la copia, sin retocar el registro del migrador. No autoriza un corte real.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8516e2dfef56e42be443d63824702a74f6b9c5a49ecdb0816ac943900e53fd8b -->
+
+**Compatibilidad de arranque.** Antes del bootstrap económico y de reclamar trabajos, se lee la cola diaria y su outbox del mundo en una única consulta. Se exige cobertura contigua desde el ciclo cero hasta el día UTC del tick persistido, incluido. Solo se admite ausencia total al crear el calendario en tick cero. Un trabajo terminado necesita su evento `economy.world.daily.scheduled` v1 y su mensaje correspondiente, incluso si ya se confirmó; una entrega pendiente o agotada no es una liquidación y requiere su procedimiento de recuperación. La comprobación no sustituye la conciliación de recibos y asientos. Un historial antiguo purgado o un período no demostrable bloquean el relevo. No reiniciar automáticamente. Los ciclos finalizados por versiones que no emitían el evento quedan bloqueados: no inventar evidencia histórica. Un evento de planificación no es comprobante de nómina. Conciliar por mundo, compañía y día contra líneas, recibos, asientos y saldos; el trabajo agotado o el mensaje en dead-letter detienen el relevo.
+
+**Reinicio del worker (#95 y #96).** La ruta de servicio confirma el reloj y `world.tick` en una transacción bajo el bloqueo del mundo. Un corte anterior a COMMIT revierte ambos; tras COMMIT se recupera la misma clave. El calendario mantiene la ventana actual y la siguiente antes del avance acotado. La fase pendiente en memoria solo optimiza el reintento. Validar con `npm run test:pg-p1` y `npm run test:economy-world` en copias desechables. Si faltan pruebas, aislar escritores y restaurar la copia íntegra compatible. No se autoriza 0031 en instalaciones reales ni la transición NC-101/102.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Ejemplo: origen a medianoche, paso de cuatro minutos y tick 1440 corresponden al ciclo 4. Aunque se convierta el trabajo 1, tener solo 0, 1, 4 y 5 no acredita 2 ni 3. Conservar el corte, la copia y los registros originales; buscar evidencia íntegra de los trabajos y mensajes, contrastar pagos y efectos por día. Ensayar la restauración íntegra en otra copia con el mismo mundo, IDs y claves. Si la evidencia no existe, pedir decisión del propietario y revisión independiente antes de cualquier reparación. No generar trabajos históricos, cambiar el tick ni pagar períodos por inferencia. Revertir el código no reabre el servicio de forma segura: mantener escritores detenidos y restaurar el conjunto compatible verificado.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 1. Decisión de arquitectura
 
@@ -199,7 +217,13 @@ Fuentes:
 Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dist/migrate-cli.js` con un modo explícito:
 
 - `--service-start`: solo `DATABASE_URL` de la aplicación. Un SELECT compara el historial completo con el manifiesto por versión, nombre y SHA-256. Rechaza historial ausente, atrasado, adelantado o alterado (salida 1); configuración inválida, argumentos ausentes, duplicados o incompatibles salen con 2. No crea tablas ni toma el lock del migrador. No certifica que nadie haya alterado objetos fuera del historial.
-- `--dry-run`: plan de mantenimiento; permite pendientes y no ensaya DDL. `--apply`: aplica explícitamente el lote completo en la ventana aprobada. Ambos usan `MIGRATION_DATABASE_URL` directa obligatoria en staging/producción, fuera del proceso de servicio. La preparación parcial de alimentos tiene su [procedimiento independiente](../metabolism/README.md).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f9c2feb160bd7693cef32c6b8f4238d711f49b954d3ae44f47745c99de53413d -->
+
+- `--dry-run`: plan de mantenimiento; permite pendientes y no ensaya DDL. `--apply`: aplica explícitamente el lote completo en la ventana aprobada. Ambos usan `MIGRATION_DATABASE_URL` directa obligatoria en todos los entornos, incluso local; rechazar endpoints Neon `-pooler` y confirmar en el proveedor que el resto son directos, fuera del proceso de servicio. La preparación parcial de alimentos tiene su [procedimiento independiente](../metabolism/README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:0edb14d921da4d2006d99c176fec5baebb84809cc1185972ee08a04a1da0e974 -->
@@ -263,7 +287,13 @@ GitHub Actions:
 
 <!-- coderabbit-ai-generated-section:v1:698921b974a40f4388c1d6ba4d9cd2c83e538b1486d5e3d199ab7a5375bab165 -->
 
-- Revisar los disparadores del SHA concreto antes de escribir: el push a la rama de staging puede publicar en Cloudflare.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:44bfdd66099c4eadc230c769a445f2b78993339b9f17c7f7c60f870158d7b7b4 -->
+
+- Verificar el workflow en el SHA de destino. En la rama de QA desde `ecaeaa2` se exige `workflow_dispatch` y `backend_sha` igual al commit validado. La confirmación es del operador; no consulta Render. No despachar con un binario anterior ni sin comprobar la branch sintética y el historial.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
@@ -347,7 +377,13 @@ Flujo:
 
 <!-- coderabbit-ai-generated-section:v1:c9f22d4d867ad51dca054bc8c4fd24ad975ed05964c80c09ba433b479a8f9520 -->
 
-5. En esta candidata (no en `main` a fecha del 13-12-2026), `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama independiente `feature/frontend-progressive-development` conserva su disparador. No enviar cambios allí como parte de la consolidación. `staging-smoke.yml` valida el origen público.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:60978ab9ea6c777eb23629256a1a721f6c44cebebdd3b7966ad3986c833e10b9 -->
+
+5. En esta candidata (no en `main` a fecha del 13-12-2026), `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama de pruebas incluye todo `main` de `b6e5675` más la autorización manual, pero conserva el migrador antiguo. No reiniciar ese binario. Los datos previos de Render y Neon son históricos; revalidarlos antes de cualquier operación.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

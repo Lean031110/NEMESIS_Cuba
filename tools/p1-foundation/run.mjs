@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import net from 'node:net';
 import {
@@ -670,6 +670,60 @@ async function main() {
           }
         });
 
+        for (const phase of ['before', 'after'])
+          await suite.test(`corte real ${phase} COMMIT de reloj y trabajo`, async () => {
+            const db = await pool.connect();
+            try {
+              const worldId = `cut-${phase}`;
+              const store = new PostgresRuntimeStore(sqlClientFrom(db));
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'recovery',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('lab', 0, 60000);
+              const child = spawnSync(
+                process.execPath,
+                ['tools/p1-foundation/interrupt-tick.mjs', phase],
+                {
+                  cwd: REPO_ROOT,
+                  env: { ...process.env, P1_TICK_DATABASE: clockDatabase.url },
+                  timeout: 15000,
+                  stdio: 'pipe',
+                },
+              );
+              assert.equal(child.signal, 'SIGKILL', String(child.stderr));
+              const expected = phase === 'after' ? 1 : 0;
+              assert.equal((await store.loadClock(worldId)).tick, expected);
+              assert.equal(Number(Boolean(await store.loadJob(worldId, 'world-tick-1'))), expected);
+              const restart = new DurableWorker({
+                store,
+                worldId,
+                owner: 'restarted',
+                handlers: createHandlers(),
+              });
+              await restart.advanceWorldToNow(60000, { scheduleTick: true });
+              assert.equal(await restart.scheduleWorldTick(1), false);
+              assert.equal(await restart.scheduleWorldTick(2), true);
+              await restart.advanceWorldToNow(120000, { scheduleTick: true });
+              assert.equal(await restart.runOnce(120000), 'executed');
+              assert.equal(await restart.runOnce(120000), 'executed');
+              assert.equal(await restart.runOnce(120000), 'idle');
+              for (const [table, kind, value] of [
+                ['runtime_events', 'type', 'world.ticked'],
+                ['runtime_outbox', 'topic', 'world.tick'],
+              ]) {
+                const rows = await db.query(
+                  `SELECT payload->>'tick' AS tick FROM ${table} WHERE world_id=$1 AND ${kind}=$2 ORDER BY 1`,
+                  [worldId, value],
+                );
+                assert.deepEqual(rows.rows, [{ tick: '1' }, { tick: '2' }]);
+              }
+            } finally {
+              db.release();
+            }
+          });
         await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
           const client = await pool.connect();
           try {

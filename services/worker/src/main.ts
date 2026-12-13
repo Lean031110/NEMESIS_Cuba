@@ -8,9 +8,8 @@ import {
 import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
 import {
-  dailyPeriod,
+  verifyDailyCoverage,
   economyCatchUpLimit,
-  verifyDailyMessage,
   createEconomyOutboxPublisher,
   scheduleEconomyCycleJobs,
 } from './economy.js';
@@ -148,47 +147,7 @@ try {
   const state = await worker.persistedState();
   if (state === null) throw new Error('No se recuperó el calendario del mundo inicializado');
   // Refuse an ambiguous handoff before any economic effects or claims.
-  const inherited = await client.query<{
-    key: string;
-    payload: unknown;
-    origin: string | null;
-    cycle: number | null;
-    status: string | null;
-  }>(
-    `
-    SELECT o.dedupe_key AS key,o.payload,j.id AS origin,j.payload->'cycle' AS cycle,j.status
-    FROM runtime_outbox o LEFT JOIN runtime_jobs j ON j.world_id=o.world_id AND j.handler=o.topic AND o.dedupe_key=j.dedupe_key||':apply'
-    WHERE o.world_id=$1 AND o.topic='economy.world.daily' AND o.published_at_ms IS NULL`,
-    [env.worldId],
-  );
-  for (const row of inherited.rows) {
-    const period = verifyDailyMessage(state.clock, row.key, row.payload);
-    if (
-      row.status !== 'done' ||
-      row.cycle !== period.cycle ||
-      row.origin !== `economy-world-daily-${period.cycle}`
-    )
-      throw new Error('Conciliar trabajo diario de origen antes del relevo');
-  }
-  const pending = await client.query<{
-    id: string;
-    cycle: number;
-    tick: string;
-    attempts: number;
-    key: string;
-  }>(
-    `SELECT id,payload->'cycle' AS cycle,run_at_tick AS tick,attempts,dedupe_key AS key FROM runtime_jobs WHERE world_id=$1 AND handler='economy.world.daily' AND status<>'done'`,
-    [env.worldId],
-  );
-  for (const row of pending.rows) {
-    const period = dailyPeriod(state.clock, row.cycle);
-    if (
-      row.id !== `economy-world-daily-${period.cycle}` ||
-      row.key !== `economy.world.daily:${period.cycle}` ||
-      (row.attempts === 0 && Number(row.tick) !== period.tick)
-    )
-      throw new Error('Conciliar calendario de trabajos diarios antes del relevo');
-  }
+  await verifyDailyCoverage(sqlClientFrom(client), env.worldId, state.clock);
   await economyStore.bootstrap(env.worldId);
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);

@@ -162,6 +162,22 @@ async function main() {
           (error) => error.status === 2,
         );
       }
+      for (const direct of ['', 'postgres://example-pooler.neon.tech/test']) {
+        assert.throws(
+          () =>
+            execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js', '--apply'], {
+              cwd: REPO_ROOT,
+              stdio: 'pipe',
+              env: {
+                ...process.env,
+                NODE_ENV: 'test',
+                DATABASE_URL: customUrl.href,
+                MIGRATION_DATABASE_URL: direct,
+              },
+            }),
+          (error) => error.status === 2,
+        );
+      }
       const incompatible = () =>
         assert.throws(
           () => migrate('--service-start'),

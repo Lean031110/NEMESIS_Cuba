@@ -27,14 +27,22 @@
 
 <!-- coderabbit-ai-generated-section:v1:4e3bf182d818e1ba73eddb944c3dd014cffc33cbd5296f1a99be2abb60ef4e72 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:88e7ba254e40a7433ec04a72bc1b2b85a3ce267e1b68506f438a1d584dc75aa8 -->
+
 ```bash
 npm ci
 cp .env.example .env          # credenciales locales desechables
 docker compose up -d postgres
-npm run migrate -- --apply
+npm run build -w @nemesis/runtime
+# Solo copia local nueva: definir MIGRATION_DATABASE_URL directa en .env
+node --env-file=.env packages/runtime/dist/migrate-cli.js --apply
 npm run demo                  # flujo vertical real + persistencia
 npm run test:all              # build + pruebas + E2E + demo
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

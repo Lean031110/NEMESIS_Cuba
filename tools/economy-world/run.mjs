@@ -6,6 +6,7 @@
  * ledger existente y comprueban conciliación contable y de inventario.
  */
 import { readFileSync } from 'node:fs';
+import { verifyDailyCoverage } from '../../services/worker/dist/economy.js';
 import path from 'node:path';
 import { createSuite, assert } from '../runtime-hardening-pg17/lib/harness.mjs';
 import { startPostgres, REPO_ROOT, labDatabaseUrl } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -144,6 +145,64 @@ async function main() {
         }
       },
     );
+
+    await suite.test('el relevo no omite ciclos UTC intermedios ni inventa trabajos', async () => {
+      const db = await pool.connect();
+      const id = 'utc-gap-lab';
+      const clock = { epochMs: Date.UTC(2031, 0, 1), tickMs: 240000, tick: 1440 };
+      try {
+        await db.query('BEGIN');
+        await db.query(
+          `INSERT INTO runtime_world(id,tick,epoch_ms,tick_ms,seed,state_hash,state)
+          VALUES($1,1440,$2,240000,'lab',repeat('0',64),$3)`,
+          [id, clock.epochMs, { clock }],
+        );
+        const insert = async (cycles) =>
+          db.query(
+            `INSERT INTO runtime_jobs(world_id,id,subsystem,handler,run_at_tick,payload,dedupe_key,status)
+          SELECT $1,'economy-world-daily-'||n,'economy','economy.world.daily',360*n,jsonb_build_object('cycle',n),'economy.world.daily:'||n,'pending' FROM unnest($2::int[]) n`,
+            [id, cycles],
+          );
+        await insert([0, 1, 4, 5]);
+        const verify = () => verifyDailyCoverage(sqlClientFrom(db), id, clock);
+        await assert.rejects(verify, /ciclo diario 2/);
+        assert.equal(
+          (await db.query('SELECT count(*)::int n FROM runtime_jobs WHERE world_id=$1', [id]))
+            .rows[0].n,
+          4,
+        );
+        await insert([2, 3]);
+        await verify();
+        await db.query(
+          `UPDATE runtime_jobs SET status='done',attempts=1 WHERE world_id=$1 AND id='economy-world-daily-0'`,
+          [id],
+        );
+        await assert.rejects(verify, /sin evidencia/);
+        await db.query(
+          `INSERT INTO runtime_outbox(world_id,id,topic,payload,dedupe_key,created_at_ms,published_at_ms)
+          VALUES($1,'paid','economy.world.daily','{"cycle":0,"tick":0,"day":"2031-01-01"}','economy.world.daily:0:apply',1,2)`,
+          [id],
+        );
+        await assert.rejects(verify, /sin evidencia/);
+        await db.query(
+          `INSERT INTO runtime_events(world_id,sequence,id,type,version,producer,subject,tick,payload,idempotency_key,previous_hash,hash,recorded_at)
+          VALUES($1,1,'e0','economy.world.daily.scheduled',1,'worker','economy-world-daily-0',0,'{"cycle":0,"tick":0,"day":"2031-01-01"}','economy.world.daily:0:event',repeat('0',64),repeat('1',64),now())`,
+          [id],
+        );
+        await verify();
+        await db.query(
+          `DELETE FROM runtime_jobs WHERE world_id=$1 AND id='economy-world-daily-0'`,
+          [id],
+        );
+        await assert.rejects(verify, /Origen/);
+      } finally {
+        try {
+          await db.query('ROLLBACK');
+        } finally {
+          db.release();
+        }
+      }
+    });
 
     const ledger = new EconomyStore({ pool });
     const world = new EconomyWorldStore({ pool, ledger, now: () => tickMs(5 * DAY) });
