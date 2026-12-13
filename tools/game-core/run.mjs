@@ -7,6 +7,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
@@ -280,9 +281,33 @@ async function main() {
         assert.equal(later.hunger, 96);
       });
 
+      const handoff = await readFile(
+        new URL('../migrations/check-clock-handoff.sql', import.meta.url),
+        'utf8',
+      );
+      await test('el cambio de escritores se detiene con siestas pendientes incluso sobre 0030', async () => {
+        await pool.query(handoff);
+        const client = await pool.connect();
+        try {
+          await client.query('BEGIN');
+          await client.query(
+            "UPDATE game_world_clock SET paused_at_ms=last_real_ms, pause_reason='laboratorio' WHERE world_id=$1",
+            [WORLD],
+          );
+          await assert.rejects(client.query(handoff), /inconsistent open pause/);
+        } finally {
+          try {
+            await client.query('ROLLBACK');
+          } finally {
+            client.release();
+          }
+        }
+      });
+
       await test('la siesta dura 30 s y no consume vida', async () => {
         const start = await game.startSiesta(WORLD, characterId, 4_000_000);
         assert.equal(start.siesta.endsAtMs - start.siesta.startedAtMs, 30_000);
+        await assert.rejects(pool.query(handoff), /unsettled siestas/);
         const during = await game.getLife(WORLD, characterId, 4_020_000);
         assert.equal(during.energy, start.energy);
         assert.equal(during.siesta.startedAtMs, start.siesta.startedAtMs);
@@ -295,6 +320,7 @@ async function main() {
         assert.equal(completed.energy, Math.min(100, 97 + 25));
         const repeated = await game.getLife(WORLD, characterId, 4_030_001);
         assert.equal(repeated.energy, completed.energy);
+        await pool.query(handoff);
       });
 
       await test('dos inicios concurrentes no duplican la siesta', async () => {
@@ -1475,6 +1501,7 @@ async function main() {
       });
       await test('el timeout de lectura del driver descarta la transacción sin esperar ROLLBACK', async () => {
         const url = new URL(pool.options.connectionString);
+        url.searchParams.set('statement_timeout', '0');
         url.searchParams.set('query_timeout', '100');
         const slow = createPgPool({ connectionString: url.href, maxConnections: 1 });
         try {
@@ -1602,7 +1629,12 @@ async function main() {
         const wrapped = {
           connect: async () => {
             const c = await pool.connect();
-            await c.query('SET statement_timeout=100');
+            try {
+              await c.query('SET statement_timeout=100');
+            } catch (error) {
+              c.release(true);
+              throw error;
+            }
             return {
               query: async (...args) => {
                 const sql = String(args[0]);
@@ -1632,6 +1664,7 @@ async function main() {
           0,
         );
         const url = new URL(pool.options.connectionString);
+        url.searchParams.delete('query_timeout');
         url.searchParams.set('statement_timeout', '0');
         const bounded = createPgPool({ connectionString: url.href, maxConnections: 1 });
         const holder = await pool.connect();
@@ -1858,6 +1891,12 @@ async function main() {
         assert.equal((await run()).processed, 1);
         assert.equal(await read(bad), T);
         assert.equal(await read(bad2), T);
+        // Once the failure hints are gone, the oldest checkpoint takes priority over UUID.
+        await setLife(world, current, 75, 75, T - HOUR);
+        await setLife(world, bad2, 75, 75, T - 3 * HOUR);
+        assert.equal((await run()).processed, 1);
+        assert.equal(await read(bad2), T);
+        assert.equal(await read(current), T - HOUR);
       });
 
       await test('procesa a un jugador desconectado sin que abra la app', async () => {

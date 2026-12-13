@@ -914,7 +914,11 @@ export class LifeStore {
             break;
           }
           await client.query('COMMIT');
-          this.#retryAfter.delete(attempted);
+          if (
+            this.#retryAfter.delete(attempted) &&
+            ![...this.#retryAfter.values()].some((entry) => entry.world === worldId)
+          )
+            this.#sweep.delete(worldId);
           if (retryIndex < 0 && failedIds.length) {
             retryTurn = true;
             for (const entry of this.#retryAfter.values())

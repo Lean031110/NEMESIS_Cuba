@@ -1,3 +1,5 @@
+import { readMetabolismSettings } from '@nemesis/runtime';
+
 export interface WorkerEnv {
   nodeEnv: 'development' | 'test' | 'staging' | 'production';
   databaseUrl: string;
@@ -82,6 +84,7 @@ function integer(
  */
 export function parseWorkerEnv(source: Record<string, string | undefined>): WorkerEnvResult {
   const issues: WorkerEnvIssue[] = [];
+  const { tickMs, lifeRates } = readMetabolismSettings(source, (issue) => issues.push(issue));
 
   const nodeEnv = source['NODE_ENV'] ?? 'development';
   if (!NODE_ENVS.has(nodeEnv)) {
@@ -175,7 +178,7 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     worldId,
     owner,
     seed,
-    tickMs: integer(source, 'TICK_MS', 60_000, 1, 86_400_000, issues),
+    tickMs,
     pollMs: integer(source, 'WORKER_POLL_MS', 1_000, 10, 60_000, issues),
     leaseMs: integer(source, 'WORKER_LEASE_MS', 30_000, 1_000, 3_600_000, issues),
     maxMessages: integer(source, 'WORKER_MAX_MESSAGES', 20, 1, 1_000, issues),
@@ -241,25 +244,8 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       issues,
     ),
     metabolismMinAgeMs: integer(source, 'METABOLISM_MIN_AGE_MS', 60_000, 0, 86_400_000, issues),
-    metabolismEnergyDecayPerHour: integer(
-      source,
-      'METABOLISM_ENERGY_DECAY_PER_HOUR',
-      3,
-      0,
-      20,
-      issues,
-    ),
-    metabolismSatietyDecayPerHour: integer(
-      source,
-      source['METABOLISM_SATIETY_DECAY_PER_HOUR'] === undefined &&
-        source['METABOLISM_HUNGER_GAIN_PER_HOUR'] !== undefined
-        ? 'METABOLISM_HUNGER_GAIN_PER_HOUR'
-        : 'METABOLISM_SATIETY_DECAY_PER_HOUR',
-      4,
-      0,
-      20,
-      issues,
-    ),
+    metabolismEnergyDecayPerHour: lifeRates.energyDecayPerHour,
+    metabolismSatietyDecayPerHour: lifeRates.satietyDecayPerHour,
     metabolismSeedIntervalMs: integer(
       source,
       'METABOLISM_SEED_INTERVAL_MS',
