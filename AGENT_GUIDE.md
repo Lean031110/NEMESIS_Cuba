@@ -307,7 +307,18 @@ No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE
 
 <!-- coderabbit-ai-generated-section:v1:aea49f3ef5ee0a7a624a28d168ff01973e3e87fdd83aa21df8baba8c5190f52a -->
 
-Para comprobar la configuración de revisión en español en una PR de prueba, anotar el SHA de la base y de la punta. Pedir la configuración efectiva y comprobar idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados y aprobaciones automáticas desactivadas. Contrastar con la vista previa aislada, que por sí sola no aprueba una PR. Verificar por separado el idioma del resumen y el de las observaciones en línea, y registrar los enlaces de ambos. Comprobar los controles de seguridad y de revisión humana. Tras corregir una observación, verificar que la revisión incremental cubra el nuevo SHA. Si hay límite, pausa, error o falta de respuesta, registrar la revisión como no ejecutada o pendiente y conservar el borrador. Los cambios de alto riesgo requieren decisión del propietario.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5085edc005077cf92cdb78dc85102391be549ed8b3d0d395d506a09b126de4d0 -->
+
+Para comprobar las revisiones en español, conservar los SHA de base y punta de cada PR, la fecha y los enlaces a las respuestas. No publicar secretos ni enlaces de acceso privado.
+
+1. En la PR en borrador que modifica `.coderabbit.yaml`, publicar como comentario independiente `@coderabbitai review --preview-config`. Guardar el resultado de la revisión completa aislada de CodeRabbit sobre la configuración propuesta. No modifica el estado de la revisión ordinaria ni autoriza la fusión. Si el proveedor informa de error, no contar un check ordinario verde como éxito de la vista previa.
+2. En otro comentario, solicitar `@coderabbitai configuration`. Comparar la respuesta para ese mismo SHA con el YAML: idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados, instrucciones por área y aprobaciones automáticas desactivadas. Si la punta cambió, identificar qué versión cubre cada resultado.
+3. En una PR de validación con la propuesta como base, comprobar por separado el idioma del resumen y de las observaciones en línea. Adjuntar los enlaces de ambos. Corregir una observación válida y verificar en el informe de CodeRabbit que la revisión incremental cubrió la nueva punta. Confirmar que se programaron los controles de seguridad y que el bot no aprobó la PR.
+4. Ante una pausa, límite, error o evidencia incompleta, registrar qué paso no se ejecutó satisfactoriamente y conservar el borrador. No eliminar los límites. La aprobación de cambios de alto riesgo corresponde al propietario.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
