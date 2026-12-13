@@ -4,7 +4,8 @@ import { makeBundle, gridFeatures, source } from './geo-helpers.mjs';
 import { assembleRings } from '../src/geo/osm-import.mjs';
 import { validateSources } from '../src/geo/provenance.mjs';
 import { createSceneStore } from '../src/geo/scene-store.mjs';
-import { validateGeoBundle, buildingOverlapFindings } from '../src/geo/validate.mjs';
+import { validateGeoBundle } from '@nemesis/world-content/geo';
+import { buildingOverlapFindings } from '../src/geo/validate.mjs';
 import { ringSelfIntersections, validateArealTopology } from '../src/geo/geometry.mjs';
 import { validateGeoBundleObject, createGeoService } from '../src/geo/pipeline.mjs';
 test('ensambla seis vías con orientaciones alternas', () => {
