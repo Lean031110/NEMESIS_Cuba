@@ -43,7 +43,19 @@ graph LR
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | manual en main para esta candidata; push en rama de staging |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0a3e2c1019d5b1dd1fbf537935d036e0726c0f80482400e47dd5621544f482dc -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bc0be1096e47490c4ef4ded35129c104844538f715e49aa851eac5788e142104 -->
+
+| `.github/workflows/deploy-cloudflare.yml` | despacho manual desde main o la rama de QA; comprobar SHA |
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 | `render.yaml` | blueprint del backend, publicación manual y variables |
 
 <!-- /coderabbit-ai-generated:v1 -->
@@ -83,9 +95,14 @@ Requisitos:
 
 1. `CLOUDFLARE_API_TOKEN` con `Workers Scripts:Edit` y
    `Account Settings:Read`, guardado como secreto del Environment `staging`.
-2. `CLOUDFLARE_ACCOUNT_ID` como variable del Environment. Si falta, el workflow
-   la resuelve con la API usando el token; nunca imprime el token.
-3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b27790afedc88ad8282b3fd74249b80bcd9c61aab81d5192dcf90a99f8726ee3 -->
+
+2. `CLOUDFLARE_ACCOUNT_ID` debe identificar explícitamente la cuenta de QA en el Environment `staging`. No se elige una cuenta por orden de respuesta.
+
+
+<!-- /coderabbit-ai-generated:v1 -->3. `BACKEND_ORIGIN` en `wrangler.toml` y `APP_ORIGIN` en Render apuntando al
    Worker. Son el mismo origen visto desde cada lado. `render.yaml` fija
    `APP_ORIGIN` y conserva `MAIL_TRANSPORT` con `sync: false`.
 
@@ -98,7 +115,19 @@ npx -y wrangler@4 deploy --config wrangler.toml
 
 <!-- coderabbit-ai-generated-section:v1:f0a961ffd686dadcd4c4d8396f43a6ea0a239e76066570a5a044e7bdf423105b -->
 
-En esta candidata, `Desplegar staging — Worker y assets` solo admite inicio manual desde `main` y conserva el disparador de push en `feature/frontend-progressive-development`. No usar esa rama para pruebas. Verificar el workflow de la referencia efectiva: el `main` anterior a la integración aún puede publicar por push. La autorización para desplegar es independiente de los checks del SHA.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a57efb6cd8566c2a4dc5748ce12bfdebd7a886fabce35414ac409e521f5a1432 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:680cb1c52733ab38f20e4a081e4c8cb2b9bf09c7e92964cf3fa8c9fa88ff2abc -->
+
+En la candidata solo se permite `workflow_dispatch` desde `main` o `feature/frontend-progressive-development`, con `backend_sha` igual al SHA solicitado. Es una declaración manual: verificar antes el binario en Render y el aislamiento y origen sintético de Neon. Verificar el workflow de la referencia efectiva antes de actualizar ramas.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -129,7 +158,13 @@ Resultados esperados:
 |---|---|
 | Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
-| `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7b8f80e03fa7884f872e5db68c7c5b4725d7902c6fbafb9a91d16ae9b0169e94 -->
+
+| Cuenta de QA ausente o inválida | el preflight falla antes de publicar |
+
+<!-- /coderabbit-ai-generated:v1 -->
 | Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
 
 El backend, la base de datos, el secreto del borde y el correo de staging sí

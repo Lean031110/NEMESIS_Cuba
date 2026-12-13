@@ -37,7 +37,15 @@ Exigir una fila y comparar con el primer tick en o después de la medianoche UTC
 
 **Compatibilidad de arranque.** Antes del bootstrap económico y de reclamar trabajos, se leen el reloj persistido, los trabajos, los eventos y el outbox en una misma transacción de solo lectura con aislamiento `REPEATABLE READ`. Se exige cobertura contigua desde el ciclo cero hasta el día UTC del tick persistido, incluido. Solo se admite ausencia total al crear el calendario en tick cero. Un trabajo terminado necesita su evento `economy.world.daily.scheduled` v1 y su mensaje correspondiente, incluso si ya se confirmó; una entrega pendiente o agotada no es una liquidación y requiere su procedimiento de recuperación. La comprobación no sustituye la conciliación de recibos y asientos. Un historial antiguo purgado o un período no demostrable bloquean el relevo. No reiniciar automáticamente. Los ciclos finalizados por versiones que no emitían el evento quedan bloqueados: no inventar evidencia histórica. Un evento de planificación no es comprobante de nómina. Conciliar por mundo, compañía y día contra líneas, recibos, asientos y saldos; el trabajo agotado o el mensaje en dead-letter detienen el relevo.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7b440d87c4226bbbf97b54363f514c88e641adbb0b9c11bc3b378218422baba5 -->
+
 **Alcance del bloqueo.** La comprobación se repite en cada reinicio, incluso después del relevo. Un fallo diario terminal impide iniciar el worker completo, incluidas las entregas ajenas a economía. Detener los reinicios, preservar la copia y conciliar la causa y el efecto antes de recuperar el trabajo mediante el procedimiento autorizado. No borrar el fallo ni volver a pagar por calendario. Si la versión histórica nunca emitió el evento, mantener la versión compatible y el respaldo anterior al corte hasta aprobar una vía de compatibilidad con evidencia independiente. No mezclar binarios ni degradar contra un esquema ya actualizado.
+
+**Claves de ticks heredados.** En el mismo corte de lectura, cada `world.tick` pendiente o arrendado debe tener libre su clave de evento y outbox (`world-tick:<tick>`). Un proceso antiguo pudo publicar el trabajo A bajo la clave de B. Incluso si el contenido se parece, una clave ocupada con trabajo vivo exige parar y contrastar el ID, el tick original, el evento y el comprobante de entrega en la copia independiente. No editar claves publicadas, vaciar colas ni reclamar de nuevo para desbloquear el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -240,7 +248,20 @@ Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dis
 
 <!-- coderabbit-ai-generated-section:v1:0f7283ae7c3eecd466b4fa94d39fc1222b3bb4be279671cf599ad09c6a78aee1 -->
 
-- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9eeed9d52125e59298e7ac254c05eb4f8b365b08c9830bc2dda5b32d6418ce34 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0a5b06efbe11984232d275fc4d49092a517b3bb58e5140d971441bcd8e736e24 -->
+
+- En `staging`, tras comprobar el manifiesto, la API verifica la inicialización económica en una transacción de solo lectura y exige el canal nacional si el chat está activo. No siembra datos. Ejecutar `npm run test:pg-p1` en laboratorio para comprobar el arranque con escrituras bloqueadas y un mundo sin preparar. La protección de arranque no convierte la API en un servicio de solo lectura durante el juego. Comprobar `/ready` antes de admitir tráfico. El desarrollo local conserva la inicialización normal.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- Antes de publicar, cotejar en los paneles el proyecto y la rama de Neon, endpoint y rol de aplicación, origen sintético verificable, aislamiento de producción, SHA integrado y manifiesto completo. Un nombre de entorno no demuestra independencia. No reiniciar el binario antiguo ni apuntar la QA a producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -289,7 +310,13 @@ Cloudflare Worker (`wrangler.toml`):
 
 GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
-- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2faaecbfb0b3da6c96f8ec34d7691462de39f1d0e6a491527c9c8a60d1b4d255 -->
+
+- `CLOUDFLARE_ACCOUNT_ID` debe configurarse como variable del Environment de QA. Si falta, el workflow se detiene.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
 <!-- coderabbit-ai-generated:v1 -->
 
