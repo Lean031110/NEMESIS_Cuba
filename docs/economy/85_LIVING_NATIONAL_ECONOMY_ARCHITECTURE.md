@@ -205,7 +205,13 @@ un grifo infinito: hay cuota y pago real.
 El worker usa el scheduler durable existente. Añade:
 
 - `economy.world.logistics` cada 60 ticks (1 hora de juego);
-- `economy.world.daily` cada 1.440 ticks (1 día de juego).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:07b7cedd55f8dfa931cc49121e9dcabe686104dfb37e358221c9b2c8331b6a18 -->
+
+- `economy.world.daily`: el ciclo cero comienza en la génesis. Cada ciclo posterior vence en el primer tick que alcanza la siguiente medianoche UTC, según `runtime_world.epoch_ms` y `tick_ms` (1.440 ticks por día completo cuando cada tick dura un minuto). La fecha de alta se toma del calendario mundial dentro de la contratación. No se recalculan altas históricas automáticamente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Orden diario:
 
@@ -240,7 +246,15 @@ El ciclo diario usa el tick programado, el origen y el paso persistidos. Cada fa
 
 4. Mantener detenido el bucle ordinario. Ejecutar **una sola** llamada a `drainOutboxLeased` con el publicador real y `maxMessages: 1`. Verificar el ID y acuse del mensaje objetivo, un pago por empresa y día, igualdad de los saldos confirmados y ausencia de indicadores duplicados. Si se reclamó otro mensaje o falta el acuse esperado, no avanzar automáticamente: volver a conciliar. Solo tras verificar el día recuperado reanudar el bucle normal.
 
-Si el trabajo se agotó **antes de emitir un mensaje**, detener también los ejecutores del scheduler y comprobar la ausencia del mensaje y de efectos. Con copia, causa corregida y aprobación del operador, usar `tools/runtime-hardening-pg17/recover-daily-job.sql` en una transacción dedicada, vinculando mundo, ID, tick programado, clave de deduplicación e intentos observados. Exigir exactamente una fila y verificar sus valores antes de confirmar. No cambiar tick, período, clave ni intentos consumidos. Ejecutar `runOnce` una sola vez en ese mundo, comprobar el ID procesado, estado `done` y mensaje original con sufijo `:apply`; si hay otro trabajo elegible primero, detenerse y revisarlo. Volver al paso 2. No marcar manualmente el trabajo como completado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b19ad97743acc202139c76a93cc5e00f9b357ab6dc6a66b8ce7cf2d8b2748215 -->
+
+Si el trabajo se agotó **antes de emitir un mensaje**, detener también los ejecutores del scheduler y comprobar la ausencia del mensaje y de efectos. Con copia, causa corregida y aprobación del operador, usar `tools/runtime-hardening-pg17/recover-daily-job.sql` en una transacción dedicada, vinculando mundo, ID, ciclo original de `payload.cycle`, clave de deduplicación, intentos observados y valor actual de `run_at_tick` (puede haberse desplazado por reintentos). Exigir exactamente una fila y verificar sus valores antes de confirmar. No cambiar tick, período, clave ni intentos consumidos. Ejecutar `runOnce` una sola vez en ese mundo, comprobar el ID procesado, estado `done` y mensaje original con sufijo `:apply`; si hay otro trabajo elegible primero, detenerse y revisarlo. Volver al paso 2. No marcar manualmente el trabajo como completado.
+
+Antes del relevo, excluir todos los emisores anteriores. Comparar también los mensajes ya confirmados, trabajos, altas previas y recibos con el calendario. El arranque comprueba las identidades y fechas de los mensajes diarios pendientes y los trabajos pendientes antes de iniciar el consumo. Un mensaje heredado fechado en el día de ejecución en vez del día programado bloquea el relevo. Conservar copia íntegra, contrastar los recibos de cada fase y conciliar individualmente. No cambiar la fecha del mensaje ni volver a emitirlo si pudo haber efectos parciales. Ante evidencia incompleta, mantener el corte y restaurar la copia comprobada. El control automático no prueba por sí solo que el historial esté completo.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

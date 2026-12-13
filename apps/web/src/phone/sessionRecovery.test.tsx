@@ -155,10 +155,37 @@ it('un borrador conserva la versión editada al recuperar la sesión', async () 
   fireEvent.change(field, { target: { value: 'Borrador' } });
   await act(async () => view.rerender(page()));
   expect(read).toHaveBeenCalledTimes(2);
-  await act(async () => {
-    fireEvent.submit(field.closest('form')!);
-  });
+  let rejectSave!: (reason: Error) => void;
+  save.mockImplementationOnce(
+    () =>
+      new Promise((_, reject) => {
+        rejectSave = reject;
+      }),
+  );
+  fireEvent.submit(field.closest('form')!);
+  expect(field.matches(':disabled')).toBe(true);
+  expect(view.container.querySelector('input[name=showCity]')!.matches(':disabled')).toBe(true);
+  await act(async () => rejectSave(Error('respuesta perdida')));
+  expect(field.matches(':disabled')).toBe(false);
   expect(save).toHaveBeenCalledWith(
     expect.objectContaining({ expectedVersion: 1, city: 'Borrador' }),
+  );
+  const reload = screen.getByRole('button', { name: /Descartar cambios/ });
+  read.mockRejectedValueOnce(Error('sin conexión'));
+  await act(async () => {
+    fireEvent.click(reload);
+  });
+  expect((field as HTMLInputElement).value).toBe('Borrador');
+  await act(async () => {
+    fireEvent.click(reload);
+  });
+  const remote = view.container.querySelector<HTMLInputElement>('input[name=city]')!;
+  expect(remote.value).toBe('Cambio remoto');
+  fireEvent.change(remote, { target: { value: 'Nueva edición' } });
+  await act(async () => {
+    fireEvent.submit(remote.closest('form')!);
+  });
+  expect(save).toHaveBeenLastCalledWith(
+    expect.objectContaining({ expectedVersion: 2, city: 'Nueva edición' }),
   );
 });

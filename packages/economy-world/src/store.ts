@@ -2242,13 +2242,14 @@ export class EconomyWorldStore implements WorldEconomyService {
       if (active.rowCount !== 0) {
         throw new EconomyError('policy_denied', 'el personaje ya tiene empleo activo', 409);
       }
+      const { nowMs } = await this.#worldClock(client, request.worldId);
       const employmentId = randomUUID();
       const wage = asInt(job.wage_minor, 'wage_minor');
       await client.query(
         `INSERT INTO economy_employment
-           (world_id, employment_id, job_id, worker_kind, worker_id, positions, wage_minor, status)
-         VALUES ($1,$2,$3,'character',$4,1,$5,'active')`,
-        [request.worldId, employmentId, request.jobId, request.characterId, wage],
+           (world_id, employment_id, job_id, worker_kind, worker_id, positions, wage_minor, status, started_at)
+         VALUES ($1,$2,$3,'character',$4,1,$5,'active',$6)`,
+        [request.worldId, employmentId, request.jobId, request.characterId, wage, new Date(nowMs)],
       );
       const filled = job.filled + 1;
       await client.query(

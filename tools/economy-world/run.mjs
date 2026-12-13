@@ -484,6 +484,11 @@ async function main() {
         idempotencyKey: 'lab-job-1',
       });
       assert.equal(employment.status, 'active');
+      const hire = await pool.query(
+        'SELECT started_at FROM economy_employment WHERE world_id=$1 AND employment_id=$2',
+        [WORLD, employment.employmentId],
+      );
+      assert.equal(hire.rows[0].started_at.getTime(), tickMs(5 * DAY));
       const afterHire = await world.snapshotIndicators(WORLD, 101, {
         nowMs: tickMs(101 * DAY),
         tick: 101 * DAY,

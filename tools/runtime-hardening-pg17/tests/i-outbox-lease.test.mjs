@@ -299,11 +299,28 @@ export async function run(suite, env) {
         assert.equal(await claim(950, 'blocked-' + status), null);
       }
       await client.query(
-        `UPDATE runtime_jobs SET attempts=max_attempts, lease_owner=NULL,lease_until_ms=NULL WHERE world_id=$1`,
+        `UPDATE runtime_jobs SET status='pending',lease_owner=NULL,lease_until_ms=NULL WHERE world_id=$1`,
         [worldId],
       );
+      const failing = new DurableWorker({
+        store,
+        worldId,
+        owner: 'failing',
+        handlers: {
+          'economy.world.daily': () => {
+            throw new Error('induced');
+          },
+        },
+      });
+      assert.equal(await failing.runOnce(951), 'failed');
+      await failing.advanceTime(1);
+      assert.equal(await failing.runOnce(952), 'failed');
+      await failing.advanceTime(2);
+      assert.equal(await failing.runOnce(953), 'dead');
       const sql = readFileSync(new URL('../recover-daily-job.sql', import.meta.url), 'utf8');
-      const retry = (tick) => client.query(sql, [worldId, 'earlier', tick, 'earlier', 3]);
+      const retry = (cycle, tick = 3) =>
+        client.query(sql, [worldId, 'earlier', cycle, 'earlier', 3, tick]);
+      assert.equal((await retry(0, 0)).rowCount, 0);
       assert.equal((await retry(1)).rowCount, 0);
       assert.equal((await retry(0)).rowCount, 1);
       assert.equal((await retry(0)).rowCount, 0);
@@ -316,7 +333,7 @@ export async function run(suite, env) {
             assert.equal(job.id, 'earlier');
             ctx.publish({
               topic: job.handler,
-              payload: { cycle: 0, tick: job.runAtTick },
+              payload: { cycle: 0, tick: job.payload.cycle * 1440 },
               key: `${job.dedupeKey}:apply`,
             });
           },

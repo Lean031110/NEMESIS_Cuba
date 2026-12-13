@@ -132,9 +132,16 @@ describe('worker — consumidor de la economía viva', () => {
     });
     const message = {
       topic: 'economy.world.daily',
-      dedupeKey: 'economy.world.daily:1',
+      dedupeKey: 'economy.world.daily:1:apply',
       payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
     } as unknown as OutboxMessage;
+    await expect(
+      publish(
+        { ...message, payload: { cycle: 2, tick: 2880, day: '2026-01-03' } },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow('Conciliar');
+    expect(calls).toEqual([]);
     await publish(message, new AbortController().signal);
     expect(calls).toEqual([
       'foreign-arrive',
@@ -182,17 +189,29 @@ describe('worker — consumidor de la economía viva', () => {
   });
 });
 
-it('fecha la nómina con el origen y el paso persistidos del mundo', async () => {
-  const publish = vi.fn();
-  const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs: 30_000, tick: 5_760 };
-  await createEconomyCycleHandlers()['economy.world.daily']!(
-    { dedupeKey: 'daily', runAtTick: 1440 } as ScheduledJob,
-    { clock, publish } as unknown as JobContext,
-  );
-  expect(publish).toHaveBeenCalledWith(
-    expect.objectContaining({ payload: { cycle: 1, tick: 1_440, day: '2031-04-08' } }),
-  );
-});
+it.each([
+  [30000, 2880],
+  [60000, 1440],
+  [120000, 720],
+  [70000, 1235],
+] as const)(
+  'fecha la nómina del primer día después de reintentos con tick de %i ms',
+  async (tickMs, expectedTick) => {
+    const publish = vi.fn();
+    const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs, tick: 5760 };
+    const store = fakeStore();
+    await scheduleEconomyCycleJobs(store, 'world', 0, clock);
+    const job = store.jobs.find((j) => j.id === 'economy-world-daily-1')!;
+    expect(job.runAtTick).toBe(expectedTick);
+    await createEconomyCycleHandlers()['economy.world.daily']!(
+      { ...job, runAtTick: expectedTick + 3 },
+      { clock, publish } as unknown as JobContext,
+    );
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({ payload: { cycle: 1, tick: expectedTick, day: '2031-04-09' } }),
+    );
+  },
+);
 
 it.each(['economy.world.daily', 'economy.world.logistics'])(
   'no confirma %s sin almacén nacional',

@@ -7,7 +7,12 @@ import {
 } from '@nemesis/runtime';
 import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
-import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
+import {
+  dailyPeriod,
+  verifyDailyMessage,
+  createEconomyOutboxPublisher,
+  scheduleEconomyCycleJobs,
+} from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import { assertWorldEconomyAllowed, EconomyWorldStore } from '@nemesis/economy-world';
@@ -139,11 +144,51 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+  const state = await worker.persistedState();
+  if (state === null) throw new Error('No se recuperó el calendario del mundo inicializado');
+  // Refuse an ambiguous handoff before any economic effects or claims.
+  const inherited = await client.query<{
+    key: string;
+    payload: unknown;
+    origin: string | null;
+    cycle: number | null;
+    status: string | null;
+  }>(
+    `
+    SELECT o.dedupe_key AS key,o.payload,j.id AS origin,j.payload->'cycle' AS cycle,j.status
+    FROM runtime_outbox o LEFT JOIN runtime_jobs j ON j.world_id=o.world_id AND j.handler=o.topic AND o.dedupe_key=j.dedupe_key||':apply'
+    WHERE o.world_id=$1 AND o.topic='economy.world.daily' AND o.published_at_ms IS NULL`,
+    [env.worldId],
+  );
+  for (const row of inherited.rows) {
+    const period = verifyDailyMessage(state.clock, row.key, row.payload);
+    if (
+      row.status !== 'done' ||
+      row.cycle !== period.cycle ||
+      row.origin !== `economy-world-daily-${period.cycle}`
+    )
+      throw new Error('Conciliar trabajo diario de origen antes del relevo');
+  }
+  const pending = await client.query<{
+    cycle: number;
+    tick: string;
+    attempts: number;
+    key: string;
+  }>(
+    `SELECT payload->'cycle' AS cycle,run_at_tick AS tick,attempts,dedupe_key AS key FROM runtime_jobs WHERE world_id=$1 AND handler='economy.world.daily' AND status<>'done'`,
+    [env.worldId],
+  );
+  for (const row of pending.rows) {
+    const period = dailyPeriod(state.clock, row.cycle);
+    if (
+      row.key !== `economy.world.daily:${period.cycle}` ||
+      (row.attempts === 0 && Number(row.tick) !== period.tick)
+    )
+      throw new Error('Conciliar calendario de trabajos diarios antes del relevo');
+  }
   await economyStore.bootstrap(env.worldId);
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
-  const state = await worker.persistedState();
-  if (state === null) throw new Error('No se recuperó el calendario del mundo inicializado');
   log.info({
     event: 'worker.started',
     worldId: env.worldId,
@@ -152,7 +197,7 @@ try {
   });
 
   // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
-  await scheduleEconomyCycleJobs(worker, env.worldId, state.clock.tick);
+  await scheduleEconomyCycleJobs(worker, env.worldId, state.clock.tick, state.clock);
 
   const report = await runWorkerLoop({
     worker,
@@ -171,7 +216,7 @@ try {
     maxCatchUpTicks: env.maxCatchUpTicks,
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
-      await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      await scheduleEconomyCycleJobs(worker, env.worldId, tick, state.clock);
       if (env.npcSimulationEnabled) {
         try {
           await npcAutonomy.scheduleDue(env.worldId, Date.now());

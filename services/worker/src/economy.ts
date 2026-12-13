@@ -13,7 +13,6 @@
  */
 import {
   WORLD_EPOCH_MS,
-  clockToUtcMs,
   createJob,
   type HandlerMap,
   type JobContext,
@@ -35,6 +34,43 @@ export const ECONOMY_WORLD_CYCLE_TICKS = {
   logistics: 60, // cada hora de juego
   daily: 1_440, // un día de juego
 } as const;
+
+const DAY_MS = 86_400_000;
+type Calendar = { epochMs: number; tickMs: number };
+
+// Cycle zero is the UTC date of genesis. Later cycles begin at the first tick
+// on or after midnight. A retry's mutable runAtTick never defines the period.
+export function dailyPeriod(clock: Calendar, cycle: number): WorldDailyPayload {
+  if (
+    !Number.isSafeInteger(cycle) ||
+    cycle < 0 ||
+    !Number.isSafeInteger(clock.tickMs) ||
+    clock.tickMs < 1 ||
+    clock.tickMs > DAY_MS
+  )
+    throw new Error('Calendario diario inválido');
+  const midnight = (Math.floor(clock.epochMs / DAY_MS) + cycle) * DAY_MS;
+  const tick = Math.max(0, Math.ceil((midnight - clock.epochMs) / clock.tickMs));
+  return { cycle, tick, day: new Date(midnight).toISOString().slice(0, 10) };
+}
+
+export function verifyDailyMessage(
+  clock: Calendar,
+  key: string,
+  payload: unknown,
+): WorldDailyPayload {
+  const match = /^economy\.world\.daily:(0|[1-9]\d*):apply$/.exec(key);
+  if (!match) throw new Error('Identidad diaria inválida');
+  const expected = dailyPeriod(clock, Number(match[1]));
+  const actual = payload as Partial<WorldDailyPayload> | null;
+  if (
+    actual?.cycle !== expected.cycle ||
+    actual.tick !== expected.tick ||
+    actual.day !== expected.day
+  )
+    throw new Error('Conciliar mensaje diario y recibos antes de continuar');
+  return expected;
+}
 
 export interface RestockCyclePayload {
   readonly cycle: number;
@@ -113,14 +149,11 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
-      const tick = job.runAtTick;
-      const cycle = Math.floor(tick / ECONOMY_WORLD_CYCLE_TICKS.daily);
-      const worldMs = clockToUtcMs({ ...ctx.clock, tick });
-      const payload: WorldDailyPayload = {
-        cycle,
-        tick,
-        day: new Date(worldMs).toISOString().slice(0, 10),
-      };
+      const cycle = (job.payload as Partial<WorldDailyPayload> | null)?.cycle;
+      if (cycle === undefined || job.dedupeKey !== `economy.world.daily:${cycle}`)
+        throw new Error('Identidad diaria inválida');
+      const payload = dailyPeriod(ctx.clock, cycle);
+      if (ctx.clock.tick < payload.tick) throw new Error('Período diario aún no vencido');
       ctx.publish({
         topic: 'economy.world.daily',
         payload: payload as unknown as Parameters<JobContext['emit']>[0]['payload'],
@@ -154,6 +187,7 @@ export async function scheduleEconomyCycleJobs(
   },
   worldId: string,
   tick: number,
+  calendar: Calendar = { epochMs: WORLD_EPOCH_MS, tickMs: 60000 },
 ): Promise<void> {
   if (!Number.isSafeInteger(tick) || tick < 0) {
     return;
@@ -194,10 +228,13 @@ export async function scheduleEconomyCycleJobs(
   // PostgreSQL: si el worker cae, el siguiente ciclo sigue programado y se
   // ejecuta al reiniciar. La clave de deduplicación hace la operación única.
   for (const window of windows) {
-    const base = Math.floor(tick / window.period);
+    const daily = window.handler === 'economy.world.daily';
+    const base = daily
+      ? Math.floor(((calendar.epochMs % DAY_MS) + tick * calendar.tickMs) / DAY_MS)
+      : Math.floor(tick / window.period);
     for (const offset of [0, 1] as const) {
       const cycle = base + offset;
-      const runAtTick = window.period * cycle;
+      const runAtTick = daily ? dailyPeriod(calendar, cycle).tick : window.period * cycle;
       if (runAtTick < 0) {
         continue;
       }
@@ -317,9 +354,11 @@ async function applyEconomyMessage(
     }
     case 'economy.world.daily': {
       if (world === undefined) throw new Error('OMEGA no disponible para aplicar el mensaje');
-      const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
-      const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
-      const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';
+      const { tick, cycle, day } = verifyDailyMessage(
+        { epochMs: calendar.worldEpochMs, tickMs: calendar.tickMs },
+        message.dedupeKey,
+        payload,
+      );
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
       const context = { nowMs, tick };
       await world.advanceForeignTrade(worldId, tick, context);
