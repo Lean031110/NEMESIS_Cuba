@@ -1,0 +1,29 @@
+{
+  "name": "@nemesis/economy-world",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Economía nacional viva: catálogo y recetas, producción, empresas, empleo, hogares, logística, precios e indicadores. Dominio puro + implementación PostgreSQL autoritativa.",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nemesis/economy": "*",
+    "@nemesis/runtime": "*",
+    "pg": "^8.13.0",
+    "@nemesis/economy-store": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.0.0"
+  }
+}

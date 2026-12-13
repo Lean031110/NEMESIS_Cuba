@@ -1,5 +1,14 @@
 import { ApiError, apiRequest, newIdempotencyKey } from './client';
 import type {
+  EconomyCompanyDashboard,
+  EconomyCompanyView,
+  EconomyEmploymentView,
+  EconomyProductionOrderView,
+  EconomyReservationView,
+  EconomyRetailPurchaseView,
+  EconomyShipmentView,
+} from './economyWorldTypes';
+import type {
   CadecaConversionView,
   CadecaQuoteView,
   CadecaRatePublic,
@@ -120,6 +129,105 @@ export class PhoneApi {
     return this.#call(
       world(this.worldId, '/economy/cadeca/conversions'),
       { method: 'POST', body: JSON.stringify({ nem }) },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyCompanies(): Promise<EconomyCompanyView[]> {
+    return this.#call(world(this.worldId, '/economy-world/companies'));
+  }
+
+  economyCompanyDashboard(companyId: string): Promise<EconomyCompanyDashboard> {
+    return this.#call(
+      world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/dashboard`),
+    );
+  }
+
+  economyReserveInventory(
+    companyId: string,
+    goodId: string,
+    units: number,
+    warehouseId?: string,
+  ): Promise<EconomyReservationView> {
+    return this.#call(
+      world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/reservations`),
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          goodId,
+          units,
+          ...(warehouseId === undefined ? {} : { warehouseId }),
+        }),
+      },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyReleaseReservation(reservationId: string): Promise<EconomyReservationView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/reservations/${encodeURIComponent(reservationId)}/release`,
+      ),
+      { method: 'POST' },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyCreateProductionOrder(
+    companyId: string,
+    facilityId: string,
+    recipeId: string,
+    plannedUnits: number,
+  ): Promise<EconomyProductionOrderView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/companies/${encodeURIComponent(companyId)}/production-orders`,
+      ),
+      { method: 'POST', body: JSON.stringify({ facilityId, recipeId, plannedUnits }) },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyScheduleProductionOrder(orderId: string): Promise<EconomyProductionOrderView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/production-orders/${encodeURIComponent(orderId)}/schedule`,
+      ),
+      { method: 'POST' },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyBuyRetail(
+    companyId: string,
+    goodId: string,
+    units: number,
+  ): Promise<EconomyRetailPurchaseView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/companies/${encodeURIComponent(companyId)}/retail-purchases`,
+      ),
+      { method: 'POST', body: JSON.stringify({ goodId, units }) },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyReceiveShipment(shipmentId: string, accept: boolean): Promise<EconomyShipmentView> {
+    return this.#call(
+      world(this.worldId, `/economy-world/shipments/${encodeURIComponent(shipmentId)}/receive`),
+      { method: 'POST', body: JSON.stringify({ accept }) },
+      newIdempotencyKey(),
+    );
+  }
+
+  economyApplyForJob(jobId: string): Promise<EconomyEmploymentView> {
+    return this.#call(
+      world(this.worldId, `/economy-world/jobs/${encodeURIComponent(jobId)}/applications`),
+      { method: 'POST' },
       newIdempotencyKey(),
     );
   }

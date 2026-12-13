@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import type { ScheduledJob } from '@nemesis/runtime';
-import { ECONOMY_CYCLE_TICKS, scheduleEconomyCycleJobs } from './economy.js';
+import { describe, expect, it, vi } from 'vitest';
+import type { OutboxMessage, ScheduledJob } from '@nemesis/runtime';
+import type { EconomyStore } from '@nemesis/economy-store';
+import type { EconomyWorldStore } from '@nemesis/economy-world';
+import {
+  ECONOMY_CYCLE_TICKS,
+  ECONOMY_WORLD_CYCLE_TICKS,
+  createEconomyOutboxPublisher,
+  scheduleEconomyCycleJobs,
+} from './economy.js';
 
 function fakeStore(): { jobs: ScheduledJob[]; scheduleJob(job: ScheduledJob): Promise<boolean> } {
   const jobs: ScheduledJob[] = [];
@@ -17,7 +24,7 @@ describe('worker — programación de ciclos económicos', () => {
   it('programa la ventana actual y la siguiente de cada ciclo', async () => {
     const store = fakeStore();
     await scheduleEconomyCycleJobs(store, 'world', 0);
-    expect(store.jobs).toHaveLength(6);
+    expect(store.jobs).toHaveLength(10);
     expect(store.jobs.map((job) => job.runAtTick)).toEqual([
       0,
       ECONOMY_CYCLE_TICKS.restock,
@@ -25,9 +32,17 @@ describe('worker — programación de ciclos económicos', () => {
       ECONOMY_CYCLE_TICKS.cadecaRate,
       0,
       ECONOMY_CYCLE_TICKS.treasuryPeriod,
+      0,
+      ECONOMY_WORLD_CYCLE_TICKS.logistics,
+      0,
+      ECONOMY_WORLD_CYCLE_TICKS.daily,
     ]);
     expect(store.jobs.every((job) => job.subsystem === 'economy')).toBe(true);
     expect(store.jobs.map((job) => job.payload)).toEqual([
+      { cycle: 0 },
+      { cycle: 1 },
+      { cycle: 0 },
+      { cycle: 1 },
       { cycle: 0 },
       { cycle: 1 },
       { cycle: 0 },
@@ -47,6 +62,10 @@ describe('worker — programación de ciclos económicos', () => {
       'economy-cadeca-1',
       'economy-treasury-0',
       'economy-treasury-1',
+      'economy-world-logistics-24',
+      'economy-world-logistics-25',
+      'economy-world-daily-1',
+      'economy-world-daily-2',
     ]);
     expect(store.jobs[0]?.runAtTick).toBe(ECONOMY_CYCLE_TICKS.restock);
     expect(store.jobs[1]?.runAtTick).toBe(ECONOMY_CYCLE_TICKS.restock * 2);
@@ -58,5 +77,98 @@ describe('worker — programación de ciclos económicos', () => {
       await scheduleEconomyCycleJobs(store, 'world', tick);
       expect(store.jobs).toHaveLength(0);
     }
+  });
+});
+
+describe('worker — consumidor de la economía viva', () => {
+  it('aplica el ciclo diario en orden y sin duplicar', async () => {
+    const calls: string[] = [];
+    const world = {
+      advanceForeignTrade: vi.fn(async () => {
+        calls.push('foreign-arrive');
+        return { arrived: 0, units: 0 };
+      }),
+      advanceLogistics: vi.fn(async () => {
+        calls.push('logistics-arrive');
+        return { delivered: 0, lost: 0 };
+      }),
+      runForeignTradeCycle: vi.fn(async () => {
+        calls.push('foreign-cycle');
+        return { orders: 0, units: 0, paidMinor: 0 };
+      }),
+      runProductionCycle: vi.fn(async () => {
+        calls.push('production');
+        return { completed: 0, waiting: 0, units: 0 };
+      }),
+      runReplenishmentCycle: vi.fn(async () => {
+        calls.push('replenishment');
+        return { orders: 0, units: 0 };
+      }),
+      runPayrollCycle: vi.fn(async () => {
+        calls.push('payroll');
+        return { companies: 0, paidMinor: 0, unpaidLines: 0 };
+      }),
+      runHouseholdCycle: vi.fn(async () => {
+        calls.push('households');
+        return { purchasedUnits: 0, unsatisfiedUnits: 0, spentMinor: 0 };
+      }),
+      updatePrices: vi.fn(async () => {
+        calls.push('prices');
+        return { updated: 0 };
+      }),
+      snapshotIndicators: vi.fn(async () => {
+        calls.push('indicators');
+        return { cycleNo: 1 };
+      }),
+    } as unknown as EconomyWorldStore;
+    const lines: string[] = [];
+    const publish = createEconomyOutboxPublisher({
+      store: {} as EconomyStore,
+      world,
+      worldId: 'world',
+      write: (line) => lines.push(line),
+      now: () => new Date(0),
+    });
+    const message = {
+      topic: 'economy.world.daily',
+      dedupeKey: 'economy.world.daily:1',
+      payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
+    } as unknown as OutboxMessage;
+    await publish(message, new AbortController().signal);
+    expect(calls).toEqual([
+      'foreign-arrive',
+      'logistics-arrive',
+      'foreign-cycle',
+      'production',
+      'replenishment',
+      'payroll',
+      'households',
+      'prices',
+      'indicators',
+    ]);
+    expect(lines).toHaveLength(1);
+  });
+
+  it('el ciclo logístico solo mueve llegadas', async () => {
+    const world = {
+      advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
+      advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
+    } as unknown as EconomyWorldStore;
+    const publish = createEconomyOutboxPublisher({
+      store: {} as EconomyStore,
+      world,
+      worldId: 'world',
+      write: () => undefined,
+    });
+    await publish(
+      {
+        topic: 'economy.world.logistics',
+        dedupeKey: 'economy.world.logistics:24',
+        payload: { tick: 1_440 },
+      } as unknown as OutboxMessage,
+      new AbortController().signal,
+    );
+    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
+    expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
   });
 });

@@ -19,3 +19,27 @@ Las especificaciones macroeconómicas del laboratorio y sus campañas siguen en
 la rama `feature/economy-simulation-lab` (docs 54/55/56 de esa rama; ver
 colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
 `tools/economy-lab` (v1.2.0) dentro de esta rama.
+
+## Economía nacional viva (misión OMEGA ECONOMY)
+
+- `85_LIVING_NATIONAL_ECONOMY_ARCHITECTURE.md` — arquitectura, persistencia,
+  ciclos, API, seguridad y límites.
+- `86_PRODUCTION_COMPANIES_EMPLOYMENT_AND_HOUSEHOLDS.md` — catálogo, recetas,
+  producción, empresas, empleo, nómina y hogares.
+- `87_LOGISTICS_PRICES_FOREIGN_TRADE_AND_INDICATORS.md` — proveedores,
+  transporte, precios, comercio exterior, presupuesto e indicadores.
+- `88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` — 20/20 pruebas del
+  laboratorio, 7/7 HTTP, 13/13 worker, 9/9 dominio, conciliación y benchmark.
+- `89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` — parámetros
+  `TEST_ONLY`, deuda técnica y siguientes pasos.
+- `90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` — informe final, evidencia y
+  estado de integración del commit local.
+
+Inventario con reservas durables (`reserve`/`release`) que bloquean ventas,
+producción y exportaciones sin alterar la cantidad física del lote.
+
+Implementación: `packages/economy-world`, migración
+`db/migrations/0030_economy_production.sql` (precedida por 0027–0029 de
+metabolismo e instituciones), rutas
+`services/api/src/economy-world.ts`, ciclos `services/worker/src/economy.ts` y
+laboratorio `tools/economy-world/run.mjs`.
