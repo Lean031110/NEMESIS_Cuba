@@ -211,12 +211,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       if (DIAGNOSTIC_ROUTES.has(request.routeOptions.url ?? '')) return;
       const { state } = kernel.snapshot();
       if (state !== 'READY' && state !== 'DEGRADED') {
-        return reply
-          .code(503)
-          .send({
-            status: 'not_ready',
-            reason: state === 'FAILED' ? 'kernel_failed' : 'kernel_not_ready',
-          });
+        return reply.code(503).send({
+          status: 'not_ready',
+          reason: state === 'FAILED' ? 'kernel_failed' : 'kernel_not_ready',
+        });
       }
     });
   }
