@@ -386,8 +386,10 @@ async function main() {
     );
 
     await suite.test('el jugador compra en el comercio y solicita empleo', async () => {
-      const context = { nowMs: tickMs(5 * DAY), tick: 5 * DAY };
-      const beforeHire = await world.snapshotIndicators(WORLD, 5, context);
+      const beforeHire = await world.snapshotIndicators(WORLD, 6, {
+        nowMs: tickMs(6 * DAY),
+        tick: 6 * DAY,
+      });
       const purchase = await world.buyRetail({
         worldId: WORLD,
         characterId: 'ana',
@@ -405,7 +407,10 @@ async function main() {
         idempotencyKey: 'lab-job-1',
       });
       assert.equal(employment.status, 'active');
-      const afterHire = await world.snapshotIndicators(WORLD, 5, context);
+      const afterHire = await world.snapshotIndicators(WORLD, 7, {
+        nowMs: tickMs(7 * DAY),
+        tick: 7 * DAY,
+      });
       assert.equal(afterHire.unemploymentBp, beforeHire.unemploymentBp);
       assert.equal(afterHire.avgWageMinor, beforeHire.avgWageMinor);
     });
