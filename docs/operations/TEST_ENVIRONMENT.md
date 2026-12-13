@@ -87,7 +87,13 @@ El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el 
 
 <!-- coderabbit-ai-generated-section:v1:b74f8ea9c680d94cb31b5cdd75e9331a0b9221eb9add3dd1fa401d78f83109d1 -->
 
-- Start Command: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js`. En bases pobladas anteriores a 0027, completar primero el [corte aislado de metabolismo](../metabolism/README.md) con los escritores detenidos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:47240b0a13994a6bb84b62792d85846efbba430d9aeae5418488dd2b34cd0dc7 -->
+
+- Start Command: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js`. Si una base existente aún debe cruzar 0027 o 0031, detener escritores y completar la migración explícita de mantenimiento según [el procedimiento de actualización](../../db/migrations/README.md) antes de iniciar Render.. En bases pobladas anteriores a 0027, completar primero el [corte aislado de metabolismo](../metabolism/README.md) con los escritores detenidos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Health Check Path: /ready, no solo /health.

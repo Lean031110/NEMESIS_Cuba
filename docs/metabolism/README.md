@@ -239,7 +239,13 @@ siembra periódica (`ensureLifeRows`) crea la vida de quien nunca abrió la app.
 
 ## Primera instalación con reglas económicas propias
 
-Antes de arrancar Compose, Render, el API o el worker sobre la base nueva y aislada, ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap` con la conexión directa del migrador y el manifiesto completo. Este modo aplica los archivos originales hasta 0027 y rechaza una base que ya pasó 0028. Inicializar con `EconomyStore.bootstrap('nemesis-cuba')` y el mismo conjunto de reglas autorizado que usará el servicio; comprobar precio, límite por comprador, existencias y marca con el preflight. Entonces completar con `node packages/runtime/dist/migrate-cli.js --service-start` y verificar readiness antes de habilitar escritores. No ejecutar el arranque automático entre los dos pasos. La instalación ordinaria con catálogo predeterminado puede continuar en un solo paso. <!-- coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:92afd5571d3263f9cd46cde70b79b7108fbc887ee859fd083c733e19758c92be -->
+
+Antes de arrancar Compose, Render, el API o el worker sobre la base nueva y aislada, ejecutar `node packages/runtime/dist/migrate-cli.js --prepare-food-bootstrap` con la conexión directa del migrador y el manifiesto completo. Este modo aplica los archivos originales hasta 0027 y rechaza una base que ya pasó 0028. Inicializar con `EconomyStore.bootstrap('nemesis-cuba')` y el mismo conjunto de reglas autorizado que usará el servicio; comprobar precio, límite por comprador, existencias y marca con el preflight. Entonces completar explícitamente dentro de la ventana aislada con `node packages/runtime/dist/migrate-cli.js` y verificar readiness antes de habilitar escritores. No ejecutar el arranque automático entre los dos pasos. La instalación ordinaria con catálogo predeterminado puede continuar en un solo paso. <!-- coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:c032f8199c1b18b0ac18627438d3faadc2b8fcf34fd7c4f1875cea4b329bd84f -->
 
@@ -271,7 +277,13 @@ Aislar el tráfico y detener todos los procesos capaces de liquidar siestas o mo
 
 <!-- coderabbit-ai-generated-section:v1:5141c4e70ce977248cc7e13df18700707fa8cd78ce08c286d29682f86a294dd9 -->
 
-El arranque automático de Render y del servicio `migrate` de Compose usa `--service-start`: admite una base vacía y un esquema actualizado, pero rechaza cruzar 0027 desde un esquema existente. El bloqueo del migrador no detiene a un proceso antiguo. Impedir que los escritores de 0026 se reconecten y aplicar el migrador explícito sin ese argumento sólo desde la ventana aislada. Si el checksum de una migración ya aplicada no corresponde al manifiesto, detenerse y conservar ambos para diagnóstico; no reemplazar el archivo ni editar el historial. Una discrepancia entre el reloj y su pausa abierta detiene las nuevas liquidaciones, pero esa comprobación no puede reconstruir una pausa cerrada que nunca se registró. Si una instalación nueva se interrumpe después de confirmar un archivo y antes de 0027, el siguiente arranque también se detiene. Ese esquema parcial no demuestra que nunca haya tenido escritores antiguos. Verificar el historial y completar la misma actualización aislada conservando lo ya aplicado; no resetear la base. En Compose, sólo dentro de esa ventana aislada, ejecutar `docker compose run --rm migrate node packages/runtime/dist/migrate-cli.js`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:47e129856734e45951fde7641ccaf82de332e6af775107bf2d8cf44780d32836 -->
+
+El arranque automático de Render y del servicio `migrate` de Compose usa `--service-start`: admite una base vacía y un esquema actualizado, pero rechaza cruzar 0027 o 0031 desde un esquema existente. También después de preparar el catálogo en 0027 se requiere completar la actualización explícita. Antes de 0031 aislar todos los escritores anteriores, incluso los de 0030, investigar el historial y ejecutar el control de cambio de escritores descrito abajo. La versión 0031 marca aquí el relevo de procesos, no modifica el reloj. El bloqueo del migrador no detiene a un proceso antiguo. Impedir que los escritores de 0026 se reconecten y aplicar el migrador explícito sin ese argumento sólo desde la ventana aislada. Si el checksum de una migración ya aplicada no corresponde al manifiesto, detenerse y conservar ambos para diagnóstico; no reemplazar el archivo ni editar el historial. Una discrepancia entre el reloj y su pausa abierta detiene las nuevas liquidaciones, pero esa comprobación no puede reconstruir una pausa cerrada que nunca se registró. Si una instalación nueva se interrumpe después de confirmar un archivo y antes de 0027, el siguiente arranque también se detiene. Ese esquema parcial no demuestra que nunca haya tenido escritores antiguos. Verificar el historial y completar la misma actualización aislada conservando lo ya aplicado; no resetear la base. En Compose, sólo dentro de esa ventana aislada, ejecutar `docker compose run --rm migrate node packages/runtime/dist/migrate-cli.js`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

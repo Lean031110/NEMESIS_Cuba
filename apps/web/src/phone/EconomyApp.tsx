@@ -54,12 +54,12 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     try {
       void api.economyVacancies().then(
         (items) => {
-          if (sessionSignal?.aborted) return;
+          if (sessionSignal?.aborted || request !== generation.current) return;
           setVacancies(items);
           setJobsError(false);
         },
         () => {
-          if (!sessionSignal?.aborted) setJobsError(true);
+          if (!sessionSignal?.aborted && request === generation.current) setJobsError(true);
         },
       );
       const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([

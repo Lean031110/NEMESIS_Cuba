@@ -202,6 +202,49 @@ async function main() {
       assert.equal(indicators.avgWageMinor, 1_500);
     });
 
+    await suite.test(
+      'producción espera todos los destinos antes de bloquear las carteras',
+      async () => {
+        const holder = await pool.connect();
+        let production;
+        try {
+          await holder.query('BEGIN');
+          const locked = await holder.query(
+            `SELECT warehouse_id FROM economy_warehouse WHERE world_id=$1 AND warehouse_id='agro_raw' FOR UPDATE`,
+            [WORLD],
+          );
+          assert.equal(locked.rowCount, 1);
+          production = world.runProductionCycle(WORLD, 1, { nowMs: tickMs(DAY), tick: DAY });
+          void production.catch(() => {});
+          const deadline = Date.now() + 5000;
+          while (
+            !(
+              await pool.query(
+                `SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND $1=ANY(pg_blocking_pids(pid))`,
+                [holder.processID],
+              )
+            ).rowCount
+          ) {
+            assert.ok(Date.now() < deadline, 'producción no esperó al almacén');
+            await new Promise((resolve) => setTimeout(resolve, 10));
+          }
+          const accounts = await holder.query(
+            `SELECT id FROM economy_account WHERE world_id=$1 AND kind='wallet' AND owner_kind='firm' FOR UPDATE NOWAIT`,
+            [WORLD],
+          );
+          assert.ok(accounts.rowCount > 0);
+        } finally {
+          try {
+            await holder.query('ROLLBACK');
+          } finally {
+            holder.release();
+          }
+          if (production) await production;
+        }
+        assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+      },
+    );
+
     await suite.test('cinco ciclos producen, consumen y concilian', async () => {
       const results = [];
       for (let cycle = 1; cycle <= 5; cycle += 1) {
@@ -651,6 +694,34 @@ async function main() {
       assert.equal(overview.integrity.ledgerDriftAccounts, 0);
       assert.equal(overview.integrity.lotDriftLots, 0);
     });
+
+    await suite.test(
+      'un alta tardía no cobra el día anterior y sí el día de alta UTC',
+      async () => {
+        const start = dayOf(14 * DAY);
+        const previous = dayOf(13 * DAY);
+        const id = (
+          await pool.query(
+            `UPDATE economy_employment SET started_at=$2::timestamptz WHERE world_id=$1 AND worker_kind='character' AND worker_id='ana' RETURNING employment_id`,
+            [WORLD, start + 'T00:00:00Z'],
+          )
+        ).rows[0].employment_id;
+        const count = async (day) =>
+          (
+            await pool.query(
+              `SELECT 1 FROM economy_payroll_line l JOIN economy_payroll_run r USING (world_id,run_id) WHERE l.world_id=$1 AND l.employment_id=$2 AND r.day=$3`,
+              [WORLD, id, day],
+            )
+          ).rowCount;
+        await world.runPayrollCycle(WORLD, previous);
+        assert.equal(await count(previous), 0);
+        await world.runPayrollCycle(WORLD, start);
+        assert.equal(await count(start), 1);
+        await world.runPayrollCycle(WORLD, start);
+        assert.equal(await count(start), 1);
+        assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+      },
+    );
 
     const failed = suite.results.filter((result) => result.status === 'fail');
     console.log(

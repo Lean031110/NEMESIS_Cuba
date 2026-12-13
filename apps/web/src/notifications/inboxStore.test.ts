@@ -341,6 +341,25 @@ describe('NotificationInboxStore', () => {
       expect(store.getSnapshot().items[0]?.readAt).toBeNull();
     },
   );
+  it('un 401 aplazado limpia los datos y permite revocar al siguiente sondeo', async () => {
+    const api = new FakeApi();
+    let calls = 0;
+    const store = new NotificationInboxStore({
+      api,
+      worldId: 'world',
+      onSessionInvalidated: () => ++calls > 1,
+    });
+    await store.load();
+    expect(store.getSnapshot().items.length).toBeGreaterThan(0);
+    api.listImpl = async () => ({ ok: false, status: 401, error: 'unauthenticated' });
+    await store.load();
+    expect(store.getSnapshot().items).toHaveLength(0);
+    expect(store.getSnapshot().sessionInvalidated).toBe(false);
+    await store.syncNew();
+    await store.load();
+    expect(calls).toBe(2);
+    expect(store.getSnapshot().sessionInvalidated).toBe(true);
+  });
   it('401 revoca una sola vez; 403 y 429 no cierran la sesión', async () => {
     const api = new FakeApi();
     let revoked = 0;

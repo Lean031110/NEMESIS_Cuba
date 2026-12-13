@@ -45,7 +45,7 @@ export interface NotificationInboxOptions {
   readonly worldId: string;
   readonly api?: InboxApi;
   /** Se invoca una sola vez cuando la sesión deja de ser válida (HTTP 401). */
-  readonly onSessionInvalidated?: () => void;
+  readonly onSessionInvalidated?: () => boolean | void;
 }
 
 const PAGE_SIZE = 20;
@@ -76,7 +76,7 @@ function initialState(): InboxState {
 export class NotificationInboxStore {
   readonly #worldId: string;
   readonly #api: InboxApi;
-  readonly #onSessionInvalidated: (() => void) | undefined;
+  readonly #onSessionInvalidated: (() => boolean | void) | undefined;
   readonly #listeners = new Set<() => void>();
   #state: InboxState = initialState();
   #generation = 0;
@@ -119,7 +119,7 @@ export class NotificationInboxStore {
   }
 
   #invalidateSession(): void {
-    if (this.#state.sessionInvalidated) return;
+    const alreadyInvalidated = this.#state.sessionInvalidated;
     this.#generation += 1;
     this.#preferencesGeneration += 1;
     this.#lastSequence = 0;
@@ -131,7 +131,7 @@ export class NotificationInboxStore {
       offline: false,
     };
     for (const listener of this.#listeners) listener();
-    this.#onSessionInvalidated?.();
+    if (!alreadyInvalidated && this.#onSessionInvalidated?.() === false) this.renewSession();
   }
 
   #applyInboxError(error: Parameters<typeof inboxErrorMessage>[0]): void {

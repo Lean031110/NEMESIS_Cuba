@@ -298,7 +298,40 @@ export async function run(suite, env) {
         );
         assert.equal(await claim(950, 'blocked-' + status), null);
       }
-      await client.query(`UPDATE runtime_jobs SET status='done' WHERE world_id=$1`, [worldId]);
+      await client.query(
+        `UPDATE runtime_jobs SET attempts=max_attempts, lease_owner=NULL,lease_until_ms=NULL WHERE world_id=$1`,
+        [worldId],
+      );
+      const sql = readFileSync(new URL('../recover-daily-job.sql', import.meta.url), 'utf8');
+      const retry = (tick) => client.query(sql, [worldId, 'earlier', tick, 'earlier', 3]);
+      assert.equal((await retry(1)).rowCount, 0);
+      assert.equal((await retry(0)).rowCount, 1);
+      assert.equal((await retry(0)).rowCount, 0);
+      const worker = new DurableWorker({
+        store,
+        worldId,
+        owner: 'repair',
+        handlers: {
+          'economy.world.daily': (job, ctx) => {
+            assert.equal(job.id, 'earlier');
+            ctx.publish({
+              topic: job.handler,
+              payload: { cycle: 0, tick: job.runAtTick },
+              key: `${job.dedupeKey}:apply`,
+            });
+          },
+        },
+      });
+      assert.equal(await worker.runOnce(960), 'executed');
+      const sent = [];
+      await worker.drainOutboxLeased({
+        maxMessages: 1,
+        clock: () => 970,
+        publish: async (m) => {
+          sent.push([m.dedupeKey, m.payload.tick]);
+        },
+      });
+      assert.deepEqual(sent, [['earlier:apply', 0]]);
       assert.equal((await claim(1000, 'first'))?.message.id, 'm1');
       assert.equal(await claim(1200, 'blocked'), null);
       // A terminal predecessor must be redelivered with its original identity, not skipped.

@@ -144,7 +144,15 @@ estado. `economy_employment` vincula trabajadores NPC (`household`) o jugadores
 - es única por `(world, company, day)`;
 - aplica distress, suspensión y quiebra tras impagos consecutivos.
 
-Un trabajador no puede cobrar dos veces el mismo período.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:95306dc6f4951e02d210dae6ca14ccf3236215a221aa43044550864f43f470ec -->
+
+Un trabajador no puede cobrar dos veces el mismo período. La fecha es el día UTC programado. Un alta de personaje posterior a ese día no participa aunque el trabajo se procese tarde. El inicio debe ser anterior a la medianoche siguiente y el final, si existe, posterior al inicio del día. Las cohortes iniciales de hogares representan población desde el origen del mundo. Un recibo ya confirmado no se reescribe.
+
+Producción, reposición y pedidos manuales toman primero el mismo bloqueo transaccional de suministro del mundo. Producción bloquea en orden de identificador todos los almacenes de salida antes de tomar la primera cartera. Un interbloqueo, fallo de serialización, espera agotada o cancelación se propaga para revertir el ciclo completo; no convierte una orden en un fallo permanente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 8. Hogares NPC
 
@@ -226,7 +234,15 @@ El ciclo diario usa el tick programado, el origen y el paso persistidos. Cada fa
 1. Pausar los **consumidores de la cola** del mundo afectado y drenar sus transacciones. El tiempo mundial sigue avanzando. Conservar una copia de filas, identificadores, intentos, errores y recibos. Revisar por ciclo ascendente tanto `runtime_jobs` (`handler = 'economy.world.daily'`) como `runtime_outbox` (`topic` del mismo nombre). Un trabajo anterior aún sin mensaje también bloquea al día posterior. Ante un lease vivo esperar a su propietario. Si el trabajo está en `dead` y no emitió mensaje, investigar ese trabajo antes de reintentar el mismo ID mediante recuperación controlada del scheduler. No crear un mensaje sustitutivo.
 2. Para el primer mensaje pendiente, comprobar `world_id`, `payload.cycle`, `payload.tick`, fecha UTC derivada del calendario persistido, `payload.day` y clave original. Conciliar envíos y comercio exterior por sus estados, inventario y asientos. Comparar `economy_cycle_run` para `foreign_trade`, `production`, `logistics`, `households`, `pricing` e `indicators`, los recibos `economy_payroll_run` por empresa y día y sus líneas, y `economy_indicator_snapshot` por ciclo. No deducir pagos a partir de la instantánea. Si hay asientos sin recibo o faltan efectos de una fase confirmada, detener la recuperación y reconciliar en copia.
 3. Corregir la causa y ensayar la reentrega en una restauración. Si todos los efectos existen falta el acuse; si hay fases pendientes, deben completarse. En ambos casos reentregar el mensaje original: el consumidor reconoce los recibos. Si quedó en fallo definitivo, con aprobación del operador, bloquear **esa fila** en una transacción, verificar que sigue sin acuse, sin lease y con el mismo instante de fallo, conceder un intento adicional (`max_attempts = attempts + 1` cuando se agotaron), quitar solo `dead_lettered_at_ms` y programar `next_attempt_ms = 0`. Exigir exactamente una fila, conservar historial e identificadores y registrar la intervención. No alterar `published_at_ms` ni borrar recibos.
-4. Reanudar con un publicador, verificar el acuse real, un pago por empresa y día, igualdad de los saldos ya confirmados e indicadores sin duplicación antes de permitir el siguiente ciclo. Si vuelve a fallar, mantener aislados los consumidores y revisar la causa. Un reinicio por sí solo no recupera un fallo definitivo.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ece3ee7bffbe4ee4c9950852c4a772b25c69ee65ff57f2c8ff5572c279bb436 -->
+
+4. Mantener detenido el bucle ordinario. Ejecutar **una sola** llamada a `drainOutboxLeased` con el publicador real y `maxMessages: 1`. Verificar el ID y acuse del mensaje objetivo, un pago por empresa y día, igualdad de los saldos confirmados y ausencia de indicadores duplicados. Si se reclamó otro mensaje o falta el acuse esperado, no avanzar automáticamente: volver a conciliar. Solo tras verificar el día recuperado reanudar el bucle normal.
+
+Si el trabajo se agotó **antes de emitir un mensaje**, detener también los ejecutores del scheduler y comprobar la ausencia del mensaje y de efectos. Con copia, causa corregida y aprobación del operador, usar `tools/runtime-hardening-pg17/recover-daily-job.sql` en una transacción dedicada, vinculando mundo, ID, tick programado, clave de deduplicación e intentos observados. Exigir exactamente una fila y verificar sus valores antes de confirmar. No cambiar tick, período, clave ni intentos consumidos. Ejecutar `runOnce` una sola vez en ese mundo, comprobar el ID procesado, estado `done` y mensaje original con sufijo `:apply`; si hay otro trabajo elegible primero, detenerse y revisarlo. Volver al paso 2. No marcar manualmente el trabajo como completado.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

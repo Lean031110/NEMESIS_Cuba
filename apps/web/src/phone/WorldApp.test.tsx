@@ -300,3 +300,36 @@ it.each([false, true])(
     }
   },
 );
+
+it('mantiene signos y reloj mientras los eventos siguen fallando', async () => {
+  vi.useFakeTimers();
+  try {
+    const api = new PhoneApi({ worldId: 'world', characterId: 'actor' });
+    const instant = Date.UTC(2026, 0, 1, 12, 0, 5);
+    vi.spyOn(api, 'life').mockResolvedValue({ ...LIFE, energy: 90, hunger: 72, version: 3 });
+    vi.spyOn(api, 'clock').mockResolvedValue({ ...clock, worldTimeMs: instant });
+    vi.spyOn(api, 'position').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(api, 'neighborhood').mockImplementation(() => new Promise(() => {}));
+    vi.spyOn(api, 'events').mockRejectedValue(Error('offline'));
+    vi.spyOn(api, 'npcs').mockResolvedValue({ worldId: 'world', items: [] });
+    await act(async () => {
+      render(
+        <WorldApp
+          api={api}
+          active
+          session={session}
+          onUnauthorized={() => {}}
+          onNavigate={() => {}}
+        />,
+      );
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5000);
+    });
+    expect(screen.getByText('90 / 72')).toBeTruthy();
+    expect(screen.getByText(new Date(instant).toLocaleTimeString('es-CU'))).toBeTruthy();
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
+});

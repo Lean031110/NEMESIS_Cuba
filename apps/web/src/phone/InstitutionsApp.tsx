@@ -214,7 +214,7 @@ export function InstitutionsApp({
   }, [inviteRoles]);
 
   const open = useCallback(
-    async (institution: PlayerInstitutionView): Promise<void> => {
+    async (institution: PlayerInstitutionView, background = false): Promise<void> => {
       const request = ++generation.current;
       navigation.current++;
       if (selectedId.current !== institution.institutionId) {
@@ -227,7 +227,7 @@ export function InstitutionsApp({
       setSelected({ ...institution, myRole: null });
       setMembers([]);
       setRoster('loading');
-      setError(null);
+      if (!background) setError(null);
       try {
         const [detail, rosterResult] = await Promise.allSettled([
           api.institution(institution.institutionId),
@@ -276,7 +276,7 @@ export function InstitutionsApp({
           setRoster('forbidden');
         } else {
           setRoster('failed');
-          setError(errorLabel(caught));
+          setError((prior) => (background && prior) || errorLabel(caught));
         }
       }
     },
@@ -289,7 +289,7 @@ export function InstitutionsApp({
     if (sessionSignal?.aborted) return;
     const refreshDetail = (id: string) => {
       const next = selectedView.current;
-      if (next && selectedId.current === id && next.institutionId === id) void open(next);
+      if (next && selectedId.current === id && next.institutionId === id) void open(next, true);
     };
     if (selectedId.current) refreshDetail(selectedId.current);
     const subscribers =

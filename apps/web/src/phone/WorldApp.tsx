@@ -184,14 +184,17 @@ export function WorldApp({
     if (!active) return undefined;
     let mounted = true;
     let pending = false;
+    let recovering = false;
     const timer = setInterval(
       async () => {
-        if (pending || document.hidden) return;
+        if (pending || document.hidden || sessionSignal?.aborted) return;
         pending = true;
         try {
-          if (loadError !== null) {
-            await load();
-            return;
+          if (loadError !== null && !recovering) {
+            recovering = true;
+            void load().finally(() => {
+              recovering = false;
+            });
           }
           await Promise.allSettled([
             api.life().then((next) => {

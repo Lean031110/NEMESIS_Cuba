@@ -2403,8 +2403,17 @@ export class EconomyWorldStore implements WorldEconomyService {
     });
   }
 
+  // A cycle keeps all its row locks across orders. Serialize the entire batch
+  // with manual supply orders before any warehouse or wallet is acquired.
+  async #lockSupply(client: PoolClient, worldId: string): Promise<void> {
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+      `supply:${worldId}`,
+    ]);
+  }
+
   async createSupplierOrder(request: CreateSupplierOrderRequest): Promise<SupplierOrderView> {
     return this.#withTransaction(async (client) => {
+      await this.#lockSupply(client, request.worldId);
       const check = await this.#checkOperation<SupplierOrderView>(
         client,
         request.worldId,
@@ -3484,6 +3493,7 @@ export class EconomyWorldStore implements WorldEconomyService {
     context?: WorldContext,
   ): Promise<{ readonly completed: number; readonly waiting: number; readonly units: number }> {
     return this.#withTransaction(async (client) => {
+      await this.#lockSupply(client, worldId);
       const already = await this.#cycleResult<{
         completed: number;
         waiting: number;
@@ -3532,6 +3542,16 @@ export class EconomyWorldStore implements WorldEconomyService {
           WHERE world_id = $1 AND status IN ('scheduled', 'waiting_materials', 'ready')
           ORDER BY order_id FOR UPDATE`,
         [worldId],
+      );
+      // Take the complete set before the first wallet. Savepoints release neither
+      // the preceding orders' locks nor the accounts used for their journals.
+      await client.query(
+        `SELECT warehouse_id FROM economy_warehouse
+          WHERE world_id=$1 AND warehouse_id IN (
+            SELECT output_warehouse_id FROM economy_facility
+             WHERE world_id=$1 AND facility_id=ANY($2::text[])
+          ) ORDER BY warehouse_id FOR UPDATE`,
+        [worldId, orders.rows.map((order) => order.facility_id)],
       );
       let completed = 0;
       let waiting = 0;
@@ -3818,6 +3838,13 @@ export class EconomyWorldStore implements WorldEconomyService {
         } catch (error) {
           await client.query('ROLLBACK TO SAVEPOINT production_order');
           await client.query('RELEASE SAVEPOINT production_order');
+          // A victim must be retried as a whole cycle, never as a failed order.
+          if (
+            error instanceof Error &&
+            'code' in error &&
+            ['40P01', '40001', '55P03', '57014'].includes(String(error.code))
+          )
+            throw error;
           waiting += 1;
           await client.query(
             `UPDATE economy_production_order
@@ -3847,14 +3874,18 @@ export class EconomyWorldStore implements WorldEconomyService {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
         `payroll:${worldId}:${day}`,
       ]);
+      // Seed households belong to the world from genesis. Player employment
+      // may start after an overdue period, even while its job is still pending.
+      const eligible = `(e.worker_kind = 'household' OR e.started_at < (($2::date + 1)::timestamp AT TIME ZONE 'UTC'))
+        AND (e.ended_at IS NULL OR e.ended_at > ($2::date::timestamp AT TIME ZONE 'UTC'))`;
       const companies = await client.query<{ company_id: string }>(
         `SELECT DISTINCT c.company_id
            FROM economy_company c
            JOIN economy_job j ON j.world_id = c.world_id AND j.company_id = c.company_id
            JOIN economy_employment e ON e.world_id = j.world_id AND e.job_id = j.job_id
-          WHERE c.world_id = $1 AND c.status IN ('active','suspended') AND e.status = 'active'
+          WHERE c.world_id = $1 AND c.status IN ('active','suspended') AND ${eligible}
           ORDER BY c.company_id`,
-        [worldId],
+        [worldId, day],
       );
       let processed = 0;
       let paidTotal = 0;
@@ -3878,9 +3909,9 @@ export class EconomyWorldStore implements WorldEconomyService {
           `SELECT e.employment_id, e.worker_kind, e.worker_id, e.positions, e.wage_minor
              FROM economy_employment e
              JOIN economy_job j ON j.world_id = e.world_id AND j.job_id = e.job_id
-            WHERE e.world_id = $1 AND j.company_id = $2 AND e.status = 'active'
+            WHERE e.world_id = $1 AND j.company_id = $3 AND ${eligible}
             ORDER BY e.employment_id`,
-          [worldId, company.company_id],
+          [worldId, day, company.company_id],
         );
         const lines: {
           employmentId: string;
@@ -4203,6 +4234,7 @@ export class EconomyWorldStore implements WorldEconomyService {
     context?: WorldContext,
   ): Promise<{ readonly orders: number; readonly units: number }> {
     return this.#withTransaction(async (client) => {
+      await this.#lockSupply(client, worldId);
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
         `replenishment:${worldId}:${cycleNo}`,
       ]);

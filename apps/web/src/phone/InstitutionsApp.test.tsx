@@ -381,6 +381,8 @@ describe('InstitutionsApp', () => {
         },
       });
       render(<InstitutionsApp api={api} />);
+      fireEvent.click(await screen.findByTestId('institution-card'));
+      await screen.findByTestId('institution-members');
       fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
       fireEvent.click(await screen.findByTestId('invitation-accept'));
       await screen.findByText('La invitación venció.');

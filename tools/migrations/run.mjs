@@ -188,6 +188,11 @@ async function main() {
       );
       const store = new EconomyStore({ pool: firstPool, ruleSet: rules, nodeEnv: 'test' });
       await store.bootstrap('nemesis-cuba');
+      assert.throws(
+        () => migrate('--service-start'),
+        (error) => /0031 requiere un corte/.test(String(error.stderr)),
+      );
+      migrate();
       migrate('--service-start');
       await store.bootstrap('nemesis-cuba');
       assert.deepEqual(
@@ -921,6 +926,18 @@ async function main() {
       { v: '0029', facility: null },
     );
     await client.query('DROP TABLE pg_temp.lab_shadow_fk');
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((f) => f.version <= '0030'),
+    );
+    await assert.rejects(
+      runMigrations(sqlClientFrom(client), files, { serviceStartup: true }),
+      /0031 requiere un corte/,
+    );
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0030',
+    );
     await runMigrations(sqlClientFrom(client), files);
     assert.deepEqual(await readPersistedMembership(), membersBefore);
     assert.deepEqual(

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PhoneApi } from '../api/phoneApi';
 import { EconomyApp } from './EconomyApp';
@@ -106,6 +106,29 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it.each([false, true])('descarta una lectura anterior de vacantes (error: %s)', async (fail) => {
+    let finish!: () => void;
+    const pending = new Promise<void>((r) => {
+      finish = r;
+    });
+    const first = fakeApi();
+    first.economyVacancies = async () => {
+      await pending;
+      if (fail) throw Error('offline');
+      return [];
+    };
+    const view = render(<EconomyApp api={first} onChanged={() => {}} />);
+    await screen.findByText('tasa v1');
+    view.rerender(<EconomyApp api={fakeApi()} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'negocios' }));
+    await screen.findByRole('button', { name: 'Solicitar' });
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    expect(screen.getByRole('button', { name: 'Solicitar' })).toBeTruthy();
+    expect(screen.queryByText(/No se pudieron actualizar las vacantes/)).toBeNull();
+  });
   it('la cartera sigue disponible si falla el listado de empleos', async () => {
     const api = fakeApi();
     api.economyVacancies = async () => {

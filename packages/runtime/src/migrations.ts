@@ -298,6 +298,15 @@ export async function runMigrations(
         '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
       );
     }
+    if (
+      options.serviceStartup &&
+      applied.length > 0 &&
+      plan.pending.some((file) => file.name === '0031_mission_windows.sql')
+    ) {
+      throw new MigrationError(
+        '0031 requiere un corte de mantenimiento: aislar escritores, verificar pausas y siestas y ejecutar la migración explícita',
+      );
+    }
     return plan;
   };
 
