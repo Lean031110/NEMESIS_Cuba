@@ -28,14 +28,26 @@ Con Docker:
 
 <!-- coderabbit-ai-generated-section:v1:fa313669bdd6a15ec2a23669c2ff7e151f15ea535c4a5b4c7bb65427eb7a94d3 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4def27cb6eceb8fbb763a6e2ee5d32f502a1287aa50db0b07eae2c124c97af72 -->
+
 ```bash
 docker compose up -d postgres
-npm run migrate -- --apply
+MIGRATION_DATABASE_URL=postgres://nemesis:nemesis_local@127.0.0.1:5432/nemesis_cuba npm run migrate -- --apply
 ```
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ff68e5f1bdb860b01f7549c41287f6f600d41fc15c6a894d6c21751fd9d8e45d -->
+
+Sin Docker, configura `DATABASE_URL` para la aplicación y `MIGRATION_DATABASE_URL` directa para mantenimiento en la misma base local. El migrador lee
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:33aefbb0279dce5f3c53b4030f0287f0b6025b0d8cff3a55d5493cb7a15b4583 -->
@@ -289,11 +301,15 @@ tras reinicio están cubiertos por `npm run test:game`.
 
 <!-- coderabbit-ai-generated-section:v1:81f67ad8c4f2ea62e1406e77527b4b7c25fac7f4b854d1c07fca2aa7cde78aca -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c0c2bdbd7c2e6f30742f6bcfcb67a6808eb202304c2b946a9601be9380a10de4 -->
+
 ```bash
 docker compose config -q
 # Solo en una base local nueva y desechable:
 docker compose build migrate
-docker compose run --rm -e NODE_ENV=development migrate node packages/runtime/dist/migrate-cli.js --apply
+docker compose run --rm -e MIGRATION_DATABASE_URL=postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba migrate node packages/runtime/dist/migrate-cli.js --apply
 # El arranque normal solo verifica el historial:
 docker compose up -d --build
 curl -sS http://127.0.0.1:3000/health/live
@@ -301,6 +317,8 @@ curl -sS http://127.0.0.1:3000/health/ready
 docker compose logs -f api
 docker compose down -v
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

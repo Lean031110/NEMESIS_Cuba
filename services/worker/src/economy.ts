@@ -12,6 +12,7 @@
  * El ledger (EconomyStore) sigue siendo la única autoridad de saldos.
  */
 import {
+  PostgresRuntimeStore,
   WORLD_EPOCH_MS,
   createJob,
   type SqlClient,
@@ -81,6 +82,22 @@ export function verifyDailyMessage(
   )
     throw new Error('Conciliar mensaje diario y recibos antes de continuar');
   return expected;
+}
+
+/** Conexión dedicada, sin transacción exterior: el mundo y sus pruebas de
+ * entrega deben corresponder al mismo corte aunque otro worker avance. */
+export async function readDailySnapshot(client: SqlClient, worldId: string) {
+  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  try {
+    const world = await new PostgresRuntimeStore(client).loadWorld(worldId);
+    if (!world) throw new Error('No se recuperó el calendario del mundo inicializado');
+    await verifyDailyCoverage(client, worldId, world.state.clock);
+    await client.query('COMMIT');
+    return world.state;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
 }
 
 // Una sola fotografía de ambas colas. No crear trabajos retrospectivos: un

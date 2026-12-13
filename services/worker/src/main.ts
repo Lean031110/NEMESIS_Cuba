@@ -8,7 +8,7 @@ import {
 import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
 import {
-  verifyDailyCoverage,
+  readDailySnapshot,
   economyCatchUpLimit,
   createEconomyOutboxPublisher,
   scheduleEconomyCycleJobs,
@@ -144,10 +144,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
-  const state = await worker.persistedState();
-  if (state === null) throw new Error('No se recuperó el calendario del mundo inicializado');
-  // Refuse an ambiguous handoff before any economic effects or claims.
-  await verifyDailyCoverage(sqlClientFrom(client), env.worldId, state.clock);
+  const state = await readDailySnapshot(sqlClientFrom(client), env.worldId);
   await economyStore.bootstrap(env.worldId);
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);

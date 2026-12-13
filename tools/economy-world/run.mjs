@@ -6,7 +6,7 @@
  * ledger existente y comprueban conciliación contable y de inventario.
  */
 import { readFileSync } from 'node:fs';
-import { verifyDailyCoverage } from '../../services/worker/dist/economy.js';
+import { readDailySnapshot, verifyDailyCoverage } from '../../services/worker/dist/economy.js';
 import path from 'node:path';
 import { createSuite, assert } from '../runtime-hardening-pg17/lib/harness.mjs';
 import { startPostgres, REPO_ROOT, labDatabaseUrl } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -145,6 +145,45 @@ async function main() {
         }
       },
     );
+
+    await suite.test('relevo: no mezclar reloj anterior con colas de otro commit', async () => {
+      const id = 'utc-snapshot-lab';
+      const db = await pool.connect();
+      const reader = sqlClientFrom(db);
+      const clock = { epochMs: Date.UTC(2031, 0, 1), tickMs: 240000, tick: 0 };
+      try {
+        await pool.query(
+          `INSERT INTO runtime_world(id,tick,epoch_ms,tick_ms,seed,state_hash,state)
+           VALUES($1,0,$2,240000,'lab',repeat('0',64),$3)`,
+          [id, clock.epochMs, { clock }],
+        );
+        const result = await readDailySnapshot(
+          {
+            async query(sql, params) {
+              const rows = await reader.query(sql, params);
+              if (sql.includes('FROM runtime_world')) {
+                // Una segunda sesión confirma evidencia incompleta después del primer SELECT.
+                await pool.query(
+                  `INSERT INTO runtime_jobs(world_id,id,subsystem,handler,run_at_tick,payload,dedupe_key,status,attempts)
+                VALUES($1,'economy-world-daily-0','economy','economy.world.daily',0,'{"cycle":0}','economy.world.daily:0','done',1)`,
+                  [id],
+                );
+              }
+              return rows;
+            },
+          },
+          id,
+        );
+        assert.equal(result.clock.tick, 0);
+        await assert.rejects(readDailySnapshot(reader, id), /sin evidencia/);
+        assert.equal(
+          (await db.query('SHOW transaction_read_only')).rows[0].transaction_read_only,
+          'off',
+        );
+      } finally {
+        db.release();
+      }
+    });
 
     await suite.test('el relevo no omite ciclos UTC intermedios ni inventa trabajos', async () => {
       const db = await pool.connect();
