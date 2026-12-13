@@ -51,6 +51,7 @@ async function main() {
   console.log(`Migraciones: ${migrations.join(', ')}`);
 
   const created = [];
+  const drains = [];
   let passed = 0;
   let failed = 0;
   const only = (process.env['ECON_LAB_ONLY'] ?? '').trim().toLowerCase();
@@ -66,6 +67,16 @@ async function main() {
     } catch (error) {
       console.log(`  ✗ el grupo lanzó fuera de una prueba: ${error.message}`);
       suite.results.push({ title: 'grupo', status: 'fail', ms: 0, error: error.message });
+    }
+    // pg-pool can resolve end() while Terminate is still in flight. Drain the
+    // sockets before dropping the databases, including on failed setup/tests.
+    for (const drain of drains.splice(0)) {
+      try {
+        await drain();
+      } catch (error) {
+        console.error(`  ✗ cierre de ${name}: ${error.message}`);
+        failed++;
+      }
     }
     for (const fixture of created.splice(0)) {
       try {
@@ -96,11 +107,36 @@ async function main() {
     } else {
       await createDatabase(server, name);
     }
-    return createPgPool({
+    const pool = createPgPool({
       connectionString: connectionString(server, name),
       maxConnections,
       applicationName: 'econ-test',
     });
+    const closed = [];
+    pool.on('connect', (client) => {
+      closed.push(new Promise((resolve) => client.once('end', resolve)));
+    });
+    pool.on('error', (error) => {
+      console.error(`  ✗ conexión de ${suffix}: ${error.code ?? 'desconocido'}`);
+      failed++;
+    });
+    drains.push(async () => {
+      let deadline;
+      try {
+        await Promise.race([
+          pool.end().then(() => Promise.all(closed)),
+          new Promise((_, reject) => {
+            deadline = setTimeout(
+              () => reject(new Error('conexiones pendientes al cerrar')),
+              cleanupQueryMs,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(deadline);
+      }
+    });
+    return pool;
   }
 
   async function freshDb(suffix) {
@@ -243,8 +279,6 @@ async function main() {
       assert.equal(rows[0].rule_set, 'economy-v0');
       assert.equal(rows[0].status, 'TEST_ONLY');
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -360,8 +394,6 @@ async function main() {
       });
       assert.equal(res.statusCode, 400);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -420,8 +452,6 @@ async function main() {
       );
       assert.equal(rows[0].n, 0);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -558,8 +588,6 @@ async function main() {
       );
       assert.equal(conversions.rows[0].n, 4, 'solo las 4 conversiones reales: 10+95+95+5');
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -673,8 +701,6 @@ async function main() {
       const seed = ECONOMY_RULE_SET_V0.stateMarket.products.find((p) => p.productId === 'jabon');
       assert.equal(Number(stock.rows[0].stock_units), seed.stockUnits - 2);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -820,8 +846,6 @@ async function main() {
       });
       assert.equal(foreign.statusCode, 403);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -920,8 +944,6 @@ async function main() {
         assert.equal(treasuryAfter, treasuryBefore, 'una venta fallida no recauda');
       },
     );
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1061,8 +1083,6 @@ async function main() {
       );
       assert.equal(reconciliation.rows[0].n, 0);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1181,8 +1201,6 @@ async function main() {
       });
       assert.deepEqual(stripReplayed(replay), res);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1282,8 +1300,6 @@ async function main() {
       });
       assert.equal(noReason.statusCode, 400);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1341,7 +1357,6 @@ async function main() {
       );
       assert.equal(reconciliation.rows[0].n, 0);
     });
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1400,7 +1415,6 @@ async function main() {
       } finally {
         client.release();
       }
-      await pool.end();
 
       await suite.test(
         'un fallo dentro de 0005 hace rollback completo sin dejar rastro',
@@ -1438,7 +1452,6 @@ async function main() {
           } finally {
             badClient.release();
           }
-          await badPool.end();
         },
       );
     },
@@ -1590,8 +1603,6 @@ async function main() {
         assert.equal(mutated.statusCode, 409);
       },
     );
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1616,7 +1627,6 @@ async function main() {
       });
       assert.equal(otherWorld.statusCode, 403);
     });
-    await pool.end();
   });
 
   console.log(
