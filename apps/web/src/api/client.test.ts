@@ -132,6 +132,26 @@ describe('api — cliente HTTP compartido', () => {
     expect(result).toEqual({ ok: false, status: 0, error: 'cancelled' });
   });
 
+  it('el timeout incluye el cuerpo aunque ya llegaron las cabeceras', async () => {
+    const client = new ApiClient({
+      timeoutMs: 10,
+      fetchImpl: async (_url, init) => {
+        const stream = new ReadableStream<Uint8Array>({
+          start(s) {
+            s.enqueue(new TextEncoder().encode('{"pending":'));
+            init?.signal?.addEventListener(
+              'abort',
+              () => s.error(new DOMException('aborted', 'AbortError')),
+              { once: true },
+            );
+          },
+        });
+        return new Response(stream);
+      },
+    });
+    expect(await client.request('/slow')).toEqual({ ok: false, status: 0, error: 'timeout' });
+  });
+
   it('distingue un timeout de una cancelación voluntaria', async () => {
     const pending: typeof fetch = (_input, init) =>
       new Promise((_resolve, reject) => {

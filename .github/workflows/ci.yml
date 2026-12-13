@@ -5,7 +5,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, feature/frontend-progressive-development]
+    branches: [main, feature/frontend-progressive-development, integrate/40-metabolism]
 
 permissions:
   contents: read
@@ -42,6 +42,8 @@ jobs:
         run: npm run test:design-system
 
       - name: Formato (archivos cambiados)
+        env:
+          FORMAT_BASE: ${{ github.ref == 'refs/heads/integrate/40-metabolism' && 'origin/main' || '' }}
         run: npm run format:check
 
       - name: Lint

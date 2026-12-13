@@ -1,3 +1,5 @@
+import { readMetabolismSettings } from '@nemesis/runtime';
+
 export interface WorkerEnv {
   nodeEnv: 'development' | 'test' | 'staging' | 'production';
   databaseUrl: string;
@@ -29,6 +31,16 @@ export interface WorkerEnv {
   npcSimulationCycleMs: number;
   npcSimulationBatch: number;
   npcSimulationLeaseMs: number;
+  /** Metabolismo por lotes de personajes conectados y desconectados. */
+  metabolismEnabled: boolean;
+  metabolismBatch: number;
+  metabolismIntervalMs: number;
+  metabolismMinAgeMs: number;
+  metabolismSeedIntervalMs: number;
+  /** Energía perdida por hora activa; acotada a 0–20. */
+  metabolismEnergyDecayPerHour: number;
+  /** Saciedad perdida por hora activa; acotada a 0–20. */
+  metabolismSatietyDecayPerHour: number;
 }
 
 export interface WorkerEnvIssue {
@@ -72,6 +84,7 @@ function integer(
  */
 export function parseWorkerEnv(source: Record<string, string | undefined>): WorkerEnvResult {
   const issues: WorkerEnvIssue[] = [];
+  const { tickMs, lifeRates } = readMetabolismSettings(source, (issue) => issues.push(issue));
 
   const nodeEnv = source['NODE_ENV'] ?? 'development';
   if (!NODE_ENVS.has(nodeEnv)) {
@@ -141,6 +154,19 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     }
   }
 
+  const rawMetabolism = source['METABOLISM_ENABLED']?.trim().toLowerCase();
+  let metabolismEnabled = true;
+  if (rawMetabolism !== undefined && rawMetabolism !== '') {
+    if (rawMetabolism !== 'true' && rawMetabolism !== 'false') {
+      issues.push({
+        field: 'METABOLISM_ENABLED',
+        message: `se esperaba true o false, recibido: ${rawMetabolism}`,
+      });
+    } else {
+      metabolismEnabled = rawMetabolism === 'true';
+    }
+  }
+
   const seed = (source['WORLD_SEED'] ?? 'nemesis-cuba-dev').trim();
   if (seed === '') {
     issues.push({ field: 'WORLD_SEED', message: 'no puede estar vacío' });
@@ -152,7 +178,7 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
     worldId,
     owner,
     seed,
-    tickMs: integer(source, 'TICK_MS', 60_000, 1, 86_400_000, issues),
+    tickMs,
     pollMs: integer(source, 'WORKER_POLL_MS', 1_000, 10, 60_000, issues),
     leaseMs: integer(source, 'WORKER_LEASE_MS', 30_000, 1_000, 3_600_000, issues),
     maxMessages: integer(source, 'WORKER_MAX_MESSAGES', 20, 1, 1_000, issues),
@@ -207,7 +233,44 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
       600_000,
       issues,
     ),
+    metabolismEnabled,
+    metabolismBatch: integer(source, 'METABOLISM_BATCH', 100, 1, 1_000, issues),
+    metabolismIntervalMs: integer(
+      source,
+      'METABOLISM_INTERVAL_MS',
+      10_000,
+      1_000,
+      86_400_000,
+      issues,
+    ),
+    metabolismMinAgeMs: integer(source, 'METABOLISM_MIN_AGE_MS', 60_000, 0, 86_400_000, issues),
+    metabolismEnergyDecayPerHour: lifeRates.energyDecayPerHour,
+    metabolismSatietyDecayPerHour: lifeRates.satietyDecayPerHour,
+    metabolismSeedIntervalMs: integer(
+      source,
+      'METABOLISM_SEED_INTERVAL_MS',
+      300_000,
+      60_000,
+      86_400_000,
+      issues,
+    ),
   };
 
   return { env: issues.length === 0 ? env : null, issues };
+}
+
+/** Bound seeding as well as the batch: pg gives URL parameters priority over pool settings. */
+export function metabolismConnectionString(raw: string, deadlineMs: number): string {
+  const url = new URL(raw);
+  // Let PostgreSQL supply role/database defaults. Transaction-local limits also cover zero.
+  for (const key of ['query_timeout', 'statement_timeout']) {
+    const configured = url.searchParams.get(key);
+    if (key === 'statement_timeout' && (configured === null || !/^\d+$/.test(configured))) continue;
+    const limit = Number(configured);
+    url.searchParams.set(
+      key,
+      String(Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, deadlineMs) : deadlineMs),
+    );
+  }
+  return url.href;
 }

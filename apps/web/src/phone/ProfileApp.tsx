@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type JSX } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
 import {
   getPrivateProfile,
   updatePrivateProfile,
@@ -11,11 +11,17 @@ import type { ProfileView } from '../api/types';
 
 export interface ProfileAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly session: AuthSession;
   readonly onCopyId: (id: string) => void;
 }
 
-export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Element {
+export function ProfileApp({
+  api,
+  sessionSignal,
+  session,
+  onCopyId,
+}: ProfileAppProps): JSX.Element {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,25 +31,37 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
   const [notice, setNotice] = useState<string | null>(null);
   const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
+  const draftVersion = useRef<number | null>(null);
+  const publicWrite = useRef(0);
+  const privateWrite = useRef(0);
   useEffect(() => {
+    const publicAt = publicWrite.current,
+      privateAt = privateWrite.current;
+    if (sessionSignal?.aborted) return;
     let active = true;
     void api
       .profile()
       .then((next) => {
-        if (active) setProfile(next);
+        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted) {
+          if (draftVersion.current === null) setProfile(next);
+          setError(null);
+        }
       })
       .catch((caught) => {
-        if (active) setError(errorLabel(caught));
+        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted)
+          setError(errorLabel(caught));
       });
     void getPrivateProfile().then((result) => {
-      if (!active) return;
-      if (result.ok) setPrivateProfile(result.data);
-      else setPrivateError(result.error);
+      if (!active || privateAt !== privateWrite.current || sessionSignal?.aborted) return;
+      if (result.ok) {
+        setPrivateProfile(result.data);
+        setPrivateError(null);
+      } else setPrivateError(result.error);
     });
     return () => {
       active = false;
     };
-  }, [api]);
+  }, [api, sessionSignal]);
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -62,8 +80,10 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
         showCity: data.get('showCity') === 'on',
         showProvince: data.get('showProvince') === 'on',
         showOccupation: data.get('showOccupation') === 'on',
-        expectedVersion: profile.version,
+        expectedVersion: draftVersion.current ?? profile.version,
       });
+      publicWrite.current++;
+      draftVersion.current = null;
       setProfile(next);
       setNotice('Perfil guardado. La versión avanzó en el servidor.');
     } catch (caught) {
@@ -88,6 +108,7 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
         setPrivateError(result.error);
         return;
       }
+      privateWrite.current++;
       setPrivateProfile(result.data);
       setPrivateNotice('Datos privados guardados.');
     } catch (caught) {
@@ -126,7 +147,14 @@ export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Ele
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
       {profile !== null && (
-        <form className="profile-form" onSubmit={(event) => void save(event)}>
+        <form
+          key={profile.version}
+          className="profile-form"
+          onChange={() => {
+            draftVersion.current ??= profile.version;
+          }}
+          onSubmit={(event) => void save(event)}
+        >
           <label>
             Bio
             <textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={280} rows={3} />

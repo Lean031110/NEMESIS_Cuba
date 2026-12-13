@@ -82,6 +82,9 @@ export class NotificationInboxStore {
   #generation = 0;
   #preferencesGeneration = 0;
   #lastSequence = 0;
+  #pendingWrites = 0;
+  #settledWrites = 0;
+  #needsReconciliation = false;
 
   constructor(options: NotificationInboxOptions) {
     this.#worldId = options.worldId;
@@ -145,6 +148,7 @@ export class NotificationInboxStore {
 
   async load(options: { silent?: boolean } = {}): Promise<void> {
     const generation = ++this.#generation;
+    const settled = this.#settledWrites;
     const filter = this.#state.filter;
     const category = this.#state.category;
     this.#set(
@@ -184,6 +188,7 @@ export class NotificationInboxStore {
       });
       return;
     }
+    this.#needsReconciliation = this.#pendingWrites > 0 || settled !== this.#settledWrites;
     this.#set({
       items,
       unreadCount: unread.data.count,
@@ -229,7 +234,7 @@ export class NotificationInboxStore {
 
   /** Sincroniza solo lo nuevo. Si aún no hay hidratación, recarga la primera página. */
   async syncNew(): Promise<void> {
-    if (!this.#state.hydrated || this.#lastSequence === 0) {
+    if (this.#needsReconciliation || !this.#state.hydrated || this.#lastSequence === 0) {
       await this.load({ silent: true });
       return;
     }
@@ -306,7 +311,7 @@ export class NotificationInboxStore {
             ),
       unreadCount: Math.max(0, this.#state.unreadCount - 1),
     });
-    const result = await this.#api.markRead(this.#worldId, notificationId);
+    const result = await this.#trackWrite(() => this.#api.markRead(this.#worldId, notificationId));
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -328,7 +333,7 @@ export class NotificationInboxStore {
       unreadCount: 0,
       unreadByCategory: {},
     });
-    const result = await this.#api.markAllRead(this.#worldId);
+    const result = await this.#trackWrite(() => this.#api.markAllRead(this.#worldId));
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -345,7 +350,7 @@ export class NotificationInboxStore {
       unreadCount:
         target.readAt === null ? Math.max(0, this.#state.unreadCount - 1) : this.#state.unreadCount,
     });
-    const result = await this.#api.archive(this.#worldId, notificationId);
+    const result = await this.#trackWrite(() => this.#api.archive(this.#worldId, notificationId));
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -400,6 +405,28 @@ export class NotificationInboxStore {
     }
     this.#set({ preferences: result.data, preferencesError: null });
     return { ok: true };
+  }
+
+  async resumeSession(): Promise<void> {
+    if (this.#state.sessionInvalidated) this.#set({ sessionInvalidated: false });
+    await this.syncNew();
+  }
+
+  async #trackWrite<T>(write: () => Promise<T>): Promise<T> {
+    this.#pendingWrites++;
+    try {
+      return await write();
+    } finally {
+      this.#pendingWrites--;
+      this.#settledWrites++;
+    }
+  }
+
+  cancelPendingReads(): void {
+    if (this.#pendingWrites) this.#needsReconciliation = true;
+    this.#generation++;
+    this.#preferencesGeneration++;
+    this.#set({ loading: false, loadingMore: false, refreshing: false, preferencesLoading: false });
   }
 
   dispose(): void {

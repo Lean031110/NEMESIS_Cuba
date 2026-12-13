@@ -71,7 +71,15 @@ Reglas del contrato actual:
 
 **Contrato objetivo aún por implementar:** movimiento por destino de NC-103. La evolución debe ser versionada y permitir que el cliente envíe solo una intención de destino; el servidor calculará/validará la ruta y controlará el progreso. No cambies el contrato actual de forma silenciosa ni documentes coordenadas de destino como si ya estuvieran admitidas. Consulta [WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md](WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8f343724d9abed922fc8b89874c6270e584d59b4f1550198a1b03bc69e87a07f -->
+
 ## 4. Economía
+
+Tras perder una respuesta de CADECA, repetir la conversión con la misma clave, el mismo importe y `replayOnly: true`. Se recupera el recibo original sin recalcular el cambio. Si no se registró, `409 conversion_not_posted` cierra esa clave incluso para solicitudes tardías. Obtener una nueva cotización y confirmar antes de usar otra clave.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```http
 GET  /worlds/:worldId/economy/me

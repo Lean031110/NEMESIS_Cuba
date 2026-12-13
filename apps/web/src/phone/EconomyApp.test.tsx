@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import type { PhoneApi } from '../api/phoneApi';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PhoneApi } from '../api/phoneApi';
 import { EconomyApp } from './EconomyApp';
 
 const company = {
@@ -105,6 +105,32 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it('permite recuperar CADECA aunque falle la lectura de productos', async () => {
+    const api = new PhoneApi({ worldId: 'world', characterId: 'character-1' });
+    vi.spyOn(api, 'pendingCadeca', 'get').mockReturnValue(7);
+    vi.spyOn(api, 'products').mockRejectedValue(Error('offline'));
+    vi.spyOn(api, 'wallet').mockResolvedValue({
+      worldId: api.worldId,
+      characterId: api.characterId,
+      balances: { CUP: 0, NEM: 0, 'CUP-R': 0 },
+    });
+    vi.spyOn(api, 'cadecaRate').mockResolvedValue({
+      rateVersion: 1,
+      rateMinor: 100,
+      spreadBp: 0,
+      minNem: 1,
+      maxNem: 10,
+      dailyCapNem: 100,
+      quoteTtlMs: 60000,
+    });
+    vi.spyOn(api, 'revolicoListings').mockResolvedValue([]);
+    vi.spyOn(api, 'economyCompanies').mockResolvedValue([]);
+    const attempted = vi.spyOn(api, 'convertCadeca').mockRejectedValue(Error('offline'));
+    const view = render(<EconomyApp api={api} onChanged={() => undefined} />);
+    await waitFor(() => expect(view.container.querySelector('.inline-error')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar conversión pendiente de 7/ }));
+    await waitFor(() => expect(attempted).toHaveBeenCalledWith(7));
+  });
   it('muestra empresas administradas y su tablero de producción', async () => {
     render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));

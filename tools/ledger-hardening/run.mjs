@@ -9,7 +9,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   createPgPool,
@@ -23,14 +27,6 @@ import { ECONOMY_RULE_SET_V0, ruleSetChecksum } from '../../packages/economy/dis
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'ledger-lab';
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);

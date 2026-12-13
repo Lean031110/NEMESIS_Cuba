@@ -12,7 +12,11 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   createPgPool,
@@ -30,14 +34,6 @@ import { ECONOMY_RULE_SET_V0 } from '../../packages/economy/dist/index.js';
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'economy-lab';
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);
@@ -144,6 +140,41 @@ async function main() {
     created.push('bootstrap');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
+
+    await suite.test(
+      'un precio personalizado incompatible no sobrescribe el catálogo ni confirma el bootstrap',
+      async () => {
+        const rules = structuredClone(ECONOMY_RULE_SET_V0);
+        rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+        const custom = new EconomyStore({ pool, ruleSet: rules });
+        await assert.rejects(
+          custom.bootstrap('nemesis-cuba'),
+          (e) => e.code === 'rule_set_mismatch',
+        );
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '100',
+        );
+        assert.equal(
+          (await pool.query("SELECT 1 FROM economy_world_bootstrap WHERE world_id='nemesis-cuba'"))
+            .rowCount,
+          0,
+        );
+        await custom.bootstrap('custom-price-new-world');
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='custom-price-new-world' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '200',
+        );
+      },
+    );
 
     await suite.test('el bootstrap crea instituciones, libros y cuentas de sistema', async () => {
       await store.bootstrap(WORLD);
@@ -424,6 +455,23 @@ async function main() {
       );
     });
 
+    await suite.test(
+      'recuperar sin recibo nunca convierte, ni al llegar tarde el intento original',
+      async () => {
+        const headers = authHeaders('token-ana', key('no-conv'));
+        for (const replayOnly of [true, false, true]) {
+          const res = await app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+            headers,
+            payload: { nem: 10, replayOnly },
+          });
+          assert.equal(res.statusCode, 409);
+          assert.equal(res.json().error, 'conversion_not_posted');
+        }
+      },
+    );
+
     await suite.test('convierte: NEM baja, CUP-R sube, CUP intacto y spread retenido', async () => {
       const before = (
         await app.inject({
@@ -432,13 +480,24 @@ async function main() {
           headers: authHeaders('token-ana'),
         })
       ).json().balances;
+      const conversionHeaders = authHeaders('token-ana', key('conv'));
       const res = await app.inject({
         method: 'POST',
         url: `/worlds/${WORLD}/economy/cadeca/conversions`,
-        headers: authHeaders('token-ana', key('conv')),
+        headers: conversionHeaders,
         payload: { nem: 10 },
       });
       assert.equal(res.statusCode, 200);
+      const replay = await app.inject({
+        method: 'POST',
+        url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+        headers: conversionHeaders,
+        payload: { nem: 10, replayOnly: true },
+      });
+      assert.equal(replay.statusCode, 200);
+      assert.equal(replay.json().replayed, true);
+      assert.ok(res.json().conversionId);
+      assert.equal(replay.json().conversionId, res.json().conversionId);
       const after = (
         await app.inject({
           method: 'GET',

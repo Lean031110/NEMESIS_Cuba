@@ -281,7 +281,11 @@ export function registerEconomyRoutes(app: FastifyInstance, options: EconomyRout
       }
       const body = request.body as Record<string, unknown> | null;
       const nem = typeof body?.['nem'] === 'number' ? body['nem'] : Number.NaN;
-      if (!Number.isSafeInteger(nem)) {
+      const replayOnly = body?.['replayOnly'];
+      if (
+        !Number.isSafeInteger(nem) ||
+        (replayOnly !== undefined && typeof replayOnly !== 'boolean')
+      ) {
         return reply.code(400).send({ error: 'invalid_request', reason: 'se esperaba {nem}' });
       }
       return guard(request, reply, async () =>
@@ -290,6 +294,7 @@ export function registerEconomyRoutes(app: FastifyInstance, options: EconomyRout
             worldId,
             characterId: auth.principal?.playerId ?? '',
             nem,
+            ...(replayOnly === true ? { replayOnly } : {}),
             idempotencyKey: key,
           },
           now(),

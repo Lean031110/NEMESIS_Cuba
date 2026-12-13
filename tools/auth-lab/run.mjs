@@ -11,7 +11,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { readdirSync } from 'node:fs';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   createPgPool,
@@ -37,14 +41,6 @@ const WORLD = TEST_ZONE.id;
 const ORIGIN = 'http://localhost:5173';
 const PASSWORD = 'correct-horse-battery-2026';
 const NEW_PASSWORD = 'otra-clave-larga-2026';
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
 
 function admin(server) {
   return createPgPool({

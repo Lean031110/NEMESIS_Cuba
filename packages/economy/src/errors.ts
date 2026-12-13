@@ -25,6 +25,7 @@ export type EconomyErrorCode =
   | 'product_inactive'
   | 'stock_exceeded'
   | 'buyer_limit_exceeded'
+  | 'conversion_not_posted'
   | 'cadeca_disabled'
   | 'cadeca_amount_out_of_range'
   | 'cadeca_daily_cap_exceeded'

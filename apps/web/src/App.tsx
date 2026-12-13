@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type JSX, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type JSX, type ReactNode } from 'react';
 import { characterApi } from './character/characterApi';
 import { AuthLayout } from './app/layouts/AuthLayout';
 import { ProtectedLayout as AppShell, SessionLoading } from './app/layouts/AppShell';
@@ -216,8 +216,12 @@ function AuthRoute({
   );
 }
 
-function GameRoute(): JSX.Element {
-  const { session, signOut } = useSession();
+function GameRoute({
+  pendingMutations,
+}: {
+  readonly pendingMutations: Map<string, string>;
+}): JSX.Element {
+  const { session, signOut, signingOut, sessionSignal, signOutError } = useSession();
   const { navigate } = useRouter();
   const hasOrigin =
     session?.character.originTerritoryId !== null &&
@@ -239,14 +243,22 @@ function GameRoute(): JSX.Element {
   // El runtime canónico de #43: teléfono, notificaciones, chat, economía,
   // inventario, misiones y mundo comparten la misma sesión y el mismo cliente.
   return (
-    <NotificationProvider>
-      <PhoneShell
-        key={session.character.characterId}
-        session={session}
-        onSignOut={() => void signOut()}
-        onUnauthorized={() => void signOut()}
-      />
-    </NotificationProvider>
+    <>
+      {signOutError && <p role="alert">{signOutError}</p>}
+      {signingOut && <SessionLoading />}
+      <div hidden={signingOut} inert={signingOut} aria-busy={signingOut}>
+        <NotificationProvider>
+          <PhoneShell
+            key={session.character.characterId}
+            session={session}
+            sessionSignal={sessionSignal}
+            pendingMutations={pendingMutations}
+            onSignOut={signOut}
+            onUnauthorized={signOut}
+          />
+        </NotificationProvider>
+      </div>
+    </>
   );
 }
 
@@ -272,6 +284,9 @@ function CharacterRoute(): JSX.Element {
 }
 
 function Routes(): JSX.Element {
+  // La sesión puede expirar tras el COMMIT. PhoneApi separa las claves por mundo y actor.
+  const [pendingMutations] = useState(() => new Map<string, string>());
+
   const { pathname, search, navigate } = useRouter();
 
   useEffect(() => {
@@ -472,7 +487,7 @@ function Routes(): JSX.Element {
         </AppShell>
       );
     case ROUTES.play:
-      return <GameRoute />;
+      return <GameRoute pendingMutations={pendingMutations} />;
     case ROUTES.character:
       return (
         <AppShell>

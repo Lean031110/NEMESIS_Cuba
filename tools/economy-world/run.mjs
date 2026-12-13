@@ -7,7 +7,7 @@
  */
 import path from 'node:path';
 import { createSuite, assert } from '../runtime-hardening-pg17/lib/harness.mjs';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import { labDatabaseUrl, startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
   loadMigrations,
@@ -66,26 +66,19 @@ async function drift(pool) {
 async function main() {
   const suite = createSuite('economía nacional viva');
   const files = loadMigrations(MIGRATIONS_DIR);
-  const server = await startPostgres({ database: `ew_admin_${RUN_ID}` });
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  const admin = createPgPool({
-    connectionString: `postgres://${auth}@${server.host}:${server.port}/postgres`,
-    maxConnections: 1,
-  });
   const database = `ew_${RUN_ID}`;
-  await admin.query(`CREATE DATABASE ${database}`);
+  const server = await startPostgres({ database });
   const pool = createPgPool({
-    connectionString: `postgres://${auth}@${server.host}:${server.port}/${database}`,
+    connectionString: labDatabaseUrl(server, database),
     maxConnections: 12,
   });
-
   try {
     const client = await pool.connect();
-    await runMigrations(sqlClientFrom(client), files);
-    client.release();
+    try {
+      await runMigrations(sqlClientFrom(client), files);
+    } finally {
+      client.release();
+    }
 
     const ledger = new EconomyStore({ pool });
     const world = new EconomyWorldStore({ pool, ledger });
@@ -553,10 +546,11 @@ async function main() {
     );
     if (failed.length > 0) process.exitCode = 1;
   } finally {
-    await pool.end().catch(() => undefined);
-    await admin.query(`DROP DATABASE IF EXISTS ${database}`).catch(() => undefined);
-    await admin.end().catch(() => undefined);
-    await server.stop?.();
+    try {
+      await pool.end();
+    } finally {
+      await server.stop();
+    }
   }
 }
 

@@ -47,7 +47,36 @@ Estados: LOCKED, PROVISIONAL, PENDING_SIMULATION, PENDING_LEGAL, PENDING_OWNER, 
 | PAYMENT-001 | proveedor/territorios/cuenta receptora | PENDING_LEGAL/OWNER | aceptación escrita y revisión legal | compras/donaciones desactivadas |
 | DEPLOY-001 | dominio, repo independiente y Pages | PENDING_OWNER/IMPLEMENTATION | repo, build y autorización GitHub | deploy no conectado |
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d78f86113ee11c585ffe884adbc5a7aa5c2ffee6e1007df461c4871ed3e3f15a -->
+
+### Efectos por unidad del catálogo base
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:50fe27a975ca202a3ddcb9b2385b2a41f1f32476b89d59f3ec54d191fd688556 -->
+
+| ID | Producto | Saciedad | Energía | Estado | Justificación de la semilla | Fecha efectiva aprobada | Impacto económico |
+|---|---|---:|---:|---| ---|---|--- |
+| FOOD-001 | pan | 12 | 2 | PROVISIONAL | Menor aporte de ambos medidores | Pendiente | Consumo de pan; demanda por medir |
+| FOOD-002 | arroz | 30 | 6 | PROVISIONAL | Mayor saciedad del conjunto | Pendiente | Consumo de arroz; demanda por medir |
+| FOOD-003 | frijol | 28 | 5 | PROVISIONAL | Saciedad cercana al arroz con menos energía | Pendiente | Consumo de frijol; demanda por medir |
+| FOOD-004 | aceite | 20 | 15 | PROVISIONAL | Mayor recuperación de energía | Pendiente | Consumo de aceite; demanda por medir |
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:452c4803e4bbd9a65eafbb390286ccaa12003a9e13ad9c38b92875caafd30414 -->
+
+Fuente y versión: valores base persistidos por 0028, PR #65; no son valores de prueba. Unidad: puntos por unidad consumida; rango de saciedad 0–100 y de energía −100–100. La instalación solo completa efectos ausentes. Cada mundo conserva sus valores y cada recibo sus deltas efectivos; el laboratorio de migraciones prueba esta preservación. Versionar cualquier ajuste posterior con su decisión de balance y aprobación del propietario. Este registro documenta la implementación, sin atribuirle aprobación de balance para producción. Para cada uno de FOOD-001–004, responsable de aprobación: propietario del juego (aprobación de producción pendiente); simulación de balance: pendiente para cada producto, separada de las pruebas de migración; rollback: restaurar mediante una revisión versionada del efecto por mundo el valor anterior previamente registrado y aprobado. Si no hay valor previo acreditado, detener el cambio. Nunca reescribir consumos, recibos ni migraciones aplicadas.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## 3. Configuración versionada
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Los parámetros viven en un servicio versionado, no en constantes duplicadas. Cada transacción/job conserva el rule_set_version usado. Un cambio requiere propuesta, simulación base/adversa, aprobación, versión nueva, fecha efectiva, preview, activación gradual y rollback. Precios, tasas, intereses e impuestos no son retroactivos.
 

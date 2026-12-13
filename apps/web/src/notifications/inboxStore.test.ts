@@ -144,6 +144,48 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().loading).toBe(false);
   });
 
+  it('reconcilia el archivo interrumpido al recuperar una sesión sin perder el cursor', async () => {
+    const api = new FakeApi();
+    const store = new NotificationInboxStore({ worldId: 'world', api });
+    await store.load();
+    let finish!: () => void;
+    api.archive = () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: false, status: 0, error: 'transport' });
+      });
+    const pending = store.archive(notification().notificationId);
+    expect(store.getSnapshot().items).toHaveLength(0);
+    store.cancelPendingReads();
+    finish();
+    await pending;
+    await store.resumeSession();
+    expect(store.getSnapshot().items).toHaveLength(1);
+    expect(store.getSnapshot().unreadCount).toBe(1);
+    expect(store.getSnapshot().popupFloorSequence).toBe(notification().sequence);
+  });
+  it('reconcilia otra vez si el archivo se confirma después de recargar', async () => {
+    const api = new FakeApi();
+    const store = new NotificationInboxStore({ worldId: 'world', api });
+    await store.load();
+    let done!: () => void;
+    api.archive = () =>
+      new Promise((resolve) => {
+        done = () => {
+          api.items = [];
+          api.unread = { count: 0, byCategory: {} };
+          resolve({ ok: true, data: notification({ archivedAt: '2026-12-08T12:01:00.000Z' }) });
+        };
+      });
+    const pending = store.archive(notification().notificationId);
+    store.cancelPendingReads();
+    await store.resumeSession();
+    expect(store.getSnapshot().items).toHaveLength(1);
+    done();
+    await pending;
+    await store.syncNew();
+    expect(store.getSnapshot().items).toHaveLength(0);
+    expect(store.getSnapshot().unreadCount).toBe(0);
+  });
   it('marca como leída de forma optimista y actualiza el contador', async () => {
     const api = new FakeApi();
     const store = new NotificationInboxStore({ worldId: 'world', api });
@@ -321,6 +363,12 @@ describe('NotificationInboxStore', () => {
     expect(revoked).toBe(1);
     expect(store.getSnapshot().sessionInvalidated).toBe(true);
 
+    api.listImpl = undefined;
+    await store.resumeSession();
+    expect(store.getSnapshot().sessionInvalidated).toBe(false);
+    api.listImpl = async () => ({ ok: false, status: 401, error: 'unauthenticated' });
+    await store.load();
+    expect(revoked).toBe(2);
     const otherApi = new FakeApi();
     otherApi.listImpl = async () => ({ ok: false, status: 403, error: 'forbidden' });
     let otherRevoked = 0;

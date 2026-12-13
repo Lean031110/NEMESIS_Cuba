@@ -25,6 +25,20 @@ function fail(code: number, message: string): never {
 }
 
 async function main(): Promise<void> {
+  const args = process.argv.slice(2);
+  const allowed = new Set([
+    '--service-start',
+    '--dry-run',
+    '--prepare-food-bootstrap',
+    '--resume-isolated-food-bootstrap',
+  ]);
+  if (args.some((arg) => !allowed.has(arg))) fail(2, 'opción de migración desconocida');
+  const prepareFood = args.includes('--prepare-food-bootstrap');
+  const resumeFood = args.includes('--resume-isolated-food-bootstrap');
+  if (resumeFood && !prepareFood)
+    fail(2, 'la recuperación aislada requiere --prepare-food-bootstrap');
+  if (prepareFood && args.includes('--service-start'))
+    fail(2, 'la preparación del catálogo es un paso de mantenimiento explícito');
   const migrationUrl = (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
   const nodeEnv = process.env['NODE_ENV'] ?? 'development';
   if (migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
@@ -37,7 +51,7 @@ async function main(): Promise<void> {
 
   const migrationsDir =
     process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-  const dryRun = process.argv.includes('--dry-run');
+  const dryRun = args.includes('--dry-run');
 
   let pool: Pool;
   try {
@@ -60,10 +74,18 @@ async function main(): Promise<void> {
   );
 
   try {
-    const files = loadMigrations(migrationsDir);
+    const manifest = loadMigrations(migrationsDir);
+    if (prepareFood && !manifest.some((file) => file.version === '0027'))
+      throw new MigrationError('falta 0027 en el manifiesto de preparación');
+    // Validate the unmodified prefix with the normal migration lock/checksums.
+    // A database already past 0027 is rejected by planMigrations, never rewound.
+    const files = prepareFood ? manifest.filter((file) => file.version <= '0027') : manifest;
     const client = await pool.connect();
     try {
-      const report = await runMigrations(sqlClientFrom(client), files, { dryRun });
+      const report = await runMigrations(sqlClientFrom(client), files, {
+        dryRun,
+        serviceStartup: (prepareFood && !resumeFood) || args.includes('--service-start'),
+      });
       console.log(
         JSON.stringify({
           event: 'migrations.done',
@@ -81,7 +103,11 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     const message = error instanceof MigrationError ? error.message : String(error);
-    console.error(`migrate: ${message}`);
+    if (message.includes('0027: unsettled legacy siestas')) {
+      console.error(
+        'migrate: 0027: unsettled legacy siestas. Mantén los escritores aislados. Antes de liquidar con el runtime 0026, verifica el historial completo de pausas para cada siesta en docs/metabolism/README.md (actualización desde 0026). Si falta evidencia o difieren los offsets, detente sin modificar datos.',
+      );
+    } else console.error(`migrate: ${message}`);
     process.exitCode = 1;
   } finally {
     await pool.end().catch(() => undefined);

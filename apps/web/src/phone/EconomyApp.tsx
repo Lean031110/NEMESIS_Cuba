@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { EconomyCompanyDashboard, EconomyCompanyView } from '../api/economyWorldTypes';
@@ -9,16 +9,18 @@ import type {
   RevolicoListingView,
   StateProductView,
 } from '../api/types';
+import { Button } from '../ui';
 import { formatMinor } from './format';
 
 export interface EconomyAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }
 
 type Tab = 'cartera' | 'bodega' | 'revolico' | 'negocios';
 
-export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
+export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('cartera');
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [rate, setRate] = useState<CadecaRatePublic | null>(null);
@@ -38,8 +40,11 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     setError(null);
+    if (sessionSignal?.aborted) return;
+    const request = ++generation.current;
     try {
       const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
         api.wallet(),
@@ -48,15 +53,16 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
         api.revolicoListings(),
         api.economyCompanies(),
       ]);
+      if (sessionSignal?.aborted || request !== generation.current) return;
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
       setListings(nextListings);
       setCompanies(Array.isArray(nextCompanies) ? nextCompanies : []);
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (request === generation.current && !sessionSignal?.aborted) setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
@@ -75,6 +81,15 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     } finally {
       setBusy(false);
     }
+  }
+
+  const pending = api.pendingCadeca ?? null;
+  async function convert(nem: number): Promise<string> {
+    setQuote(null);
+    const result = await api.convertCadeca(nem);
+    return result.replayed
+      ? `Conversión ya registrada: ${result.nemMinor} NEM. Recibo: ${formatMinor(result.netCuprMinor, 'CUP-R')}.`
+      : `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;
   }
 
   async function openCompany(companyId: string): Promise<void> {
@@ -152,6 +167,15 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
             <h3>CADECA</h3>
             {rate !== null && <span className="tag">tasa v{rate.rateVersion}</span>}
           </div>
+          {pending !== null && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void action(() => convert(pending))}
+            >
+              Reintentar conversión pendiente de {pending} NEM
+            </Button>
+          )}
           {rate === null ? (
             <p className="muted">Cargando tasa…</p>
           ) : (
@@ -174,12 +198,12 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   type="button"
                   className="ghost"
                   onClick={() => void quoteNem()}
-                  disabled={busy}
+                  disabled={busy || pending !== null}
                 >
                   Cotizar
                 </button>
               </div>
-              {quote !== null && (
+              {pending === null && quote !== null && (
                 <div className="quote-box">
                   <span>{formatMinor(quote.netCuprMinor, 'CUP-R')} netos</span>
                   <small>
@@ -190,13 +214,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     type="button"
                     className="primary"
                     disabled={busy}
-                    onClick={() =>
-                      void action(async () => {
-                        const result = await api.convertCadeca(quote.nemMinor);
-                        setQuote(null);
-                        return `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;
-                      })
-                    }
+                    onClick={() => void action(() => convert(quote.nemMinor))}
                   >
                     Confirmar conversión
                   </button>

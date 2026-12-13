@@ -47,8 +47,33 @@ function pgEnv() {
   };
 }
 
+// Keep connection options (including TLS) when selecting a disposable database.
+const externalUrls = new WeakMap();
+export function externalDatabaseUrl(server, database) {
+  const base = externalUrls.get(server);
+  if (!base) return undefined;
+  const url = new URL(base);
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
+// Pools, child processes and one-off clients use identical options.
+export function labDatabaseUrl(server, database) {
+  const external = externalDatabaseUrl(server, database);
+  if (external) return external;
+  const url = new URL('postgres://localhost');
+  url.hostname = server.host;
+  url.port = String(server.port);
+  url.username = server.user;
+  if (server.password !== undefined) url.password = server.password;
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
 /** Crea una conexión `pg` normal (TCP) al servidor del laboratorio. */
 export function makeClient(server, database = 'postgres') {
+  const connectionString = externalDatabaseUrl(server, database);
+  if (connectionString) return new Client({ connectionString });
   return new Client({
     host: server.host,
     port: server.port,
@@ -115,6 +140,37 @@ function quoteIdent(name) {
   return `"${name}"`;
 }
 
+/** Dedicated disposable-database control connection; bound connect, queries and shutdown. */
+export async function labAdmin(connectionString, work) {
+  const url = new URL(connectionString);
+  url.searchParams.set('connect_timeout', '3');
+  const client = new Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
+  let failure;
+  const remember = (error) => {
+    failure ??= error;
+  };
+  client.on('error', remember);
+  const deadline = setTimeout(
+    () => client.connection.stream.destroy(new Error('timeout de administración de laboratorio')),
+    15000,
+  );
+  try {
+    await client.connect();
+    await work((text) => client.query({ text, query_timeout: 5000 }));
+  } catch (error) {
+    remember(error);
+  }
+  try {
+    await client.end();
+  } catch (error) {
+    remember(error);
+  } finally {
+    clearTimeout(deadline);
+    client.off('error', remember);
+  }
+  if (failure) throw failure;
+}
+
 async function attachExternal(url, database) {
   const parsed = new URL(url);
   if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
@@ -129,26 +185,18 @@ async function attachExternal(url, database) {
     dataDir: null,
   };
 
-  const admin = makeClient(server, 'postgres');
-  await admin.connect();
-  try {
-    const versionRow = await admin.query('SELECT version()');
-    server.version = versionRow.rows[0].version;
-    await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${quoteIdent(database)}`);
-  } finally {
-    await admin.end();
-  }
-
-  server.stop = async () => {
-    const cleanup = makeClient(server, 'postgres');
-    await cleanup.connect();
-    try {
-      await cleanup.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
-    } finally {
-      await cleanup.end();
-    }
-  };
+  if (!parsed.username) parsed.username = server.user;
+  externalUrls.set(server, parsed.toString());
+  const control = externalDatabaseUrl(server, 'postgres');
+  await labAdmin(control, async (query) => {
+    server.version = (await query('SELECT version()')).rows[0].version;
+    await query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
+    await query(`CREATE DATABASE ${quoteIdent(database)}`);
+  });
+  server.stop = () =>
+    labAdmin(control, (query) =>
+      query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`),
+    );
   return server;
 }
 
@@ -159,8 +207,10 @@ async function attachExternal(url, database) {
  * La limpieza se garantiza también cuando `initdb`, `pg_ctl` o la conexión
  * inicial fallan: el directorio temporal y el proceso no quedan vivos.
  */
-export async function startPostgres({ database = 'nemesis' } = {}) {
-  const externalUrl = process.env.NEMESIS_TEST_PG_URL;
+export async function startPostgres({
+  database = 'nemesis',
+  externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim(),
+} = {}) {
   if (externalUrl) {
     return attachExternal(externalUrl, database);
   }

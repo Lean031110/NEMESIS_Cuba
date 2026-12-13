@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useRef, useEffect, useMemo, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -50,16 +50,26 @@ export interface WorldAppProps {
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly active: boolean;
+  readonly sessionSignal?: AbortSignal;
   readonly onUnauthorized: () => void;
   readonly onNavigate: (
     app: 'home' | 'social' | 'chat' | 'economy' | 'missions' | 'profile',
   ) => void;
 }
 
+function latestClock(old: ClockView | null, next: ClockView): ClockView {
+  return old &&
+    (old.version > next.version ||
+      (old.version === next.version && old.worldTimeMs > next.worldTimeMs))
+    ? old
+    : next;
+}
+
 export function WorldApp({
   api,
   session,
   active,
+  sessionSignal,
   onUnauthorized,
   onNavigate,
 }: WorldAppProps): JSX.Element {
@@ -77,6 +87,7 @@ export function WorldApp({
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -85,38 +96,43 @@ export function WorldApp({
       new HttpMovementApi({
         baseUrl: import.meta.env['VITE_API_URL'] ?? '',
         worldId: session.character.worldId,
+        sessionSignal,
       }),
-    [session.character.worldId],
+    [sessionSignal, session.character.worldId],
   );
 
+  const loadGeneration = useRef(0);
   const load = useCallback(async (): Promise<void> => {
-    try {
-      const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
-        await Promise.all([
-          api.clock(),
-          api.life(),
-          api.position(),
-          api.neighborhood(),
-          api.events(12),
-          api.npcs(),
-        ]);
-      setClock(nextClock);
-      setLife(nextLife);
-      // La lectura inicial también es una posición del servidor; se guarda con
-      // la misma regla de versiones que las actualizaciones de movimiento.
-      setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
-      setNeighborhood(nextNeighborhood);
-      setEvents(nextEvents.items);
-      setNpcs(nextNpcs.items);
-      setSelectedNpc((current) =>
-        current === null
-          ? null
-          : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
-      );
-    } catch (caught) {
-      setError(errorLabel(caught));
-    }
-  }, [api]);
+    const generation = ++loadGeneration.current;
+    const current = () => generation === loadGeneration.current && !sessionSignal?.aborted;
+    const apply = async <T,>(read: Promise<T>, commit: (value: T) => void) => {
+      try {
+        const result = await read;
+        if (current()) commit(result);
+      } catch (caught) {
+        if (current()) setLoadError(errorLabel(caught));
+        throw caught;
+      }
+    };
+    const results = await Promise.allSettled([
+      apply(api.clock(), (next) => setClock((old) => latestClock(old, next))),
+      apply(api.life(), (next) =>
+        setLife((old) => (old && old.version > next.version ? old : next)),
+      ),
+      apply(api.position(sessionSignal), (next) =>
+        setConfirmedPosition((old) => acceptConfirmedPosition(old, next)),
+      ),
+      apply(api.neighborhood(), setNeighborhood),
+      apply(api.events(12), (next) => setEvents(next.items)),
+      apply(api.npcs(), (next) => {
+        setNpcs(next.items);
+        setSelectedNpc((old) =>
+          old === null ? null : (next.items.find((npc) => npc.npcId === old.npcId) ?? null),
+        );
+      }),
+    ]);
+    if (current() && results.every((result) => result.status === 'fulfilled')) setLoadError(null);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     if (active) void load();
@@ -144,10 +160,39 @@ export function WorldApp({
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
 
   useEffect(() => {
-    if (!siestaActive) return undefined;
-    const timer = setInterval(() => void load(), 1000);
-    return () => clearInterval(timer);
-  }, [siestaActive, load]);
+    if (!active) return undefined;
+    let mounted = true;
+    let pending = false;
+    const timer = setInterval(
+      async () => {
+        if (pending || document.hidden) return;
+        pending = true;
+        try {
+          if (loadError !== null) {
+            await load();
+            return;
+          }
+          await Promise.allSettled([
+            api.life().then((next) => {
+              if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
+            }),
+            api.clock().then((next) => {
+              if (mounted) setClock((old) => latestClock(old, next));
+            }),
+          ]);
+        } catch {
+          /* Retry on the next poll; keep the last confirmed state. */
+        } finally {
+          pending = false;
+        }
+      },
+      siestaActive ? 1000 : 5000,
+    );
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [active, siestaActive, api, load, loadError]);
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -155,10 +200,11 @@ export function WorldApp({
     setNotice(null);
     try {
       const next = await api.rest();
-      setLife(next);
+      if (sessionSignal?.aborted) return;
+      setLife((old) => (old && old.version > next.version ? old : next));
       setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setError(errorLabel(caught));
     } finally {
       setBusy(false);
     }
@@ -195,13 +241,14 @@ export function WorldApp({
         </p>
       </section>
 
+      {loadError !== null && <p className="inline-error">{loadError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
       <section className="world-stats">
         <article>
           <span>Hora del mundo</span>
-          <strong>
+          <strong data-testid="world-clock-display" data-world-ms={clock?.worldTimeMs}>
             {clock === null ? '—' : new Date(clock.worldTimeMs).toLocaleTimeString('es-CU')}
           </strong>
           <small>La Habana {havanaTime()}</small>
@@ -215,12 +262,20 @@ export function WorldApp({
           </strong>
           <small>versión {confirmedPosition?.version ?? '—'}</small>
         </article>
-        <article>
+        <article
+          className={
+            life !== null && (life.energy <= 25 || life.hunger <= 25) ? 'is-low' : undefined
+          }
+          data-testid="world-vitals"
+        >
           <span>Energía / saciedad</span>
           <strong>
             {life === null ? '—' : `${Math.round(life.energy)} / ${Math.round(life.hunger)}`}
           </strong>
-          <small>ánimo {life?.mood ?? '—'}</small>
+          <small>
+            ánimo {life?.mood ?? '—'}
+            {life !== null && (life.energy <= 25 || life.hunger <= 25) ? ' · ¡atención!' : ''}
+          </small>
         </article>
       </section>
 

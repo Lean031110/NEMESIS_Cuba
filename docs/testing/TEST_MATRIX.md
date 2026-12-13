@@ -27,7 +27,22 @@ Phaser, persistencia tras recarga, logout y el recorrido completo de dos
 jugadores (amistad, chat en vivo, no leídos, bloqueo, desbloqueo y reinicio de
 API).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8ee2cb10e464832cd211e74034d0c69dd9f5a4173890ba800c701860b03f2fcc -->
+
+## Integración #40: comprobaciones del candidato
+
+| Comando | Propiedad que comprueba |
+|---|---|
+| `test:migrations` | PostgreSQL 17/18: instalación vacía sin procesos, actualización desde 0026 con datos, catálogo completo y rechazo de checksum incompatible. |
+| `test:institutions` | Plazas, permisos, invitaciones, reintentos entre instituciones y rollback de la membresía. |
+| `test:game` | Consumo atómico, conservación de stock y coordinación del reloj con trabajadores concurrentes. |
+| `test:e2e` | Dos sesiones, contratos NPC y jugadores, alimentación, HUD, movimiento, persistencia, chat y notificaciones en cinco tamaños. |
+
 ## 2. Matriz por módulo
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|
