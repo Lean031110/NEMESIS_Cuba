@@ -146,6 +146,51 @@ async function main() {
       },
     );
 
+    await suite.test('relevo: un tick anterior consumió la clave de un trabajo vivo', async () => {
+      const db = await pool.connect();
+      const id = 'live-tick-lab';
+      const clock = { epochMs: Date.UTC(2031, 0, 1), tickMs: 60000, tick: 2 };
+      const verify = () => readDailySnapshot(sqlClientFrom(db), id);
+      try {
+        await db.query(
+          `INSERT INTO runtime_world(id,tick,epoch_ms,tick_ms,seed,state_hash,state)
+          VALUES($1,2,$2,60000,'lab',repeat('0',64),$3)`,
+          [id, clock.epochMs, { clock }],
+        );
+        await db.query(
+          `INSERT INTO runtime_jobs(world_id,id,subsystem,handler,run_at_tick,payload,dedupe_key,status)
+          VALUES($1,'world-tick-2','world','world.tick',2,'{"tick":2}','world.tick:2','pending'),
+          ($1,'economy-world-daily-0','economy','economy.world.daily',0,'{"cycle":0}','economy.world.daily:0','pending')`,
+          [id],
+        );
+        await verify();
+        const previous = { tick: 2, jobId: 'world-tick-1' };
+        await db.query(
+          `INSERT INTO runtime_outbox(world_id,id,topic,payload,dedupe_key,created_at_ms,published_at_ms)
+           VALUES($1,'old','world.tick',$2,'world-tick:2',1,2)`,
+          [id, previous],
+        );
+        await assert.rejects(verify, /clave de world.tick/);
+        await db.query(
+          `INSERT INTO runtime_events(world_id,sequence,id,type,version,producer,tick,payload,idempotency_key,previous_hash,hash,recorded_at)
+           VALUES($1,1,'old','world.ticked',1,'world',2,$2,'world-tick:2',repeat('0',64),repeat('1',64),now())`,
+          [id, previous],
+        );
+        await db.query('DELETE FROM runtime_outbox WHERE world_id=$1', [id]);
+        await db.query(
+          `UPDATE runtime_jobs SET status='leased',lease_owner='old',lease_until_ms=1 WHERE world_id=$1 AND handler='world.tick'`,
+          [id],
+        );
+        await assert.rejects(verify, /clave de world.tick/);
+        assert.deepEqual(
+          (await db.query('SELECT payload FROM runtime_events WHERE world_id=$1', [id])).rows,
+          [{ payload: previous }],
+        );
+      } finally {
+        db.release();
+      }
+    });
+
     await suite.test('relevo: no mezclar reloj anterior con colas de otro commit', async () => {
       const id = 'utc-snapshot-lab';
       const db = await pool.connect();
