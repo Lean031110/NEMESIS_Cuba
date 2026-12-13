@@ -92,3 +92,54 @@ export class DurableDelivery {
     });
   }
 }
+
+/** Opt-in store for DurableWorker. The existing worker owns the transaction. */
+export class RoutedRuntimeStore extends PostgresRuntimeStore {
+  readonly #delivery: DurableDelivery;
+  #active = false;
+  constructor(
+    client: SqlClient,
+    private readonly routes: readonly { type: string; version: number; consumer: string }[],
+  ) {
+    super(client);
+    this.#delivery = new DurableDelivery(client);
+  }
+
+  override async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    if (this.#active) throw new Error('Conexión ocupada');
+    this.#active = true;
+    try {
+      return await super.transaction(fn);
+    } finally {
+      this.#active = false;
+    }
+  }
+
+  override async appendEvents(world: string, records: readonly EventRecord[]): Promise<number> {
+    if (!this.#active) throw new Error('Se requiere la transacción del runtime');
+    const count = await super.appendEvents(world, records);
+    for (const record of records) {
+      const routes = this.routes.filter((r) => r.type === record.type);
+      if (!routes.length) continue;
+      const consumers = routes.filter((r) => r.version === record.version).map((r) => r.consumer);
+      if (!consumers.length) throw new Error('Versión de evento no registrada');
+      const p = record.payload;
+      if (
+        !p ||
+        typeof p !== 'object' ||
+        Array.isArray(p) ||
+        !('correlationId' in p) ||
+        !('causationId' in p) ||
+        typeof p['correlationId'] !== 'string' ||
+        !p['correlationId'].trim() ||
+        !(
+          p['causationId'] === null ||
+          (typeof p['causationId'] === 'string' && p['causationId'].trim())
+        )
+      )
+        throw new Error('Falta causalidad del evento');
+      await this.#delivery.enqueueInRuntimeTransaction(world, record, consumers);
+    }
+    return count;
+  }
+}

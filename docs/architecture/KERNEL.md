@@ -66,7 +66,15 @@ aceptan contexto inventado por el cliente.
 
 ### Entrega durable experimental (referencia #19)
 
-El único registro autoritativo es `runtime_events`. Registrar con `PostgresRuntimeStore.appendEvents` y encolar con `DurableDelivery.enqueueInRuntimeTransaction` en la misma transacción y conexión dedicada. Conservar versión, productor y causalidad en el evento original (el ensayo usa `causationId` y `correlationId` en la carga). No reescribir el histórico ni importar la migración 0003 de #19 o #26.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4b92a255e6f1b010a5e4ba2895e4598ad6d72b242513d397f291d8bfadcc7189 -->
+
+El único registro autoritativo es `runtime_events`. En el laboratorio `RoutedRuntimeStore` se inyecta como almacén del `DurableWorker`, con conexión dedicada y exclusiva para este proceso y rutas por tipo, versión y consumidor. La transacción existente del worker incorpora entregas, evento, estado, trabajo y outbox; no se abre otra transacción durante el alta. No usar una conexión de migración ni compartir el cliente con otras tareas. Un tipo sin suscripciones mantiene el comportamiento anterior. Un tipo suscrito con versión desconocida o sin causalidad revierte el lote completo y consume un intento del trabajo. El productor debe incluir `correlationId` no vacío y `causationId` no vacío o nulo para la raíz. No reescribir el histórico ni importar la migración 0003 de #19 o #26.
+
+El ensayo provoca dos reversiones en el segundo evento y, tras el reintento, comprueba que cada versión llega únicamente a su consumidor y que hay un solo mensaje. Esto verifica el worker real en laboratorio; el servicio normal aún no configura rutas. Antes de activar: acordar el catálogo de productores y consumidores, comprobar causalidad semántica, fijar el ordinal desde la base integrada y ensayar recuperación operativa.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Una fila por mundo, evento y consumidor. Reclamar en conexión dedicada, fuera de otra transacción. La concesión usa hora de PostgreSQL y una generación creciente. `settle` bloquea la entrega, ejecuta solo efectos SQL de esa conexión y comprueba de nuevo la generación y vigencia antes del acuse. Si falla, revierte el efecto y se puede registrar el error con `fail`. Los efectos externos necesitan un outbox transaccional propio. Espera cuadrática en segundos y cinco intentos; tras la quinta caducidad la siguiente reclamación mueve la entrega a `DEAD_LETTER`. No hay redespacho automático de esa cola.
 

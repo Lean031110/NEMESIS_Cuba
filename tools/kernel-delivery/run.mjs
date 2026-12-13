@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { Client } from 'pg';
 import {
+  DurableWorker,
+  createJob,
   EventLog,
   PostgresRuntimeStore,
   loadMigrations,
@@ -10,7 +12,7 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { DurableDelivery } from '../../packages/kernel/dist/index.js';
+import { DurableDelivery, RoutedRuntimeStore } from '../../packages/kernel/dist/index.js';
 const url = new URL(process.env.NEMESIS_TEST_PG_URL);
 assert.equal(url.hostname, '127.0.0.1');
 assert.equal(url.pathname, '/postgres');
@@ -105,6 +107,63 @@ try {
       .state,
     'DEAD_LETTER',
   );
+  const routed = new RoutedRuntimeStore(db, [
+    { type: 'supply', version: 1, consumer: 'region' },
+    { type: 'supply', version: 2, consumer: 'national' },
+  ]);
+  await assert.rejects(routed.appendEvents('worker', [record]), /transacción/);
+  const worker = new DurableWorker({
+    store: routed,
+    worldId: 'worker',
+    owner: 'kernel',
+    leaseMs: 10000,
+    handlers: {
+      publish(job, ctx) {
+        const payload = { causationId: job.id, correlationId: 'day-2' };
+        ctx.emit({ type: 'supply', version: 2, payload, key: 'first' });
+        ctx.emit({
+          type: 'supply',
+          version: job.attempts === 1 ? 3 : 1,
+          payload: job.attempts === 2 ? {} : payload,
+          key: 'second',
+        });
+        ctx.publish({ topic: 'notice', payload, key: 'notice' });
+      },
+    },
+  });
+  await worker.ensureWorld('seed', 0, 60000);
+  await worker.scheduleJob(
+    createJob({
+      id: 'job',
+      subsystem: 'test',
+      handler: 'publish',
+      runAtTick: 0,
+      payload: {},
+      dedupeKey: 'once',
+      maxAttempts: 4,
+    }),
+  );
+  for (const tick of [0, 1]) {
+    await worker.advanceWorldToNow(tick * 60000, { maxCatchUpTicks: 10 });
+    assert.equal(await worker.runOnce(tick * 60000), 'failed');
+    for (const table of ['runtime_events', 'runtime_event_deliveries', 'runtime_outbox'])
+      assert.equal((await a.query(`SELECT 1 FROM ${table} WHERE world_id='worker'`)).rowCount, 0);
+  }
+  await worker.advanceWorldToNow(180000, { maxCatchUpTicks: 10 });
+  assert.equal(await worker.runOnce(180000), 'executed');
+  assert.equal(await worker.runOnce(180000), 'idle');
+  assert.deepEqual(
+    (
+      await a.query(
+        `SELECT e.version,d.consumer_id FROM runtime_events e JOIN runtime_event_deliveries d ON e.world_id=d.world_id AND e.id=d.event_id WHERE e.world_id='worker' ORDER BY e.version`,
+      )
+    ).rows,
+    [
+      { version: 1, consumer_id: 'region' },
+      { version: 2, consumer_id: 'national' },
+    ],
+  );
+  assert.equal((await a.query("SELECT 1 FROM runtime_outbox WHERE world_id='worker'")).rowCount, 1);
   console.log(
     'OK: migrador repetido, rollback, reintento, dos consumidores, contención, mundos, reinicio, caducidad, fencing, efecto único y dead-letter',
   );
