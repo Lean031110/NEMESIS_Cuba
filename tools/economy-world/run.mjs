@@ -594,13 +594,13 @@ async function main() {
 
     await suite.test('concurrencia: dos nóminas simultáneas no duplican pagos', async () => {
       const day = dayOf(8 * DAY);
-      await world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY });
       const before = await pool.query(
         `SELECT COALESCE(sum(paid_minor),0)::int AS paid FROM economy_payroll_run
           WHERE world_id = $1 AND day = $2`,
         [WORLD, day],
       );
-      await Promise.all([
+      assert.equal(before.rows[0].paid, 0);
+      const results = await Promise.all([
         world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY }),
         world.runPayrollCycle(WORLD, day, { nowMs: tickMs(8 * DAY), tick: 8 * DAY }),
       ]);
@@ -609,7 +609,11 @@ async function main() {
           WHERE world_id = $1 AND day = $2`,
         [WORLD, day],
       );
-      assert.equal(after.rows[0].paid, before.rows[0].paid);
+      assert.equal(results.filter((r) => r.paidMinor > 0).length, 1);
+      assert.equal(
+        after.rows[0].paid,
+        results.reduce((sum, r) => sum + r.paidMinor, 0),
+      );
     });
 
     await suite.test('benchmark: ciclos diarios en PostgreSQL real', async () => {

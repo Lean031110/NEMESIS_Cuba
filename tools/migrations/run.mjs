@@ -875,6 +875,24 @@ async function main() {
     );
     // Remove only the synthetic guard installed above and retry the same manifest.
     await client.query('ALTER TABLE economy_account DROP CONSTRAINT local_owner_guard');
+    // 0030 checks constraint names globally. A namesake must roll back all its DDL.
+    await client.query(
+      'CREATE TEMP TABLE lab_shadow_fk (id int CONSTRAINT economy_facility_raw_warehouse_fk CHECK (id>0))',
+    );
+    await assert.rejects(
+      runMigrations(sqlClientFrom(client), files),
+      /0030: faltan referencias de almacenes/,
+    );
+    assert.deepEqual(await balances(), priorAccounts);
+    assert.deepEqual(
+      (
+        await client.query(
+          "SELECT max(version) AS v, to_regclass('public.economy_facility') AS facility FROM schema_migrations",
+        )
+      ).rows[0],
+      { v: '0029', facility: null },
+    );
+    await client.query('DROP TABLE pg_temp.lab_shadow_fk');
     await runMigrations(sqlClientFrom(client), files);
     assert.deepEqual(await balances(), priorAccounts);
     const metabolismTables = await client.query(

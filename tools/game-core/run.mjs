@@ -1404,9 +1404,17 @@ async function main() {
           assert.equal((await slow.query('SHOW statement_timeout')).rows[0].statement_timeout, '0');
         } finally {
           clearTimeout(timer);
-          await holder.query('ROLLBACK');
-          holder.release();
-          await slow.end();
+          let discard = true;
+          try {
+            await holder.query('ROLLBACK');
+            discard = false;
+          } finally {
+            try {
+              holder.release(discard);
+            } finally {
+              await slow.end();
+            }
+          }
         }
       });
 
@@ -1993,6 +2001,12 @@ async function main() {
         assert.equal(
           available.find((item) => item.missionId === 'ventana-programada')?.availability,
           'available',
+        );
+        const times = [1_500_000, 2_000_000];
+        const delayed = createGameStore({ pool, economy, now: () => times.shift() ?? 2_000_000 });
+        await assert.rejects(
+          () => delayed.claimMission(WORLD, characterId, 'ventana-programada'),
+          /ha caducado/,
         );
         const paid = await wired.claimMission(WORLD, characterId, 'ventana-programada');
         assert.equal(paid.status, 'paid');
@@ -3726,7 +3740,18 @@ async function main() {
         const concurrentStart = 7_000_000;
         const baseConcurrent = (await game.getLife(WORLD, characterId, concurrentStart))
           .timeOffsetMs;
+        await game.upsertMission({
+          worldId: WORLD,
+          missionId: 'descanso-real',
+          title: 'Descansa',
+          condition: { type: 'siesta_count', min: 100 },
+        });
+        const naps = async () =>
+          (await game.listMissions(WORLD, characterId)).find((m) => m.missionId === 'descanso-real')
+            .current;
+        const priorNaps = await naps();
         await game.startSiesta(WORLD, characterId, concurrentStart);
+        assert.equal(await naps(), priorNaps);
         const reads = await Promise.all(
           Array.from({ length: 10 }, () =>
             game.getLife(WORLD, characterId, concurrentStart + 31_000),
@@ -3734,6 +3759,7 @@ async function main() {
         );
         assert.ok(reads.every((read) => read.siesta === null));
         assert.ok(reads.every((read) => read.timeOffsetMs === baseConcurrent + 30_000));
+        assert.equal(await naps(), priorNaps + 1);
         const clockConcurrent = await game.getClock(WORLD, concurrentStart + 31_000);
         assert.ok(
           reads.every(

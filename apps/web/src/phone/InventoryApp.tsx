@@ -241,7 +241,14 @@ export function InventoryApp({
         </article>
       </Section>
 
-      {readError !== null && <p className="inline-error">{readError}</p>}
+      {readError !== null && (
+        <div>
+          <p className="inline-error">{readError}</p>
+          <button type="button" disabled={busyId !== null} onClick={() => void load()}>
+            Actualizar inventario
+          </button>
+        </div>
+      )}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && (
         <p className="inline-notice" data-testid="inventory-notice" role="status">

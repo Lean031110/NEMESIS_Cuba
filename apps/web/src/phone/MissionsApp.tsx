@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
 import { formatMinor } from './format';
 
 function dateLabel(ms: number): string {
-  return new Date(ms).toLocaleDateString('es-CU');
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime())
+    ? `${ms} ms UTC`
+    : date.toLocaleString('es-CU', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 export function MissionsApp({
@@ -22,23 +25,50 @@ export function MissionsApp({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     if (sessionSignal?.aborted) return;
+    const request = ++generation.current;
     try {
       const response = await api.missions();
-      if (sessionSignal?.aborted) return;
+      if (sessionSignal?.aborted || request !== generation.current) return;
       setError(null);
       setMissions(response.items);
     } catch (caught) {
-      if (!sessionSignal?.aborted) setError(errorLabel(caught));
+      if (request === generation.current && !sessionSignal?.aborted) setError(errorLabel(caught));
     }
   }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
+    return () => {
+      generation.current++;
+    };
   }, [load]);
 
+  useEffect(() => {
+    if (busy !== null || sessionSignal?.aborted) return undefined;
+    const boundaries = missions
+      .map((m) =>
+        m.availability === 'scheduled'
+          ? m.startsAtMs
+          : m.availability === 'available'
+            ? m.expiresAtMs
+            : null,
+      )
+      .filter((time): time is number => time !== null);
+    if (!boundaries.length) return undefined;
+    // Only the server decides availability. Avoid rapid retries on clock skew.
+    const remaining = Math.min(...boundaries) - Date.now();
+    const timer = setTimeout(
+      () => void load(),
+      remaining <= 0 ? 15000 : Math.min(remaining + 100, 2147483647),
+    );
+    return () => clearTimeout(timer);
+  }, [busy, missions, load, sessionSignal]);
+
   async function claim(mission: MissionProgressView): Promise<void> {
+    generation.current++;
     setBusy(mission.missionId);
     setError(null);
     setNotice(null);

@@ -166,6 +166,11 @@ export function WorldApp({
             api.life().then((next) => {
               if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
             }),
+            siestaActive
+              ? api.events(12).then((next) => {
+                  if (mounted && !sessionSignal?.aborted) setEvents(next.items);
+                })
+              : undefined,
             api.clock().then((next) => {
               if (mounted) setClock((old) => latestClock(old, next));
             }),
@@ -182,7 +187,7 @@ export function WorldApp({
       mounted = false;
       clearInterval(timer);
     };
-  }, [active, siestaActive, api]);
+  }, [active, siestaActive, api, sessionSignal]);
 
   async function rest(): Promise<void> {
     setBusy(true);

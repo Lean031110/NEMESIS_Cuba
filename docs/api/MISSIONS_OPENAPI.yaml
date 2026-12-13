@@ -134,13 +134,11 @@ paths:
                   type: boolean
                   default: true
                 startsAtMs:
-                  type: integer
+                  type: [integer, 'null']
                   minimum: 0
-                  nullable: true
                 expiresAtMs:
-                  type: integer
+                  type: [integer, 'null']
                   minimum: 0
-                  nullable: true
       responses:
         '200':
           description: Definición guardada
@@ -273,14 +271,13 @@ components:
           type: integer
           minimum: 1
         startsAtMs:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
-          nullable: true
         expiresAtMs:
-          type: integer
+          type: [integer, 'null']
           minimum: 0
-          nullable: true
     MissionProgress:
+      unevaluatedProperties: false
       allOf:
         - $ref: '#/components/schemas/MissionDefinition'
         - type: object
@@ -303,10 +300,10 @@ components:
               type: string
               enum: [none, pending, paid]
             journalId:
-              type: string
+              type: [string, 'null']
               format: uuid
-              nullable: true
     MissionClaim:
+      additionalProperties: false
       type: object
       required: [missionId, status, rewardCupMinor, journalId, balances, replayed]
       properties:
@@ -318,12 +315,10 @@ components:
           type: integer
           minimum: 0
         journalId:
-          type: string
+          type: [string, 'null']
           format: uuid
-          nullable: true
         balances:
-          type: object
-          nullable: true
+          type: [object, 'null']
           additionalProperties:
             type: integer
         replayed:

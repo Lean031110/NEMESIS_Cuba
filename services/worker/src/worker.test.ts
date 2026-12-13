@@ -26,6 +26,7 @@ describe('services/worker — configuración', () => {
       ['0', '200'],
       ['900', '200'],
       ['100', '100'],
+      ['&statement_timeout=600000', '200'],
     ]) {
       const url = new URL(
         metabolismConnectionString(

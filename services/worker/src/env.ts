@@ -284,7 +284,7 @@ export function metabolismConnectionString(raw: string, deadlineMs: number): str
   }
   // Let PostgreSQL supply role/database defaults. Transaction-local limits also cover zero.
   for (const key of ['query_timeout', 'statement_timeout']) {
-    const configured = url.searchParams.get(key);
+    const configured = url.searchParams.getAll(key).at(-1) ?? null;
     if (key === 'statement_timeout' && (configured === null || !/^\d+$/.test(configured))) continue;
     const limit = Number(configured);
     url.searchParams.set(

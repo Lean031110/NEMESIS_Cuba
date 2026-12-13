@@ -34,27 +34,27 @@ async function main() {
     files.some((file) => file.version.startsWith('0006')),
     'falta 0006',
   );
-  const server = await startPostgres({ database: `ledger_admin_${RUN_ID}` });
-  console.log(`PostgreSQL: ${server.version} (${server.source})`);
-
-  const adminPool = createPgPool({
-    connectionString: connectionString(server, 'postgres'),
-    maxConnections: 1,
-    applicationName: 'ledger-admin',
-  });
   const dbName = `ledger_${RUN_ID}`;
+  const server = await startPostgres({ database: dbName });
+  let pool;
   try {
-    await adminPool.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
-    await adminPool.query(`CREATE DATABASE ${dbName}`);
+    console.log(`PostgreSQL: ${server.version} (${server.source})`);
+    pool = createPgPool({
+      connectionString: connectionString(server, dbName),
+      maxConnections: 8,
+      applicationName: 'ledger-test',
+    });
+    await exercise(pool, files);
   } finally {
-    await adminPool.end();
+    try {
+      await pool?.end();
+    } finally {
+      await server.stop();
+    }
   }
+}
 
-  const pool = createPgPool({
-    connectionString: connectionString(server, dbName),
-    maxConnections: 8,
-    applicationName: 'ledger-test',
-  });
+async function exercise(pool, files) {
   const migrationClient = await pool.connect();
   try {
     await runMigrations(sqlClientFrom(migrationClient), files);
@@ -395,8 +395,7 @@ async function main() {
   console.log('\n' + '═'.repeat(60));
   console.log(`RESULTADO: ${passed} passed, ${failed} failed, ${passed + failed} total`);
   console.log('═'.repeat(60));
-  await pool.end();
-  process.exit(failed === 0 ? 0 : 1);
+  process.exitCode = failed === 0 ? 0 : 1;
 }
 
 main().catch((error) => {

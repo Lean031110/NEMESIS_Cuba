@@ -429,6 +429,9 @@ export class MissionStore {
         throw new MissionError('mission_expired', 'la misión ha caducado');
       }
       const current = await this.#progress(client, worldId, characterId, definition.condition);
+      if (missionAvailability(definition, this.#now()) === 'expired') {
+        throw new MissionError('mission_expired', 'la misión ha caducado');
+      }
       if (current < targetOf(definition.condition)) {
         throw new MissionError('mission_not_completed', 'la condición aún no se cumple');
       }
@@ -510,8 +513,11 @@ export class MissionStore {
       }
       case 'siesta_count': {
         const row = await client.query<{ n: string }>(
-          `SELECT count(*)::text AS n FROM game_audit_log
-            WHERE world_id = $1 AND actor_id = $2 AND action = 'game.life.siesta.start'`,
+          // Starts and the active nap are written atomically. Count historical naps too.
+          `SELECT GREATEST(0, count(*) - (SELECT count(*) FROM game_character_life
+             WHERE world_id=$1 AND character_id=$2::text::uuid AND siesta_started_ms IS NOT NULL))::text AS n
+             FROM game_audit_log
+            WHERE world_id = $1 AND actor_id = $2::text AND action = 'game.life.siesta.start'`,
           [worldId, characterId],
         );
         return Number(row.rows[0]?.n ?? 0);

@@ -1532,6 +1532,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       for (const url of [
         ...polledUrls,
         worldRoot + '/npcs',
+        worldRoot + '/events?limit=12',
         worldRoot + '/chat/conversations',
         worldRoot + '/notifications/sync',
         worldRoot + '/notifications/unread-count',
