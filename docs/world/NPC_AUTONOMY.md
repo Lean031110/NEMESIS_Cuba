@@ -8,7 +8,13 @@
 
 Con el runtime compilado y `NEMESIS_TEST_PG_URL` dirigido a una instancia local desechable en 127.0.0.1, base postgres, ejecutar `node tools/npc-proposals/run.mjs`. Crea y elimina una base aleatoria. Asigna un ordinal solo dentro del laboratorio y prueba aplicar el plan dos veces. No copia 0023 de la rama histórica.
 
-El prototipo registra una propuesta de ayuda alimentaria u obras por decisión de un NPC activo. La FK conserva mundo, actor y decisión. El reintento debe coincidir, incluso tras reconectar. El borrado en cascada de una decisión vinculada queda bloqueado: antes de integrar, resolver la retención y baja de agentes con propuestas. No hay aprobación ni ejecución. Las propuestas no autorizan gastos. Cualquier uso futuro requiere permisos gubernamentales comprobados en servidor, motivo, auditoría e idempotencia en los servicios de OMEGA. No se crean saldos, inventarios, empresas ni producción paralelos. Para revertir el ensayo se descarta la base aislada; no hay migración operativa.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:187bd1ad355edc4842dbfa1851ee6165bf8c4b8d8e487b64025a92b36e881812 -->
+
+El prototipo registra una propuesta de ayuda alimentaria u obras por decisión de un NPC activo. La FK conserva mundo, actor y decisión. El reintento debe coincidir, incluso tras reconectar. El borrado en cascada de una decisión vinculada queda bloqueado: la baja es lógica (`active=false`), conserva el origen y bloquea propuestas nuevas. No purgar decisiones referenciadas. El archivo conserva la propuesta y añade un recibo único con motivo, fecha e identidad SQL. `archive` exige una habilitación previa por mundo, tipo y `session_user`; no acepta identidad del cliente. Usar sesiones individuales sin privilegios de propietario ni bypass de RLS, nunca un pool compartido. Sin habilitaciones por defecto. El ensayo usa identidades sintéticas y no concede permisos operativos. No hay aprobación ni ejecución. Las propuestas no autorizan gastos. Cualquier uso futuro requiere permisos gubernamentales comprobados en servidor, motivo, auditoría e idempotencia en los servicios de OMEGA. No se crean saldos, inventarios, empresas ni producción paralelos. Para revertir el ensayo se descarta la base aislada; no hay migración operativa.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Estado histórico del barrio
 
