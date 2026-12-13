@@ -1,3 +1,5 @@
+import { readMetabolismSettings } from '@nemesis/runtime';
+
 export type NodeEnv = 'development' | 'test' | 'staging' | 'production';
 export type MailTransportKind = 'capture' | 'smtp' | 'brevo_api' | 'disabled';
 
@@ -245,22 +247,7 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     }
     return value === 'true';
   };
-  const tickMs = parseInteger(source['TICK_MS'] || '60000', 'TICK_MS', 1, 86400000, issues);
-  const satietyField =
-    source['METABOLISM_SATIETY_DECAY_PER_HOUR'] === undefined &&
-    source['METABOLISM_HUNGER_GAIN_PER_HOUR'] !== undefined
-      ? 'METABOLISM_HUNGER_GAIN_PER_HOUR'
-      : 'METABOLISM_SATIETY_DECAY_PER_HOUR';
-  const lifeRates = {
-    energyDecayPerHour: parseInteger(
-      source['METABOLISM_ENERGY_DECAY_PER_HOUR'] || '3',
-      'METABOLISM_ENERGY_DECAY_PER_HOUR',
-      0,
-      20,
-      issues,
-    ),
-    satietyDecayPerHour: parseInteger(source[satietyField] || '4', satietyField, 0, 20, issues),
-  };
+  const { tickMs, lifeRates } = readMetabolismSettings(source, (issue) => issues.push(issue));
   const chatEnabled = parseBool('CHAT_ENABLED', source['CHAT_ENABLED'], !isProductionLike);
   const notificationsEnabled = parseBool(
     'NOTIFICATIONS_ENABLED',

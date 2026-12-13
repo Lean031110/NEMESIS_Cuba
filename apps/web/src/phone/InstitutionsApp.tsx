@@ -1,4 +1,4 @@
-import { Badge, Button, Field, Section } from '../ui';
+import { Badge, Button, Card, Field, Section } from '../ui';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type JSX } from 'react';
 import {
   assignableInstitutionRoles,
@@ -54,7 +54,10 @@ function dateLabel(iso: string): string {
 }
 
 // Subscribers share the authenticated API instance across phone navigation.
-const membershipChanges = new WeakMap<InstitutionsApi, Set<(id: string) => void>>();
+const membershipChanges = new WeakMap<
+  InstitutionsApi,
+  Set<(id: string, terminalId?: string) => void>
+>();
 export function InstitutionsApp({
   api,
   sessionSignal,
@@ -289,9 +292,12 @@ export function InstitutionsApp({
       if (next && selectedId.current === id && next.institutionId === id) void open(next);
     };
     if (selectedId.current) refreshDetail(selectedId.current);
-    const subscribers = membershipChanges.get(api) ?? new Set<(id: string) => void>();
+    const subscribers =
+      membershipChanges.get(api) ?? new Set<(id: string, terminalId?: string) => void>();
     membershipChanges.set(api, subscribers);
-    const refresh = (id: string) => {
+    const refresh = (id: string, terminalId?: string) => {
+      if (terminalId)
+        setInvitations((rows) => rows.filter((inv) => inv.invitationId !== terminalId));
       loadRef.current();
       refreshDetail(id);
     };
@@ -303,8 +309,8 @@ export function InstitutionsApp({
   }, [api, open, sessionSignal]);
 
   // A completion can belong to a previous mount of this same session.
-  function publishChange(id: string) {
-    for (const notify of membershipChanges.get(api) ?? []) notify(id);
+  function publishChange(id: string, terminalId?: string) {
+    for (const notify of membershipChanges.get(api) ?? []) notify(id, terminalId);
   }
 
   async function create(): Promise<void> {
@@ -373,7 +379,7 @@ export function InstitutionsApp({
       setInvitations((current) =>
         current.filter((item) => item.invitationId !== invitation.invitationId),
       );
-      publishChange(invitation.institutionId);
+      publishChange(invitation.institutionId, invitation.invitationId);
     } catch (caught) {
       setError(errorLabel(caught));
       if (
@@ -382,7 +388,7 @@ export function InstitutionsApp({
           caught.code,
         )
       )
-        publishChange(invitation.institutionId);
+        publishChange(invitation.institutionId, invitation.invitationId);
     } finally {
       setBusy(null);
     }
@@ -697,44 +703,42 @@ export function InstitutionsApp({
             <p className="muted small">No tienes invitaciones pendientes.</p>
           )}
           {invitations.map((invitation) => (
-            <article
-              key={invitation.invitationId}
-              className="mission-card"
-              data-testid="invitation-card"
-            >
-              <div className="mission-card__head">
-                <div>
-                  <strong>{invitation.institutionName}</strong>
-                  <p className="muted small">
+            <article key={invitation.invitationId} data-testid="invitation-card">
+              <Card
+                title={invitation.institutionName}
+                subtitle={
+                  <>
                     {KIND_LABELS[invitation.institutionKind]} · rol {invitation.roleDisplayName} ·
                     invita {invitation.invitedByName}
-                  </p>
+                  </>
+                }
+                actions={
+                  <Badge tone={invitation.expired ? 'danger' : 'neutral'}>
+                    {invitation.expired ? 'vencida' : `vence ${dateLabel(invitation.expiresAt)}`}
+                  </Badge>
+                }
+              >
+                <div className="mission-card__foot">
+                  <Button
+                    type="button"
+                    className="primary small"
+                    disabled={busy !== null || invitation.expired}
+                    data-testid="invitation-accept"
+                    onClick={() => void respond(invitation, 'accept')}
+                  >
+                    {busy === invitation.invitationId ? 'Aceptando…' : 'Aceptar'}
+                  </Button>
+                  <Button
+                    type="button"
+                    className="ghost small"
+                    disabled={busy !== null}
+                    data-testid="invitation-decline"
+                    onClick={() => void respond(invitation, 'decline')}
+                  >
+                    Rechazar
+                  </Button>
                 </div>
-                <Badge tone={invitation.expired ? 'danger' : 'neutral'}>
-                  {' '}
-                  {invitation.expired ? 'vencida' : `vence ${dateLabel(invitation.expiresAt)}`}
-                </Badge>
-              </div>
-              <div className="mission-card__foot">
-                <Button
-                  type="button"
-                  className="primary small"
-                  disabled={busy !== null || invitation.expired}
-                  data-testid="invitation-accept"
-                  onClick={() => void respond(invitation, 'accept')}
-                >
-                  {busy === invitation.invitationId ? 'Aceptando…' : 'Aceptar'}
-                </Button>
-                <Button
-                  type="button"
-                  className="ghost small"
-                  disabled={busy !== null}
-                  data-testid="invitation-decline"
-                  onClick={() => void respond(invitation, 'decline')}
-                >
-                  Rechazar
-                </Button>
-              </div>
+              </Card>
             </article>
           ))}
         </Section>

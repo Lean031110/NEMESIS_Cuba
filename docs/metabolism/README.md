@@ -279,7 +279,17 @@ El arranque automático de Render y del servicio `migrate` de Compose usa `--ser
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:234a367fd9df226d3ba785504046d110af011fda3b0598b4fb55a7877ed64bf0 -->
+
+**Cambio de escritores, incluso sobre 0030.** Revisar qué versiones escribieron en la base desde el inicio de cada siesta pendiente. Si alguna no registraba todas las pausas o se desconoce su procedencia, aislar el tráfico, impedir la reconexión de los escritores anteriores y obtener una copia verificable. Antes de admitir al nuevo runtime, ejecutar `psql -X -v ON_ERROR_STOP=1 -f tools/migrations/check-clock-handoff.sql` con una conexión de solo lectura al esquema ya migrado. Exigir salida cero y mantener el aislamiento hasta completar el relevo. Este control operativo no se ejecuta en cada reinicio ordinario: una siesta legítima puede sobrevivir al reinicio de escritores compatibles. El manifiesto y `--service-start` por sí solos no certifican el historial.
+
+Si falla el control, detener el relevo. No cerrar pausas ni liquidar siestas automáticamente. Aplicar el criterio de reconstrucción siguiente también al escritor anterior de 0030: contrastar su cálculo real en una copia con los intervalos acreditados. Si falta evidencia, conservar la copia y las filas originales y exigir una recuperación revisada. Repetir la comprobación después de la conciliación.
+
 0026 no conservaba las pausas cerradas. Para cada siesta pendiente, reconstruir con evidencia externa completa y fiable qué intervalos del mundo estuvieron en marcha entre su inicio y su fin. Contar solo el solapamiento con esa ventana, incluida cualquier pausa que ya estuviera abierta al inicio. Si falta el estado inicial o algún intervalo, **detener la actualización sin modificar la fila**. El reloj actual y la mera espera de 30 segundos no prueban el historial.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Con un instante fijo posterior al fin, comparar ese tiempo demostrado con el incremento que calcularía 0026: la diferencia entre el reloj del mundo en ese instante y el reloj guardado al inicio, limitada a entre cero y la duración de la siesta. Ensayar primero en la copia con el mismo instante. Solo si coinciden para todas las filas, ejecutar bajo el mismo bloqueo operativo `GameStore.getLife(worldId, characterId, nowMs)` de 0026 con ese instante y verificar los offsets y que no quede ninguna siesta pendiente. Si difieren, parar y preparar una recuperación específica revisada; no borrar campos ni corregir offsets a mano. La migración 0027 rechaza las filas pendientes y revierte la transacción.
 

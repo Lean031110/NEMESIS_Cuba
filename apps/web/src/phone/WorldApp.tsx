@@ -87,6 +87,7 @@ export function WorldApp({
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -115,6 +116,7 @@ export function WorldApp({
       setClock((old) => latestClock(old, nextClock));
       setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
       setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
+      setLoadError(null);
       setNeighborhood(nextNeighborhood);
       setEvents(nextEvents.items);
       setNpcs(nextNpcs.items);
@@ -124,7 +126,7 @@ export function WorldApp({
           : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
       );
     } catch (caught) {
-      if (!sessionSignal?.aborted) setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setLoadError(errorLabel(caught));
     }
   }, [api, sessionSignal]);
 
@@ -187,6 +189,10 @@ export function WorldApp({
         if (pending || document.hidden) return;
         pending = true;
         try {
+          if (loadError !== null) {
+            await load();
+            return;
+          }
           await Promise.allSettled([
             api.life().then((next) => {
               if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
@@ -207,7 +213,7 @@ export function WorldApp({
       mounted = false;
       clearInterval(timer);
     };
-  }, [active, siestaActive, api, sessionSignal]);
+  }, [active, siestaActive, api, sessionSignal, load, loadError]);
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -215,10 +221,11 @@ export function WorldApp({
     setNotice(null);
     try {
       const next = await api.rest();
+      if (sessionSignal?.aborted) return;
       setLife((old) => (old && old.version > next.version ? old : next));
       setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (!sessionSignal?.aborted) setError(errorLabel(caught));
     } finally {
       setBusy(false);
     }
@@ -255,13 +262,14 @@ export function WorldApp({
         </p>
       </section>
 
+      {loadError !== null && <p className="inline-error">{loadError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
       <section className="world-stats">
         <article>
           <span>Hora del mundo</span>
-          <strong data-testid="world-clock-display">
+          <strong data-testid="world-clock-display" data-world-ms={clock?.worldTimeMs}>
             {clock === null ? '—' : new Date(clock.worldTimeMs).toLocaleTimeString('es-CU')}
           </strong>
           <small>La Habana {havanaTime()}</small>

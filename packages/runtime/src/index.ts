@@ -109,3 +109,4 @@ export {
   withPgClient,
 } from './pg.js';
 export type { DatabaseProbe, PgConfig } from './pg.js';
+export { readMetabolismSettings } from './metabolismSettings.js';

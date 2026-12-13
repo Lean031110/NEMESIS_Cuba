@@ -144,6 +144,26 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().loading).toBe(false);
   });
 
+  it('reconcilia el archivo interrumpido al recuperar una sesión sin perder el cursor', async () => {
+    const api = new FakeApi();
+    const store = new NotificationInboxStore({ worldId: 'world', api });
+    await store.load();
+    let finish!: () => void;
+    api.archive = () =>
+      new Promise((resolve) => {
+        finish = () => resolve({ ok: false, status: 0, error: 'transport' });
+      });
+    const pending = store.archive(notification().notificationId);
+    expect(store.getSnapshot().items).toHaveLength(0);
+    store.cancelPendingReads();
+    finish();
+    await pending;
+    store.renewSession();
+    await store.syncNew();
+    expect(store.getSnapshot().items).toHaveLength(1);
+    expect(store.getSnapshot().unreadCount).toBe(1);
+    expect(store.getSnapshot().popupFloorSequence).toBe(notification().sequence);
+  });
   it('marca como leída de forma optimista y actualiza el contador', async () => {
     const api = new FakeApi();
     const store = new NotificationInboxStore({ worldId: 'world', api });
@@ -340,6 +360,13 @@ describe('NotificationInboxStore', () => {
     await store.load();
     expect(revoked).toBe(2);
 
+    api.listImpl = undefined;
+    store.renewSession();
+    await store.syncNew();
+    expect(store.getSnapshot().sessionInvalidated).toBe(false);
+    api.listImpl = async () => ({ ok: false, status: 401, error: 'unauthenticated' });
+    await store.load();
+    expect(revoked).toBe(3);
     const otherApi = new FakeApi();
     otherApi.listImpl = async () => ({ ok: false, status: 403, error: 'forbidden' });
     let otherRevoked = 0;

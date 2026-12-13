@@ -53,12 +53,18 @@ Estados: LOCKED, PROVISIONAL, PENDING_SIMULATION, PENDING_LEGAL, PENDING_OWNER, 
 
 ### Efectos por unidad del catálogo base
 
-| ID | Producto | Saciedad | Energía | Estado |
-|---|---|---:|---:|---|
-| FOOD-001 | pan | 12 | 2 | PROVISIONAL |
-| FOOD-002 | arroz | 30 | 6 | PROVISIONAL |
-| FOOD-003 | frijol | 28 | 5 | PROVISIONAL |
-| FOOD-004 | aceite | 20 | 15 | PROVISIONAL |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:50fe27a975ca202a3ddcb9b2385b2a41f1f32476b89d59f3ec54d191fd688556 -->
+
+| ID | Producto | Saciedad | Energía | Estado | Justificación de la semilla | Fecha efectiva aprobada | Impacto económico |
+|---|---|---:|---:|---| ---|---|--- |
+| FOOD-001 | pan | 12 | 2 | PROVISIONAL | Menor aporte de ambos medidores | Pendiente | Consumo de pan; demanda por medir |
+| FOOD-002 | arroz | 30 | 6 | PROVISIONAL | Mayor saciedad del conjunto | Pendiente | Consumo de arroz; demanda por medir |
+| FOOD-003 | frijol | 28 | 5 | PROVISIONAL | Saciedad cercana al arroz con menos energía | Pendiente | Consumo de frijol; demanda por medir |
+| FOOD-004 | aceite | 20 | 15 | PROVISIONAL | Mayor recuperación de energía | Pendiente | Consumo de aceite; demanda por medir |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

@@ -1,3 +1,4 @@
+import { Pool } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
 import { PlayerInstitutionError } from '@nemesis/game-store';
 import { IdentityStore, CaptureEmailTransport } from './auth.js';
@@ -101,13 +102,17 @@ function fakeService(): PlayerInstitutionService {
 }
 
 function build(service: PlayerInstitutionService) {
+  const pool = new Pool();
+  vi.spyOn(pool, 'query').mockImplementation(() => {
+    throw Error('Unexpected database access');
+  });
   return buildApp({
-    pool: { query: vi.fn() } as never,
+    pool,
     nodeEnv: 'test',
     logger: false,
     expectedMigrations: [],
     auth: {
-      store: new IdentityStore({ query: vi.fn() } as never),
+      store: new IdentityStore(pool),
       config: {
         nodeEnv: 'test',
         appOrigin: 'https://institutions.example.test',

@@ -464,6 +464,7 @@ export function PhoneShell({
             )}
             {app === 'chat' && (
               <ChatApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 targetId={chatTarget}
