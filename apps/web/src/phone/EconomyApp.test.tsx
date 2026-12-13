@@ -160,6 +160,17 @@ function fakeApi(overrides: Partial<PhoneApi> = {}): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it('conserva las lecturas correctas si falla una lectura secundaria', async () => {
+    const api = fakeApi({
+      economyVacancies: async () => {
+        throw new Error('vacantes no disponibles');
+      },
+    });
+    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    expect(await screen.findByText(/50\.00 CUP/)).toBeTruthy();
+    expect(await screen.findByText('vacantes no disponibles')).toBeTruthy();
+  });
+
   it('muestra empresas administradas y su tablero de producción', async () => {
     render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));

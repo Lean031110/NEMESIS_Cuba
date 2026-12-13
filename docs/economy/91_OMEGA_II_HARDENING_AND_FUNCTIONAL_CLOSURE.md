@@ -172,25 +172,42 @@ minoristas, precio de mercado y estado del pedido.
 | `npm run lint` | pasa |
 | `npm run design:check` | pasa |
 | `npm run build` | pasa |
-| `npm test` | 731/731 en todos los workspaces |
+| `npm test` | 736/736 en todos los workspaces |
 | `@nemesis/economy-world` | 13/13 |
-| `@nemesis/worker` | 17/17 |
+| `@nemesis/worker` | 19/19 |
 | `@nemesis/api` (`economy-world.test.ts`) | 10/10 |
-| `@nemesis/web` (`EconomyApp.test.tsx`) | 6/6 |
+| `@nemesis/web` (`EconomyApp.test.tsx`) | 7/7 |
 | `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
-| `npm run test:economy-world` | 25/25 |
+| `npm run test:economy-world` | 26/26 |
 | `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-| Benchmark de 4 ciclos diarios | ~1.892 ms |
+| Benchmark de 4 ciclos diarios | ~1.884 ms |
 | Deriva contable / lotes | 0 / 0 |
 
 El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
 worker. No se añadieron migraciones: la entrega reutiliza
 `0030_economy_production.sql` y las tablas existentes.
 
+## 4b. Revisión de PR #97
+
+La revisión automática detectó tres puntos y se corrigieron antes del merge:
+
+- Las lecturas del teléfono usan `Promise.allSettled` por panel: un fallo en
+  vacantes, precios o proveedores ya no descarta la cartera, la tasa CADECA ni
+  el tablero de empresa.
+- `updatePrices` solo actualiza el estado vigente si `updated_cycle <= cycleNo`;
+  un ciclo atrasado conserva su historia sin retroceder precios ni demanda.
+- El consumidor de outbox trata `idempotency_conflict` como efecto ya
+  comprometido y publica el mensaje en el reintento, sin recalcular otra
+  mutación ni llegar a dead-letter. Otros errores siguen propagándose.
+
+Pruebas añadidas: lectura parcial del teléfono, replay de conflicto de
+idempotencia, error no idempotente y ciclo de precios atrasado sobre PostgreSQL
+real.
+
 ## 5. Estado de integración
 
 - Rama: `fix/economy-phone-hardening`.
-- PR: pendiente de abrir al momento de escribir este documento.
+- PR: #97 contra `main`.
 - `main` no se modifica hasta que los checks obligatorios pasen sobre el SHA
   definitivo.
 - No se despliega producción ni se toca una base productiva.

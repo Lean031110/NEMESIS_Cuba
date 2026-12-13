@@ -247,6 +247,36 @@ async function main() {
       }
     });
 
+    await suite.test('un ciclo de precios atrasado no retrocede el estado', async () => {
+      const before = await pool.query(
+        `SELECT good_id, price_minor, updated_cycle
+           FROM economy_price_state WHERE world_id = $1 ORDER BY good_id`,
+        [WORLD],
+      );
+      await pool.query(
+        `DELETE FROM economy_cycle_run
+          WHERE world_id = $1 AND cycle_kind = 'pricing' AND cycle_no = 4`,
+        [WORLD],
+      );
+      const retry = await world.updatePrices(WORLD, 4, {
+        nowMs: tickMs(4 * DAY),
+        tick: 4 * DAY,
+      });
+      assert.equal(retry.updated, 0, 'un ciclo anterior no debe actualizar el precio vigente');
+      const after = await pool.query(
+        `SELECT good_id, price_minor, updated_cycle
+           FROM economy_price_state WHERE world_id = $1 ORDER BY good_id`,
+        [WORLD],
+      );
+      assert.deepEqual(after.rows, before.rows);
+      const history = await pool.query(
+        `SELECT count(*)::int AS n FROM economy_price_history
+          WHERE world_id = $1 AND cycle_no = 4`,
+        [WORLD],
+      );
+      assert.ok(history.rows[0].n > 0, 'el ciclo atrasado conserva su historia');
+    });
+
     await suite.test('repetir un ciclo no duplica producción', async () => {
       const before = await pool.query(
         `SELECT count(*)::int AS n, COALESCE(sum(units),0)::int AS units

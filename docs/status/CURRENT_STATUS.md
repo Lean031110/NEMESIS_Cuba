@@ -28,7 +28,8 @@ económicas del teléfono sin crear un sistema paralelo:
   recepción.
 
 Evidencia: `npm run typecheck`, `npm run lint`, `npm run design:check`,
-`npm run build`, `npm test` y `npm run test:economy-world` (25/25) pasan.
+`npm run build`, `npm test` (736/736) y `npm run test:economy-world` (26/26)
+pasan; el E2E pasa en las cinco vistas.
 Detalle: [91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md](../economy/91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md).
 
 ## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada

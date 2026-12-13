@@ -229,6 +229,14 @@ function throwIfAborted(signal: AbortSignal): void {
   }
 }
 
+function isIdempotencyConflict(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { readonly code?: unknown }).code === 'idempotency_conflict'
+  );
+}
+
 /**
  * Consumidor de outbox económico: envuelve al transporte (JSONL hoy, broker
  * real mañana) y aplica en el ledger los temas economy.* antes de publicar.
@@ -250,15 +258,22 @@ export function createEconomyOutboxPublisher(options: {
   return async function publish(message: OutboxMessage, signal: AbortSignal): Promise<void> {
     throwIfAborted(signal);
     if (typeof message.topic === 'string' && message.topic.startsWith('economy.')) {
-      await applyEconomyMessage(
-        store,
-        options.world,
-        worldId,
-        message,
-        now(),
-        { worldEpochMs, tickMs },
-        signal,
-      );
+      try {
+        await applyEconomyMessage(
+          store,
+          options.world,
+          worldId,
+          message,
+          now(),
+          { worldEpochMs, tickMs },
+          signal,
+        );
+      } catch (caught) {
+        // Si un intento anterior ya aplicó el mensaje con otro cuerpo
+        // calculado, el ledger responde con conflicto de idempotencia. El
+        // efecto ya está comprometido: el reintento solo debe publicarlo.
+        if (!isIdempotencyConflict(caught)) throw caught;
+      }
       // La transacción aplicada no se revierte; se evita publicar y se deja
       // que el reintento idempotente del scheduler cierre el mensaje.
       throwIfAborted(signal);

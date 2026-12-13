@@ -298,6 +298,79 @@ describe('worker — consumidor de la economía viva', () => {
     expect(lines).toEqual([]);
   });
 
+  it('publica un mensaje ya aplicado cuando el ledger devuelve conflicto de idempotencia', async () => {
+    const store = {
+      rules: { cadeca: { bandBp: 100 } },
+      getCadecaRate: vi.fn(async () => ({
+        rateVersion: 1,
+        rateMinor: 12_600,
+        spreadBp: 0,
+        minNem: 1,
+        maxNem: 10,
+        dailyCapNem: 100,
+        quoteTtlMs: 60_000,
+      })),
+      getMarketPressureBp: vi.fn(async () => 500),
+      applyCadecaRate: vi.fn(async () => {
+        throw Object.assign(new Error('misma clave con otro contenido'), {
+          code: 'idempotency_conflict',
+        });
+      }),
+    } as unknown as EconomyStore;
+    const lines: string[] = [];
+    const publish = createEconomyOutboxPublisher({
+      store,
+      worldId: 'world',
+      write: (line) => lines.push(line),
+    });
+    await publish(
+      {
+        topic: 'economy.cadeca.rate-review',
+        dedupeKey: 'economy.cadeca.rate-review:1',
+        payload: {},
+      } as unknown as OutboxMessage,
+      new AbortController().signal,
+    );
+    expect(store.applyCadecaRate).toHaveBeenCalledTimes(1);
+    expect(lines).toHaveLength(1);
+  });
+
+  it('no oculta errores distintos del conflicto de idempotencia', async () => {
+    const store = {
+      rules: { cadeca: { bandBp: 100 } },
+      getCadecaRate: vi.fn(async () => ({
+        rateVersion: 1,
+        rateMinor: 12_600,
+        spreadBp: 0,
+        minNem: 1,
+        maxNem: 10,
+        dailyCapNem: 100,
+        quoteTtlMs: 60_000,
+      })),
+      getMarketPressureBp: vi.fn(async () => 500),
+      applyCadecaRate: vi.fn(async () => {
+        throw Object.assign(new Error('fallo de base de datos'), { code: 'internal' });
+      }),
+    } as unknown as EconomyStore;
+    const lines: string[] = [];
+    const publish = createEconomyOutboxPublisher({
+      store,
+      worldId: 'world',
+      write: (line) => lines.push(line),
+    });
+    await expect(
+      publish(
+        {
+          topic: 'economy.cadeca.rate-review',
+          dedupeKey: 'economy.cadeca.rate-review:1',
+          payload: {},
+        } as unknown as OutboxMessage,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/fallo de base de datos/);
+    expect(lines).toEqual([]);
+  });
+
   it('el ciclo logístico solo mueve llegadas', async () => {
     const world = {
       advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),

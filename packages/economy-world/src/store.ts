@@ -4662,11 +4662,11 @@ export class EconomyWorldStore implements WorldEconomyService {
           referencePriceMinor: asInt(good.reference_price_minor, 'reference_price_minor'),
           policy: this.#rules.prices,
         });
-        await client.query(
+        const applied = await client.query(
           `UPDATE economy_price_state
               SET price_minor = $3, cost_basis_minor = $4, demand_units = $5,
                   supply_units = $6, version = version + 1, updated_cycle = $7, updated_at = now()
-            WHERE world_id = $1 AND good_id = $2`,
+            WHERE world_id = $1 AND good_id = $2 AND updated_cycle <= $7`,
           [
             worldId,
             good.good_id,
@@ -4694,7 +4694,7 @@ export class EconomyWorldStore implements WorldEconomyService {
             this.#rules.version,
           ],
         );
-        updated += 1;
+        if ((applied.rowCount ?? 0) > 0) updated += 1;
       }
       const metrics = { updated };
       await this.#recordCycle(client, worldId, 'pricing', cycleNo, metrics);

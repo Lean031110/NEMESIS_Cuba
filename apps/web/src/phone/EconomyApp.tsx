@@ -23,6 +23,18 @@ export interface EconomyAppProps {
   readonly onChanged: () => void;
 }
 
+async function settle<T>(
+  promise: Promise<T>,
+  apply: (value: T) => void,
+  failures: unknown[],
+): Promise<void> {
+  try {
+    apply(await promise);
+  } catch (caught) {
+    failures.push(caught);
+  }
+}
+
 type Tab = 'cartera' | 'bodega' | 'precios' | 'empleo' | 'revolico' | 'negocios';
 
 export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
@@ -54,34 +66,29 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
 
   const load = useCallback(async (): Promise<void> => {
     setError(null);
-    try {
-      const [
-        nextWallet,
-        nextRate,
-        nextProducts,
-        nextPrices,
-        nextVacancies,
-        nextListings,
-        nextCompanies,
-      ] = await Promise.all([
-        api.wallet(),
-        api.cadecaRate(),
-        api.products(),
+    const failures: unknown[] = [];
+    await Promise.all([
+      settle(api.wallet(), setWallet, failures),
+      settle(api.cadecaRate(), setRate, failures),
+      settle(api.products(), setProducts, failures),
+      settle(
         api.economyPrices(),
+        (value) => setPrices(Array.isArray(value) ? value : []),
+        failures,
+      ),
+      settle(
         api.economyVacancies(),
-        api.revolicoListings(),
+        (value) => setVacancies(Array.isArray(value) ? value : []),
+        failures,
+      ),
+      settle(api.revolicoListings(), setListings, failures),
+      settle(
         api.economyCompanies(),
-      ]);
-      setWallet(nextWallet);
-      setRate(nextRate);
-      setProducts(nextProducts);
-      setPrices(Array.isArray(nextPrices) ? nextPrices : []);
-      setVacancies(Array.isArray(nextVacancies) ? nextVacancies : []);
-      setListings(nextListings);
-      setCompanies(Array.isArray(nextCompanies) ? nextCompanies : []);
-    } catch (caught) {
-      setError(errorLabel(caught));
-    }
+        (value) => setCompanies(Array.isArray(value) ? value : []),
+        failures,
+      ),
+    ]);
+    if (failures.length > 0) setError(errorLabel(failures[0]));
   }, [api]);
 
   useEffect(() => {
@@ -106,29 +113,40 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   async function openCompany(companyId: string): Promise<void> {
     setBusy(true);
     setError(null);
-    try {
-      const [next, nextSuppliers, nextOrders] = await Promise.all([
+    const failures: unknown[] = [];
+    await Promise.all([
+      settle(
         api.economyCompanyDashboard(companyId),
+        (next) => {
+          setDashboard(next);
+          const facility = next.facilities[0];
+          setFacilityId(facility?.facilityId ?? '');
+          setRecipeId(facility?.recipeIds[0] ?? '');
+          setReserveGoodId(next.inventory?.[0]?.goodId ?? '');
+        },
+        failures,
+      ),
+      settle(
         api.economySuppliers(companyId),
+        (nextSuppliers) => {
+          const suppliers = Array.isArray(nextSuppliers) ? nextSuppliers : [];
+          setSuppliers(suppliers);
+          const firstGood = suppliers[0]?.goodId ?? '';
+          setSupplierGoodId(firstGood);
+          setSupplierCompanyId(
+            suppliers.find((offer) => offer.goodId === firstGood)?.supplierCompanyId ?? '',
+          );
+        },
+        failures,
+      ),
+      settle(
         api.economySupplierOrders(companyId),
-      ]);
-      setDashboard(next);
-      setSuppliers(Array.isArray(nextSuppliers) ? nextSuppliers : []);
-      setSupplierOrders(Array.isArray(nextOrders) ? nextOrders : []);
-      const firstGood = nextSuppliers[0]?.goodId ?? '';
-      setSupplierGoodId(firstGood);
-      setSupplierCompanyId(
-        nextSuppliers.find((offer) => offer.goodId === firstGood)?.supplierCompanyId ?? '',
-      );
-      const facility = next.facilities[0];
-      setFacilityId(facility?.facilityId ?? '');
-      setRecipeId(facility?.recipeIds[0] ?? '');
-      setReserveGoodId(next.inventory?.[0]?.goodId ?? '');
-    } catch (caught) {
-      setError(errorLabel(caught));
-    } finally {
-      setBusy(false);
-    }
+        (nextOrders) => setSupplierOrders(Array.isArray(nextOrders) ? nextOrders : []),
+        failures,
+      ),
+    ]);
+    if (failures.length > 0) setError(errorLabel(failures[0]));
+    setBusy(false);
   }
 
   async function quoteNem(): Promise<void> {
