@@ -177,8 +177,11 @@ async function inboxRequest<T>(path: string, init: RequestInit = {}): Promise<In
   };
 }
 
-export function createHttpInboxApi(signal?: AbortSignal): InboxApi {
-  const call = <T>(path: string, init?: RequestInit) => inboxRequest<T>(path, { ...init, signal });
+export function createHttpInboxApi(
+  signal?: AbortSignal | (() => AbortSignal | undefined),
+): InboxApi {
+  const call = <T>(path: string, init?: RequestInit) =>
+    inboxRequest<T>(path, { ...init, signal: typeof signal === 'function' ? signal() : signal });
   return {
     list(worldId, options = {}) {
       const params = new URLSearchParams();

@@ -105,6 +105,22 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it('permite recuperar CADECA aunque falle la lectura de productos', async () => {
+    const api = fakeApi();
+    Object.defineProperty(api, 'pendingCadeca', { value: 7 });
+    api.products = async () => {
+      throw Error('offline');
+    };
+    let attempted: number | undefined;
+    api.convertCadeca = async (amount) => {
+      attempted = amount;
+      throw Error('offline');
+    };
+    const view = render(<EconomyApp api={api} onChanged={() => undefined} />);
+    await waitFor(() => expect(view.container.querySelector('.inline-error')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar conversión pendiente de 7/ }));
+    await waitFor(() => expect(attempted).toBe(7));
+  });
   it('muestra empresas administradas y su tablero de producción', async () => {
     render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));

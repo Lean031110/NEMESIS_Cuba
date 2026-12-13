@@ -119,6 +119,32 @@ describe('PhoneShell', () => {
     vi.unstubAllGlobals();
   });
 
+  it('conserva el cursor de avisos tras renovar la señal de la misma sesión', async () => {
+    const logout = vi.fn();
+    const phone = (signal: AbortSignal) => (
+      <NotificationProvider>
+        <PhoneShell session={session} onSignOut={logout} sessionSignal={signal} />
+      </NotificationProvider>
+    );
+    const previous = new AbortController();
+    const view = render(phone(previous.signal));
+    await screen.findByTestId('notification-badge');
+    previous.abort();
+    const next = new AbortController();
+    view.rerender(phone(next.signal));
+    await waitFor(() =>
+      expect(
+        vi
+          .mocked(fetch)
+          .mock.calls.some(
+            ([input, init]) =>
+              String(input).includes('/notifications/sync?since=' + notification.sequence) &&
+              init?.signal === next.signal,
+          ),
+      ).toBe(true),
+    );
+  });
+
   it('una respuesta 401 de una sesión sustituida no cierra la siguiente del mismo personaje', async () => {
     const original = fetch;
     const pending: Array<(r: Response) => void> = [];

@@ -402,6 +402,12 @@ export class NotificationInboxStore {
     return { ok: true };
   }
 
+  cancelPendingReads(): void {
+    this.#generation++;
+    this.#preferencesGeneration++;
+    this.#set({ loading: false, loadingMore: false, refreshing: false, preferencesLoading: false });
+  }
+
   dispose(): void {
     this.#generation += 1;
     this.#preferencesGeneration += 1;

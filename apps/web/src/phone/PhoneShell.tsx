@@ -170,11 +170,11 @@ export function PhoneShell({
   const inbox = useMemo(
     () =>
       new NotificationInboxStore({
-        api: createHttpInboxApi(sessionSignal),
+        api: createHttpInboxApi(readSignal),
         worldId: session.character.worldId,
         ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: invalidate }),
       }),
-    [invalidate, onUnauthorized, session.character.worldId, sessionSignal],
+    [invalidate, onUnauthorized, session.character.worldId, readSignal],
   );
   const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
   const mountedRef = useRef(true);
@@ -205,8 +205,18 @@ export function PhoneShell({
   }, [refreshSummary]);
 
   useEffect(() => {
-    void inbox.load();
+    if (sessionSignal?.aborted) return;
+    const cancel = () => inbox.cancelPendingReads();
+    sessionSignal?.addEventListener('abort', cancel, { once: true });
+    void inbox.syncNew();
     void inbox.loadPreferences();
+    return () => {
+      sessionSignal?.removeEventListener('abort', cancel);
+      cancel();
+    };
+  }, [inbox, sessionSignal]);
+
+  useEffect(() => {
     const timer = setInterval(() => void inbox.syncNew(), 15_000);
     const onOnline = (): void => void inbox.syncNew();
     const onVisible = (): void => {

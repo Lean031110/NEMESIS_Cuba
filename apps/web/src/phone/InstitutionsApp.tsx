@@ -298,6 +298,11 @@ export function InstitutionsApp({
     };
   }, [api, open, sessionSignal]);
 
+  // A completion can belong to a previous mount of this same session.
+  function publishChange(id: string) {
+    for (const notify of membershipChanges.get(api) ?? []) notify(id);
+  }
+
   async function create(): Promise<void> {
     setBusy('create');
     setError(null);
@@ -312,7 +317,7 @@ export function InstitutionsApp({
       setName('');
       setDescription('');
       setShowCreate(false);
-      loadRef.current();
+      publishChange(created.institutionId);
       if (navigation.current === context) {
         setTab('mine');
         await open(created);
@@ -339,7 +344,7 @@ export function InstitutionsApp({
       setNotice(`Invitación enviada a ${invitation.inviteeCharacterId.slice(0, 8)}…`);
       if (draftGeneration === generation.current)
         setInviteId((current) => (current === inviteId ? '' : current));
-      loadRef.current();
+      publishChange(selected.institutionId);
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -364,21 +369,7 @@ export function InstitutionsApp({
       setInvitations((current) =>
         current.filter((item) => item.invitationId !== invitation.invitationId),
       );
-      loadRef.current();
-      if (action === 'accept' && selectedId.current === invitation.institutionId) {
-        if (selected && selected.institutionId === invitation.institutionId) await open(selected);
-        else {
-          const request = generation.current;
-          const stillOpen = () =>
-            request === generation.current && selectedId.current === invitation.institutionId;
-          try {
-            const fresh = await api.institution(invitation.institutionId);
-            if (stillOpen()) await open(fresh);
-          } catch (readError) {
-            if (stillOpen()) setError(errorLabel(readError));
-          }
-        }
-      }
+      publishChange(invitation.institutionId);
     } catch (caught) {
       setError(errorLabel(caught));
       if (
@@ -407,6 +398,7 @@ export function InstitutionsApp({
         roleKey,
         member.version,
       );
+      publishChange(selected.institutionId);
       if (selectedId.current !== selected.institutionId) return;
       setRoleDrafts((drafts) => {
         const copy = { ...drafts };
@@ -414,7 +406,6 @@ export function InstitutionsApp({
         return copy;
       });
       setNotice(`Rol de ${updated.name}: ${updated.roleDisplayName}.`);
-      await open(selected);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
     } finally {
@@ -436,7 +427,7 @@ export function InstitutionsApp({
       }
 
       // Refresh list counts even if the player navigated away while the removal ran.
-      for (const notify of membershipChanges.get(api) ?? []) notify(institutionId);
+      publishChange(institutionId);
     } catch (caught) {
       if (request === generation.current) setError(errorLabel(caught));
     } finally {
@@ -457,7 +448,7 @@ export function InstitutionsApp({
         selectedId.current = null;
         setSelected(null);
       }
-      loadRef.current();
+      publishChange(selected.institutionId);
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -478,7 +469,7 @@ export function InstitutionsApp({
         selectedId.current = null;
         setSelected(null);
       }
-      loadRef.current();
+      publishChange(selected.institutionId);
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {

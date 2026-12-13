@@ -3,8 +3,8 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import type { GameViewProps } from '../game/GameView';
 import { WorldApp } from './WorldApp';
-import type { AuthSession } from '../auth/authApi';
-import type { PhoneApi } from '../api/phoneApi';
+import { session, LIFE, clock } from './phoneFixtures.test-support';
+import { PhoneApi } from '../api/phoneApi';
 vi.mock('../game/GameView', () => ({
   GameView: ({ onConfirmedPosition }: GameViewProps) => (
     <button
@@ -33,31 +33,50 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
       done = r;
     });
     const latest = Date.UTC(2026, 0, 1, 12, 0, 5);
-    const api = {
-      clock: vi
-        .fn()
-        .mockResolvedValueOnce({ worldTimeMs: latest - 5000, version: 1 })
-        .mockResolvedValue({ worldTimeMs: latest, version: 1 }),
-      life: vi.fn().mockResolvedValue({ energy: 92, hunger: 75, version: 3, siesta: null }),
-      rest: () => delay.then(() => ({ energy: 40, hunger: 12, version: 2, siesta: null })),
-      position: () =>
-        delay.then(() => ({
-          worldId: 'world',
-          playerId: 'actor',
-          x: 1000,
-          y: 1000,
-          version: 1,
-          sequence: 0,
-        })),
-      neighborhood: async () => null,
-      events: async () => ({ items: [] }),
-      npcs: async () => ({ items: [] }),
-    } as unknown as PhoneApi;
+    const api = new PhoneApi({ worldId: 'world', characterId: 'actor' });
+    const life = { ...LIFE, worldId: api.worldId, characterId: api.characterId };
+    vi.spyOn(api, 'clock')
+      .mockResolvedValueOnce({ ...clock, worldId: api.worldId, worldTimeMs: latest - 5000 })
+      .mockResolvedValue({ ...clock, worldId: api.worldId, worldTimeMs: latest });
+    vi.spyOn(api, 'life').mockResolvedValue({ ...life, energy: 92, hunger: 75, version: 3 });
+    vi.spyOn(api, 'rest').mockImplementation(async () => {
+      await delay;
+      return { ...life, energy: 40, hunger: 12, version: 2 };
+    });
+    vi.spyOn(api, 'position').mockImplementation(async () => {
+      await delay;
+      return {
+        worldId: 'world',
+        playerId: 'actor',
+        x: 1000,
+        y: 1000,
+        version: 1,
+        sequence: 0,
+        facing: 'south' as const,
+        updatedAtMs: 1,
+      };
+    });
+    vi.spyOn(api, 'neighborhood').mockResolvedValue({
+      id: 'lab',
+      name: 'Lab',
+      municipality: 'Lab',
+      testOnly: true,
+      width: 12000,
+      height: 12000,
+      spawn: { x: 1000, y: 1000 },
+      obstacles: [],
+      places: [],
+    });
+    vi.spyOn(api, 'events').mockResolvedValue({ items: [] });
+    vi.spyOn(api, 'npcs').mockResolvedValue({ worldId: 'world', items: [] });
     render(
       <WorldApp
         api={api}
         active
-        session={{ character: { worldId: 'world', name: 'Prueba' } } as AuthSession}
+        session={{
+          ...session,
+          character: { characterId: 'actor', worldId: 'world', name: 'Prueba' },
+        }}
         onUnauthorized={() => {}}
         onNavigate={() => {}}
       />,

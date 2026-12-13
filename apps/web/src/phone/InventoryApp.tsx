@@ -177,6 +177,8 @@ export function InventoryApp({
       } else {
         setLife({ ...result.life, worldTimeMs: result.worldTimeMs });
         setItems(result.inventory);
+        setInventoryError(null);
+        setVitalsError(null);
       }
       const suffix = result.consumed.replayed ? ' (ya registrado)' : '';
       setNotice(
