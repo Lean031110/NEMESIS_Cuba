@@ -490,6 +490,29 @@ export function buildingOverlapFindings(features) {
     }
   }
   const seen = new Set();
+  // A dense cell can have few insertions but quadratically many pairs.
+  let comparisons = 500000;
+  let segmentPairs = 10000000;
+  const vertices = new Map();
+  function size(feature) {
+    if (!vertices.has(feature)) {
+      const g = feature.normalized;
+      const rings =
+        g?.type === 'Polygon'
+          ? g.coordinates
+          : g?.type === 'MultiPolygon'
+            ? g.coordinates.flat()
+            : [];
+      vertices.set(
+        feature,
+        rings.reduce((sum, ring) => sum + ring.length, 0),
+      );
+    }
+    return vertices.get(feature);
+  }
+  const exhausted = () => [
+    finding('error', GEO_CODES.BBOX, '$.features', 'límite de comparaciones de edificios excedido'),
+  ];
   let count = 0;
   const examples = [];
   for (const list of grid.values()) {
@@ -497,17 +520,19 @@ export function buildingOverlapFindings(features) {
       for (let j = i + 1; j < list.length; j += 1) {
         const a = list[i];
         const b = list[j];
-        const pair = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+        if (--comparisons < 0) return exhausted();
+        const pair = JSON.stringify(a.id < b.id ? [a.id, b.id] : [b.id, a.id]);
         if (seen.has(pair)) continue;
         seen.add(pair);
         if (!bboxIntersects(a.bbox, b.bbox)) continue;
         const overlap = bboxOverlap(a.bbox, b.bbox);
         if (overlap <= 0) continue;
-        const ratio = overlap / Math.max(1, Math.min(a.areaM2, b.areaM2));
-        if (ratio <= 0.25) continue;
+        // The overlap of the envelopes is not the intersection area.
+        segmentPairs -= size(a) * size(b);
+        if (segmentPairs < 0) return exhausted();
         if (!geometryOverlaps(a.normalized, b.normalized)) continue;
         count += 1;
-        if (examples.length < 10) examples.push(`${a.id} / ${b.id} (${Math.round(ratio * 100)} %)`);
+        if (examples.length < 10) examples.push(`${a.id} / ${b.id}`);
       }
     }
   }
@@ -518,7 +543,7 @@ export function buildingOverlapFindings(features) {
         'warning',
         GEO_CODES.BUILDING_OVERLAP,
         '$.features',
-        `${count} pares de edificios se solapan; ejemplos: ${examples.join(', ')}`,
+        `${count} pares de edificios requieren revisar contacto o solapamiento; ejemplos: ${examples.join(', ')}`,
       ),
       count,
       examples,

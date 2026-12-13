@@ -32,7 +32,13 @@ the administrative pack is a territorial reference with no geometry.
 
 `./geo` exporta contratos, proyección, geometría, grafo vial, partición, procedencia y validación. El cliente `src/geo/scene-store.mjs` recibe `loadScene` y comprueba los hashes; no necesita el importador ni el catálogo completo en el navegador. Ejecutar `npm run verify` desde este directorio. Las pruebas usan datos sintéticos. El registro `data/geo-registry.json` empieza vacío: ninguno de los 168 municipios adquiere cobertura jugable por estar registrado. No cambia la escena activa del juego.
 
-El piloto de Camagüey se conserva por separado, sin empaquetar geometrías externas, contactos ni metadatos de contribuyentes. Antes de distribuir datos derivados se requiere revisión independiente de CRS, reproyección, vías, sentidos, cruces, edificios, huecos, polígonos cóncavos, entradas, distancias, áreas, portales, conectividad, hashes y reconstrucción determinista. Pendientes: contrastar límites con fuentes oficiales, revisar solapamientos y documentar licencia y atribución por conjunto de datos, con el mecanismo de acceso o reconstrucción que corresponda. Para datos OSM consultar [atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y [licencia](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ). Evaluar los datos por separado del software y el arte. Ninguna prueba sintética autoriza publicar el piloto.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ffb0bd0c603460d85c42134b83c66978e7e4138ed238e0393aac1c373af1b86 -->
+
+El piloto de Camagüey se conserva por separado, sin empaquetar geometrías externas, contactos ni metadatos de contribuyentes. Antes de distribuir datos derivados se requiere revisión independiente de CRS, reproyección, vías, sentidos, cruces, edificios, huecos, polígonos cóncavos, entradas, distancias, áreas, portales, conectividad, hashes y reconstrucción determinista. Pendientes: contrastar límites con fuentes oficiales, revisar solapamientos y documentar licencia y atribución por conjunto de datos, con el mecanismo de acceso o reconstrucción que corresponda. Para datos OSM consultar [atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y [licencia](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ). Evaluar los datos por separado del software y el arte. Ninguna prueba sintética autoriza publicar el piloto. El control de edificios señala posibles contactos o solapamientos incluso pequeños. Las cajas solo filtran candidatos; no miden el porcentaje de intersección. Si se agotan 500 000 comparaciones de pares o un presupuesto de 10 millones de productos de vértices, el lote falla y debe particionarse conservando los cruces entre teselas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Quick start
 

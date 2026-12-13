@@ -146,3 +146,38 @@ test('una calle cruza tres teselas y dos fronteras sin saltar la intermedia', as
   assert.equal(scene.contentHash, hashScene(scene));
   assert.equal(await browserStore({ loadScene: async () => scene }).get(scene.sceneId), scene);
 });
+
+test('edificios: no descarta intersecciones pequeñas ni estima áreas a partir de cajas', () => {
+  const building = (id, x) => ({
+    id,
+    kind: 'building',
+    bbox: [x, 0, x + 10, 10],
+    areaM2: 100,
+    normalized: {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [x, 0],
+          [x + 10, 0],
+          [x + 10, 10],
+          [x, 10],
+          [x, 0],
+        ],
+      ],
+    },
+  });
+  const [warning] = buildingOverlapFindings([building('a', 0), building('b', 9)]);
+  assert.equal(warning.count, 1);
+  assert.deepEqual(warning.examples, ['a / b']);
+  assert.deepEqual(buildingOverlapFindings([building('a', 0), building('b', 10)]), []);
+});
+test('una celda muy densa detiene la validación sin certificar cobertura parcial', () => {
+  const rows = Array.from({ length: 1002 }, (_, id) => ({
+    id: String(id),
+    kind: 'building',
+    bbox: [0, 0, 0, 0],
+  }));
+  const [issue] = buildingOverlapFindings(rows);
+  assert.equal(issue.severity, 'error');
+  assert.match(issue.message, /comparaciones/);
+});
