@@ -37,6 +37,7 @@ export const GEOMETRY_FINDING = Object.freeze({
   SELF_INTERSECTION: 'GEOMETRY_SELF_INTERSECTION',
   HOLE_OUTSIDE_SHELL: 'GEOMETRY_HOLE_OUTSIDE_SHELL',
   HOLE_OVERLAP: 'GEOMETRY_HOLE_OVERLAP',
+  COMPONENT_OVERLAP: 'GEOMETRY_COMPONENT_OVERLAP',
   EMPTY: 'GEOMETRY_EMPTY',
   OUT_OF_RANGE: 'GEOMETRY_OUT_OF_RANGE',
 });
@@ -306,7 +307,65 @@ export function validateArealTopology(geometry, path = '$') {
       }
     }
   });
+  if (polygons.length > 1 && !findings.length) {
+    let budget = 10000000;
+    const sizes = polygons.map((rings) => rings.reduce((n, r) => n + r.length, 0));
+    const boxes = polygons.map((rings) => ringBBox(rings[0]));
+    for (let i = 0; i < polygons.length; i++)
+      for (let j = i + 1; j < polygons.length; j++) {
+        if (--budget < 0) throw new TopologyBudgetError('límite de pares de componentes excedido');
+        if (!bboxIntersects(boxes[i], boxes[j])) continue;
+        budget -= sizes[i] * sizes[j];
+        if (budget < 0) throw new TopologyBudgetError('límite de aristas de componentes excedido');
+        if (componentConflict(polygons[i], polygons[j]))
+          return [
+            finding(
+              GEOMETRY_FINDING.COMPONENT_OVERLAP,
+              `${path}.coordinates[${j}]`,
+              `interior o arista compartida con el componente ${i}`,
+            ),
+          ];
+      }
+  }
   return findings;
+}
+
+// Components may meet at isolated points but cannot share a segment or interior.
+function componentConflict(a, b) {
+  for (const left of a)
+    for (const right of b) {
+      for (let i = 1; i < left.length; i++)
+        for (let j = 1; j < right.length; j++) {
+          const p = left[i - 1],
+            q = left[i],
+            r = right[j - 1],
+            s = right[j];
+          const first = orientation(p, q, r),
+            second = orientation(p, q, s);
+          if (first * second < 0 && orientation(r, s, p) * orientation(r, s, q) < 0) return true;
+          if (first === 0 && second === 0) {
+            const k = Math.abs(q[0] - p[0]) >= Math.abs(q[1] - p[1]) ? 0 : 1;
+            if (
+              Math.max(Math.min(p[k], q[k]), Math.min(r[k], s[k])) <
+              Math.min(Math.max(p[k], q[k]), Math.max(r[k], s[k]))
+            )
+              return true;
+          }
+        }
+    }
+  const inside = (shell, rings) =>
+    shell.some((p, i) => {
+      if (!i) return false;
+      const prev = shell[i - 1];
+      return [p, [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2]].some(
+        (point) =>
+          pointInPolygon(point, rings) &&
+          !rings.some((ring) =>
+            ring.some((v, j) => j > 0 && pointOnSegment(point, ring[j - 1], v)),
+          ),
+      );
+    });
+  return inside(a[0], b) || inside(b[0], a);
 }
 
 /** BBox `[minX, minY, maxX, maxY]` de una geometría completa. */

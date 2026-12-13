@@ -36,7 +36,13 @@ the administrative pack is a territorial reference with no geometry.
 
 <!-- coderabbit-ai-generated-section:v1:4ffb0bd0c603460d85c42134b83c66978e7e4138ed238e0393aac1c373af1b86 -->
 
-El piloto de Camagüey se conserva por separado, sin empaquetar geometrías externas, contactos ni metadatos de contribuyentes. Antes de distribuir datos derivados se requiere revisión independiente de CRS, reproyección, vías, sentidos, cruces, edificios, huecos, polígonos cóncavos, entradas, distancias, áreas, portales, conectividad, hashes y reconstrucción determinista. Pendientes: contrastar límites con fuentes oficiales, revisar solapamientos y documentar licencia y atribución por conjunto de datos, con el mecanismo de acceso o reconstrucción que corresponda. Para datos OSM consultar [atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y [licencia](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ). Evaluar los datos por separado del software y el arte. Ninguna prueba sintética autoriza publicar el piloto. El control de edificios señala posibles contactos o solapamientos incluso pequeños. Las cajas solo filtran candidatos; no miden el porcentaje de intersección. Si se agotan 500 000 comparaciones de pares o un presupuesto de 10 millones de productos de vértices, el lote falla y debe particionarse conservando los cruces entre teselas.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:18dfd476225d65df382c1169c2823f27933b6755707e55639643983fa7bbd26d -->
+
+El piloto de Camagüey se conserva por separado, sin empaquetar geometrías externas, contactos ni metadatos de contribuyentes. Antes de distribuir datos derivados se requiere revisión independiente de CRS, reproyección, vías, sentidos, cruces, edificios, huecos, polígonos cóncavos, entradas, distancias, áreas, portales, conectividad, hashes y reconstrucción determinista. Pendientes: contrastar límites con fuentes oficiales, revisar solapamientos y documentar licencia y atribución por conjunto de datos, con el mecanismo de acceso o reconstrucción que corresponda. Para datos OSM consultar [atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y [licencia](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ). Evaluar los datos por separado del software y el arte. Ninguna prueba sintética autoriza publicar el piloto. El control de edificios señala posibles contactos o solapamientos incluso pequeños. Las cajas solo filtran candidatos; no miden el porcentaje de intersección. Si se agotan 500 000 comparaciones de pares o un presupuesto de 10 millones de productos de vértices, el lote falla y debe particionarse conservando los cruces entre teselas. En multipolígonos, rechazar aristas comunes, cruces e interiores compartidos entre componentes; permitir contactos puntuales e islas dentro de huecos. No reparar ni publicar automáticamente una geometría rechazada.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

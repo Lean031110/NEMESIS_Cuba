@@ -181,3 +181,21 @@ test('una celda muy densa detiene la validación sin certificar cobertura parcia
   assert.equal(issue.severity, 'error');
   assert.match(issue.message, /comparaciones/);
 });
+
+test('multipolígonos: vértice común e isla interior válidos; arista, cruce y contención inválidos', () => {
+  const square = (x, y, w) => [
+    [x, y],
+    [x + w, y],
+    [x + w, y + w],
+    [x, y + w],
+    [x, y],
+  ];
+  const pair = (left, right) =>
+    validateArealTopology({ type: 'MultiPolygon', coordinates: [left, [right]] });
+  const base = square(0, 0, 10);
+  assert.deepEqual(pair([base], square(10, 10, 2)), []);
+  assert.deepEqual(pair([base, square(1, 1, 8)], square(2, 2, 3)), []);
+  for (const other of [square(10, 2, 3), square(3, 3, 1), square(8, 8, 5), base]) {
+    assert.equal(pair([base], other)[0].code, 'GEOMETRY_COMPONENT_OVERLAP');
+  }
+});
