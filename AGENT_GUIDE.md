@@ -313,10 +313,16 @@ No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE
 
 Para comprobar las revisiones en español, conservar los SHA de base y punta de cada PR, la fecha y los enlaces a las respuestas. No publicar secretos ni enlaces de acceso privado.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cee1b25ca839c25e3497ea527237517aabd3eb31489a58b91d0b03d2fb2546e7 -->
+
 1. En la PR en borrador que modifica `.coderabbit.yaml`, publicar como comentario independiente `@coderabbitai review --preview-config`. Guardar el resultado de la revisión completa aislada de CodeRabbit sobre la configuración propuesta. No modifica el estado de la revisión ordinaria ni autoriza la fusión. Si el proveedor informa de error, no contar un check ordinario verde como éxito de la vista previa.
 2. En otro comentario, solicitar `@coderabbitai configuration`. Comparar la respuesta para ese mismo SHA con el YAML: idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados, instrucciones por área y aprobaciones automáticas desactivadas. Si la punta cambió, identificar qué versión cubre cada resultado.
-3. En una PR de validación con la propuesta como base, comprobar por separado el idioma del resumen y de las observaciones en línea. Adjuntar los enlaces de ambos. Corregir una observación válida y verificar en el informe de CodeRabbit que la revisión incremental cubrió la nueva punta. Confirmar que se programaron los controles de seguridad y que el bot no aprobó la PR.
+3. En una PR de validación con la propuesta como base, registrar para cada revisión el origen en «Run configuration»: Source mode, rama, enlace y SHA del archivo. Comparar el contenido de ese SHA con el YAML propuesto en la base. Sin coincidencia demostrada, marcar el ensayo como incompleto. Comprobar por separado el idioma del resumen y de las observaciones en línea. Adjuntar los enlaces de ambos. Corregir una observación válida y verificar en el informe de CodeRabbit que la revisión incremental cubrió la nueva punta. Confirmar que se programaron los controles de seguridad y que el bot no aprobó la PR.
 4. Ante una pausa, límite, error o evidencia incompleta, registrar qué paso no se ejecutó satisfactoriamente y conservar el borrador. No eliminar los límites. La aprobación de cambios de alto riesgo corresponde al propietario.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
