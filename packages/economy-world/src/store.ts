@@ -4618,7 +4618,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         `SELECT COALESCE(sum(e.positions), 0) AS employed,
                 COALESCE(sum(e.positions * e.wage_minor), 0) AS wage
            FROM economy_employment e
-          WHERE e.world_id = $1 AND e.status = 'active'`,
+          WHERE e.world_id = $1 AND e.status = 'active'
+            AND e.worker_kind IN ('npc', 'household')`,
         [worldId],
       );
       const population = await client.query<{ population: string | number }>(
@@ -4664,7 +4665,8 @@ export class EconomyWorldStore implements WorldEconomyService {
       const wages: number[] = [];
       const employmentRows = await client.query<{ positions: number; wage_minor: string | number }>(
         `SELECT positions, wage_minor FROM economy_employment
-          WHERE world_id = $1 AND status = 'active'`,
+          WHERE world_id = $1 AND status = 'active'
+            AND worker_kind IN ('npc', 'household')`,
         [worldId],
       );
       for (const row of employmentRows.rows) {

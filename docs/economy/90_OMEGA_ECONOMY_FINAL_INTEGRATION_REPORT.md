@@ -112,7 +112,7 @@ Totales de `npm test`: API 147/147, web 293/293, worker 13/13,
 `economy-world` 9/9.
 
 Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
-`1,981 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
+`2,007 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
 146 envíos y deriva contable/inventario `0/0`.
 
 ## 7. Integridad y seguridad
@@ -125,6 +125,8 @@ Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
   existencias.
 - Una entrega sin capacidad se rechaza y reembolsa sin bloquear la cola.
 - Los ciclos repetidos no duplican producción, salario, consumo ni cobros.
+- El desempleo y el salario medio usan la misma población NPC: el empleo de
+  personajes no altera el denominador de los cohortes.
 - La administración económica no expone escritura directa de saldos.
 - Los parámetros no aprobados permanecen `TEST_ONLY`.
 
