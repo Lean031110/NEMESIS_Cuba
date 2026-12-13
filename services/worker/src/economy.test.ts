@@ -8,6 +8,7 @@ import {
   createEconomyCycleHandlers,
   createEconomyOutboxPublisher,
   economyCatchUpLimit,
+  verifyDailyCoverage,
   scheduleEconomyCycleJobs,
 } from './economy.js';
 
@@ -248,3 +249,38 @@ it.each(['economy.world.daily', 'economy.world.logistics'])(
     expect(write).not.toHaveBeenCalled();
   },
 );
+
+describe('relevo del calendario diario UTC', () => {
+  const clock = { epochMs: Date.UTC(2031, 0, 1), tickMs: 240000, tick: 1440 };
+  const job = (cycle: number) => ({
+    id: `economy-world-daily-${cycle}`,
+    cycle,
+    tick: cycle * 360,
+    attempts: 0,
+    key: `economy.world.daily:${cycle}`,
+    status: 'pending',
+    message: null,
+  });
+  const verify = (rows: unknown[], tick = clock.tick) =>
+    verifyDailyCoverage({ query: async () => ({ rows }) }, 'test', { ...clock, tick });
+  it('no confunde los ciclos 0 y 1 legados con cuatro días completos', async () => {
+    await expect(verify([job(0), job(1), job(4), job(5)])).rejects.toThrow('ciclo diario 2');
+    await expect(verify([job(0), job(1), job(2), job(3)])).rejects.toThrow('ciclo diario 4');
+    await expect(verify([0, 1, 2, 3, 4].map(job))).resolves.toBeUndefined();
+    await expect(verify([], 0)).resolves.toBeUndefined();
+    await expect(verify([], 1)).rejects.toThrow('ciclo diario 0');
+  });
+  it('requiere un mensaje canónico para trabajos finalizados y rechaza mensajes huérfanos', async () => {
+    const done = { ...job(0), status: 'done', attempts: 1 };
+    await expect(verify([done], 1)).rejects.toThrow('sin evidencia');
+    const message = 'economy.world.daily:0:apply';
+    await expect(verify([{ message }], 1)).rejects.toThrow('Origen');
+    await expect(verify([{ ...job(0), message }], 1)).rejects.toThrow('sin trabajo');
+    const pair = { ...done, message, payload: { cycle: 0, tick: 0, day: '2031-01-01' } };
+    await expect(verify([pair], 1)).resolves.toBeUndefined();
+    await expect(verify([pair, pair], 1)).rejects.toThrow('duplicado');
+    await expect(
+      verify([{ ...pair, payload: { ...pair.payload, day: '2031-01-02' } }], 1),
+    ).rejects.toThrow('Conciliar');
+  });
+});
