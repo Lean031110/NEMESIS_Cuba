@@ -1,0 +1,497 @@
+{
+  "format": "nemesis.geo-import-report/1",
+  "bundleId": "cuba-camaguey-centro",
+  "contentVersion": "1.0.0",
+  "contentHash": "de13aa69ff5ebc2f3cf0fd9c79bc9c42ed3a3c386106cd624597b0fbf30b75e1",
+  "generatedBy": "tools/world-content/scripts/import-camaguey-centro.mjs",
+  "raw": {
+    "path": "raw/camaguey-centro.osm.gz",
+    "sha256": "320ac3797c7e1958e0f012725eee455334e0c4d77d8f8991d3bdafd544d11c9c",
+    "bytes": 400962,
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-77.9230,21.3760,-77.9110,21.3860",
+    "accessedAt": "2026-12-12"
+  },
+  "source": {
+    "id": "src-osm-camaguey-centro-2026-12-12",
+    "name": "OpenStreetMap — extracto Centro Histórico de Camagüey",
+    "publisher": "OpenStreetMap contributors",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-77.9230,21.3760,-77.9110,21.3860",
+    "accessedAt": "2026-12-12",
+    "updatedAt": "2026-12-12",
+    "license": "ODbL-1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "attribution": "© OpenStreetMap contributors",
+    "originalCrs": "EPSG:4326",
+    "accuracy": "Precisión variable según el colaborador; no es una fuente oficial. Adecuada para demostrar la arquitectura, no para usos legales o catastrales.",
+    "coverage": "Centro histórico de la ciudad de Camagüey, bbox -77.9230,21.3760,-77.9110,21.3860 (aprox. 1,24 km x 1,11 km).",
+    "limitations": "Sin validación de campo. Puede contener errores, elementos desactualizados u omisiones. No incluye límites administrativos oficiales.",
+    "transformations": [
+      "EPSG:4326 -> EPSG:32618 (UTM 18N) para procesamiento métrico",
+      "UTM 18N -> marco local ENU en metros, origen en -77.917, 21.381",
+      "Cuantización de coordenadas normalizadas a 1 mm",
+      "Simplificación Douglas-Peucker solo en la geometría de render por escena"
+    ],
+    "kind": "community",
+    "redistribution": "share-alike",
+    "checkedAgainstOfficialSource": false
+  },
+  "extent": {
+    "geo": {
+      "west": -77.940153,
+      "south": 21.3606527,
+      "east": -77.8898273,
+      "north": 21.4104707
+    },
+    "local": {
+      "minX": -2444.613,
+      "minY": -2209.377,
+      "maxX": 2879.597,
+      "maxY": 3212.69
+    },
+    "requested": {
+      "geo": {
+        "west": -77.923,
+        "south": 21.376,
+        "east": -77.911,
+        "north": 21.386
+      },
+      "local": {
+        "minX": -632.884,
+        "minY": -565.47,
+        "maxX": 632.842,
+        "maxY": 565.499
+      }
+    },
+    "featureBounds": {
+      "minX": -2444.613,
+      "minY": -2209.377,
+      "maxX": 2879.597,
+      "maxY": 3212.69
+    },
+    "widthM": 5324.21,
+    "heightM": 5422.067,
+    "featureWidthM": 5324.21,
+    "featureHeightM": 5422.067
+  },
+  "crs": {
+    "source": "EPSG:4326",
+    "processing": "EPSG:32618",
+    "world": "local-enu-meters",
+    "zone": 18,
+    "origin": {
+      "longitude": -77.917,
+      "latitude": 21.381,
+      "easting": 197519.05493969063,
+      "northing": 2367123.696839647
+    }
+  },
+  "stats": {
+    "featureCount": 3595,
+    "positionCount": 24901,
+    "areaM2": 1068792.034,
+    "lengthM": 61513.242,
+    "byKind": {
+      "address": 12,
+      "barrier": 4,
+      "building": 2821,
+      "landuse": 1,
+      "park": 44,
+      "place": 8,
+      "poi": 317,
+      "road": 371,
+      "settlement": 3,
+      "transport-stop": 11,
+      "water": 1,
+      "waterway": 2
+    },
+    "byClass": {
+      "address:address": 12,
+      "barrier:fence": 1,
+      "barrier:wall": 3,
+      "building:apartments": 1,
+      "building:belltower": 4,
+      "building:cathedral": 1,
+      "building:church": 3,
+      "building:detached": 1,
+      "building:hotel": 4,
+      "building:house": 9,
+      "building:policlinic": 1,
+      "building:retail": 2,
+      "building:roof": 1,
+      "building:school": 2,
+      "building:service": 1,
+      "building:stadium": 1,
+      "building:tower": 1,
+      "building:yes": 2789,
+      "landuse:industrial": 1,
+      "park:grass": 26,
+      "park:park": 12,
+      "park:pitch": 2,
+      "park:recreation_ground": 1,
+      "park:stadium": 1,
+      "park:wood": 2,
+      "place:square": 8,
+      "poi:bank": 4,
+      "poi:bar": 12,
+      "poi:cafe": 12,
+      "poi:cinema": 2,
+      "poi:clinic": 3,
+      "poi:dentist": 2,
+      "poi:doctors": 10,
+      "poi:fast_food": 11,
+      "poi:historic-memorial": 17,
+      "poi:historic-monument": 3,
+      "poi:library": 4,
+      "poi:marketplace": 2,
+      "poi:office-accountant": 1,
+      "poi:office-company": 5,
+      "poi:office-government": 9,
+      "poi:office-lawyer": 1,
+      "poi:office-logistics": 1,
+      "poi:office-newspaper": 1,
+      "poi:office-telecommunication": 6,
+      "poi:pharmacy": 6,
+      "poi:place_of_worship": 3,
+      "poi:post_office": 2,
+      "poi:restaurant": 38,
+      "poi:school": 3,
+      "poi:shop-bakery": 2,
+      "poi:shop-butcher": 1,
+      "poi:shop-clothes": 8,
+      "poi:shop-convenience": 9,
+      "poi:shop-hardware": 1,
+      "poi:shop-supermarket": 2,
+      "poi:theatre": 4,
+      "poi:tourism-apartment": 2,
+      "poi:tourism-artwork": 4,
+      "poi:tourism-attraction": 6,
+      "poi:tourism-chalet": 2,
+      "poi:tourism-gallery": 5,
+      "poi:tourism-guest_house": 80,
+      "poi:tourism-hostel": 17,
+      "poi:tourism-hotel": 6,
+      "poi:tourism-information": 2,
+      "poi:tourism-motel": 2,
+      "poi:tourism-museum": 6,
+      "road:cycleway": 1,
+      "road:footway": 84,
+      "road:pedestrian": 18,
+      "road:primary": 36,
+      "road:primary_link": 4,
+      "road:residential": 113,
+      "road:secondary": 48,
+      "road:secondary_link": 1,
+      "road:service": 17,
+      "road:steps": 1,
+      "road:tertiary": 46,
+      "road:tertiary_link": 2,
+      "settlement:city": 1,
+      "settlement:neighbourhood": 2,
+      "transport-stop:platform": 11,
+      "water:water": 1,
+      "waterway:river": 1,
+      "waterway:stream": 1
+    }
+  },
+  "validation": {
+    "errors": 0,
+    "warnings": 3,
+    "pending": 1,
+    "findings": [
+      {
+        "severity": "warning",
+        "code": "SOURCE_SHARE_ALIKE",
+        "path": "sources[0].license",
+        "message": "la licencia ODbL-1.0 obliga a compartir igual la base derivada; requiere decisión del propietario antes de producción"
+      },
+      {
+        "severity": "warning",
+        "code": "SOURCE_NOT_CHECKED",
+        "path": "sources[0].checkedAgainstOfficialSource",
+        "message": "la fuente comunitaria no se ha contrastado con una fuente oficial"
+      },
+      {
+        "severity": "warning",
+        "code": "GEO_BUILDING_OVERLAP",
+        "path": "$.features",
+        "message": "1787 pares de edificios se solapan; ejemplos: osm-relation-11488579 / osm-relation-7272382 (38 %), osm-relation-11488579 / osm-way-328860030 (110 %), osm-relation-7272382 / osm-way-443522161 (165 %), osm-way-328860028 / osm-way-406088331 (36 %), osm-way-328860028 / osm-way-443522160 (46 %), osm-way-328860030 / osm-way-406088331 (107 %), osm-way-337519144 / osm-way-443522162 (48 %), osm-way-406088331 / osm-way-443522160 (91 %), osm-way-443522161 / osm-way-443522162 (141 %), osm-relation-7702209 / osm-way-329049848 (133 %)",
+        "count": 1787,
+        "examples": [
+          "osm-relation-11488579 / osm-relation-7272382 (38 %)",
+          "osm-relation-11488579 / osm-way-328860030 (110 %)",
+          "osm-relation-7272382 / osm-way-443522161 (165 %)",
+          "osm-way-328860028 / osm-way-406088331 (36 %)",
+          "osm-way-328860028 / osm-way-443522160 (46 %)",
+          "osm-way-328860030 / osm-way-406088331 (107 %)",
+          "osm-way-337519144 / osm-way-443522162 (48 %)",
+          "osm-way-406088331 / osm-way-443522160 (91 %)",
+          "osm-way-443522161 / osm-way-443522162 (141 %)",
+          "osm-relation-7702209 / osm-way-329049848 (133 %)"
+        ]
+      },
+      {
+        "severity": "pending",
+        "code": "GEO_NAVIGATION_NOT_READY",
+        "path": "$.features",
+        "message": "la red peatonal tiene 24 componentes; 40 nodos quedan fuera de la mayor (1261 nodos)"
+      }
+    ]
+  },
+  "graph": {
+    "nodes": 1301,
+    "edges": 1542,
+    "pedestrianEdges": 1517,
+    "vehicleEdges": 943,
+    "intersections": 390,
+    "components": 24,
+    "largestComponent": 1261,
+    "namedRoads": 107,
+    "totalLengthM": 49819.11
+  },
+  "graphFindings": [
+    {
+      "severity": "warning",
+      "code": "GRAPH_DISCONNECTED",
+      "path": "$",
+      "message": "la red peatonal tiene 24 componentes; 40 nodos quedan fuera de la mayor (1261 nodos)"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178093 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178093 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178093 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-305178118 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-316292526 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-316292526 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-318036375 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-318036375 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-318036375 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-370107297 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-370107297 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-370107297 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-494044363 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-494044363 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-494044363 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-494311495 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-494311495 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-495323625 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-495323625 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "warning",
+      "code": "GRAPH_EDGE_NOT_PASSABLE",
+      "path": "$.features",
+      "message": "osm-way-585014513 no admite ni peatones ni vehículos"
+    },
+    {
+      "severity": "pending",
+      "code": "GRAPH_DANGLING_ENDPOINTS",
+      "path": "$",
+      "message": "70 nodos son extremos sin continuación (puede ser normal en calles sin salida)"
+    }
+  ],
+  "scenes": {
+    "neighborhood": {
+      "sceneCount": 121,
+      "stats": {
+        "sceneCount": 121,
+        "featureCount": 4001,
+        "portalCount": 224,
+        "edgeCount": 1654
+      },
+      "contentHash": "54feb6335c1d7202e050798a5b7b5c6729365ad267441185d6ead35b56a71183"
+    },
+    "city": {
+      "sceneCount": 9,
+      "stats": {
+        "sceneCount": 9,
+        "featureCount": 483,
+        "portalCount": 84,
+        "edgeCount": 1584
+      },
+      "contentHash": "d6af9036c5c198704063bbe23ed59e8edf687daf2dea50c71d3bc0e1d2a05317"
+    }
+  },
+  "portalProblems": [],
+  "sampleRoute": {
+    "fromNodeId": "osm:1529590749",
+    "toNodeId": "osm:456205127",
+    "straightLineM": 1255.062,
+    "routes": [
+      {
+        "rank": 1,
+        "distanceM": 1510.888,
+        "edgeCount": 41,
+        "nodeCount": 42,
+        "detourRatio": 1.204
+      },
+      {
+        "rank": 2,
+        "distanceM": 1511.243,
+        "edgeCount": 41,
+        "nodeCount": 42,
+        "detourRatio": 1.204
+      },
+      {
+        "rank": 3,
+        "distanceM": 1511.243,
+        "edgeCount": 42,
+        "nodeCount": 43,
+        "detourRatio": 1.204
+      }
+    ]
+  },
+  "states": [
+    "reference-only",
+    "source-discovered",
+    "geometry-imported",
+    "geometry-validated",
+    "navigation-ready",
+    "scene-generated"
+  ],
+  "availability": {
+    "administrativeBoundary": false,
+    "mainSettlement": true,
+    "otherSettlements": false,
+    "neighborhoods": false,
+    "popularCouncils": false,
+    "streets": true,
+    "roads": true,
+    "paths": true,
+    "buildings": true,
+    "pointsOfInterest": true,
+    "hydrography": true,
+    "relief": false,
+    "transport": true,
+    "scenesPrepared": true,
+    "scenesVerified": false
+  },
+  "coverage": {
+    "partial": true,
+    "coveredAreaKm2": 28.868,
+    "note": "Cobertura parcial del municipio: solo el centro histórico."
+  }
+}
+

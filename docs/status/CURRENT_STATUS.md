@@ -351,3 +351,25 @@ Guías:
   pero no en esta rama; quedan pendientes hasta integrar #44.
 
 Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
+
+## 7. Quinta pasada: geografía nacional (2026-12-12)
+
+- Núcleo geográfico nuevo en `tools/world-content/src/geo/` con CRS, geometría,
+  importador OSM, validación, procedencia, grafo, teselas, caché y servicio.
+- Piloto real del Centro Histórico de Camagüey desde OpenStreetMap (ODbL 1.0):
+  3 595 elementos, 371 vías, 2 821 edificios, 1 301 nodos y 1 517 aristas
+  peatonales. 0 errores de validación, 3 avisos y 2 elementos en cuarentena.
+- Escenas: 121 teselas de barrio y 9 de ciudad, con portales continuos y hash
+  verificable.
+- Cobertura: matriz de los 16 territorios de primer nivel y los 168 municipios.
+  Solo Camagüey tiene geometría; los otros 167 siguen en `reference-only`.
+- Pruebas: 58 pruebas geográficas, incluido un recorrido completo con aparición,
+  ruta, cruce de escena, entrada y salida de edificio y dos jugadores.
+- Diseño nacional documentado en `docs/geography/`.
+- Pendiente: límites administrativos, resto de municipios, interiores reales,
+  integración con el servidor y Phaser, y decisión sobre la licencia ODbL.
+- Comandos: `npm run test:geography`, `npm run geo:build`, `npm run geo:check`.
+
+La geografía de Cuba **no está completa**: está diseñada y el motor está
+implementado y validado con un municipio. No hay ningún territorio publicado ni
+jugable.

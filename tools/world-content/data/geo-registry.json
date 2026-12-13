@@ -1,0 +1,51 @@
+{
+  "format": "nemesis.geo-registry/1",
+  "contentVersion": "1.0.0",
+  "packages": [
+    {
+      "bundleId": "cuba-camaguey-centro",
+      "municipalityId": "cu-camaguey-camaguey",
+      "areaId": "camaguey-centro-historico",
+      "name": "Camagüey — Centro Histórico (piloto real)",
+      "contentVersion": "1.0.0",
+      "contentHash": "de13aa69ff5ebc2f3cf0fd9c79bc9c42ed3a3c386106cd624597b0fbf30b75e1",
+      "lod": ["city", "neighborhood"],
+      "partialMunicipalityCoverage": true,
+      "coveredAreaKm2": 28.868,
+      "states": [
+        "reference-only",
+        "source-discovered",
+        "geometry-imported",
+        "geometry-validated",
+        "navigation-ready",
+        "scene-generated"
+      ],
+      "availability": {
+        "administrativeBoundary": false,
+        "mainSettlement": true,
+        "otherSettlements": false,
+        "neighborhoods": false,
+        "popularCouncils": false,
+        "streets": true,
+        "roads": true,
+        "paths": true,
+        "buildings": true,
+        "pointsOfInterest": true,
+        "hydrography": true,
+        "relief": false,
+        "transport": true,
+        "scenesPrepared": true,
+        "scenesVerified": false
+      },
+      "evidence": {
+        "artifact": "tools/world-content/data/camaguey-centro/geo.json",
+        "report": "tools/world-content/data/camaguey-centro/report.json",
+        "sourceLicense": "ODbL-1.0",
+        "validatedAt": "2026-12-12",
+        "tests": "tools/world-content/tests/geo-pilot.test.mjs",
+        "productionUseBlockedBy": "ODbL share-alike: decisión del propietario pendiente"
+      }
+    }
+  ]
+}
+
