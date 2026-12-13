@@ -38,6 +38,13 @@ describe('services/worker — configuración', () => {
       expect(url.searchParams.get('sslmode')).toBe('require');
     }
   });
+  it('conserva los sockets y evita reflejar entradas inválidas', () => {
+    const socket = 'postgres://usuario@/game?host=%2Ftmp';
+    expect(metabolismConnectionString(socket, 100)).toBe(socket + '&query_timeout=100');
+    expect(() => metabolismConnectionString('dato inválido', 100)).toThrow(
+      /^DATABASE_URL inválida$/,
+    );
+  });
   it('exige DATABASE_URL y acepta valores por defecto', () => {
     expect(parseWorkerEnv({}).env).toBeNull();
 

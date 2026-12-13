@@ -1578,6 +1578,17 @@ export class EconomyStore implements EconomyService {
       } else {
         await this.#lockActors(client, worldId, [buyerId]);
       }
+      const idem = await this.#checkIdempotency<RevolicoSaleView>(
+        client,
+        worldId,
+        buyerId,
+        idempotencyKey,
+        'economy.revolico.buy',
+        { listingId, units },
+      );
+      if (idem.replay !== null) {
+        return idem.replay;
+      }
       const listingRow = await client.query(
         `SELECT * FROM economy_revolico_listing WHERE world_id = $1 AND id = $2 FOR UPDATE`,
         [worldId, listingId],
@@ -1604,17 +1615,6 @@ export class EconomyStore implements EconomyService {
       }
       if (listing.seller_id === buyerId) {
         throw new EconomyError('transfer_to_self', 'no puedes comprar tu propio anuncio');
-      }
-      const idem = await this.#checkIdempotency<RevolicoSaleView>(
-        client,
-        worldId,
-        buyerId,
-        idempotencyKey,
-        'economy.revolico.buy',
-        { listingId, units },
-      );
-      if (idem.replay !== null) {
-        return idem.replay;
       }
       await this.#policyGate?.check(client, {
         worldId,

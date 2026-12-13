@@ -81,7 +81,7 @@ async function main() {
     }
 
     const ledger = new EconomyStore({ pool });
-    const world = new EconomyWorldStore({ pool, ledger });
+    const world = new EconomyWorldStore({ pool, ledger, now: () => tickMs(5 * DAY) });
 
     await suite.test('bootstrap es idempotente y conciliado', async () => {
       await ledger.bootstrap(WORLD);
@@ -268,8 +268,22 @@ async function main() {
         idempotencyKey: 'lab-acquire-1',
       });
       assert.equal(acquired.isAdmin, true);
-      const dashboard = await world.companyDashboard(WORLD, 'muebles_coop', 'ana');
-      assert.ok(dashboard.facilities.length > 0);
+      const single = createPgPool({
+        connectionString: labDatabaseUrl(server, database),
+        maxConnections: 1,
+        connectionTimeoutMs: 1500,
+      });
+      try {
+        const dashboard = await new EconomyWorldStore({ pool: single, ledger }).companyDashboard(
+          WORLD,
+          'muebles_coop',
+          'ana',
+        );
+        assert.ok(dashboard.facilities.length > 0);
+        assert.ok(dashboard.prices.length > 0);
+      } finally {
+        await single.end();
+      }
       const order = await world.createProductionOrder({
         worldId: WORLD,
         companyId: 'muebles_coop',
@@ -378,12 +392,39 @@ async function main() {
       },
     );
 
+    await suite.test(
+      'una entrega de pan conserva su caducidad y no se vende al vencer',
+      async () => {
+        const {
+          rows: [stock],
+        } = await pool.query(
+          `SELECT sum(quantity_units)::int AS units,max(expires_at_ms) AS expiry FROM economy_inventory_lot WHERE world_id=$1 AND company_id='comercio_nacional' AND good_id='pan' AND source='transfer' AND status='available'`,
+          [WORLD],
+        );
+        assert.ok(stock.units > 0);
+        assert.equal(Number(stock.expiry), tickMs(5 * DAY));
+        await assert.rejects(
+          world.buyRetail({
+            worldId: WORLD,
+            characterId: 'ana',
+            companyId: 'comercio_nacional',
+            goodId: 'pan',
+            units: 1,
+            idempotencyKey: 'expired-bread',
+          }),
+          { code: 'inventory_insufficient' },
+        );
+      },
+    );
     await suite.test('el jugador compra en el comercio y solicita empleo', async () => {
+      assert.ok(
+        (await world.listVacancies(WORLD)).some((job) => job.jobId === 'job-comercio-dependiente'),
+      );
       const purchase = await world.buyRetail({
         worldId: WORLD,
         characterId: 'ana',
         companyId: 'comercio_nacional',
-        goodId: 'pan',
+        goodId: 'arroz',
         units: 1,
         idempotencyKey: 'lab-retail-1',
       });
@@ -412,7 +453,7 @@ async function main() {
             worldId: WORLD,
             characterId: 'ana',
             companyId: 'comercio_nacional',
-            goodId: 'pan',
+            goodId: 'arroz',
             units: 2,
             idempotencyKey: 'lab-retail-1',
           }),
@@ -420,6 +461,34 @@ async function main() {
       );
     });
 
+    await suite.test(
+      'dos compras concurrentes con clave máxima tienen un solo cargo y entrega',
+      async () => {
+        const req = {
+          worldId: WORLD,
+          characterId: 'ana',
+          companyId: 'comercio_nacional',
+          goodId: 'arroz',
+          units: 1,
+          idempotencyKey: 'p'.repeat(128),
+        };
+        const count = async () =>
+          Number(
+            (
+              await pool.query(
+                'SELECT count(*) AS n FROM economy_journal WHERE world_id=$1 AND actor_id=$2',
+                [WORLD, 'ana'],
+              )
+            ).rows[0].n,
+          );
+        const before = await count();
+        const [a, b] = await Promise.all([world.buyRetail(req), world.buyRetail(req)]);
+        assert.notEqual(a.replayed, b.replayed);
+        assert.deepEqual({ ...a, replayed: false }, { ...b, replayed: false });
+        assert.equal(await count(), before + 1);
+        assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+      },
+    );
     await suite.test('compras públicas usan presupuesto y ledger', async () => {
       const result = await world.publicProcurement({
         worldId: WORLD,
@@ -464,6 +533,37 @@ async function main() {
       assert.ok(arrived.arrived >= 1);
     });
 
+    await suite.test('una empresa sin destino compatible no paga una importación', async () => {
+      await world.grantCompanyAdmin({
+        worldId: WORLD,
+        companyId: 'comercio_nacional',
+        characterId: 'ana',
+        role: 'manager',
+        adminActor: 'lab-admin',
+        idempotencyKey: 'grant-retailer',
+      });
+      await assert.rejects(
+        world.createForeignTradeOrder(
+          {
+            worldId: WORLD,
+            characterId: 'ana',
+            companyId: 'comercio_nacional',
+            direction: 'import',
+            goodId: 'combustible',
+            units: 2,
+            idempotencyKey: 'no-warehouse',
+          },
+          { nowMs: tickMs(6 * DAY), tick: 6 * DAY },
+        ),
+        { code: 'stock_exceeded' },
+      );
+    });
+    await suite.test('un ciclo tardío no rebobina el precio corriente', async () => {
+      const current = await world.listPrices(WORLD);
+      const result = await world.updatePrices(WORLD, 0, { nowMs: tickMs(0), tick: 0 });
+      assert.equal(result.updated, 0);
+      assert.deepEqual(await world.listPrices(WORLD), current);
+    });
     await suite.test('crisis y recuperación: instalación averiada', async () => {
       await pool.query(
         `UPDATE economy_facility SET status = 'broken'

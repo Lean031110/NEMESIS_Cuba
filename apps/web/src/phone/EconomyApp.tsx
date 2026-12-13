@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
-import type { EconomyCompanyDashboard, EconomyCompanyView } from '../api/economyWorldTypes';
+import type {
+  EconomyCompanyDashboard,
+  EconomyCompanyView,
+  EconomyJobView,
+} from '../api/economyWorldTypes';
 import type {
   CadecaQuoteView,
   CadecaRatePublic,
@@ -27,6 +31,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
   const [nemInput, setNemInput] = useState('1');
   const [products, setProducts] = useState<StateProductView[]>([]);
   const [listings, setListings] = useState<RevolicoListingView[]>([]);
+  const [vacancies, setVacancies] = useState<EconomyJobView[]>([]);
   const [companies, setCompanies] = useState<EconomyCompanyView[]>([]);
   const [dashboard, setDashboard] = useState<EconomyCompanyDashboard | null>(null);
   const [facilityId, setFacilityId] = useState('');
@@ -43,14 +48,17 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     setError(null);
     if (sessionSignal?.aborted) return;
     try {
-      const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
-        api.wallet(),
-        api.cadecaRate(),
-        api.products(),
-        api.revolicoListings(),
-        api.economyCompanies(),
-      ]);
+      const [nextVacancies, nextWallet, nextRate, nextProducts, nextListings, nextCompanies] =
+        await Promise.all([
+          api.economyVacancies(),
+          api.wallet(),
+          api.cadecaRate(),
+          api.products(),
+          api.revolicoListings(),
+          api.economyCompanies(),
+        ]);
       if (sessionSignal?.aborted) return;
+      setVacancies(nextVacancies);
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
@@ -97,6 +105,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     }
   }
 
+  const jobs = dashboard?.jobs ?? vacancies;
   const pending = api.pendingCadeca ?? null;
   async function convert(nem: number): Promise<string> {
     const result = await api.convertCadeca(nem);
@@ -337,6 +346,34 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
               </article>
             ))}
 
+          <h4>Empleo</h4>
+          {jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
+          {jobs.map((job) => (
+            <div key={job.jobId} className="product-card">
+              <div>
+                <strong>{job.profession}</strong>
+                <small>
+                  {companies.find((c) => c.companyId === job.companyId)?.displayName ??
+                    job.companyId}{' '}
+                  · {job.filled}/{job.positions} plazas · {formatMinor(job.wageMinor)} · {job.shift}
+                </small>
+              </div>
+              <button
+                type="button"
+                className="ghost small"
+                disabled={busy || job.filled >= job.positions}
+                onClick={() =>
+                  void action(async () => {
+                    const employment = await api.economyApplyForJob(job.jobId);
+                    return `Solicitud aceptada: ${employment.status}.`;
+                  })
+                }
+              >
+                Solicitar
+              </button>
+            </div>
+          ))}
+
           {dashboard !== null && (
             <section className="panel">
               <div className="panel-heading">
@@ -405,7 +442,6 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
                         recipeId,
                         plannedUnits,
                       );
-                      await api.economyScheduleProductionOrder(order.orderId);
                       await openCompany(dashboard.company.companyId);
                       return `Orden ${order.orderId} programada para ${plannedUnits} unidades.`;
                     })
@@ -542,33 +578,6 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
                   </div>
                 ))
               )}
-
-              <h4>Empleo</h4>
-              {dashboard.jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
-              {dashboard.jobs.slice(0, 5).map((job) => (
-                <div key={job.jobId} className="product-card">
-                  <div>
-                    <strong>{job.profession}</strong>
-                    <small>
-                      {job.filled}/{job.positions} plazas · {formatMinor(job.wageMinor)} ·{' '}
-                      {job.shift}
-                    </small>
-                  </div>
-                  <button
-                    type="button"
-                    className="ghost small"
-                    disabled={busy || job.filled >= job.positions}
-                    onClick={() =>
-                      void action(async () => {
-                        const employment = await api.economyApplyForJob(job.jobId);
-                        return `Solicitud aceptada: ${employment.status}.`;
-                      })
-                    }
-                  >
-                    Solicitar
-                  </button>
-                </div>
-              ))}
 
               <h4>Envíos</h4>
               {dashboard.shipments.length === 0 && <p className="muted small">Sin envíos.</p>}

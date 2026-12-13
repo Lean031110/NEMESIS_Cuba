@@ -1573,13 +1573,20 @@ async function main() {
           category: 'lab-funding',
           idempotencyKey: key('fund2'),
         });
-        const sale = await app.inject({
-          method: 'POST',
-          url: `/worlds/${WORLD}/economy/revolico/listings/${listing.listingId}/purchases`,
-          headers: authHeaders('token-beto', key('buyrev')),
-          payload: { units: 4 },
-        });
+        const receiptKey = key('buyrev');
+        const purchase = () =>
+          app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/economy/revolico/listings/${listing.listingId}/purchases`,
+            headers: authHeaders('token-beto', receiptKey),
+            payload: { units: 4 },
+          });
+        const sale = await purchase();
         assert.equal(sale.statusCode, 200);
+        const retry = await purchase();
+        assert.equal(retry.statusCode, 200);
+        assert.equal(retry.json().replayed, true);
+        assert.deepEqual({ ...retry.json(), replayed: false }, sale.json());
         const { rows } = await pool.query(
           `SELECT currency, sum(balance_minor)::bigint AS total FROM economy_account WHERE world_id = $1 GROUP BY currency`,
           [WORLD],

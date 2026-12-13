@@ -55,6 +55,20 @@ describe('MissionsApp', () => {
     expect(screen.queryByRole('button', { name: 'Reclamar' })).toBeNull();
   });
 
+  it('reintenta un recibo pendiente aunque haya caducado la ventana', async () => {
+    const api = fakeApi([
+      {
+        ...BASE,
+        availability: 'expired',
+        available: false,
+        completed: true,
+        claimStatus: 'pending',
+      },
+    ]);
+    render(<MissionsApp api={api} onChanged={vi.fn()} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reintentar cobro' }));
+    await waitFor(() => expect(api.claimMission).toHaveBeenCalledWith('primer-paseo'));
+  });
   it('muestra una misión programada sin permitir reclamarla', async () => {
     render(
       <MissionsApp

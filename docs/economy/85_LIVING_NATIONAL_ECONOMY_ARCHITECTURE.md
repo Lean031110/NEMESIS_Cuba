@@ -211,13 +211,26 @@ Orden diario:
 8. precios;
 9. indicadores.
 
-Cada paso es idempotente por `(world, kind, cycle)`. Los topics se aplican en
-el consumidor de outbox con transacción propia.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b050a54d8b9aef008834a85da486cae2bd782271b8eaad2df58d5cb852789342 -->
+
+El ciclo diario usa el tick programado, el origen y el paso persistidos. Cada fase confirma su transacción con un recibo propio; la nómina se identifica por empresa y día. El outbox retiene días posteriores mientras haya un día anterior sin acuse en el mismo mundo. Si pasa a la cola de fallos definitivos, investigar y recuperar ese mensaje antes de continuar. No simular el acuse ni borrar recibos. Una entrega anterior no puede rebobinar precios ya confirmados.
+
+La identidad de una solicitud es mundo, actor y clave. Las claves internas de pedidos y movimientos se derivan para no colisionar entre actores. En un envío consolidado se conserva el primer vencimiento de los lotes de origen, también al devolverlo. La recepción manual aplica la misma decisión de pérdida que la automática. Sin caja para importar combustible se registra un ciclo sin compra y continúa la liquidación. La suspensión no interrumpe el cómputo de impagos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 13. API
 
 Lectura pública: catálogo, recetas, precios, hogares e indicadores.
-Lectura autenticada: empresas, panel de empresa y envíos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:233fe22d2e8c15af7dc679afdd11585194d4f9037f7060b140e4e855747a9a5c -->
+
+Lectura autenticada: empresas, panel de empresa, envíos y vacantes. `GET /worlds/:worldId/economy-world/jobs` lista puestos abiertos con plazas en empresas activas. En Negocios se puede solicitar empleo sin administrar una empresa. Crear una orden de producción la deja programada.
+
+<!-- /coderabbit-ai-generated:v1 -->
 Mutaciones autenticadas con `Idempotency-Key`: adquisición, orden de
 producción, programación, pedido a proveedor, compra minorista, comercio
 exterior, solicitud de empleo, recepción de envío, reserva de inventario y

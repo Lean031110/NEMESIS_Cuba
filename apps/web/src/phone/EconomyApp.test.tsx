@@ -86,6 +86,7 @@ function fakeApi(): PhoneApi {
     cadecaRate: async () => ({ rateVersion: 1, rateMinor: 100, minNem: 1, maxNem: 10 }),
     products: async () => [],
     revolicoListings: async () => [],
+    economyVacancies: async () => dashboard.jobs,
     economyCompanies: async () => [company],
     economyCompanyDashboard: async () => dashboard,
     economyCreateProductionOrder: async () => dashboard.productionOrders[0],
@@ -105,6 +106,14 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it('permite solicitar empleo sin administrar una empresa', async () => {
+    const api = fakeApi();
+    api.economyCompanies = async () => [];
+    render(<EconomyApp api={api} onChanged={() => {}} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Solicitar' }));
+    expect(await screen.findByText(/Solicitud aceptada/)).toBeTruthy();
+  });
   it('muestra empresas administradas y su tablero de producción', async () => {
     render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));

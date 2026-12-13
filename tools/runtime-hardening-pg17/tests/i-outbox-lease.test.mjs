@@ -269,6 +269,40 @@ export async function run(suite, env) {
     },
   );
 
+  await suite.test('la nómina posterior espera el reintento y acuse del día anterior', async () => {
+    const worldId = 'ordered-daily';
+    await createWorld(env, worldId);
+    await appendMessages(
+      env,
+      worldId,
+      [2, 1].map((cycle) => ({
+        ...message('m' + cycle, 0),
+        topic: 'economy.world.daily',
+        payload: { cycle },
+      })),
+    );
+    const client = await connect(env);
+    const store = new PostgresRuntimeStore(asSqlClient(client));
+    try {
+      const claim = (nowMs, token) =>
+        store.claimOutboxMessage({ worldId, owner: 'daily', token, nowMs, leaseMs: 500 });
+      assert.equal((await claim(1000, 'first'))?.message.id, 'm1');
+      assert.equal(await claim(1200, 'blocked'), null);
+      assert.equal((await claim(1600, 'retry'))?.message.id, 'm1');
+      assert.ok(
+        await store.markOutboxDelivered({
+          worldId,
+          messageId: 'm1',
+          owner: 'daily',
+          token: 'retry',
+          nowMs: 1650,
+        }),
+      );
+      assert.equal((await claim(1700, 'second'))?.message.id, 'm2');
+    } finally {
+      await client.end();
+    }
+  });
   await suite.test(
     'un lease vigente bloquea el reclamo; uno vencido lo permite otro publicador',
     async () => {

@@ -113,9 +113,9 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
-      const tick = ctx.clock.tick;
+      const tick = job.runAtTick;
       const cycle = Math.floor(tick / ECONOMY_WORLD_CYCLE_TICKS.daily);
-      const worldMs = clockToUtcMs(ctx.clock);
+      const worldMs = clockToUtcMs({ ...ctx.clock, tick });
       const payload: WorldDailyPayload = {
         cycle,
         tick,

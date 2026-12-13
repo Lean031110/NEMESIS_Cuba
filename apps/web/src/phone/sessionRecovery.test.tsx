@@ -45,6 +45,8 @@ it.each(['economy', 'missions', 'profile'])(
     const api = {
       wallet: read,
       cadecaRate: async () => ({ rateVersion: 3 }),
+      economyCompanies: async () => [],
+      economyVacancies: async () => [],
       products: async () => [],
       revolicoListings: async () => [],
       missions: read,

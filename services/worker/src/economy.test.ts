@@ -184,9 +184,9 @@ describe('worker — consumidor de la economía viva', () => {
 
 it('fecha la nómina con el origen y el paso persistidos del mundo', async () => {
   const publish = vi.fn();
-  const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs: 30_000, tick: 1_440 };
+  const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs: 30_000, tick: 5_760 };
   await createEconomyCycleHandlers()['economy.world.daily']!(
-    { dedupeKey: 'daily' } as ScheduledJob,
+    { dedupeKey: 'daily', runAtTick: 1440 } as ScheduledJob,
     { clock, publish } as unknown as JobContext,
   );
   expect(publish).toHaveBeenCalledWith(

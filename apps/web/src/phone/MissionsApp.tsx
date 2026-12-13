@@ -100,6 +100,15 @@ export function MissionsApp({
                 </small>
                 {mission.claimStatus === 'paid' ? (
                   <span className="tag tag--ok">pagada</span>
+                ) : mission.claimStatus === 'pending' ? (
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={busy !== null}
+                    onClick={() => void claim(mission)}
+                  >
+                    Reintentar cobro
+                  </button>
                 ) : mission.availability === 'expired' ? (
                   <span className="tag tag--danger">caducada</span>
                 ) : mission.availability === 'scheduled' ? (

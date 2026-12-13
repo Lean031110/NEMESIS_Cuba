@@ -1,6 +1,7 @@
 import { ApiError, apiRequest, newIdempotencyKey } from './client';
 import type {
   EconomyCompanyDashboard,
+  EconomyJobView,
   EconomyCompanyView,
   EconomyEmploymentView,
   EconomyProductionOrderView,
@@ -210,6 +211,9 @@ export class PhoneApi {
     }
   }
 
+  economyVacancies(): Promise<EconomyJobView[]> {
+    return this.#call(world(this.worldId, '/economy-world/jobs'));
+  }
   economyCompanies(): Promise<EconomyCompanyView[]> {
     return this.#call(world(this.worldId, '/economy-world/companies'));
   }

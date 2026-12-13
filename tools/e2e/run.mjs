@@ -494,6 +494,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   const consoleErrors = [];
   let testingOutage = false;
   const outageGetUrls = new Set();
+  const expectedOutageUrl = (url) => outageGetUrls.has(url) || outageGetUrls.has(url.split('?')[0]);
   const outageGets = new Map(),
     outageConsole = new Map();
   let anonymous = true;
@@ -532,7 +533,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
   page.on('requestfailed', (request) => {
     if (request.failure()?.errorText === 'net::ERR_INTERNET_DISCONNECTED') {
       const url = request.url();
-      if (testingOutage && request.method() === 'GET' && outageGetUrls.has(url)) {
+      if (testingOutage && request.method() === 'GET' && expectedOutageUrl(url)) {
         outageGets.set(url, (outageGets.get(url) ?? 0) + 1);
       } else {
         consoleErrors.push(`Desconexión imprevista: ${request.method()} ${url}`);
@@ -573,7 +574,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
       if (
         testingOutage &&
         message.text() === 'Failed to load resource: net::ERR_INTERNET_DISCONNECTED' &&
-        outageGetUrls.has(url)
+        expectedOutageUrl(url)
       ) {
         outageConsole.set(url, (outageConsole.get(url) ?? 0) + 1);
         network.push({ url, failed: 'expected test outage' });
@@ -1532,6 +1533,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         ...polledUrls,
         worldRoot + '/npcs',
         worldRoot + '/chat/conversations',
+        worldRoot + '/notifications/sync',
+        worldRoot + '/notifications/unread-count',
         worldRoot + '/players/me/position',
       ])
         outageGetUrls.add(url);

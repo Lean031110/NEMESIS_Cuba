@@ -795,6 +795,14 @@ export class PostgresRuntimeStore {
                AND c.dead_lettered_at_ms IS NULL
                AND c.attempts < c.max_attempts
                AND c.next_attempt_ms <= $2
+               -- A deferred daily settlement must finish before newer prices and payroll.
+               -- Dead letters block only this stream until an operator recovers them.
+               AND (c.topic <> 'economy.world.daily' OR NOT EXISTS (
+                 SELECT 1 FROM runtime_outbox earlier
+                  WHERE earlier.world_id=c.world_id AND earlier.topic=c.topic
+                    AND earlier.published_at_ms IS NULL
+                    AND earlier.payload->'cycle' < c.payload->'cycle'
+               ))
                AND (c.lease_until_ms IS NULL OR c.lease_until_ms <= $2)
              ORDER BY c.next_attempt_ms ASC, c.created_at_ms ASC, c.id ASC
              LIMIT 1

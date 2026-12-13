@@ -275,7 +275,13 @@ export function parseWorkerEnv(source: Record<string, string | undefined>): Work
 
 /** Bound seeding as well as the batch: pg gives URL parameters priority over pool settings. */
 export function metabolismConnectionString(raw: string, deadlineMs: number): string {
-  const url = new URL(raw);
+  const socket = /^(postgres(?:ql)?:\/\/[^/?#]*@)\//i;
+  let url: URL;
+  try {
+    url = new URL(raw.replace(socket, '$1localhost/'));
+  } catch {
+    throw new Error('DATABASE_URL inválida');
+  }
   // Let PostgreSQL supply role/database defaults. Transaction-local limits also cover zero.
   for (const key of ['query_timeout', 'statement_timeout']) {
     const configured = url.searchParams.get(key);
@@ -286,5 +292,5 @@ export function metabolismConnectionString(raw: string, deadlineMs: number): str
       String(Number.isSafeInteger(limit) && limit > 0 ? Math.min(limit, deadlineMs) : deadlineMs),
     );
   }
-  return url.href;
+  return socket.test(raw) ? url.href.replace('@localhost/', '@/') : url.href;
 }
