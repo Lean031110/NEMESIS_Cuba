@@ -33,14 +33,20 @@ graph LR
 
 ## 2. Archivos versionados
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0fcc878ca1f51c248e8af81f9d86fe50ff9945f727b6f941c6bf7029c8e8d462 -->
+
 | Archivo | Función |
 |---|---|
 | `wrangler.toml` | nombre, assets, vars no secretas y `run_worker_first` |
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
-| `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
+| `.github/workflows/deploy-cloudflare.yml` | manual en main para esta candidata; push en rama de staging |
+| `render.yaml` | blueprint del backend, publicación manual y variables |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
 `SITE_ORIGIN` como valores públicos.
@@ -88,11 +94,13 @@ npm run build -w @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
 
-En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
-termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
-a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
-PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f0a961ffd686dadcd4c4d8396f43a6ea0a239e76066570a5a044e7bdf423105b -->
+
+En esta candidata, `Desplegar staging — Worker y assets` solo admite inicio manual desde `main` y conserva el disparador de push en `feature/frontend-progressive-development`. No usar esa rama para pruebas. Verificar el workflow de la referencia efectiva: el `main` anterior a la integración aún puede publicar por push. La autorización para desplegar es independiente de los checks del SHA.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El `preflight` omite el despliegue con un aviso explícito si falta
 `CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual

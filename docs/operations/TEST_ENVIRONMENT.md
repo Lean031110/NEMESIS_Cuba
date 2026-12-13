@@ -214,7 +214,13 @@ Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dis
 
 - `--service-start`: solo `DATABASE_URL` de la aplicación. Un SELECT compara el historial completo con el manifiesto por versión, nombre y SHA-256. Rechaza historial ausente, atrasado, adelantado o alterado (salida 1); configuración inválida, argumentos ausentes, duplicados o incompatibles salen con 2. No crea tablas ni toma el lock del migrador. No certifica que nadie haya alterado objetos fuera del historial.
 - `--dry-run`: plan de mantenimiento; permite pendientes y no ensaya DDL. `--apply`: aplica explícitamente el lote completo en la ventana aprobada. Ambos usan `MIGRATION_DATABASE_URL` directa obligatoria en staging/producción, fuera del proceso de servicio. La preparación parcial de alimentos tiene su [procedimiento independiente](../metabolism/README.md).
-- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0edb14d921da4d2006d99c176fec5baebb84809cc1185972ee08a04a1da0e974 -->
+
+- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos conservan las restricciones del borde.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Reproducir en PostgreSQL 17 y 18 desechables con `NEMESIS_TEST_PG_URL` de laboratorio y `npm run test:migrations`. El laboratorio invoca el CLI compilado, comprueba que una base vacía sigue vacía y contrasta el historial incluso con conexiones de solo lectura.
 
@@ -334,7 +340,13 @@ Flujo:
 1. PR: ejecutar los workflows actuales y exigirlos antes de merge.
 2. Las previews Cloudflare de PR pueden compartir el backend y base de QA común, identificando explícitamente que los datos son compartidos.
 3. No crear automáticamente una base Neon distinta por cada PR.
-4. Push/merge a la rama estable: Render utiliza After CI Checks Pass; no On Commit.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c5a1e17d49ff3f353b75b7c720fe8e3d1e3fea33063e4d6f9e2f97b3d4e2ef0c -->
+
+4. Mantener Render con Auto-Deploy en `Off`. Publicar manualmente solo con autorización separada, nunca por push o fusión.
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:fb31a74e6c20df1088626d6a04cdeeed140894427835664f8a0b1ea563f5db8d -->

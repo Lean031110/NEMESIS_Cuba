@@ -144,6 +144,8 @@ const startedAt = Date.now();
 
 const EDGE_PUBLIC_PATHS = new Set(['/health', '/health/live', '/ready']);
 
+const DIAGNOSTIC_ROUTES = new Set([...EDGE_PUBLIC_PATHS, '/health/kernel', '/health/ready']);
+
 function secretsEqual(left: string, right: string): boolean {
   const a = Buffer.from(left, 'utf8');
   const b = Buffer.from(right, 'utf8');
@@ -200,6 +202,23 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.edgeProxy !== undefined) {
     registerEdgeGuard(app, options.edgeProxy.secret);
+  }
+
+  // Preserve liveness during recovery without admitting writes before schema verification.
+  const kernel = options.kernel;
+  if (kernel) {
+    app.addHook('onRequest', async (request, reply) => {
+      if (DIAGNOSTIC_ROUTES.has(request.routeOptions.url ?? '')) return;
+      const { state } = kernel.snapshot();
+      if (state !== 'READY' && state !== 'DEGRADED') {
+        return reply
+          .code(503)
+          .send({
+            status: 'not_ready',
+            reason: state === 'FAILED' ? 'kernel_failed' : 'kernel_not_ready',
+          });
+      }
+    });
   }
 
   app.addHook('onSend', async (request, reply, payload) => {

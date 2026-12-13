@@ -202,7 +202,10 @@ kernel.register({
     await databaseProbe();
     await verifySchema(sqlClientFrom(pool), migrationFiles);
   },
-  health: databaseHealth,
+  health: async () => {
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+    return { state: 'READY' as const };
+  },
 });
 kernel.register({
   manifest: {
