@@ -96,6 +96,8 @@ export class NeighborhoodScene extends Phaser.Scene {
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
   #destinationDistance: number | null = null;
+  /** Última posición confirmada, para saber si un paso cruzó el destino. */
+  #previousPosition: PlayerPosition | null = null;
   /** Intentos seguidos sin acercarse: corta un destino que no avanza. */
   #destinationStalls = 0;
   #routeGraphics?: Phaser.GameObjects.Graphics;
@@ -353,6 +355,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#destination = { x: Math.round(point.x), y: Math.round(point.y) };
     this.#route = plan.path;
     this.#destinationDistance = state === null ? null : distanceBetween(state, point);
+    this.#previousPosition = state === null ? null : { x: state.x, y: state.y };
     this.#destinationStalls = 0;
     this.#drawDestination(state === null ? null : { x: state.x, y: state.y });
     this.#onDestinationChange('walking', this.#destination);
@@ -388,6 +391,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#destination = null;
     this.#route = [];
     this.#destinationDistance = null;
+    this.#previousPosition = null;
     this.#destinationStalls = 0;
     this.#routeGraphics?.clear();
     this.#destinationMarker?.setVisible(false);
@@ -589,10 +593,11 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (this.#client.pending > 0 || time - this.#lastIntent < INTENT_INTERVAL_MS) {
       return;
     }
-    if (hasArrived(state, destination, this.#destinationDistance)) {
+    if (hasArrived(state, destination, this.#previousPosition)) {
       this.#clearDestination('arrived', destination);
       return;
     }
+    this.#previousPosition = { x: state.x, y: state.y };
     // Un paso rechazado por el servidor (pared, borde) no mueve al personaje.
     // Sin este corte, el mismo destino podría reintentar en bucle.
     const distance = distanceBetween(state, destination);

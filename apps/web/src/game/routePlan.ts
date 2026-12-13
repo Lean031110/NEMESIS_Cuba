@@ -141,21 +141,44 @@ export function nextRouteDirection(
   return null;
 }
 
+/** Distancia de un punto al segmento `from → to`. */
+export function distanceToSegment(
+  point: PlayerPosition,
+  from: PlayerPosition,
+  to: PlayerPosition,
+): number {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const lengthSquared = dx * dx + dy * dy;
+  if (lengthSquared === 0) {
+    return distanceBetween(point, from);
+  }
+  const t = Math.max(
+    0,
+    Math.min(1, ((point.x - from.x) * dx + (point.y - from.y) * dy) / lengthSquared),
+  );
+  return distanceBetween(point, { x: from.x + dx * t, y: from.y + dy * t });
+}
+
 /**
- * `true` si el paso confirmado se pasó del destino o ya está dentro del
- * margen. El servidor decide cuánto avanza cada intención; comparar contra el
- * paso anterior evita oscilar alrededor del punto cuando un paso lo rebasa.
+ * `true` si el jugador ya está en el margen del destino o si el paso
+ * confirmado lo cruzó.
+ *
+ * El servidor decide cuánto avanza cada intención, así que el último paso puede
+ * rebasar el punto. Se comprueba el **segmento recorrido**, no que la distancia
+ * aumente: una ruta que rodea un edificio se aleja del destino sin haber
+ * llegado.
  */
 export function hasArrived(
   from: PlayerPosition,
   to: PlayerPosition,
-  previousDistance: number | null,
+  previous: PlayerPosition | null,
 ): boolean {
-  const distance = distanceBetween(from, to);
-  if (distance <= ARRIVE_EPSILON) {
+  if (distanceBetween(from, to) <= ARRIVE_EPSILON) {
     return true;
   }
-  // `+ 1` tolera un paso de distancia cero: solo se da por pasado el destino
-  // cuando la distancia crece de verdad.
-  return previousDistance !== null && distance > previousDistance + 1;
+  if (previous === null) {
+    return false;
+  }
+  return distanceToSegment(to, previous, from) <= ARRIVE_EPSILON;
 }

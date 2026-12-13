@@ -103,8 +103,9 @@ cliente pide. Tocar la calle solo elige un destino.
   rechaza en el cliente (`blocked`, `out_of_bounds`) y no se envía nada. Un
   destino inalcanzable en el servidor devuelve 422 y no mueve al personaje.
 - **Llegada.** Se da por alcanzado el destino dentro de 300 miliunidades o
-  cuando el paso confirmado se pasa del punto; así un paso largo no produce
-  oscilación.
+  cuando el segmento del paso confirmado cruza el punto; así un paso largo no
+  produce oscilación y una ruta que rodea un edificio no se confunde con la
+  llegada.
 - **Cancelación.** Un control direccional (teclado o táctil) cancela el destino
   automático. El botón «Cancelar destino» y el de la lista de lugares hacen lo
   mismo.
