@@ -18,7 +18,13 @@ para el ciclo de vida, la recuperación y `/health/kernel`.
 | Concurrencia | `start()` y `stop()` comparten promesas; no duplican arranques ni paradas |
 | Salud | `HealthManager` y snapshot agregado con `lastError` y `attempts` |
 | Comandos y consultas | `CommandBus`, `QueryBus` con contexto de correlación |
-| Eventos | `EventBus` con entregas persistentes y consumidores idempotentes |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:45da2f409acb12b3c328973f55bc4153ee45eab77e445088504f276fc8a88a26 -->
+
+| Eventos | `EventBus` local en memoria; adaptador de entregas durables en laboratorio |
+
+<!-- /coderabbit-ai-generated:v1 -->
 | Orquestación | `WorldOrchestrator` con pasos reanudables y `WorkflowStore` |
 | Tiempo | `TimeCoordinator` con prioridad y dependencias por tick |
 | Laboratorio causal | `CausalLab` y `TestOnlyConsumerQueue` para pruebas deterministas |
@@ -54,7 +60,21 @@ Un módulo solo se activa cuando sus dependencias obligatorias ya están
 Los buses reciben un `RequestContext` con `correlationId`, actor y mundo; no
 aceptan contexto inventado por el cliente.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3f277880010da5d92f4d12d738a4f01d8c5fbfe205eded5d3f7388957b0bc8ea -->
+
+### Entrega durable experimental (referencia #19)
+
+El único registro autoritativo es `runtime_events`. Registrar con `PostgresRuntimeStore.appendEvents` y encolar con `DurableDelivery.enqueueInRuntimeTransaction` en la misma transacción y conexión dedicada. Conservar versión, productor y causalidad en el evento original (el ensayo usa `causationId` y `correlationId` en la carga). No reescribir el histórico ni importar la migración 0003 de #19 o #26.
+
+Una fila por mundo, evento y consumidor. Reclamar en conexión dedicada, fuera de otra transacción. La concesión usa hora de PostgreSQL y una generación creciente. `settle` bloquea la entrega, ejecuta solo efectos SQL de esa conexión y comprueba de nuevo la generación y vigencia antes del acuse. Si falla, revierte el efecto y se puede registrar el error con `fail`. Los efectos externos necesitan un outbox transaccional propio. Espera cuadrática en segundos y cinco intentos; tras la quinta caducidad la siguiente reclamación mueve la entrega a `DEAD_LETTER`. No hay redespacho automático de esa cola.
+
+Laboratorio desde la raíz: compilar runtime y kernel y ejecutar `node tools/kernel-delivery/run.mjs` con `NEMESIS_TEST_PG_URL` apuntando a la base administrativa local de prueba. El migrador prueba el DDL aditivo en una base desechable con el siguiente ordinal local. No ocupa una versión del historial. Antes de activar, sincronizar con main, acordar el número contiguo, enlazar consumidores y comprobar conciliación y reintento. Reversión del ensayo: retirar el adaptador y descartar solo la base de prueba. No hay consumidores activos ni mutaciones en instalaciones reales.
+
 ## 3. Lo que el kernel no hace
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - No calcula saldos, impuestos ni precios.
 - No abre transacciones contables.

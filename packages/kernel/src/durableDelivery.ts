@@ -1,0 +1,94 @@
+import { PostgresRuntimeStore, type SqlClient, type EventRecord } from '@nemesis/runtime';
+
+export interface DeliveryKey {
+  world: string;
+  event: string;
+  consumer: string;
+}
+export interface DeliveryLease extends DeliveryKey {
+  fence: string;
+}
+const identity = (key: DeliveryKey) => [key.world, key.event, key.consumer];
+const match = `world_id=$1 AND event_id=$2 AND consumer_id=$3`;
+const held = `${match} AND state='CLAIMED' AND fence=$4 AND lease_until>clock_timestamp()`;
+
+/** Dedicated connection. Only enqueue joins the caller’s runtime transaction. */
+export class DurableDelivery {
+  private readonly runtime: PostgresRuntimeStore;
+  constructor(private readonly db: SqlClient) {
+    this.runtime = new PostgresRuntimeStore(db);
+  }
+
+  async enqueueInRuntimeTransaction(
+    world: string,
+    record: EventRecord,
+    consumers: readonly string[],
+  ): Promise<void> {
+    const stored = await this.db.query(
+      'SELECT 1 FROM runtime_events WHERE world_id=$1 AND id=$2 AND hash=$3',
+      [world, record.id, record.hash],
+    );
+    if (!stored.rows.length) throw new Error('Evento incompatible');
+    await this.db.query(
+      `INSERT INTO runtime_event_deliveries(world_id,event_id,consumer_id)
+        SELECT $1,$2,consumer FROM unnest($3::text[]) AS consumer ON CONFLICT DO NOTHING`,
+      [world, record.id, consumers],
+    );
+  }
+
+  async claim(key: DeliveryKey, leaseMs: number): Promise<DeliveryLease | null> {
+    if (!Number.isSafeInteger(leaseMs) || leaseMs < 1 || leaseMs > 300000)
+      throw new RangeError('Duración de concesión inválida');
+    const { rows } = await this.db.query(
+      `UPDATE runtime_event_deliveries SET
+      state=CASE WHEN attempts=5 THEN 'DEAD_LETTER' ELSE 'CLAIMED' END,
+      lease_until=CASE WHEN attempts<5 THEN clock_timestamp()+$4::integer*interval '1 millisecond' END,
+      attempts=least(5,attempts+1), fence=fence+1
+      WHERE ${match} AND ((state IN ('PENDING','FAILED') AND available_at<=clock_timestamp())
+        OR (state='CLAIMED' AND lease_until<=clock_timestamp())) RETURNING state,fence::text`,
+      [...identity(key), leaseMs],
+    );
+    const row = rows[0] as { state: string; fence: string } | undefined;
+    return row?.state === 'CLAIMED' ? { ...key, fence: row.fence } : null;
+  }
+
+  async fail(lease: DeliveryLease): Promise<boolean> {
+    const result = await this.db.query(
+      `UPDATE runtime_event_deliveries SET
+      state=CASE WHEN attempts=5 THEN 'DEAD_LETTER' ELSE 'FAILED' END,
+      available_at=clock_timestamp() + (attempts*attempts)*interval '1 second', lease_until=NULL
+      WHERE ${held} RETURNING event_id`,
+      [...identity(lease), lease.fence],
+    );
+    return result.rows.length === 1;
+  }
+
+  /** Only effects written through this connection can be atomic with the receipt. */
+  async settle(
+    lease: DeliveryLease,
+    apply: (
+      db: SqlClient,
+      event: Pick<EventRecord, 'id' | 'type' | 'version' | 'producer' | 'payload'>,
+    ) => Promise<void>,
+  ): Promise<void> {
+    const params = [...identity(lease), lease.fence];
+    await this.runtime.transaction(async () => {
+      const locked = await this.db.query(
+        `SELECT 1 FROM runtime_event_deliveries WHERE ${held} FOR UPDATE`,
+        params,
+      );
+      if (!locked.rows.length) throw new Error('Concesión perdida');
+      const event = await this.db.query(
+        `SELECT id,type,version,producer,payload FROM runtime_events WHERE world_id=$1 AND id=$2`,
+        params.slice(0, 2),
+      );
+      if (!event.rows.length) throw new Error('Evento ausente');
+      await apply(this.db, event.rows[0] as Parameters<typeof apply>[1]);
+      const result = await this.db.query(
+        `UPDATE runtime_event_deliveries SET state='PROCESSED',processed_at=clock_timestamp(),lease_until=NULL WHERE ${held} RETURNING event_id`,
+        params,
+      );
+      if (!result.rows.length) throw new Error('Concesión perdida');
+    });
+  }
+}
