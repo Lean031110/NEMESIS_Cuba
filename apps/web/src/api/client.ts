@@ -218,6 +218,8 @@ export function errorLabel(error: unknown): string {
         return 'Hay un bloqueo entre ustedes.';
       case 'conversation_read_only':
         return 'Este canal es de solo lectura.';
+      case 'conversion_not_posted':
+        return 'No se realizó la conversión. Solicita otra cotización.';
       case 'idempotency_conflict':
         return 'La operación ya se envió con otro contenido.';
       case 'origin_already_set':

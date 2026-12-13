@@ -455,6 +455,23 @@ async function main() {
       );
     });
 
+    await suite.test(
+      'recuperar sin recibo nunca convierte, ni al llegar tarde el intento original',
+      async () => {
+        const headers = authHeaders('token-ana', key('no-conv'));
+        for (const replayOnly of [true, false, true]) {
+          const res = await app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+            headers,
+            payload: { nem: 10, replayOnly },
+          });
+          assert.equal(res.statusCode, 409);
+          assert.equal(res.json().error, 'conversion_not_posted');
+        }
+      },
+    );
+
     await suite.test('convierte: NEM baja, CUP-R sube, CUP intacto y spread retenido', async () => {
       const before = (
         await app.inject({
@@ -463,13 +480,24 @@ async function main() {
           headers: authHeaders('token-ana'),
         })
       ).json().balances;
+      const conversionHeaders = authHeaders('token-ana', key('conv'));
       const res = await app.inject({
         method: 'POST',
         url: `/worlds/${WORLD}/economy/cadeca/conversions`,
-        headers: authHeaders('token-ana', key('conv')),
+        headers: conversionHeaders,
         payload: { nem: 10 },
       });
       assert.equal(res.statusCode, 200);
+      const replay = await app.inject({
+        method: 'POST',
+        url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+        headers: conversionHeaders,
+        payload: { nem: 10, replayOnly: true },
+      });
+      assert.equal(replay.statusCode, 200);
+      assert.equal(replay.json().replayed, true);
+      assert.ok(res.json().conversionId);
+      assert.equal(replay.json().conversionId, res.json().conversionId);
       const after = (
         await app.inject({
           method: 'GET',

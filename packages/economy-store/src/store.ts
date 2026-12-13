@@ -1107,7 +1107,7 @@ export class EconomyStore implements EconomyService {
 
   async convertCadeca(request: CadecaConvertRequest, nowMs: number): Promise<CadecaConversionView> {
     const { worldId, characterId, nem, idempotencyKey } = request;
-    return this.#withTransaction(async (client) => {
+    const outcome = await this.#withTransaction(async (client) => {
       await this.#lockActors(client, worldId, [characterId]);
       const idem = await this.#checkIdempotency<CadecaConversionView>(
         client,
@@ -1118,7 +1118,14 @@ export class EconomyStore implements EconomyService {
         { nem },
       );
       if (idem.replay !== null) {
-        return idem.replay;
+        return 'notPosted' in idem.replay ? null : idem.replay;
+      }
+      if (request.replayOnly) {
+        // Fence a delayed original under the same actor lock. Recovery must never reprice.
+        await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, {
+          notPosted: true,
+        });
+        return null;
       }
       await this.#policyGate?.check(client, {
         worldId,
@@ -1263,6 +1270,9 @@ export class EconomyStore implements EconomyService {
       });
       return result;
     });
+    if (outcome === null)
+      throw new EconomyError('conversion_not_posted', 'sin conversión; pide otra cotización', 409);
+    return outcome;
   }
 
   async listStateProducts(worldId: string): Promise<readonly StateProductView[]> {

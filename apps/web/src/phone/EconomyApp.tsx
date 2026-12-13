@@ -85,8 +85,8 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
 
   const pending = api.pendingCadeca ?? null;
   async function convert(nem: number): Promise<string> {
-    const result = await api.convertCadeca(nem);
     setQuote(null);
+    const result = await api.convertCadeca(nem);
     return result.replayed
       ? `Conversión ya registrada: ${result.nemMinor} NEM. Recibo: ${formatMinor(result.netCuprMinor, 'CUP-R')}.`
       : `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;

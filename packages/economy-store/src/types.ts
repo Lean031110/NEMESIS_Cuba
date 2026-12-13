@@ -154,6 +154,7 @@ export interface TransferRequest {
 }
 
 export interface CadecaConvertRequest {
+  readonly replayOnly?: boolean;
   readonly worldId: string;
   readonly characterId: string;
   readonly nem: number;

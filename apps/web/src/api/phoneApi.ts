@@ -56,6 +56,16 @@ export interface PhoneApiOptions {
   readonly onUnauthorized?: () => void | false;
 }
 
+// Attempts from remounted clients share the operation key until every response settles.
+const outstanding = new Map<string, number>();
+function beginAttempt(key: string) {
+  outstanding.set(key, (outstanding.get(key) ?? 0) + 1);
+  return () => {
+    const left = (outstanding.get(key) ?? 1) - 1;
+    if (left) outstanding.set(key, left);
+    else outstanding.delete(key);
+  };
+}
 export class PhoneApi {
   readonly worldId: string;
   readonly characterId: string;
@@ -104,6 +114,7 @@ export class PhoneApi {
     if (explicitKey) return this.#call(path, init, explicitKey);
     const key = this.#pendingMutations.get(signature) ?? newIdempotencyKey();
     this.#pendingMutations.set(signature, key);
+    const finish = beginAttempt(key);
     const clearOwnedKey = (): void => {
       if (this.#pendingMutations.get(signature) === key) this.#pendingMutations.delete(signature);
     };
@@ -112,8 +123,15 @@ export class PhoneApi {
       clearOwnedKey();
       return result;
     } catch (error) {
-      if (error instanceof ApiError && [409, 422].includes(error.status)) clearOwnedKey();
+      if (
+        outstanding.get(key) === 1 &&
+        error instanceof ApiError &&
+        [409, 422].includes(error.status)
+      )
+        clearOwnedKey();
       throw error;
+    } finally {
+      finish();
     }
   }
 
@@ -193,20 +211,29 @@ export class PhoneApi {
     const operation = prior ?? nem + ':' + newIdempotencyKey();
     const key = operation.slice(operation.indexOf(':') + 1);
     this.#pendingMutations.set(slot, operation);
+    const finish = beginAttempt(key);
     const clear = () => {
       if (this.#pendingMutations.get(slot) === operation) this.#pendingMutations.delete(slot);
     };
     try {
       const result = await this.#call<CadecaConversionView>(
         world(this.worldId, '/economy/cadeca/conversions'),
-        { method: 'POST', body: JSON.stringify({ nem }) },
+        { method: 'POST', body: JSON.stringify({ nem, ...(prior ? { replayOnly: true } : {}) }) },
         key,
       );
       clear();
       return result;
     } catch (e) {
-      if (e instanceof ApiError && [409, 422].includes(e.status)) clear();
+      if (
+        e instanceof ApiError &&
+        (e.code === 'conversion_not_posted' ||
+          (outstanding.get(key) === 1 &&
+            ([409, 422].includes(e.status) || (e.status === 403 && e.code === 'policy_denied'))))
+      )
+        clear();
       throw e;
+    } finally {
+      finish();
     }
   }
 
@@ -226,7 +253,7 @@ export class PhoneApi {
     units: number,
     warehouseId?: string,
   ): Promise<EconomyReservationView> {
-    return this.#call(
+    return this.#retryableMutation(
       world(this.worldId, `/economy-world/companies/${encodeURIComponent(companyId)}/reservations`),
       {
         method: 'POST',
@@ -236,7 +263,6 @@ export class PhoneApi {
           ...(warehouseId === undefined ? {} : { warehouseId }),
         }),
       },
-      newIdempotencyKey(),
     );
   }
 
@@ -479,6 +505,7 @@ export class PhoneApi {
 
   institutions(
     options: {
+      signal?: AbortSignal;
       kind?: InstitutionKind;
       query?: string;
       limit?: number;
@@ -493,6 +520,7 @@ export class PhoneApi {
     const suffix = params.toString();
     return this.#call(
       world(this.worldId, `/player-institutions${suffix === '' ? '' : `?${suffix}`}`),
+      options.signal ? { signal: options.signal } : {},
     );
   }
 

@@ -13,6 +13,40 @@ describe('PhoneApi — sesión', () => {
     vi.unstubAllGlobals();
   });
 
+  it('una denegación de política permite cotizar de nuevo y la recuperación solo busca el recibo', async () => {
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response(403, { error: 'policy_denied' }))
+      .mockRejectedValueOnce(Error('offline'))
+      .mockResolvedValueOnce(response(409, { error: 'conversion_not_posted' }));
+    vi.stubGlobal('fetch', fetch);
+    await expect(api.convertCadeca(3)).rejects.toMatchObject({ code: 'policy_denied' });
+    expect(api.pendingCadeca).toBeNull();
+    await expect(api.convertCadeca(5)).rejects.toMatchObject({ status: 0 });
+    await expect(api.convertCadeca(5)).rejects.toMatchObject({ status: 409 });
+    expect(JSON.parse(String(fetch.mock.calls[2]![1]!.body))).toEqual({ nem: 5, replayOnly: true });
+    expect(api.pendingCadeca).toBeNull();
+  });
+  it('una compra rechazada no retira la clave de otro intento pendiente', async () => {
+    const api = new PhoneApi({ worldId: 'cuba', characterId: 'ana' });
+    const keys: string[] = [];
+    let fail!: (e: Error) => void;
+    vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
+      keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length === 1)
+        return new Promise<Response>((_, reject) => {
+          fail = reject;
+        });
+      return response(keys.length === 2 ? 422 : 200, {});
+    });
+    const original = api.buyProduct('pan', 1);
+    await expect(api.buyProduct('pan', 1)).rejects.toMatchObject({ status: 422 });
+    fail(Error('offline'));
+    await expect(original).rejects.toMatchObject({ status: 0 });
+    await api.buyProduct('pan', 1);
+    expect(new Set(keys).size).toBe(1);
+  });
   it('deduplica los 401 de cada intento pero vuelve a avisar tras recuperar la sesión', async () => {
     let controller = new AbortController();
     const onUnauthorized = vi.fn();
@@ -105,7 +139,7 @@ describe('PhoneApi — sesión', () => {
     expect(keys[0]).toBe(keys[1]);
     expect(keys[2]).not.toBe(keys[0]);
   });
-  it.each(['mercado', 'cadeca', 'revolico', 'oferta', 'invitación'] as const)(
+  it.each(['mercado', 'reserva', 'cadeca', 'revolico', 'oferta', 'invitación'] as const)(
     'una respuesta perdida en %s solo confirma una operación al reintentar',
     async (op) => {
       const committed = new Set<string>();
@@ -128,6 +162,8 @@ describe('PhoneApi — sesión', () => {
       });
       const call = (upper = false) => {
         switch (op) {
+          case 'reserva':
+            return api.economyReserveInventory('company', 'pan', 2);
           case 'mercado':
             return api.buyProduct('pan', 1);
           case 'cadeca':
