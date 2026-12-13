@@ -45,8 +45,8 @@ it.each(['economy', 'missions', 'profile'])(
     const api = {
       wallet: read,
       cadecaRate: async () => ({ rateVersion: 3 }),
-      economyCompanies: async () => [],
-      economyVacancies: async () => [],
+      economyCompanies: vi.fn(async () => []),
+      economyVacancies: vi.fn(async () => []),
       products: async () => [],
       revolicoListings: async () => [],
       missions: read,
@@ -76,6 +76,10 @@ it.each(['economy', 'missions', 'profile'])(
           : 'Perfil recuperado',
     );
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    if (app === 'economy') {
+      expect(api.economyCompanies).toHaveBeenCalledTimes(2);
+      expect(api.economyVacancies).toHaveBeenCalledTimes(2);
+    }
     expect(view.container.querySelector('.inline-error')).toBeNull();
   },
 );
