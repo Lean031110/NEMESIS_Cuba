@@ -802,6 +802,11 @@ export class PostgresRuntimeStore {
                   WHERE earlier.world_id=c.world_id AND earlier.topic=c.topic
                     AND earlier.published_at_ms IS NULL
                     AND earlier.payload->'cycle' < c.payload->'cycle'
+                 UNION ALL
+                 -- An earlier leased job may still be preparing its first outbox row.
+                 SELECT 1 FROM runtime_jobs j
+                  WHERE j.world_id=c.world_id AND j.handler=c.topic AND j.status <> 'done'
+                    AND j.payload->'cycle' < c.payload->'cycle'
                ))
                AND (c.lease_until_ms IS NULL OR c.lease_until_ms <= $2)
              ORDER BY c.next_attempt_ms ASC, c.created_at_ms ASC, c.id ASC

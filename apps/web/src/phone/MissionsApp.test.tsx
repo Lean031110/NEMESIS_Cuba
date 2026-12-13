@@ -46,6 +46,30 @@ describe('MissionsApp', () => {
     vi.useRealTimers();
   });
 
+  it('presenta hora cubana y reintenta una apertura fallida', async () => {
+    vi.useFakeTimers();
+    const startsAtMs = Date.UTC(2026, 0, 1, 12);
+    vi.setSystemTime(startsAtMs - 1000);
+    const api = fakeApi([BASE]);
+    vi.mocked(api.missions)
+      .mockResolvedValueOnce({
+        items: [{ ...BASE, availability: 'scheduled', available: false, startsAtMs }],
+      })
+      .mockRejectedValueOnce(Error('offline'));
+    await act(async () => {
+      render(<MissionsApp api={api} onChanged={vi.fn()} />);
+    });
+    expect(screen.getByText(/Disponible desde/).textContent).toMatch(/7:00/);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200);
+    });
+    expect(api.missions).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1100);
+    });
+    expect(api.missions).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText('programada')).toBeNull();
+  });
   it('consulta al servidor al abrir y cerrar la ventana sin remontar', async () => {
     vi.useFakeTimers();
     const now = Date.now();

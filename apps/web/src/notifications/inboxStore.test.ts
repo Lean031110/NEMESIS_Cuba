@@ -305,6 +305,22 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().popupFloorSequence).toBe(9);
   });
 
+  it.each(['archive', 'markRead', 'markAllRead'] as const)(
+    'reconcilia %s interrumpido al renovar sesión',
+    async (op) => {
+      const api = new FakeApi();
+      const store = new NotificationInboxStore({ api, worldId: 'world' });
+      await store.load();
+      const pending =
+        op === 'markAllRead' ? store.markAllRead() : store[op](notification().notificationId);
+      store.cancelPendingReads();
+      await pending;
+      store.renewSession();
+      await store.syncNew();
+      expect(api.calls.filter((c) => c === 'list')).toHaveLength(2);
+      expect(store.getSnapshot().items[0]?.readAt).toBeNull();
+    },
+  );
   it('401 revoca una sola vez; 403 y 429 no cierran la sesión', async () => {
     const api = new FakeApi();
     let revoked = 0;
@@ -320,6 +336,9 @@ describe('NotificationInboxStore', () => {
     await store.load();
     expect(revoked).toBe(1);
     expect(store.getSnapshot().sessionInvalidated).toBe(true);
+    store.renewSession();
+    await store.load();
+    expect(revoked).toBe(2);
 
     const otherApi = new FakeApi();
     otherApi.listImpl = async () => ({ ok: false, status: 403, error: 'forbidden' });

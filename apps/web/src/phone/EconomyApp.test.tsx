@@ -106,6 +106,16 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it('la cartera sigue disponible si falla el listado de empleos', async () => {
+    const api = fakeApi();
+    api.economyVacancies = async () => {
+      throw Error('offline');
+    };
+    render(<EconomyApp api={api} onChanged={() => {}} />);
+    await screen.findByText('tasa v1');
+    fireEvent.click(screen.getByRole('tab', { name: 'negocios' }));
+    expect(await screen.findByText(/No se pudieron actualizar las vacantes/)).toBeTruthy();
+  });
   it('permite solicitar empleo sin administrar una empresa', async () => {
     const api = fakeApi();
     api.economyCompanies = async () => [];
@@ -131,7 +141,12 @@ describe('EconomyApp — negocios', () => {
     await waitFor(() => expect(attempted).toBe(7));
   });
   it('muestra empresas administradas y su tablero de producción', async () => {
-    render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
+    const api = fakeApi();
+    api.economyCompanyDashboard = async (...args) => ({
+      ...(await fakeApi().economyCompanyDashboard(...args)),
+      jobs: [],
+    });
+    render(<EconomyApp api={api} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     expect(await screen.findByText('Cooperativa Muebles del Pueblo')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));

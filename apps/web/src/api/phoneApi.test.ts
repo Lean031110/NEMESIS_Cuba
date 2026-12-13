@@ -89,12 +89,14 @@ describe('PhoneApi — sesión', () => {
     const keys: string[] = [];
     vi.stubGlobal('fetch', async (_url: unknown, init: RequestInit) => {
       keys.push(new Headers(init.headers).get('idempotency-key')!);
+      if (keys.length < 3)
+        expect(JSON.parse(String(init.body))).toEqual({ nem: 5, quoteId: 'quoted-terms' });
       if (keys.length === 1) throw Error('respuesta perdida');
       return response(200, { replayed: keys.length === 2 });
     });
     const phone = (characterId = 'ana') =>
       new PhoneApi({ worldId: 'cuba', characterId, pendingMutations });
-    await expect(phone().convertCadeca(5)).rejects.toMatchObject({ status: 0 });
+    await expect(phone().convertCadeca(5, 'quoted-terms')).rejects.toMatchObject({ status: 0 });
     expect(phone('bea').pendingCadeca).toBeNull();
     const current = phone();
     expect(current.pendingCadeca).toBe(5);

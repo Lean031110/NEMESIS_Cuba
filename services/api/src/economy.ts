@@ -284,12 +284,19 @@ export function registerEconomyRoutes(app: FastifyInstance, options: EconomyRout
       if (!Number.isSafeInteger(nem)) {
         return reply.code(400).send({ error: 'invalid_request', reason: 'se esperaba {nem}' });
       }
+      const quoteId = body?.['quoteId'];
+      if (
+        quoteId !== undefined &&
+        (typeof quoteId !== 'string' || !/^[0-9]{1,16}:[a-f0-9]{64}$/.test(quoteId))
+      )
+        return reply.code(400).send({ error: 'invalid_request' });
       return guard(request, reply, async () =>
         options.service.convertCadeca(
           {
             worldId,
             characterId: auth.principal?.playerId ?? '',
             nem,
+            ...(quoteId !== undefined && { quoteId }),
             idempotencyKey: key,
           },
           now(),

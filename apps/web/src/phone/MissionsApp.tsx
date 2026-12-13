@@ -1,3 +1,4 @@
+import { Button } from '../ui';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
@@ -8,7 +9,11 @@ function dateLabel(ms: number): string {
   const date = new Date(ms);
   return Number.isNaN(date.getTime())
     ? `${ms} ms UTC`
-    : date.toLocaleString('es-CU', { dateStyle: 'short', timeStyle: 'short' });
+    : date.toLocaleString('es-CU', {
+        dateStyle: 'short',
+        timeStyle: 'short',
+        timeZone: 'America/Havana',
+      });
 }
 
 export function MissionsApp({
@@ -25,6 +30,7 @@ export function MissionsApp({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const [failures, setFailures] = useState(0);
   const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     if (sessionSignal?.aborted) return;
@@ -33,9 +39,13 @@ export function MissionsApp({
       const response = await api.missions();
       if (sessionSignal?.aborted || request !== generation.current) return;
       setError(null);
+      setFailures(0);
       setMissions(response.items);
     } catch (caught) {
-      if (request === generation.current && !sessionSignal?.aborted) setError(errorLabel(caught));
+      if (request === generation.current && !sessionSignal?.aborted) {
+        setFailures((n) => n + 1);
+        setError(errorLabel(caught));
+      }
     }
   }, [api, sessionSignal]);
 
@@ -62,10 +72,14 @@ export function MissionsApp({
     const remaining = Math.min(...boundaries) - Date.now();
     const timer = setTimeout(
       () => void load(),
-      remaining <= 0 ? 15000 : Math.min(remaining + 100, 2147483647),
+      failures
+        ? Math.min(60000, 1000 * 2 ** Math.min(failures - 1, 6))
+        : remaining <= 0
+          ? 15000
+          : Math.min(remaining + 100, 2147483647),
     );
     return () => clearTimeout(timer);
-  }, [busy, missions, load, sessionSignal]);
+  }, [busy, missions, load, sessionSignal, failures]);
 
   async function claim(mission: MissionProgressView): Promise<void> {
     generation.current++;
@@ -131,14 +145,14 @@ export function MissionsApp({
                 {mission.claimStatus === 'paid' ? (
                   <span className="tag tag--ok">pagada</span>
                 ) : mission.claimStatus === 'pending' ? (
-                  <button
+                  <Button
                     type="button"
                     className="primary"
                     disabled={busy !== null}
                     onClick={() => void claim(mission)}
                   >
                     Reintentar cobro
-                  </button>
+                  </Button>
                 ) : mission.availability === 'expired' ? (
                   <span className="tag tag--danger">caducada</span>
                 ) : mission.availability === 'scheduled' ? (

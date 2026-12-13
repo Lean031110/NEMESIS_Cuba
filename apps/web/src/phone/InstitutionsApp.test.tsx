@@ -117,10 +117,17 @@ describe('InstitutionsApp', () => {
   });
 
   it('reabre un detalle tras renovar la sesión y no entrega controles de un padrón anterior al archivo', async () => {
+    let resolveOld!: () => void;
+    const stale = new Promise<void>((resolve) => {
+      resolveOld = resolve;
+    });
     const api = fakeApi({
       institution: vi
         .fn()
-        .mockImplementationOnce(() => new Promise(() => {}))
+        .mockImplementationOnce(async () => {
+          await stale;
+          return INSTITUTION;
+        })
         .mockResolvedValue({ ...INSTITUTION, status: 'archived' }),
     });
     const old = new AbortController();
@@ -130,6 +137,11 @@ describe('InstitutionsApp', () => {
     old.abort();
     view.rerender(<InstitutionsApp api={api} sessionSignal={new AbortController().signal} />);
     await screen.findByText('archivada', { selector: 'dd' });
+    await act(async () => {
+      resolveOld();
+      await stale;
+    });
+    expect(screen.getByText('archivada', { selector: 'dd' })).toBeTruthy();
     expect(screen.queryByTestId('institution-archive')).toBeNull();
     expect(screen.queryByTestId('institution-invite-role')).toBeNull();
     expect(screen.queryByText('Ana · Presidente/a')).toBeNull();
@@ -297,6 +309,63 @@ describe('InstitutionsApp', () => {
     expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
   });
 
+  it('una respuesta 410 de una vista anterior actualiza la nueva bandeja', async () => {
+    let expire!: () => void;
+    const pending = new Promise<void>((resolve) => {
+      expire = resolve;
+    });
+    let expired = false;
+    const api = fakeApi({
+      myInvitations: async () => ({ items: expired ? [] : [INVITATION] }),
+      respondInvitation: async () => {
+        await pending;
+        expired = true;
+        throw new ApiError(410, 'invitation_expired');
+      },
+    });
+    const first = render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    fireEvent.click(await screen.findByTestId('invitation-accept'));
+    first.unmount();
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+    await screen.findByTestId('invitation-accept');
+    await act(async () => {
+      expire();
+      await pending;
+    });
+    await waitFor(() => expect(screen.queryByTestId('invitation-card')).toBeNull());
+  });
+  it('conserva el siguiente destinatario mientras se confirma la invitación', async () => {
+    let done!: () => void;
+    const pending = new Promise<void>((r) => {
+      done = r;
+    });
+    const api = fakeApi({
+      inviteToInstitution: async () => {
+        await pending;
+        return INVITATION;
+      },
+    });
+    render(<InstitutionsApp api={api} />);
+    fireEvent.click(await screen.findByTestId('institution-card'));
+    const input = await screen.findByTestId('institution-invite-id');
+    fireEvent.change(input, { target: { value: '00000000-0000-4000-8000-000000000001' } });
+    fireEvent.click(screen.getByTestId('institution-invite-submit'));
+    fireEvent.change(input, { target: { value: 'siguiente' } });
+    const select = screen.getByTestId('institution-invite-role') as HTMLSelectElement;
+    const role = select.options[select.options.length - 1]!.value;
+    fireEvent.change(select, { target: { value: role } });
+    await act(async () => {
+      done();
+      await pending;
+    });
+    await waitFor(() => expect(api.institutionMembers).toHaveBeenCalledTimes(2));
+    expect(((await screen.findByTestId('institution-invite-id')) as HTMLInputElement).value).toBe(
+      'siguiente',
+    );
+    expect((screen.getByTestId('institution-invite-role') as HTMLSelectElement).value).toBe(role);
+  });
   it('refresca una invitación caducada y conserva el diagnóstico', async () => {
     let expired = false;
     const api = fakeApi({

@@ -498,13 +498,29 @@ async function main() {
           headers: authHeaders('token-ana'),
         })
       ).json().balances;
-      const res = await app.inject({
-        method: 'POST',
-        url: `/worlds/${WORLD}/economy/cadeca/conversions`,
-        headers: authHeaders('token-ana', key('conv')),
-        payload: { nem: 10 },
-      });
+      const { quoteId, expiresAtMs, quoteTtlMs } = await store.quoteCadeca(WORLD, 10, 1000000);
+      assert.equal(expiresAtMs, 1000000 + ECONOMY_RULE_SET_V0.cadeca.quoteTtlMs);
+      const idempotencyKey = key('conv');
+      const convert = (quoteId) =>
+        app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+          headers: authHeaders('token-ana', idempotencyKey),
+          payload: { nem: 10, quoteId },
+        });
+      const expired = await store.quoteCadeca(WORLD, 10, 1000000 - quoteTtlMs - 1);
+      const different = await store.quoteCadeca(WORLD, 11, 1000000);
+      for (const other of [expired.quoteId, different.quoteId, expiresAtMs + ':' + '0'.repeat(64)])
+        assert.equal((await convert(other)).json().error, 'cadeca_rate_expired');
+      assert.equal((await convert({})).statusCode, 400);
+      const res = await convert(quoteId);
       assert.equal(res.statusCode, 200);
+      const receipt = await store.convertCadeca(
+        { worldId: WORLD, characterId: 'ana', nem: 10, idempotencyKey, quoteId },
+        expiresAtMs + 1,
+      );
+      assert.equal(receipt.conversionId, res.json().conversionId);
+      assert.equal(receipt.replayed, true);
       const after = (
         await app.inject({
           method: 'GET',

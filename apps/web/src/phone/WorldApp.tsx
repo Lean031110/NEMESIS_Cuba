@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -150,9 +150,34 @@ export function WorldApp({
     return () => clearInterval(timer);
   }, [active, api]);
 
+  const eventsActive = useRef(false);
   const siestaActive =
     life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
 
+  useEffect(() => {
+    eventsActive.current = siestaActive;
+  }, [siestaActive]);
+  useEffect(() => {
+    if (!active || sessionSignal?.aborted) return;
+    let mounted = true;
+    let pending = false;
+    const timer = setInterval(async () => {
+      if (pending || !eventsActive.current || document.hidden || sessionSignal?.aborted) return;
+      pending = true;
+      try {
+        const next = await api.events(12);
+        if (mounted && !sessionSignal?.aborted) setEvents(next.items);
+      } catch {
+        /* Preserve the last confirmed events during an outage. */
+      } finally {
+        pending = false;
+      }
+    }, 1000);
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, [active, api, sessionSignal]);
   useEffect(() => {
     if (!active) return undefined;
     let mounted = true;
@@ -166,11 +191,6 @@ export function WorldApp({
             api.life().then((next) => {
               if (mounted) setLife((old) => (old && old.version > next.version ? old : next));
             }),
-            siestaActive
-              ? api.events(12).then((next) => {
-                  if (mounted && !sessionSignal?.aborted) setEvents(next.items);
-                })
-              : undefined,
             api.clock().then((next) => {
               if (mounted) setClock((old) => latestClock(old, next));
             }),

@@ -2860,13 +2860,6 @@ export class EconomyWorldStore implements WorldEconomyService {
     const goodsMinor = units * asInt(orderRow.unit_price_minor, 'unit_price_minor');
     const totalMinor = asInt(orderRow.total_minor, 'total_minor');
     const freightMinor = asInt(orderRow.freight_minor, 'freight_minor');
-    const escrow = await this.#systemAccount(client, worldId, 'TRADE_ESCROW');
-    const buyerWallet = await this.#ensureWallet(
-      client,
-      worldId,
-      'firm',
-      orderRow.buyer_company_id,
-    );
     const transit = await client.query<{ lot_id: string }>(
       `SELECT lot_id FROM economy_inventory_lot
         WHERE world_id = $1 AND source_ref = $2 AND status = 'in_transit' FOR UPDATE`,
@@ -2888,6 +2881,14 @@ export class EconomyWorldStore implements WorldEconomyService {
         }
       }
     }
+    // Dispatch also locks destination capacity before escrow and buyer accounts.
+    const escrow = await this.#systemAccount(client, worldId, 'TRADE_ESCROW');
+    const buyerWallet = await this.#ensureWallet(
+      client,
+      worldId,
+      'firm',
+      orderRow.buyer_company_id,
+    );
     if (effectiveOutcome === 'delivered') {
       await client.query(
         `UPDATE economy_inventory_lot

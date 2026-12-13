@@ -224,6 +224,7 @@ export interface CadecaRatePublic {
 }
 
 export interface CadecaQuoteView extends CadecaRatePublic {
+  readonly quoteId: string;
   readonly nemMinor: number;
   readonly grossCuprMinor: number;
   readonly feeCuprMinor: number;

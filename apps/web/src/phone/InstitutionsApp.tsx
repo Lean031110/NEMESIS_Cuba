@@ -204,7 +204,10 @@ export function InstitutionsApp({
   }, [actorRole, selected]);
 
   useEffect(() => {
-    setInviteRole(inviteRoles[0]?.key ?? '');
+    if (inviteRoles.length)
+      setInviteRole((current) =>
+        inviteRoles.some((role) => role.key === current) ? current : inviteRoles[0]!.key,
+      );
   }, [inviteRoles]);
 
   const open = useCallback(
@@ -214,10 +217,11 @@ export function InstitutionsApp({
       if (selectedId.current !== institution.institutionId) {
         lastRoster.current = [];
         setRoleDrafts({});
+        setInviteId('');
+        setInviteRole('');
       }
       selectedId.current = institution.institutionId;
       setSelected({ ...institution, myRole: null });
-      setInviteId('');
       setMembers([]);
       setRoster('loading');
       setError(null);
@@ -378,7 +382,7 @@ export function InstitutionsApp({
           caught.code,
         )
       )
-        loadRef.current();
+        publishChange(invitation.institutionId);
     } finally {
       setBusy(null);
     }

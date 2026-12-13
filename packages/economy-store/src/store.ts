@@ -117,6 +117,14 @@ function hashRequest(payload: unknown): string {
 
 const ID_HASH_FORMAT = 'economy-v1';
 
+// A quote identifier binds the user's confirmation, never a source of prices.
+function cadecaQuoteId(
+  worldId: string,
+  quote: ReturnType<typeof quoteCadecaPure>,
+  expiresAtMs = quote.expiresAtMs,
+): string {
+  return `${expiresAtMs}:${hashRequest([worldId, quote.nemMinor, quote.rateVersion, quote.rateMinor, quote.spreadBp, quote.feeCuprMinor, quote.netCuprMinor, expiresAtMs])}`;
+}
 function operationHash(operation: string, payload: unknown): string {
   return hashRequest({ format: ID_HASH_FORMAT, operation, payload });
 }
@@ -1012,7 +1020,7 @@ export class EconomyStore implements EconomyService {
             min_nem: number;
             max_nem: number;
             daily_cap_nem: number;
-            quote_ttl_ms: number;
+            quote_ttl_ms: string | number;
           }
         | undefined;
       if (rate === undefined) {
@@ -1025,7 +1033,7 @@ export class EconomyStore implements EconomyService {
         minNem: rate.min_nem,
         maxNem: rate.max_nem,
         dailyCapNem: rate.daily_cap_nem,
-        quoteTtlMs: rate.quote_ttl_ms,
+        quoteTtlMs: asSafeInt(rate.quote_ttl_ms, 'quote_ttl_ms'),
       };
     } finally {
       client.release();
@@ -1073,7 +1081,7 @@ export class EconomyStore implements EconomyService {
             min_nem: number;
             max_nem: number;
             daily_cap_nem: number;
-            quote_ttl_ms: number;
+            quote_ttl_ms: string | number;
           }
         | undefined;
       if (rate === undefined) {
@@ -1087,12 +1095,13 @@ export class EconomyStore implements EconomyService {
           minNem: rate.min_nem,
           maxNem: rate.max_nem,
           dailyCapNem: rate.daily_cap_nem,
-          quoteTtlMs: rate.quote_ttl_ms,
+          quoteTtlMs: asSafeInt(rate.quote_ttl_ms, 'quote_ttl_ms'),
         },
         rate.rate_version,
       );
       const quote = quoteCadecaPure(nem, view, nowMs);
       const full: CadecaQuoteView = {
+        quoteId: cadecaQuoteId(worldId, quote),
         ...quote,
         minNem: view.minNem,
         maxNem: view.maxNem,
@@ -1115,7 +1124,7 @@ export class EconomyStore implements EconomyService {
         characterId,
         idempotencyKey,
         'economy.cadeca.convert',
-        { nem },
+        request.quoteId !== undefined ? { nem, quoteId: request.quoteId } : { nem },
       );
       if (idem.replay !== null) {
         return idem.replay;
@@ -1144,7 +1153,7 @@ export class EconomyStore implements EconomyService {
             min_nem: number;
             max_nem: number;
             daily_cap_nem: number;
-            quote_ttl_ms: number;
+            quote_ttl_ms: string | number;
           }
         | undefined;
       if (rate === undefined) {
@@ -1158,9 +1167,19 @@ export class EconomyStore implements EconomyService {
         minNem: rate.min_nem,
         maxNem: rate.max_nem,
         dailyCapNem: rate.daily_cap_nem,
-        quoteTtlMs: rate.quote_ttl_ms,
+        quoteTtlMs: asSafeInt(rate.quote_ttl_ms, 'quote_ttl_ms'),
       };
       const quote = quoteCadecaPure(nem, view, nowMs);
+      if (request.quoteId !== undefined) {
+        const expiresAtMs = Number(request.quoteId.split(':', 1)[0]);
+        if (
+          !Number.isSafeInteger(expiresAtMs) ||
+          expiresAtMs < nowMs ||
+          expiresAtMs > quote.expiresAtMs ||
+          request.quoteId !== cadecaQuoteId(worldId, quote, expiresAtMs)
+        )
+          throw new EconomyError('cadeca_rate_expired', 'Vuelve a cotizar antes de confirmar.');
+      }
       const convertedToday = await this.#cadecaConvertedToday(client, worldId, characterId);
       const remaining = remainingDailyAllowance(convertedToday, view);
       if (nem > remaining) {

@@ -115,3 +115,96 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
     vi.useRealTimers();
   }
 });
+
+it('un evento lento no retiene los signos vitales y llega después de la siesta', async () => {
+  vi.useFakeTimers();
+  try {
+    const api = new PhoneApi({ worldId: 'world', characterId: 'actor' });
+    const now = Date.now();
+    const life = { ...LIFE, worldId: 'world', characterId: 'actor' };
+    const reads = vi.spyOn(api, 'life').mockResolvedValue({ ...life, version: 3, siesta: null });
+    for (const version of [1, 2])
+      reads.mockResolvedValueOnce({
+        ...life,
+        version,
+        siesta: { startedAtMs: now - 27500, endsAtMs: now + 2500 },
+      });
+    vi.spyOn(api, 'clock').mockResolvedValue({ ...clock, worldId: 'world' });
+    vi.spyOn(api, 'position').mockResolvedValue({
+      worldId: 'world',
+      playerId: 'actor',
+      x: 1000,
+      y: 1000,
+      version: 1,
+      sequence: 0,
+      facing: 'south',
+      updatedAtMs: 1,
+    });
+    vi.spyOn(api, 'neighborhood').mockResolvedValue({
+      id: 'lab',
+      name: 'Lab',
+      municipality: 'Lab',
+      testOnly: true,
+      width: 12000,
+      height: 12000,
+      spawn: { x: 1000, y: 1000 },
+      obstacles: [],
+      places: [],
+    });
+    vi.spyOn(api, 'npcs').mockResolvedValue({ worldId: 'world', items: [] });
+    let finish!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const events = vi
+      .spyOn(api, 'events')
+      .mockResolvedValueOnce({ items: [] })
+      .mockImplementation(async () => {
+        await gate;
+        return {
+          items: [
+            {
+              sequence: 1,
+              id: 'evt',
+              type: 'Fin de descanso',
+              version: 1,
+              producer: 'world',
+              subject: null,
+              tick: 1,
+              payload: {},
+              hash: 'test',
+              recordedAt: new Date().toISOString(),
+            },
+          ],
+        };
+      });
+    await act(async () => {
+      render(
+        <WorldApp
+          api={api}
+          active
+          session={{
+            ...session,
+            character: { characterId: 'actor', worldId: 'world', name: 'Prueba' },
+          }}
+          onUnauthorized={() => {}}
+          onNavigate={() => {}}
+        />,
+      );
+    });
+    for (let i = 0; i < 2; i++)
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1000);
+      });
+    expect(reads).toHaveBeenCalledTimes(3);
+    expect(events).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      finish();
+      await gate;
+    });
+    expect(screen.getByText('Fin de descanso')).toBeTruthy();
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
+});

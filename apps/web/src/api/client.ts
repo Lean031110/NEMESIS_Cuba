@@ -210,6 +210,8 @@ export function errorLabel(error: unknown): string {
         return 'La sesión caducó. Entra de nuevo.';
       case 'forbidden':
         return 'No tienes permiso para esa acción.';
+      case 'cadeca_rate_expired':
+        return 'La cotización venció o cambió. Solicita otra antes de confirmar.';
       case 'rate_limited':
         return 'Demasiadas acciones seguidas. Espera un momento.';
       case 'friendship_required':

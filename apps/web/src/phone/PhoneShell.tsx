@@ -206,6 +206,7 @@ export function PhoneShell({
 
   useEffect(() => {
     if (sessionSignal?.aborted) return;
+    inbox.renewSession();
     const cancel = () => inbox.cancelPendingReads();
     sessionSignal?.addEventListener('abort', cancel, { once: true });
     void inbox.syncNew();
@@ -452,6 +453,7 @@ export function PhoneShell({
             )}
             {app === 'social' && (
               <SocialApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 initialTab={socialTab}

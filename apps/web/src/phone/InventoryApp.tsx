@@ -246,9 +246,9 @@ export function InventoryApp({
       {readError !== null && (
         <div>
           <p className="inline-error">{readError}</p>
-          <button type="button" disabled={busyId !== null} onClick={() => void load()}>
+          <Button type="button" disabled={busyId !== null} onClick={() => void load()}>
             Actualizar inventario
-          </button>
+          </Button>
         </div>
       )}
       {error !== null && <p className="inline-error">{error}</p>}

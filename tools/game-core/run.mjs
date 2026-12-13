@@ -1167,6 +1167,7 @@ async function main() {
               clearTimeout(deadline);
             }
           }
+          let failure;
           try {
             await waitBatch();
             if (disconnectIdle) {
@@ -1229,10 +1230,20 @@ async function main() {
                   (await checkpoint()),
               );
             }
-          } finally {
+          } catch (error) {
+            failure = error;
+          }
+          try {
             if (disconnectIdle && child.connected) child.disconnect();
             await stopWorker();
+          } catch (cleanup) {
+            if (!failure) throw cleanup;
+            throw new AggregateError(
+              [failure, cleanup],
+              `${failure.message}; cierre: ${cleanup.message}`,
+            );
           }
+          if (failure) throw failure;
           return (
             await pool.query(
               'SELECT energy,hunger,last_applied_ms FROM game_character_life WHERE world_id=$1 AND character_id=$2',
@@ -1483,6 +1494,7 @@ async function main() {
       });
       await test('el timeout de lectura del driver descarta la transacción sin esperar ROLLBACK', async () => {
         const url = new URL(pool.options.connectionString);
+        url.searchParams.set('statement_timeout', '5000');
         url.searchParams.set('query_timeout', '100');
         const slow = createPgPool({ connectionString: url.href, maxConnections: 1 });
         try {
@@ -3826,6 +3838,11 @@ async function main() {
             (read) => read.worldTimeMs === clockConcurrent.worldTimeMs - baseConcurrent - 30_000,
           ),
         );
+        // Completion alone advances the mission even when no start audit was requested.
+        await game.startSiesta(WORLD, characterId, concurrentStart + 40000, false);
+        assert.equal(await naps(), priorNaps + 1);
+        await game.getLife(WORLD, characterId, concurrentStart + 70000);
+        assert.equal(await naps(), priorNaps + 2);
       });
 
       await test('la API de NPC crea, lista y decide', async () => {

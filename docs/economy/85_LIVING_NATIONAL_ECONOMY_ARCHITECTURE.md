@@ -215,7 +215,20 @@ Orden diario:
 
 <!-- coderabbit-ai-generated-section:v1:b050a54d8b9aef008834a85da486cae2bd782271b8eaad2df58d5cb852789342 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:95e7919da459d57c4101ece0464db88a9965cd51a6313dc53629a74ba17908d4 -->
+
 El ciclo diario usa el tick programado, el origen y el paso persistidos. Cada fase confirma su transacción con un recibo propio; la nómina se identifica por empresa y día. El outbox retiene días posteriores mientras haya un día anterior sin acuse en el mismo mundo. Si pasa a la cola de fallos definitivos, investigar y recuperar ese mensaje antes de continuar. No simular el acuse ni borrar recibos. Una entrega anterior no puede rebobinar precios ya confirmados.
+
+### Recuperación de un día sin acuse
+
+1. Pausar los **consumidores de la cola** del mundo afectado y drenar sus transacciones. El tiempo mundial sigue avanzando. Conservar una copia de filas, identificadores, intentos, errores y recibos. Revisar por ciclo ascendente tanto `runtime_jobs` (`handler = 'economy.world.daily'`) como `runtime_outbox` (`topic` del mismo nombre). Un trabajo anterior aún sin mensaje también bloquea al día posterior. Ante un lease vivo esperar a su propietario. Si el trabajo está en `dead` y no emitió mensaje, investigar ese trabajo antes de reintentar el mismo ID mediante recuperación controlada del scheduler. No crear un mensaje sustitutivo.
+2. Para el primer mensaje pendiente, comprobar `world_id`, `payload.cycle`, `payload.tick`, fecha UTC derivada del calendario persistido, `payload.day` y clave original. Conciliar envíos y comercio exterior por sus estados, inventario y asientos. Comparar `economy_cycle_run` para `foreign_trade`, `production`, `logistics`, `households`, `pricing` e `indicators`, los recibos `economy_payroll_run` por empresa y día y sus líneas, y `economy_indicator_snapshot` por ciclo. No deducir pagos a partir de la instantánea. Si hay asientos sin recibo o faltan efectos de una fase confirmada, detener la recuperación y reconciliar en copia.
+3. Corregir la causa y ensayar la reentrega en una restauración. Si todos los efectos existen falta el acuse; si hay fases pendientes, deben completarse. En ambos casos reentregar el mensaje original: el consumidor reconoce los recibos. Si quedó en fallo definitivo, con aprobación del operador, bloquear **esa fila** en una transacción, verificar que sigue sin acuse, sin lease y con el mismo instante de fallo, conceder un intento adicional (`max_attempts = attempts + 1` cuando se agotaron), quitar solo `dead_lettered_at_ms` y programar `next_attempt_ms = 0`. Exigir exactamente una fila, conservar historial e identificadores y registrar la intervención. No alterar `published_at_ms` ni borrar recibos.
+4. Reanudar con un publicador, verificar el acuse real, un pago por empresa y día, igualdad de los saldos ya confirmados e indicadores sin duplicación antes de permitir el siguiente ciclo. Si vuelve a fallar, mantener aislados los consumidores y revisar la causa. Un reinicio por sí solo no recupera un fallo definitivo.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 La identidad de una solicitud es mundo, actor y clave. Las claves internas de pedidos y movimientos se derivan para no colisionar entre actores. En un envío consolidado se conserva el primer vencimiento de los lotes de origen, también al devolverlo. La recepción manual aplica la misma decisión de pérdida que la automática. Sin caja para importar combustible se registra un ciclo sin compra y continúa la liquidación. La suspensión no interrumpe el cómputo de impagos.
 

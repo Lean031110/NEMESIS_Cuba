@@ -32,6 +32,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
   const [nemInput, setNemInput] = useState('1');
   const [products, setProducts] = useState<StateProductView[]>([]);
   const [listings, setListings] = useState<RevolicoListingView[]>([]);
+  const [jobsError, setJobsError] = useState(false);
   const [vacancies, setVacancies] = useState<EconomyJobView[]>([]);
   const [companies, setCompanies] = useState<EconomyCompanyView[]>([]);
   const [dashboard, setDashboard] = useState<EconomyCompanyDashboard | null>(null);
@@ -49,17 +50,24 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     setError(null);
     if (sessionSignal?.aborted) return;
     try {
-      const [nextVacancies, nextWallet, nextRate, nextProducts, nextListings, nextCompanies] =
-        await Promise.all([
-          api.economyVacancies(),
-          api.wallet(),
-          api.cadecaRate(),
-          api.products(),
-          api.revolicoListings(),
-          api.economyCompanies(),
-        ]);
+      void api.economyVacancies().then(
+        (items) => {
+          if (sessionSignal?.aborted) return;
+          setVacancies(items);
+          setJobsError(false);
+        },
+        () => {
+          if (!sessionSignal?.aborted) setJobsError(true);
+        },
+      );
+      const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
+        api.wallet(),
+        api.cadecaRate(),
+        api.products(),
+        api.revolicoListings(),
+        api.economyCompanies(),
+      ]);
       if (sessionSignal?.aborted) return;
-      setVacancies(nextVacancies);
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
@@ -106,11 +114,12 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     }
   }
 
-  const jobs = dashboard?.jobs ?? vacancies;
+  const jobs = vacancies;
   const pending = api.pendingCadeca ?? null;
   async function convert(nem: number): Promise<string> {
-    const result = await api.convertCadeca(nem);
+    const confirmed = quote;
     setQuote(null);
+    const result = await api.convertCadeca(nem, confirmed?.quoteId);
     return result.replayed
       ? `Conversión ya registrada: ${result.nemMinor} NEM. Recibo: ${formatMinor(result.netCuprMinor, 'CUP-R')}.`
       : `Convertidos ${result.nemMinor} NEM. Recibes ${formatMinor(result.netCuprMinor, 'CUP-R')}.`;
@@ -125,7 +134,13 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
     setBusy(true);
     setError(null);
     try {
-      setQuote(await api.cadecaQuote(nem));
+      const next = await api.cadecaQuote(nem);
+      if (!next.quoteId) {
+        setQuote(null);
+        setError('No se pudo verificar la cotización. Vuelve a intentarlo.');
+        return;
+      }
+      setQuote(next);
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -188,7 +203,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
           ) : (
             <>
               <p className="muted small">
-                Compra de CUP con NEM. La tasa aplicada queda guardada en cada conversión.
+                Conversión de NEM a CUP-R. La tasa aplicada queda guardada en cada conversión.
               </p>
               <div className="quote-row">
                 <label>
@@ -348,7 +363,8 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
             ))}
 
           <h4>Empleo</h4>
-          {jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
+          {jobsError && <p role="status">No se pudieron actualizar las vacantes.</p>}
+          {!jobsError && jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
           {jobs.map((job) => (
             <div key={job.jobId} className="product-card">
               <div>
@@ -359,7 +375,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
                   · {job.filled}/{job.positions} plazas · {formatMinor(job.wageMinor)} · {job.shift}
                 </small>
               </div>
-              <button
+              <Button
                 type="button"
                 className="ghost small"
                 disabled={busy || job.filled >= job.positions}
@@ -371,7 +387,7 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
                 }
               >
                 Solicitar
-              </button>
+              </Button>
             </div>
           ))}
 

@@ -185,14 +185,18 @@ export class PhoneApi {
   }
   get pendingCadeca(): number | null {
     const value = this.#pendingMutations.get(this.#cadecaSlot);
-    return value === undefined ? null : Number(value.split(':', 1)[0]);
+    return value === undefined ? null : (JSON.parse(value) as { nem: number }).nem;
   }
-  async convertCadeca(nem: number): Promise<CadecaConversionView> {
+  async convertCadeca(nem: number, quoteId?: string): Promise<CadecaConversionView> {
     const slot = this.#cadecaSlot;
     const prior = this.#pendingMutations.get(slot);
     if (prior && this.pendingCadeca !== nem) throw new ApiError(409, 'conversion_pending');
-    const operation = prior ?? nem + ':' + newIdempotencyKey();
-    const key = operation.slice(operation.indexOf(':') + 1);
+    const operation = prior ?? JSON.stringify({ nem, key: newIdempotencyKey(), quoteId });
+    const { key, ...body } = JSON.parse(operation) as {
+      key: string;
+      nem: number;
+      quoteId?: string;
+    };
     this.#pendingMutations.set(slot, operation);
     const clear = () => {
       if (this.#pendingMutations.get(slot) === operation) this.#pendingMutations.delete(slot);
@@ -200,7 +204,7 @@ export class PhoneApi {
     try {
       const result = await this.#call<CadecaConversionView>(
         world(this.worldId, '/economy/cadeca/conversions'),
-        { method: 'POST', body: JSON.stringify({ nem }) },
+        { method: 'POST', body: JSON.stringify(body) },
         key,
       );
       clear();
