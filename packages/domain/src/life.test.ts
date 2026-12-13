@@ -89,7 +89,14 @@ describe('metabolismo pasivo (saciedad = 100)', () => {
     expect(twoHours.hunger).toBe(92);
     expect(halfHour.energy).toBe(98.5);
     expect(halfHour.hunger).toBe(98);
-    expect(oneHour.energy - twoHours.energy).toBe(oneHour.energy - 94);
+    expect(oneHour.energy).toBe(97);
+    const rates = { energyDecayPerHour: 1, satietyDecayPerHour: 1 };
+    const first = applyPassiveDecay(createLifeState(), 1000, rates);
+    expect(first.energy).toBeLessThan(100);
+    const split = applyPassiveDecay(first, 1000, rates);
+    const continuous = applyPassiveDecay(createLifeState(), 2000, rates);
+    expect(split.energy).toBeCloseTo(continuous.energy, 10);
+    expect(split.hunger).toBeCloseTo(continuous.hunger, 10);
   });
 
   it('aplica desgaste solo al tiempo activo (excluye la siesta)', () => {

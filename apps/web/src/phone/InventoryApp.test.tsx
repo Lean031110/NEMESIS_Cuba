@@ -3,23 +3,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/client';
-import type { PhoneApi } from '../api/phoneApi';
-import type { InventoryItem, LifeSnapshot } from '../api/types';
+import { PhoneApi } from '../api/phoneApi';
+import { LIFE } from './phoneFixtures.test-support';
+import type { InventoryItem } from '../api/types';
 import { InventoryApp } from './InventoryApp';
-
-const LIFE: LifeSnapshot = {
-  worldId: 'cuba',
-  characterId: 'ana',
-  energy: 50,
-  hunger: 50,
-  mood: 'neutral',
-  siesta: null,
-  timeOffsetMs: 0,
-  siestaWorldStartMs: null,
-  version: 1,
-  updatedAtMs: 1_000,
-  worldTimeMs: 1_000,
-};
 
 const PAN: InventoryItem = {
   productId: 'pan',
@@ -34,13 +21,11 @@ const PAN: InventoryItem = {
 };
 
 function fakeApi(eat: PhoneApi['eat']): PhoneApi {
-  return {
-    worldId: LIFE.worldId,
-    characterId: LIFE.characterId,
-    inventory: vi.fn(async () => ({ items: [PAN] })),
-    life: vi.fn(async () => LIFE),
-    eat,
-  } as unknown as PhoneApi;
+  const api = new PhoneApi(LIFE);
+  vi.spyOn(api, 'inventory').mockResolvedValue({ items: [PAN] });
+  vi.spyOn(api, 'life').mockResolvedValue(LIFE);
+  api.eat = eat;
+  return api;
 }
 
 describe('InventoryApp', () => {
@@ -203,8 +188,10 @@ describe('InventoryApp', () => {
     );
     vi.mocked(api.life).mockRejectedValue(new ApiError(503, 'invalid_metabolism_policy'));
     const mounted = render(<InventoryApp api={api} />);
+    await waitFor(() => expect(mounted.container.querySelector('.inline-error')).toBeTruthy());
     fireEvent.click(await screen.findByText('Confirmar consumo de pan'));
     await screen.findByTestId('inventory-notice');
+    expect(mounted.container.querySelector('.inline-error')).toBeNull();
     await act(async () => finish({ items: [PAN] }));
     expect(screen.queryByTestId('eat-pan')).toBeNull();
     mounted.unmount();

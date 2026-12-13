@@ -491,49 +491,56 @@ describe('InstitutionsApp', () => {
     await waitFor(() => expect(screen.queryByTestId('invitation-accept')).toBeNull());
   });
 
-  it('refresca el directorio con los filtros actuales cuando termina una mutación', async () => {
-    let complete!: (value: Awaited<ReturnType<InstitutionsApi['respondInvitation']>>) => void;
-    const pending = new Promise<Awaited<ReturnType<InstitutionsApi['respondInvitation']>>>(
-      (resolve) => {
-        complete = resolve;
-      },
-    );
-    const list = vi.fn(async () => ({ items: [INSTITUTION], total: 1 }));
-    const api = fakeApi({
-      myInvitations: vi.fn(async () => ({ items: [INVITATION] })),
-      institutions: list,
-      respondInvitation: vi.fn(() => pending),
-    });
-    render(<InstitutionsApp api={api} />);
-
-    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
-    fireEvent.click(await screen.findByTestId('invitation-accept'));
-    await waitFor(() => expect(api.respondInvitation).toHaveBeenCalledTimes(1));
-
-    fireEvent.click(screen.getByTestId('institutions-tab-directory'));
-    fireEvent.change(screen.getByTestId('institutions-filter-text'), {
-      target: { value: 'Hospital' },
-    });
-    await waitFor(() =>
-      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
-    );
-
-    const beforeRefresh = list.mock.calls.length;
-    const previousCalls = list.mock.calls.length;
-    await act(async () => {
-      complete({
-        invitation: { ...INVITATION, status: 'accepted' },
-        membership: MEMBER,
-        replayed: false,
+  it.each([false, true])(
+    'refresca el directorio con los filtros actuales cuando termina una mutación (remontar: %s)',
+    async (remount) => {
+      let complete!: (value: Awaited<ReturnType<InstitutionsApi['respondInvitation']>>) => void;
+      const pending = new Promise<Awaited<ReturnType<InstitutionsApi['respondInvitation']>>>(
+        (resolve) => {
+          complete = resolve;
+        },
+      );
+      const list = vi.fn(async () => ({ items: [INSTITUTION], total: 1 }));
+      const api = fakeApi({
+        myInvitations: vi.fn(async () => ({ items: [INVITATION] })),
+        institutions: list,
+        respondInvitation: vi.fn(() => pending),
       });
-      await pending;
-    });
-    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(previousCalls));
-    await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(beforeRefresh));
-    await waitFor(() =>
-      expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
-    );
-  });
+      const view = render(<InstitutionsApp api={api} />);
+
+      fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+      fireEvent.click(await screen.findByTestId('invitation-accept'));
+      await waitFor(() => expect(api.respondInvitation).toHaveBeenCalledTimes(1));
+
+      if (remount) {
+        view.unmount();
+        render(<InstitutionsApp api={api} />);
+      }
+      fireEvent.click(screen.getByTestId('institutions-tab-directory'));
+      fireEvent.change(screen.getByTestId('institutions-filter-text'), {
+        target: { value: 'Hospital' },
+      });
+      await waitFor(() =>
+        expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+      );
+
+      const beforeRefresh = list.mock.calls.length;
+      const previousCalls = list.mock.calls.length;
+      await act(async () => {
+        complete({
+          invitation: { ...INVITATION, status: 'accepted' },
+          membership: MEMBER,
+          replayed: false,
+        });
+        await pending;
+      });
+      await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(previousCalls));
+      await waitFor(() => expect(list.mock.calls.length).toBeGreaterThan(beforeRefresh));
+      await waitFor(() =>
+        expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ query: 'Hospital' })),
+      );
+    },
+  );
 
   it.each([
     [true, false],

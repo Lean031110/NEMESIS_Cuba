@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import type { PhoneApi } from '../api/phoneApi';
-import type { AuthSession } from '../auth/authApi';
+import { PhoneApi } from '../api/phoneApi';
+import { session, wallet } from './phoneFixtures.test-support';
 import { EconomyApp } from './EconomyApp';
 import { MissionsApp } from './MissionsApp';
 import { ProfileApp } from './ProfileApp';
@@ -16,47 +16,77 @@ it.each(['economy', 'missions', 'profile'])(
   'recupera la lectura de %s después de una cancelación sin recrear el teléfono',
   async (app) => {
     const old = new AbortController();
-    const read = vi
-      .fn()
-      .mockImplementationOnce(
-        () =>
-          new Promise((_, reject) =>
-            old.signal.addEventListener('abort', () => reject(Error('cancelada'))),
-          ),
-      )
-      .mockResolvedValue(
-        app === 'economy'
-          ? { balances: { CUP: 500, NEM: 0, 'CUP-R': 0 } }
-          : app === 'missions'
-            ? {
+    const api = new PhoneApi(session.character);
+    const cancelled = () =>
+      new Promise<never>((_, reject) =>
+        old.signal.addEventListener('abort', () => reject(Error('cancelada')), { once: true }),
+      );
+    const read =
+      app === 'economy'
+        ? vi.spyOn(api, 'wallet').mockImplementationOnce(cancelled).mockResolvedValue(wallet)
+        : app === 'missions'
+          ? vi
+              .spyOn(api, 'missions')
+              .mockImplementationOnce(cancelled)
+              .mockResolvedValue({
                 items: [
                   {
+                    worldId: api.worldId,
                     missionId: 'm',
                     title: 'Misión recuperada',
                     description: 'x',
+                    condition: { type: 'movement_count', min: 1 },
+                    rewardCupMinor: 10,
+                    active: true,
+                    version: 1,
                     current: 0,
                     target: 1,
-                    rewardCupMinor: 10,
+                    completed: false,
+                    startsAtMs: null,
+                    expiresAtMs: null,
+                    availability: 'available',
+                    available: true,
+                    claimStatus: 'none',
+                    journalId: null,
                   },
                 ],
-              }
-            : { name: 'Perfil recuperado', visibility: {} },
-      );
-    const api = {
-      wallet: read,
-      cadecaRate: async () => ({ rateVersion: 3 }),
-      economyCompanies: vi.fn(async () => []),
-      economyVacancies: vi.fn(async () => []),
-      products: async () => [],
-      revolicoListings: async () => [],
-      missions: read,
-      profile: read,
-    } as unknown as PhoneApi;
+              })
+          : vi
+              .spyOn(api, 'profile')
+              .mockImplementationOnce(cancelled)
+              .mockResolvedValue({
+                worldId: api.worldId,
+                characterId: api.characterId,
+                name: 'Perfil recuperado',
+                bio: null,
+                city: null,
+                province: null,
+                occupation: null,
+                avatarKey: null,
+                visibility: {
+                  bio: false,
+                  city: false,
+                  province: false,
+                  occupation: false,
+                  avatar: false,
+                },
+                version: 1,
+                updatedAt: null,
+              });
+    vi.spyOn(api, 'cadecaRate').mockResolvedValue({
+      rateVersion: 3,
+      rateMinor: 100,
+      spreadBp: 0,
+      minNem: 1,
+      maxNem: 10,
+      dailyCapNem: 100,
+      quoteTtlMs: 60000,
+    });
+    vi.spyOn(api, 'products').mockResolvedValue([]);
+    vi.spyOn(api, 'revolicoListings').mockResolvedValue([]);
+    vi.spyOn(api, 'economyCompanies').mockResolvedValue([]);
+    vi.spyOn(api, 'economyVacancies').mockResolvedValue([]);
     vi.stubGlobal('fetch', async () => Response.json({ emailVerified: true }));
-    const session = {
-      character: { name: 'Ana', characterId: 'a' },
-      account: { username: 'ana' },
-    } as AuthSession;
     const page = (sessionSignal: AbortSignal) =>
       app === 'economy' ? (
         <EconomyApp api={api} onChanged={() => {}} sessionSignal={sessionSignal} />

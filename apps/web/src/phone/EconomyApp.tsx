@@ -13,6 +13,7 @@ import type {
   RevolicoListingView,
   StateProductView,
 } from '../api/types';
+import { Button } from '../ui';
 import { formatMinor } from './format';
 
 export interface EconomyAppProps {
@@ -173,6 +174,15 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
             <h3>CADECA</h3>
             {rate !== null && <span className="tag">tasa v{rate.rateVersion}</span>}
           </div>
+          {pending !== null && (
+            <Button
+              type="button"
+              disabled={busy}
+              onClick={() => void action(() => convert(pending))}
+            >
+              Reintentar conversión pendiente de {pending} NEM
+            </Button>
+          )}
           {rate === null ? (
             <p className="muted">Cargando tasa…</p>
           ) : (
@@ -200,15 +210,6 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
                   Cotizar
                 </button>
               </div>
-              {pending !== null && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void action(() => convert(pending))}
-                >
-                  Reintentar conversión pendiente de {pending} NEM
-                </button>
-              )}
               {pending === null && quote !== null && (
                 <div className="quote-box">
                   <span>{formatMinor(quote.netCuprMinor, 'CUP-R')} netos</span>

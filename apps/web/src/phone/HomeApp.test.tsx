@@ -1,21 +1,22 @@
 // @vitest-environment jsdom
 import { act, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import type { PhoneApi } from '../api/phoneApi';
-import type { AuthSession } from '../auth/authApi';
+import { PhoneApi } from '../api/phoneApi';
+import { session, LIFE, clock, wallet } from './phoneFixtures.test-support';
 import { HomeApp } from './HomeApp';
 
 it('presenta la respuesta lenta y solo entonces permite otro sondeo', async () => {
   vi.useFakeTimers();
-  let finish!: (value: unknown) => void;
-  const life = vi.fn(
+  let finish!: (value: typeof LIFE) => void;
+  const api = new PhoneApi(LIFE);
+  const life = vi.spyOn(api, 'life').mockImplementation(
     () =>
       new Promise((resolve) => {
         finish = resolve;
       }),
   );
-  const api = { life, clock: async () => null, wallet: async () => null } as unknown as PhoneApi;
-  const session = { character: { name: 'Ana', characterId: 'a' } } as AuthSession;
+  vi.spyOn(api, 'clock').mockResolvedValue(clock);
+  vi.spyOn(api, 'wallet').mockResolvedValue(wallet);
   const view = render(
     <HomeApp
       api={api}
@@ -30,7 +31,7 @@ it('presenta la respuesta lenta y solo entonces permite otro sondeo', async () =
       await vi.advanceTimersByTimeAsync(31000);
     });
     expect(life).toHaveBeenCalledTimes(1);
-    await act(async () => finish({ energy: 73, hunger: 52 }));
+    await act(async () => finish({ ...LIFE, energy: 73, hunger: 52 }));
     expect(screen.getByTestId('home-energy').textContent).toBe('73%');
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15000);
@@ -43,17 +44,14 @@ it('presenta la respuesta lenta y solo entonces permite otro sondeo', async () =
 });
 
 it('muestra el reloj con vida no disponible sin presentar cero energía', async () => {
-  const api = {
-    life: async () => {
-      throw Error('indisponible');
-    },
-    clock: async () => ({ tick: 123, worldTimeMs: 1234 }),
-    wallet: async () => ({ balances: { CUP: 240 } }),
-  } as unknown as PhoneApi;
+  const api = new PhoneApi(LIFE);
+  vi.spyOn(api, 'life').mockRejectedValue(Error('indisponible'));
+  vi.spyOn(api, 'clock').mockResolvedValue(clock);
+  vi.spyOn(api, 'wallet').mockResolvedValue(wallet);
   const view = render(
     <HomeApp
       api={api}
-      session={{ character: { name: 'Ana', characterId: 'a' } } as AuthSession}
+      session={session}
       summary={null}
       onNavigate={() => {}}
       onCopyId={() => {}}

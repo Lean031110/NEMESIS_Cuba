@@ -1055,26 +1055,37 @@ async function main() {
         async function tick(disconnectIdle = false) {
           const workerUrl = new URL(pool.options.connectionString);
           workerUrl.searchParams.delete('application_name');
-          const child = spawn(process.execPath, ['services/worker/dist/main.js'], {
-            env: {
-              ...process.env,
-              NODE_ENV: 'test',
-              DATABASE_URL: workerUrl.href,
-              WORLD_ID: w,
-              WORKER_OWNER: 'restart-probe',
-              TICK_MS: '1000',
-              WORKER_POLL_MS: '250',
-              WORKER_MAX_JOBS_PER_ITERATION: '1',
-              WORKER_MAX_MESSAGES: '1',
-              WORKER_MAX_CATCHUP_TICKS: '1',
-              METABOLISM_ENABLED: 'true',
-              METABOLISM_BATCH: '100',
-              METABOLISM_ENERGY_DECAY_PER_HOUR: '3',
-              METABOLISM_SATIETY_DECAY_PER_HOUR: '4',
-              METABOLISM_MIN_AGE_MS: '0',
-              METABOLISM_INTERVAL_MS: '1000',
+          const child = spawn(
+            process.execPath,
+            [
+              ...(disconnectIdle ? ['--import', './tools/game-core/worker-idle-probe.mjs'] : []),
+              'services/worker/dist/main.js',
+            ],
+            {
+              env: {
+                ...process.env,
+                NODE_ENV: 'test',
+                DATABASE_URL: workerUrl.href,
+                WORLD_ID: w,
+                WORKER_OWNER: 'restart-probe',
+                TICK_MS: '1000',
+                WORKER_POLL_MS: '250',
+                WORKER_MAX_JOBS_PER_ITERATION: '1',
+                WORKER_MAX_MESSAGES: '1',
+                WORKER_MAX_CATCHUP_TICKS: '1',
+                METABOLISM_ENABLED: 'true',
+                METABOLISM_BATCH: '100',
+                METABOLISM_ENERGY_DECAY_PER_HOUR: '3',
+                METABOLISM_SATIETY_DECAY_PER_HOUR: '4',
+                METABOLISM_MIN_AGE_MS: '0',
+                METABOLISM_INTERVAL_MS: '1000',
+              },
+              stdio: ['ignore', 'pipe', 'pipe', ...(disconnectIdle ? ['ipc'] : [])],
             },
-            stdio: ['ignore', 'pipe', 'pipe'],
+          );
+          let idle = false;
+          child.on('message', (message) => {
+            if (message === 'idle') idle = true;
           });
           const ended = once(child, 'exit');
           const observed = [];
@@ -1159,6 +1170,11 @@ async function main() {
           try {
             await waitBatch();
             if (disconnectIdle) {
+              const barrier = Date.now() + 20000;
+              while (!idle && child.exitCode === null && Date.now() < barrier)
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              assert.ok(idle, 'worker detenido antes del segundo préstamo');
+              assert.equal(observed.filter((e) => e === 'metabolism.seed_failed').length, 1);
               // Isolated database created by this lab; only this worker's idle metabolism pool.
               const checkpoint = async () =>
                 Number(
@@ -1181,6 +1197,14 @@ async function main() {
               assert.ok(terminated.length);
               const beforeLoss = await checkpoint(); // PG confirmed backend exit above.
               const until = Date.now() + 20000;
+              while (
+                !observed.includes('worker.pool_idle_error:metabolism') &&
+                Date.now() < until &&
+                child.exitCode === null
+              )
+                await new Promise((resolve) => setTimeout(resolve, 50));
+              assert.ok(observed.includes('worker.pool_idle_error:metabolism'));
+              child.send('resume');
               let replacement = false;
               while (Date.now() < until && child.exitCode === null) {
                 const other = await pool.query(
@@ -1206,6 +1230,7 @@ async function main() {
               );
             }
           } finally {
+            if (disconnectIdle && child.connected) child.disconnect();
             await stopWorker();
           }
           return (
@@ -1358,6 +1383,7 @@ async function main() {
         const world = 'clock-timeout-url';
         await game.getClock(world, T);
         const url = new URL(pool.options.connectionString);
+        url.searchParams.delete('query_timeout');
         url.searchParams.set('statement_timeout', '0');
         url.searchParams.set('lock_timeout', '0');
         const slow = createPgPool({
@@ -1500,6 +1526,39 @@ async function main() {
         } finally {
           await slow.end();
         }
+      });
+      await test('un timeout de escritura del más antiguo cede el turno al siguiente', async () => {
+        const world = 'metabolism-read-timeout';
+        const oldest = await registerCharacter('timeout_oldest', world);
+        const next = await registerCharacter('timeout_next', world);
+        await game.getLife(world, oldest, T);
+        await game.getLife(world, next, T + 1);
+        let fail = true;
+        const store = new LifeStore({
+          retryClock: () => 0,
+          pool: {
+            connect: async () => {
+              const client = await pool.connect();
+              return {
+                query: async (...args) => {
+                  if (fail && String(args[0]).includes('UPDATE game_character_life')) {
+                    fail = false;
+                    throw Error('Query read timeout');
+                  }
+                  return client.query(...args);
+                },
+                release: (discard) => client.release(discard),
+              };
+            },
+          },
+        });
+        assert.equal((await store.processMetabolism(world, T + HOUR, { batchSize: 1 })).errors, 1);
+        assert.equal(
+          (await store.processMetabolism(world, T + HOUR, { batchSize: 1 })).processed,
+          1,
+        );
+        await persisted(world, oldest, T);
+        await persisted(world, next, T + HOUR);
       });
       await test('descarta la conexión si falla el rollback después de escribir vida', async () => {
         const world = 'metab-rollback-unknown',
