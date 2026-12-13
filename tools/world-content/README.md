@@ -16,7 +16,19 @@ territorial hierarchy, 2D scenes, route graph and asset references. It also ship
 Nothing in this package is real geography or approved art. The playable demo is synthetic;
 the administrative pack is a territorial reference with no geometry.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:216244cd29a8b5076aa1b6f8dab6aaef13c52ba6bdaf32fa1d20a7c33b149df6 -->
+
+## Motor geográfico experimental
+
+`./geo` exporta contratos, proyección, geometría, grafo vial, partición, procedencia y validación. El cliente `src/geo/scene-store.mjs` recibe `loadScene` y comprueba los hashes; no necesita el importador ni el catálogo completo en el navegador. Ejecutar `npm run verify` desde este directorio. Las pruebas usan datos sintéticos. El registro `data/geo-registry.json` empieza vacío: ninguno de los 168 municipios adquiere cobertura jugable por estar registrado. No cambia la escena activa del juego.
+
+El piloto de Camagüey se conserva por separado, sin empaquetar geometrías externas, contactos ni metadatos de contribuyentes. Antes de distribuir datos derivados se requiere revisión independiente de CRS, reproyección, vías, sentidos, cruces, edificios, huecos, polígonos cóncavos, entradas, distancias, áreas, portales, conectividad, hashes y reconstrucción determinista. Pendientes: contrastar límites con fuentes oficiales, revisar solapamientos y documentar licencia y atribución por conjunto de datos, con el mecanismo de acceso o reconstrucción que corresponda. Para datos OSM consultar [atribución](https://osmfoundation.org/wiki/Attribution_Guidelines) y [licencia](https://osmfoundation.org/wiki/Licence_and_Legal_FAQ). Evaluar los datos por separado del software y el arte. Ninguna prueba sintética autoriza publicar el piloto.
+
 ## Quick start
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```sh
 # from the repository root

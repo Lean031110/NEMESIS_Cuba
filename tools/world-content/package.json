@@ -10,6 +10,7 @@
   "main": "src/index.mjs",
   "exports": {
     ".": "./src/index.mjs",
+    "./geo/client": "./src/geo/scene-store.mjs",
     "./contracts": "./src/contracts.mjs",
     "./schema": "./schemas/world-catalog.schema.json"
   },

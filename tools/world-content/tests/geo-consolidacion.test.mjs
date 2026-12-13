@@ -1,0 +1,148 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeBundle, gridFeatures, source } from './geo-helpers.mjs';
+import { assembleRings } from '../src/geo/osm-import.mjs';
+import { validateSources } from '../src/geo/provenance.mjs';
+import { createSceneStore } from '../src/geo/scene-store.mjs';
+import { validateGeoBundle, buildingOverlapFindings } from '../src/geo/validate.mjs';
+import { ringSelfIntersections, validateArealTopology } from '../src/geo/geometry.mjs';
+import { validateGeoBundleObject, createGeoService } from '../src/geo/pipeline.mjs';
+test('ensambla seis vías con orientaciones alternas', () => {
+  const points = [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 1],
+    [1, 1],
+    [0, 1],
+    [0, 0],
+  ];
+  assert.equal(
+    assembleRings(points.slice(1).map((p, i) => (i % 2 ? [p, points[i]] : [points[i], p])))[0]
+      .length,
+    7,
+  );
+});
+test('licencias heredadas no pertenecen al catálogo', () => {
+  for (const license of ['constructor', 'toString', '__proto__'])
+    assert.ok(
+      validateSources([source({ license })]).some((x) => x.code === 'SOURCE_LICENSE_UNKNOWN'),
+    );
+});
+test('hueco fuera de polígono cóncavo y cruce ortogonal', () => {
+  assert.ok(
+    validateArealTopology({
+      type: 'Polygon',
+      coordinates: [
+        [
+          [0, 0],
+          [5, 0],
+          [5, 1],
+          [1, 1],
+          [1, 5],
+          [0, 5],
+          [0, 0],
+        ],
+        [
+          [2, 2],
+          [3, 2],
+          [3, 3],
+          [2, 2],
+        ],
+      ],
+    }).length,
+  );
+  assert.ok(
+    ringSelfIntersections([
+      [0, 0],
+      [4, 0],
+      [4, 2],
+      [2, 2],
+      [2, -1],
+      [0, -1],
+      [0, 0],
+    ]).length,
+  );
+});
+test('límites de complejidad antes de reservar la cuadrícula', () => {
+  assert.ok(
+    buildingOverlapFindings([{ kind: 'building', bbox: [-1e7, -1e7, 1e7, 1e7] }]).some(
+      (x) => x.severity === 'error',
+    ),
+  );
+  assert.throws(
+    () => ringSelfIntersections(Array.from({ length: 10000 }, (_, i) => [i % 2, i % 2])),
+    /límite/,
+  );
+});
+for (const op of ['invalidate', 'invalidateAll'])
+  test(`la respuesta descartada no pisa el reemplazo: ${op}`, async () => {
+    const pending = [];
+    const store = createSceneStore({
+      loadScene: () => new Promise((resolve) => pending.push(resolve)),
+    });
+    const old = store.get('a');
+    await Promise.resolve();
+    store[op]('a');
+    const current = store.get('a');
+    await Promise.resolve();
+    pending[0]({ v: 1 });
+    await old;
+    assert.equal(store.stats().inflight, 1);
+    assert.equal(store.has('a'), false);
+    pending[1]({ v: 2 });
+    await current;
+    assert.equal((await store.get('a')).v, 2);
+  });
+test('caja obligatoria, latitud y reproyección independiente del hash', () => {
+  for (const alter of [
+    (f) => delete f.bbox,
+    (f) => (f.geometry.coordinates[0][1] = 95),
+    (f) => (f.normalized.coordinates[0][0] += 1),
+  ]) {
+    const b = makeBundle(gridFeatures());
+    alter(b.features[0]);
+    assert.ok(validateGeoBundle(b, { checkHash: false }).some((x) => x.severity === 'error'));
+  }
+});
+test('servicio aislado del paquete y grafo públicos', () => {
+  const b = makeBundle(gridFeatures());
+  const id = b.features[0].id;
+  const v = validateGeoBundleObject(b);
+  v.graph.nodes.clear();
+  v.bundle.features.length = 0;
+  b.features.length = 0;
+  const service = createGeoService(v);
+  assert.equal(service.feature(id).id, id);
+  assert.ok(service.graphStats().nodes > 0);
+});
+import { roadFeature } from './geo-helpers.mjs';
+import { buildSceneSet, verifyPortalContinuity, hashScene } from '../src/geo/partition.mjs';
+import { buildRoadGraph } from '../src/geo/road-graph.mjs';
+import { createSceneStore as browserStore } from '@nemesis/world-content/geo/client';
+test('una calle cruza tres teselas y dos fronteras sin saltar la intermedia', async () => {
+  const b = makeBundle([
+    roadFeature({
+      id: 'long',
+      nodeIds: ['a', 'b'],
+      points: [
+        [10, 50],
+        [280, 50],
+      ],
+    }),
+  ]);
+  b.extent.local = { minX: 0, minY: 0, maxX: 300, maxY: 100 };
+  const scenes = buildSceneSet(b, buildRoadGraph(b), { tileSizeMeters: 100 });
+  assert.deepEqual(verifyPortalContinuity(scenes), []);
+  assert.deepEqual(
+    scenes.scenes.map((s) => s.navigation.edgeIds.length),
+    [1, 1, 1],
+  );
+  assert.deepEqual(
+    scenes.scenes[1].portals.map((p) => p.world.x).sort((a, b) => a - b),
+    [100, 200],
+  );
+  const scene = scenes.scenes[0];
+  assert.equal(scene.contentHash, hashScene(scene));
+  assert.equal(await browserStore({ loadScene: async () => scene }).get(scene.sceneId), scene);
+});
