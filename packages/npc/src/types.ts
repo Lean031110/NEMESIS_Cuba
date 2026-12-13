@@ -41,6 +41,8 @@ export interface NpcAction {
   readonly id: string;
   readonly kind: NpcActionKind;
   readonly locationId?: string;
+  /** Destino lógico de una acción `move`; no se aplica dentro del motor puro. */
+  readonly targetLocationId?: string;
   readonly durationMinutes: number;
   readonly requires?: {
     readonly moneyMinor?: number;

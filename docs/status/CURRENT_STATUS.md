@@ -1,60 +1,322 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-08.
-**Rama de trabajo:** `main` (PR #23, #25 y #27 fusionados).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
+
+**Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## Historial hasta 2026-12-11
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
+
+`main` está en `d93bb5a` con la PR #39 fusionada. La rama
+`feature/national-territory-frontend` integró ese `main` y conserva el teléfono,
+chat, notificaciones, economía, inventario, misiones y mundo de #39, además del
+origen territorial de 16 ids, el catálogo y las escenas. Los conflictos se
+resolvieron por unión de funciones en `App.tsx`, `styles.css` y este documento.
+
+## 0.0b. Actualización 2026-12-10 — M5, PR #39
+
+La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
+`9a421e1`. Se resolvieron los conflictos de App/Auth/GameView/styles/package.json,
+se eliminó `phone/phone.css`, se tokenizaron las 1.604 líneas de `styles.css` y se
+sustituyeron los medidores inline por `<progress>` accesible. `npm run design:check`,
+typecheck, lint, build, formato y 443 pruebas pasan. El laboratorio PostgreSQL real
+no arranca en este contenedor por falta de `libpq.so.5`/`libicuuc.so.60`; CI lo cubre.
+Detalle: `docs/audit/M5_NOTIFICATIONS_2026-12-10.md`.
+
+
+**Fecha de corte previa:** 2026-12-09.
+**Rama de trabajo:** `feature/notification-system-completion`, basada en `main`
+@ `38f53d2`. `main` avanzó después a `cf2d85c` con trece commits de
+documentación (VIS-001); esta rama integró `cf2d85c` con un merge que solo
+resolvió `docs/DECISION_LOG.md` y no modifica `main`.
+
+**HEAD remoto de código verificado:** `62ec930` (2026-12-09), con CI 12/12.
+Integra la experiencia de dos jugadores de la PR #38, las correcciones de
+notificaciones NC-022, la autonomía NPC del primer barrio y la persistencia de
+necesidades/economía. La PR #39 está lista para revisión (Ready for review) y
+`main` no contiene esta entrega.
 **Fuente de verdad:** código + pruebas ejecutadas; este documento resume, no sustituye
 `docs/audit/REPOSITORY_STATUS.md`.
+
+## 0. Tercera pasada territorial (2026-12-10)
+
+- PR #43 (Draft), rama `feature/national-territory-frontend`, base PR #39. No
+  se fusionó nada ni se modificaron `main`, #39 o #37.
+- Integridad del origen: migración aditiva `0024` con lista cerrada de 16 ids y
+  clave foránea. PostgreSQL rechaza municipios subordinados e ids inventados
+  aunque no se use la API.
+- El origen es inmutable: repetir la misma selección es idempotente y cambiarlo
+  devuelve `409 origin_already_set`. Dos solicitudes simultáneas no se
+  sobrescriben. El personaje no cambia de posición.
+- Onboarding obligatorio de personaje antes del mundo; los personajes antiguos
+  con `NULL` reciben el mismo paso sin perder cuenta, inventario ni posición.
+- El modelo y validador de escenas viven en `@nemesis/domain`. El renderizador
+  parsea `unknown`, comprueba sombra, techo, acera, etiquetas, mar, playa,
+  muelle y marcadores, y rechaza configuraciones inválidas.
+- Los obstáculos del dominio tienen `visualId`; el contenido del piloto se
+  carga del registro exportado y se asocia por id.
+- Pipeline de contenido: fuente autorada → validación compartida → paquete
+  `nemesis.playable-scenes/1` → hash → detección de deriva en CI.
+- 15 arquetipos visuales y cinco perfiles de vivienda VIS-001 (sin arte
+  aprobado). Registro de activos solo con placeholders `draft`.
+- Informe de entrega: [90_NATIONAL_TERRITORY_PASS3.md](90_NATIONAL_TERRITORY_PASS3.md).
+
+## 0.1 Segunda pasada territorial (2026-12-10)
+
+- PR #43 (Draft) sobre la PR #39; la PR #37 ya estaba incorporada y no se
+  integra otra vez. `main` y las demás ramas no se modifican.
+- El municipio especial tiene vista propia: no es provincia, depende
+directamente de Cuba y cuenta como uno de los 168 municipios. La sección
+«Provincias» cuenta 15, no 16.
+- `validateSceneConfig()` comprueba valores finitos, carreteras, huella completa
+de parques, decoraciones, puntos de interacción, costa, ids duplicados entre
+categorías, plantillas y arquetipos desconocidos y capas no admitidas. El
+renderizador comparte las constantes de huella y rechaza configs inválidas.
+- `pilotScene.ts` asigna arquetipos por id y geometría explícitos, no por
+`index % 7`.
+- Prefab nacional de banco (`prefab-banco`) compartido por Camagüey y La Habana.
+Las cinco categorías de vivienda de VIS-001 siguen **pendientes**.
+- Territorio de origen: migración aditiva `0023`, ids cerrados de primer nivel,
+`GET/PUT /auth/character/origin` con CSRF y selector conectado.
+- Evidencia actual en
+[88_NATIONAL_TERRITORY_PASS2.md](88_NATIONAL_TERRITORY_PASS2.md).
+
+## 0.1b Sistema territorial y frontend nacional (2026-12-09)
+
+- Rama `feature/national-territory-frontend`, creada sobre el HEAD de la PR #39
+  (`c7597c2`) e integrando de forma explícita la PR #37 (`1de2f81`). No modifica
+  las ramas de otros agentes ni `main`.
+- El registro territorial de la PR #37 se revalidó desde cero: `npm --prefix
+  tools/world-content run verify` → **173/173 pruebas**, sin errores ni avisos
+  bloqueantes. El paquete de referencia conserva 184 registros (15 provincias,
+  167 municipios y el municipio especial).
+- Nuevo paquete estático `apps/web/src/territory/data/cuba-territories.json`
+  (64 KB) generado tras validar el catálogo, con `contentHash` y detección de
+  deriva (`npm run territory:check`). No se añaden endpoints ni se simula una
+  API territorial.
+- App «País» del teléfono: explorador país → provincia o municipio especial →
+  municipio, fichas con código, jerarquía, fuente y seis estados de
+  disponibilidad separados. El municipio especial se distingue de las
+  provincias y no se presenta como jugable.
+- Plantillas de escena por datos (`urban-base`, `coastal-base`, `interior-base`),
+  prefabs compartidos por arquetipo (VIS-001) y validación sin Phaser. El barrio
+  piloto `Barrio Primer Encuentro` ya se dibuja desde su config; sigue siendo
+  sintético, en desarrollo y **no verificado**.
+- Selector de territorio de origen (16 territorios, grupos separados, validación
+  y conservación ante error). El guardado dejó de estar bloqueado en la segunda
+  pasada: ver sección 0 y `docs/status/88_NATIONAL_TERRITORY_PASS2.md`.
+- Evidencia: 173 pruebas del registro, 25 pruebas del catálogo y el explorador,
+  11 pruebas de plantillas y prefabs, typecheck y build web, y revisión visual
+  del explorador y de la escena piloto en navegador real.
+- Límites: no hay geometría administrativa (el explorador es un selector
+  honesto), solo existe una escena sintética y no se importó arte de la PR #2.
+
+## 0. Entrega de identidad privada (2026-12-09)
+
+- `GET/PUT /auth/account/private`: el dueño de la sesión consulta y actualiza
+  nombre completo y teléfono opcionales. El correo solo se muestra en esa
+  vista privada; `GET /auth/session` no incluye `fullName` ni `phone`.
+- Validación de servidor: nombre de 2–120 letras con espacios normalizados;
+  teléfono de 7–32 caracteres; cuerpo con campos desconocidos rechazado.
+- `PUT` exige CSRF, origen permitido y límite de 20 cambios por cuenta/hora.
+- El perfil del teléfono separa la identidad pública de la privada y ya no
+  muestra el correo en la cabecera pública.
+- Corregida la carrera de la bandeja: si la primera carga llega vacía porque el
+  worker aún no confirmó el evento, se reintenta una vez a los 1,5 s sin reducir
+  el intervalo normal de sondeo.
+- Evidencia: 9 pruebas de `services/api/src/auth.test.ts`, typecheck completo,
+  build web y E2E con el paso `identidad-privada` (360×640, 768×1024,
+  1280×720). Contrato: `docs/api/IDENTITY_PRIVATE_OPENAPI.yaml`.
+
+## 0.1. Entrega de notificaciones (2026-12-08)
+
+- Centro de notificaciones persistente NC-022 implementado en
+  `db/migrations/0018_notifications.sql`,
+  `0019_notification_retention_and_chat_mute.sql` y `packages/notifications`.
+- API Fastify con bandeja, contador, sincronización, lectura, archivo y
+  preferencias; contrato en `docs/api/NOTIFICATIONS_OPENAPI.yaml`.
+- Worker durable con lease, backoff, dead-letter, reintento administrativo y
+  purga de 24 h. Se corrigió el temporizador de apagado que mataba el proceso a
+  los pocos segundos.
+- Teléfono con campana, badge, bandeja, detalle, filtros, preferencias y
+  estados de carga/error/desconexión en 360×640, 768×1024 y 1280×720.
+- Evidencia: pruebas de workspace, 26 pruebas de laboratorio PostgreSQL
+  (`npm run test:notifications`) y E2E de navegador con dos jugadores reales y
+  tres viewports (`npm run test:e2e`). El E2E de dos jugadores verifica el aviso
+  persistente de un mensaje de chat, su origen, el aislamiento del emisor y la
+  persistencia tras reiniciar la API.
+- Primer barrio jugable: geometría autoritativa, siete lugares y escena Phaser
+  (`docs/world/FIRST_NEIGHBORHOOD.md`). Es contenido ficticio `TEST_ONLY`.
+- Estado detallado y limitaciones: `docs/notifications/README.md`.
+
+## 0.2. Autonomía NPC y renovación del barrio (2026-12-09)
+
+- Migración `0020_npc_autonomy.sql`: agenda, percepción y cola durable
+  `npc_simulation_run`; el evento NPC se guarda en `npc_activity_event` y no
+  contamina la cadena de checkpoints de `runtime_events`.
+- Migración aditiva `0021_npc_lease_fencing.sql`: token único por reclamación y
+  cercado de ejecución, finalización y registro de fallos. Un worker con lease
+  vencido no puede confirmar ni sobrescribir el trabajo que otro ya reclamó.
+- Rutinas por franjas en `America/Havana`, necesidades, decisión pura y
+  pathfinding validado por el servidor. Dos workers compiten con lease sin
+  duplicar ni pisar ciclos; los fallos van a dead-letter y se reintentan con
+  backoff. Un lease vencido en el último intento pasa a `dead`, no queda
+  eternamente en `failed`.
+- API: lista pública sin estado interno, ficha pública individual y métricas
+  administrativas de la cola. La simulación no mueve saldos, ledger ni
+  inventario económico.
+- Escena Phaser renovada: HUD legible, edificios, NPC con nombre y actividad
+  visible, selección y lista de vecinos. La etiqueta muestra la acción real
+  (`Comiendo`, `Descansando`, `Yendo a …`), no la ranura horaria.
+- Teléfono: corregida la carrera que cerraba un privado recién creado al
+  llegar una lista anterior.
+- Evidencia: `npm run test:npc` (16 pruebas PostgreSQL, incluidas dos de
+  cercado de leases), benchmark 24/50 NPC y E2E `npc-autonomia` en 360×640,
+  768×1024 y 1280×720.
+- Guía: `docs/world/NPC_AUTONOMY.md`.
+
+## 0.3. Auditoría final y correcciones (2026-12-09)
+
+Auditoría directa del árbol, no de informes previos. Se encontraron y
+corrigieron dos defectos funcionales y una inconsistencia de etiqueta:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| `applyPassiveDecay()` sumaba hambre aunque el contrato define 100 = saciado; un personaje podía quedar saciado indefinidamente | La saciedad ahora decrece de forma proporcional y determinista con el tiempo activo (`satietyDecayPerHour`), limitada a 0–100. La siesta sigue sin consumir vida y mantiene la recuperación de 25 puntos | `packages/domain/src/life.test.ts` y `packages/game-store/tests/life.test.ts` incluyen regresiones que fallan con la lógica anterior; `npm run test:game` verifica la persistencia |
+| La cola NPC reclamaba con `FOR UPDATE SKIP LOCKED` pero ejecución y finalización no comprobaban propietario ni token; un worker viejo podía confirmar o sobrescribir el trabajo recuperado por otro | Migración `0021`: `lease_token` por reclamación. La transacción de ejecución bloquea y verifica el run; finalización y fallo exigen dueño y token. El lease vencido se recupera y, en el último intento, pasa a `dead` | `npm run test:npc` — prueba real de expiración mientras el primer worker sigue ejecutando; el worker viejo queda `fenced` y el NPC no cambia |
+| El HUD etiquetaba como «Hambre» un valor donde 100 significa saciedad completa | Etiqueta «Saciedad» en `GameView`; contrato de frontend actualizado | `apps/web/src/game/GameView.tsx`, `docs/architecture/FRONTEND_CONTRACT.md` |
+
+No se reescribieron módulos que ya funcionaban. Las áreas de identidad,
+sesiones/CSRF, movimiento, chat, notificaciones, outbox/worker, economía,
+migraciones y aislamiento entre mundos se revisaron y se validaron con sus
+suites; no apareció un defecto reproducible adicional en esta pasada.
+
+## 0.4. Necesidades, economía NPC e instituciones (2026-12-09)
+
+- Migración aditiva `0022_npc_needs_economy_institutions.sql`: reloj de
+  necesidades por NPC (`needs_updated_at_ms`), cartera económica NPC,
+  `npc_economy_profile`, `npc_purchase`, `institution` e `institution_member`.
+  No edita migraciones históricas.
+- `packages/npc/src/needs.ts`: decaimiento puro y determinista. La satisfacción
+  (100 = cubierta) baja con el tiempo activo; nunca sube por el mero paso del
+  tiempo y queda acotada a 0–100. `NpcAutonomyStore` persiste el reloj y aplica
+  el decaimiento en la misma transacción que la acción, sin reiniciar desde
+  epoch tras un reinicio.
+- `packages/game-store/src/npc-economy.ts`: salario diario idempotente por
+  NPC/día, estipendio inicial `TEST_ONLY`, compra de provisiones por ciclo y
+  asientos de doble partida contra tesorería y mercado estatal. Las compras se
+  serializan por cartera para que dos workers no dupliquen el mismo ciclo.
+- `NpcAutonomyStore` ejecuta nómina y compra de provisiones antes de reclamar
+  la cola. La simulación no toca carteras de jugador ni inventario ajeno.
+- API autenticada: `GET /worlds/:worldId/institutions` y
+  `GET /worlds/:worldId/institutions/:institutionId`, con aislamiento por
+  mundo y 503 si el puerto no está configurado.
+- Evidencia: `npm run test:npc` (16 pruebas PostgreSQL reales), `npm test`
+  (443 pruebas de workspace), migraciones `0016 → 0022` con actualización desde
+  0021 y datos NPC preservados, E2E en 360×640, 768×1024 y 1280×720.
 
 ## 1. Entrega actual
 
 - Backend modular ejecutable: API Fastify, worker, kernel, runtime, dominio y
   economía/ledger.
-- Migraciones 0001–0011 reproducibles desde vacío y sobre versiones anteriores.
+- Migraciones 0001–0022 reproducibles desde vacío y sobre versiones anteriores.
 - `npm run demo` ejecuta un flujo vertical real contra PostgreSQL y verifica
   persistencia tras reiniciar el pool.
-- `npm run test:all` termina en 0: build, 282 pruebas de workspace, 139 pruebas de
-  laboratorios PostgreSQL, E2E de navegador y demo.
-- El backend está integrado en `main`; CI de `main` ejecuta la misma batería.
+- La experiencia de dos jugadores está cerrada en la rama: registro y login en
+  dos contextos, búsqueda, amistad, chat en vivo, no leídos, bloqueo,
+  desbloqueo, persistencia y reinicio de API.
+- `npm run test:all` termina en 0: build, **443 pruebas Vitest de workspace**,
+  **8 pruebas del escáner de secretos**, **222 pruebas de laboratorio
+  PostgreSQL**, migraciones `0016 → 0022`, E2E de navegador (3 viewports + dos
+  jugadores + barrio + NPC) y demo con reinicio (22 migraciones).
+- El backend base está en `main`; esta rama añade correcciones de integración
+  del teléfono y del WebSocket, aislamiento por conversación, paginación de
+  backlog, cierre centralizado de sesión ante 401 y la autonomía NPC. Está
+  publicada en `feature/notification-system-completion`, con la PR
+  **#39**: https://github.com/Lean031110/NEMESIS_Cuba/pull/39.
+- Verificación final del 2026-12-09 (`npm run test:all` → EXIT 0): build,
+  formato, lint, tipos, 443 pruebas Vitest de workspace, 8 del escáner de
+  secretos, 222 de laboratorio PostgreSQL, migraciones `0016 → 0022` y E2E
+  completo en 360×640, 768×1024 y 1280×720, incluidos `identidad-privada`,
+  `npc-autonomia` y el recorrido de dos jugadores.
+  Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y E2E final en
+  `artifacts/e2e/mxghb0r6_3ppn/`.
+- CI de `62ec930`: **12/12 checks PASS** (Node 22, secretos, contenedor,
+  Economía PG17/PG18, P1/P2 PG17/PG18, laboratorio PG17/PG18 y Chromium con
+  tres viewports). La CI histórica de `b6badeb` también fue 12/12; `8002175`
+  había quedado en 11/12 por el timeout de `chat-unread`, corregido en
+  `79308bc`.
+- La PR #39 está en **Ready for review** y `main` (`cf2d85c`) no contiene esta
+  entrega. No se fusiona ni se despliega desde esta sesión.
 
 ## 2. Verificado
 
 | Área | Estado |
 |---|---|
 | Identidad, registro, login, sesiones | PASS (16 auth lab) |
+| Identidad privada (nombre/teléfono) | PASS (9 unit API + E2E) |
+| Autonomía NPC, rutinas, cola, fencing y aislamiento | PASS (16 lab + E2E + benchmark) |
 | Movimiento autoritativo | PASS (18 P2 lab) |
 | Ledger de doble partida, idempotencia, reconciliación | PASS (46 economy + 17 ledger) |
-| Reloj, vida, siesta, inventario y auditoría | PASS (8 unit + 5 API + 15 game lab) |
+| Reloj, vida, siesta, inventario y auditoría | PASS (9 unit + 5 API + 15 game lab) |
 | Administración por `ADMIN_TOKEN` | PASS (deny-by-default) |
 | NPC persistido, decisión y acción | PASS (7 engine + 5 API + game lab) |
 | Misiones y recompensas idempotentes | PASS (5 API + 3 game lab) |
 | Eventos del mundo (lectura) | PASS (2 API + game lab) |
-| Relaciones sociales | PASS (4 API + 2 game lab) |
+| Relaciones sociales | PASS (4 + 3 API + game lab) |
 | Políticas versionadas y evaluables | PASS (10 engine + 5 API + 2 game lab) |
 | CADECA, mercado estatal, Revolico, vivienda | PASS |
 | Worker y ciclos económicos | PASS (11 unitarias + laboratorio) |
+| Necesidades NPC, nómina, provisiones e instituciones | PASS (16 lab NPC + 8 API + migración 0022) |
 | Migraciones y bootstrap atómico | PASS |
-| E2E web | PASS |
+| E2E web (3 viewports) | PASS |
+| E2E dos jugadores | PASS (amistad, chat WS, no leídos, bloqueo, reinicio) |
 | Demo backend | PASS |
 
 ## 3. Parcial o pendiente
 
-- Mundo: zona de prueba, sin mapa nacional.
-- Metabolismo: energía/hambre persistidos; falta alimentación y tick del worker.
+- Mundo: primer barrio jugable ficticio con seis NPC visibles; sin mapa
+  nacional ni interiores.
+- Metabolismo: energía y saciedad (`hunger`, 100 = saciado) persistidas; la
+  saciedad decae con el tiempo activo y la siesta no la consume. La decisión
+  `eat` ya consume provisiones, pero falta un tick de metabolismo independiente
+  del ciclo de rutina.
 - Gobierno/reglas: base económica; falta motor genérico de políticas.
-- NPC: motor, persistencia y API implementados; faltan percepción automática y rutinas.
+- NPC: rutinas detalladas, percepción, cola durable, necesidades, economía,
+  instituciones, API y escena implementados. Faltan simulación agregada de NPC
+  lejanos, producción/empresas NPC y más barrios.
 - Misiones: definiciones, progreso y reclamo idempotente; faltan expiraciones.
-- Eventos: lectura del log durable; falta emisión de eventos de dominio.
-- Social: relaciones unidireccionales; faltan reputación, visitas y juegos.
+- Eventos: lectura del log durable. Social, chat, economía y misiones ya emiten
+  eventos durables de notificación; faltan eventos de mundo y difusión
+  administrativa general.
+- Social: perfiles, amistad bilateral, visitas y bloqueo implementados; faltan
+  reputación y juegos sociales.
+- Chat: privado y avisos nacionales implementados; el WebSocket es de una sola
+  instancia y el límite de búsqueda es en memoria por proceso. El backlog se
+  pagina por `afterSeq` y el cliente aísla mensajes, borradores y respuestas
+  tardías por conversación.
+- Notificaciones: bandeja persistente, outbox, worker, API y teléfono
+  integrados y verificados. El E2E de dos jugadores y la recuperación tras
+  reinicio están cubiertos. Quedan pendientes la caché PWA offline y las instituciones sociales avanzadas;
+  el dominio base de instituciones y membresías ya existe (migración 0022).
+- Phaser: una sola instancia conservada entre apps; el barrio y sus NPC siguen
+  siendo contenido `TEST_ONLY`, no el mapa nacional.
 - Políticas: motor genérico y API admin; falta aplicarlas en los flujos económicos.
 - IA de gobierno, misiones, social, producción/empresas: **no implementados**.
-- Cloudflare: Worker `nemesis-cuba-edge` desplegado; assets 200 y `/api/health` 200 contra la API de esta sesión. El backend no tiene hosting duradero.
-- Neon: proyecto `crimson-mode-01412023` verificado con PostgreSQL 17.12, migraciones y escrituras reales.
+- Cloudflare: evidencia previa de Worker `nemesis-cuba-edge` y assets; no revalidado en esta rama. El backend no tiene hosting duradero.
+- Neon: evidencia previa de proyecto verificado hasta 0006; no revalidado en esta rama. Faltan migraciones posteriores, backups y hosting duradero.
 
 ## 4. Bloqueos
 
 1. Cloudflare: Worker y assets publicados; backend enlazado temporalmente a esta sesión, sin hosting duradero.
 2. Neon: base verificada hasta 0006; faltan 0007–0011, backups y hosting duradero.
-3. Fases 6–7 requieren servicios nuevos (rutinas NPC, emisión de eventos, producción, reputación) y aplicar políticas.
+3. Fases 6–7 requieren servicios nuevos (simulación agregada, producción,
+   reputación) y aplicar políticas a los flujos económicos.
 
 ## 5. Comandos
 
@@ -71,3 +333,46 @@ Guías:
 - `docs/testing/TEST_MATRIX.md`
 - `docs/roadmap/PHASES_AND_ACCEPTANCE.md`
 - `docs/operations/CLOUDFLARE_DEPLOYMENT.md`
+- `docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`
+- `docs/audit/FINAL_AUDIT_2026-12-08.md`
+
+## 6. Cuarta pasada territorial (2026-12-10)
+
+- Origen: conflicto resuelto por código; 409 + `GET` + origen guardado visible.
+- Contratos: `OriginTerritoryId` (16) separado de `ContentTerritoryId` (183).
+- Paquete de escenas: formato, versión, ids y SHA-256 verificados en el cliente.
+- Viviendas: cinco perfiles con prefab, huella y plantilla; arte `draft`.
+- Activos: la publicación exige la cadena escena→arquetipo→prefab→asset.
+- Cobertura: estados derivados, `--as-of` configurable.
+- Fuente única: pipeline `tools/world-content`; paridad 184/184 con #44.
+- Sigue bloqueado: integración de #39 y #44, geometría autorizada, arte final,
+  verificación visual del piloto y E2E local por falta de bibliotecas de
+  Chromium. `design:check` y `test:design-system` existen en `main` y en #44,
+  pero no en esta rama; quedan pendientes hasta integrar #44.
+
+Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
+
+## 7. Economía nacional viva (integrada en `main`, 2026-12-13)
+
+- Implementado `@nemesis/economy-world`: catálogo, recetas, producción,
+  empresas, empleo, nómina, hogares, proveedores, logística, precios,
+  presupuesto, comercio exterior e indicadores.
+- Migración aditiva `0030_economy_production.sql` sobre PostgreSQL 17.
+- Rutas HTTP en `services/api/src/economy-world.ts`, registradas en `buildApp`.
+- Ciclos durables en el worker: logística cada 60 ticks y ciclo diario cada
+  1.440 ticks, con outbox e idempotencia.
+- Inventario con lotes, trazabilidad, pérdidas de receta y reservas durables
+  (`reserve`/`release`) que bloquean ventas, producción y exportaciones.
+- Laboratorio `tools/economy-world/run.mjs`: 20/20 pruebas, conciliación 0/0 y
+  benchmark de 4 ciclos en 2,036 s.
+- CI: `npm run test:economy-world` se ejecuta en la matriz `Economía PG17` y
+  `Economía PG18` desde el PR #77.
+- Pruebas HTTP: 7/7. Worker: 13/13. Dominio del paquete: 9/9. Web: 293/293.
+- Migraciones: `0016 → 0030` sobre base existente y limpia, incluidas
+  `0027`–`0029` de metabolismo e instituciones y `0030` de economía viva.
+- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo,
+  envíos, inventario y reservas.
+- Integrada en `main` con el merge `7b508ed` (PR #72). Checks obligatorios y
+  pruebas posteriores al merge: PASS.
+- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
+  precios, y conexión con mapas/territorios jugables.

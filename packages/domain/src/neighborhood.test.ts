@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { FIRST_NEIGHBORHOOD } from './neighborhood.js';
+import { pathIsClear, moveWithinZone } from './movement.js';
+
+describe('primer barrio jugable', () => {
+  it('mantiene el punto de aparición libre y dentro del barrio', () => {
+    const spawn = FIRST_NEIGHBORHOOD.spawn;
+    expect(spawn.x).toBeGreaterThanOrEqual(0);
+    expect(spawn.y).toBeGreaterThanOrEqual(0);
+    expect(spawn.x).toBeLessThan(FIRST_NEIGHBORHOOD.width);
+    expect(spawn.y).toBeLessThan(FIRST_NEIGHBORHOOD.height);
+    for (const obstacle of FIRST_NEIGHBORHOOD.obstacles) {
+      const inside =
+        spawn.x >= obstacle.x &&
+        spawn.x < obstacle.x + obstacle.width &&
+        spawn.y >= obstacle.y &&
+        spawn.y < obstacle.y + obstacle.height;
+      expect(inside).toBe(false);
+    }
+  });
+
+  it('coloca cada lugar dentro del barrio y fuera de los edificios', () => {
+    for (const place of FIRST_NEIGHBORHOOD.places) {
+      expect(place.x).toBeGreaterThanOrEqual(0);
+      expect(place.y).toBeGreaterThanOrEqual(0);
+      expect(place.x).toBeLessThan(FIRST_NEIGHBORHOOD.width);
+      expect(place.y).toBeLessThan(FIRST_NEIGHBORHOOD.height);
+      for (const obstacle of FIRST_NEIGHBORHOOD.obstacles) {
+        const inside =
+          place.x >= obstacle.x &&
+          place.x < obstacle.x + obstacle.width &&
+          place.y >= obstacle.y &&
+          place.y < obstacle.y + obstacle.height;
+        expect(inside).toBe(false);
+      }
+    }
+  });
+
+  it('permite caminar desde el spawn hasta la bodega por la calle', () => {
+    expect(pathIsClear(FIRST_NEIGHBORHOOD, FIRST_NEIGHBORHOOD.spawn, { x: 2_000, y: 5_700 })).toBe(
+      true,
+    );
+    expect(pathIsClear(FIRST_NEIGHBORHOOD, { x: 2_000, y: 5_700 }, { x: 5_500, y: 5_700 })).toBe(
+      true,
+    );
+    expect(moveWithinZone(FIRST_NEIGHBORHOOD, FIRST_NEIGHBORHOOD.spawn, 'south', 1_000).ok).toBe(
+      true,
+    );
+  });
+});

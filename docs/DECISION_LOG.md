@@ -25,7 +25,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
 | NC-020 | 2026-12-02 | Red social textual con reels, publicaciones, interacción, promoción y recompensas a creadores | Requisito de diseño aprobado; monetización pendiente | Recompensas CUP presupuestadas por audiencia auténtica; no pagar por seguidores brutos ni alcance comprado con NEM |
 | NC-021 | 2026-12-02 | La Calle, casino, lotería y dominó forman parte del diseño de ocio/bajo mundo | Requisito conceptual aprobado; casino/lotería bloqueados | Priorizar dominó casual; juegos de azar requieren gate legal/edad/plataforma; jamás usar NEM ni premios reales |
-| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | Requisito de diseño aprobado | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline |
+| NC-022 | 2026-12-02 | PWA instalable con caché local temporal, bandeja de notificaciones de 24 horas y sincronización segura | **PARTIAL (2026-12-09): bandeja, API, worker, retención, teléfono y sincronización IMPLEMENTED + VERIFIED; caché PWA offline pendiente** | El servidor conserva autoridad; acciones económicas y apuestas no funcionan offline. Evidencia: migraciones `0018_notifications.sql` y `0019_notification_retention_and_chat_mute.sql`, `packages/notifications`, `tools/notifications-lab/run.mjs` (26 pruebas, PostgreSQL real) y `tools/e2e/run.mjs` (3 viewports + dos jugadores + barrio); ver `docs/notifications/README.md` |
 | NC-023 | 2026-12-02 | Teléfono con carpetas reordenables, modo predefinido/personalizado y widgets configurables | Requisito de diseño aprobado | Apps esenciales accesibles; widgets solo muestran fuentes de datos implementadas |
 | NC-024 | 2026-12-02 | Panel de administración con estadísticas, auditoría y herramientas de decisión; anuncios y avisos de actualización explicados | Requisito de diseño aprobado | RBAC, doble control en acciones de alto riesgo y anuncios con límites de frecuencia |
 | NC-025 | 2026-12-02 | Avatar personalizable, distintos tipos de vivienda, decoración interior y hogares/familias voluntarios | Requisito de diseño aprobado | Propiedad única, permisos, privacidad; menores/parentalidad quedan bloqueados hasta política de salvaguarda |
@@ -33,7 +33,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-027 | 2026-12-02 | Tasa NEM→CUP-R variable, con modo automático o manual auditado | Diseño aprobado; fórmula pendiente de simulación | Índice de cesta y poder adquisitivo, promedio móvil, límites, spread, doble aprobación manual y sin retroactividad |
 | NC-028 | 2026-12-02 | Estilo Costumbrismo Pixel Caribeño y cámara top-down oblicua 3/4 | Dirección artística aprobada | Tile lógico 16×16, personajes 16×32 aproximados, pixel-perfect; benchmark valida motor, rendimiento y legibilidad, no reabre 2D/cámara |
 | NC-029 | 2026-12-02 | Phaser 4 + TypeScript como candidato principal web; Godot 4 como comparador | **Histórica; supersedida por NC-037 y NC-068** | La recomendación provisional Godot de NC-037 queda también supersedida por NC-068. Ver docs 27 y 48. |
-| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | Principio aprobado | NPC cercanos detallados, ciudad por eventos y población nacional agregada; políticas versionadas y auditables |
+| NC-030 | 2026-12-02 | NPC nacionales simulados por niveles y motor de IA estatal determinista/event-driven | **IMPLEMENTED + VERIFIED (2026-12-09): detalle visible y lote fuera de cámara; agregado nacional PLANNED** | Seis NPC con rutinas, percepción, cola durable, lease, idempotencia y pathfinding; el agregado nacional y la economía NPC siguen pendientes. Evidencia: migración `0020`, `tools/npc-lab/run.mjs` y E2E de tres viewports |
 | NC-031 | 2026-12-02 | Clima por provincia con fuente oficial, simulación o override manual | Requisito de diseño aprobado | INSMET como fuente primaria a validar; TTL, fallback y no presentar datos obsoletos como actuales |
 | NC-032 | 2026-12-02 | Progresión empresarial ficticia: TCP comienza con hasta 3 negocios; ampliar exige hitos y cambio de categoría MiPyME | Requisito de diseño aprobado | Regla lúdica, no afirmación legal; títulos/responsable cualificado para actividades técnicas |
 | NC-033 | 2026-12-02 | Clasificados tipo Revolico, mercado P2P con escrow, compra estatal finita y alquiler de activos | Requisito de diseño aprobado | Listing único, stock reservado, contratos y ledger; evitar estafa y doble venta |
@@ -162,6 +162,16 @@ NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-
 - **NC-095: reposición estatal acotada y pagada al sector exterior.** La
   Tesorería compra la reposición (sumidero real de CUP) y el stock nunca supera
   el nivel de referencia del catálogo: no hay grifo infinito.
+- **NC-096: centro de notificaciones y chat son sistemas separados.** La bandeja
+  persistente es la fuente de verdad de los avisos; el chat conserva sus propios
+  contadores y mensajes. Una notificación solo referencia el origen
+  (`origin_type` + `origin_id` + `action_url`) y nunca duplica el mensaje. La
+  generación ocurre en el servidor desde el outbox durable, con deduplicación e
+  idempotencia; el destinatario se resuelve por sesión, no por un `characterId`
+  del cliente. Retención de 24 horas (NC-022), preferencias por tema y avisos
+  obligatorios `official`/`system`. Implementado y verificado en
+  `feature/notification-system-completion` (2026-12-09), que también integra el
+  teléfono de la PR #38. La caché PWA offline de lectura sigue pendiente.
 
 ## Nota de integración (rama `integration/verified-backend-foundation`, 2026-12-07)
 
@@ -183,3 +193,105 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
 | VIS-001 | 2026-12-09 | Todas las provincias y municipios reutilizan los mismos prefabs para estructuras del mismo arquetipo. El entorno se clasifica como interior o costero; el costero incorpora mar, litoral y playas donde la geografía lo respalde. Las viviendas usan cinco categorías visuales comunes (económica, estándar, familiar, alta y lujo): la fachada y huella son iguales para todas las propiedades de una categoría, mientras el interior se personaliza dentro de los límites de esa vivienda. | **Aprobada expresamente por el propietario — SPECIFIED; implementación y verificación pendientes** | Fuente canónica: `docs/architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md`. Se armonizan los documentos 05, 14, 21, 24, 28, 30, 48, MASTER_PROMPT y AGENT_GUIDE. No se fijan precios ni umbrales económicos en esta decisión. |
+
+## 2026-12-09 — Autonomía NPC y renovación visual del barrio
+
+- **NC-097: la simulación NPC es server-authoritative y durable.** El cliente
+  solo dibuja posiciones confirmadas. La agenda se interpreta en
+  `America/Havana` desde el reloj del mundo; la cola `npc_simulation_run` usa
+  `(world_id, npc_id, cycle_key)` como idempotencia, `FOR UPDATE SKIP LOCKED`,
+  lease, backoff acotado y estado `dead`. Dos workers no duplican un ciclo.
+- **NC-098: la actividad NPC no contamina `runtime_events`.** El runtime tiene
+  su propio checkpoint y hash encadenado. Los eventos NPC viven en
+  `npc_activity_event` y se publican en `runtime_outbox` con tópico
+  `npc.activity`. Insertar en `runtime_events` sin avanzar `runtime_world`
+  rompe el worker y queda prohibido.
+- **NC-099: los NPC no inventan economía.** `npc_provision` es consumo ficticio
+  de necesidades; no es ledger, no cambia saldos y no autoriza compras. La
+  capacidad `money` se declara `false` hasta que exista una cuenta económica
+  NPC real.
+- **NC-100: el barrio visible es una representación, no una fuente de verdad.**
+  Phaser dibuja la geometría de `@nemesis/domain`; la API entrega nombre,
+  posición, actividad y rutina. La lista de vecinos y el HUD son HTML; la escena
+  no calcula rutinas ni colisiones de NPC. `findPath` valida la ruta antes de
+  mover, y un fallo revierte la transacción.
+
+## 2026-12-10 — Segunda pasada del frontend territorial (PR #43)
+
+- **TERR-011: el municipio especial no es una provincia.** Isla de la Juventud
+  tiene vista propia, relación directa con Cuba, cuenta como uno de los 168
+  municipios y no muestra municipios subordinados.
+- **TERR-012: el validador y el renderizador comparten medidas.** Ninguna config
+  válida puede dibujar fuera de la escena; las huellas de parque y decoración
+  viven en el modelo y las usa el renderizador.
+- **TERR-013: la identidad visual de un edificio es un dato.** El arquetipo se
+  asigna por id y geometría explícitos, no por índice de registro.
+- **TERR-014: prefab nacional de banco.** `prefab-banco` se comparte entre
+  provincias; el banco de Camagüey y el de La Habana usan el mismo `prefabId`.
+  VIS-001 sigue parcial: las cinco fachadas de vivienda están pendientes.
+- **TERR-015: territorio de origen tipado.** `character.origin_territory_id`
+  admite solo los 16 ids de primer nivel; `GET/PUT /auth/character/origin` exige
+  sesión y CSRF. Es un dato de procedencia, no la ubicación actual.
+
+## 2026-12-12 — Economía nacional viva (misión OMEGA ECONOMY)
+
+- **ECON-110: el ledger sigue siendo la única autoridad financiera.** La
+  economía viva añade inventario, producción y relaciones económicas; no crea
+  una contabilidad paralela. Toda operación con dinero termina en
+  `economy_journal`.
+- **ECON-111: toda mercancía tiene lote y movimiento.** No hay reposición
+  arbitraria: producción, compra, transferencia, pérdida y consumo dejan
+  `economy_inventory_movement` y una clave idempotente.
+- **ECON-112: los ciclos son durables e idempotentes.** El worker usa el
+  scheduler existente con `economy.world.daily` y `economy.world.logistics`.
+  Repetir `(world, kind, cycle)` devuelve el mismo resultado y no duplica
+  efectos.
+- **ECON-113: la producción continúa sin jugadores.** Una instalación operativa
+  sin orden activa recibe planificación recurrente por su capacidad. El jugador
+  influye, pero no sostiene la economía.
+- **ECON-114: los hogares NPC son cohortes agregadas.** El consumo prioriza
+  necesidades, respeta presupuesto y existencias, y registra demanda
+  insatisfecha. El nivel individual se reserva a NPC detallados.
+- **ECON-115: precios versionados y suavizados.** No hay reprecio por compra.
+  La regla combina coste, oferta, demanda, referencia, competencia y límites.
+- **ECON-116: comercio exterior con cuota y pago.** La importación automática
+  de combustible paga con caja de la importadora contra `EXTERNAL_SECTOR`; no
+  es un grifo infinito.
+- **ECON-117: parámetros `TEST_ONLY`.** Salarios, impuestos, precios, cuotas y
+  presupuestos quedan versionados y marcados; no se presentan como aprobados.
+- **ECON-118: administración sin escritura directa de saldos.** El panel
+  económico es de lectura y las acciones pasan por casos de uso auditados.
+- **ECON-119: las reservas no son inventario paralelo.** `reserveInventory`
+  incrementa `reserved_units` en el lote existente y `releaseInventory` lo
+  reduce. La cantidad física no cambia; toda disponibilidad se calcula como
+  `quantity_units - reserved_units`, y el consumo exige que esa diferencia
+  cubra la operación.
+- **ECON-120: numeración de migraciones.** La economía viva usa
+  `0030_economy_production.sql` para no colisionar con `0027`–`0029` de la
+  línea de metabolismo e instituciones. La secuencia se mantiene contigua y
+  esas migraciones se incorporan con sus checksums originales.
+- **ECON-121: la misma clave de reserva no duplica existencias.** Las
+  solicitudes concurrentes con la misma clave se serializan con un advisory
+  lock por actor y clave; la inserción usa `ON CONFLICT` y revierte el
+  `reserved_units` si otra transacción ganó. El reintento devuelve la reserva
+  existente.
+- **ECON-122: un almacén lleno no bloquea la logística.** La orden de compra
+  elige un destino con capacidad o falla antes de crear el envío. Si el destino
+  se llena antes de la llegada, la entrega se rechaza, se reembolsa al
+  comprador y las mercancías vuelven al proveedor; la cola sigue procesando.
+- **ECON-123: empleo y salario usan la misma población.** El desempleo y el
+  salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
+  `economy_household_cohort`. Un personaje empleado no altera el denominador de
+  los cohortes ni el salario medio NPC.
+
+## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
+
+| ID | Decisión aprobada por el propietario | Regla obligatoria |
+|---|---|---|
+| NC-101 | El reloj mundial nunca se detiene, ni global ni individualmente. | Retirar pausa administrativa y cualquier compensación de tiempo personal. Continuidad 1:1 en desconexión, siesta, mantenimiento y downtime; migrar filas antiguas sin perder el tiempo transcurrido. |
+| NC-102 | La siesta de 30 segundos es una actividad del personaje, no una pausa. | El mundo y las necesidades continúan; el personaje descansa y recibe una recuperación configurada una sola vez al completar. |
+| NC-103 | El movimiento principal es tocar/clicar terreno caminable para fijar un destino. | Teléfono por toque y PC por clic; sin botones direccionales ni joystick visual. La ruta, velocidad y posición son autoridad del servidor. |
+| NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
+| NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
+
+Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.

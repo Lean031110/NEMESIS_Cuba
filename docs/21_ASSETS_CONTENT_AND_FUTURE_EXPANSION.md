@@ -73,3 +73,15 @@ Los assets de producción se organizan en una biblioteca nacional compartida. Un
 El entorno geográfico utiliza perfiles `INLAND` y `COASTAL`. El segundo incorpora mar, costa, arena/playa, malecones y activos marítimos solo donde la geografía de la zona jugable los justifique. El perfil costero no sustituye la biblioteca común de estructuras.
 
 Las viviendas reutilizan una fachada y huella comunes por categoría económica; su interior se instancia y personaliza por propiedad. La taxonomía, los IDs y los criterios son obligatorios según [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md). La ficha de licencia, autoría, versión, hash y atribución de cada asset continúa siendo obligatoria; la reutilización no elimina los controles de derechos de la sección 2.
+
+## 13. Registro de activos de la tercera pasada (2026-12-10)
+
+`tools/world-content/content/assets/registry.json` registra autor, procedencia,
+URL de origen, licencia exacta, permisos, atribución, archivo, SHA-256, versión y
+estado (`draft`, `review`, `approved`, `rejected`). La validación vive en
+`tools/world-content/src/assets.mjs`.
+
+Los 15 prefabs actuales son `code-drawn-placeholder` en estado `draft` con
+licencia del proyecto. No son arte final aprobado, no se importó arte de la PR
+#2 y ningún activo está `approved`. Un activo aprobado exige archivo, SHA-256,
+URL de origen y permiso de redistribución.

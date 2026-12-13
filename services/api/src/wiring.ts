@@ -1,4 +1,5 @@
 import type { Pool } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import { GameStore, type PolicyStore } from '@nemesis/game-store';
 import type { EconomyStore } from '@nemesis/economy-store';
 
@@ -7,6 +8,7 @@ export interface GameStoreWiringOptions {
   readonly economy: EconomyStore;
   readonly policies?: PolicyStore;
   readonly tickMs?: number;
+  readonly notifications?: NotificationEventPort;
 }
 
 /**
@@ -19,5 +21,6 @@ export function createGameStore(options: GameStoreWiringOptions): GameStore {
     rewards: options.economy,
     ...(options.policies === undefined ? {} : { policies: options.policies }),
     ...(options.tickMs === undefined ? {} : { tickMs: options.tickMs }),
+    ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
   });
 }

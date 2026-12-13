@@ -49,6 +49,8 @@ GET /health/ready  -> 200 {"status":"ready",...} | 503 {"status":"not_ready","re
 
 ## 3. Mundo, posición y movimiento
 
+**Contrato actualmente implementado (P2):** el cliente envía una intención cardinal. No acepta un destino libre ni una posición final.
+
 ```http
 GET /worlds/:worldId/players/me/position
 POST /worlds/:worldId/players/me/movement
@@ -56,15 +58,18 @@ If-Match: "<version>"
 Idempotency-Key: <8-128 caracteres>
 Content-Type: application/json
 
-{"destinationId":"zone-02","mode":"walk"}
+{"direction":"east","sequence":1}
 ```
 
-Reglas:
+Reglas del contrato actual:
 
-- `If-Match` obligatorio; sin él, `428`.
-- `Idempotency-Key` obligatoria; un reintento devuelve el mismo resultado.
-- El servidor valida distancia, energía, ruta y estado; no confía en el cliente.
-- Respuesta incluye `version`, `locationId`, `energy`, `updatedAt`.
+- If-Match fuerte obligatorio; sin él, 428; versión obsoleta, 412.
+- Idempotency-Key obligatoria; un reintento idéntico reproduce la respuesta sin desplazar dos veces.
+- direction solo acepta north | south | east | west; la secuencia debe ser la siguiente.
+- El servidor valida identidad, velocidad, tiempo, ruta, límites y obstáculos; no confía en el cliente.
+- La posición, versión y sequence de respuesta son las confirmadas por el servidor.
+
+**Contrato objetivo aún por implementar:** movimiento por destino de NC-103. La evolución debe ser versionada y permitir que el cliente envíe solo una intención de destino; el servidor calculará/validará la ruta y controlará el progreso. No cambies el contrato actual de forma silenciosa ni documentes coordenadas de destino como si ya estuvieran admitidas. Consulta [WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md](WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
 
 ## 4. Economía
 
@@ -447,3 +452,52 @@ mismo mundo. Un UUID inexistente o de otro mundo devuelve
 `relationship_target_not_found`; un bloqueo impide amistad o vecindad en ambas
 direcciones y elimina las relaciones amistosas previas. El cliente no puede
 inventar `targetId`.
+
+## 15. Contenido editorial público (2026-12-10)
+
+El portal lee noticias, anuncios, eventos y novedades del CMS. El cliente no
+decide qué está publicado.
+
+```http
+GET /public/content/:kind?page=1&pageSize=4&category=<cat>&q=<texto>
+GET /public/content/:kind/:slug
+```
+
+`kind` ∈ `news`, `announcement`, `event`, `release`. Respuesta de listado:
+
+```json
+{
+  "items": [{"id":"...","kind":"news","slug":"...","title":"...","summary":"...",
+             "bodyHtml":"<p>...</p>","category":"anuncio","tags":[],
+             "publishedAt":"2026-12-10T12:00:00.000Z","author":"Equipo",
+             "metadata":{"readingMinutes":4},"version":1}],
+  "page": 1,
+  "hasMore": false
+}
+```
+
+`bodyHtml` llega saneado por el servidor. El cliente lo muestra tal cual; no
+concatena HTML ni Markdown propio. Solo aparecen entradas publicadas o
+programadas con fecha vencida. Un borrador responde `404`.
+
+## 16. Administración editorial (2026-12-10)
+
+El panel `/admin` usa una sesión distinta de la del jugador:
+
+```http
+POST /admin/auth/login          {"username":"...","password":"...","totp":"123456"}
+GET  /admin/auth/session
+POST /admin/auth/logout
+GET  /admin/overview
+GET  /admin/content/:kind
+POST /admin/content/:kind
+PUT  /admin/content/:kind/:id
+POST /admin/content/:id/status  {"status":"published","version":1}
+GET  /admin/content/:id/history
+GET  /admin/audit
+```
+
+Toda mutación exige `Origin` permitido y `x-admin-csrf-token` devuelto por el
+login. El servidor aplica versión optimista y responde `409` ante conflicto.
+Un token de jugador no concede acceso. Sin `ADMIN_SECRET_KEY`, el panel queda
+deshabilitado y no se inventa una clave.

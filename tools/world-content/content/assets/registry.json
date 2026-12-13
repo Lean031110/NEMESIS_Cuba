@@ -1,0 +1,387 @@
+{
+  "format": "nemesis.asset-registry/1",
+  "version": "1.0.0",
+  "assets": [
+    {
+      "assetId": "prefab-vivienda-economy",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría ECONOMY. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-standard",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría STANDARD. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-family",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría FAMILY. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-upper",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría UPPER. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-vivienda-luxury",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Fachada compartida VIS-001 para la categoría LUXURY. Placeholder dibujado por código; no es arte aprobado."
+    },
+    {
+      "assetId": "prefab-bodega",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Dibujo de Phaser en prefabs.ts. Placeholder, no arte final."
+    },
+    {
+      "assetId": "prefab-cadeca",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-mercado",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-escuela",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-consultorio",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-hospital",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-farmacia",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-postal",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-delegacion",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-banco",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-restaurante",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-cafeteria",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-casa",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-parque",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "prefab-transporte",
+      "kind": "code-drawn-placeholder",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": null,
+      "sha256": null,
+      "status": "draft",
+      "note": "Placeholder dibujado por código."
+    }
+  ],
+  "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
+}

@@ -95,10 +95,6 @@ export function validateJournal(
         `línea ${index + 1}: mezcla de divisas ${currency}/${account.currency}`,
       );
     }
-    if (account.currency !== currency) {
-      throw new EconomyError('currency_mismatch', `línea ${index + 1}: divisa distinta`);
-    }
-
     const current = balances.get(account.id) ?? account.balanceMinor;
     const next = current + line.amountMinor;
     if (!Number.isSafeInteger(next)) {

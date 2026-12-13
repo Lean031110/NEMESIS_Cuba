@@ -7,6 +7,7 @@ graph TD
   domain["@nemesis/domain<br/>reglas puras"]
   economy["@nemesis/economy<br/>ledger, CADECA, mercados"]
   store["@nemesis/economy-store<br/>PostgreSQL"]
+  world["@nemesis/economy-world<br/>producción, empresas, hogares"]
   game["@nemesis/game-store<br/>reloj, vida, auditoría"]
   runtime["@nemesis/runtime<br/>reloj, scheduler, outbox"]
   kernel["@nemesis/kernel<br/>registro y buses"]
@@ -15,13 +16,18 @@ graph TD
 
   economy --> domain
   store --> economy
+  world --> store
+  world --> economy
+  world --> runtime
   store --> runtime
   game --> domain
   api --> store
+  api --> world
   api --> game
   api --> runtime
   api --> kernel
   worker --> store
+  worker --> world
   worker --> runtime
   worker --> kernel
   kernel --> runtime
@@ -58,6 +64,9 @@ proyección; la fuente de verdad son los asientos.
 
 1. La API autentica y deriva `player_id` de la sesión.
 2. El servicio valida la regla pura (`packages/economy`).
+   La economía nacional viva (`packages/economy-world`) usa el ledger de
+   `economy-store` como única autoridad de saldos y añade inventario,
+   producción, empresas, hogares, logística e indicadores.
 3. `EconomyStore` abre transacción y bloquea cuentas en orden estable.
 4. Inserta diario y asientos; valida cuadre por moneda.
 5. Actualiza saldos con guarda de no-negativo.

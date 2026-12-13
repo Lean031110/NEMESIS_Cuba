@@ -52,6 +52,47 @@ describe('services/api — hub de chat', () => {
     expect(hub.connectionCount('conversation-a')).toBe(0);
   });
 
+  it('cierra únicamente los sockets privados de la pareja bloqueada', () => {
+    const hub = new ChatHub();
+    const closed: Array<{ code: number | undefined; reason: string | undefined }> = [];
+    const received: unknown[] = [];
+    const pairA = {
+      ...subscriber('conversation-a', received),
+      characterId: 'a',
+      scopeId: 'a:b',
+      close(code?: number, reason?: string) {
+        closed.push({ code, reason });
+      },
+    };
+    const pairB = {
+      ...subscriber('conversation-a', received),
+      characterId: 'b',
+      scopeId: 'a:b',
+      close(code?: number, reason?: string) {
+        closed.push({ code, reason });
+      },
+    };
+    const other = {
+      ...subscriber('conversation-b', received),
+      characterId: 'a',
+      scopeId: 'a:c',
+      close(code?: number, reason?: string) {
+        closed.push({ code, reason });
+      },
+    };
+    hub.subscribe(pairA);
+    hub.subscribe(pairB);
+    hub.subscribe(other);
+    expect(hub.closePair('world-1', 'a', 'b', 'chat_blocked')).toBe(2);
+    expect(closed).toEqual([
+      { code: 1008, reason: 'chat_blocked' },
+      { code: 1008, reason: 'chat_blocked' },
+    ]);
+    hub.publish('conversation-a', { type: 'message', body: 'no debe llegar' });
+    expect(received).toEqual([]);
+    expect(hub.connectionCount('conversation-b')).toBe(1);
+  });
+
   it('publicar en una conversación sin suscriptores es una operación nula', () => {
     const hub = new ChatHub();
     expect(() => hub.publish('missing', { type: 'message' })).not.toThrow();

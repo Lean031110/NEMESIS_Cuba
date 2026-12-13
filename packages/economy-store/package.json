@@ -17,6 +17,7 @@
   "dependencies": {
     "@nemesis/domain": "*",
     "@nemesis/economy": "*",
+    "@nemesis/notifications": "*",
     "pg": "^8.13.0"
   },
   "devDependencies": {

@@ -3,6 +3,7 @@ name: P1 — servicios con PostgreSQL real
 on:
   push:
     branches:
+      - feature/frontend-progressive-development
       - main
       - hardening/outbox-lease-expiry-heartbeat
   pull_request:

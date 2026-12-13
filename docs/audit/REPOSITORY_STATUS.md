@@ -52,6 +52,104 @@ laboratorio de juego, migración `0016 → 0017`, E2E de navegador y demo con
 reinicio. El chat WS sigue siendo de una sola instancia; el bus distribuido
 sigue pendiente de escala.
 
+## 1.1. Auditoría final de la experiencia de dos jugadores (2026-12-08)
+
+Se revisaron de nuevo el WebSocket, la privacidad de la búsqueda y el bloqueo.
+Los defectos encontrados se corrigieron y tienen regresión:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| El backlog de `subscribed` se ignoraba al reconectar | `useChatSocket` procesa el lote con `subscribedMessages`; `ChatApp` lo fusiona y marca leído una vez | `apps/web/src/phone/chatMessages.test.ts` + `npm run test:game` |
+| Un socket abierto seguía suscrito tras un bloqueo | `ChatHub.closePair()` cierra el privado de la pareja con `1008 chat_blocked` | `npm run test:game` + E2E de dos jugadores |
+| Un bloqueado podía ver `bio`/`city` o encontrar a quien lo bloqueó | La búsqueda excluye bloqueos entrantes y oculta campos si el consultante bloqueó | `npm run test:game` |
+| Una respuesta vieja de `loadActive` podía pisar otra conversación | token de petición + comprobación de la conversación activa | typecheck + E2E |
+| Un `401` HTTP no cerraba la sesión del teléfono | `PhoneShell` llama a `onSignOut` ante `401` | typecheck + E2E |
+| Búfer temprano de WebSocket sin límite | máximo 8; exceso cierra con `1009` | `npm run test:game` |
+
+Suite completa del 2026-12-08: `npm run test:all` → **EXIT 0**, **333**
+pruebas de workspace + **180** de laboratorios, migraciones `0016 → 0017`,
+E2E de tres viewports y dos jugadores, y demo. Evidencia:
+`artifacts/e2e/mxfcvvst_hk92/`. El detalle está en
+`docs/audit/FINAL_AUDIT_2026-12-08.md`. Rama remota publicada y PR **#38** en Draft: https://github.com/Lean031110/NEMESIS_Cuba/pull/38.
+
+
+## 1.2. Autonomía NPC, rutinas y renovación visual del barrio (2026-12-09)
+
+Auditoría de la rama `feature/notification-system-completion` sobre `main`
+`38f53d2`. Se encontró y corrigió un defecto crítico: la primera versión de la
+simulación NPC insertaba en `runtime_events`, lo que rompía el checkpoint de
+`runtime_world` (`el checkpoint no concuerda con el log de eventos`). La versión
+final usa `npc_activity_event` y `runtime_outbox`; no toca la cadena del runtime.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Motor puro de necesidades, memoria, rutinas y cooldown | IMPLEMENTED + VERIFIED | `packages/npc/src/{engine,routine,first-neighborhood}.ts`, 15 pruebas unitarias |
+| Agenda persistente por mundo/NPC, zona `America/Havana`, ranuras que cruzan medianoche | IMPLEMENTED + VERIFIED | migración `0020`, `tools/npc-lab/run.mjs` |
+| Percepción desde PostgreSQL y decisión determinista | IMPLEMENTED + VERIFIED | `NpcAutonomyStore`, laboratorio NPC |
+| Cola durable con `FOR UPDATE SKIP LOCKED`, lease, backoff y `dead` | IMPLEMENTED + VERIFIED | 16 pruebas PostgreSQL reales |
+| Cercado de leases: token único, verificación antes de tocar el NPC y finalización/fallo condicionados | IMPLEMENTED + VERIFIED | migración `0021_npc_lease_fencing.sql`; `tools/npc-lab/run.mjs` reproduce expiración con el primer worker aún ejecutando |
+| Idempotencia por `(world_id, npc_id, cycle_key)` y evento de actividad | IMPLEMENTED + VERIFIED | dos workers concurrentes; sin duplicados |
+| Aislamiento entre mundos y tras reinicio | IMPLEMENTED + VERIFIED | laboratorio NPC |
+| Fallo entre decisión y aplicación | IMPLEMENTED + VERIFIED | `dead` con error; no éxito |
+| Camino transitable sin atravesar edificios | IMPLEMENTED + VERIFIED | `findPath` + pruebas de dominio; fallo `npc_path_blocked` |
+| Benchmarks 24 y 50 NPC | IMPLEMENTED + VERIFIED | ~3 ms por decisión en laboratorio; no es garantía de producción |
+| API pública de NPC visibles y métricas administrativas | IMPLEMENTED + VERIFIED | `/worlds/:worldId/npcs`, `/admin/npcs/simulation` |
+| Barrio Phaser renovado, HUD, selección y lista de vecinos | IMPLEMENTED + VERIFIED | E2E 360×640, 768×1024, 1280×720 |
+| Economía NPC (compras, salarios, inventario) | IMPLEMENTED + VERIFIED | migración `0022`, `NpcEconomyStore`; 16 pruebas PostgreSQL NPC |
+| Población nacional agregada, clima e interiores | PLANNED | documentado en `docs/world/NPC_AUTONOMY.md` |
+
+Evidencia de la ejecución final (2026-12-09, `npm run test:all` → **EXIT 0**):
+**443** pruebas Vitest de workspace, **8** del escáner de secretos, **222** de
+laboratorios PostgreSQL, migraciones `0016 → 0022`, E2E de tres viewports y dos
+jugadores, y demo con reinicio (22 migraciones). El E2E comprueba lista, API,
+ficha, HUD y píxeles de la escena. Artefactos: `test:all` en
+`artifacts/e2e/mxghb0r6_3ppn/` y E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
+El HEAD y el estado de CI quedan registrados en la PR #39. La CI de `62ec930`
+fue **12/12 PASS**. La CI histórica de `b6badeb` también fue 12/12; `8002175`
+había obtenido 11/12 porque Chromium agotó un timeout de 12 s frente a un
+sondeo de 15 s (`chat-unread`). El timeout se corrigió a 25 s en `79308bc`.
+
+## 1.3. Auditoría final de la rama candidata (2026-12-09)
+
+Se auditó el árbol real de `feature/notification-system-completion` sobre
+`main` `38f53d2`, con la PR #38 (`516330d`) ya integrada mediante el merge
+`fdffe12`. No se restauraron commits ni se reescribió historia.
+
+| Defecto | Corrección | Regresión |
+|---|---|---|
+| La saciedad (`hunger`, 100 = saciado) aumentaba con el tiempo activo, dejando al personaje saciado indefinidamente | `applyPassiveDecay` resta `satietyDecayPerHour`; la siesta sigue sin desgastar y recupera 25 de energía | `packages/domain/src/life.test.ts`, `packages/game-store/tests/life.test.ts`, `tools/game-core/run.mjs` |
+| La cola NPC no verificaba dueño/token al ejecutar, finalizar o marcar fallo; un worker con lease vencido podía sobrescribir el trabajo reclamado por otro | `0021_npc_lease_fencing.sql` + `#assertLease`, `#finishRun` y `#markFailure` condicionados por `lease_owner` y `lease_token`; el último intento vencido pasa a `dead` | `tools/npc-lab/run.mjs` (16 pruebas PostgreSQL, incluidas expiración con worker viejo y dead-letter) |
+| El HUD mostraba «Hambre» con semántica de saciedad | Etiqueta «Saciedad» | `apps/web/src/game/GameView.tsx` |
+
+El resto de áreas revisadas (identidad, sesiones/CSRF, movimiento, chat,
+notificaciones, outbox/worker, economía, migraciones y aislamiento entre mundos)
+pasaron sus suites sin un defecto reproducible adicional en esta pasada.
+
+## 1.4. Necesidades, economía NPC e instituciones (2026-12-09)
+
+`main` avanzó de `38f53d2` a `cf2d85c` con trece commits de documentación
+(reglas visuales de mundo y vivienda, VIS-001). La rama candidata integró
+`cf2d85c` con un merge que solo resolvió `docs/DECISION_LOG.md`; `main` no
+contiene esta entrega.
+
+El remoto publicado es `62ec930`; incluye los dos commits de corrección, el
+merge de `main` `cf2d85c` y el registro documental del resultado. La CI de ese
+HEAD terminó 12/12 PASS.
+
+| Área | Estado | Evidencia |
+|---|---|---|
+| Decaimiento de necesidades NPC | IMPLEMENTED + VERIFIED | `packages/npc/src/needs.ts`; 6 pruebas unitarias; el laboratorio verifica persistencia de `needs_updated_at_ms` y que la saciedad no crece |
+| Cartera NPC y estipendio inicial | IMPLEMENTED + VERIFIED | migración `0022`; `NpcEconomyStore.ensureNpc`; asiento `npc.stipend` contra tesorería |
+| Salario diario idempotente | IMPLEMENTED + VERIFIED | `npc_economy_profile.last_wage_day` + lock `FOR UPDATE`; dos llamadas al mismo día pagan una vez |
+| Compra de provisiones por ciclo | IMPLEMENTED + VERIFIED | `npc_purchase` + asiento `npc.provision_buy`; lock de cartera antes de decidir; asiento suma 0 |
+| Instituciones y membresías | IMPLEMENTED + VERIFIED | `institution` / `institution_member`; siete instituciones sembradas; API autenticada con aislamiento por mundo |
+| Aislamiento económico | IMPLEMENTED + VERIFIED | el laboratorio compara carteras de jugador e inventario antes/después de simular |
+
+La migración `0022` es aditiva: no edita `0020` ni `0021`. Se probó desde una
+base con `0001–0016`, datos de chat y un NPC/provisión creados antes de `0022`;
+la actualización conservó el NPC, retroalimentó `needs_updated_at_ms` y convirtió
+el precio por defecto de `pan` a 1200. El checksum del historial se reutilizó.
+
 ## 2. Evidencia ejecutada en esta rama
 
 | Comprobación | Comando | Resultado |
@@ -59,23 +157,30 @@ sigue pendiente de escala.
 | Build de todos los workspaces | `npm run build` | PASS |
 | Lint | `npm run lint` | PASS |
 | Formato de archivos cambiados | `prettier --check` | PASS |
-| Pruebas de workspace | `npm test` | **305/305 PASS** |
+| Pruebas de workspace | `npm test` | **443/443 PASS** |
+| Escáner de secretos | `npm run test:tools` | **8/8 PASS** |
 | Laboratorio P1 | `npm run test:pg-p1` | **19/19 PASS** |
 | Laboratorio P2 | `npm run test:pg-p2` | **18/18 PASS** |
 | Laboratorio de identidad | `npm run test:auth` | **16/16 PASS** |
+| Laboratorio de notificaciones | `npm run test:notifications` | **26/26 PASS** |
+| Laboratorio NPC (incluye fencing, necesidades, economía e instituciones) | `npm run test:npc` | **16/16 PASS** |
 | Ledger hardening (0006) | `npm run test:ledger` | **17/17 PASS** |
-| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0016) | `npm run test:game` | **53/53 PASS** |
+| Núcleo lúdico + NPC + misiones + eventos + social + perfiles + visitas + chat + políticas + gate (0007–0017) | `npm run test:game` | **64/64 PASS** |
 | Economía PostgreSQL real | `npm run test:economy-core` | **46/46 PASS** (PG 17.12) |
-| E2E navegador | `npm run test:e2e` | **PASS** |
-| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio) |
+| Migraciones desde vacío y upgrade | `npm run test:migrations` | **0016 → 0022 PASS**, actualización desde 0021 con datos NPC preservados |
+| E2E navegador | `npm run test:e2e` | **PASS** (3 viewports + dos jugadores) |
+| Demo backend | `npm run demo` | **PASS** (flujo vertical + reinicio, 22 migraciones) |
 | Suite completa | `npm run test:all` | **EXIT 0** |
 | Auditoría de producción | `npm audit --omit=dev --audit-level=high` | **0 vulnerabilidades** |
-| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **0 secretos en 517 archivos** |
+| Escaneo de secretos | `node tools/security/scan-secrets.mjs --root .` | **sin secretos en el árbol actual** |
 
-**Total de pruebas de workspace + laboratorios: 474.** El E2E y la demo se
-ejecutan aparte y también terminaron en 0. `npm run test:all` terminó con
-exit 0 el 2026-12-08; incluye build, 305 pruebas de workspace, escáner de
-secretos, laboratorios P1/P2/auth/ledger/economía/juego, E2E y demo.
+**Total de pruebas de workspace + laboratorios: 665** (443 Vitest + 222
+PostgreSQL), más 8 del escáner de secretos. El E2E y la demo se ejecutan aparte
+y también terminaron en 0. `npm run test:all` terminó con exit 0 el 2026-12-09;
+incluye build, 443 pruebas de workspace, escáner de secretos, laboratorios
+P1/P2/auth/notificaciones/NPC/ledger/economía/juego, migraciones `0016 → 0022`,
+E2E y demo. Artefactos: `test:all` en `artifacts/e2e/mxghb0r6_3ppn/` y
+E2E final en `artifacts/e2e/mxghb0r6_3ppn/`.
 
 
 ## 2.1. Continuación P0 (rama `feature/p0-rewards-clock-integrity`)
@@ -140,7 +245,7 @@ test de heartbeat; también pasó CI completo.
 | Empresas y producción | NO IMPLEMENTADO | Solo simulación de laboratorio |
 | Gobierno | PARCIAL | Instituciones, tesorería, impuestos; no hay presupuesto ejecutado ni políticas completas |
 | Motor de reglas | PARCIAL | `economy-v0` versionada y motor genérico de políticas con versiones y traza; falta aplicarlo en los flujos |
-| NPC AI | PARCIAL | Motor determinista, estado/decisiones persistidos y API admin; faltan percepción automática y rutinas por lotes |
+| NPC AI | PARCIAL | Motor determinista, rutinas, cola, necesidades, economía e instituciones; faltan simulación agregada y producción NPC |
 | IA de gobierno | NO IMPLEMENTADO | Sin propuestas, aprobación ni ejecución auditada |
 | Misiones | PARCIAL | Condición, progreso, reclamo idempotente y recompensa contabilizada; faltan expiraciones |
 | Eventos | PARCIAL | Lectura autenticada del log durable `runtime_events`; falta emisión de eventos de dominio |
@@ -149,10 +254,10 @@ test de heartbeat; también pasó CI completo.
 | Auditoría y administración | PARCIAL | `game_audit_log`, `ADMIN_TOKEN` deny-by-default y economía admin; falta detección de anomalías |
 | Kernel | FUNCIONAL | Registro, buses, orquestador, ciclo de vida con reintentos/recuperación, tipos crítico/opcional/declarativo, concurrencia start/stop, health y laboratorio causal; el servidor arranca y detiene módulos reales |
 | API | PARCIAL | Auth, movimiento, economía, vida, NPC, misiones, eventos, social y chat; falta producción |
-| Base de datos | VERIFIED (0001–0016) | Desde vacío, upgrade, reejecución, checksum y rollback; 16/16 en `/health/ready` |
+| Base de datos | VERIFIED (0001–0017) | Desde vacío, upgrade, reejecución, checksum y rollback; 17/17 en `/health/ready` |
 | Cloudflare | ASSETS/GATEWAY + BACKEND TEMPORAL | `https://nemesis-cuba-edge.lean031110-lba.workers.dev`; `/` 200; `/api/health` 200 contra la API de esta sesión |
 | Neon | PROVISIONADO Y VERIFICADO | Proyecto `crimson-mode-01412023`, PostgreSQL 17.12; migraciones aplicadas hasta 0006; faltan 0007–0011 |
-| Frontend | PARCIAL | Shell web/admin y E2E; no es el juego visual final |
+| Frontend | FUNCIONAL (experiencia web) | Teléfono React 19 con inicio, gente, chat, mundo, economía, inventario, misiones y perfil; dos jugadores, verificación local, WebSocket y E2E Chromium; no es el juego visual final |
 
 ## 6. Qué está terminado y qué no
 
@@ -166,7 +271,7 @@ test de heartbeat; también pasó CI completo.
 - Misiones con progreso verificado, reclamo idempotente y recompensa contabilizada.
 - Relaciones sociales unidireccionales, idempotentes y auditadas.
 - Políticas versionadas, activables y evaluables con traza explicable.
-- Migraciones 0001–0011 reproducibles.
+- Migraciones 0001–0017 reproducibles.
 - Kernel como paquete con contratos y pruebas.
 - Worker con ciclos persistentes y demo vertical reproducible.
 
@@ -177,8 +282,10 @@ test de heartbeat; también pasó CI completo.
 - Auditoría: administrativa, no general.
 - NPC: persistencia y API listas; faltan percepción automática y rutinas.
 - API: falta contrato de producción.
+- Frontend: experiencia web jugable para dos personas; falta el mundo visual
+  definitivo, mapas, arte, animaciones y editor de personaje.
 - Eventos: lectura lista; falta emisión de eventos de dominio.
-- Social: perfiles, solicitudes, amistad y visitas listos; faltan feed, grupos, chat, fiestas y juegos.
+- Social: perfiles, búsqueda de personas, solicitudes, amistad, visitas y chat listos; faltan feed, grupos, fiestas y juegos.
 - Cloudflare: assets y gateway desplegados; backend sin hosting duradero.
 
 **No implementado**
@@ -205,3 +312,35 @@ test de heartbeat; también pasó CI completo.
 5. Producción/empresas/nómina sobre el ledger.
 6. Aplicar 0007–0011 en Neon y verificar `/ready`.
 7. Cloudflare/Neon: hosting duradero y promoción a producción.
+
+## 2.2. Continuación 2026-12-08 — experiencia de dos jugadores
+
+**Rama:** `feature/two-player-phone-experience`, base `main` @ `38f53d2`
+(PR #36). **No fusionada**; no se abrió PR desde esta sesión.
+
+La entrega inicial `f0115c0` conectó el teléfono React 19 con Phaser 4, la API
+Fastify, PostgreSQL y el WebSocket. La revisión de dos contextos reales encontró
+defectos de integración que se corrigieron en esta continuación:
+
+| Defecto | Corrección | Evidencia |
+|---|---|---|
+| Solicitud de amistad sin mensaje devolvía 400 | `message` opcional; solo se valida si viene | `social-network.test.ts` + E2E |
+| El primer `subscribe` del WebSocket se perdía si llegaba antes de autenticar | búfer de mensajes tempranos en `services/api/src/chat.ts` | E2E dos jugadores |
+| La amistad aceptada no aparecía hasta recargar | recarga de `SocialApp` al cambiar de pestaña y cada 15 s | E2E |
+| La búsqueda seguía ofreciendo “Agregar” tras enviar | se refresca la búsqueda tras la acción | E2E |
+| B seguía viendo el privado tras el bloqueo de A | sondeo de conversaciones y descarte de la activa no autorizada | E2E |
+| El badge de no leídos no bajaba al leer | recarga de conversaciones tras `markRead` y sondeo de 5 s | E2E |
+| Phaser se destruía al cambiar de app | `WorldApp` permanece montado; escena oculta e input pausado | E2E: un canvas, mismo motor, sin POST oculto |
+| Chat sin recuperación si el WebSocket no estaba `live` | fallback HTTP por `afterSeq`, visibilidad y evento `online` | E2E |
+| Buzón de captura disponible en staging | `testMailboxEnabled()` exige `development`/`test` | `auth.test.ts` |
+| Búsqueda sin límite de ritmo | 30/minuto por jugador, `429 rate_limited` | `social-network.test.ts` + E2E |
+
+**Pruebas ejecutadas:** build, typecheck, lint, formato, **333/333** workspace,
+**180/180** laboratorios PostgreSQL, migraciones `0016 → 0017`, demo con
+reinicio y E2E Chromium en 360×640, 768×1024, 1280×720 y dos jugadores.
+**E2E:** PASS; evidencia en `artifacts/e2e/mxfcvvst_hk92/`.
+
+**Límites:** el hub WebSocket es de una instancia; el límite de búsqueda es en
+memoria por proceso; el mapa sigue siendo `TEST_ONLY`; no hay despliegue de
+producción. El detalle está en
+`docs/status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md`.

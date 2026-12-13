@@ -18,8 +18,9 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { hash as argonHash, verify as argonVerify } from '@node-rs/argon2';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Pool } from 'pg';
-import { TEST_ZONE } from '@nemesis/domain';
+import { TEST_ZONE, isOriginTerritoryId, type OriginTerritoryId } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+import { renderPasswordResetEmail, renderVerificationEmail } from './emailTemplates.js';
 
 export const SESSION_COOKIE = '__Host-nemesis_session';
 export const CSRF_COOKIE = '__Host-nemesis_csrf';
@@ -79,6 +80,21 @@ export function validatePassword(value: unknown): string | null {
   return value;
 }
 
+export function validateFullName(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().replace(/\s+/g, ' ');
+  if (trimmed.length < 2 || trimmed.length > 120) return null;
+  return /^[\p{L}\p{M} .'-]+$/u.test(trimmed) ? trimmed : null;
+}
+
+export function validatePhone(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length < 7 || trimmed.length > 32) return null;
+  if (!/^\+?[0-9][0-9 ()-]{5,30}$/.test(trimmed)) return null;
+  return trimmed.replace(/[ ()-]/g, '').length >= 7 ? trimmed : null;
+}
+
 export async function hashPassword(password: string): Promise<string> {
   return argonHash(password, ARGON2_OPTIONS);
 }
@@ -121,10 +137,11 @@ export interface EmailMessage {
   readonly to: string;
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
 }
 
 export interface EmailTransport {
-  readonly kind: 'capture' | 'smtp' | 'disabled';
+  readonly kind: 'capture' | 'smtp' | 'brevo_api' | 'disabled';
   send(message: EmailMessage): Promise<void>;
 }
 
@@ -181,12 +198,74 @@ export class SmtpEmailTransport implements EmailTransport {
         to: message.to,
         subject: message.subject,
         text: message.text,
+        ...(message.html === undefined ? {} : { html: message.html }),
       });
     };
   }
 
   async send(message: EmailMessage): Promise<void> {
     await this.#send(message);
+  }
+}
+
+export interface BrevoApiOptions {
+  readonly fetch?: typeof fetch;
+  readonly timeoutMs?: number;
+  readonly endpoint?: string;
+}
+
+/**
+ * Transportista HTTP de Brevo. Render Free bloquea los puertos SMTP, así que
+ * el correo transaccional sale por la API HTTPS con la clave del despliegue.
+ * La clave nunca se incluye en mensajes de error ni en logs.
+ */
+export class BrevoApiEmailTransport implements EmailTransport {
+  readonly kind = 'brevo_api' as const;
+  readonly #apiKey: string;
+  readonly #from: string;
+  readonly #fetch: typeof fetch;
+  readonly #timeoutMs: number;
+  readonly #endpoint: string;
+
+  constructor(apiKey: string, from: string, options: BrevoApiOptions = {}) {
+    this.#apiKey = apiKey;
+    this.#from = from;
+    this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
+    this.#timeoutMs = options.timeoutMs ?? 10_000;
+    this.#endpoint = options.endpoint ?? 'https://api.brevo.com/v3/smtp/email';
+  }
+
+  async send(message: EmailMessage): Promise<void> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.#timeoutMs);
+    try {
+      const response = await this.#fetch(this.#endpoint, {
+        method: 'POST',
+        headers: {
+          accept: 'application/json',
+          'api-key': this.#apiKey,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          sender: { email: this.#from },
+          to: [{ email: message.to }],
+          subject: message.subject,
+          textContent: message.text,
+          ...(message.html === undefined ? {} : { htmlContent: message.html }),
+        }),
+        signal: controller.signal,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error(`Brevo rechazó el envío (HTTP ${response.status})`);
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Brevo agotó el tiempo de espera');
+      }
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }
 
@@ -200,6 +279,8 @@ export interface AuthConfig {
   readonly nodeEnv: AuthNodeEnv;
   readonly appOrigin: string;
   readonly mail: EmailTransport;
+  /** Si es `false`, la cuenta puede entrar sin verificar el correo. */
+  readonly emailVerificationRequired?: boolean;
   readonly now: () => Date;
   readonly sessionTtlMs?: number;
   readonly emailTokenTtlMs?: number;
@@ -223,10 +304,35 @@ export interface AccountView {
   readonly emailVerified: boolean;
 }
 
+export interface PrivateProfileView {
+  readonly username: string;
+  readonly email: string;
+  readonly emailVerified: boolean;
+  readonly fullName: string | null;
+  readonly phone: string | null;
+}
+
 export interface CharacterView {
   readonly characterId: string;
   readonly name: string;
   readonly worldId: string;
+  /** Territorio de origen (primer nivel) o null si aún no se eligió. */
+  readonly originTerritoryId: OriginTerritoryId | null;
+}
+
+/**
+ * Acepta exactamente `{ originTerritoryId }` con un id del catálogo de primer
+ * nivel. Cualquier otra forma o un municipio subordinado devuelve null.
+ */
+export function parseOriginTerritoryBody(
+  value: unknown,
+): { readonly originTerritoryId: OriginTerritoryId } | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length !== 1 || keys[0] !== 'originTerritoryId') return null;
+  const id = record['originTerritoryId'];
+  return isOriginTerritoryId(id) ? { originTerritoryId: id } : null;
 }
 
 export interface AuthenticatedSession {
@@ -246,6 +352,7 @@ interface AccountRow {
   character_id: string;
   character_name: string;
   world_id: string;
+  origin_territory_id: string | null;
 }
 
 function accountView(row: AccountRow): AccountView {
@@ -258,10 +365,12 @@ function accountView(row: AccountRow): AccountView {
 }
 
 function characterView(row: AccountRow): CharacterView {
+  const origin = row.origin_territory_id;
   return {
     characterId: row.character_id,
     name: row.character_name,
     worldId: row.world_id,
+    originTerritoryId: isOriginTerritoryId(origin) ? origin : null,
   };
 }
 
@@ -321,7 +430,7 @@ export class IdentityStore {
           email: input.email,
           emailVerified: false,
         },
-        character: { characterId, name: input.username, worldId },
+        character: { characterId, name: input.username, worldId, originTerritoryId: null },
       };
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -411,7 +520,8 @@ export class IdentityStore {
     const result = await this.#pool.query<AccountRow>(
       `SELECT a.account_id, a.username, a.email, a.password_hash,
               a.email_verified_at IS NOT NULL AS email_verified,
-              c.character_id, c.name AS character_name, c.world_id
+              c.character_id, c.name AS character_name, c.world_id,
+              c.origin_territory_id
          FROM account a
          JOIN character c ON c.account_id = a.account_id
         WHERE a.username_normalized = $1 OR a.email_normalized = $1`,
@@ -479,11 +589,13 @@ export class IdentityStore {
       character_id: string;
       character_name: string;
       world_id: string;
+      origin_territory_id: string | null;
     }>(
       `SELECT s.session_id, s.csrf_token_hash, s.expires_at,
               a.account_id, a.username, a.email,
               a.email_verified_at IS NOT NULL AS email_verified,
-              c.character_id, c.name AS character_name, c.world_id
+              c.character_id, c.name AS character_name, c.world_id,
+              c.origin_territory_id
          FROM player_session s
          JOIN account a ON a.account_id = s.account_id
          JOIN character c ON c.character_id = s.character_id
@@ -512,8 +624,102 @@ export class IdentityStore {
         characterId: row.character_id,
         name: row.character_name,
         worldId: row.world_id,
+        originTerritoryId: isOriginTerritoryId(row.origin_territory_id)
+          ? row.origin_territory_id
+          : null,
       },
     };
+  }
+
+  async getCharacterOrigin(
+    characterId: string,
+  ): Promise<{ characterId: string; originTerritoryId: string | null } | null> {
+    const result = await this.#pool.query<{
+      character_id: string;
+      origin_territory_id: string | null;
+    }>('SELECT character_id, origin_territory_id FROM character WHERE character_id = $1', [
+      characterId,
+    ]);
+    const row = result.rows[0];
+    return row === undefined
+      ? null
+      : {
+          characterId: row.character_id,
+          originTerritoryId: isOriginTerritoryId(row.origin_territory_id)
+            ? row.origin_territory_id
+            : null,
+        };
+  }
+
+  /**
+   * Establece el origen una sola vez. Es un dato histórico: no se sobrescribe.
+   *
+   * La condición `origin_territory_id IS NULL` vive en el UPDATE, así que dos
+   * solicitudes simultáneas no pueden escribir dos valores distintos: una gana
+   * y la otra comprueba el valor ya guardado. Repetir la misma selección es
+   * idempotente; un valor distinto devuelve `conflict`.
+   */
+  async setCharacterOrigin(
+    characterId: string,
+    originTerritoryId: OriginTerritoryId,
+  ): Promise<'set' | 'unchanged' | 'conflict' | 'missing'> {
+    const updated = await this.#pool.query(
+      `UPDATE character SET origin_territory_id = $2, updated_at = now()
+        WHERE character_id = $1 AND origin_territory_id IS NULL`,
+      [characterId, originTerritoryId],
+    );
+    if ((updated.rowCount ?? 0) > 0) return 'set';
+    const current = await this.#pool.query<{ origin_territory_id: string | null }>(
+      'SELECT origin_territory_id FROM character WHERE character_id = $1',
+      [characterId],
+    );
+    const row = current.rows[0];
+    if (row === undefined) return 'missing';
+    return row.origin_territory_id === originTerritoryId ? 'unchanged' : 'conflict';
+  }
+
+  async getPrivateProfile(accountId: string): Promise<PrivateProfileView | null> {
+    const result = await this.#pool.query<{
+      username: string;
+      email: string;
+      email_verified: boolean;
+      full_name: string | null;
+      phone: string | null;
+    }>(
+      `SELECT a.username, a.email,
+              a.email_verified_at IS NOT NULL AS email_verified,
+              p.full_name, p.phone
+         FROM account a
+         LEFT JOIN account_private_profile p ON p.account_id = a.account_id
+        WHERE a.account_id = $1`,
+      [accountId],
+    );
+    const row = result.rows[0];
+    if (row === undefined) return null;
+    return {
+      username: row.username,
+      email: row.email,
+      emailVerified: row.email_verified,
+      fullName: row.full_name,
+      phone: row.phone,
+    };
+  }
+
+  async updatePrivateProfile(
+    accountId: string,
+    input: { fullName: string | null; phone: string | null },
+  ): Promise<PrivateProfileView | null> {
+    const result = await this.#pool.query<{ account_id: string }>(
+      `INSERT INTO account_private_profile (account_id, full_name, phone, updated_at)
+       VALUES ($1, $2, $3, now())
+       ON CONFLICT (account_id) DO UPDATE
+          SET full_name = EXCLUDED.full_name,
+              phone = EXCLUDED.phone,
+              updated_at = now()
+       RETURNING account_id`,
+      [accountId, input.fullName, input.phone],
+    );
+    return result.rowCount === 0 ? null : this.getPrivateProfile(accountId);
   }
 
   async revokeSession(token: string, now: Date): Promise<boolean> {
@@ -662,7 +868,7 @@ export function originAllowed(request: FastifyRequest, config: AuthConfig): bool
       return true;
     }
     if (
-      config.nodeEnv !== 'production' &&
+      (config.nodeEnv === 'development' || config.nodeEnv === 'test') &&
       /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin)
     ) {
       return true;
@@ -729,6 +935,8 @@ export class SessionPrincipalResolver implements PlayerPrincipalResolver {
 export interface AuthRouteOptions {
   readonly store: IdentityStore;
   readonly config: AuthConfig;
+  /** Se invoca al cerrar sesión para invalidar la presencia de esa sesión. */
+  readonly onSessionRevoked?: (sessionId: string) => Promise<void>;
 }
 
 type ValidationFailure = {
@@ -774,21 +982,25 @@ function resetTtl(config: AuthConfig): number {
 }
 
 function verificationEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?verify=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — verifica tu correo',
-    text: `Para activar tu cuenta abre este enlace (caduca en 24 horas):\n\n${link}\n\nSi no creaste la cuenta, ignora este mensaje.`,
+    ...renderVerificationEmail(config.appOrigin, token, emailTtl(config)),
   };
 }
 
 function resetEmail(config: AuthConfig, to: string, token: string): EmailMessage {
-  const link = `${config.appOrigin}/?reset=${encodeURIComponent(token)}`;
   return {
     to,
-    subject: 'NÉMESIS CUBA — restablecer contraseña',
-    text: `Para establecer una contraseña nueva abre este enlace (caduca en 1 hora):\n\n${link}\n\nSi no lo pediste, ignora este mensaje: tu contraseña no cambia.`,
+    ...renderPasswordResetEmail(config.appOrigin, token, resetTtl(config)),
   };
+}
+
+/** Buzón de captura: solo existe en desarrollo y pruebas, nunca en staging ni producción. */
+export function testMailboxEnabled(config: Pick<AuthConfig, 'mail' | 'nodeEnv'>): boolean {
+  return (
+    config.mail.kind === 'capture' &&
+    (config.nodeEnv === 'development' || config.nodeEnv === 'test')
+  );
 }
 
 export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptions): void {
@@ -799,7 +1011,8 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
     }
-    if (config.mail.kind === 'disabled') {
+    const verificationRequired = config.emailVerificationRequired ?? true;
+    if (verificationRequired && config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
     }
     const ip = clientIp(request);
@@ -825,6 +1038,26 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (!registered.ok) {
       return reply.code(409).send({ error: registered.reason });
     }
+
+    if (!verificationRequired) {
+      const session = await store.createSession(
+        registered.account.accountId,
+        registered.character.characterId,
+        now(),
+        sessionTtl(config),
+        null,
+      );
+      appendCookie(reply, sessionCookie(session.token, sessionTtl(config) / 1_000));
+      appendCookie(reply, csrfCookie(session.csrfToken, sessionTtl(config) / 1_000));
+      return reply.code(201).send({
+        account: registered.account,
+        character: registered.character,
+        csrfToken: session.csrfToken,
+        expiresAt: session.expiresAt.toISOString(),
+        verification: { required: false },
+      });
+    }
+
     try {
       const token = await store.createVerificationToken(
         registered.account.accountId,
@@ -867,6 +1100,9 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
   app.post<{ Body: unknown }>('/auth/resend-verification', async (request, reply) => {
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
+    }
+    if (!(config.emailVerificationRequired ?? true)) {
+      return reply.code(409).send({ error: 'verification_not_required' });
     }
     if (config.mail.kind === 'disabled') {
       return reply.code(503).send({ error: 'email_unavailable' });
@@ -933,7 +1169,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     if (row === null || !valid) {
       return reply.code(401).send({ error: 'invalid_credentials' });
     }
-    if (!row.email_verified) {
+    if ((config.emailVerificationRequired ?? true) && !row.email_verified) {
       return reply.code(403).send({ error: 'email_not_verified' });
     }
 
@@ -971,6 +1207,96 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     });
   });
 
+  app.get('/auth/character/origin', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const origin = await store.getCharacterOrigin(session.character.characterId);
+    if (origin === null) return reply.code(404).send({ error: 'character_not_found' });
+    return reply.send(origin);
+  });
+
+  app.put<{ Body: unknown }>('/auth/character/origin', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    if (!csrfHeaderMatches(request, session.csrfTokenHash)) {
+      return reply.code(403).send({ error: 'invalid_csrf' });
+    }
+    const body = parseOriginTerritoryBody(request.body);
+    if (body === null) {
+      return reply.code(400).send({
+        error: 'invalid_request',
+        reason: 'originTerritoryId debe ser un territorio de primer nivel del catálogo',
+      });
+    }
+    const saved = await store.setCharacterOrigin(
+      session.character.characterId,
+      body.originTerritoryId,
+    );
+    if (saved === 'missing') return reply.code(404).send({ error: 'character_not_found' });
+    if (saved === 'conflict') {
+      return reply.code(409).send({
+        error: 'origin_already_set',
+        reason: 'el origen ya está establecido y no se puede cambiar desde el juego',
+      });
+    }
+    return reply.send({
+      characterId: session.character.characterId,
+      originTerritoryId: body.originTerritoryId,
+    });
+  });
+
+  app.get('/auth/account/private', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const profile = await store.getPrivateProfile(session.account.accountId);
+    if (profile === null) return reply.code(404).send({ error: 'account_not_found' });
+    return reply.send(profile);
+  });
+
+  app.put<{ Body: unknown }>('/auth/account/private', async (request, reply) => {
+    const token = readCookie(request.headers.cookie, SESSION_COOKIE);
+    if (token === null) return reply.code(401).send({ error: 'unauthenticated' });
+    const session = await store.getSession(token, now());
+    if (session === null) return reply.code(401).send({ error: 'unauthenticated' });
+    if (!csrfHeaderMatches(request, session.csrfTokenHash)) {
+      return reply.code(403).send({ error: 'invalid_csrf' });
+    }
+    if (
+      !(await store.consumeRateLimit(
+        `profile:account:${session.account.accountId}`,
+        20,
+        60 * 60 * 1_000,
+        now(),
+      ))
+    ) {
+      return reply.code(429).send({ error: 'rate_limited' });
+    }
+    const body = exactBody(request.body, ['fullName', 'phone']);
+    if (body === null) return reply.code(400).send({ error: 'invalid_request' });
+    const rawFullName = body['fullName'] ?? null;
+    const rawPhone = body['phone'] ?? null;
+    const fullName = rawFullName === null ? null : validateFullName(rawFullName);
+    const phone = rawPhone === null ? null : validatePhone(rawPhone);
+    if ((rawFullName !== null && fullName === null) || (rawPhone !== null && phone === null)) {
+      return reply.code(400).send({
+        error: 'invalid_request',
+        reason: 'nombre completo (2-120 letras) y teléfono (7-32 caracteres) opcionales',
+      });
+    }
+    const profile = await store.updatePrivateProfile(session.account.accountId, {
+      fullName,
+      phone,
+    });
+    if (profile === null) return reply.code(404).send({ error: 'account_not_found' });
+    return reply.send(profile);
+  });
+
   app.post('/auth/logout', async (request, reply) => {
     if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
@@ -988,6 +1314,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
       return reply.code(403).send({ error: 'invalid_csrf' });
     }
     await store.revokeSession(token, now());
+    await options.onSessionRevoked?.(session.sessionId).catch(() => undefined);
     clearSessionCookies(reply);
     return reply.code(204).send();
   });
@@ -1047,7 +1374,7 @@ export function registerAuthRoutes(app: FastifyInstance, options: AuthRouteOptio
     return reply.send({ reset: true });
   });
 
-  if (config.mail.kind === 'capture' && config.nodeEnv !== 'production') {
+  if (testMailboxEnabled(config)) {
     app.get('/auth/test/mailbox', async (request, reply) => {
       if (!isLoopback(request)) {
         return reply.code(404).send({ error: 'not_found' });

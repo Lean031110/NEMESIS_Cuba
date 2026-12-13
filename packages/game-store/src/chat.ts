@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import { insertAudit, type AppendAuditInput } from './audit.js';
 
 export type ChatConversationKind =
@@ -284,11 +285,34 @@ function normalizeReason(reason: string): string {
   return trimmed;
 }
 
+export interface ChatStoreOptions {
+  readonly pool: Pool;
+  /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
+  readonly notifications?: NotificationEventPort;
+}
+
 export class ChatStore {
   readonly #pool: Pool;
+  readonly #notifications: NotificationEventPort | undefined;
 
-  constructor(options: { pool: Pool }) {
+  constructor(options: ChatStoreOptions) {
     this.#pool = options.pool;
+    this.#notifications = options.notifications;
+  }
+
+  async #publishNotification(
+    client: PoolClient,
+    worldId: string,
+    draft: {
+      eventType: string;
+      actorId: string;
+      aggregateId: string;
+      dedupeKey: string;
+      payload: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    if (this.#notifications === undefined) return;
+    await this.#notifications.publish(client, { worldId, ...draft });
   }
 
   async #audit(
@@ -766,6 +790,13 @@ export class ChatStore {
         `UPDATE chat_conversation SET updated_at = now() WHERE conversation_id = $1::uuid`,
         [conversationId],
       );
+      await this.#publishNotification(client, worldId, {
+        eventType: 'chat.message.created',
+        actorId: senderId,
+        aggregateId: row.message_id,
+        dedupeKey: `chat-message:${row.message_id}`,
+        payload: { messageId: row.message_id },
+      });
       await this.#audit(client, worldId, audit);
       await client.query('COMMIT');
       return toMessageView(row);
@@ -858,6 +889,13 @@ export class ChatStore {
         `UPDATE chat_conversation SET updated_at = now() WHERE conversation_id = $1::uuid`,
         [conversationId],
       );
+      await this.#publishNotification(client, worldId, {
+        eventType: 'chat.message.created',
+        actorId: `admin:${adminId}`,
+        aggregateId: row.message_id,
+        dedupeKey: `chat-message:${row.message_id}`,
+        payload: { messageId: row.message_id },
+      });
       await this.#audit(client, worldId, audit);
       await client.query('COMMIT');
       return toMessageView(row);
@@ -919,6 +957,40 @@ export class ChatStore {
            SET muted_until = EXCLUDED.muted_until`,
         [conversationId, worldId, characterId, untilMs === null ? null : new Date(untilMs)],
       );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+    return this.getConversation(worldId, characterId, conversationId, options);
+  }
+
+  /**
+   * Silencia solo las notificaciones de una conversación. No impide leer ni
+   * escribir y no cambia la pertenencia; es independiente de `muted_until`.
+   */
+  async setNotificationMute(
+    worldId: string,
+    characterId: string,
+    conversationId: string,
+    untilMs: number | null,
+    options: { includeTestOnly?: boolean } = {},
+  ): Promise<ChatConversationView> {
+    await this.getConversation(worldId, characterId, conversationId, options);
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      const updated = await client.query(
+        `UPDATE chat_conversation_member
+            SET notify_muted_until = $4
+          WHERE conversation_id = $1::uuid AND world_id = $2 AND character_id = $3::uuid`,
+        [conversationId, worldId, characterId, untilMs === null ? null : new Date(untilMs)],
+      );
+      if (updated.rowCount !== 1) {
+        throw new ChatError('conversation_forbidden', 'no perteneces a esta conversación');
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
@@ -1108,6 +1180,20 @@ export class ChatStore {
       );
       const row = inserted.rows[0];
       if (row === undefined) throw new ChatError('moderation_not_saved', 'no se guardó la acción');
+      if (row.target_character_id !== null && (row.action === 'mute' || row.action === 'warn')) {
+        await this.#publishNotification(client, worldId, {
+          eventType: 'chat.moderation.applied',
+          actorId: `admin:${adminId}`,
+          aggregateId: row.action_id,
+          dedupeKey: `chat-moderation:${row.action_id}`,
+          payload: {
+            actionId: row.action_id,
+            targetCharacterId: row.target_character_id,
+            action: row.action,
+            reason: row.reason,
+          },
+        });
+      }
       await this.#audit(client, worldId, audit);
       await client.query('COMMIT');
       return toModerationView(row);

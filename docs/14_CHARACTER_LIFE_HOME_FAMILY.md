@@ -32,7 +32,7 @@ Cada variable tendrá escala, fuente, sumidero, ritmo de actualización, límite
 - La degradación continúa offline, pero con ritmos moderados y límites.
 - Una desconexión no debe provocar muerte permanente, pérdida automática de la vivienda ni deuda desproporcionada.
 - Existirá un periodo de gracia para personajes ausentes.
-- La siesta de 30 segundos reales aprobada recupera energía parcialmente y no modifica el reloj mundial.
+- La siesta de 30 segundos reales es una actividad del personaje, no pausa ni modifica el reloj mundial. El hambre/saciedad y los demás procesos pasivos siguen avanzando con el tiempo real; la recuperación configurada se aplica una sola vez al completar.
 - Comer, descansar y asearse pueden representarse con interacciones breves y varias alternativas de precio.
 - Se puede jugar sin gastar NEM y sin conectarse constantemente.
 
@@ -111,7 +111,7 @@ La ciudad utiliza fachadas y edificios exteriores únicos compartidos por todos.
 
 El jugador nuevo puede acceder a una habitación o apartamento estatal básico con alquiler módico en CUP ficticio y disponibilidad reservada para altas nuevas. La progresión a vivienda mayor depende de ingresos y disponibilidad, no de NEM.
 
-La cama permite recuperar energía al 100% hasta tres veces por día de juego. La duración concreta de la interacción y los enfriamientos se calibrarán. La siesta de 30 segundos reales mantiene NC-014; cada una recupera hasta el 50% de la barra (con tope del 100%) durante las tres primeras siestas del día y la recuperación disminuye desde la cuarta. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta el reloj mundial.
+La cama permite recuperar energía al 100% hasta tres veces por día de juego, sujeto a balance y parámetros. La siesta dura 30 segundos reales (NC-102): el personaje permanece en estado de descanso, pero el reloj mundial y sus necesidades siguen avanzando; al finalizar, se aplica una sola recuperación con la regla configurada. El valor de recuperación, el enfriamiento y los límites se leen del registro 44; los valores de laboratorio no se promueven automáticamente. El sofá otorga pequeñas cantidades por tiempo real sentado y es ilimitado sin ser explotable por clics. Café y energizantes son consumibles CUP con recuperación limitada y cooldown. Ningún descanso adelanta, retrasa ni detiene el reloj mundial.
 
 La compraventa de toda vivienda paga impuesto de transmisión al completar el cierre, con tasa configurable, recibo, escrow y asiento a Tesorería. No se cobra impuesto por una operación cancelada.
 

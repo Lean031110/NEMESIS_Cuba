@@ -1,0 +1,689 @@
+{
+  "generatedAt": "2026-12-08T19:54:16.431Z",
+  "measurementPolicy": {
+    "repeats": 5,
+    "seed": 20261208,
+    "percentiles": "nearest-rank over the sorted samples; p95 with 5 samples equals the maximum",
+    "memory": "instant RSS/heap from process.memoryUsage(); process peak from process.resourceUsage().maxRSS",
+    "caching": "schema compiled once per process and measured separately; graph findings reported cold and warm; shortest paths use a different node pair per sample"
+  },
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "linux-x64",
+    "cpus": 2,
+    "cpuModel": "unknown",
+    "totalMemoryMb": 4096,
+    "argv": [
+      "--repeats",
+      "5"
+    ]
+  },
+  "scenarios": [
+    {
+      "name": "small",
+      "input": {
+        "requestedLocations": 250,
+        "requestedScenes": 4,
+        "locations": 250,
+        "scenes": 4,
+        "connections": 251,
+        "worlds": 1,
+        "assets": 1,
+        "canonicalBytes": 189717,
+        "canonicalMb": 0.18,
+        "seed": 20261208
+      },
+      "timings": {
+        "schemaCompileOnce": {
+          "ms": 0.89,
+          "cache": "cold, once per process"
+        },
+        "generate": {
+          "samples": [
+            1.72,
+            0.84,
+            1.02,
+            1.33,
+            0.32
+          ],
+          "count": 5,
+          "cold": 1.72,
+          "median": 1.02,
+          "min": 0.32,
+          "max": 1.72,
+          "p50": 1.02,
+          "p90": 1.72,
+          "p95": 1.72,
+          "mean": 1.05,
+          "cache": "none"
+        },
+        "schemaValidation": {
+          "samples": [
+            31.93,
+            25.77,
+            31.81,
+            25.13,
+            21.26
+          ],
+          "count": 5,
+          "cold": 31.93,
+          "median": 25.77,
+          "min": 21.26,
+          "max": 31.93,
+          "p50": 25.77,
+          "p90": 31.93,
+          "p95": 31.93,
+          "mean": 27.18,
+          "cache": "none (compiled schema reused)"
+        },
+        "indexCatalogs": {
+          "samples": [
+            0.89,
+            0.23,
+            0.22,
+            0.23,
+            0.23
+          ],
+          "count": 5,
+          "cold": 0.89,
+          "median": 0.23,
+          "min": 0.22,
+          "max": 0.89,
+          "p50": 0.23,
+          "p90": 0.89,
+          "p95": 0.89,
+          "mean": 0.36,
+          "cache": "none"
+        },
+        "graphBuild": {
+          "samples": [
+            0.33,
+            0.12,
+            0.11,
+            0.11,
+            0.11
+          ],
+          "count": 5,
+          "cold": 0.33,
+          "median": 0.11,
+          "min": 0.11,
+          "max": 0.33,
+          "p50": 0.11,
+          "p90": 0.33,
+          "p95": 0.33,
+          "mean": 0.16,
+          "cache": "none"
+        },
+        "fullValidation": {
+          "samples": [
+            33.51,
+            18.92,
+            17.84,
+            20.57,
+            19.26
+          ],
+          "count": 5,
+          "cold": 33.51,
+          "median": 19.26,
+          "min": 17.84,
+          "max": 33.51,
+          "p50": 19.26,
+          "p90": 33.51,
+          "p95": 33.51,
+          "mean": 22.02,
+          "cache": "none"
+        },
+        "graphFindingsCold": {
+          "ms": 0.07,
+          "cache": "cold (memoised inside RouteGraph)"
+        },
+        "graphFindingsWarm": {
+          "samples": [
+            0.01,
+            0,
+            0,
+            0
+          ],
+          "count": 4,
+          "cold": 0.01,
+          "median": 0,
+          "min": 0,
+          "max": 0.01,
+          "p50": 0,
+          "p90": 0.01,
+          "p95": 0.01,
+          "mean": 0,
+          "cache": "warm (memoised)"
+        },
+        "shortestPath": {
+          "samples": [
+            1.52,
+            0.82,
+            0.77,
+            0.65,
+            0.78
+          ],
+          "count": 5,
+          "cold": 1.52,
+          "median": 0.78,
+          "min": 0.65,
+          "max": 1.52,
+          "p50": 0.78,
+          "p90": 1.52,
+          "p95": 1.52,
+          "mean": 0.91,
+          "cache": "none (distinct node pair per sample)"
+        },
+        "contentHash": {
+          "samples": [
+            13.87,
+            11.57,
+            7.99,
+            7.11,
+            7.7
+          ],
+          "count": 5,
+          "cold": 13.87,
+          "median": 7.99,
+          "min": 7.11,
+          "max": 13.87,
+          "p50": 7.99,
+          "p90": 13.87,
+          "p95": 13.87,
+          "mean": 9.65,
+          "cache": "none"
+        }
+      },
+      "diagnostics": {
+        "valid": true,
+        "counts": {
+          "files": 5,
+          "catalogRole": "playable",
+          "worlds": 1,
+          "locations": 250,
+          "scenes": 4,
+          "connections": 251,
+          "errors": 0,
+          "warnings": 0,
+          "pending": 1
+        },
+        "findingsByCode": {
+          "pending:ASSET_REVIEW_PENDING": 1
+        },
+        "components": {
+          "nodes": 254,
+          "walkableNodes": 251,
+          "allNodeComponents": 3,
+          "walkableComponents": 1,
+          "largestWalkableComponent": 251,
+          "forbiddenLoops": 0,
+          "directedCycles": 0
+        }
+      },
+      "pathSample": {
+        "from": "gen-barrio-4",
+        "to": "gen-loc-235",
+        "reachable": true,
+        "distance": 782
+      },
+      "determinism": {
+        "sameGeneratedHash": true,
+        "contentHash": "ce81e2f36fb439f15ddda4b4078a2848a1d321b4949189d8f599bad4b5bcaea5",
+        "sameHashEveryRun": true
+      },
+      "memory": {
+        "rssMb": 167.63,
+        "heapUsedMb": 11.83,
+        "heapTotalMb": 17.69,
+        "externalMb": 2.18,
+        "arrayBuffersMb": 0.14,
+        "peakRssMb": 167.87,
+        "peakRssNote": "process.resourceUsage().maxRSS is a high-water mark for the whole process, including earlier scenarios"
+      }
+    },
+    {
+      "name": "medium",
+      "input": {
+        "requestedLocations": 2000,
+        "requestedScenes": 12,
+        "locations": 2000,
+        "scenes": 12,
+        "connections": 2009,
+        "worlds": 1,
+        "assets": 1,
+        "canonicalBytes": 1504690,
+        "canonicalMb": 1.43,
+        "seed": 20261208
+      },
+      "timings": {
+        "schemaCompileOnce": {
+          "ms": 0.89,
+          "cache": "cold, once per process"
+        },
+        "generate": {
+          "samples": [
+            2.11,
+            8.02,
+            2.89,
+            6.23,
+            2.54
+          ],
+          "count": 5,
+          "cold": 2.11,
+          "median": 2.89,
+          "min": 2.11,
+          "max": 8.02,
+          "p50": 2.89,
+          "p90": 8.02,
+          "p95": 8.02,
+          "mean": 4.36,
+          "cache": "none"
+        },
+        "schemaValidation": {
+          "samples": [
+            165.56,
+            115.17,
+            124.04,
+            119.71,
+            115.88
+          ],
+          "count": 5,
+          "cold": 165.56,
+          "median": 119.71,
+          "min": 115.17,
+          "max": 165.56,
+          "p50": 119.71,
+          "p90": 165.56,
+          "p95": 165.56,
+          "mean": 128.07,
+          "cache": "none (compiled schema reused)"
+        },
+        "indexCatalogs": {
+          "samples": [
+            1.18,
+            1.16,
+            1.11,
+            1.05,
+            1.25
+          ],
+          "count": 5,
+          "cold": 1.18,
+          "median": 1.16,
+          "min": 1.05,
+          "max": 1.25,
+          "p50": 1.16,
+          "p90": 1.25,
+          "p95": 1.25,
+          "mean": 1.15,
+          "cache": "none"
+        },
+        "graphBuild": {
+          "samples": [
+            2.44,
+            0.64,
+            0.47,
+            0.32,
+            0.32
+          ],
+          "count": 5,
+          "cold": 2.44,
+          "median": 0.47,
+          "min": 0.32,
+          "max": 2.44,
+          "p50": 0.47,
+          "p90": 2.44,
+          "p95": 2.44,
+          "mean": 0.84,
+          "cache": "none"
+        },
+        "fullValidation": {
+          "samples": [
+            154.67,
+            133.32,
+            129.79,
+            129.02,
+            121.55
+          ],
+          "count": 5,
+          "cold": 154.67,
+          "median": 129.79,
+          "min": 121.55,
+          "max": 154.67,
+          "p50": 129.79,
+          "p90": 154.67,
+          "p95": 154.67,
+          "mean": 133.67,
+          "cache": "none"
+        },
+        "graphFindingsCold": {
+          "ms": 0,
+          "cache": "cold (memoised inside RouteGraph)"
+        },
+        "graphFindingsWarm": {
+          "samples": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "count": 4,
+          "cold": 0,
+          "median": 0,
+          "min": 0,
+          "max": 0,
+          "p50": 0,
+          "p90": 0,
+          "p95": 0,
+          "mean": 0,
+          "cache": "warm (memoised)"
+        },
+        "shortestPath": {
+          "samples": [
+            3.21,
+            1.29,
+            1.47,
+            1.26,
+            1.6
+          ],
+          "count": 5,
+          "cold": 3.21,
+          "median": 1.47,
+          "min": 1.26,
+          "max": 3.21,
+          "p50": 1.47,
+          "p90": 3.21,
+          "p95": 3.21,
+          "mean": 1.77,
+          "cache": "none (distinct node pair per sample)"
+        },
+        "contentHash": {
+          "samples": [
+            38.76,
+            41.8,
+            44.24,
+            42.46,
+            43.38
+          ],
+          "count": 5,
+          "cold": 38.76,
+          "median": 42.46,
+          "min": 38.76,
+          "max": 44.24,
+          "p50": 42.46,
+          "p90": 44.24,
+          "p95": 44.24,
+          "mean": 42.13,
+          "cache": "none"
+        }
+      },
+      "diagnostics": {
+        "valid": true,
+        "counts": {
+          "files": 5,
+          "catalogRole": "playable",
+          "worlds": 1,
+          "locations": 2000,
+          "scenes": 12,
+          "connections": 2009,
+          "errors": 0,
+          "warnings": 0,
+          "pending": 1
+        },
+        "findingsByCode": {
+          "pending:ASSET_REVIEW_PENDING": 1
+        },
+        "components": {
+          "nodes": 2012,
+          "walkableNodes": 2009,
+          "allNodeComponents": 3,
+          "walkableComponents": 1,
+          "largestWalkableComponent": 2009,
+          "forbiddenLoops": 0,
+          "directedCycles": 0
+        }
+      },
+      "pathSample": {
+        "from": "gen-barrio-4",
+        "to": "gen-loc-1942",
+        "reachable": true,
+        "distance": 784
+      },
+      "determinism": {
+        "sameGeneratedHash": true,
+        "contentHash": "930a25b51efca5815678cc81b1d0a2d9d8ac9982cd9791e23759e5ed5d33907e",
+        "sameHashEveryRun": true
+      },
+      "memory": {
+        "rssMb": 271.19,
+        "heapUsedMb": 28.12,
+        "heapTotalMb": 92.14,
+        "externalMb": 2.18,
+        "arrayBuffersMb": 0.14,
+        "peakRssMb": 271.44,
+        "peakRssNote": "process.resourceUsage().maxRSS is a high-water mark for the whole process, including earlier scenarios"
+      }
+    },
+    {
+      "name": "large",
+      "input": {
+        "requestedLocations": 10000,
+        "requestedScenes": 25,
+        "locations": 10000,
+        "scenes": 25,
+        "connections": 10022,
+        "worlds": 1,
+        "assets": 1,
+        "canonicalBytes": 7526172,
+        "canonicalMb": 7.18,
+        "seed": 20261208
+      },
+      "timings": {
+        "schemaCompileOnce": {
+          "ms": 0.89,
+          "cache": "cold, once per process"
+        },
+        "generate": {
+          "samples": [
+            11.56,
+            21.18,
+            8.49,
+            38.73,
+            10.53
+          ],
+          "count": 5,
+          "cold": 11.56,
+          "median": 11.56,
+          "min": 8.49,
+          "max": 38.73,
+          "p50": 11.56,
+          "p90": 38.73,
+          "p95": 38.73,
+          "mean": 18.1,
+          "cache": "none"
+        },
+        "schemaValidation": {
+          "samples": [
+            578.79,
+            571.69,
+            559.21,
+            551.5,
+            561.29
+          ],
+          "count": 5,
+          "cold": 578.79,
+          "median": 561.29,
+          "min": 551.5,
+          "max": 578.79,
+          "p50": 561.29,
+          "p90": 578.79,
+          "p95": 578.79,
+          "mean": 564.5,
+          "cache": "none (compiled schema reused)"
+        },
+        "indexCatalogs": {
+          "samples": [
+            6.49,
+            6.83,
+            6.79,
+            6.29,
+            5.92
+          ],
+          "count": 5,
+          "cold": 6.49,
+          "median": 6.49,
+          "min": 5.92,
+          "max": 6.83,
+          "p50": 6.49,
+          "p90": 6.83,
+          "p95": 6.83,
+          "mean": 6.46,
+          "cache": "none"
+        },
+        "graphBuild": {
+          "samples": [
+            3.19,
+            6.35,
+            2.31,
+            2.47,
+            2.51
+          ],
+          "count": 5,
+          "cold": 3.19,
+          "median": 2.51,
+          "min": 2.31,
+          "max": 6.35,
+          "p50": 2.51,
+          "p90": 6.35,
+          "p95": 6.35,
+          "mean": 3.37,
+          "cache": "none"
+        },
+        "fullValidation": {
+          "samples": [
+            688.74,
+            604.55,
+            583.16,
+            587.63,
+            596.1
+          ],
+          "count": 5,
+          "cold": 688.74,
+          "median": 596.1,
+          "min": 583.16,
+          "max": 688.74,
+          "p50": 596.1,
+          "p90": 688.74,
+          "p95": 688.74,
+          "mean": 612.04,
+          "cache": "none"
+        },
+        "graphFindingsCold": {
+          "ms": 0,
+          "cache": "cold (memoised inside RouteGraph)"
+        },
+        "graphFindingsWarm": {
+          "samples": [
+            0.01,
+            0.01,
+            0,
+            0
+          ],
+          "count": 4,
+          "cold": 0.01,
+          "median": 0,
+          "min": 0,
+          "max": 0.01,
+          "p50": 0,
+          "p90": 0.01,
+          "p95": 0.01,
+          "mean": 0.01,
+          "cache": "warm (memoised)"
+        },
+        "shortestPath": {
+          "samples": [
+            21.26,
+            17.26,
+            15.75,
+            19.14,
+            18.73
+          ],
+          "count": 5,
+          "cold": 21.26,
+          "median": 18.73,
+          "min": 15.75,
+          "max": 21.26,
+          "p50": 18.73,
+          "p90": 21.26,
+          "p95": 21.26,
+          "mean": 18.43,
+          "cache": "none (distinct node pair per sample)"
+        },
+        "contentHash": {
+          "samples": [
+            194.44,
+            198.59,
+            193.82,
+            206.1,
+            192.89
+          ],
+          "count": 5,
+          "cold": 194.44,
+          "median": 194.44,
+          "min": 192.89,
+          "max": 206.1,
+          "p50": 194.44,
+          "p90": 206.1,
+          "p95": 206.1,
+          "mean": 197.17,
+          "cache": "none"
+        }
+      },
+      "diagnostics": {
+        "valid": true,
+        "counts": {
+          "files": 5,
+          "catalogRole": "playable",
+          "worlds": 1,
+          "locations": 10000,
+          "scenes": 25,
+          "connections": 10022,
+          "errors": 0,
+          "warnings": 0,
+          "pending": 1
+        },
+        "findingsByCode": {
+          "pending:ASSET_REVIEW_PENDING": 1
+        },
+        "components": {
+          "nodes": 10025,
+          "walkableNodes": 10022,
+          "allNodeComponents": 3,
+          "walkableComponents": 1,
+          "largestWalkableComponent": 10022,
+          "forbiddenLoops": 0,
+          "directedCycles": 0
+        }
+      },
+      "pathSample": {
+        "from": "gen-barrio-4",
+        "to": "gen-loc-9742",
+        "reachable": true,
+        "distance": 818
+      },
+      "determinism": {
+        "sameGeneratedHash": true,
+        "contentHash": "21d2244035ccd298df0cb791f738ff15b50327c31a5e2ca984f95cb248861faf",
+        "sameHashEveryRun": true
+      },
+      "memory": {
+        "rssMb": 468.63,
+        "heapUsedMb": 210.94,
+        "heapTotalMb": 278.15,
+        "externalMb": 2.18,
+        "arrayBuffersMb": 0.14,
+        "peakRssMb": 468.63,
+        "peakRssNote": "process.resourceUsage().maxRSS is a high-water mark for the whole process, including earlier scenarios"
+      }
+    }
+  ]
+}

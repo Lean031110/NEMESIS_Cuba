@@ -135,6 +135,29 @@ Orden obligatorio del doc 48 §11 (pasos 7–19). Cada sistema abre su ficha 45 
 
 La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement` responde 401.
 
+## 9.2 Territorio nacional y frontend territorial (2026-12-09)
+
+| ID | Requisito | Módulo | Prueba / evidencia | Estado |
+|---|---|---|---|---|
+| REQ-TERR-001 | Catálogo territorial con 15 provincias, 1 municipio especial, 167 municipios y 168 contando el especial, con ids y códigos únicos | `tools/world-content` | `npm --prefix tools/world-content run verify` 173/173 | VERIFIED |
+| REQ-TERR-002 | Paquete de cliente validado en la construcción, versionado y sin APIs de Node | `tools/world-content/src/territory-export.mjs`, `apps/web/src/territory/` | `territory-export.test.mjs` + `npm run territory:check` | VERIFIED |
+| REQ-TERR-003 | Explorador país → provincia o municipio especial → municipio con fichas y navegación de regreso | `apps/web/src/territory/TerritoryExplorer.tsx` | `catalog.test.ts` + `TerritoryExplorer.test.tsx` (22 pruebas) + pasos `territorio-*` del E2E | VERIFIED (interfaz y navegador; escena piloto no verificada) |
+| REQ-TERR-004 | Estados de disponibilidad separados; estar registrado no implica ser jugable | `catalog.ts` | pruebas de disponibilidad y fichas | VERIFIED |
+| REQ-TERR-005 | Plantillas de escena configurables y prefabs compartidos por arquetipo (VIS-001) | `apps/web/src/game/territory/` | `sceneModel.test.ts` (21 pruebas, banco Camagüey/La Habana) | IMPLEMENTED Y PROBADO (VIS-001 parcial: vivienda pendiente) |
+| REQ-TERR-006 | Escena piloto vinculada al catálogo, declarada sintética y no verificada | `pilotScene.ts`, `sceneLinks.ts` | prueba de enlace territorio→escena | IMPLEMENTED (sin E2E de navegación) |
+| REQ-TERR-007 | Selector de territorio de origen con validación y recuperación ante error | `OriginTerritorySelector.tsx` | `OriginTerritorySelector.test.tsx` (5 pruebas) + `TerritoryExplorer.test.tsx` | IMPLEMENTED Y PROBADO |
+| REQ-TERR-008 | Persistir el territorio de origen en el servidor con campo tipado, migración aditiva y CSRF | `db/migrations/0023_character_origin_territory.sql`, `services/api/src/auth.ts`, `packages/domain/src/origin-territory.ts` | `auth.test.ts` (11 pruebas) + `catalog.test.ts` (paridad de ids) + paso E2E `selector-origen` | IMPLEMENTED Y PROBADO (E2E en CI) |
+| REQ-TERR-009 | Geometría administrativa real para el mapa nacional | contenido + licencias | — | BLOCKED: sin fuente con licencia compatible |
+| REQ-TERR-010 | Escenas por municipio más allá del piloto | contenido | — | DEFERRED: requiere geometría y lotes de contenido |
+| REQ-TERR-011 | Integridad del origen: lista cerrada, FK y rechazo en PostgreSQL de municipios subordinados, ids inventados y valores malformados | `db/migrations/0024_origin_territory_reference.sql`, `packages/domain/src/origin-territory.ts` | `tools/migrations/run.mjs` (paridad de 16 ids + rechazos + NULL preservado) | VERIFIED (laboratorio PG; CI) |
+| REQ-TERR-012 | Inmutabilidad del origen: idempotencia, `409 origin_already_set`, sin mover al personaje y sin sobrescritura concurrente | `services/api/src/auth.ts` | `tools/auth-lab/run.mjs` (dos solicitudes simultáneas) + `authApi.ts` | VERIFIED (laboratorio PG; CI) |
+| REQ-TERR-013 | Onboarding territorial obligatorio tras verificar la cuenta y antes del mundo, con reintento y conservación de la selección | `apps/web/src/territory/OriginOnboarding.tsx`, `App.tsx` | `OriginTerritorySelector.test.tsx` + paso E2E `login`/`onboarding-personaje-antiguo` | VERIFIED (interfaz y E2E en CI) |
+| REQ-TERR-014 | Parsing `unknown` y huellas visuales compartidas (edificio, parque, decoración, muelle, marcador y etiqueta) | `packages/domain/src/scene.ts`, `drawTerritoryScene.ts` | `sceneModel.test.ts` (huellas y parsing) | VERIFIED |
+| REQ-TERR-015 | Escenas desde el registro de contenido con exportación, hash y detección de deriva; piloto por `visualId` | `tools/world-content/src/scene-export.mjs`, `playableScenes.ts` | `scene-content.test.mjs` (7) + `npm run scenes:check` en CI | VERIFIED |
+| REQ-TERR-016 | Registro de activos con procedencia, licencia y estado; placeholders separados del arte final | `tools/world-content/src/assets.mjs` + `content/assets/registry.json` | `scene-content.test.mjs` | IMPLEMENTED (solo placeholders `draft`) |
+| REQ-TERR-017 | Cinco categorías visuales de vivienda con perfil, huella y reglas de colocación | `packages/domain/src/housing-visual.ts` | pruebas de contrato visual | IN_PROGRESS: falta arte aprobado y prefab final |
+| REQ-TERR-018 | Cobertura nacional, rendimiento y regresión visual en tres resoluciones | `coverage-report.mjs`, E2E | informe 89 + capturas + medición de paquetes | IN_PROGRESS: sin umbral de rendimiento aprobado |
+
 ## 10. Gobernanza de esta matriz
 
 1. Toda PR declara los REQ IDs cubiertos y el estado resultante.
@@ -142,3 +165,15 @@ La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement`
 3. Nuevos requisitos se añaden con ID nuevo; los IDs no se renumeran ni se reutilizan.
 4. Cobertura objetivo (NC-073): ≥85% sentencias general, ≥95% en economía, identidad/permisos, scheduler y propiedad.
 5. La fundación no se declara completa hasta que las Fases A–E estén implementadas, integradas, documentadas y verificadas en CI (prompt 49 §5).
+
+## 9b. Cuarta pasada territorial (2026-12-10)
+
+| REQ | Requisito | Implementación | Prueba | Estado |
+| --- | --- | --- | --- | --- |
+| REQ-TERR-019 | Conflicto de onboarding detectado por código, con consulta del origen guardado y continuación solo con ese valor | `OriginOnboarding.tsx`, `originApi.ts` | `OriginOnboarding.test.tsx` (3) + E2E `origen-conflicto-dos-contextos` | IMPLEMENTED; E2E pendiente de CI |
+| REQ-TERR-020 | Contratos separados de origen (16) y contenido (183 administrativos) | `territory-content.ts`, `territory-catalog.generated.ts`, `scene.ts` | `scene-content.test.mjs` (municipio válido, origen no) | VERIFIED |
+| REQ-TERR-021 | Verificación de integridad del sobre: formato, versión, ids únicos y SHA-256 | `scene-bundle.ts`, `playableScenes.ts` | `scene-content.test.mjs` (hash manipulado) | VERIFIED |
+| REQ-TERR-022 | Resolución tipada de prefab, huella y plantilla para las cinco categorías VIS-001 | `housing-visual.ts`, `prefabs.ts`, registro | `validateHousingVisualProfiles` + `scene-content.test.mjs` | IMPLEMENTED; arte `draft` |
+| REQ-TERR-023 | Publicación bloqueada por prefab/asset/líquido/estado | `scene-export.mjs`, `assets.mjs` | `scene-content.test.mjs` (prefab ausente, registry inválido) | VERIFIED |
+| REQ-TERR-024 | Cobertura evolutiva derivada y reproducible | `coverage-report.mjs` | `scene-content.test.mjs` + `coverage:report --as-of` | VERIFIED |
+| REQ-TERR-025 | Fuente territorial única y paridad con #44 | `territory-export.mjs`, `territory-ids-gen.mjs`, `territory-parity/check.mjs` | paridad 184 = 184, hash coincide | VERIFIED (cuando #44 está presente) |

@@ -11,6 +11,23 @@ import {
   type NpcState,
 } from '@nemesis/npc';
 
+export interface NpcPublicView {
+  readonly npcId: string;
+  readonly displayName: string;
+  readonly locationId: string;
+  readonly positionX: number;
+  readonly positionY: number;
+  readonly activityKind: string;
+  readonly activityLabel: string;
+  readonly activityStartedMs: number | null;
+  readonly activityEndsMs: number | null;
+  readonly routineId: string | null;
+  readonly routineVersion: number | null;
+  readonly simulationLevel: string;
+  readonly visible: boolean;
+  readonly updatedAtMs: number;
+}
+
 export interface NpcAgentView {
   readonly worldId: string;
   readonly npcId: string;
@@ -21,6 +38,17 @@ export interface NpcAgentView {
   readonly active: boolean;
   readonly version: number;
   readonly updatedAtMs: number;
+  readonly positionX?: number;
+  readonly positionY?: number;
+  readonly activityKind?: string;
+  readonly activityLabel?: string;
+  readonly activityStartedMs?: number | null;
+  readonly activityEndsMs?: number | null;
+  readonly routineId?: string | null;
+  readonly routineVersion?: number | null;
+  readonly lastSimulatedTick?: number;
+  readonly simulationLevel?: string;
+  readonly visible?: boolean;
 }
 
 export interface NpcUpsertInput {
@@ -56,6 +84,17 @@ interface NpcDbRow {
   active: boolean;
   version: string;
   updated_at: Date;
+  position_x: number;
+  position_y: number;
+  activity_kind: string;
+  activity_label: string;
+  activity_started_ms: string | null;
+  activity_ends_ms: string | null;
+  routine_id: string | null;
+  routine_version: number | null;
+  last_simulated_tick: string;
+  simulation_level: string;
+  visible: boolean;
 }
 
 interface DecisionDbRow {
@@ -97,6 +136,36 @@ function toView(row: NpcDbRow): NpcAgentView {
     active: row.active,
     version: Number(row.version),
     updatedAtMs: row.updated_at.getTime(),
+    positionX: row.position_x,
+    positionY: row.position_y,
+    activityKind: row.activity_kind,
+    activityLabel: row.activity_label,
+    activityStartedMs: row.activity_started_ms === null ? null : Number(row.activity_started_ms),
+    activityEndsMs: row.activity_ends_ms === null ? null : Number(row.activity_ends_ms),
+    routineId: row.routine_id,
+    routineVersion: row.routine_version,
+    lastSimulatedTick: Number(row.last_simulated_tick),
+    simulationLevel: row.simulation_level,
+    visible: row.visible,
+  };
+}
+
+function toPublicView(row: NpcDbRow): NpcPublicView {
+  return {
+    npcId: row.npc_id,
+    displayName: row.display_name,
+    locationId: row.location_id,
+    positionX: row.position_x,
+    positionY: row.position_y,
+    activityKind: row.activity_kind,
+    activityLabel: row.activity_label,
+    activityStartedMs: row.activity_started_ms === null ? null : Number(row.activity_started_ms),
+    activityEndsMs: row.activity_ends_ms === null ? null : Number(row.activity_ends_ms),
+    routineId: row.routine_id,
+    routineVersion: row.routine_version,
+    simulationLevel: row.simulation_level,
+    visible: row.visible,
+    updatedAtMs: row.updated_at.getTime(),
   };
 }
 
@@ -112,7 +181,10 @@ function toLog(row: DecisionDbRow): NpcDecisionLog {
 }
 
 const SELECT_AGENT = `SELECT world_id, npc_id, display_name, location_id, state,
-                             policy_version, active, version, updated_at
+                             policy_version, active, version, updated_at,
+                             position_x, position_y, activity_kind, activity_label,
+                             activity_started_ms, activity_ends_ms, routine_id,
+                             routine_version, last_simulated_tick, simulation_level, visible
                       FROM npc_agent WHERE world_id = $1 AND npc_id = $2`;
 
 export class NpcStore {
@@ -141,7 +213,10 @@ export class NpcStore {
              version = npc_agent.version + 1,
              updated_at = now()
        RETURNING world_id, npc_id, display_name, location_id, state,
-                 policy_version, active, version, updated_at`,
+                 policy_version, active, version, updated_at,
+                 position_x, position_y, activity_kind, activity_label,
+                 activity_started_ms, activity_ends_ms, routine_id,
+                 routine_version, last_simulated_tick, simulation_level, visible`,
       [
         input.worldId,
         input.npcId,
@@ -160,13 +235,41 @@ export class NpcStore {
   async list(worldId: string): Promise<NpcAgentView[]> {
     const result = await this.#pool.query<NpcDbRow>(
       `SELECT world_id, npc_id, display_name, location_id, state,
-              policy_version, active, version, updated_at
+              policy_version, active, version, updated_at,
+              position_x, position_y, activity_kind, activity_label,
+              activity_started_ms, activity_ends_ms, routine_id,
+              routine_version, last_simulated_tick, simulation_level, visible
          FROM npc_agent
-        WHERE world_id = $1 AND active
+        WHERE world_id = $1 AND active AND visible
         ORDER BY npc_id`,
       [worldId],
     );
     return result.rows.map(toView);
+  }
+
+  async listPublic(worldId: string): Promise<NpcPublicView[]> {
+    const result = await this.#pool.query<NpcDbRow>(
+      `SELECT npc_id, display_name, location_id, state,
+              policy_version, active, version, updated_at,
+              position_x, position_y, activity_kind, activity_label,
+              activity_started_ms, activity_ends_ms, routine_id,
+              routine_version, last_simulated_tick, simulation_level, visible
+         FROM npc_agent
+        WHERE world_id = $1 AND active AND visible
+        ORDER BY npc_id`,
+      [worldId],
+    );
+    return result.rows.map(toPublicView);
+  }
+
+  async getPublic(worldId: string, npcId: string): Promise<NpcPublicView> {
+    const result = await this.#pool.query<NpcDbRow>(`${SELECT_AGENT} AND active AND visible`, [
+      worldId,
+      npcId,
+    ]);
+    const row = result.rows[0];
+    if (row === undefined) throw new Error('npc_not_found');
+    return toPublicView(row);
   }
 
   async get(worldId: string, npcId: string): Promise<NpcAgentView> {

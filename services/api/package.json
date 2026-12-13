@@ -18,11 +18,14 @@
     "@nemesis/economy-store": "*",
     "@nemesis/game-store": "*",
     "@nemesis/kernel": "*",
+    "@nemesis/notifications": "*",
     "@nemesis/runtime": "*",
     "@node-rs/argon2": "^2.2.2",
     "fastify": "^5.0.0",
     "nodemailer": "^10.6.4",
-    "pg": "^8.13.0"
+    "pg": "^8.13.0",
+    "@nemesis/territory": "*",
+    "@nemesis/economy-world": "*"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

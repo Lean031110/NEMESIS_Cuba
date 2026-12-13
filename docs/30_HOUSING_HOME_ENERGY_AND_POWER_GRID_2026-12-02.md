@@ -125,3 +125,15 @@ La categoría no fija aquí precios ni umbrales de CUP. Se asigna mediante un ca
 Por dentro, cada unidad utiliza una plantilla de interior vinculada a su categoría y tipo de estructura. El dueño puede personalizar distribución permitida, muebles, colores, iluminación y decoración dentro de sus límites de habitaciones, superficie, puntos de colocación y colisiones. Una vivienda económica conserva una capacidad menor; las viviendas de mayor categoría permiten interiores más grandes y más opciones. La decoración no cambia la fachada ni eleva automáticamente la categoría del inmueble.
 
 El estado interior es privado por unidad y se comparte con invitados únicamente mediante permisos. El mapa exterior permanece común a todos. Esta sección desarrolla la política de vivienda de [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md) sin sustituir las reglas de asignación, propiedad, energía, privacidad y transacciones de este documento.
+
+## 14. Perfil visual implementado (2026-12-10)
+
+`HOUSING_VISUAL_PROFILES` en `packages/domain/src/housing-visual.ts` define las
+cinco categorías con `housingVisualTier`, `visualPrefabId`, `footprintId`,
+`interiorTemplateId`, arquetipo exterior, reglas de colocación y colisión y
+metadatos de versión. No contiene precios, umbrales de CUP ni criterios de
+adquisición.
+
+Todas las propiedades de una categoría comparten fachada y huella. El arte sigue
+siendo placeholder sin aprobar; no hay variantes por provincia, municipio ni
+propietario.

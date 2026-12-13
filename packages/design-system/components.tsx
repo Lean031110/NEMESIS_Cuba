@@ -1,22 +1,25 @@
-import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 export interface PageLayoutProps extends HTMLAttributes<HTMLElement> {
   title?: string;
   subtitle?: string;
+  eyebrow?: string;
   children: ReactNode;
 }
 
 export function PageLayout({
   title,
   subtitle,
+  eyebrow,
   children,
   className = '',
   ...props
 }: PageLayoutProps) {
   return (
     <main className={['nc-page', className].filter(Boolean).join(' ')} {...props}>
-      {(title || subtitle) && (
+      {(eyebrow || title || subtitle) && (
         <header className="nc-page__header">
+          {eyebrow && <p className="nc-page__eyebrow">{eyebrow}</p>}
           {title && <h1 className="nc-page__title">{title}</h1>}
           {subtitle && <p className="nc-page__subtitle">{subtitle}</p>}
         </header>
@@ -28,71 +31,41 @@ export function PageLayout({
 
 export interface SectionProps extends HTMLAttributes<HTMLElement> {
   title?: string;
+  eyebrow?: string;
+  description?: string;
+  actions?: ReactNode;
+  tone?: 'plain' | 'sunken';
   children: ReactNode;
 }
 
-export function Section({ title, children, className = '', ...props }: SectionProps) {
-  return (
-    <section className={['nc-section', className].filter(Boolean).join(' ')} {...props}>
-      {title && <h2>{title}</h2>}
-      {children}
-    </section>
-  );
-}
-
-export function Card({ children, className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div className={['nc-card', className].filter(Boolean).join(' ')} {...props}>
-      {children}
-    </div>
-  );
-}
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'quiet' | 'link';
-}
-
-export function Button({
-  variant = 'secondary',
+export function Section({
+  title,
+  eyebrow,
+  description,
+  actions,
+  tone = 'plain',
+  children,
   className = '',
-  type = 'button',
   ...props
-}: ButtonProps) {
+}: SectionProps) {
   return (
-    <button
-      className={[
-        'nc-button',
-        variant === 'primary' ? 'nc-button--primary' : '',
-        variant === 'quiet' ? 'nc-button--quiet' : '',
-        variant === 'link' ? 'nc-button--link' : '',
-        className,
-      ]
+    <section
+      className={['nc-section', tone === 'sunken' ? 'nc-section--sunken' : '', className]
         .filter(Boolean)
         .join(' ')}
-      type={type}
       {...props}
-    />
-  );
-}
-
-export function Badge({ children, className = '', ...props }: HTMLAttributes<HTMLSpanElement>) {
-  return (
-    <span className={['nc-badge', className].filter(Boolean).join(' ')} {...props}>
+    >
+      {(eyebrow || title || description || actions) && (
+        <header className="nc-section__head">
+          <div>
+            {eyebrow && <p className="nc-section__eyebrow">{eyebrow}</p>}
+            {title && <h2>{title}</h2>}
+            {description && <p className="nc-section__description">{description}</p>}
+          </div>
+          {actions}
+        </header>
+      )}
       {children}
-    </span>
-  );
-}
-
-export interface FieldProps extends HTMLAttributes<HTMLLabelElement> {
-  label: string;
-  children: ReactNode;
-}
-
-export function Field({ label, children, className = '', ...props }: FieldProps) {
-  return (
-    <label className={['nc-field', className].filter(Boolean).join(' ')} {...props}>
-      <span>{label}</span>
-      {children}
-    </label>
+    </section>
   );
 }

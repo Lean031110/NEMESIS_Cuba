@@ -119,3 +119,16 @@ Cada asentamiento o zona jugable debe declarar `environment_profile=INLAND` o `e
 Las zonas `COASTAL` cargan los assets marítimos pertinentes (mar, costa, arena/playa, malecón, muelle o puerto cuando corresponda). Las zonas `INLAND` usan el entorno terrestre común y no reciben playas o mar artificiales. Ambas reutilizan los mismos prefabs de edificios, servicios, comercios, bancos y viviendas.
 
 La provincia determina datos regionales y simulación; no selecciona una versión visual provincial de un edificio equivalente. La regla completa, incluidos los IDs de catálogo y las pruebas, está en [VIS-001 — Sistema visual compartido](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
+
+## 11. Implementación de la tercera pasada (2026-12-10)
+
+- El catálogo administrativo (184 registros) y el contenido jugable son fuentes
+  separadas. Un municipio registrado no tiene escena por defecto.
+- El barrio piloto sigue siendo sintético y su geometría es autoridad del
+  servidor; se carga desde el paquete de contenido y se contrasta con el dominio
+  por `visualId`, no por posición.
+- La cobertura se publica en `docs/status/89_NATIONAL_COVERAGE_REPORT.md`: 184
+  territorios registrados, 16 seleccionables como origen, 1 con contenido en
+  desarrollo y 0 con escena verificada.
+- No se incorporan límites ni polígonos hasta disponer de una fuente autorizada
+  con licencia, versión, fecha y precisión declaradas.

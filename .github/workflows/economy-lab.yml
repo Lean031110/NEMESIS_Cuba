@@ -8,7 +8,7 @@ name: Economía — laboratorios contra PostgreSQL 17/18
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/frontend-progressive-development]
 
 permissions:
   contents: read
@@ -71,6 +71,9 @@ jobs:
 
       - name: Laboratorio del núcleo económico contra PostgreSQL real
         run: node tools/economy-core/run.mjs
+
+      - name: Economía nacional viva contra PostgreSQL real
+        run: npm run test:economy-world
 
       - name: Endurecimiento del ledger (0006)
         run: npm run test:ledger
