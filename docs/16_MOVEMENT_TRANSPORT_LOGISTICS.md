@@ -2,13 +2,23 @@
 
 ## 1. Movimiento dentro de la ciudad
 
-El jugador aparece en una posición concreta del mapa 2D. Puede tocar un punto, una calle, una puerta o un edificio para caminar hasta allí mediante una ruta transitable; consultar el lugar y sus horarios; entrar si el edificio está abierto y cumple requisitos; visitar a un vecino con permiso; o interactuar con NPC/jugadores cercanos cuando la función esté habilitada.
+El control principal del jugador es **movimiento por destino** (NC-103): tocar/clicar una superficie caminable ordena caminar hacia allí mediante una ruta validada. En teléfono se usa toque; en PC se usa clic izquierdo. No hay cruceta ni joystick virtual. Los botones visibles se reservan al teléfono, paneles, ajustes, diálogos y acciones de interfaz. WASD/flechas pueden existir como alternativa accesible, siempre sobre el mismo controlador.
 
-Tocar un punto no teletransporta al personaje. El servidor valida posición inicial, ruta, velocidad, obstáculos, zona permitida y tiempo transcurrido. El cliente puede predecir animación para fluidez, pero la posición confirmada viene del servidor.
+Tocar un destino no teletransporta al personaje. El servidor calcula o valida la ruta, posición, velocidad, huella física, obstáculos, zona y tiempo del servidor. Cambiar de destino sustituye la ruta anterior de forma idempotente. El cliente solo previsualiza/interpola; la posición y llegada confirmadas pertenecen al servidor.
 
-**Implementación P2 (2026-12-06):** el primer vertical slice implementa movimiento cardinal por intención sobre una zona **TEST_ONLY** (`packages/domain/src/movement.ts`), con validación de velocidad, límites, ruta y colisiones en el servidor, versión optimista, idempotencia y persistencia. No es el mapa de Cuba ni usa parámetros aprobados; ver docs/status/70 y docs/architecture/71.
+**Límite de la implementación actual:** el vertical slice P2 usa intenciones cardinales en una zona **TEST_ONLY** (packages/domain/src/movement.ts), no movimiento del jugador por destino. findPath() existe en el dominio y se utiliza para rutas NPC, pero todavía debe integrarse con el jugador. Ver docs/status/70 y docs/architecture/71.
 
-Los edificios tienen entradas, zonas interiores y servicios. No todos necesitan un interior individual detallado en la primera versión: se pueden usar interiores funcionales reutilizables mientras la fachada y el punto de entrada permanezcan en el mapa.
+La especificación completa de controles, ruta durable, gestos, interacción por proximidad, cámara y zoom está en [WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md](architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md). Los edificios tienen entradas, zonas interiores y servicios. No todos necesitan un interior individual detallado en la primera versión: se pueden usar interiores funcionales reutilizables mientras la fachada y el punto de entrada permanezcan en el mapa.
+
+### 1.1 Interacción por proximidad
+
+La interacción se habilita cuando el personaje entra en el radio de un NPC, puerta, edificio, comercio u objeto. La UI muestra una tarjeta contextual con acciones permitidas; alejarse la oculta. Entrar en rango no ejecuta la acción: compras, visitas privadas, entradas y otras mutaciones requieren confirmación y validación final del servidor. Si varios objetivos están cerca, se escoge el más próximo con prioridad estable o se presenta un selector compacto.
+
+El cliente puede anticipar la sugerencia visual, pero el servidor siempre verifica posición autoritativa, distancia, permisos, horario y disponibilidad. Los puntos de interacción del dominio son la fuente de geometría y no se sustituyen por coordenadas sueltas en Phaser.
+
+### 1.2 Cámara y zoom
+
+La cámara dispone de modo seguimiento (predeterminado) y modo libre. En seguimiento sigue al jugador suavemente; en libre permite explorar mediante arrastre sin mover al personaje. La rueda del ratón y el pellizco táctil cambian el zoom gradualmente. El zoom puede reducir etiquetas, decoración y detalles secundarios, pero no modifica reglas, distancias, colisiones ni existencia de NPC. Los gestos de cámara se distinguen de los toques/clics de destino y no generan movimiento accidental.
 
 ## 2. Medios de transporte
 

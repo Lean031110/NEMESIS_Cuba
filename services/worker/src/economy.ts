@@ -20,12 +20,19 @@ import {
   type ScheduledJob,
 } from '@nemesis/runtime';
 import type { EconomyStore } from '@nemesis/economy-store';
+import type { EconomyWorldStore } from '@nemesis/economy-world';
 
 /** Períodos de ciclo en ticks del mundo (tick estándar: 60 s). */
 export const ECONOMY_CYCLE_TICKS = {
   restock: 1_440, // un día de juego
   cadecaRate: 10_080, // una semana de juego
   treasuryPeriod: 43_200, // un mes de juego
+} as const;
+
+/** Cadencia de la economía nacional viva (tick estándar: 60 s). */
+export const ECONOMY_WORLD_CYCLE_TICKS = {
+  logistics: 60, // cada hora de juego
+  daily: 1_440, // un día de juego
 } as const;
 
 export interface RestockCyclePayload {
@@ -42,6 +49,16 @@ export interface CadecaRateCyclePayload {
 
 export interface TreasuryCyclePayload {
   readonly cycle: number;
+}
+
+export interface WorldLogisticsPayload {
+  readonly tick: number;
+}
+
+export interface WorldDailyPayload {
+  readonly cycle: number;
+  readonly tick: number;
+  readonly day: string;
 }
 
 /**
@@ -86,6 +103,29 @@ export function createEconomyCycleHandlers(): HandlerMap {
         key: `${job.dedupeKey}:apply`,
       });
     },
+    'economy.world.logistics': (job: ScheduledJob, ctx: JobContext) => {
+      const payload: WorldLogisticsPayload = { tick: ctx.clock.tick };
+      ctx.publish({
+        topic: 'economy.world.logistics',
+        payload: payload as unknown as Parameters<JobContext['emit']>[0]['payload'],
+        key: `${job.dedupeKey}:apply`,
+      });
+    },
+    'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
+      const tick = ctx.clock.tick;
+      const cycle = Math.floor(tick / ECONOMY_WORLD_CYCLE_TICKS.daily);
+      const worldMs = WORLD_EPOCH_MS + tick * 60_000;
+      const payload: WorldDailyPayload = {
+        cycle,
+        tick,
+        day: new Date(worldMs).toISOString().slice(0, 10),
+      };
+      ctx.publish({
+        topic: 'economy.world.daily',
+        payload: payload as unknown as Parameters<JobContext['emit']>[0]['payload'],
+        key: `${job.dedupeKey}:apply`,
+      });
+    },
     'economy.treasury.period': (job: ScheduledJob, ctx: JobContext) => {
       const payload: TreasuryCyclePayload = {
         cycle: Math.floor(ctx.clock.tick / ECONOMY_CYCLE_TICKS.treasuryPeriod),
@@ -117,7 +157,6 @@ export async function scheduleEconomyCycleJobs(
   if (!Number.isSafeInteger(tick) || tick < 0) {
     return;
   }
-  void worldId;
   const windows = [
     {
       period: ECONOMY_CYCLE_TICKS.restock,
@@ -136,6 +175,18 @@ export async function scheduleEconomyCycleJobs(
       id: 'economy-treasury',
       handler: 'economy.treasury.period',
       dedupe: 'economy.treasury.period',
+    },
+    {
+      period: ECONOMY_WORLD_CYCLE_TICKS.logistics,
+      id: 'economy-world-logistics',
+      handler: 'economy.world.logistics',
+      dedupe: 'economy.world.logistics',
+    },
+    {
+      period: ECONOMY_WORLD_CYCLE_TICKS.daily,
+      id: 'economy-world-daily',
+      handler: 'economy.world.daily',
+      dedupe: 'economy.world.daily',
     },
   ];
   // Se programan la ventana actual y la siguiente. Los trabajos viven en
@@ -175,6 +226,7 @@ function utcPeriod(date: Date): string {
  */
 export function createEconomyOutboxPublisher(options: {
   readonly store: EconomyStore;
+  readonly world?: EconomyWorldStore;
   readonly worldId: string;
   readonly now?: () => Date;
   readonly worldEpochMs?: number;
@@ -190,7 +242,10 @@ export function createEconomyOutboxPublisher(options: {
       throw new Error('publicación cancelada: el lease ya no es vigente');
     }
     if (typeof message.topic === 'string' && message.topic.startsWith('economy.')) {
-      await applyEconomyMessage(store, worldId, message, now(), { worldEpochMs, tickMs });
+      await applyEconomyMessage(store, options.world, worldId, message, now(), {
+        worldEpochMs,
+        tickMs,
+      });
     }
     options.write(
       JSON.stringify({
@@ -206,6 +261,7 @@ export function createEconomyOutboxPublisher(options: {
 
 async function applyEconomyMessage(
   store: EconomyStore,
+  world: EconomyWorldStore | undefined,
   worldId: string,
   message: OutboxMessage,
   at: Date,
@@ -248,6 +304,32 @@ async function applyEconomyMessage(
         decidedBy: 'economy-cycle',
         idempotencyKey: message.dedupeKey,
       });
+      return;
+    }
+    case 'economy.world.logistics': {
+      if (world === undefined) return;
+      const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
+      const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      await world.advanceForeignTrade(worldId, tick, { nowMs, tick });
+      await world.advanceLogistics(worldId, tick, { nowMs, tick });
+      return;
+    }
+    case 'economy.world.daily': {
+      if (world === undefined) return;
+      const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
+      const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
+      const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';
+      const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      const context = { nowMs, tick };
+      await world.advanceForeignTrade(worldId, tick, context);
+      await world.advanceLogistics(worldId, tick, context);
+      await world.runForeignTradeCycle(worldId, cycle, tick, context);
+      await world.runProductionCycle(worldId, cycle, context);
+      await world.runReplenishmentCycle(worldId, cycle, tick, context);
+      await world.runPayrollCycle(worldId, day, context);
+      await world.runHouseholdCycle(worldId, cycle, context);
+      await world.updatePrices(worldId, cycle, context);
+      await world.snapshotIndicators(worldId, cycle, context);
       return;
     }
     case 'economy.treasury.period': {

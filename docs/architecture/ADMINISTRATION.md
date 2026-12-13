@@ -20,6 +20,10 @@ Las operaciones administrativas que cambian estado deben:
 
 ## 2. Superficie actual
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2949e807a9ad9876fea30c3129666d3430e986e83ef0c7f6bc2caefb027bbd6c -->
+
 | Dominio | Endpoint | Servicio dueño |
 |---|---|---|
 | Auditoría | `GET /worlds/:worldId/admin/audit` | `game_audit_log` |
@@ -37,8 +41,17 @@ Las operaciones administrativas que cambian estado deben:
 | Economía | `GET /worlds/:worldId/economy/admin/journals/:journalId` | `EconomyStore` |
 | Economía | `POST /worlds/:worldId/economy/admin/adjustments` | `EconomyStore` |
 | Social | `GET /worlds/:worldId/admin/social/overview` | `SocialStore` |
-| Social | `GET /worlds/:worldId/admin/players/:characterId/social` | `SocialStore` |
+| Social | `GET /worlds/:worldId/admin/players/:targetId/social` | `SocialStore` |
 | Social | `DELETE /worlds/:worldId/admin/social/relationships/:ownerId/:targetId/:kind` | `SocialStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/overview` | `ChatStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/reports` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/reports/:reportId/resolve` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/moderation` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/announcements` | `ChatStore` |
+| Chat | `POST /worlds/:worldId/admin/chat/channels` | `ChatStore` |
+| Chat | `GET /worlds/:worldId/admin/chat/conversations/:conversationId/members` | `ChatStore` |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 3. Límites deliberados
 
@@ -113,11 +126,25 @@ La siembra es idempotente: no sobrescribe entradas ya editadas.
 
 ## 6. Operación local
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3fb4e361bd81f789027901a1eaeaef5f658083cd6ec628cc844a1d0542ace09c -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e4acfe9eb97b56f88c753186d600060fb39618adc2ee06cfbc20e5ca9ba5c2ad -->
+
 ```bash
-ADMIN_TOKEN=<token-local> npm run dev:api
-curl -H "Authorization: Bearer $ADMIN_TOKEN" \
-  http://localhost:3000/worlds/nemesis-cuba/admin/social/overview
+# Desde la raíz, con DATABASE_URL y ADMIN_TOKEN inyectados en el entorno local.
+npm run build
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/api
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Desde otra terminal con el mismo entorno, consultar `GET /worlds/:worldId/admin/social/overview` con el token de administración. Ver [desarrollo local](../operations/LOCAL_DEVELOPMENT.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El token no se guarda en el repositorio. En producción se inyecta como secreto
 del runtime (Cloudflare/VPS) y se rota fuera de banda.
@@ -126,5 +153,17 @@ del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
 - Roles administrativos granulares más allá de `admin`/`superadmin`.
 - Alertas automáticas de anomalías económicas.
-- Moderación de chat y retención cuando exista la mensajería.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:601df7d6012aae5d94b5072ce1dbcbacd12f63a56491d01ec82db676faa693ec -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1f793832ab127b38357671056379652ef9803296b15abf9d28672ebe2ea0277c -->
+
+- Moderación de chat disponible en `/worlds/:worldId/admin/chat/*` con borrado lógico. Pendientes la interfaz y la política de retención de chat. `0019` aplica a notificaciones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.
+
+<!-- /coderabbit-ai-generated:v1 -->

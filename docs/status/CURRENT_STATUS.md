@@ -1,6 +1,14 @@
 # Estado actual de NÉMESIS CUBA
 
-**Fecha de corte:** 2026-12-11.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
+
+**Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## Historial hasta 2026-12-11
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
 
@@ -343,3 +351,28 @@ Guías:
   pero no en esta rama; quedan pendientes hasta integrar #44.
 
 Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
+
+## 7. Economía nacional viva (integrada en `main`, 2026-12-13)
+
+- Implementado `@nemesis/economy-world`: catálogo, recetas, producción,
+  empresas, empleo, nómina, hogares, proveedores, logística, precios,
+  presupuesto, comercio exterior e indicadores.
+- Migración aditiva `0030_economy_production.sql` sobre PostgreSQL 17.
+- Rutas HTTP en `services/api/src/economy-world.ts`, registradas en `buildApp`.
+- Ciclos durables en el worker: logística cada 60 ticks y ciclo diario cada
+  1.440 ticks, con outbox e idempotencia.
+- Inventario con lotes, trazabilidad, pérdidas de receta y reservas durables
+  (`reserve`/`release`) que bloquean ventas, producción y exportaciones.
+- Laboratorio `tools/economy-world/run.mjs`: 20/20 pruebas, conciliación 0/0 y
+  benchmark de 4 ciclos en 2,036 s.
+- CI: `npm run test:economy-world` se ejecuta en la matriz `Economía PG17` y
+  `Economía PG18` desde el PR #77.
+- Pruebas HTTP: 7/7. Worker: 13/13. Dominio del paquete: 9/9. Web: 293/293.
+- Migraciones: `0016 → 0030` sobre base existente y limpia, incluidas
+  `0027`–`0029` de metabolismo e instituciones y `0030` de economía viva.
+- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo,
+  envíos, inventario y reservas.
+- Integrada en `main` con el merge `7b508ed` (PR #72). Checks obligatorios y
+  pruebas posteriores al merge: PASS.
+- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
+  precios, y conexión con mapas/territorios jugables.
