@@ -237,8 +237,14 @@ El teléfono es la interfaz principal de servicios. Debe tener una metáfora vis
 **Disponibles en el prototipo actual:** Inicio, Perfil, Banco, Trabajo, Viajar, Ayuda y Ajustes. Las apps futuras deben ocultarse o aparecer como «Próximamente» sin controles engañosos.
 
 **Catálogo futuro, sujeto a implementación y feature flags:**
-- Mapa y Misiones.
-- Notificaciones y Mi perfil.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:226d673d35039bc625de0bdb21e145d0c296dc5330e128bff7e83b14857c1c60 -->
+
+- Mapa y Misiones. La región Misiones debe poder enfocarse y desplazarse con teclado aunque no haya recompensas disponibles.
+- Notificaciones y Mi perfil. Verificar el contraste de la pestaña y la categoría seleccionadas también con la bandeja vacía.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Némesis Bank.
 - CADECA.
 - Revolico.

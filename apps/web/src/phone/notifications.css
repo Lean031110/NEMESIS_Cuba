@@ -24,7 +24,7 @@
 }
 
 .notif-tabs button[aria-current='true'] {
-  background: var(--nc-color-brand-700);
+  background: var(--nc-primary);
   color: var(--nc-color-text-inverse);
 }
 
@@ -37,7 +37,7 @@
   padding: 0 var(--nc-space-1);
   border-radius: var(--nc-radius-pill);
   background: var(--nc-color-danger-soft);
-  color: var(--nc-color-danger);
+  color: var(--nc-color-danger-deep);
   font-size: var(--nc-font-size-2xs);
 }
 
@@ -108,8 +108,8 @@
 
 .notif-categories button[aria-pressed='true'] {
   border-color: var(--nc-color-info);
-  color: var(--nc-color-brand-100);
-  background: var(--nc-color-brand-700);
+  color: var(--nc-text-inverse);
+  background: var(--nc-primary);
 }
 
 .notif-list {
@@ -192,12 +192,12 @@
 
 .notif-priority--high {
   background: var(--nc-color-warning-soft);
-  color: var(--nc-color-warning);
+  color: var(--nc-text-inverse);
 }
 
 .notif-priority--urgent {
   background: var(--nc-color-danger-soft);
-  color: var(--nc-color-danger);
+  color: var(--nc-color-danger-deep);
 }
 
 .notif-dot {
@@ -264,14 +264,14 @@
 .notif-banner {
   padding: var(--nc-space-2) var(--nc-space-2);
   border-radius: var(--nc-radius-md);
-  background: var(--nc-color-brand-700);
-  color: var(--nc-color-brand-100);
+  background: var(--nc-primary);
+  color: var(--nc-text-inverse);
   font-size: var(--nc-font-size-xs);
 }
 
 .notif-banner--offline {
   background: var(--nc-color-warning-soft);
-  color: var(--nc-color-warning);
+  color: var(--nc-text-inverse);
 }
 
 .notif-back {
@@ -341,7 +341,7 @@
   border: 0;
   border-radius: var(--nc-radius-md);
   padding: var(--nc-space-2) var(--nc-space-3);
-  background: var(--nc-color-brand-700);
+  background: var(--nc-primary);
   color: var(--nc-color-text-inverse);
   font-weight: 700;
 }
@@ -360,8 +360,8 @@
 }
 
 .notif-preference--mandatory {
-  border-color: var(--nc-color-warning-soft);
-  background: var(--nc-color-warning-soft);
+  border-color: var(--nc-color-warning);
+  background: var(--nc-color-warning-a12);
 }
 
 .notif-preference-heading {
@@ -374,7 +374,7 @@
   padding: var(--nc-space-half) var(--nc-space-2);
   border-radius: var(--nc-radius-pill);
   background: var(--nc-color-warning-soft);
-  color: var(--nc-color-warning);
+  color: var(--nc-text-inverse);
   font-size: var(--nc-font-size-2xs);
   text-transform: uppercase;
   letter-spacing: var(--nc-letter-spacing-heading);
