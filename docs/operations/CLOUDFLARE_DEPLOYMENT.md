@@ -43,7 +43,19 @@ graph LR
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | manual en main para esta candidata; push en rama de staging |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0a3e2c1019d5b1dd1fbf537935d036e0726c0f80482400e47dd5621544f482dc -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bc0be1096e47490c4ef4ded35129c104844538f715e49aa851eac5788e142104 -->
+
+| `.github/workflows/deploy-cloudflare.yml` | despacho manual desde main o la rama de QA; comprobar SHA |
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 | `render.yaml` | blueprint del backend, publicación manual y variables |
 
 <!-- /coderabbit-ai-generated:v1 -->
@@ -98,7 +110,19 @@ npx -y wrangler@4 deploy --config wrangler.toml
 
 <!-- coderabbit-ai-generated-section:v1:f0a961ffd686dadcd4c4d8396f43a6ea0a239e76066570a5a044e7bdf423105b -->
 
-En esta candidata, `Desplegar staging — Worker y assets` solo admite inicio manual desde `main` y conserva el disparador de push en `feature/frontend-progressive-development`. No usar esa rama para pruebas. Verificar el workflow de la referencia efectiva: el `main` anterior a la integración aún puede publicar por push. La autorización para desplegar es independiente de los checks del SHA.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a57efb6cd8566c2a4dc5748ce12bfdebd7a886fabce35414ac409e521f5a1432 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:680cb1c52733ab38f20e4a081e4c8cb2b9bf09c7e92964cf3fa8c9fa88ff2abc -->
+
+En la candidata solo se permite `workflow_dispatch` desde `main` o `feature/frontend-progressive-development`, con `backend_sha` igual al SHA solicitado. Es una declaración manual: verificar antes el binario en Render y el aislamiento y origen sintético de Neon. Verificar el workflow de la referencia efectiva antes de actualizar ramas.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

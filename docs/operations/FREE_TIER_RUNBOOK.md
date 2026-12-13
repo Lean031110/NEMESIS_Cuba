@@ -73,21 +73,18 @@ Contratos:
 
 La integración de Neon puede obtener las cadenas directamente y pasarlas a Render sin mostrarlas en la conversación. No copies esas cadenas en documentos versionados, issues ni comentarios.
 
-La branch de staging se creó a partir de la base sintética actual y contiene 19 migraciones, no está vacía. No ejecutar `DROP`, reset ni migraciones destructivas en ella.
+<!-- coderabbit-ai-generated:v1 -->
 
-## 4. Render — pendiente de elegir workspace
+<!-- coderabbit-ai-generated-section:v1:238aae4c113415ef4db6bef55afa1ec00a155986a8f3b64644b3c58833fad463 -->
 
-La cuenta Render conectada muestra dos workspaces:
-- `My Workspace`
-- `LBA-SERVER`
+El registro de 19 migraciones es histórico. Exigir evidencia actual de una rama Neon sintética e independiente, su historial completo y una copia verificada. No ejecutar reset, DDL ni migraciones reales como parte del arranque.
 
-El workspace ha sido seleccionado por el propietario:
-1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
-2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
-3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
-4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
-5. Confirmar el servicio real, su hostname y su deploy ID.
+## 4. Render — servicio existente
 
+El propietario identificó `nemesis-cuba-test-api-74wj` en la rama de pruebas, con publicación automática desactivada y un binario antiguo que puede migrar al iniciar. No duplicar el servicio ni sincronizar el Blueprint. Confirmar en el panel la identidad del servicio, el SHA y el comando antes de cualquier actuación.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:5f0deab0051088dc7da51f19edef42732295ee112b75a20371971d2aa55099e1 -->

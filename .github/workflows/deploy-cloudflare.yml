@@ -225,7 +225,7 @@ jobs:
             echo "- URL: ${{ steps.deploy.outputs.url }}"
             echo "- Resultado: ${{ job.status }}"
             echo "- Checks: todos los obligatorios verificados antes de desplegar"
-            echo "- Render: despliegue automático condicionado a checks verdes"
+            echo "- Render: publicación manual independiente; SHA del backend declarado por el operador"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
