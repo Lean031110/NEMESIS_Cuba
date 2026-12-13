@@ -855,6 +855,22 @@ export class LifeStore {
             await client.query('ROLLBACK');
             break;
           }
+          if (i === 0 && pending.length) {
+            // Plain reads include locked and not-yet-due rows. Only discard deleted characters.
+            const existing = await client.query<{ character_id: string }>(
+              'SELECT character_id FROM game_character_life WHERE world_id=$1 AND character_id=ANY($2::uuid[])',
+              [worldId, failedIds],
+            );
+            const ids = new Set(existing.rows.map((row) => row.character_id));
+            for (const [id, hint] of pending)
+              if (!ids.has(id) && this.#retryAfter.get(id) === hint) this.#retryAfter.delete(id);
+            if (![...this.#retryAfter.values()].some((entry) => entry.world === worldId))
+              this.#sweep.delete(worldId);
+            if (options.signal?.aborted) {
+              await client.query('ROLLBACK');
+              break;
+            }
+          }
           const ordinaryRow = async () => {
             const cursor = this.#sweep.get(worldId);
             const select = async (after?: string) =>
@@ -908,6 +924,7 @@ export class LifeStore {
             row,
             nowMs,
             rates,
+            options.signal,
           );
           if (options.signal?.aborted) {
             await client.query('ROLLBACK');
@@ -1040,6 +1057,7 @@ export class LifeStore {
     row: LifeDbRow,
     nowMs: number,
     rates: Partial<LifeRates> = this.#rates,
+    signal?: AbortSignal,
   ): Promise<{ advanced: AdvancedLife; version: number }> {
     const { energyDecayPerHour, satietyDecayPerHour } = await this.#resolveRates(
       client,
@@ -1065,6 +1083,7 @@ export class LifeStore {
       );
       advanced.timeOffsetMs += Math.max(0, end - start - Number(pauses.rows[0]?.paused));
     }
+    if (signal?.aborted) return { advanced, version: Number(row.version) };
     if (advanced.changed) {
       const from = Number(row.last_applied_ms),
         nap = siestaOf(row);

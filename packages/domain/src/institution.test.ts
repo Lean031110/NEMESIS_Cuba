@@ -13,6 +13,7 @@ import {
   canManageInstitutionMember,
   hasInstitutionPermission,
   institutionRole,
+  institutionDirectoryQuery,
   invitationExpiresAt,
   isInvitationExpired,
   normalizeInstitutionDescription,
@@ -24,6 +25,11 @@ import {
 } from './institution.js';
 
 describe('catálogo de instituciones', () => {
+  it('rechaza sustitutos aislados sin rechazar pares válidos', () => {
+    expect(institutionDirectoryQuery('A\uD800B')).toBeNull();
+    expect(institutionDirectoryQuery('A\uDC00B')).toBeNull();
+    expect(institutionDirectoryQuery('🌴'.repeat(60))).toBe('🌴'.repeat(60));
+  });
   it('cada tipo tiene roles únicos, rangos válidos y un solo rol superior', () => {
     for (const kind of INSTITUTION_KINDS) {
       const roles = INSTITUTION_ROLE_CATALOG[kind];

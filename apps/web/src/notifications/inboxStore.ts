@@ -81,6 +81,7 @@ export class NotificationInboxStore {
   #state: InboxState = initialState();
   #generation = 0;
   #pendingWrites = 0;
+  #settledWrites = 0;
   #needsRefresh = false;
   renewSession(): void {
     if (this.#state.sessionInvalidated) this.#set({ sessionInvalidated: false });
@@ -91,6 +92,7 @@ export class NotificationInboxStore {
       return await write();
     } finally {
       this.#pendingWrites--;
+      this.#settledWrites++;
     }
   }
   #preferencesGeneration = 0;
@@ -158,6 +160,7 @@ export class NotificationInboxStore {
 
   async load(options: { silent?: boolean } = {}): Promise<void> {
     const generation = ++this.#generation;
+    const settled = this.#settledWrites;
     const filter = this.#state.filter;
     const category = this.#state.category;
     this.#set(
@@ -175,7 +178,7 @@ export class NotificationInboxStore {
     }
     const unread = await this.#api.unreadCount(this.#worldId);
     if (!this.#current(generation)) return;
-    this.#needsRefresh = false;
+    this.#needsRefresh = !unread.ok || this.#pendingWrites > 0 || settled !== this.#settledWrites;
     const items = list.data.items;
     const maxSequence = Math.max(0, ...items.map((item) => item.sequence));
     const firstHydration = !this.#state.hydrated;

@@ -234,13 +234,13 @@ export function ChatApp({
   }, [loadConversations]);
 
   useEffect(() => {
-    if (targetId === null) return;
+    if (sessionSignal?.aborted || targetId === null) return;
     const requestId = ++targetRequestRef.current;
     let cancelled = false;
     void api
       .openPrivateChat(targetId)
       .then((conversation) => {
-        if (cancelled || requestId !== targetRequestRef.current) return;
+        if (sessionSignal?.aborted || cancelled || requestId !== targetRequestRef.current) return;
         applyConversation(conversation);
         setActiveId(conversation.conversationId);
         // Una lista anterior al POST puede llegar tarde y borrar el privado
@@ -249,7 +249,7 @@ export function ChatApp({
         onTargetConsumed();
       })
       .catch((caught) => {
-        if (cancelled || requestId !== targetRequestRef.current) return;
+        if (sessionSignal?.aborted || cancelled || requestId !== targetRequestRef.current) return;
         if (isUnauthorized(caught)) onSessionRevoked();
         else setListError(errorLabel(caught));
       });
@@ -257,14 +257,14 @@ export function ChatApp({
       cancelled = true;
       targetRequestRef.current += 1;
     };
-  }, [api, applyConversation, onSessionRevoked, onTargetConsumed, targetId]);
+  }, [api, applyConversation, onSessionRevoked, onTargetConsumed, targetId, sessionSignal]);
 
   useEffect(() => {
-    if (conversationTarget === null) return;
+    if (sessionSignal?.aborted || conversationTarget === null) return;
     let active = true;
     void loadConversations()
       .then((items) => {
-        if (!active) return;
+        if (!active || sessionSignal?.aborted) return;
         if (!items.some((item) => item.conversationId === conversationTarget.conversationId)) {
           setListError('La conversación de origen ya no está disponible para este personaje.');
           onConversationConsumed();
@@ -274,12 +274,12 @@ export function ChatApp({
         onConversationConsumed();
       })
       .catch((caught) => {
-        if (active) setListError(errorLabel(caught));
+        if (active && !sessionSignal?.aborted) setListError(errorLabel(caught));
       });
     return () => {
       active = false;
     };
-  }, [conversationTarget, loadConversations, onConversationConsumed]);
+  }, [conversationTarget, loadConversations, onConversationConsumed, sessionSignal]);
 
   useEffect(() => {
     const timer = setInterval(() => void loadConversations().catch(() => undefined), 10_000);

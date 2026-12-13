@@ -379,6 +379,8 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   (`reserve`/`release`) que bloquean ventas, producción y exportaciones.
 - Laboratorio `tools/economy-world/run.mjs`: 20/20 pruebas, conciliación 0/0 y
   benchmark de 4 ciclos en 2,036 s.
+- CI: `npm run test:economy-world` se ejecuta en la matriz `Economía PG17` y
+  `Economía PG18` desde el PR #77.
 - Pruebas HTTP: 7/7. Worker: 13/13. Dominio del paquete: 9/9. Web: 293/293.
 - Migraciones: `0016 → 0030` sobre base existente y limpia, incluidas
   `0027`–`0029` de metabolismo e instituciones y `0030` de economía viva.

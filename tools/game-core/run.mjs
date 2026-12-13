@@ -646,6 +646,21 @@ async function main() {
         );
         assert.equal(probe.status, 1);
         assert.match(probe.stderr, /Error: población inválida/);
+        const batch = spawnSync(
+          process.execPath,
+          [path.join(REPO_ROOT, 'tools/game-core/bench-metabolism.mjs')],
+          {
+            env: {
+              ...process.env,
+              METABOLISM_BENCH_COUNTS: '1',
+              METABOLISM_BENCH_BATCH: '500.000000000000001',
+            },
+            encoding: 'utf8',
+            timeout: 10000,
+          },
+        );
+        assert.equal(batch.status, 1);
+        assert.match(batch.stderr, /Error: lote inválido/);
       });
 
       await test('el recibo redondea el incremento exacto al alcanzar el máximo', async () => {
@@ -1232,8 +1247,9 @@ async function main() {
                 await new Promise((resolve) => setTimeout(resolve, 50));
               assert.ok(observed.includes('worker.pool_idle_error:metabolism'));
               child.send('resume');
+              const replacementDeadline = Date.now() + 20000;
               let replacement = false;
-              while (Date.now() < until && child.exitCode === null) {
+              while (Date.now() < replacementDeadline && child.exitCode === null) {
                 const other = await pool.query(
                   "SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND application_name='nemesis-worker-metabolism' AND NOT(pid=ANY($1::int[]))",
                   [terminated],
@@ -1760,11 +1776,13 @@ async function main() {
         const id = await registerCharacter('cancel_policy', world);
         await game.getLife(world, id, T);
         const controller = new AbortController();
+        let writes = 0;
         const wrapped = {
           connect: async () => {
             const client = await pool.connect();
             return {
               query: async (...args) => {
+                if (String(args[0]).includes('UPDATE game_character_life')) writes++;
                 const result = await client.query(...args);
                 if (String(args[0]).includes('pg_db_role_setting')) controller.abort();
                 return result;
@@ -1779,6 +1797,7 @@ async function main() {
         assert.ok(controller.signal.aborted);
         assert.equal(report.processed, 0);
         assert.equal(report.errors, 0);
+        assert.equal(writes, 0);
         await persisted(world, id, T);
       });
       await test('abortar antes del lote no inicializa un mundo', async () => {
@@ -1916,6 +1935,42 @@ async function main() {
         assert.equal((await run()).processed, 1);
         assert.equal(await read(bad2), T);
         assert.equal(await read(current), T - HOUR);
+      });
+
+      await test('al eliminar las filas fallidas, el lote vuelve al checkpoint más antiguo', async () => {
+        const world = 'retry-deleted';
+        const ids = [];
+        for (let n = 0; n < 4; n++) {
+          const id = await registerCharacter('retry_del_' + n, world);
+          ids.push(id);
+          await game.getLife(world, id, T);
+        }
+        const [first, second, newer, older] = ids.sort();
+        await setLife(world, first, 50, 50, T - 4 * HOUR);
+        await setLife(world, second, 50, 50, T - 3 * HOUR);
+        const store = new LifeStore({ pool, retryCapacity: 1, retryClock: () => 0 });
+        const run = () => store.processMetabolism(world, T, { batchSize: 1 });
+        await pool.query(
+          `CREATE FUNCTION lab_deleted_retry() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'fallo de prueba'; END $$`,
+        );
+        try {
+          await pool.query(
+            `CREATE TRIGGER lab_deleted_retry BEFORE UPDATE ON game_character_life FOR EACH ROW WHEN (OLD.world_id='retry-deleted') EXECUTE FUNCTION lab_deleted_retry()`,
+          );
+          assert.equal((await run()).errors, 1);
+          assert.equal((await run()).errors, 1);
+        } finally {
+          await pool.query('DROP FUNCTION lab_deleted_retry() CASCADE');
+        }
+        await pool.query(
+          'DELETE FROM game_character_life WHERE world_id=$1 AND character_id=ANY($2::uuid[])',
+          [world, [first, second]],
+        );
+        await setLife(world, newer, 50, 50, T - HOUR);
+        await setLife(world, older, 50, 50, T - 2 * HOUR);
+        assert.equal((await run()).processed, 1);
+        await persisted(world, older, T);
+        await persisted(world, newer, T - HOUR);
       });
 
       await test('procesa a un jugador desconectado sin que abra la app', async () => {
