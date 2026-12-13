@@ -14,6 +14,7 @@
 import {
   WORLD_EPOCH_MS,
   createJob,
+  type SqlClient,
   type HandlerMap,
   type JobContext,
   type OutboxMessage,
@@ -80,6 +81,58 @@ export function verifyDailyMessage(
   )
     throw new Error('Conciliar mensaje diario y recibos antes de continuar');
   return expected;
+}
+
+// Una sola fotografía de ambas colas. No crear trabajos retrospectivos: un
+// hueco puede ser una liquidación ya archivada o una pérdida de evidencia.
+export async function verifyDailyCoverage(
+  client: SqlClient,
+  worldId: string,
+  clock: Calendar & { tick: number },
+): Promise<void> {
+  dailyPeriod(clock, 0);
+  const elapsed = (clock.epochMs % DAY_MS) + clock.tick * clock.tickMs;
+  if (!Number.isSafeInteger(elapsed) || elapsed < 0)
+    throw new Error('Calendario diario fuera de rango');
+  const current = Math.floor(elapsed / DAY_MS);
+  const result = await client.query(
+    `
+    SELECT j.id, j.payload->'cycle' AS cycle, j.run_at_tick AS tick, j.attempts,
+           j.dedupe_key AS key, j.status, o.dedupe_key AS message, o.payload
+    FROM (SELECT * FROM runtime_jobs WHERE world_id=$1 AND handler='economy.world.daily') j
+    FULL JOIN (SELECT * FROM runtime_outbox WHERE world_id=$1 AND topic='economy.world.daily') o
+      ON o.dedupe_key=j.dedupe_key||':apply'`,
+    [worldId],
+  );
+  if (clock.tick === 0 && result.rows.length === 0) return; // génesis, antes del primer calendario
+  const seen = new Set<number>();
+  for (const row of result.rows as Record<string, unknown>[]) {
+    const cycle = row['cycle'];
+    if (typeof cycle !== 'number' || seen.has(cycle))
+      throw new Error('Origen diario ausente o duplicado');
+    const period = dailyPeriod(clock, cycle);
+    if (
+      row['id'] !== `economy-world-daily-${cycle}` ||
+      row['key'] !== `economy.world.daily:${cycle}` ||
+      (row['attempts'] === 0 && Number(row['tick']) !== period.tick)
+    )
+      throw new Error('Conciliar calendario de trabajos diarios antes del relevo');
+    if (row['status'] === 'done') {
+      if (
+        typeof row['message'] !== 'string' ||
+        cycle > current ||
+        verifyDailyMessage(clock, row['message'], row['payload']).cycle !== cycle
+      )
+        throw new Error('Trabajo diario sin evidencia de entrega compatible');
+    } else if (row['message'] !== null) {
+      throw new Error('Mensaje diario sin trabajo confirmado');
+    }
+    seen.add(cycle);
+  }
+  for (let cycle = 0; cycle <= current; cycle++) {
+    if (!seen.has(cycle))
+      throw new Error(`Falta evidencia del ciclo diario ${cycle}; detener el relevo`);
+  }
 }
 
 export interface RestockCyclePayload {

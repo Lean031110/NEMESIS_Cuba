@@ -9,7 +9,17 @@
 
 ## Relevo de calendario diario en una copia aislada
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:37595cea8c7fc87da556da2d7937b56cbd5a476ed86d053748304e4314e455c5 -->
+
 El worker acota el avance al menor de `WORKER_MAX_CATCHUP_TICKS`, 60 ticks y un día UTC entero en ticks redondeado hacia abajo. Reintenta la ventana antes de avanzar. El paso y origen son los persistidos. No corregirlos cambiando variables. Esto no implementa todavía NC-101/102.
+
+**Compatibilidad de arranque.** Antes del bootstrap económico y de reclamar trabajos, se lee la cola diaria y su outbox del mundo en una única consulta. Se exige cobertura contigua desde el ciclo cero hasta el día UTC del tick persistido, incluido. Solo se admite ausencia total al crear el calendario en tick cero. Un trabajo terminado necesita su mensaje correspondiente, incluso si ya se confirmó; una entrega pendiente o agotada no es una liquidación y requiere su procedimiento de recuperación. La comprobación no sustituye la conciliación de recibos y asientos. Un historial antiguo purgado o un período no demostrable bloquean el relevo. No reiniciar automáticamente.
+
+Ejemplo: origen a medianoche, paso de cuatro minutos y tick 1440 corresponden al ciclo 4. Aunque se convierta el trabajo 1, tener solo 0, 1, 4 y 5 no acredita 2 ni 3. Conservar el corte, la copia y los registros originales; buscar evidencia íntegra de los trabajos y mensajes, contrastar pagos y efectos por día. Ensayar la restauración íntegra en otra copia con el mismo mundo, IDs y claves. Si la evidencia no existe, pedir decisión del propietario y revisión independiente antes de cualquier reparación. No generar trabajos históricos, cambiar el tick ni pagar períodos por inferencia. Revertir el código no reabre el servicio de forma segura: mantener escritores detenidos y restaurar el conjunto compatible verificado.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los escritores, detener API, tareas administrativas y workers, drenar sesiones y comprobar transacciones preparadas. Verificar una restauración completa, checksums y continuidad de pausas y siestas. Sin evidencia íntegra, detenerse. Ejecutar el migrador explícito en la copia; el plan no prueba el DDL.
 
