@@ -810,6 +810,16 @@ export class PlayerInstitutionStore {
         }
       }
 
+      if (Date.parse(transitionAt) >= expiresAt.getTime())
+        throw new PlayerInstitutionError(
+          'invitation_clock_skew',
+          'la emisión no precede al vencimiento',
+          503,
+        );
+      await client.query(
+        'UPDATE player_institution SET updated_at=$3,version=version+1 WHERE world_id=$1 AND institution_id=$2',
+        [worldId, player_institution.institution_id, transitionAt],
+      );
       const invitationId = randomUUID();
       await client.query(
         `INSERT INTO player_institution_invitation

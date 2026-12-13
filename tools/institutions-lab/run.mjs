@@ -40,7 +40,7 @@ const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'institutions-lab';
 const OTHER_WORLD = 'other-world';
-const NOW = Date.parse('2026-12-09T12:00:00.000Z');
+const NOW = Date.now();
 const DAY = 24 * 60 * 60 * 1000;
 
 async function expectError(promise, code, status) {
@@ -557,6 +557,22 @@ async function main() {
         );
       });
 
+      await test('rechaza una oferta cuyo vencimiento ya precede a la emisión', async () => {
+        const id = await register('inst_skew', WORLD);
+        await expectError(
+          store.invite(
+            WORLD,
+            ownerId,
+            communityId,
+            { inviteeCharacterId: id, roleKey: 'member' },
+            crypto.randomUUID(),
+            NOW - 8 * DAY,
+          ),
+          'invitation_clock_skew',
+          503,
+        );
+        assert.equal((await store.listInvitations(WORLD, id, NOW)).items.length, 0);
+      });
       await test('una oferta nueva y el archivo siguen al rechazo aunque retroceda el reloj', async () => {
         const actor = await register('inst_reissue_owner', WORLD);
         const group = await store.create(
@@ -686,10 +702,19 @@ async function main() {
       });
       for (const op of ['responder', 'renovar'])
         await test('la oferta vence durante la espera por el bloqueo: ' + op, async () => {
+          const clockOwner = await register('race_' + op, WORLD);
+          const raceId = (
+            await store.create(
+              WORLD,
+              clockOwner,
+              { kind: 'community', name: 'Reloj ' + op },
+              crypto.randomUUID(),
+            )
+          ).institutionId;
           const offer = await store.invite(
             WORLD,
-            ownerId,
-            communityId,
+            clockOwner,
+            raceId,
             { inviteeCharacterId: outsiderId, roleKey: 'member' },
             crypto.randomUUID(),
             NOW,
@@ -705,7 +730,7 @@ async function main() {
             open = true;
             await lock.query(
               'SELECT 1 FROM player_institution WHERE institution_id=$1 FOR UPDATE',
-              [communityId],
+              [raceId],
             );
             const pid = (await lock.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
             outcome =
@@ -713,8 +738,8 @@ async function main() {
                 ? worker.store
                     .invite(
                       WORLD,
-                      ownerId,
-                      communityId,
+                      clockOwner,
+                      raceId,
                       { inviteeCharacterId: outsiderId, roleKey: 'member' },
                       crypto.randomUUID(),
                       () => clock,
@@ -755,14 +780,23 @@ async function main() {
 
       for (const action of ['accept', 'decline'])
         await test('expiración atómica y replay: ' + action, async () => {
-          const invite = () =>
+          const clockOwner = await register('expiry_' + action, WORLD);
+          const expiryId = (
+            await store.create(
+              WORLD,
+              clockOwner,
+              { kind: 'community', name: 'Expiración ' + action },
+              crypto.randomUUID(),
+            )
+          ).institutionId;
+          const invite = (at = NOW) =>
             store.invite(
               WORLD,
-              ownerId,
-              communityId,
+              clockOwner,
+              expiryId,
               { inviteeCharacterId: outsiderId, roleKey: 'member' },
               crypto.randomUUID(),
-              NOW,
+              at,
             );
           const id = (await invite()).invitationId;
           const key = crypto.randomUUID();
@@ -829,7 +863,7 @@ async function main() {
             (
               await pool.query(
                 "SELECT 1 FROM player_institution_membership WHERE institution_id=$1 AND character_id=$2 AND status='active'",
-                [communityId, outsiderId],
+                [expiryId, outsiderId],
               )
             ).rowCount,
             0,
@@ -839,7 +873,7 @@ async function main() {
               .rowCount,
             0,
           );
-          const next = (await invite()).invitationId;
+          const next = (await invite(NOW + 366 * DAY)).invitationId;
           await expectError(respond(next), 'idempotency_conflict', 409);
           await pool.query(
             "UPDATE player_institution_invitation SET status='revoked' WHERE invitation_id=$1",
@@ -1244,6 +1278,15 @@ async function main() {
             [WORLD, communityId],
           )
         ).rows[0].at;
+        const recipient = await register('inst_before_demotion', WORLD);
+        const lastOffer = await store.invite(
+          WORLD,
+          memberId,
+          communityId,
+          { inviteeCharacterId: recipient, roleKey: 'member' },
+          crypto.randomUUID(),
+          NOW,
+        );
         const changed = await store.changeRole(
           WORLD,
           ownerId,
@@ -1257,6 +1300,15 @@ async function main() {
             await pool.query(
               'SELECT updated_at>$4::timestamptz AS ordered FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND character_id=$3',
               [WORLD, communityId, memberId, floor],
+            )
+          ).rows,
+          [{ ordered: true }],
+        );
+        assert.deepEqual(
+          (
+            await pool.query(
+              `SELECT m.updated_at>i.created_at AS ordered FROM player_institution_membership m JOIN player_institution_invitation i ON i.world_id=m.world_id AND i.institution_id=m.institution_id AND i.invited_by_character_id=m.character_id WHERE i.invitation_id=$1`,
+              [lastOffer.invitationId],
             )
           ).rows,
           [{ ordered: true }],
@@ -1458,8 +1510,15 @@ async function main() {
           hospitalId,
           { inviteeCharacterId: memberId, roleKey: 'nurse' },
           crypto.randomUUID(),
-          sample - 9 * DAY,
+          sample,
         );
+        // A historical row is allowed to predate this writer; the live issuance path rejects skew.
+        expired.expiresAt = (
+          await pool.query(
+            "UPDATE player_institution_invitation SET created_at=$2::timestamptz-interval '9 days',expires_at=$2::timestamptz-interval '2 days' WHERE invitation_id=$1 RETURNING expires_at",
+            [expired.invitationId, baseline],
+          )
+        ).rows[0].expires_at.toISOString();
         await store.invite(
           WORLD,
           ownerId,
