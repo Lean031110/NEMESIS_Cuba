@@ -13,6 +13,7 @@ import {
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
 import {
+  TUTORIAL_MISSION_CATALOG,
   PlayerInstitutionStore,
   NpcAutonomyStore,
   NpcEconomyStore,
@@ -50,6 +51,7 @@ if (!env) {
   process.exit(1);
 }
 
+const verifyOnly = env.nodeEnv === 'staging';
 let economyRuleSet;
 try {
   const policy = {
@@ -218,6 +220,29 @@ kernel.register({
   },
   start: async () => {
     await databaseProbe();
+    if (verifyOnly) {
+      await economyStore.verifyBootstrap(env.worldId);
+      const prepared = await pool.query(
+        `SELECT 1 WHERE
+        EXISTS (SELECT 1 FROM npc_agent WHERE world_id=$1)
+        AND NOT EXISTS (SELECT 1 FROM unnest($2::text[]) m(id) WHERE NOT EXISTS
+          (SELECT 1 FROM game_mission WHERE world_id=$1 AND mission_id=m.id))
+        AND NOT EXISTS (SELECT 1 FROM game_food_default d WHERE NOT EXISTS
+          (SELECT 1 FROM game_food_effect f WHERE f.world_id=$1 AND f.product_id=d.product_id))
+        AND NOT EXISTS (SELECT 1 FROM character c WHERE c.world_id=$1 AND NOT EXISTS
+          (SELECT 1 FROM game_character_life l WHERE l.world_id=$1 AND l.character_id=c.character_id))`,
+        [env.worldId, TUTORIAL_MISSION_CATALOG.map((m) => m.missionId)],
+      );
+      if (!prepared.rowCount) throw new Error('Datos de juego sin preparar');
+      if (env.chatEnabled) {
+        const channel = await pool.query(
+          `SELECT 1 FROM chat_conversation WHERE world_id=$1 AND kind='country' AND scope_id='CU' AND status='read_only'`,
+          [env.worldId],
+        );
+        if (!channel.rowCount) throw new Error('Canal nacional sin preparar');
+      }
+      return;
+    }
     await economyStore.bootstrap(env.worldId);
     await npcAutonomy.ensureFirstNeighborhood(env.worldId);
     await gameStore.ensureFoodCatalog(env.worldId);
@@ -438,7 +463,7 @@ try {
   // orquestador puede distinguir «vivo» de «listo para tráfico».
   try {
     const snapshot = await kernel.start();
-    if (env.chatEnabled) {
+    if (!verifyOnly && snapshot.state === 'READY' && env.chatEnabled) {
       await gameStore.ensureNationalChatChannel(env.worldId).catch((error) => {
         app.log.error({ event: 'chat.national_channel_failed', error: String(error) });
       });

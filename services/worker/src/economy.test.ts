@@ -268,6 +268,8 @@ describe('relevo del calendario diario UTC', () => {
     await expect(verify([job(0), job(1), job(2), job(3)])).rejects.toThrow('ciclo diario 4');
     await expect(verify([0, 1, 2, 3, 4].map(job))).resolves.toBeUndefined();
     await expect(verify([], 0)).resolves.toBeUndefined();
+    await expect(verify([], -1)).rejects.toThrow('fuera de rango');
+    await expect(verify([], Number.MAX_SAFE_INTEGER)).rejects.toThrow('fuera de rango');
     await expect(verify([], 1)).rejects.toThrow('ciclo diario 0');
   });
   it('requiere un mensaje canónico para trabajos finalizados y rechaza mensajes huérfanos', async () => {

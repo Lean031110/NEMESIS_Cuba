@@ -108,6 +108,14 @@ export async function verifyDailyCoverage(
   clock: Calendar & { tick: number },
 ): Promise<void> {
   dailyPeriod(clock, 0);
+  if (
+    !Number.isSafeInteger(clock.tick) ||
+    clock.tick < 0 ||
+    !Number.isSafeInteger(clock.epochMs) ||
+    clock.epochMs < 0 ||
+    !Number.isSafeInteger(clock.epochMs + clock.tick * clock.tickMs)
+  )
+    throw new Error('Calendario diario fuera de rango');
   const elapsed = (clock.epochMs % DAY_MS) + clock.tick * clock.tickMs;
   if (!Number.isSafeInteger(elapsed) || elapsed < 0)
     throw new Error('Calendario diario fuera de rango');

@@ -180,6 +180,48 @@ export class EconomyStore implements EconomyService {
     await this.#notifications.publish(client, { worldId, ...draft });
   }
 
+  /** Staging: comprobar el mundo preparado sin sembrar cuentas ni reparar datos. */
+  async verifyBootstrap(worldId: string): Promise<void> {
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN READ ONLY');
+      if (!(await this.#hasCompatibleBootstrap(client, worldId)))
+        throw new Error('Mundo sin inicialización económica');
+      await this.#assertBootstrapIntegrity(client, worldId);
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async #hasCompatibleBootstrap(client: PoolClient, worldId: string): Promise<boolean> {
+    const marker = await client.query(
+      `SELECT rule_set, rule_version, checksum FROM economy_world_bootstrap WHERE world_id = $1`,
+      [worldId],
+    );
+    const existing = marker.rows[0] as
+      { rule_set: string; rule_version: number; checksum: string } | undefined;
+    if (existing !== undefined) {
+      const expected = ruleSetChecksum(this.#rules);
+      if (
+        existing.rule_set !== this.#rules.ruleSet ||
+        existing.rule_version !== this.#rules.version ||
+        existing.checksum !== expected
+      ) {
+        throw new EconomyError(
+          'rule_set_mismatch',
+          'el mundo fue inicializado con otra versión o checksum de regla',
+          409,
+        );
+      }
+      return true;
+    }
+    return false;
+  }
+
   async bootstrap(worldId: string): Promise<void> {
     const client = await this.#pool.connect();
     try {
@@ -204,25 +246,7 @@ export class EconomyStore implements EconomyService {
     await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
       `world:bootstrap:${worldId}`,
     ]);
-    const marker = await client.query(
-      `SELECT rule_set, rule_version, checksum FROM economy_world_bootstrap WHERE world_id = $1`,
-      [worldId],
-    );
-    const existing = marker.rows[0] as
-      { rule_set: string; rule_version: number; checksum: string } | undefined;
-    if (existing !== undefined) {
-      const expected = ruleSetChecksum(this.#rules);
-      if (
-        existing.rule_set !== this.#rules.ruleSet ||
-        existing.rule_version !== this.#rules.version ||
-        existing.checksum !== expected
-      ) {
-        throw new EconomyError(
-          'rule_set_mismatch',
-          'el mundo fue inicializado con otra versión o checksum de regla',
-          409,
-        );
-      }
+    if (await this.#hasCompatibleBootstrap(client, worldId)) {
       // Un mundo arrancado con una versión anterior puede no tener las
       // cuentas de sistema añadidas después (p. ej. TRADE_ESCROW). Se
       // completan de forma idempotente antes de validar la integridad.

@@ -313,7 +313,7 @@
   margin: 0 auto;
   padding: var(--nc-space-8) var(--nc-space-4);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+  grid-template-columns: minmax(0, 460px) minmax(0, 1fr);
   gap: var(--nc-space-10);
   align-items: start;
 }
