@@ -152,6 +152,38 @@ describe('services/worker — transporte', () => {
 });
 
 describe('services/worker — bucle', () => {
+  it('reintenta la ventana fallida antes de volver a avanzar', async () => {
+    const seen: number[] = [];
+    let tick = 0;
+    const report = await runWorkerLoop({
+      worker: {
+        async advanceWorldToNow() {
+          const previousTick = tick++;
+          return { previousTick, tick, advanced: 1, targetTick: 3, catchUpPending: true };
+        },
+        async scheduleWorldTick() {
+          return true;
+        },
+        async runOnce() {
+          return 'idle';
+        },
+        async drainOutboxLeased() {
+          return { published: 0, failed: 0, dead: 0, leasesLost: 0 };
+        },
+      },
+      publish: async () => undefined,
+      signal: new AbortController().signal,
+      pollMs: 1,
+      maxIterations: 2,
+      async onTick(value) {
+        seen.push(value, tick);
+        if (seen.length === 2) throw new Error('fallo temporal');
+      },
+    });
+    expect(report.errors).toBe(1);
+    expect(seen).toEqual([1, 1, 1, 1, 2, 2]);
+  });
+
   it('sincroniza el reloj una vez por iteración y drena el outbox', async () => {
     const controller = new AbortController();
     let clock = 0;

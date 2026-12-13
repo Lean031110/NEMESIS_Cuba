@@ -38,6 +38,16 @@ export const ECONOMY_WORLD_CYCLE_TICKS = {
 const DAY_MS = 86_400_000;
 type Calendar = { epochMs: number; tickMs: number };
 
+// At most one boundary per window, even for non-minute ticks and partial days.
+export function economyCatchUpLimit(configured: number, clock: Calendar): number {
+  dailyPeriod(clock, 0);
+  return Math.min(
+    configured,
+    Math.floor(DAY_MS / clock.tickMs),
+    ECONOMY_WORLD_CYCLE_TICKS.logistics,
+  );
+}
+
 // Cycle zero is the UTC date of genesis. Later cycles begin at the first tick
 // on or after midnight. A retry's mutable runAtTick never defines the period.
 export function dailyPeriod(clock: Calendar, cycle: number): WorldDailyPayload {

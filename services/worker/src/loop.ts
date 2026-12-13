@@ -134,6 +134,7 @@ async function runLoop(
     errors: 0,
   };
 
+  let pendingWindow: number | undefined;
   let lastHeartbeat = now();
 
   while (!options.signal.aborted) {
@@ -144,8 +145,14 @@ async function runLoop(
     let catchUpPending = false;
 
     try {
+      // A failed calendar write must be retried before crossing another boundary.
+      if (pendingWindow !== undefined) {
+        await options.onTick?.(pendingWindow);
+        pendingWindow = undefined;
+      }
       const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
       if (options.signal.aborted) break;
+      pendingWindow = sync.tick;
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
       if (sync.advanced > 0) {
@@ -153,6 +160,7 @@ async function runLoop(
       }
       startMetabolism();
       await options.onTick?.(sync.tick);
+      pendingWindow = undefined;
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
         if (options.signal.aborted) break;

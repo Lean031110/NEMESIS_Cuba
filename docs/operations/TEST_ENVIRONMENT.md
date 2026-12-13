@@ -3,7 +3,43 @@
 **Estado:** arquitectura de pruebas definida; despliegue externo pendiente de vincular y validar.  
 **Alcance:** desarrollo, integración, QA manual, E2E remoto y demos temporales. No es producción.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fcb5939de45ee2be56977795179cceeb9a1e79bd665b0386e663f57eb4e44e95 -->
+
+## Relevo de calendario diario en una copia aislada
+
+El worker acota el avance al menor de `WORKER_MAX_CATCHUP_TICKS`, 60 ticks y un día UTC entero en ticks redondeado hacia abajo. Reintenta la ventana antes de avanzar. El paso y origen son los persistidos. No corregirlos cambiando variables. Esto no implementa todavía NC-101/102.
+
+Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los escritores, detener API, tareas administrativas y workers, drenar sesiones y comprobar transacciones preparadas. Verificar una restauración completa, checksums y continuidad de pausas y siestas. Sin evidencia íntegra, detenerse. Ejecutar el migrador explícito en la copia; el plan no prueba el DDL.
+
+Para cada trabajo antiguo futuro sin intentos, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir una secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda, efecto previo o día ya liquidado, detenerse. Con el corte mantenido, abrir transacción, bloquear runtime_world, runtime_jobs, runtime_events y runtime_outbox en modo exclusivo y parametrizar mundo ($1) y ciclo ($2). Solo para un tick legado distinto del esperado:
+
+```sql
+UPDATE runtime_jobs j SET run_at_tick = ceil((1440::numeric * 60000 * $2::bigint
+    - mod(w.epoch_ms,86400000)) / w.tick_ms)::bigint, updated_at = now()
+FROM runtime_world w
+WHERE w.id = $1 AND w.id = j.world_id AND $2::bigint > 0
+  AND w.tick_ms BETWEEN 1 AND 86400000
+  AND j.subsystem = 'economy' AND j.handler = 'economy.world.daily'
+  AND j.id = 'economy-world-daily-' || $2::bigint
+  AND j.dedupe_key = 'economy.world.daily:' || $2::bigint
+  AND j.payload = jsonb_build_object('cycle', $2::bigint)
+  AND j.status = 'pending' AND j.attempts = 0 AND j.last_error IS NULL
+  AND j.lease_owner IS NULL AND j.lease_until_ms IS NULL
+  AND j.run_at_tick = 1440 * $2::bigint AND j.run_at_tick > w.tick
+  AND NOT EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=w.id
+    AND o.dedupe_key=j.dedupe_key || ':apply')
+  AND NOT EXISTS (SELECT 1 FROM runtime_events e WHERE e.world_id=w.id
+    AND (e.subject=j.id OR e.idempotency_key=j.dedupe_key || ':event'))
+RETURNING j.world_id, j.id, j.run_at_tick;
+```
+
+Exigir una fila y comparar con el primer tick en o después de la medianoche UTC del ciclo. Si no coincide, revertir toda la transacción. Conservar prueba antes/después. No editar intentos, claves, pagos ni mensajes. Un mensaje emitido con fecha incorrecta necesita conciliación independiente. Antes de reabrir verificar saldos, existencias, posiciones, colas, reloj e historial, y ensayar reinicio con binarios compatibles. Ante discrepancias mantener aislamiento y restaurar íntegramente la copia, sin retocar el registro del migrador. No autoriza un corte real.
+
 ## 1. Decisión de arquitectura
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Capa | Proveedor | Servicio | Responsabilidad |
 |---|---|---|---|

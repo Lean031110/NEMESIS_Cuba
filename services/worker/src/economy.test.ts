@@ -7,6 +7,7 @@ import {
   ECONOMY_WORLD_CYCLE_TICKS,
   createEconomyCycleHandlers,
   createEconomyOutboxPublisher,
+  economyCatchUpLimit,
   scheduleEconomyCycleJobs,
 } from './economy.js';
 
@@ -22,6 +23,22 @@ function fakeStore(): { jobs: ScheduledJob[]; scheduleJob(job: ScheduledJob): Pr
 }
 
 describe('worker — programación de ciclos económicos', () => {
+  it.each([3600000, 7000000, 86400000])(
+    'recupera todos los días tras 72 ticks de %i ms',
+    async (tickMs) => {
+      const clock = { epochMs: Date.UTC(2031, 3, 8, 22), tickMs };
+      const store = fakeStore();
+      const limit = economyCatchUpLimit(1440, clock);
+      expect(economyCatchUpLimit(1, clock)).toBe(1);
+      for (let tick = 0; tick < 72; tick += limit)
+        await scheduleEconomyCycleJobs(store, 'world', tick, clock);
+      await scheduleEconomyCycleJobs(store, 'world', 72, clock);
+      const keys = new Set(store.jobs.map((j) => j.dedupeKey));
+      const end = Math.floor((22 * 3600000 + 72 * tickMs) / 86400000);
+      for (let i = 0; i <= end + 1; i++) expect(keys.has(`economy.world.daily:${i}`)).toBe(true);
+    },
+  );
+
   it('programa la ventana actual y la siguiente de cada ciclo', async () => {
     const store = fakeStore();
     await scheduleEconomyCycleJobs(store, 'world', 0);

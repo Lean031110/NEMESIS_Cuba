@@ -9,6 +9,7 @@ import { metabolismConnectionString, parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
 import {
   dailyPeriod,
+  economyCatchUpLimit,
   verifyDailyMessage,
   createEconomyOutboxPublisher,
   scheduleEconomyCycleJobs,
@@ -170,17 +171,19 @@ try {
       throw new Error('Conciliar trabajo diario de origen antes del relevo');
   }
   const pending = await client.query<{
+    id: string;
     cycle: number;
     tick: string;
     attempts: number;
     key: string;
   }>(
-    `SELECT payload->'cycle' AS cycle,run_at_tick AS tick,attempts,dedupe_key AS key FROM runtime_jobs WHERE world_id=$1 AND handler='economy.world.daily' AND status<>'done'`,
+    `SELECT id,payload->'cycle' AS cycle,run_at_tick AS tick,attempts,dedupe_key AS key FROM runtime_jobs WHERE world_id=$1 AND handler='economy.world.daily' AND status<>'done'`,
     [env.worldId],
   );
   for (const row of pending.rows) {
     const period = dailyPeriod(state.clock, row.cycle);
     if (
+      row.id !== `economy-world-daily-${period.cycle}` ||
       row.key !== `economy.world.daily:${period.cycle}` ||
       (row.attempts === 0 && Number(row.tick) !== period.tick)
     )
@@ -213,7 +216,7 @@ try {
     pollMs: env.pollMs,
     heartbeatEveryMs: env.heartbeatEveryMs,
     maxMessages: env.maxMessages,
-    maxCatchUpTicks: env.maxCatchUpTicks,
+    maxCatchUpTicks: economyCatchUpLimit(env.maxCatchUpTicks, state.clock),
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
       await scheduleEconomyCycleJobs(worker, env.worldId, tick, state.clock);
