@@ -755,18 +755,37 @@ async function main() {
     });
 
     await group('arranque real de la API', async (suite) => {
-      for (const partial of [true, false])
+      let prepared;
+      for (const mode of ['partial', 'normal', 'readonly', 'unprepared']) {
+        const partial = mode === 'partial';
+        const unprepared = mode === 'unprepared';
+        const readOnly = mode === 'readonly' || unprepared;
         await suite.test(
-          partial
-            ? 'API directa con esquema parcial: solo diagnóstico y cero migraciones'
-            : 'server.ts arranca, /ready verifica y movimiento sin auth da 401',
+          unprepared
+            ? 'staging rechaza un mundo sin inicializar sin repararlo'
+            : readOnly
+              ? 'API preparada arranca sobre PostgreSQL de solo lectura'
+              : partial
+                ? 'API directa con esquema parcial: solo diagnóstico y cero migraciones'
+                : 'server.ts arranca, /ready verifica y movimiento sin auth da 401',
           async () => {
-            const { name, url } = await freshDatabase(server, partial ? 'partial' : 'server');
-            created.push(name);
+            // El arranque normal prepara los datos en una base desechable. Reiniciar
+            // el proceso en staging contra esa misma base, ahora de solo lectura.
+            const { name, url } =
+              mode === 'readonly' ? prepared : await freshDatabase(server, mode);
             const setup = poolFor(url);
-            const client = await setup.connect();
-            await runMigrations(sqlClientFrom(client), partial ? files.slice(0, -1) : files);
-            client.release();
+            if (mode !== 'readonly') {
+              created.push(name);
+              const client = await setup.connect();
+              try {
+                await runMigrations(sqlClientFrom(client), partial ? files.slice(0, -1) : files);
+              } finally {
+                client.release();
+              }
+              if (mode === 'normal') prepared = { name, url };
+            }
+            if (readOnly)
+              await setup.query(`ALTER DATABASE "${name}" SET default_transaction_read_only = on`);
             await setup.end();
 
             const probe = net.createServer();
@@ -774,12 +793,22 @@ async function main() {
             const port = probe.address().port;
             await new Promise((resolve) => probe.close(resolve));
 
+            const edgeKey = crypto.randomUUID();
             const child = spawn(process.execPath, ['services/api/dist/server.js'], {
               cwd: REPO_ROOT,
               env: {
                 ...process.env,
-                NODE_ENV: 'test',
+                NODE_ENV: readOnly ? 'staging' : 'test',
+                ...(readOnly
+                  ? {
+                      EDGE_PROXY_SECRET: edgeKey,
+                      APP_ORIGIN: 'https://qa.example.test',
+                      ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
+                      MAIL_TRANSPORT: 'disabled',
+                    }
+                  : {}),
                 KERNEL_START_ATTEMPTS: '1',
+                CHAT_ENABLED: 'true',
                 PORT: String(port),
                 DATABASE_URL: url,
                 MIGRATIONS_DIR,
@@ -799,7 +828,7 @@ async function main() {
               for (let attempt = 0; attempt < 50; attempt += 1) {
                 try {
                   const response = await fetch(`http://127.0.0.1:${port}/ready`);
-                  if (response.status === (partial ? 503 : 200)) {
+                  if (response.status === (partial || unprepared ? 503 : 200)) {
                     ready = await response.json();
                     break;
                   }
@@ -809,6 +838,24 @@ async function main() {
                 await new Promise((resolve) => setTimeout(resolve, 200));
               }
               assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
+              assert.doesNotMatch(logs, /chat.national_channel_failed/);
+              if (unprepared) {
+                const inspection = poolFor(url);
+                try {
+                  assert.equal(
+                    (await inspection.query('SHOW default_transaction_read_only')).rows[0]
+                      .default_transaction_read_only,
+                    'on',
+                  );
+                  assert.equal(
+                    (await inspection.query('SELECT * FROM economy_world_bootstrap')).rowCount,
+                    0,
+                  );
+                } finally {
+                  await inspection.end();
+                }
+                return;
+              }
               if (partial) {
                 assert.equal(ready.reason, 'migrations_pending');
                 assert.equal((await fetch(`http://127.0.0.1:${port}/health/live`)).status, 200);
@@ -847,6 +894,9 @@ async function main() {
                   headers: {
                     'content-type': 'application/json',
                     'if-match': '"1"',
+                    ...(readOnly
+                      ? { 'x-nemesis-edge-secret': edgeKey, origin: 'https://qa.example.test' }
+                      : {}),
                     'idempotency-key': 'server-probe-0001',
                   },
                   body: JSON.stringify({ direction: 'east', sequence: 1 }),
@@ -870,6 +920,7 @@ async function main() {
             }
           },
         );
+      }
     });
   } finally {
     for (const name of created) {
