@@ -528,7 +528,7 @@ async function main() {
         assert.deepEqual(
           (
             await pool.query(
-              `SELECT i.responded_at >= i.created_at AS ordered,i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.decline' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
+              `SELECT i.responded_at > i.created_at AS ordered,i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.decline' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
               [invitationId],
             )
           ).rows,
@@ -852,6 +852,7 @@ async function main() {
                   const result = await writer.query(...args);
                   if (!checked && String(args[0]).includes('SELECT 1 FROM character WHERE')) {
                     const admin = await pool.connect();
+                    let rollbackError;
                     try {
                       await admin.query('BEGIN');
                       await admin.query("SET LOCAL lock_timeout='150ms'");
@@ -864,9 +865,17 @@ async function main() {
                       );
                       checked = true;
                     } finally {
-                      await admin.query('ROLLBACK');
-                      admin.release();
+                      let discard = false;
+                      try {
+                        await admin.query('ROLLBACK');
+                      } catch (error) {
+                        discard = true;
+                        rollbackError = error;
+                      } finally {
+                        admin.release(discard);
+                      }
                     }
+                    if (rollbackError) throw rollbackError;
                   }
                   return result;
                 },
@@ -1301,7 +1310,7 @@ async function main() {
         assert.deepEqual(
           (
             await pool.query(
-              `SELECT m.joined_at>=old.responded_at AND m.joined_at>=i.created_at AS ordered, m.joined_at=m.updated_at AND m.joined_at=i.responded_at AND i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN player_institution_invitation old ON old.invitation_id=$2 JOIN player_institution_membership m ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id) JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.accept' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
+              `SELECT m.joined_at>=old.responded_at AND m.joined_at>i.created_at AS ordered, m.joined_at=m.updated_at AND m.joined_at=i.responded_at AND i.responded_at=a.created_at AS same FROM player_institution_invitation i JOIN player_institution_invitation old ON old.invitation_id=$2 JOIN player_institution_membership m ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id) JOIN game_audit_log a ON a.world_id=i.world_id AND a.action='player_institution.invitation.accept' AND a.details->>'invitationId'=i.invitation_id::text WHERE i.invitation_id=$1`,
               [reinvite.invitationId, stale.invitationId],
             )
           ).rows,
@@ -1397,6 +1406,14 @@ async function main() {
           crypto.randomUUID(),
           sample,
         );
+        assert.ok(
+          (
+            await pool.query(
+              "SELECT min(a.created_at) > i.created_at AS ordered FROM game_audit_log a JOIN player_institution_invitation i ON i.invitation_id=$1 WHERE a.subject=$2 AND a.action='player_institution.invite.update' GROUP BY i.created_at",
+              [invitation.invitationId, hospitalId],
+            )
+          ).rows[0].ordered,
+        );
         await pool.query(
           "UPDATE game_audit_log SET created_at=$2::timestamptz+interval '20 minutes' WHERE subject=$1 AND action='player_institution.invite.update'",
           [hospitalId, baseline],
@@ -1458,6 +1475,11 @@ async function main() {
           "UPDATE player_institution_invitation SET created_at=clock_timestamp()+interval '2 hours' WHERE invitation_id=$1",
           [expired.invitationId],
         );
+        const futureMember = await pool.query(
+          "UPDATE player_institution_membership SET updated_at=clock_timestamp()+interval '4 hours' WHERE institution_id=$1 AND status='active' RETURNING updated_at::text AS at",
+          [hospitalId],
+        );
+        assert.ok(futureMember.rowCount > 0);
         const archived = await store.archive(
           WORLD,
           ownerId,
@@ -1486,6 +1508,15 @@ async function main() {
             'invitation_expired',
             410,
           );
+        assert.deepEqual(
+          (
+            await pool.query(
+              'SELECT updated_at>$2::timestamptz AS ordered FROM player_institution WHERE institution_id=$1',
+              [hospitalId, futureMember.rows[0].at],
+            )
+          ).rows,
+          [{ ordered: true }],
+        );
         assert.equal(archived.status, 'archived');
         const again = await store.archive(
           WORLD,

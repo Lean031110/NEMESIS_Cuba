@@ -967,7 +967,7 @@ export class PlayerInstitutionStore {
         expired || action === 'decline'
           ? (
               await client.query<{ at: string }>(
-                `SELECT GREATEST(clock_timestamp(),$3::timestamptz,created_at,${renewalFloor('player_institution_invitation.institution_id')})::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
+                `SELECT GREATEST(clock_timestamp(),$3::timestamptz, created_at + interval '1 microsecond',${renewalFloor('player_institution_invitation.institution_id')})::text AS at FROM player_institution_invitation WHERE world_id=$1 AND invitation_id=$2`,
                 [worldId, invitationId, new Date(nowMs)],
               )
             ).rows[0]!.at
@@ -1045,7 +1045,7 @@ export class PlayerInstitutionStore {
         );
       }
       const acceptedTime = await client.query<{ at: string }>(
-        `SELECT GREATEST(clock_timestamp(),$3::timestamptz, i.created_at, m.updated_at, ${renewalFloor('i.institution_id')})::text AS at
+        `SELECT GREATEST(clock_timestamp(),$3::timestamptz, i.created_at + interval '1 microsecond', m.updated_at + interval '1 microsecond', ${renewalFloor('i.institution_id')})::text AS at
            FROM player_institution_invitation i LEFT JOIN player_institution_membership m
              ON (m.world_id,m.institution_id,m.character_id)=(i.world_id,i.institution_id,i.invitee_character_id)
           WHERE i.world_id=$1 AND i.invitation_id=$2`,
@@ -1513,7 +1513,7 @@ export class PlayerInstitutionStore {
       const transition = await client.query<{ at: string }>(
         `UPDATE player_institution
             SET status = 'archived', updated_at = GREATEST(updated_at,$3::timestamptz,
-              (SELECT max(updated_at) FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND status='active'),
+              (SELECT max(updated_at) + interval '1 microsecond' FROM player_institution_membership WHERE world_id=$1 AND institution_id=$2 AND status='active'),
               ${renewalFloor('$2::uuid')}, (SELECT max(created_at) + interval '1 microsecond' FROM player_institution_invitation WHERE world_id=$1 AND institution_id=$2 AND status='pending')), version = version + 1
           WHERE world_id = $1 AND institution_id = $2 RETURNING updated_at::text AS at`,
         [worldId, institutionId, sampledAt],

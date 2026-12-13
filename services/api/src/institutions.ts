@@ -191,17 +191,16 @@ export function parseInviteInstitutionBody(body: unknown): InviteInstitutionBody
   return { inviteeCharacterId, roleKey };
 }
 
+function isMembershipVersion(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1;
+}
+
 export function parseRoleBody(body: unknown): { roleKey: string; expectedVersion: number } | null {
   if (!isRecord(body) || !hasOnlyKeys(body, ['roleKey', 'expectedVersion'])) return null;
   const roleKey = body['roleKey'];
   if (typeof roleKey !== 'string' || !ROLE_PATTERN.test(roleKey)) return null;
   const expectedVersion = body['expectedVersion'];
-  if (
-    typeof expectedVersion !== 'number' ||
-    !Number.isSafeInteger(expectedVersion) ||
-    expectedVersion < 1
-  )
-    return null;
+  if (!isMembershipVersion(expectedVersion)) return null;
   return { roleKey, expectedVersion };
 }
 
@@ -485,7 +484,7 @@ export function registerPlayerInstitutionRoutes(
           isRecord(request.body) && hasOnlyKeys(request.body, ['expectedVersion'])
             ? request.body['expectedVersion']
             : undefined;
-        if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+        if (!isMembershipVersion(version))
           return reply.code(400).send({ error: 'invalid_membership_version' });
         return await options.service.removeMember(
           worldId,
@@ -520,7 +519,7 @@ export function registerPlayerInstitutionRoutes(
           isRecord(request.body) && hasOnlyKeys(request.body, ['expectedVersion'])
             ? request.body['expectedVersion']
             : undefined;
-        if (typeof version !== 'number' || !Number.isSafeInteger(version) || version < 1)
+        if (!isMembershipVersion(version))
           return reply.code(400).send({ error: 'invalid_membership_version' });
         return await options.service.leave(
           worldId,
