@@ -232,7 +232,20 @@ Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dis
 
 <!-- coderabbit-ai-generated-section:v1:0f7283ae7c3eecd466b4fa94d39fc1222b3bb4be279671cf599ad09c6a78aee1 -->
 
-- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9eeed9d52125e59298e7ac254c05eb4f8b365b08c9830bc2dda5b32d6418ce34 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0a5b06efbe11984232d275fc4d49092a517b3bb58e5140d971441bcd8e736e24 -->
+
+- En `staging`, tras comprobar el manifiesto, la API verifica la inicialización económica en una transacción de solo lectura y exige el canal nacional si el chat está activo. No siembra datos. Ejecutar `npm run test:pg-p1` en laboratorio para comprobar el arranque con escrituras bloqueadas y un mundo sin preparar. La protección de arranque no convierte la API en un servicio de solo lectura durante el juego. Comprobar `/ready` antes de admitir tráfico. El desarrollo local conserva la inicialización normal.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- Antes de publicar, cotejar en los paneles el proyecto y la rama de Neon, endpoint y rol de aplicación, origen sintético verificable, aislamiento de producción, SHA integrado y manifiesto completo. Un nombre de entorno no demuestra independencia. No reiniciar el binario antiguo ni apuntar la QA a producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -281,7 +294,13 @@ Cloudflare Worker (`wrangler.toml`):
 
 GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
-- `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2faaecbfb0b3da6c96f8ec34d7691462de39f1d0e6a491527c9c8a60d1b4d255 -->
+
+- `CLOUDFLARE_ACCOUNT_ID` debe configurarse como variable del Environment de QA. Si falta, el workflow se detiene.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
 <!-- coderabbit-ai-generated:v1 -->
 

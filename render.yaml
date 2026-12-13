@@ -17,6 +17,17 @@ projects:
             buildCommand: npm ci && npm run build
             startCommand: node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js
             envVars:
+              - key: NODE_VERSION
+                value: '22'
+              # Nunca inyectar aquí la conexión de mantenimiento.
+              - key: DATABASE_URL
+                sync: false
+              - key: EDGE_PROXY_SECRET
+                sync: false
+              - key: BREVO_API_KEY
+                sync: false
+              - key: MAIL_FROM
+                sync: false
               - key: NODE_ENV
                 value: staging
               - key: WORLD_ID

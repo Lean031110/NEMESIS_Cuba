@@ -163,7 +163,15 @@ async function main() {
           SELECT $1,'economy-world-daily-'||n,'economy','economy.world.daily',360*n,jsonb_build_object('cycle',n),'economy.world.daily:'||n,'pending' FROM unnest($2::int[]) n`,
             [id, cycles],
           );
-        await insert([0, 1, 4, 5]);
+        await insert([0, 1, 2, 3, 4, 5]);
+        await db.query(
+          `CREATE TEMP TABLE original_window ON COMMIT DROP AS SELECT * FROM runtime_jobs WHERE world_id=$1 AND payload->>'cycle' IN ('2','3')`,
+          [id],
+        );
+        await db.query(
+          `DELETE FROM runtime_jobs WHERE world_id=$1 AND payload->>'cycle' IN ('2','3')`,
+          [id],
+        );
         const verify = () => verifyDailyCoverage(sqlClientFrom(db), id, clock);
         await assert.rejects(verify, /ciclo diario 2/);
         assert.equal(
@@ -171,7 +179,22 @@ async function main() {
             .rows[0].n,
           4,
         );
-        await insert([2, 3]);
+        const restore = (cycle) =>
+          db.query(
+            `INSERT INTO runtime_jobs SELECT * FROM original_window WHERE payload->>'cycle'=$1`,
+            [String(cycle)],
+          );
+        assert.equal((await restore(2)).rowCount, 1);
+        await assert.rejects(verify, /ciclo diario 3/);
+        assert.equal((await restore(3)).rowCount, 1);
+        await verify();
+        await db.query('SAVEPOINT exhausted');
+        await db.query(
+          `UPDATE runtime_jobs SET status='dead', attempts=max_attempts WHERE world_id=$1 AND id='economy-world-daily-3'`,
+          [id],
+        );
+        await assert.rejects(verify, /agotado/);
+        await db.query('ROLLBACK TO exhausted');
         await verify();
         await db.query(
           `UPDATE runtime_jobs SET status='done',attempts=1 WHERE world_id=$1 AND id='economy-world-daily-0'`,
