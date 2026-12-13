@@ -16,7 +16,7 @@ export function MissionsApp({
   sessionSignal,
   onChanged,
 }: {
-  readonly api: PhoneApi;
+  readonly api: Pick<PhoneApi, 'missions' | 'claimMission'>;
   readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }): JSX.Element {

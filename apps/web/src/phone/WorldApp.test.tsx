@@ -32,6 +32,10 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
     const delay = new Promise<void>((r) => {
       done = r;
     });
+    let finishRest!: () => void;
+    const resting = new Promise<void>((resolve) => {
+      finishRest = resolve;
+    });
     const latest = Date.UTC(2026, 0, 1, 12, 0, 5);
     const api = {
       clock: vi
@@ -39,7 +43,7 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
         .mockResolvedValueOnce({ worldTimeMs: latest - 5000, version: 1 })
         .mockResolvedValue({ worldTimeMs: latest, version: 1 }),
       life: vi.fn().mockResolvedValue({ energy: 92, hunger: 75, version: 3, siesta: null }),
-      rest: () => delay.then(() => ({ energy: 40, hunger: 12, version: 2, siesta: null })),
+      rest: () => resting.then(() => ({ energy: 40, hunger: 12, version: 2, siesta: null })),
       position: () =>
         delay.then(() => ({
           worldId: 'world',
@@ -80,6 +84,12 @@ it('una carga inicial lenta no hace retroceder el reloj ya confirmado por el son
     });
     expect(screen.getByText(value)).toBeTruthy();
     expect(screen.getByText('9, 8')).toBeTruthy();
+    expect(screen.getByText('92 / 75')).toBeTruthy();
+    await act(async () => {
+      finishRest();
+      await resting;
+    });
+    expect(screen.getByText(/Siesta iniciada/)).toBeTruthy();
     expect(screen.getByText('92 / 75')).toBeTruthy();
   } finally {
     cleanup();

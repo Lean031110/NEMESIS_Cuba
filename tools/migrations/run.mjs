@@ -848,10 +848,38 @@ async function main() {
       (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
       '0026',
     );
+    // Apply the immutable #65 prefix first; OMEGA must upgrade a populated 0029.
     await runMigrations(
       sqlClientFrom(client),
       files.filter((f) => f.version <= '0029'),
     );
+    assert.equal(
+      (await client.query('SELECT max(version) AS v FROM schema_migrations')).rows[0].v,
+      '0029',
+    );
+    const oldHistory = (await client.query('SELECT * FROM schema_migrations ORDER BY version'))
+      .rows;
+    const institutionId = (
+      await client.query(
+        `INSERT INTO player_institution(institution_id,world_id,kind,name,slug,owner_character_id,idempotency_key)
+      VALUES(gen_random_uuid(),$1,'community','Club conservado','club-conservado',$2,'fixture-0030') RETURNING institution_id`,
+        [worldId, characterId],
+      )
+    ).rows[0].institution_id;
+    await client.query(
+      `INSERT INTO player_institution_membership(world_id,institution_id,character_id,role_key,status)
+      VALUES($1,$2,$3,'owner','active')`,
+      [worldId, institutionId, characterId],
+    );
+    const readPersistedMembership = async () =>
+      (
+        await client.query(
+          `SELECT m.*,i.name FROM player_institution_membership m JOIN player_institution i USING(world_id,institution_id) WHERE m.world_id=$1 AND m.institution_id=$2`,
+          [worldId, institutionId],
+        )
+      ).rows;
+    const membersBefore = await readPersistedMembership();
+    assert.equal(membersBefore.length, 1);
     await client.query(
       `ALTER TABLE economy_account ADD CONSTRAINT local_owner_guard CHECK (length(owner_kind) > 0)`,
     );
@@ -894,6 +922,12 @@ async function main() {
     );
     await client.query('DROP TABLE pg_temp.lab_shadow_fk');
     await runMigrations(sqlClientFrom(client), files);
+    assert.deepEqual(await readPersistedMembership(), membersBefore);
+    assert.deepEqual(
+      (await client.query("SELECT * FROM schema_migrations WHERE version<='0029' ORDER BY version"))
+        .rows,
+      oldHistory,
+    );
     assert.deepEqual(await balances(), priorAccounts);
     const metabolismTables = await client.query(
       `SELECT to_regclass('public.game_food_effect') AS effect,

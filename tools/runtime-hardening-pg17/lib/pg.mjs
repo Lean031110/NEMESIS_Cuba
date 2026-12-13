@@ -140,7 +140,7 @@ function quoteIdent(name) {
   return `"${name}"`;
 }
 
-async function attachExternal(url, database) {
+async function attachExternal(url, database, cleanupQueryMs) {
   const parsed = new URL(url);
   if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
     throw new Error(`NEMESIS_TEST_PG_URL debe ser postgres:// (recibido ${parsed.protocol})`);
@@ -175,7 +175,7 @@ async function attachExternal(url, database) {
     const deadline = setTimeout(
       () =>
         cleanup.connection.stream.destroy(new Error('tiempo agotado al cerrar la base desechable')),
-      5000,
+      cleanupQueryMs + 2000,
     );
     let failure;
     const remember = (e) => {
@@ -186,7 +186,7 @@ async function attachExternal(url, database) {
       await cleanup.connect();
       await cleanup.query({
         text: `DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`,
-        query_timeout: 3000,
+        query_timeout: cleanupQueryMs,
       });
     } catch (e) {
       remember(e);
@@ -214,9 +214,13 @@ async function attachExternal(url, database) {
 export async function startPostgres({
   database = 'nemesis',
   externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim(),
+  cleanupQueryMs = 3000,
 } = {}) {
   if (externalUrl) {
-    return attachExternal(externalUrl, database);
+    if (!Number.isSafeInteger(cleanupQueryMs) || cleanupQueryMs < 1 || cleanupQueryMs > 30000) {
+      throw new RangeError('plazo de limpieza fuera de rango');
+    }
+    return attachExternal(externalUrl, database, cleanupQueryMs);
   }
 
   const dataDir = mkdtempSync(path.join(tmpdir(), 'nemesis-pg-'));

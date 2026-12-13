@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
@@ -26,7 +26,7 @@ const BASE: MissionProgressView = {
   journalId: null,
 };
 
-function fakeApi(items: MissionProgressView[]): PhoneApi {
+function fakeApi(items: MissionProgressView[]): Pick<PhoneApi, 'missions' | 'claimMission'> {
   return {
     missions: vi.fn(async () => ({ items })),
     claimMission: vi.fn(async () => ({
@@ -37,11 +37,38 @@ function fakeApi(items: MissionProgressView[]): PhoneApi {
       balances: null,
       replayed: false,
     })),
-  } as unknown as PhoneApi;
+  };
 }
 
 describe('MissionsApp', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  it('consulta al servidor al abrir y cerrar la ventana sin remontar', async () => {
+    vi.useFakeTimers();
+    const now = Date.now();
+    const api = fakeApi([{ ...BASE, availability: 'expired', available: false }]);
+    vi.mocked(api.missions)
+      .mockResolvedValueOnce({
+        items: [{ ...BASE, availability: 'scheduled', available: false, startsAtMs: now + 1000 }],
+      })
+      .mockResolvedValueOnce({ items: [{ ...BASE, completed: true, expiresAtMs: now + 2000 }] });
+    await act(async () => {
+      render(<MissionsApp api={api} onChanged={vi.fn()} />);
+    });
+    expect(screen.getByText('programada')).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1200);
+    });
+    expect(screen.getByRole('button', { name: 'Reclamar' })).toBeTruthy();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(screen.getByText('caducada')).toBeTruthy();
+    expect(api.missions).toHaveBeenCalledTimes(3);
+  });
 
   it('muestra una misión caducada sin permitir reclamarla', async () => {
     render(
