@@ -6,6 +6,8 @@
 **PR:** #72, fusionado
 **Merge commit:** `7b508edba7b1a51f104c4dfd8c57cb59362b49bc`
 **Estado:** integrado en `main`; checks obligatorios y pruebas posteriores verificados.
+**Seguimiento:** PR #77 añade el laboratorio de economía viva a CI; `main`
+queda en `9e05080`.
 
 ## 1. Alcance implementado
 
