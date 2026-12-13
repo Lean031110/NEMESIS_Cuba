@@ -87,6 +87,68 @@ abre nada por sí sola.
 | Casa de Barrio | `chat` |
 | Delegación Municipal | `profile` |
 
+## Movimiento por destino
+
+El contrato del movimiento (docs 16 §1 y 71) no cambia: el servidor mueve, el
+cliente pide. Tocar la calle solo elige un destino.
+
+- **Destino, no posición.** `apps/web/src/game/routePlan.ts` planifica una ruta
+  ortogonal con `findPath` del dominio, la misma que usa la simulación de NPC. No
+  hay un segundo motor ni una segunda geometría.
+- **Una intención cardinal por paso.** Cada tramo se envía como
+  `{direction, sequence}` con `If-Match`; el servidor valida ruta completa,
+  obstáculos, límites y tiempo antes de confirmar. La siguiente dirección se
+  calcula con la posición **confirmada**, una intención a la vez.
+- **Sin teletransporte.** Un destino dentro de un edificio o fuera del mapa se
+  rechaza en el cliente (`blocked`, `out_of_bounds`) y no se envía nada. Un
+  destino inalcanzable en el servidor devuelve 422 y no mueve al personaje.
+- **Llegada.** Se da por alcanzado el destino dentro de 300 miliunidades o
+  cuando el paso confirmado se pasa del punto; así un paso largo no produce
+  oscilación.
+- **Cancelación.** Un control direccional (teclado o táctil) cancela el destino
+  automático. El botón «Cancelar destino» y el de la lista de lugares hacen lo
+  mismo.
+- **Feedback.** La escena dibuja el aro del destino y la ruta pendiente; el HUD
+  muestra «Caminando al destino», «Llegaste al destino», «Destino cancelado» o
+  «No se puede caminar hasta ahí».
+
+**Ampliación pendiente del contrato:** validar una ruta completa de forma
+atómica (varios tramos en una sola operación) necesitaría una ampliación
+independiente del contrato de `POST /movement`. No se simula: hoy cada paso se
+valida por separado.
+
+## Cámara
+
+- **Seguimiento suave** con `startFollow` y amortiguación 0,14. A 1× el barrio
+  completo (960 × 640 px) cabe en la escena, así que el encuadre es fijo; con
+  zoom, la cámara acompaña al personaje.
+- **Límites de escena.** `setBounds(0, 0, 960, 640)` impide mostrar terreno
+  fuera del mapa con cualquier zoom.
+- **Zoom por pasos discretos** (1×, 1,5×, 2×, 3×) con los botones − y + del HUD.
+  No hay zoom continuo ni valores arbitrarios.
+- **Contexto conservado.** El nivel se guarda en `cameraView.ts` y se restaura
+  al volver de una app del teléfono, que desmonta y vuelve a montar la escena.
+- **Selección sin saltos.** Elegir un lugar o un vecino no mueve la cámara.
+
+## Objetivos táctiles y alternativa sin canvas
+
+- Los controles de movimiento miden 60 × 60 CSS px en móvil (< 640 px) y 52 px
+  en el resto; el mínimo general es 44 px.
+- El acierto de un marcador de lugar se calcula en **píxeles CSS** (44 px de
+  diámetro) y se convierte a unidades de mundo con el tamaño real del canvas. En
+  un móvil de 360 px el canvas mide unos 328 px de ancho, así que 1 px CSS son
+  ~2,9 unidades de mundo: los radios de acierto se solapan entre los dos
+  marcadores más próximos (Consultorio 28 y Parque Central, 2,3 km). Gana
+  siempre el marcador más cercano y un empate se resuelve por id, así que el
+  toque es determinista.
+- **Alternativa DOM.** La lista de lugares del teléfono ofrece, por cada uno,
+  «Elegir» (equivale a tocar el marcador, con `aria-pressed`) y «Caminar hasta
+  aquí» (equivale a tocar la calle), además del acceso directo a la app. Es la
+  vía accesible por teclado y lector de pantalla; el canvas es `role="img"` con
+  etiqueta descriptiva.
+- **Movimiento reducido.** Con `prefers-reduced-motion: reduce` no se anima el
+  balanceo de los personajes.
+
 ## Qué es autoritativo y qué no
 
 - **Autoritativo (servidor):** posición, colisiones, energía, tiempo del mundo,
@@ -117,18 +179,42 @@ abre nada por sí sola.
   reinicio, aislamiento de mundos y dead-letter.
 - `apps/web/src/game/placeInteraction.test.ts`: resolución del lugar por
   posición confirmada, fuera del radio, borde exacto, dos lugares próximos,
-  selección determinista, posición nula, respuestas antiguas descartadas y
-  selección/limpieza del lugar.
+  toque con radio en píxeles CSS, selección determinista, posición nula,
+  respuestas antiguas descartadas y selección/limpieza del lugar.
+- `apps/web/src/game/routePlan.test.ts`: destino dentro de un edificio, fuera
+  del mapa y sin posición confirmada; ruta transitable; dirección cardinal por
+  tramo; sin retroceso al punto de partida; llegada por margen, por paso largo
+  y sin paso real.
+- `apps/web/src/game/cameraView.test.ts`: niveles discretos, límites, etiqueta
+  del nivel y conservación del zoom al abrir y cerrar el teléfono.
 - `apps/web/src/game/movementClient.test.ts`: una respuesta de movimiento
-  anterior no reemplaza la posición confirmada más nueva.
-- `tools/e2e/run.mjs`: en los cinco tamaños (360×640, 390×844, 768×1024,
-  1280×720 y 1366×768) se abre Mundo, se verifican los siete lugares, se
-  selecciona el marcador de la bodega en la escena, se comprueba que la acción
-  está deshabilitada fuera del radio, se camina con los controles existentes, se
-  comprueba que la acción se habilita, que la bodega abre Economía y que el
-  estado de proximidad vuelve a deshabilitarse al alejarse. También se
-  selecciona un NPC, se comprueban HUD y píxeles de la escena, la recarga
-  conserva la posición confirmada y corre el flujo de dos jugadores.
+  anterior no reemplaza la posición confirmada más nueva; un conflicto con una
+  posición antigua tampoco reemplaza la confirmada y `onConflict` recibe la
+  vigente.
+- `tools/e2e/run.mjs` con navegador real, sin simular coordenadas:
+  - en los cinco tamaños (360×640, 390×844, 768×1024, 1280×720 y 1366×768) se
+    pulsa el marcador de los **siete** lugares en la escena Phaser y se
+    comprueban su nombre, la app de destino y que fuera del radio la acción
+    está deshabilitada;
+  - con la bodega seleccionada se camina por la calle con las teclas, se
+    comprueba «Puedes interactuar», el lugar actual y el HUD, se aleja y se
+    comprueba que vuelve a deshabilitarse, y se abre Economía con la acción;
+  - en los tamaños de móvil hay toque real sobre el marcador; seleccionar un
+    vecino no borra el lugar elegido y el control táctil sigue confirmando el
+    movimiento con el servidor;
+  - se toca la calle, se comprueba que la posición no cambia al tocar, que el
+    recorrido se confirma en varias intenciones de 200 y que el personaje
+    termina junto al destino; un control direccional cancela el destino;
+  - los botones de zoom cambian el nivel, se abre y se cierra el teléfono y el
+    nivel se conserva;
+  - «Elegir» y «Caminar hasta aquí» de la lista se usan con el teclado, sin
+    tocar el canvas;
+  - se miden los controles de movimiento (60 px en móvil, al menos 44 px en el
+    resto) y los botones de la lista de lugares;
+  - la auditoría axe (WCAG 2.1/2.2 AA) corre también con el jugador dentro del
+    radio del lugar.
+  - además corren el flujo de dos jugadores y la recarga conserva la posición
+    confirmada.
 
 **Estado:** IMPLEMENTED y verificado con pruebas locales reproducibles en la
 rama `feature/first-playable-place-interactions`. Un CI en verde no sustituye la

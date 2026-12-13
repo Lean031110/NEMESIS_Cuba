@@ -7,6 +7,7 @@ import {
   clearPlace,
   describePlaceProximity,
   findNearestPlace,
+  findPlaceAtPoint,
   findPlaceAtPosition,
   isNewerConfirmedPosition,
   resolveSelectedPlace,
@@ -126,6 +127,46 @@ describe('posición confirmada más nueva', () => {
   it('la primera posición confirmada se acepta siempre', () => {
     const first = position(2_000, 2_000);
     expect(acceptConfirmedPosition(null, first)).toBe(first);
+  });
+});
+
+describe('toque en un marcador de la escena', () => {
+  const TOUCH_RADIUS = 64;
+
+  it('resuelve el marcador cuyo centro está dentro del radio táctil', () => {
+    expect(findPlaceAtPoint([BODEGA, PARQUE], { x: 5_560, y: 5_700 }, TOUCH_RADIUS)?.id).toBe(
+      'bodega-la-esquina',
+    );
+    expect(findPlaceAtPoint([BODEGA, PARQUE], { x: 11_500, y: 8_040 }, TOUCH_RADIUS)?.id).toBe(
+      'parque-central',
+    );
+  });
+
+  it('no selecciona un lugar lejos del toque', () => {
+    expect(findPlaceAtPoint([BODEGA, PARQUE], { x: 7_000, y: 7_000 }, TOUCH_RADIUS)).toBeNull();
+    expect(findPlaceAtPoint([BODEGA], { x: 5_500, y: 5_700 }, 0)).toBeNull();
+    expect(findPlaceAtPoint([BODEGA], null, TOUCH_RADIUS)).toBeNull();
+  });
+
+  it('elige el marcador más cercano cuando dos radios se solapan', () => {
+    const consultorio = place({
+      id: 'consultorio-28',
+      name: 'Consultorio 28',
+      x: 11_100,
+      y: 8_000,
+      radius: 700,
+    });
+    const cercano = findPlaceAtPoint([PARQUE, consultorio], { x: 11_090, y: 8_000 }, 200);
+    expect(cercano?.id).toBe('consultorio-28');
+    const otro = findPlaceAtPoint([PARQUE, consultorio], { x: 11_400, y: 8_000 }, 400);
+    expect(otro?.id).toBe('parque-central');
+  });
+
+  it('desempata por id para que el toque sea determinista', () => {
+    const a = place({ id: 'lugar-a', name: 'A', x: 1_000, y: 1_000 });
+    const b = place({ id: 'lugar-b', name: 'B', x: 1_000, y: 1_000 });
+    expect(findPlaceAtPoint([b, a], { x: 1_000, y: 1_000 }, 50)?.id).toBe('lugar-a');
+    expect(findPlaceAtPoint([a, b], { x: 1_000, y: 1_000 }, 50)?.id).toBe('lugar-a');
   });
 });
 

@@ -301,6 +301,12 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
+/** Coordenada de un eje de una posición del HUD; 0 si aún no hay posición. */
+function axisValue(position, axis) {
+  if (position === null) return 0;
+  return axis === 'x' ? position.x : position.y;
+}
+
 /**
  * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
  * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
@@ -342,34 +348,43 @@ const PLACE_ACTION_ENABLED = () =>
  * contextual se habilita. No se escribe ninguna coordenada del jugador.
  */
 async function walkToPlace(page, target) {
-  const tolerance = 300;
-  await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
-    if (position === null) throw new Error('sin posición confirmada al corregir la altura');
-    const delta = target.y - position.y;
-    if (Math.abs(delta) <= tolerance) break;
-    await holdKey(
-      page,
-      delta > 0 ? 's' : 'w',
-      HUD_Y_IN_RANGE,
-      { target: target.y, tolerance },
-      4_000,
-    );
-  }
-  for (let attempt = 0; attempt < 20; attempt += 1) {
+  // El paso confirmado es de unos 400–600 miliunidades, así que la corrección
+  // vertical usa una banda más ancha que el paso. La banda nunca queda por
+  // encima del borde sur del edificio: a esa altura la calle lateral está
+  // libre y el avance horizontal no choca con la pared.
+  await holdKey(page, 's', HUD_BELOW, target.y, 20_000);
+  let previous = null;
+  let unchanged = 0;
+  let last = null;
+  for (let attempt = 0; attempt < 80; attempt += 1) {
     if (await page.getByTestId('place-action').isEnabled()) return;
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
     if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
-    await holdKey(
-      page,
-      target.x - position.x >= 0 ? 'd' : 'a',
-      PLACE_ACTION_ENABLED,
-      undefined,
-      5_000,
-    );
+    last = position;
+    // Si el servidor rechaza los pasos, el HUD no cambia: se corta pronto y se
+    // informa la posición, en vez de esperar ochenta veces cinco segundos.
+    unchanged =
+      previous !== null && position.x === previous.x && position.y === previous.y
+        ? unchanged + 1
+        : 0;
+    if (unchanged >= 6) {
+      throw new Error(
+        `el personaje no avanza hacia el lugar: (${position.x}, ${position.y}) → (${target.x}, ${target.y})`,
+      );
+    }
+    previous = position;
+    // Primero la altura; después el avance lateral hacia el lugar.
+    if (position.y < target.y - 100) {
+      await stepKey(page, 's', 1_500);
+      continue;
+    }
+    if (position.y > target.y + 700) {
+      await stepKey(page, 'w', 1_500);
+      continue;
+    }
+    await stepKey(page, position.x < target.x ? 'd' : 'a', 1_500);
   }
-  throw new Error('la acción contextual no se habilitó al acercarse al lugar');
+  throw new Error(`la acción contextual no se habilitó cerca de (${last?.x}, ${last?.y})`);
 }
 
 /**
@@ -383,12 +398,60 @@ async function clickScenePoint(page, canvas, point) {
   const sceneWidth = 960;
   const sceneHeight = 640;
   const pixelsPerUnit = 0.04;
-  await canvas.click({
-    position: {
-      x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
-      y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
-    },
-  });
+  return {
+    x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
+    y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
+  };
+}
+
+async function clickScenePoint(page, canvas, point) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  await canvas.click({ position: scenePointOffset(box, point) });
+}
+
+/** Igual que `clickScenePoint`, pero con un toque real de pantalla táctil. */
+async function tapScenePoint(canvas, point) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  // `tap` del localizador usa coordenadas relativas al elemento y desplaza la
+  // página si hace falta; el toque absoluto no lo hace.
+  await canvas.tap({ position: scenePointOffset(box, point) });
+}
+
+/**
+ * Pulsa un punto de la escena con toque real en móvil y con clic en escritorio.
+ * El toque del localizador usa coordenadas relativas al canvas.
+ */
+async function pressScenePoint(page, canvas, point) {
+  if ((page.viewportSize()?.width ?? 1024) < 768) {
+    await tapScenePoint(canvas, point);
+    return;
+  }
+  await clickScenePoint(page, canvas, point);
+}
+
+/** Lee la posición confirmada del HUD, en unidades de mundo. */
+function hudPoint(text) {
+  return hudPosition(text);
+}
+
+/** Pulsa el marcador hasta que la selección muestra el lugar esperado. */
+async function selectPlaceInScene(page, canvas, place) {
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    await clickScenePoint(page, canvas, place);
+    const selected = await page
+      .waitForFunction(
+        (name) =>
+          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
+        place.name,
+        { timeout: 4_000 },
+      )
+      .then(() => true)
+      .catch(() => false);
+    if (selected) return;
+  }
+  throw new Error(`no se pudo seleccionar ${place.name} en la escena`);
 }
 
 async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
@@ -456,10 +519,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     process.stdout.write(`  · ${viewport.name} — ${name}\n`);
     await fn();
     await assertNoHorizontalOverflow(page, name);
-    await page.screenshot({
-      path: path.join(dir, `${name}.png`),
-      fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
-    });
+    // Una captura de página completa puede agotar el tiempo con el canvas del
+    // mundo animándose. Se reintenta sin página completa y, si tampoco sale,
+    // se avisa en el registro: la prueba del paso ya pasó.
+    try {
+      await page.screenshot({
+        path: path.join(dir, `${name}.png`),
+        fullPage: name !== 'portada' && name !== 'navegacion-cabecera',
+        timeout: 20_000,
+      });
+    } catch {
+      process.stdout.write(`    aviso: captura completa de ${name} agotó el tiempo; se repite\n`);
+      await page
+        .screenshot({ path: path.join(dir, `${name}.png`), timeout: 20_000 })
+        .catch(() => process.stdout.write(`    aviso: sin captura para ${name}\n`));
+    }
   };
 
   try {
@@ -886,22 +960,272 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
     });
 
-    const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
-    await step('teclado-movimiento', async () => {
+    await step('lugar-tactil', async () => {
+      if (viewport.width >= 768) {
+        // Solo los tamaños de móvil del recorrido simulan pantalla táctil.
+        return;
+      }
+      assert.ok(bodega !== null, 'la bodega debe estar resuelta');
+      // Se cierra la selección anterior para probar de verdad el toque.
+      await page.getByTestId('place-clear').click();
+      await page.getByTestId('place-hint').waitFor({ timeout: 5_000 });
+      let touched = false;
+      for (let attempt = 0; attempt < 4 && !touched; attempt += 1) {
+        await tapScenePoint(canvas, bodega);
+        touched = await page
+          .waitForFunction(
+            (name) =>
+              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
+            bodega.name,
+            { timeout: 4_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+      }
+      assert.equal(touched, true, 'el toque en el marcador debe seleccionar el lugar');
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      // Un vecino seleccionado no debe borrar el lugar elegido.
+      const firstNpc = page.locator('[data-testid^="npc-"]').first();
+      await firstNpc.click();
+      await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
+      assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      // Y el control táctil de movimiento sigue confirmando con el servidor.
+      const before = hudPosition(await page.getByTestId('hud-metrics').textContent());
       const from = network.length;
-      await page.keyboard.down('d');
+      await page.getByTestId('touch-west').click();
       const response = await waitForMovement(network, from);
-      await page.keyboard.up('d');
-      assert.equal(response.status, 200, 'el movimiento debe confirmarse con 200');
+      assert.equal(response.status, 200, 'el control táctil debe confirmar el movimiento');
       await page.waitForFunction(
         (x) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),/.exec(text);
-          return match !== null && Number(match[1]) > x;
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return match !== null && Number(match[1]) < x;
         },
-        beforeKeyboard?.x ?? 0,
+        before?.x ?? 0,
         { timeout: 20_000 },
       );
+      assert.ok(
+        (await page.locator('[data-testid^="npc-"]').count()) > 0,
+        'los vecinos deben seguir listados después del movimiento táctil',
+      );
+    });
+    await step('destino-toque', async () => {
+      // Un punto caminable de la calle, lejos de los siete marcadores y a
+      // varias intenciones de distancia para que el recorrido sea real.
+      const target = { x: 8_600, y: 9_400 };
+      const start = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(start !== null, 'debe existir posición confirmada antes del destino');
+      const from = network.length;
+
+      await pressScenePoint(page, canvas, target);
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('Caminando'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      // Tocar fija un destino, no teletransporta: el primer movimiento es una
+      // intención confirmada, con el salto máximo del servidor (una intención
+      // nunca avanza más de 3 000 miliunidades).
+      const afterTap = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(afterTap !== null, 'la posición debe seguir disponible tras tocar');
+      assert.ok(
+        Math.abs(afterTap.x - start.x) + Math.abs(afterTap.y - start.y) <= 3_000,
+        'tocar la calle no debe teletransportar al personaje',
+      );
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('Llegaste'),
+        undefined,
+        { timeout: 60_000 },
+      );
+      const end = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(end !== null, 'debe existir posición confirmada al llegar');
+      // El cliente no elige cuánto avanza cada intención: el servidor aplica el
+      // tiempo transcurrido (hasta 3 000 miliunidades). La llegada se da por
+      // alcanzada al entrar en el margen o al pasarse del punto, así que el
+      // residuo máximo es un paso; se exige el orden de una calle, no el píxel.
+      const remaining = Math.hypot(end.x - target.x, end.y - target.y);
+      assert.ok(
+        remaining <= 1_500,
+        `el personaje debe terminar junto al destino (${end.x}, ${end.y}: quedan ${Math.round(remaining)})`,
+      );
+      // Cada tramo es una intención cardinal confirmada por el servidor.
+      const moves = network
+        .slice(from)
+        .filter((entry) => entry.url.includes('/movement') && entry.method === 'POST');
+      assert.ok(moves.length >= 2, 'el recorrido debe confirmarse paso a paso, no de una vez');
+      for (const move of moves) {
+        assert.equal(move.status, 200, 'cada intención del recorrido debe confirmarse');
+      }
+      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'destino-llegada.png') });
+    });
+
+    await step('destino-cancelado', async () => {
+      await pressScenePoint(page, canvas, { x: 8_600, y: 7_600 });
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('Caminando'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      // Un control manual cancela el desplazamiento automático.
+      await page.keyboard.down('ArrowRight');
+      await sleep(200);
+      await page.keyboard.up('ArrowRight');
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('cancelado'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
+    });
+
+    await step('camara-zoom', async () => {
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+      assert.equal(await page.getByTestId('zoom-out').isEnabled(), false);
+      await page.getByTestId('zoom-in').click();
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('[data-testid="zoom-level"]')?.textContent ?? '').includes('1,5'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'camara-zoom.png') });
+      // Abrir el teléfono y volver conserva el encuadre del mundo.
+      await page.getByTestId('hud-phone').click();
+      await page.getByTestId('nav-world').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('zoom-level').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('[data-testid="zoom-level"]')?.textContent ?? '').includes('1,5'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      await page.getByTestId('zoom-out').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
+      );
+    });
+
+    await step('lugar-lista-accesible', async () => {
+      const bodegaId = 'bodega-la-esquina';
+      if ((await page.getByTestId('place-clear').count()) > 0) {
+        await page.getByTestId('place-clear').click();
+      }
+      const select = page.getByTestId(`place-select-${bodegaId}`);
+      // Alternativa DOM al canvas: se elige el lugar con el teclado.
+      await select.focus();
+      await page.keyboard.press('Enter');
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByTestId('place-selected-name').textContent(),
+        'Bodega La Esquina',
+      );
+      assert.equal(await select.getAttribute('aria-pressed'), 'true');
+
+      const walk = page.getByTestId('place-walk');
+      if ((await walk.count()) > 0) {
+        await walk.click();
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+            ).includes('Caminando'),
+          undefined,
+          { timeout: 10_000 },
+        );
+        await page.getByTestId('destination-cancel').click();
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+            ).includes('cancelado'),
+          undefined,
+          { timeout: 10_000 },
+        );
+      }
+      await page
+        .getByTestId('place-panel')
+        .screenshot({ path: path.join(dir, 'lugar-lista-accesible.png') });
+    });
+
+    await step('objetivos-tactiles', async () => {
+      const minimum = viewport.width < 640 ? 60 : 44;
+      for (const id of ['touch-north', 'touch-south', 'touch-east', 'touch-west']) {
+        const box = await page.getByTestId(id).boundingBox();
+        assert.ok(box !== null, `${id} debe estar visible`);
+        assert.ok(
+          box.height + 0.5 >= minimum && box.width + 0.5 >= minimum,
+          `${id} debe medir al menos ${minimum} px (${box.width}×${box.height})`,
+        );
+      }
+      for (const id of ['place-select-bodega-la-esquina', 'place-open-bodega-la-esquina']) {
+        const box = await page.getByTestId(id).boundingBox();
+        assert.ok(box !== null, `${id} debe estar visible`);
+        assert.ok(
+          box.height + 0.5 >= 44,
+          `${id} debe medir al menos 44 px de alto y mide ${box.height}`,
+        );
+      }
+    });
+
+    // Dirección confirmada por el teclado en este recorrido. El personaje puede
+    // quedar junto a un edificio, así que se prueban las cuatro direcciones en
+    // vez de dar por libre la primera: un 422 de choque es una respuesta válida
+    // del servidor, no un fallo del cliente.
+    let keyboardMove = { key: 'd', axis: 'x', sign: 1 };
+    await step('teclado-movimiento', async () => {
+      const candidates = [
+        { key: 'd', axis: 'x', sign: 1 },
+        { key: 'a', axis: 'x', sign: -1 },
+        { key: 's', axis: 'y', sign: 1 },
+        { key: 'w', axis: 'y', sign: -1 },
+      ];
+      let lastStatus = null;
+      for (const candidate of candidates) {
+        const before = hudPosition(await page.getByTestId('hud-metrics').textContent());
+        const from = network.length;
+        await page.keyboard.down(candidate.key);
+        const response = await waitForMovement(network, from);
+        await page.keyboard.up(candidate.key);
+        lastStatus = response.status;
+        if (response.status !== 200) {
+          await sleep(300);
+          continue;
+        }
+        keyboardMove = candidate;
+        await page.waitForFunction(
+          ({ axis, sign, previous }) => {
+            const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+            const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+            if (match === null) return false;
+            const value = Number(axis === 'x' ? match[1] : match[2]);
+            return sign > 0 ? value > previous : value < previous;
+          },
+          {
+            axis: candidate.axis,
+            sign: candidate.sign,
+            previous: axisValue(before, candidate.axis),
+          },
+          { timeout: 20_000 },
+        );
+        return;
+      }
+      throw new Error(`ninguna tecla cardinal fue confirmada (última respuesta ${lastStatus})`);
     });
 
     const beforeTouch = hudPosition(await page.getByTestId('hud-metrics').textContent());
@@ -916,19 +1240,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
-      // El teclado acaba de avanzar hacia el este: volver al oeste recorre
-      // una casilla ya confirmada y no genera respuestas 422 esperadas.
+      // El control táctil recorre en sentido contrario la casilla que el
+      // teclado acaba de confirmar: no genera choques ni respuestas 422.
+      const opposite = {
+        d: 'touch-west',
+        a: 'touch-east',
+        s: 'touch-north',
+        w: 'touch-south',
+      };
       const from = network.length;
-      await page.getByTestId('touch-west').click();
+      await page.getByTestId(opposite[keyboardMove.key]).click();
       const response = await waitForMovement(network, from);
       assert.equal(response.status, 200);
       await page.waitForFunction(
-        (x) => {
+        ({ axis, sign, previous }) => {
           const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
           const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) < x;
+          if (match === null) return false;
+          const value = Number(axis === 'x' ? match[1] : match[2]);
+          return sign > 0 ? value > previous : value < previous;
         },
-        beforeTouch?.x ?? 0,
+        {
+          axis: keyboardMove.axis,
+          sign: -keyboardMove.sign,
+          previous: axisValue(beforeTouch, keyboardMove.axis),
+        },
         { timeout: 20_000 },
       );
     });
@@ -1017,8 +1353,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
     // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
+    // esperados. También lo es un 422 de movimiento explicado por el propio
+    // servidor: chocar contra un edificio devuelve `invalid_move` y el cliente
+    // lo muestra sin mover al personaje. Cualquier otro error es un fallo real.
+    const blockedMoves = network.filter(
+      (entry) => entry.url.includes('/movement') && entry.status === 422,
+    ).length;
+    let blockedConsoleErrors = 0;
+    const unexpected = consoleErrors.filter((message) => {
+      if (/status of 401/.test(message)) return false;
+      if (blockedConsoleErrors < blockedMoves && /status of 422/.test(message)) {
+        blockedConsoleErrors += 1;
+        return false;
+      }
+      return true;
+    });
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     await context.close();
     return network;

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -57,6 +57,16 @@ export function WorldApp({
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
+  /**
+   * Petición de caminata hecha desde la lista de lugares (alternativa DOM al
+   * toque en el canvas). `id` distingue dos peticiones al mismo punto.
+   */
+  const [walkRequest, setWalkRequest] = useState<{
+    x: number;
+    y: number;
+    id: number;
+  } | null>(null);
+  const walkIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -130,6 +140,11 @@ export function WorldApp({
     const timer = setInterval(() => void load(), 1000);
     return () => clearInterval(timer);
   }, [siestaActive, load]);
+
+  function walkToPlace(place: NeighborhoodPlaceView): void {
+    walkIdRef.current += 1;
+    setWalkRequest({ x: place.x, y: place.y, id: walkIdRef.current });
+  }
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -242,72 +257,109 @@ export function WorldApp({
                   <strong>{place.name}</strong>
                   <small>{place.description}</small>
                 </div>
-                <button type="button" className="ghost small" onClick={() => onNavigate(place.app)}>
-                  {place.actionLabel}
-                </button>
+                {/* Alternativa DOM al canvas: elegir es equivalente a tocar el
+                    marcador; abrir la app sigue siendo un acceso directo. */}
+                <div className="neighborhood-place-actions">
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-pressed={placeSelection.selectedPlaceId === place.id}
+                    data-testid={`place-select-${place.id}`}
+                    onClick={() => setPlaceSelection((current) => selectPlace(current, place.id))}
+                  >
+                    {placeSelection.selectedPlaceId === place.id ? 'Elegido' : 'Elegir'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-testid={`place-open-${place.id}`}
+                    onClick={() => onNavigate(place.app)}
+                  >
+                    {place.actionLabel}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <Card className="place-panel" data-testid="place-panel">
-        <div className="panel-heading">
-          <h3>Lugar del barrio</h3>
-          <span className="tag" data-testid="place-current">
-            {currentPlace?.name ?? 'En la calle'}
-          </span>
-        </div>
-        {selectedPlace === null ? (
-          <p className="muted small" data-testid="place-hint">
-            Toca un marcador del mapa para seleccionar un lugar. También puedes entrar desde la
-            lista de lugares.
-          </p>
-        ) : (
-          <div className="place-interaction" data-testid="place-interaction">
-            <div className="place-interaction__body">
-              <strong data-testid="place-selected-name">{selectedPlace.name}</strong>
-              <p className="muted small">{selectedPlace.description}</p>
-            </div>
-            <Badge
-              className={`place-state ${canInteract ? 'is-available' : 'is-far'}`}
-              data-testid="place-proximity"
-            >
-              {canInteract ? 'Puedes interactuar' : 'Fuera de alcance'}
-            </Badge>
-            <p className="small" data-testid="place-proximity-message">
-              {canInteract
-                ? `Estás dentro del área de ${selectedPlace.name}.`
-                : `Acércate a ${selectedPlace.name} para interactuar.`}
-            </p>
-            {selectedProximity !== null && (
-              <p className="muted small" data-testid="place-distance">
-                Distancia al lugar: {Math.round(selectedProximity.distance / 1_000)} de{' '}
-                {Math.round(selectedPlace.radius / 1_000)} de radio.
-              </p>
-            )}
-            <div className="place-interaction__actions">
-              <Button
-                type="button"
-                variant="primary"
-                data-testid="place-action"
-                disabled={!canInteract}
-                onClick={() => onNavigate(selectedPlace.app)}
-              >
-                {selectedPlace.actionLabel}
-              </Button>
-              <Button
-                type="button"
-                variant="quiet"
-                data-testid="place-clear"
-                onClick={() => setPlaceSelection(clearPlace())}
-              >
-                Cerrar
-              </Button>
-            </div>
+      {/* `data-testid` va en el contenedor: `Card` no reenvía atributos HTML. */}
+      <div className="place-panel" data-testid="place-panel">
+        <Card>
+          <div className="panel-heading">
+            <h3>Lugar del barrio</h3>
+            <span className="tag" data-testid="place-current">
+              {currentPlace?.name ?? 'En la calle'}
+            </span>
           </div>
-        )}
-      </Card>
+          {selectedPlace === null ? (
+            <p className="muted small" data-testid="place-hint">
+              Toca un marcador del mapa para seleccionar un lugar. También puedes entrar desde la
+              lista de lugares.
+            </p>
+          ) : (
+            <div className="place-interaction" data-testid="place-interaction">
+              <div className="place-interaction__body">
+                <strong data-testid="place-selected-name">{selectedPlace.name}</strong>
+                <p className="muted small">{selectedPlace.description}</p>
+              </div>
+              <span data-testid="place-proximity">
+                <Badge className={`place-state ${canInteract ? 'is-available' : 'is-far'}`}>
+                  {canInteract ? 'Puedes interactuar' : 'Fuera de alcance'}
+                </Badge>
+              </span>
+              <p className="small" data-testid="place-proximity-message">
+                {canInteract
+                  ? `Estás dentro del área de ${selectedPlace.name}.`
+                  : `Acércate a ${selectedPlace.name} para interactuar.`}
+              </p>
+              <p
+                className="muted small"
+                data-testid="place-destination"
+                data-app={selectedPlace.app}
+              >
+                Te lleva a {PLACE_APP_LABELS[selectedPlace.app]}
+              </p>
+              {selectedProximity !== null && (
+                <p className="muted small" data-testid="place-distance">
+                  Estás a {kilometres(selectedProximity.distance)} del centro del lugar (radio{' '}
+                  {kilometres(selectedPlace.radius)}).
+                </p>
+              )}
+              <div className="place-interaction__actions">
+                {!canInteract && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="place-walk"
+                    onClick={() => walkToPlace(selectedPlace)}
+                  >
+                    Caminar hasta aquí
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="primary"
+                  data-testid="place-action"
+                  disabled={!canInteract}
+                  onClick={() => onNavigate(selectedPlace.app)}
+                >
+                  {selectedPlace.actionLabel}
+                </Button>
+                <Button
+                  type="button"
+                  variant="quiet"
+                  data-testid="place-clear"
+                  onClick={() => setPlaceSelection(clearPlace())}
+                >
+                  Cerrar
+                </Button>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
@@ -327,6 +379,7 @@ export function WorldApp({
             onSelectPlace={(placeId) =>
               setPlaceSelection((current) => selectPlace(current, placeId))
             }
+            walkRequest={walkRequest}
             onConfirmedPosition={acceptConfirmed}
             onOpenPhone={() => onNavigate('home')}
           />
