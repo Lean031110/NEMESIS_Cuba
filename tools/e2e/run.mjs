@@ -1495,12 +1495,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
     await step('notificaciones', async () => {
       await page.getByTestId('phone-bell').click();
       await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'bandeja de avisos');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-inventory').click();
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-missions').click();
-      await page.getByTestId('missions-app').waitFor({ timeout: 10_000 });
+      const missions = page.getByRole('region', { name: 'Misiones', exact: true });
+      await missions.waitFor({ timeout: 10_000 });
+      await missions.focus();
+      assert.ok(
+        await missions.evaluate((el) => el === document.activeElement && el.tabIndex === 0),
+      );
+      await auditAccessibility(page, 'misiones');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
