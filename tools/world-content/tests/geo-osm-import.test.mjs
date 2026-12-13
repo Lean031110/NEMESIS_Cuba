@@ -144,3 +144,26 @@ test('la accesibilidad se deriva de etiquetas y no se asume por defecto', () => 
   assert.equal(house.pedestrian, false);
   assert.equal(house.vehicle, false);
 });
+
+test('preserva la procedencia del objeto sin exportar contactos del importador', () => {
+  const privateKeys = [
+    'phone',
+    'website',
+    'email',
+    'contact:phone',
+    'contact:email',
+    'operator',
+    'description',
+  ];
+  const tags = privateKeys.map((k) => `<tag k="${k}" v="interno-${k}"/>`).join('');
+  const raw = XML.replace('<node id="10"', '<node user="interno-editor" uid="987654321" id="10"')
+    .replaceAll('</way>', `${tags}</way>`)
+    .replaceAll('</node>', `${tags}</node>`)
+    .replaceAll('</relation>', `${tags}</relation>`);
+  const options = { sourceId: 'src-osm-test', territoryId: 'cu-camaguey-camaguey', areaId: 'test' };
+  const features = osmToFeatures(parseOsmXml(raw), options);
+  assert.deepEqual(features, osmToFeatures(parseOsmXml(XML), options));
+  const cafe = features.find((f) => f.id === 'osm-node-10');
+  assert.equal(cafe.sourceFeatureId, 'node/10');
+  assert.equal(String(cafe.sourceVersion), '1');
+});

@@ -20,7 +20,15 @@ the administrative pack is a territorial reference with no geometry.
 
 <!-- coderabbit-ai-generated-section:v1:216244cd29a8b5076aa1b6f8dab6aaef13c52ba6bdaf32fa1d20a7c33b149df6 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4912cb7a1c8074d4992f2af89664b8b6a196509c3102229845a1a3c4f911a8d8 -->
+
 ## Motor geográfico experimental
+
+`parseOsmXml` solo se utiliza en el área interna de importación. No distribuir el XML, su resultado bruto ni los registros de edición. `osmToFeatures` conserva el identificador y la versión del objeto, sin exportar identificadores de colaboradores, teléfonos, correos, sitios web, operadores ni descripciones libres como etiquetas. Revisar también nombres, direcciones, textos libres y manifiestos de fuentes antes de entregar un paquete; la selección de etiquetas por sí sola no certifica la ausencia de datos personales.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 `./geo` exporta contratos, proyección, geometría, grafo vial, partición, procedencia y validación. El cliente `src/geo/scene-store.mjs` recibe `loadScene` y comprueba los hashes; no necesita el importador ni el catálogo completo en el navegador. Ejecutar `npm run verify` desde este directorio. Las pruebas usan datos sintéticos. El registro `data/geo-registry.json` empieza vacío: ninguno de los 168 municipios adquiere cobertura jugable por estar registrado. No cambia la escena activa del juego.
 
