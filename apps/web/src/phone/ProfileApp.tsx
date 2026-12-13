@@ -31,6 +31,7 @@ export function ProfileApp({
   const [notice, setNotice] = useState<string | null>(null);
   const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
+  const draftVersion = useRef<number | null>(null);
   const publicWrite = useRef(0);
   const privateWrite = useRef(0);
   useEffect(() => {
@@ -42,7 +43,7 @@ export function ProfileApp({
       .profile()
       .then((next) => {
         if (active && publicAt === publicWrite.current && !sessionSignal?.aborted) {
-          setProfile(next);
+          if (draftVersion.current === null) setProfile(next);
           setError(null);
         }
       })
@@ -79,9 +80,10 @@ export function ProfileApp({
         showCity: data.get('showCity') === 'on',
         showProvince: data.get('showProvince') === 'on',
         showOccupation: data.get('showOccupation') === 'on',
-        expectedVersion: profile.version,
+        expectedVersion: draftVersion.current ?? profile.version,
       });
       publicWrite.current++;
+      draftVersion.current = null;
       setProfile(next);
       setNotice('Perfil guardado. La versión avanzó en el servidor.');
     } catch (caught) {
@@ -145,7 +147,14 @@ export function ProfileApp({
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
       {profile !== null && (
-        <form className="profile-form" onSubmit={(event) => void save(event)}>
+        <form
+          key={profile.version}
+          className="profile-form"
+          onChange={() => {
+            draftVersion.current ??= profile.version;
+          }}
+          onSubmit={(event) => void save(event)}
+        >
           <label>
             Bio
             <textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={280} rows={3} />

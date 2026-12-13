@@ -137,12 +137,19 @@ export function InstitutionsApp({
     ]);
   }, [api, sessionSignal]);
   const directoryRequest = useRef(0);
+  const directorySignal = useRef<AbortController | null>(null);
+  const priorText = useRef(filterText);
+  const [detailError, setDetailError] = useState<string | null>(null);
   const loadDirectory = useCallback(async () => {
     if (sessionSignal?.aborted) return;
+    directorySignal.current?.abort();
+    const controller = new AbortController();
+    directorySignal.current = controller;
     const request = ++directoryRequest.current;
     const current = () => request === directoryRequest.current && !sessionSignal?.aborted;
     await api
       .institutions({
+        signal: controller.signal,
         limit: 50,
         offset,
         query: filterText,
@@ -181,11 +188,16 @@ export function InstitutionsApp({
     };
   }, [loadPersonal]);
   useEffect(() => {
-    void loadDirectory();
+    const typing = priorText.current !== filterText;
+    priorText.current = filterText;
+    const timer = typing ? setTimeout(() => void loadDirectory(), 200) : undefined;
+    if (!typing) void loadDirectory();
     return () => {
+      clearTimeout(timer);
+      directorySignal.current?.abort();
       directoryRequest.current++;
     };
-  }, [loadDirectory]);
+  }, [loadDirectory, filterText]);
 
   const actorRole = useMemo(() => {
     if (selected === null || selected.myRole === null) return null;
@@ -214,7 +226,7 @@ export function InstitutionsApp({
   }, [inviteRoles]);
 
   const open = useCallback(
-    async (institution: PlayerInstitutionView): Promise<void> => {
+    async (institution: PlayerInstitutionView, background = false): Promise<void> => {
       const request = ++generation.current;
       navigation.current++;
       if (selectedId.current !== institution.institutionId) {
@@ -227,7 +239,8 @@ export function InstitutionsApp({
       setSelected({ ...institution, myRole: null });
       setMembers([]);
       setRoster('loading');
-      setError(null);
+      setDetailError(null);
+      if (!background) setError(null);
       try {
         const [detail, rosterResult] = await Promise.allSettled([
           api.institution(institution.institutionId),
@@ -276,7 +289,7 @@ export function InstitutionsApp({
           setRoster('forbidden');
         } else {
           setRoster('failed');
-          setError(errorLabel(caught));
+          setDetailError(errorLabel(caught));
         }
       }
     },
@@ -289,7 +302,7 @@ export function InstitutionsApp({
     if (sessionSignal?.aborted) return;
     const refreshDetail = (id: string) => {
       const next = selectedView.current;
-      if (next && selectedId.current === id && next.institutionId === id) void open(next);
+      if (next && selectedId.current === id && next.institutionId === id) void open(next, true);
     };
     if (selectedId.current) refreshDetail(selectedId.current);
     const subscribers =
@@ -507,6 +520,7 @@ export function InstitutionsApp({
         !(tab === 'mine' ? mineError : tab === 'directory' ? directoryError : inboxError) && (
           <p role="status">Cargando…</p>
         )}
+      {selected && detailError && <p className="inline-error">{detailError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
       {notice !== null && <p className="inline-notice">{notice}</p>}
 

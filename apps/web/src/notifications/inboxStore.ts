@@ -83,6 +83,7 @@ export class NotificationInboxStore {
   #preferencesGeneration = 0;
   #lastSequence = 0;
   #pendingWrites = 0;
+  #settledWrites = 0;
   #needsReconciliation = false;
 
   constructor(options: NotificationInboxOptions) {
@@ -147,6 +148,7 @@ export class NotificationInboxStore {
 
   async load(options: { silent?: boolean } = {}): Promise<void> {
     const generation = ++this.#generation;
+    const settled = this.#settledWrites;
     const filter = this.#state.filter;
     const category = this.#state.category;
     this.#set(
@@ -186,7 +188,7 @@ export class NotificationInboxStore {
       });
       return;
     }
-    this.#needsReconciliation = false;
+    this.#needsReconciliation = this.#pendingWrites > 0 || settled !== this.#settledWrites;
     this.#set({
       items,
       unreadCount: unread.data.count,
@@ -416,6 +418,7 @@ export class NotificationInboxStore {
       return await write();
     } finally {
       this.#pendingWrites--;
+      this.#settledWrites++;
     }
   }
 

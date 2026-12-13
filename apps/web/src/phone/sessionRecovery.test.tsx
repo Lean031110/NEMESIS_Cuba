@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { PhoneApi } from '../api/phoneApi';
 import { session, wallet } from './phoneFixtures.test-support';
@@ -105,3 +105,52 @@ it.each(['economy', 'missions', 'profile'])(
     expect(view.container.querySelector('.inline-error')).toBeNull();
   },
 );
+
+it('un borrador conserva la versión editada al recuperar la sesión', async () => {
+  vi.stubGlobal('fetch', async () => Response.json({ emailVerified: true }));
+  const api = new PhoneApi(session.character);
+  const first = {
+    worldId: api.worldId,
+    characterId: api.characterId,
+    name: 'Perfil recuperado',
+    bio: null,
+    city: null,
+    province: null,
+    occupation: null,
+    avatarKey: null,
+    visibility: {
+      bio: false,
+      city: false,
+      province: false,
+      occupation: false,
+      avatar: false,
+    },
+    version: 1,
+    updatedAt: null,
+  };
+  const read = vi
+    .spyOn(api, 'profile')
+    .mockResolvedValueOnce(first)
+    .mockResolvedValue({ ...first, version: 2, city: 'Cambio remoto' });
+  const save = vi.spyOn(api, 'updateProfile').mockRejectedValue(Error('conflicto'));
+  const page = () => (
+    <ProfileApp
+      api={api}
+      session={session}
+      onCopyId={() => {}}
+      sessionSignal={new AbortController().signal}
+    />
+  );
+  const view = render(page());
+  await screen.findByText('Perfil recuperado');
+  const field = view.container.querySelector('input[name=city]')!;
+  fireEvent.change(field, { target: { value: 'Borrador' } });
+  await act(async () => view.rerender(page()));
+  expect(read).toHaveBeenCalledTimes(2);
+  await act(async () => {
+    fireEvent.submit(field.closest('form')!);
+  });
+  expect(save).toHaveBeenCalledWith(
+    expect.objectContaining({ expectedVersion: 1, city: 'Borrador' }),
+  );
+});

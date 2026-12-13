@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useRef, useEffect, useMemo, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -101,33 +101,37 @@ export function WorldApp({
     [sessionSignal, session.character.worldId],
   );
 
+  const loadGeneration = useRef(0);
   const load = useCallback(async (): Promise<void> => {
-    try {
-      const [nextClock, nextLife, nextPosition, nextNeighborhood, nextEvents, nextNpcs] =
-        await Promise.all([
-          api.clock(),
-          api.life(),
-          api.position(sessionSignal),
-          api.neighborhood(),
-          api.events(12),
-          api.npcs(),
-        ]);
-      if (sessionSignal?.aborted) return;
-      setClock((old) => latestClock(old, nextClock));
-      setLife((old) => (old && old.version > nextLife.version ? old : nextLife));
-      setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
-      setLoadError(null);
-      setNeighborhood(nextNeighborhood);
-      setEvents(nextEvents.items);
-      setNpcs(nextNpcs.items);
-      setSelectedNpc((current) =>
-        current === null
-          ? null
-          : (nextNpcs.items.find((npc) => npc.npcId === current.npcId) ?? null),
-      );
-    } catch (caught) {
-      if (!sessionSignal?.aborted) setLoadError(errorLabel(caught));
-    }
+    const generation = ++loadGeneration.current;
+    const current = () => generation === loadGeneration.current && !sessionSignal?.aborted;
+    const apply = async <T,>(read: Promise<T>, commit: (value: T) => void) => {
+      try {
+        const result = await read;
+        if (current()) commit(result);
+      } catch (caught) {
+        if (current()) setLoadError(errorLabel(caught));
+        throw caught;
+      }
+    };
+    const results = await Promise.allSettled([
+      apply(api.clock(), (next) => setClock((old) => latestClock(old, next))),
+      apply(api.life(), (next) =>
+        setLife((old) => (old && old.version > next.version ? old : next)),
+      ),
+      apply(api.position(sessionSignal), (next) =>
+        setConfirmedPosition((old) => acceptConfirmedPosition(old, next)),
+      ),
+      apply(api.neighborhood(), setNeighborhood),
+      apply(api.events(12), (next) => setEvents(next.items)),
+      apply(api.npcs(), (next) => {
+        setNpcs(next.items);
+        setSelectedNpc((old) =>
+          old === null ? null : (next.items.find((npc) => npc.npcId === old.npcId) ?? null),
+        );
+      }),
+    ]);
+    if (current() && results.every((result) => result.status === 'fulfilled')) setLoadError(null);
   }, [api, sessionSignal]);
 
   useEffect(() => {

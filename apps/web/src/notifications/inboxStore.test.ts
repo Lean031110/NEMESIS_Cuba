@@ -163,6 +163,29 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().unreadCount).toBe(1);
     expect(store.getSnapshot().popupFloorSequence).toBe(notification().sequence);
   });
+  it('reconcilia otra vez si el archivo se confirma después de recargar', async () => {
+    const api = new FakeApi();
+    const store = new NotificationInboxStore({ worldId: 'world', api });
+    await store.load();
+    let done!: () => void;
+    api.archive = () =>
+      new Promise((resolve) => {
+        done = () => {
+          api.items = [];
+          api.unread = { count: 0, byCategory: {} };
+          resolve({ ok: true, data: notification({ archivedAt: '2026-12-08T12:01:00.000Z' }) });
+        };
+      });
+    const pending = store.archive(notification().notificationId);
+    store.cancelPendingReads();
+    await store.resumeSession();
+    expect(store.getSnapshot().items).toHaveLength(1);
+    done();
+    await pending;
+    await store.syncNew();
+    expect(store.getSnapshot().items).toHaveLength(0);
+    expect(store.getSnapshot().unreadCount).toBe(0);
+  });
   it('marca como leída de forma optimista y actualiza el contador', async () => {
     const api = new FakeApi();
     const store = new NotificationInboxStore({ worldId: 'world', api });

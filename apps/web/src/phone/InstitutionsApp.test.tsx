@@ -585,7 +585,12 @@ describe('InstitutionsApp', () => {
           total: 2,
         })),
         institutionMembers: vi.fn(async (id: string) => ({
-          items: id === INSTITUTION_ID && !removed ? [MEMBER, removable] : [MEMBER],
+          items:
+            id === second.institutionId
+              ? [MEMBER, { ...removable, characterId: 'second-member', name: 'Beatriz' }]
+              : id === INSTITUTION_ID && !removed
+                ? [MEMBER, removable]
+                : [MEMBER],
         })),
         removeInstitutionMember: vi.fn(async () => {
           await pendingRemoval;
@@ -618,6 +623,7 @@ describe('InstitutionsApp', () => {
         expect(screen.getByTestId('institution-detail').textContent).toContain('Segunda'),
       );
 
+      await screen.findByText('Beatriz · Miembro/a');
       if (reopen) {
         fireEvent.click(screen.getAllByTestId('institution-card')[0]!);
         await screen.findByText('Luis · Miembro/a');
@@ -634,6 +640,7 @@ describe('InstitutionsApp', () => {
         reopen ? INSTITUTION.name : 'Segunda',
       );
       await waitFor(() => expect(screen.queryByText('Luis · Miembro/a')).toBeNull());
+      if (!reopen) expect(screen.getByText('Beatriz · Miembro/a')).toBeTruthy();
     },
   );
 
