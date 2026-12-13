@@ -297,7 +297,15 @@ No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE
 
 <!-- coderabbit-ai-generated-section:v1:d18ed80ff25cfba38a307dd444e5470b737d53e8dfabfc45ea2e67c0f8865177 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:90cc5c01e07ffcd577adaab173793306a0ff5c69aeb791b9887596965d4e696f -->
+
 ## 12. Ramas, PRs e integración
+
+Para comprobar la configuración de revisión en español en una PR de prueba, anotar el SHA de la base y de la punta. Pedir la configuración efectiva y comprobar idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados y aprobaciones automáticas desactivadas. Contrastar con la vista previa aislada, que por sí sola no aprueba una PR. Verificar el idioma de los comentarios y el estado de los controles de seguridad y de la revisión humana. Si hay límite, pausa, error o falta de respuesta, registrar la revisión como no ejecutada o pendiente y conservar el borrador. Los cambios de alto riesgo requieren decisión del propietario.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Preferir una funcionalidad por PR desde `main` actualizado. Declarar dependencias y contratos, coordinar el siguiente número SQL con las demás PR antes de publicar y probar instalación vacía y actualización con datos en PG17/18. No renumerar una migración aplicada. Ejecutar regresiones específicas y revisar los checks sobre el SHA actualizado antes de integrar.
 
