@@ -35,13 +35,33 @@ for (const seed of [7, 20261203])
     if (!result.ledgerBalanced || result.invariantFailures.length)
       throw new Error(`Fallo de conciliación: ${name}, ${seed}`);
     const s = result.summary;
+    const closures = result.series
+      .map((day, i) => ({
+        day: day.day,
+        count: day.firmBankrupt - (result.series[i - 1]?.firmBankrupt ?? 0),
+        unemploymentBp: day.unemploymentBp,
+        unmetFoodUnits: day.unmetFoodUnits,
+      }))
+      .filter((day) => day.count !== 0);
+    if (
+      result.series.length !== s.days ||
+      result.series.some((day) => !day.reconciles) ||
+      closures.some((day) => day.count < 0) ||
+      closures.reduce((n, day) => n + day.count, 0) !== s.bankruptcies
+    )
+      throw new Error(`Serie diaria incompleta o inconsistente: ${name}, ${seed}`);
+    const peakClosuresPerDay = Math.max(0, ...closures.map((day) => day.count));
+    if (id === 'multiple-bankruptcies' && peakClosuresPerDay < 2)
+      throw new Error(`El choque no produjo cierres el mismo día: ${seed}`);
     results.push({
       name,
       id,
       seed,
       days: s.days,
       households: s.households,
-      assumptions: override ?? {},
+      assumptions: result.config,
+      peakClosuresPerDay,
+      closures,
       avgMedianIncome: s.avgMedianIncome,
       foodMissedUnits: s.foodMissedUnits,
       avgCoverageDays: s.avgCoverageDays,
@@ -58,7 +78,7 @@ for (const seed of [7, 20261203])
   }
 process.stdout.write(
   JSON.stringify(
-    { generator: 'CodeRabbit', mode: 'TEST_ONLY', version: 'ECON-101-106/1', results },
+    { generator: 'CodeRabbit', mode: 'TEST_ONLY', version: 'ECON-101-106/2', results },
     null,
     2,
   ) + '\n',

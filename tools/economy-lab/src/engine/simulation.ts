@@ -596,9 +596,8 @@ export class Simulation {
       this.agents.wage[i] = 0;
     }
     firm.workers = 0;
-    // La mercancía perecedera se pierde; el efectivo permanece en la cuenta para acreedores.
-    firm.inventory = 0;
-    firm.inputStock = 0;
+    // ECON-106: el cierre inmoviliza mercancía e insumos. Las rutas de compra,
+    // venta y producción excluyen empresas inactivas. Una merma requiere evidencia.
     void forced;
     void atMinute;
   }

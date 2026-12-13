@@ -33,7 +33,15 @@ En `tools/economy-lab`, con Node 22.18 o posterior, ejecutar `node src/cli/polic
 
 ### Resultados de referencia del ensayo TEST_ONLY
 
-En 180 días, las semillas 7 y 20261203 dieron 0 quiebras en la base y 23 y 24 en el escenario de capital bajo y salarios altos. El desempleo medio pasó de 10,56 % y 11,50 % a 43,42 % y 44,50 %, respectivamente. Las unidades de alimento no cubiertas subieron de 158 946 y 190 486 a 421 374 y 443 336. Son totales del período: no demuestran cierres en el mismo instante. El déficit dejó atrasos de 342 000 y 294 500 en unidades internas. La meta alta de inventario elevó la cobertura media con la primera semilla pero no con la segunda; no acredita sobreproducción sostenida. No extrapolar estas dos semillas a parámetros de juego.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:16ae1a7de1f8415e1ff365affbcc3ce8b11d282d0a1fb9e82ac7433bbd55407e -->
+
+En 180 días, las semillas 7 y 20261203 dieron 0 quiebras en la base y 23 y 24 en el escenario de capital bajo y salarios altos. El desempleo medio pasó de 10,56 % y 11,50 % a 43,42 % y 44,50 %, respectivamente. Las unidades de alimento no cubiertas subieron de 158 946 y 190 486 a 421 374 y 443 336. El máximo de cierres en una jornada fue 12 y 11, respectivamente. El ensayo exige al menos dos el mismo día en cada semilla, sin inferir simultaneidad al minuto. El JSON incluye la configuración efectiva y el desglose diario de cierres. La suma debe coincidir con el acumulado y cada día debe conciliar. El déficit dejó atrasos de 342 000 y 294 500 en unidades internas. La meta alta de inventario elevó la cobertura media con la primera semilla pero no con la segunda; no acredita sobreproducción sostenida. No extrapolar estas dos semillas a parámetros de juego.
+
+ECON-106 modifica el comportamiento anterior del laboratorio: al cerrar no se da de baja automáticamente toda la mercancía como si fuera perecedera. Inventario e insumos permanecen inmovilizados, sin ventas ni producción. Se preservan saldos y atrasos. La regresión verifica seis jornadas con mercancías, insumos y una obligación pendiente. La comparación de los 24 resultados agregados de este experimento antes y después no mostró cambios. La recuperación y una merma documentada por caducidad requieren reglas posteriores.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Tabla de estado
 

@@ -588,3 +588,29 @@ test('préstamos: los atrasos crecen de forma lineal, no exponencial', () => {
   assert.ok(loan.arrears < 60_000, `atrasos desbordados: ${loan.arrears}`);
   assert.ok(loan.outstanding + loan.arrears < 200_000, 'la deuda no puede duplicarse en 20 días');
 });
+
+test('ECON-106: el cierre inmoviliza existencias e insumos y conserva atrasos', () => {
+  const sim = createSimulation({
+    days: 12,
+    household: { households: 300 },
+    seed: 9,
+    scenarioId: 'conservar-empresa',
+    shocks: { startDay: 6, employerFailure: true },
+  });
+  for (let i = 0; i < 6; i++) sim.stepDay();
+  const target = sim.firmWorld.firms
+    .filter((f) => f.active && f.workers > 0)
+    .sort((a, b) => b.workers - a.workers || a.id.localeCompare(b.id))[0];
+  assert.ok(target);
+  target.inventory = 417;
+  target.inputStock = 29;
+  target.arrears = 301;
+  for (let day = 6; day < 12; day++) {
+    sim.stepDay();
+    assert.equal(target.active, false);
+    assert.equal(target.bankruptDay, 6);
+    assert.deepEqual([target.inventory, target.inputStock, target.arrears], [417, 29, 301]);
+    assert.equal(target.salesToday, 0);
+    assert.equal(target.productionToday, 0);
+  }
+});
