@@ -1,4 +1,18 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:25a0ef74032589ff2304e6017610aa92901afe25f1fa1dd1fbe2d0ed1aece8e4 -->
+
 # Autonomía NPC y barrio jugable
+
+## Propuestas sin ejecución · laboratorio de #42
+
+Con el runtime compilado y `NEMESIS_TEST_PG_URL` dirigido a una instancia local desechable en 127.0.0.1, base postgres, ejecutar `node tools/npc-proposals/run.mjs`. Crea y elimina una base aleatoria. Asigna un ordinal solo dentro del laboratorio y prueba aplicar el plan dos veces. No copia 0023 de la rama histórica.
+
+El prototipo registra una propuesta de ayuda alimentaria u obras por decisión de un NPC activo. La FK conserva mundo, actor y decisión. El reintento debe coincidir, incluso tras reconectar. El borrado en cascada de una decisión vinculada queda bloqueado: antes de integrar, resolver la retención y baja de agentes con propuestas. No hay aprobación ni ejecución. Las propuestas no autorizan gastos. Cualquier uso futuro requiere permisos gubernamentales comprobados en servidor, motivo, auditoría e idempotencia en los servicios de OMEGA. No se crean saldos, inventarios, empresas ni producción paralelos. Para revertir el ensayo se descarta la base aislada; no hay migración operativa.
+
+## Estado histórico del barrio
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** IMPLEMENTED + VERIFIED (2026-12-09)
 **Rama:** `feature/notification-system-completion`
