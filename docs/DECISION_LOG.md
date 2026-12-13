@@ -279,6 +279,10 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   elige un destino con capacidad o falla antes de crear el envío. Si el destino
   se llena antes de la llegada, la entrega se rechaza, se reembolsa al
   comprador y las mercancías vuelven al proveedor; la cola sigue procesando.
+- **ECON-123: empleo y salario usan la misma población.** El desempleo y el
+  salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
+  `economy_household_cohort`. Un personaje empleado no altera el denominador de
+  los cohortes ni el salario medio NPC.
 
 ## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
 
