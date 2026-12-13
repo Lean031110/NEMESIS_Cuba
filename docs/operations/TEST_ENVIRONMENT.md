@@ -9,7 +9,15 @@
 
 ## Relevo de calendario diario en una copia aislada
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:70eff71dd18f3b8621dcb29a8f4d4306820b7d37113120b3d791ea21bcbdde1b -->
+
 El worker acota el avance al menor de `WORKER_MAX_CATCHUP_TICKS`, 60 ticks y un día UTC entero en ticks redondeado hacia abajo. Reintenta la ventana antes de avanzar. El paso y origen son los persistidos. No corregirlos cambiando variables. Esto no implementa todavía NC-101/102.
+
+Si falla la programación de `world.tick`, el mismo proceso vuelve a insertar la clave determinista antes de reintentar el calendario y avanzar. Un duplicado confirma la inserción anterior. Si falla solo el calendario, no vuelve a crear el trabajo. Esta memoria de reintento no sobrevive a la caída del proceso: si hay un corte entre el avance persistido y la inserción, detener la reanudación y conciliar el tick, los trabajos y el outbox sin inventar eventos ni modificar el reloj.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los escritores, detener API, tareas administrativas y workers, drenar sesiones y comprobar transacciones preparadas. Verificar una restauración completa, checksums y continuidad de pausas y siestas. Sin evidencia íntegra, detenerse. Ejecutar el migrador explícito en la copia; el plan no prueba el DDL.
 

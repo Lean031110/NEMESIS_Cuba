@@ -134,7 +134,19 @@ async function runLoop(
     errors: 0,
   };
 
-  let pendingWindow: number | undefined;
+  let pendingWindow: { tick: number; needsJob: boolean } | undefined;
+  // Conserva la fase fallida hasta su confirmación. El job tiene clave determinista:
+  // un false por duplicado también confirma la inserción tras perder la respuesta.
+  const flushWindow = async (retry = false): Promise<void> => {
+    if (!pendingWindow) return;
+    if (pendingWindow.needsJob) {
+      await options.worker.scheduleWorldTick(pendingWindow.tick);
+      pendingWindow.needsJob = false;
+    }
+    if (!retry) startMetabolism();
+    await options.onTick?.(pendingWindow.tick);
+    pendingWindow = undefined;
+  };
   let lastHeartbeat = now();
 
   while (!options.signal.aborted) {
@@ -145,22 +157,13 @@ async function runLoop(
     let catchUpPending = false;
 
     try {
-      // A failed calendar write must be retried before crossing another boundary.
-      if (pendingWindow !== undefined) {
-        await options.onTick?.(pendingWindow);
-        pendingWindow = undefined;
-      }
+      if (pendingWindow) await flushWindow(true);
       const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
       if (options.signal.aborted) break;
-      pendingWindow = sync.tick;
+      pendingWindow = { tick: sync.tick, needsJob: sync.advanced > 0 };
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
-      if (sync.advanced > 0) {
-        await options.worker.scheduleWorldTick(sync.tick);
-      }
-      startMetabolism();
-      await options.onTick?.(sync.tick);
-      pendingWindow = undefined;
+      await flushWindow();
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
         if (options.signal.aborted) break;
