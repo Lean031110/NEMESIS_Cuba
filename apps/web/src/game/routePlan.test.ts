@@ -3,6 +3,7 @@ import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import {
   ARRIVE_EPSILON,
   distanceBetween,
+  distanceToSegment,
   hasArrived,
   isInsideZone,
   nextRouteDirection,
@@ -136,15 +137,26 @@ describe('llegada al destino', () => {
     expect(hasArrived({ x: 5_500, y: 5_700 + ARRIVE_EPSILON - 1 }, target, null)).toBe(true);
   });
 
-  it('considera llegada cuando un paso se pasa del punto', () => {
-    expect(hasArrived({ x: 5_500, y: 6_600 }, target, 600)).toBe(true);
+  it('considera llegada cuando un paso cruza el punto', () => {
+    expect(hasArrived({ x: 5_500, y: 6_200 }, target, { x: 5_500, y: 5_300 })).toBe(true);
   });
 
   it('no considera llegada mientras la distancia se reduce', () => {
-    expect(hasArrived({ x: 5_500, y: 6_500 }, target, 1_500)).toBe(false);
+    expect(hasArrived({ x: 5_500, y: 6_500 }, target, { x: 5_500, y: 8_000 })).toBe(false);
   });
 
   it('no declara llegada por un paso de distancia cero', () => {
-    expect(hasArrived({ x: 5_500, y: 6_500 }, target, 800)).toBe(false);
+    expect(hasArrived({ x: 5_500, y: 6_500 }, target, { x: 5_500, y: 6_500 })).toBe(false);
+  });
+
+  it('no declara llegada cuando la ruta rodea un edificio y se aleja', () => {
+    const destino = { x: 8_600, y: 9_400 };
+    expect(hasArrived({ x: 9_000, y: 6_221 }, destino, { x: 8_700, y: 6_100 })).toBe(false);
+  });
+
+  it('mide la distancia de un punto al segmento recorrido', () => {
+    expect(distanceToSegment({ x: 0, y: 5 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: 20, y: 0 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(10);
+    expect(distanceToSegment({ x: 3, y: 4 }, { x: 3, y: 4 }, { x: 3, y: 4 })).toBe(0);
   });
 });
