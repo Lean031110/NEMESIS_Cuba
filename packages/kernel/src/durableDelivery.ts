@@ -63,6 +63,22 @@ export class DurableDelivery {
     return result.rows.length === 1;
   }
 
+  /** Maintenance only: a stale operator request cannot reopen a later failure. */
+  async recoverDeadLetter(dead: DeliveryLease, reason: string): Promise<boolean> {
+    if (!reason.trim() || reason.length > 500) throw new Error('Motivo inválido');
+    const result = await this.db.query(
+      `WITH recovered AS (
+         UPDATE runtime_event_deliveries SET state='PENDING', attempts=0,
+           available_at=clock_timestamp(), fence=fence+1
+         WHERE ${match} AND state='DEAD_LETTER' AND fence=$4
+         RETURNING world_id,event_id,consumer_id
+       ) INSERT INTO runtime_delivery_recovery(world_id,event_id,consumer_id,dead_fence,reason)
+         SELECT world_id,event_id,consumer_id,$4,$5 FROM recovered RETURNING event_id`,
+      [...identity(dead), dead.fence, reason.trim()],
+    );
+    return result.rows.length === 1;
+  }
+
   /** Only effects written through this connection can be atomic with the receipt. */
   async settle(
     lease: DeliveryLease,

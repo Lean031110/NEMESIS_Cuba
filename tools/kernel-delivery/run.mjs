@@ -107,10 +107,51 @@ try {
       .state,
     'DEAD_LETTER',
   );
-  const routed = new RoutedRuntimeStore(db, [
+  const dead = {
+    ...second,
+    fence: (await a.query("SELECT fence::text FROM runtime_event_deliveries WHERE consumer_id='b'"))
+      .rows[0].fence,
+  };
+  await assert.rejects(x.recoverDeadLetter(dead, ' '), /Motivo/);
+  assert.deepEqual(
+    (
+      await Promise.all([
+        x.recoverDeadLetter(dead, 'incidente lab'),
+        y.recoverDeadLetter(dead, 'incidente lab'),
+      ])
+    ).sort(),
+    [false, true],
+  );
+  assert.equal((await a.query('SELECT * FROM runtime_delivery_recovery')).rowCount, 1);
+  const interrupted = await connect();
+  interrupted.on('error', () => {});
+  const lost = new DurableDelivery(sqlClientFrom(interrupted));
+  const ticket = await lost.claim(second, 1000);
+  assert.ok(ticket);
+  const pid = (await interrupted.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+  await assert.rejects(
+    lost.settle(ticket, async (tx) => {
+      await tx.query("INSERT INTO effects VALUES('second')");
+      await a.query('SELECT pg_terminate_backend($1, 2000)', [pid]);
+    }),
+  );
+  assert.equal((await a.query("SELECT 1 FROM effects WHERE id='second'")).rowCount, 0);
+  await a.query('SELECT pg_sleep(1.01)');
+  const recovery = new DurableDelivery(sqlClientFrom(await connect()));
+  const retry = await recovery.claim(second, 5000);
+  assert.ok(retry);
+  assert.equal(await x.fail(ticket), false);
+  await recovery.settle(retry, async (tx) => {
+    await tx.query("INSERT INTO effects VALUES('second')");
+  });
+  assert.equal(await x.claim(second, 5000), null);
+  assert.equal(await x.recoverDeadLetter(dead, 'repetido'), false);
+  assert.equal((await a.query('SELECT * FROM effects')).rowCount, 2);
+  const catalog = [
     { type: 'supply', version: 1, consumer: 'region' },
     { type: 'supply', version: 2, consumer: 'national' },
-  ]);
+  ];
+  const routed = new RoutedRuntimeStore(db, catalog);
   await assert.rejects(routed.appendEvents('worker', [record]), /transacción/);
   const worker = new DurableWorker({
     store: routed,

@@ -72,7 +72,17 @@ aceptan contexto inventado por el cliente.
 
 El único registro autoritativo es `runtime_events`. En el laboratorio `RoutedRuntimeStore` se inyecta como almacén del `DurableWorker`, con conexión dedicada y exclusiva para este proceso y rutas por tipo, versión y consumidor. La transacción existente del worker incorpora entregas, evento, estado, trabajo y outbox; no se abre otra transacción durante el alta. No usar una conexión de migración ni compartir el cliente con otras tareas. Un tipo sin suscripciones mantiene el comportamiento anterior. Un tipo suscrito con versión desconocida o sin causalidad revierte el lote completo y consume un intento del trabajo. El productor debe incluir `correlationId` no vacío y `causationId` no vacío o nulo para la raíz. No reescribir el histórico ni importar la migración 0003 de #19 o #26.
 
-El ensayo provoca dos reversiones en el segundo evento y, tras el reintento, comprueba que cada versión llega únicamente a su consumidor y que hay un solo mensaje. Esto verifica el worker real en laboratorio; el servicio normal aún no configura rutas. Antes de activar: acordar el catálogo de productores y consumidores, comprobar causalidad semántica, fijar el ordinal desde la base integrada y ensayar recuperación operativa.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5ad1e7848d7462853d51a4d7ed0cc2ba0ab668fffa45ef55346827d9c2191b8f -->
+
+El ensayo provoca dos reversiones en el segundo evento y, tras el reintento, comprueba que cada versión llega únicamente a su consumidor y que hay un solo mensaje. Esto verifica el worker real en laboratorio; el servicio normal aún no configura rutas. Antes de activar: aprobar las rutas para cada servicio, comprobar causalidad semántica, fijar el ordinal desde la base integrada y ensayar recuperación operativa.
+
+Catálogo habilitado exclusivamente por inyección en el worker de ensayo: `supply@1 → region`, `supply@2 → national`; ningún servicio operativo suscrito. Para incorporar un consumidor, validar versión y causalidad, probar con un único worker aislado, comprobar recibos por mundo y detenerlo ante divergencia. No importar eventos pasados automáticamente.
+
+Recuperación manual en copia: detener al consumidor, comprobar que el efecto no se confirmó, corregir la causa y pasar la generación actual de `DEAD_LETTER` y un motivo a `recoverDeadLetter` desde una conexión de mantenimiento individual. La nueva generación y el recibo con usuario SQL se confirman juntos. Conservar el recibo; nunca reducir el fence. El ensayo interrumpe el backend entre efecto y acuse, espera el vencimiento real, reconecta y comprueba un único efecto. No exponer el método como endpoint ni conceder escritura de recuperaciones a consumidores ordinarios.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
