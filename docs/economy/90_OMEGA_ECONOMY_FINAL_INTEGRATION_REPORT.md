@@ -1,10 +1,11 @@
 # OMEGA ECONOMY — informe final de integración
 
-**Fecha:** 2026-12-12
-**Rama local:** `feat/omega-economy`
+**Fecha:** 2026-12-13
+**Rama integrada:** `main`
 **Commit funcional:** `4cb8d63`
-**PR:** #72, `feat/omega-economy` → `main`
-**Estado remoto:** rama publicada y actualizada con `main`; CI y merge en curso.
+**PR:** #72, fusionado
+**Merge commit:** `7b508edba7b1a51f104c4dfd8c57cb59362b49bc`
+**Estado:** integrado en `main`; checks obligatorios y pruebas posteriores verificados.
 
 ## 1. Alcance implementado
 
@@ -112,7 +113,7 @@ Totales de `npm test`: API 147/147, web 293/293, worker 13/13,
 `economy-world` 9/9.
 
 Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
-`2,007 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
+`2,036 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
 146 envíos y deriva contable/inventario `0/0`.
 
 ## 7. Integridad y seguridad
@@ -138,8 +139,8 @@ Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
   se libere espacio; no bloquea otros pedidos.
 - La integración con mapas, vehículos y territorios jugables queda para la
   siguiente misión; la logística usa rutas abstractas.
-- El merge final depende de que los checks obligatorios de `main` pasen sobre
-  el SHA definitivo.
+- La integración se verificó sobre `7b508ed`; cualquier cambio posterior debe
+  repetir los checks obligatorios.
 
 ## 9. Veredicto
 
@@ -147,5 +148,5 @@ Implementado y validado en local: economía productiva, empresas, empleo,
 hogares, inventario con reservas, proveedores, logística, precios, Estado,
 comercio exterior, ciclos, API, interfaz y observabilidad.
 
-Integrado en `main`: en curso mediante el PR #72. No se declara cerrado hasta
-verificar CI y el SHA resultante de `main`.
+Integrado en `main` mediante el PR #72, merge `7b508ed`. Los checks
+obligatorios y las pruebas posteriores al merge pasaron.
