@@ -28,7 +28,10 @@ export interface WorkerLoopLogger {
 }
 
 export interface WorkerLoopOptions {
-  readonly worker: DurableWorker;
+  readonly worker: Pick<
+    DurableWorker,
+    'advanceWorldToNow' | 'scheduleWorldTick' | 'runOnce' | 'drainOutboxLeased'
+  >;
   readonly publish: (message: OutboxMessage, signal: AbortSignal) => Promise<void>;
   readonly signal: AbortSignal;
   readonly pollMs: number;

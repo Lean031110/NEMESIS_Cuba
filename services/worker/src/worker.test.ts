@@ -1,4 +1,3 @@
-import type { DurableWorker } from '@nemesis/runtime';
 import { describe, expect, it } from 'vitest';
 import { describeWorker } from './index.js';
 import { metabolismConnectionString, parseWorkerEnv } from './env.js';
@@ -177,7 +176,7 @@ describe('services/worker — bucle', () => {
       async drainOutboxLeased() {
         return { published: 3, failed: 1, dead: 0, leasesLost: 1 };
       },
-    } as unknown as DurableWorker;
+    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
 
     const report = await runWorkerLoop({
       worker: fake,
@@ -215,7 +214,10 @@ describe('services/worker — bucle', () => {
     let drains = 0;
     const worker = {
       async advanceWorldToNow() {
-        return { advanced: 0, tick: 0, catchUpPending: false };
+        return { previousTick: 0, targetTick: 0, advanced: 0, tick: 0, catchUpPending: false };
+      },
+      async scheduleWorldTick() {
+        throw Error('unexpected tick');
       },
       async runOnce() {
         jobs++;
@@ -226,9 +228,9 @@ describe('services/worker — bucle', () => {
           stop.abort();
           drainedTwice();
         }
-        return { published: 1, failed: 0, leasesLost: 0 };
+        return { dead: 0, published: 1, failed: 0, leasesLost: 0 };
       },
-    } as unknown as DurableWorker;
+    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
     const running = runWorkerLoop({
       worker,
       publish: async () => undefined,
@@ -283,7 +285,7 @@ describe('services/worker — bucle', () => {
       async drainOutboxLeased() {
         return { published: 0, failed: 0, dead: 0, leasesLost: 0 };
       },
-    } as unknown as DurableWorker;
+    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
 
     const report = await runWorkerLoop({
       worker: fake,
