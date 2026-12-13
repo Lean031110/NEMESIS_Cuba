@@ -17,6 +17,7 @@ import pg from 'pg';
 import {
   labDatabaseUrl as connectionString,
   startPostgres,
+  labAdmin,
   REPO_ROOT,
 } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
@@ -36,7 +37,9 @@ const COUNTS = (process.env['METABOLISM_BENCH_COUNTS'] ?? '100,1000,10000')
       throw Error('población inválida: ' + JSON.stringify(raw));
     return count;
   });
-const requestedBatch = Number(process.env['METABOLISM_BENCH_BATCH'] ?? 500);
+const rawBatch = (process.env['METABOLISM_BENCH_BATCH'] ?? '500').trim();
+if (!/^[0-9]+$/.test(rawBatch)) throw Error('lote inválido');
+const requestedBatch = Number(rawBatch);
 if (!Number.isSafeInteger(requestedBatch) || requestedBatch < 1) throw Error('lote inválido');
 const BATCH = Math.min(1000, requestedBatch);
 const BACKLOG_MS = 5 * 60 * 1000;
@@ -47,32 +50,12 @@ async function openDatabase() {
   const base = process.env['NEMESIS_TEST_PG_URL']?.trim();
   const name = `metabolism_bench_${RUN_ID}`;
   if (base !== undefined && base.trim() !== '') {
-    const admin = createPgPool({
-      connectionString: base,
-      maxConnections: 1,
-      applicationName: 'metabolism-bench-admin',
-    });
-    admin.on('error', () => {
-      process.exitCode = 1;
-      console.error('Conexión administrativa inactiva interrumpida');
-    });
-    try {
-      await admin.query(`CREATE DATABASE ${name}`);
-    } catch (error) {
-      await admin.end();
-      throw error;
-    }
+    await labAdmin(base, (query) => query(`CREATE DATABASE ${name}`));
     const url = new URL(base);
     url.pathname = `/${name}`;
     return {
       url: url.toString(),
-      stop: async () => {
-        try {
-          await admin.query(`DROP DATABASE ${name}`);
-        } finally {
-          await admin.end();
-        }
-      },
+      stop: () => labAdmin(base, (query) => query(`DROP DATABASE ${name}`)),
     };
   }
   const server = await startPostgres({ database: name });

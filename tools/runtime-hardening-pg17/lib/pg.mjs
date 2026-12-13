@@ -140,6 +140,37 @@ function quoteIdent(name) {
   return `"${name}"`;
 }
 
+/** Dedicated disposable-database control connection; bound connect, queries and shutdown. */
+export async function labAdmin(connectionString, work) {
+  const url = new URL(connectionString);
+  url.searchParams.set('connect_timeout', '3');
+  const client = new Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
+  let failure;
+  const remember = (error) => {
+    failure ??= error;
+  };
+  client.on('error', remember);
+  const deadline = setTimeout(
+    () => client.connection.stream.destroy(new Error('timeout de administración de laboratorio')),
+    15000,
+  );
+  try {
+    await client.connect();
+    await work((text) => client.query({ text, query_timeout: 5000 }));
+  } catch (error) {
+    remember(error);
+  }
+  try {
+    await client.end();
+  } catch (error) {
+    remember(error);
+  } finally {
+    clearTimeout(deadline);
+    client.off('error', remember);
+  }
+  if (failure) throw failure;
+}
+
 async function attachExternal(url, database) {
   const parsed = new URL(url);
   if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
@@ -156,51 +187,16 @@ async function attachExternal(url, database) {
 
   if (!parsed.username) parsed.username = server.user;
   externalUrls.set(server, parsed.toString());
-  const admin = makeClient(server, 'postgres');
-  await admin.connect();
-  try {
-    const versionRow = await admin.query('SELECT version()');
-    server.version = versionRow.rows[0].version;
-    await admin.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
-    await admin.query(`CREATE DATABASE ${quoteIdent(database)}`);
-  } finally {
-    await admin.end();
-  }
-
-  server.stop = async () => {
-    const url = new URL(externalDatabaseUrl(server, 'postgres'));
-    url.searchParams.set('connect_timeout', '3');
-    const cleanup = new Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
-    // pg may wait for the peer to close even after sending its Terminate message.
-    const deadline = setTimeout(
-      () =>
-        cleanup.connection.stream.destroy(new Error('tiempo agotado al cerrar la base desechable')),
-      5000,
+  const control = externalDatabaseUrl(server, 'postgres');
+  await labAdmin(control, async (query) => {
+    server.version = (await query('SELECT version()')).rows[0].version;
+    await query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
+    await query(`CREATE DATABASE ${quoteIdent(database)}`);
+  });
+  server.stop = () =>
+    labAdmin(control, (query) =>
+      query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`),
     );
-    let failure;
-    const remember = (e) => {
-      failure ??= e;
-    };
-    cleanup.on('error', remember);
-    try {
-      await cleanup.connect();
-      await cleanup.query({
-        text: `DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`,
-        query_timeout: 3000,
-      });
-    } catch (e) {
-      remember(e);
-    }
-    try {
-      await cleanup.end();
-    } catch (e) {
-      remember(e);
-    } finally {
-      clearTimeout(deadline);
-      cleanup.off('error', remember);
-    }
-    if (failure) throw failure;
-  };
   return server;
 }
 

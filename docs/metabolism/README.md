@@ -301,7 +301,13 @@ Con un instante fijo posterior al fin, comparar ese tiempo demostrado con el inc
 
 <!-- coderabbit-ai-generated-section:v1:1c682ba06c10965911a89f3a7eabdf7c837caa57ed57fe5fff1598e37cf2e996 -->
 
-Para revertir la aplicación mediante otra PR, conservar el manifiesto y todos los archivos de migración aplicados, incluidos 0027–0029. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:97ef29c5aa3631d2b11720d0400bff4700887e871e01d72c98e39805cd4ab3a5 -->
+
+Para revertir la aplicación mediante otra PR, conservar el manifiesto y todos los archivos de migración aplicados, incluidos 0027–0029. Conservar también los escritores del historial de pausas y los lectores que liquidan las siestas usando ese historial. Si se necesita retirar esos lectores, impedir nuevas siestas y cambios de reloj y liquidar primero **todas** las pendientes con el runtime nuevo; verificar los offsets y el recuento cero antes del cambio. No reactivar siestas sobre un lector antiguo que no respete los intervalos. No mezclar versiones. Ensayar readiness, pausa, reanudación y liquidación tardía sobre una copia desechable antes de devolver tráfico. Conservar también el escritor de vida que consulta la política de metabolismo de la base. Antes de una reversión, contrastar las tasas y el avance de un intervalo de prueba en una copia de cada mundo personalizado. Si el reemplazo solo usa los valores predeterminados, mantener bloqueados los escritores de vida, incluidas las lecturas que liquidan intervalos. Reiniciar la versión correcta no recalcula un checkpoint ya confirmado con tasas incorrectas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
