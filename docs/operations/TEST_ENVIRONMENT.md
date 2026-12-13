@@ -37,7 +37,15 @@ Exigir una fila y comparar con el primer tick en o después de la medianoche UTC
 
 **Compatibilidad de arranque.** Antes del bootstrap económico y de reclamar trabajos, se leen el reloj persistido, los trabajos, los eventos y el outbox en una misma transacción de solo lectura con aislamiento `REPEATABLE READ`. Se exige cobertura contigua desde el ciclo cero hasta el día UTC del tick persistido, incluido. Solo se admite ausencia total al crear el calendario en tick cero. Un trabajo terminado necesita su evento `economy.world.daily.scheduled` v1 y su mensaje correspondiente, incluso si ya se confirmó; una entrega pendiente o agotada no es una liquidación y requiere su procedimiento de recuperación. La comprobación no sustituye la conciliación de recibos y asientos. Un historial antiguo purgado o un período no demostrable bloquean el relevo. No reiniciar automáticamente. Los ciclos finalizados por versiones que no emitían el evento quedan bloqueados: no inventar evidencia histórica. Un evento de planificación no es comprobante de nómina. Conciliar por mundo, compañía y día contra líneas, recibos, asientos y saldos; el trabajo agotado o el mensaje en dead-letter detienen el relevo.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7b440d87c4226bbbf97b54363f514c88e641adbb0b9c11bc3b378218422baba5 -->
+
 **Alcance del bloqueo.** La comprobación se repite en cada reinicio, incluso después del relevo. Un fallo diario terminal impide iniciar el worker completo, incluidas las entregas ajenas a economía. Detener los reinicios, preservar la copia y conciliar la causa y el efecto antes de recuperar el trabajo mediante el procedimiento autorizado. No borrar el fallo ni volver a pagar por calendario. Si la versión histórica nunca emitió el evento, mantener la versión compatible y el respaldo anterior al corte hasta aprobar una vía de compatibilidad con evidencia independiente. No mezclar binarios ni degradar contra un esquema ya actualizado.
+
+**Claves de ticks heredados.** En el mismo corte de lectura, cada `world.tick` pendiente o arrendado debe tener libre su clave de evento y outbox (`world-tick:<tick>`). Un proceso antiguo pudo publicar el trabajo A bajo la clave de B. Incluso si el contenido se parece, una clave ocupada con trabajo vivo exige parar y contrastar el ID, el tick original, el evento y el comprobante de entrega en la copia independiente. No editar claves publicadas, vaciar colas ni reclamar de nuevo para desbloquear el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
