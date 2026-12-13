@@ -72,6 +72,9 @@ jobs:
       - name: Laboratorio del núcleo económico contra PostgreSQL real
         run: node tools/economy-core/run.mjs
 
+      - name: Economía nacional viva contra PostgreSQL real
+        run: npm run test:economy-world
+
       - name: Endurecimiento del ledger (0006)
         run: npm run test:ledger
 
@@ -80,9 +83,6 @@ jobs:
 
       - name: Instituciones y límites concurrentes
         run: npm run test:institutions
-
-      - name: Economía productiva sobre el esquema 0030
-        run: npm run test:economy-world
 
       - name: Demo backend (flujo vertical + reinicio)
         run: npm run demo
