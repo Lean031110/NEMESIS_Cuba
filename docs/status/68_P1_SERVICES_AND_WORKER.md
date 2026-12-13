@@ -9,15 +9,21 @@ en [69](69_P1_1_CORRECTIONS.md). Este documento no declara nada desplegado.
 P0 dejó el runtime durable (reloj del mundo, scheduler, eventos encadenados,
 outbox con lease) y su evidencia reproducible. P1 lo pone en procesos reales:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3ea94fb06653b243236d0b5c506e1420bbce300dcdfa6b25ee85e4f415021c0d -->
+
 | Pieza | Archivo | Qué hace de verdad |
 | --- | --- | --- |
 | Pool y adaptadores | `packages/runtime/src/pg.ts` | Pool `pg`, sondeo de conexión, cadenas redactadas para logs |
 | Runner de migraciones | `packages/runtime/src/migrations.ts` | Historial con checksum SHA-256, advisory lock, dry-run sin escrituras |
-| CLI de migraciones | `packages/runtime/src/migrate-cli.ts` | Ejecución **explícita** (`npm run migrate`), códigos de salida 0/1/2 |
+| CLI de migraciones | `packages/runtime/src/migrate-cli.ts` | Ejecución **explícita** (`npm run migrate -- --apply`), códigos de salida 0/1/2 |
 | API | `services/api/src/{app,env,server}.ts` | `/health` (liveness) y `/ready` (readiness real), apagado ordenado |
 | Worker | `services/worker/src/{main,loop,handlers,env}.ts` | Reloj del mundo, trabajos, outbox con lease y transporte cancelable |
 | Entorno local | `docker-compose.yml`, `Dockerfile` | postgres → migrate → api/worker, un solo lockfile |
 | Laboratorio | `tools/p1-foundation/run.mjs` | 8 pruebas contra PostgreSQL real |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 2. `/health` frente a `/ready`
 
@@ -39,8 +45,13 @@ registra el detalle solo en el servidor.
 
 ## 3. Migraciones
 
-- **Explícitas**: no se aplican al arrancar cada réplica. El servicio `migrate`
-  de Compose o `npm run migrate` las ejecuta una vez por despliegue.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d595838b54b5795d1482afe033982e725c42a43537b39378f8c4db81853116e9 -->
+
+- **Explícitas**: `npm run migrate -- --apply` en mantenimiento. El servicio `migrate` de Compose solo verifica el historial.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Historial** `schema_migrations` con versión, nombre, checksum SHA-256,
   `applied_at` y `duration_ms`. Si el archivo cambia después de aplicarse, la
   siguiente ejecución **falla** (no reescribe el esquema en silencio).

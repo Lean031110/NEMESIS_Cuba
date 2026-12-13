@@ -3,7 +3,8 @@
  * CLI de migraciones (ejecución explícita).
  *
  * Uso:
- *   MIGRATION_DATABASE_URL=postgres://… node dist/migrate-cli.js [--dry-run]
+ *   MIGRATION_DATABASE_URL=postgres://… node dist/migrate-cli.js --apply | --dry-run
+ *   DATABASE_URL=postgres://… node dist/migrate-cli.js --service-start
  *
  * Variables:
  *   MIGRATION_DATABASE_URL  conexión directa para migrar (preferida; nunca se imprime)
@@ -17,7 +18,7 @@
 import path from 'node:path';
 import { Pool } from 'pg';
 import { createPgPool, redactConnectionString, sqlClientFrom } from './pg.js';
-import { loadMigrations, runMigrations, MigrationError } from './migrations.js';
+import { loadMigrations, runMigrations, verifySchema, MigrationError } from './migrations.js';
 
 function fail(code: number, message: string): never {
   console.error(`migrate: ${message}`);
@@ -27,26 +28,40 @@ function fail(code: number, message: string): never {
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const allowed = new Set([
+    '--apply',
     '--service-start',
     '--dry-run',
     '--prepare-food-bootstrap',
     '--resume-isolated-food-bootstrap',
   ]);
   if (args.some((arg) => !allowed.has(arg))) fail(2, 'opción de migración desconocida');
+  const verify = args.includes('--service-start');
+  if (
+    !args.length ||
+    new Set(args).size !== args.length ||
+    ((verify || args.includes('--apply')) && args.length !== 1)
+  )
+    fail(
+      2,
+      'selecciona un modo explícito y compatible: --service-start, --dry-run, --apply o --prepare-food-bootstrap',
+    );
   const prepareFood = args.includes('--prepare-food-bootstrap');
   const resumeFood = args.includes('--resume-isolated-food-bootstrap');
   if (resumeFood && !prepareFood)
     fail(2, 'la recuperación aislada requiere --prepare-food-bootstrap');
-  if (prepareFood && args.includes('--service-start'))
-    fail(2, 'la preparación del catálogo es un paso de mantenimiento explícito');
-  const migrationUrl = (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
+  const migrationUrl = verify ? '' : (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
   const nodeEnv = process.env['NODE_ENV'] ?? 'development';
-  if (migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
+  if (!verify && migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
     fail(2, 'MIGRATION_DATABASE_URL es obligatoria en staging/producción (no uses el pooler)');
   }
   const connectionString = migrationUrl !== '' ? migrationUrl : (process.env['DATABASE_URL'] ?? '');
   if (connectionString.trim() === '') {
-    fail(2, 'MIGRATION_DATABASE_URL o DATABASE_URL es obligatoria');
+    fail(
+      2,
+      verify
+        ? 'DATABASE_URL es obligatoria'
+        : 'MIGRATION_DATABASE_URL o DATABASE_URL es obligatoria',
+    );
   }
 
   const migrationsDir =
@@ -66,7 +81,7 @@ async function main(): Promise<void> {
 
   console.log(
     JSON.stringify({
-      event: 'migrations.start',
+      event: verify ? 'schema.check' : 'migrations.start',
       target: redactConnectionString(connectionString),
       dir: migrationsDir,
       dryRun,
@@ -82,9 +97,14 @@ async function main(): Promise<void> {
     const files = prepareFood ? manifest.filter((file) => file.version <= '0027') : manifest;
     const client = await pool.connect();
     try {
+      if (verify) {
+        await verifySchema(sqlClientFrom(client), files);
+        console.log(JSON.stringify({ event: 'schema.compatible', versions: files.length }));
+        return;
+      }
       const report = await runMigrations(sqlClientFrom(client), files, {
         dryRun,
-        serviceStartup: (prepareFood && !resumeFood) || args.includes('--service-start'),
+        freshFoodBootstrap: prepareFood && !resumeFood,
       });
       console.log(
         JSON.stringify({

@@ -113,14 +113,20 @@ La migración 0006 instala:
 
 ## 6. Verificación
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:39a6b3f9b2878e46a3a5f8177c815e9e51aa039763f115b9f1b3de6ac9d53303 -->
+
 ```bash
 npm run build
-npm run migrate
+npm run migrate -- --apply
 npm run test:ledger
 npm run test:economy-core
 npm run test:pg-p1
 npm run test:pg-p2
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Los laboratorios crean bases desechables, aplican todas las migraciones y
 prueban desde vacío, upgrade, reejecución y rollback.

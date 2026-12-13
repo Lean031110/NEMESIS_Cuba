@@ -114,7 +114,13 @@ Fuentes:
 
 ## 4. Render — Fastify
 
-El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el entorno `staging` y servicio `nemesis-cuba-test-api-74wj` en el workspace `LBA-SERVER`. El plan está pendiente de aprobación; los servicios existentes de otros proyectos quedan intactos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a5e9892c4c7a159a7a9ba7274ba712f325ab52d951c256f6d10042cfa708aaed -->
+
+El servicio existente en `LBA-SERVER` y la propuesta del repositorio deben contrastarse antes de cualquier publicación. El nombre lógico del Blueprint no autoriza crear otro servicio.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
@@ -127,19 +133,38 @@ El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el 
 
 <!-- coderabbit-ai-generated-section:v1:47240b0a13994a6bb84b62792d85846efbba430d9aeae5418488dd2b34cd0dc7 -->
 
-- Start Command: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js`. Si una base existente aún debe cruzar 0027 o 0031, detener escritores y completar la migración explícita de mantenimiento según [el procedimiento de actualización](../../db/migrations/README.md) antes de iniciar Render.. En bases pobladas anteriores a 0027, completar primero el [corte aislado de metabolismo](../metabolism/README.md) con los escritores detenidos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9b55d0b3ca674241ddf5817fd61d62d2b98defd85304a071e77478ef82cfc591 -->
+
+- **Estado observado por el propietario el 13-12-2026** ([revisión](https://github.com/Lean031110/NEMESIS_Cuba/pull/74#pullrequestreview-6320643939)): `nemesis-cuba-test-api-74wj`, rama `feature/frontend-progressive-development`, último despliegue `fe4dd71da3dd5624427a0cfe8518b4e9c7473a46`, `autoDeploy=no`, `autoDeployTrigger=off`. Su comando `node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js` **puede aplicar DDL**. No reiniciar para probarlo. El binario anterior ignora opciones desconocidas: cambiar solo el flag no protege la base.
+- **Propuesta sin aplicar**: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js` únicamente con el nuevo binario validado. No sincronizar el Blueprint ni cambiar el servicio sin autorización independiente. Antes de publicar, comprobar juntos SHA, rama, comando, historial y desactivación de despliegues automáticos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Health Check Path: /ready, no solo /health.
-- Auto-Deploy: `checksPass`; Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d951e104ad6465ae7b4d057a9fd020f4d93e23013440d7e7b3540f6af852b81b -->
+
+- Auto-Deploy: `off`, también en el Blueprint propuesto. Los checks no autorizan una publicación.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
 - Escoger una región razonablemente cercana a Neon y verificar latencia antes de fijarla.
 
 Límites del servicio Free: 0,1 CPU, 512 MB RAM, 750 horas de instancia al mes por workspace, suspensión tras 15 minutos sin tráfico entrante y cold start aproximado de un minuto. El filesystem es efímero. Es válido para QA intermitente y demos; no para disponibilidad continua, pruebas de carga o prometer 50 jugadores simultáneos.
 
-Render Free no ofrece Pre-Deploy Commands; por eso el arranque de staging ejecutará migraciones antes de iniciar Fastify. Si la migración falla, la API no debe arrancar. La migración usa advisory lock e historial idempotente; hay que demostrar el comportamiento al reiniciar dos veces.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:be1bbe56e083ff736f92d17b3fcf3e8d126171b57834cdae8cb88bc763fce1d6 -->
+
+Las migraciones son una operación independiente del inicio de Fastify. Seguir el [procedimiento de corte](../../db/migrations/README.md) y verificar el [historial temporal](../metabolism/README.md) en una copia restaurable.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fuentes:
 - https://render.com/docs/free
@@ -181,18 +206,19 @@ Fuentes:
 
 ## 6. Migraciones y arranque de staging
 
-Implementado en `packages/runtime/src/migrate-cli.ts`: usa `MIGRATION_DATABASE_URL` (conexión directa) cuando existe. En `NODE_ENV=staging` y `NODE_ENV=production` es obligatoria y el proceso sale con código 2 si falta; `DATABASE_URL` solo sirve de fallback en desarrollo/pruebas locales. El API sigue usando `DATABASE_URL` pooled. Ambas URLs se redactan en logs.
+<!-- coderabbit-ai-generated:v1 -->
 
-Secuencia de arranque:
+<!-- coderabbit-ai-generated-section:v1:f961bff4c481b028bd89bac66f7d00e23687b70dbe8b115c2445d4a1ac505eb5 -->
 
-1. Render descarga el commit.
-2. Ejecuta npm ci.
-3. Ejecuta npm run build y compila packages/runtime/dist/migrate-cli.js.
-4. Ejecuta el migrador utilizando la conexión directa MIGRATION_DATABASE_URL.
-5. El migrador toma advisory lock, aplica migraciones pendientes y valida nombres/checksums.
-6. Si hay error o historial incoherente, sale con código distinto de cero y Fastify no arranca.
-7. Fastify arranca con DATABASE_URL pooled.
-8. Render y smoke tests verifican /ready.
+Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dist/migrate-cli.js` con un modo explícito:
+
+- `--service-start`: solo `DATABASE_URL` de la aplicación. Un SELECT compara el historial completo con el manifiesto por versión, nombre y SHA-256. Rechaza historial ausente, atrasado, adelantado o alterado (salida 1); configuración inválida, argumentos ausentes, duplicados o incompatibles salen con 2. No crea tablas ni toma el lock del migrador. No certifica que nadie haya alterado objetos fuera del historial.
+- `--dry-run`: plan de mantenimiento; permite pendientes y no ensaya DDL. `--apply`: aplica explícitamente el lote completo en la ventana aprobada. Ambos usan `MIGRATION_DATABASE_URL` directa obligatoria en staging/producción, fuera del proceso de servicio. La preparación parcial de alimentos tiene su [procedimiento independiente](../metabolism/README.md).
+- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano.
+
+Reproducir en PostgreSQL 17 y 18 desechables con `NEMESIS_TEST_PG_URL` de laboratorio y `npm run test:migrations`. El laboratorio invoca el CLI compilado, comprueba que una base vacía sigue vacía y contrasta el historial incluso con conexiones de solo lectura.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Comprobar migraciones desde base vacía, actualización desde una base con datos sintéticos existentes y segunda ejecución sin duplicados ni pérdida de datos. En producción futura debe utilizarse un job de release/migración controlado, no hacer competir varias instancias por migrar al arrancar.
 
@@ -202,11 +228,14 @@ Todos los secretos reales deben configurarse en el panel de Render o Cloudflare 
 
 Render (backend), según `render.yaml`:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a48f071ca7505dc0c5644f63896c509f150d602a749ce5c450bc5c054d56370c -->
+
 | Variable | Valor |
 |---|---|
 | NODE_ENV | staging |
 | DATABASE_URL | Neon pooled |
-| MIGRATION_DATABASE_URL | Neon direct |
 | APP_ORIGIN | origen exacto HTTPS de Cloudflare |
 | WORLD_ID | cuba-dev (solo pruebas) |
 | DB_POOL_MAX | 5 en el blueprint; subir solo tras medir |
@@ -219,6 +248,8 @@ Render (backend), según `render.yaml`:
 | ADMIN_TOKEN | secreto de operaciones; no sustituye MFA ni RBAC |
 | EDGE_PROXY_SECRET | 32+ caracteres; idéntico al Worker |
 
+<!-- /coderabbit-ai-generated:v1 -->
+
 Render proporciona PORT. No fijar un puerto manual. Mantener MIGRATIONS_DIR en el valor por defecto al desplegar desde la raíz.
 
 Cloudflare Worker (`wrangler.toml`):
@@ -230,7 +261,13 @@ GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
 - `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
 - `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
-- El workflow de despliegue se dispara al terminar CI, espera todos los checks obligatorios y omite el despliegue si falta el token. No hay despliegue simulado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:698921b974a40f4388c1d6ba4d9cd2c83e538b1486d5e3d199ab7a5375bab165 -->
+
+- Revisar los disparadores del SHA concreto antes de escribir: el push a la rama de staging puede publicar en Cloudflare.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
 
 ## 8. Correo: comportamiento definitivo
@@ -302,14 +339,32 @@ Flujo:
 
 <!-- coderabbit-ai-generated-section:v1:fb31a74e6c20df1088626d6a04cdeeed140894427835664f8a0b1ea563f5db8d -->
 
-5. En `main`, `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama independiente `feature/frontend-progressive-development` conserva su disparador. No enviar cambios allí como parte de la consolidación. `staging-smoke.yml` valida el origen público.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c9f22d4d867ad51dca054bc8c4fd24ad975ed05964c80c09ba433b479a8f9520 -->
+
+5. En esta candidata (no en `main` a fecha del 13-12-2026), `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama independiente `feature/frontend-progressive-development` conserva su disparador. No enviar cambios allí como parte de la consolidación. `staging-smoke.yml` valida el origen público.
 
 <!-- /coderabbit-ai-generated:v1 -->
-6. Render aplica migraciones antes de arrancar Fastify (`startCommand` del blueprint).
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:20da66833995fd8d1489ab0142bad3a114846de0444cc6b809d77e8012ccfde2 -->
+
+6. El arranque propuesto verifica el esquema antes de Fastify; no realiza mantenimiento.
+
+<!-- /coderabbit-ai-generated:v1 -->
 7. Smoke tests contra el origen Cloudflare: portada, deep links, /health, /ready, cookies, login/registro si SMTP está verificado y WebSocket.
 8. Si un smoke test falla, detener la promoción y conservar logs. No ocultar el fallo.
 
-Render After CI Checks Pass no debe desplegar si no detecta checks o si alguno falla.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0d2ad3ca79d9f370647c02c2bbfc57254936f2a06b5804560cf086b7ebbfcdb0 -->
+
+Mantener Render en modo manual aunque todos los checks pasen.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fuentes:
 - https://docs.github.com/en/actions/reference/usage-limits-billing-and-administration

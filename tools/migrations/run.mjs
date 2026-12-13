@@ -143,11 +143,31 @@ async function main() {
         env: {
           ...process.env,
           NODE_ENV: 'test',
-          MIGRATION_DATABASE_URL: customUrl.href,
+          DATABASE_URL: customUrl.href,
+          MIGRATION_DATABASE_URL: args.includes('--service-start') ? 'invalid' : customUrl.href,
           MIGRATIONS_DIR: path.join(REPO_ROOT, 'db', 'migrations'),
         },
       });
     try {
+      for (const args of [
+        [],
+        ['--service-start', '--dry-run'],
+        ['--service-start', '--apply'],
+        ['--apply', '--apply'],
+        ['--apply', '--dry-run'],
+        ['--service-start', '--prepare-food-bootstrap'],
+      ]) {
+        assert.throws(
+          () => migrate(...args),
+          (error) => error.status === 2,
+        );
+      }
+      const incompatible = () =>
+        assert.throws(
+          () => migrate('--service-start'),
+          (error) => error.status === 1,
+        );
+      incompatible();
       for (const arg of ['--prepare-food-bootstra', '--dryrun', 'unexpected']) {
         assert.throws(
           () => migrate(arg),
@@ -173,9 +193,11 @@ async function main() {
         () => migrate('--prepare-food-bootstrap'),
         (error) => /corte de mantenimiento/.test(String(error.stderr)),
       );
-      for (const mode of ['--prepare-food-bootstrap', '--service-start']) {
+      incompatible();
+      assert.equal((await firstPool.query('SELECT * FROM schema_migrations')).rowCount, 1);
+      {
         assert.throws(
-          () => migrate(mode, '--dry-run'),
+          () => migrate('--prepare-food-bootstrap', '--dry-run'),
           (error) => /corte de mantenimiento/.test(String(error.stderr)),
         );
       }
@@ -190,9 +212,9 @@ async function main() {
       await store.bootstrap('nemesis-cuba');
       assert.throws(
         () => migrate('--service-start'),
-        (error) => /0031 requiere un corte/.test(String(error.stderr)),
+        (error) => /0028 requiere un corte/.test(String(error.stderr)),
       );
-      migrate();
+      migrate('--apply');
       migrate('--service-start');
       await store.bootstrap('nemesis-cuba');
       assert.deepEqual(
@@ -206,6 +228,27 @@ async function main() {
       const history = async () =>
         (await firstPool.query('SELECT * FROM schema_migrations ORDER BY version')).rows;
       const before = await history();
+      // New CLI connections must succeed even when PostgreSQL itself rejects writes.
+      await client.query(`ALTER DATABASE "${firstCustom}" SET default_transaction_read_only = on`);
+      try {
+        migrate('--service-start');
+        assert.deepEqual(await history(), before);
+        await firstPool.query(
+          "UPDATE schema_migrations SET checksum=repeat('0',64) WHERE version='0001'",
+        );
+        incompatible();
+        await firstPool.query('UPDATE schema_migrations SET checksum=$1 WHERE version=$2', [
+          before[0].checksum,
+          '0001',
+        ]);
+        await firstPool.query(
+          "INSERT INTO schema_migrations(version,name,checksum,duration_ms) VALUES ('9999','future',repeat('a',64),0)",
+        );
+        incompatible();
+        await firstPool.query("DELETE FROM schema_migrations WHERE version='9999'");
+      } finally {
+        await client.query(`ALTER DATABASE "${firstCustom}" RESET default_transaction_read_only`);
+      }
       assert.throws(
         () => migrate('--prepare-food-bootstrap'),
         (error) => /0028.*está aplicada pero no existe/.test(String(error.stderr)),
@@ -233,7 +276,11 @@ async function main() {
     let clean;
     try {
       clean = await cleanPool.connect();
-      await runMigrations(sqlClientFrom(clean), files, { serviceStartup: true });
+      await assert.rejects(
+        runMigrations(sqlClientFrom(clean), files, { serviceStartup: true }),
+        /schema_migrations/,
+      );
+      await runMigrations(sqlClientFrom(clean), files);
       const food = await clean.query(
         "SELECT product_id,satiety_per_unit,energy_per_unit FROM game_food_effect JOIN economy_state_product USING(world_id,product_id) WHERE world_id='nemesis-cuba' AND NOT test_only ORDER BY product_id",
       );
@@ -808,7 +855,7 @@ async function main() {
     );
     assert.throws(
       () =>
-        execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js'], {
+        execFileSync(process.execPath, ['packages/runtime/dist/migrate-cli.js', '--apply'], {
           cwd: REPO_ROOT,
           stdio: 'pipe',
           timeout: 15000,

@@ -23,14 +23,20 @@
 
 ## Inicio rápido del backend
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4e3bf182d818e1ba73eddb944c3dd014cffc33cbd5296f1a99be2abb60ef4e72 -->
+
 ```bash
 npm ci
 cp .env.example .env          # credenciales locales desechables
 docker compose up -d postgres
-npm run migrate
+npm run migrate -- --apply
 npm run demo                  # flujo vertical real + persistencia
 npm run test:all              # build + pruebas + E2E + demo
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 API local: `npm run start -w @nemesis/api` → `http://localhost:3000/health/ready`.
 Guía completa: [`docs/operations/LOCAL_DEVELOPMENT.md`](docs/operations/LOCAL_DEVELOPMENT.md).

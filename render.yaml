@@ -11,8 +11,8 @@ projects:
             plan: free
             region: ohio
             branch: feature/frontend-progressive-development
-            # Render solo despliega cuando los checks de GitHub del commit están verdes.
-            autoDeployTrigger: checksPass
+            # Propuesta para una publicación manual autorizada; no sincronizar con el binario anterior.
+            autoDeployTrigger: 'off'
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
             startCommand: node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js

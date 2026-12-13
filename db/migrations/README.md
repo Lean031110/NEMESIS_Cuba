@@ -14,10 +14,22 @@ PostgreSQL 17 y 18. Cada archivo `NNNN_descripcion.sql` amplía una serie contig
 
 <!-- coderabbit-ai-generated-section:v1:be726f6081e6bed69a4d7de60d09ca8e98ffefad75cb83d1bbdf8dbaa2da2f9a -->
 
-3. Construir desde la raíz (`npm ci`, `npm run build`). Inyectar `MIGRATION_DATABASE_URL` directa con TLS y certificado verificado. Ejecutar `node packages/runtime/dist/migrate-cli.js --dry-run`: compara el historial, no ensaya el DDL. Revisar `tools/migrations/food-preflight.sql` antes de 0028. En instalación **nueva y aislada** con precios propios, seguir el modo `--prepare-food-bootstrap` de metabolismo y verificar el catálogo antes de continuar. Sobre cualquier esquema existente, `--service-start` rechaza cruzar 0027 y 0031. Antes de 0031 aislar también escritores de 0030, revisar los registros de pausas y ejecutar `tools/migrations/check-clock-handoff.sql` según la guía de metabolismo. Un resultado limpio no demuestra que escritores antiguos hayan registrado las pausas cerradas.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fc137418024c4bf958547226cd217d1a611a163f2b54375c02e18bc6336565cc -->
+
+3. Construir desde la raíz (`npm ci`, `npm run build`). Inyectar `MIGRATION_DATABASE_URL` directa con TLS y certificado verificado. Ejecutar `node packages/runtime/dist/migrate-cli.js --dry-run`: compara el historial, no ensaya el DDL. Revisar `tools/migrations/food-preflight.sql` antes de 0028. En instalación **nueva y aislada** con precios propios, seguir el modo `--prepare-food-bootstrap` de metabolismo y verificar el catálogo antes de continuar. `--service-start` solo lee el historial con `DATABASE_URL` y rechaza cualquier pendiente, incluso en una base vacía. Antes de 0031 aislar también escritores de 0030, revisar los registros de pausas y ejecutar `tools/migrations/check-clock-handoff.sql` según la guía de metabolismo. Un resultado limpio no demuestra que escritores antiguos hayan registrado las pausas cerradas.
 
 <!-- /coderabbit-ai-generated:v1 -->
-4. Ejecutar explícitamente `node packages/runtime/dist/migrate-cli.js`. 0027 incorpora metabolismo e historial de pausas; 0028 completa alimentos; 0029 incorpora instituciones; 0030 agrega producción y reservas sobre el ledger; 0031 agrega ventanas de misión. Si hay restricciones locales de tipo de propietario en `economy_account`, revisar su semántica antes de 0030: no eliminarlas para forzar el avance. Un fallo puede dejar versiones anteriores confirmadas. Corregir la causa, contrastar el historial y reintentar con los mismos archivos.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7d09510a37b77298dba51bd853d10f766a1d2fa55235ecd5f548d3b61c6ef545 -->
+
+4. Ejecutar explícitamente `node packages/runtime/dist/migrate-cli.js --apply`. 0027 incorpora metabolismo e historial de pausas; 0028 completa alimentos; 0029 incorpora instituciones; 0030 agrega producción y reservas sobre el ledger; 0031 agrega ventanas de misión. Si hay restricciones locales de tipo de propietario en `economy_account`, revisar su semántica antes de 0030: no eliminarlas para forzar el avance. Un fallo puede dejar versiones anteriores confirmadas. Corregir la causa, contrastar el historial y reintentar con los mismos archivos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 5. Repetir el plan en seco, comprobar `/health/ready`, claves foráneas, saldos por moneda, existencias, sesiones, siestas e idempotencia. Activar solo binarios compatibles. Ante fallo mantener aislamiento, reparar hacia delante o restaurar y reconciliar escrituras. No reactivar escritores anteriores. Repetir `npm run test:migrations` y los laboratorios específicos solo con bases desechables.
 
 Estas versiones conservan el modelo histórico de pausas. La transición futura a [tiempo continuo](../../docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md) requiere otro corte y una migración aditiva. Este ensayo no autoriza producción.

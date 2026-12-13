@@ -3,8 +3,7 @@
  *
  * Contrato:
  * - **Ejecución explícita**: las migraciones no se aplican al arrancar cada
- *   réplica de la API. Se lanzan con `npm run migrate` (o el servicio
- *   `migrate` de docker-compose), una sola vez por despliegue.
+ *   réplica de la API. Se lanzan con `npm run migrate -- --apply` durante mantenimiento.
  * - **Historial con checksum**: cada migración aplicada queda en
  *   `schema_migrations` con el SHA-256 exacto del SQL ejecutado. Si el archivo
  *   cambia después, la siguiente ejecución falla: nunca se aplica en silencio
@@ -264,13 +263,30 @@ export function planMigrations(
   return { pending, alreadyApplied: appliedVersions };
 }
 
+/** Una sola lectura sobre la base de la API. Sin inicialización, lock ni DDL. */
+export async function verifySchema(
+  client: MigrationClient,
+  files: readonly MigrationFile[],
+): Promise<void> {
+  if (!files.length) throw new MigrationError('manifiesto vacío');
+  const applied = await readApplied(client);
+  const { pending } = planMigrations(files, applied);
+  if (pending.length)
+    throw new MigrationError(
+      `${pending[0]?.version} requiere un corte de mantenimiento: esquema pendiente`,
+    );
+  if (applied.length !== files.length) throw new MigrationError('historial duplicado');
+}
+
 export interface RunMigrationsOptions {
   /** Solo informa; no toma lock ni escribe. */
   readonly dryRun?: boolean;
   /** Clave del advisory lock (inyectable en pruebas). */
   readonly lockKey?: number;
-  /** Automatic service startup must not cross the legacy writer cutover on a populated schema. */
+  /** Solo verificación; también para consumidores anteriores del runtime. */
   readonly serviceStartup?: boolean;
+  /** Preparación explícita de catálogo, exclusivamente en una instalación nueva. */
+  readonly freshFoodBootstrap?: boolean;
 }
 
 /**
@@ -284,27 +300,22 @@ export async function runMigrations(
   files: readonly MigrationFile[],
   options: RunMigrationsOptions = {},
 ): Promise<MigrationReport> {
+  if (options.serviceStartup) {
+    await verifySchema(client, files);
+    return { applied: [], alreadyApplied: files.map((f) => f.version), pending: [], dryRun: true };
+  }
   const dryRun = options.dryRun === true;
   const lockKey = options.lockKey ?? MIGRATION_LOCK_KEY;
 
   const checkedPlan = (applied: readonly AppliedMigration[]) => {
     const plan = planMigrations(files, applied);
     if (
-      options.serviceStartup &&
+      options.freshFoodBootstrap &&
       applied.length > 0 &&
       plan.pending.some((file) => file.version === '0027')
     ) {
       throw new MigrationError(
         '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
-      );
-    }
-    if (
-      options.serviceStartup &&
-      applied.length > 0 &&
-      plan.pending.some((file) => file.name === '0031_mission_windows.sql')
-    ) {
-      throw new MigrationError(
-        '0031 requiere un corte de mantenimiento: aislar escritores, verificar pausas y siestas y ejecutar la migración explícita',
       );
     }
     return plan;

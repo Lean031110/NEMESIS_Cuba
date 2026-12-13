@@ -35,6 +35,8 @@ import {
   createPgPool,
   loadMigrations,
   migrationIdentities,
+  verifySchema,
+  sqlClientFrom,
   redactConnectionString,
   waitForDatabase,
 } from '@nemesis/runtime';
@@ -91,7 +93,8 @@ function createMailTransport(config: ApiEnv): EmailTransport {
 // no hay una segunda lista manual que pueda quedar desincronizada.
 const migrationsDir =
   process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-const expectedMigrations = migrationIdentities(loadMigrations(migrationsDir));
+const migrationFiles = loadMigrations(migrationsDir);
+const expectedMigrations = migrationIdentities(migrationFiles);
 
 const pool = createPgPool({
   connectionString: env.databaseUrl,
@@ -195,7 +198,10 @@ kernel.register({
     version: '1.0.0',
     kind: 'critical',
   },
-  start: databaseProbe,
+  start: async () => {
+    await databaseProbe();
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+  },
   health: databaseHealth,
 });
 kernel.register({

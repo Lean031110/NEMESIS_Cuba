@@ -24,10 +24,16 @@ Edita `.env` solo con credenciales locales desechables. Nunca confirmes `.env`.
 
 Con Docker:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fa313669bdd6a15ec2a23669c2ff7e151f15ea535c4a5b4c7bb65427eb7a94d3 -->
+
 ```bash
 docker compose up -d postgres
-npm run migrate
+npm run migrate -- --apply
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
 <!-- coderabbit-ai-generated:v1 -->
@@ -261,26 +267,42 @@ tras reinicio están cubiertos por `npm run test:game`.
 
 ## 7. Problemas frecuentes
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c6c684c40d26ac44aab58ebb5199d354772245fea29f23494b66deaaf2d6728f -->
+
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `world_not_bootstrapped` | falta la marca de bootstrap | arranca API/worker o `npm run demo`; no fuerces lecturas |
 | `rule_set_mismatch` | API y worker usan reglas distintas | usa la misma versión/checksum |
 | `ECONNREFUSED` | PostgreSQL no está arriba | `docker compose up -d postgres` |
-| `migrations_pending` en ready | faltan migraciones | `npm run migrate` |
+| `migrations_pending` en ready | faltan migraciones | revisar el corte antes de `npm run migrate -- --apply` |
 | Error de librería `libpq` | binario embebido sin `LD_LIBRARY_PATH` | usa el wrapper actualizado o exporta `.../native/lib` |
 | `email_unavailable` en registro | `MAIL_TRANSPORT=disabled` | usa `capture` en local o configura SMTP |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 
 ## 8. Docker Compose reproducible
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:81f67ad8c4f2ea62e1406e77527b4b7c25fac7f4b854d1c07fca2aa7cde78aca -->
+
 ```bash
 docker compose config -q
+# Solo en una base local nueva y desechable:
+docker compose build migrate
+docker compose run --rm -e NODE_ENV=development migrate node packages/runtime/dist/migrate-cli.js --apply
+# El arranque normal solo verifica el historial:
 docker compose up -d --build
 curl -sS http://127.0.0.1:3000/health/live
 curl -sS http://127.0.0.1:3000/health/ready
 docker compose logs -f api
 docker compose down -v
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
