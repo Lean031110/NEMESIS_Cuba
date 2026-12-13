@@ -87,7 +87,7 @@ describe('libro mayor de doble partida', () => {
           ['nem', account({ id: 'nem', currency: 'NEM' })],
         ]),
       ),
-    ).toThrowError(EconomyError);
+    ).toThrowError(expect.objectContaining({ code: 'journal_mixed_currency' }));
   });
 
   it('rechaza diarios vacíos, importes cero y cuentas inexistentes', () => {

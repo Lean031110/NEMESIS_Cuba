@@ -9,7 +9,7 @@
 import { createHash } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
-  TEST_ZONE,
+  FIRST_NEIGHBORHOOD,
   moveWithinZone,
   type MovementDirection,
   type MovementZone,
@@ -101,7 +101,7 @@ export class PlayerStateStore implements MovementService {
 
   constructor(options: PlayerStateStoreOptions) {
     this.#pool = options.pool;
-    this.#zone = options.zone ?? TEST_ZONE;
+    this.#zone = options.zone ?? FIRST_NEIGHBORHOOD;
   }
 
   get zone(): MovementZone {

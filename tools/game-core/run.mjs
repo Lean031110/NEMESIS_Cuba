@@ -24,6 +24,7 @@ import {
 import { EconomyStore } from '../../packages/economy-store/dist/index.js';
 import { IdentityStore, hashPassword } from '../../services/api/dist/auth.js';
 import { buildApp } from '../../services/api/dist/app.js';
+import { ChatHub } from '../../services/api/dist/chat.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 import { StaticAdminResolver } from '../../services/api/dist/admin.js';
 import { createGameStore } from '../../services/api/dist/wiring.js';
@@ -206,7 +207,7 @@ async function main() {
         assert.equal(initial.energy, 100);
         const later = await game.getLife(WORLD, characterId, 181_000 + 3_600_000);
         assert.equal(later.energy, 97);
-        assert.equal(later.hunger, 100);
+        assert.equal(later.hunger, 96);
       });
 
       await test('la siesta dura 30 s y no consume vida', async () => {
@@ -658,6 +659,46 @@ async function main() {
         assert.equal(hidden.visibility.bio, false);
         const hiddenView = await game.publicProfile(WORLD, targetCharacterId, characterId);
         assert.equal(hiddenView.bio, undefined);
+        const hiddenOccupation = await game.updateProfile(WORLD, characterId, {
+          occupation: 'no debe salir',
+          avatarKey: 'avatar-privado',
+          showOccupation: false,
+          showAvatar: false,
+        });
+        assert.equal(hiddenOccupation.visibility.occupation, false);
+        assert.equal(hiddenOccupation.visibility.avatar, false);
+        const hiddenOccupationView = await game.publicProfile(
+          WORLD,
+          targetCharacterId,
+          characterId,
+        );
+        assert.equal(hiddenOccupationView.occupation, undefined);
+        assert.equal(hiddenOccupationView.avatarKey, undefined);
+        assert.equal('email' in hiddenOccupationView, false);
+        assert.equal('phone' in hiddenOccupationView, false);
+        await assert.rejects(
+          () =>
+            game.publicProfile(WORLD, targetCharacterId, '00000000-0000-4000-8000-000000000000'),
+          /no existe/,
+        );
+      });
+
+      await test('la búsqueda de personas filtra por mundo y no expone correo', async () => {
+        const results = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        assert.equal(results.length, 1);
+        assert.equal(results[0].characterId, targetCharacterId);
+        assert.equal(results[0].username, 'game_neighbor');
+        assert.equal(results[0].relationship, null);
+        assert.equal(results[0].requestPending, false);
+        assert.equal('email' in results[0], false);
+        const own = await game.searchPlayers(WORLD, characterId, 'game_player');
+        assert.equal(
+          own.some((item) => item.characterId === characterId),
+          false,
+        );
+        const foreign = await game.searchPlayers(WORLD, characterId, 'foreign_player');
+        assert.equal(foreign.length, 0);
+        await assert.rejects(() => game.searchPlayers(WORLD, characterId, 'x'), /búsqueda/);
       });
 
       await test('dos actualizaciones parciales concurrentes no se pisan', async () => {
@@ -821,7 +862,11 @@ async function main() {
         assert.equal(pending.length, 50);
       });
 
-      await test('un bloqueo impide solicitudes y visitas', async () => {
+      await test('un bloqueo impide solicitudes, visitas y oculta la búsqueda', async () => {
+        await game.updateProfile(WORLD, targetCharacterId, {
+          bio: 'bio que no debe filtrarse',
+          city: 'La Habana',
+        });
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'blocked');
         await assert.rejects(
           () => game.sendFriendRequest(WORLD, characterId, targetCharacterId),
@@ -831,7 +876,31 @@ async function main() {
           () => game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_100),
           /no está disponible/,
         );
+        await assert.rejects(
+          () => game.publicProfile(WORLD, characterId, targetCharacterId),
+          /no está disponible/,
+          'el perfil se oculta en el sentido bloqueador -> bloqueado',
+        );
+        await assert.rejects(
+          () => game.publicProfile(WORLD, targetCharacterId, characterId),
+          /no está disponible/,
+          'el perfil se oculta en el sentido bloqueado -> bloqueador',
+        );
+        const hiddenFromBlocked = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        assert.equal(
+          hiddenFromBlocked.some((item) => item.characterId === targetCharacterId),
+          false,
+          'quien bloquea no aparece en la búsqueda del bloqueado',
+        );
         await game.removeRelationship(WORLD, targetCharacterId, characterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        const ownBlock = await game.searchPlayers(WORLD, characterId, 'game_neighbor');
+        const blockedResult = ownBlock.find((item) => item.characterId === targetCharacterId);
+        assert.ok(blockedResult);
+        assert.equal(blockedResult.relationship, 'blocked');
+        assert.equal(blockedResult.bio, undefined);
+        assert.equal(blockedResult.city, undefined);
+        await game.removeRelationship(WORLD, characterId, targetCharacterId, 'blocked');
         await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
         await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
       });
@@ -1599,6 +1668,7 @@ async function main() {
           return chatSessionsValid ? staticChatPrincipals.resolve(request) : null;
         },
       };
+      const chatHub = new ChatHub();
       const app = buildApp({
         pool,
         nodeEnv: 'test',
@@ -1641,6 +1711,8 @@ async function main() {
             'token-game': { playerId: characterId, worldIds: [WORLD] },
           }),
           audit: game,
+          onBlocked: (worldId, ownerId, targetId) =>
+            chatHub.closePair(worldId, ownerId, targetId, 'chat_blocked'),
         },
         socialNetwork: {
           service: game,
@@ -1662,6 +1734,7 @@ async function main() {
           service: game,
           principals: chatPrincipals,
           admins: new StaticAdminResolver({ 'admin-token': 'game-admin' }),
+          hub: chatHub,
           enabled: true,
           privateEnabled: true,
           includeTestOnly: true,
@@ -1952,6 +2025,20 @@ async function main() {
         });
         assert.equal(summary.statusCode, 200);
         assert.ok(summary.json().visitsReceived30d >= 1);
+        const search = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/search?q=game_api_friend`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(search.statusCode, 200);
+        assert.equal(search.json().items[0]?.username, 'game_api_friend');
+        assert.equal(search.json().items[0]?.relationship, 'friend');
+        const badSearch = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/search?q=x`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(badSearch.statusCode, 400);
       });
 
       await test('la administración social exige token y agrega métricas', async () => {
@@ -2213,6 +2300,21 @@ async function main() {
           await new Promise((resolve) => setTimeout(resolve, 100));
         }
         assert.ok(events.some((event) => event.type === 'subscribed'));
+        const subscribedBefore = events.filter((event) => event.type === 'subscribed').length;
+        ws.send(JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }));
+        for (
+          let i = 0;
+          i < 50 &&
+          events.filter((event) => event.type === 'subscribed').length <= subscribedBefore;
+          i += 1
+        ) {
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assert.equal(
+          chatHub.connectionCount(conversation.conversationId),
+          1,
+          'reenviar subscribe no debe duplicar el suscriptor en el hub',
+        );
         const live = await app.inject({
           method: 'POST',
           url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
@@ -2232,6 +2334,33 @@ async function main() {
             (event) => event.type === 'message' && event.message.body === 'mensaje en vivo',
           ),
         );
+        const replayEvents = [];
+        const replay = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (socket) => {
+              socket.on('message', (raw) => replayEvents.push(JSON.parse(String(raw))));
+            },
+          },
+        );
+        for (
+          let i = 0;
+          i < 50 && !replayEvents.some((event) => event.type === 'subscribed');
+          i += 1
+        ) {
+          replay.send(
+            JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        const replaySubscribed = replayEvents.find((event) => event.type === 'subscribed');
+        assert.ok(replaySubscribed);
+        assert.ok(
+          replaySubscribed.messages.some((message) => message.body === 'mensaje en vivo'),
+          'el backlog de subscribed recupera mensajes ya confirmados',
+        );
+        replay.close();
         ws.close();
 
         const badOrigin = await app.injectWS(`/ws/chat?worldId=${WORLD}`, {
@@ -2269,6 +2398,266 @@ async function main() {
         const anonymous = await app.injectWS(`/ws/chat?worldId=${WORLD}`);
         const closeCode = await new Promise((resolve) => anonymous.on('close', resolve));
         assert.equal(closeCode, 1008);
+      });
+
+      await test('recupera más de 100 mensajes de backlog sin huecos ni duplicados', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const bulkBodies = [];
+        for (let index = 0; index < 120; index += 1) {
+          const body = `backlog-${index.toString().padStart(3, '0')}`;
+          bulkBodies.push(body);
+          const sent = await app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
+            headers: {
+              authorization: index % 2 === 0 ? 'Bearer token-game' : 'Bearer token-target',
+              'idempotency-key': `chat-backlog-${index}`,
+            },
+            payload: { body },
+          });
+          assert.equal(sent.statusCode, 201, `falló el mensaje ${index}`);
+        }
+        const events = [];
+        const socket = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (ws) => {
+              ws.on('message', (raw) => {
+                const event = JSON.parse(String(raw));
+                events.push(event);
+                if (event.type === 'subscribed' && event.hasMore === true) {
+                  const last = event.messages.at(-1)?.seq ?? 0;
+                  ws.send(
+                    JSON.stringify({
+                      type: 'subscribe',
+                      conversationId: conversation.conversationId,
+                      afterSeq: last,
+                    }),
+                  );
+                }
+              });
+            },
+          },
+        );
+        socket.send(
+          JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+        );
+        for (let attempt = 0; attempt < 200; attempt += 1) {
+          const received = events
+            .filter((event) => event.type === 'subscribed')
+            .flatMap((event) => event.messages ?? [])
+            .filter((message) => bulkBodies.includes(message.body));
+          if (received.length >= 120) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        const pages = events.filter((event) => event.type === 'subscribed');
+        const received = pages
+          .flatMap((event) => event.messages ?? [])
+          .filter((message) => bulkBodies.includes(message.body));
+        const sequences = received.map((message) => message.seq).sort((a, b) => a - b);
+        assert.equal(received.length, 120, 'deben recuperarse los 120 mensajes');
+        assert.equal(new Set(sequences).size, 120, 'no puede haber duplicados');
+        assert.deepEqual(
+          sequences,
+          Array.from({ length: 120 }, (_, index) => sequences[0] + index),
+          'las secuencias deben ser contiguas',
+        );
+        assert.equal(pages.at(-1)?.hasMore, false, 'la última página no debe indicar hasMore');
+        assert.equal(new Set(pages.map((page) => page.conversationId)).size, 1);
+        socket.close();
+      });
+
+      await test('10.500 mensajes se recuperan por HTTP sin huecos ni duplicados', async () => {
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const total = 10_500;
+        await pool.query('DELETE FROM chat_message WHERE conversation_id = $1::uuid', [
+          conversation.conversationId,
+        ]);
+        await pool.query(
+          `INSERT INTO chat_message
+             (message_id, conversation_id, world_id, sender_id, seq, body, idempotency_key)
+           SELECT gen_random_uuid(), $1::uuid, $2, $3::uuid, g,
+                  'bulk-' || lpad(g::text, 5, '0'),
+                  'bulk-' || lpad(g::text, 5, '0')
+             FROM generate_series(1, $4::int) AS g`,
+          [conversation.conversationId, WORLD, characterId, total],
+        );
+        const collected = [];
+        let cursor = total + 1;
+        let pages = 0;
+        for (;;) {
+          const page = await game.listChatMessagePage(
+            WORLD,
+            characterId,
+            conversation.conversationId,
+            { beforeSeq: cursor, limit: 100 },
+          );
+          collected.push(...page.items);
+          pages += 1;
+          if (!page.hasMore) break;
+          const minimum = Math.min(...page.items.map((message) => message.seq));
+          assert.ok(minimum < cursor, 'el cursor HTTP debe avanzar');
+          cursor = minimum;
+          assert.ok(pages < 200, 'la paginación no debe entrar en bucle');
+        }
+        const sequences = collected.map((message) => message.seq).sort((a, b) => a - b);
+        assert.equal(collected.length, total, 'deben recuperarse los 10.500 mensajes');
+        assert.equal(new Set(sequences).size, total, 'no puede haber duplicados');
+        assert.equal(sequences[0], 1);
+        assert.equal(sequences.at(-1), total);
+        assert.deepEqual(
+          sequences,
+          Array.from({ length: total }, (_, index) => index + 1),
+          'las secuencias deben ser contiguas',
+        );
+        assert.equal(pages, Math.ceil(total / 100));
+      });
+
+      await test('25 jugadores concurrentes: mensajes, lectura y bloqueo', async () => {
+        const chatPolicy = {
+          maxMessageLength: 120,
+          rateLimitPerMinute: 1_000_000,
+          playerRateLimitPerMinute: 1_000_000,
+          allowLinks: false,
+          newAccountMinAgeMs: 0,
+          allowPublicWrite: false,
+        };
+        const password = await hashPassword('Load-Password-2026!');
+        const players = [];
+        for (let index = 0; index < 25; index += 1) {
+          const username = `load_${index.toString().padStart(2, '0')}`;
+          const registeredPlayer = await identity.register(
+            {
+              username,
+              email: `${username}@example.invalid`,
+              password,
+              worldId: WORLD,
+            },
+            NOW,
+          );
+          assert.equal(registeredPlayer.ok, true, `no se creó ${username}`);
+          const id = registeredPlayer.character.characterId;
+          players.push(id);
+          await game.upsertRelationship(WORLD, characterId, id, 'friend');
+          await game.upsertRelationship(WORLD, id, characterId, 'friend');
+        }
+        const beforeMemory = process.memoryUsage().heapUsed;
+        const startedAt = performance.now();
+        const results = await Promise.all(
+          players.map(async (otherId, index) => {
+            const conversation = await game.createPrivateChat(WORLD, characterId, otherId);
+            const sends = await Promise.all(
+              Array.from({ length: 4 }, (_, offset) =>
+                game.sendChatMessage(
+                  WORLD,
+                  offset % 2 === 0 ? characterId : otherId,
+                  conversation.conversationId,
+                  `load-${index}-${offset}`,
+                  `load-${index}-${offset}-key`,
+                  20_000 + index * 10 + offset,
+                  chatPolicy,
+                ),
+              ),
+            );
+            const persisted = await game.listChatMessages(
+              WORLD,
+              characterId,
+              conversation.conversationId,
+            );
+            const sequences = persisted.map((message) => message.seq).sort((a, b) => a - b);
+            assert.equal(sequences.length, 4, 'deben persistir los 4 mensajes');
+            assert.equal(new Set(sequences).size, 4, 'las secuencias no se duplican');
+            assert.deepEqual(
+              sequences,
+              Array.from({ length: 4 }, (_, offset) => sequences[0] + offset),
+              'las secuencias concurrentes deben ser contiguas',
+            );
+            const maxSeq = sequences.at(-1);
+            const read = await game.markChatRead(
+              WORLD,
+              otherId,
+              conversation.conversationId,
+              maxSeq,
+            );
+            assert.equal(read.unreadCount, 0);
+            return { conversationId: conversation.conversationId, sends, otherId };
+          }),
+        );
+        const elapsedMs = performance.now() - startedAt;
+        const afterMemory = process.memoryUsage().heapUsed;
+        for (const result of results.slice(0, 3)) {
+          await game.upsertRelationship(WORLD, characterId, result.otherId, 'blocked');
+        }
+        const blockedConversation = results[0].conversationId;
+        await assert.rejects(
+          () => game.listChatMessages(WORLD, characterId, blockedConversation),
+          /bloqueo|no está disponible|denegado|bloquead/i,
+          'el bloqueo debe impedir el historial privado',
+        );
+        console.log(
+          `    25 jugadores · ${results.length * 4} mensajes · ${elapsedMs.toFixed(1)} ms ` +
+            `(${((results.length * 4 * 1000) / elapsedMs).toFixed(1)} msg/s) · ` +
+            `heap ${(afterMemory / 1024 / 1024).toFixed(1)} MB ` +
+            `(Δ ${((afterMemory - beforeMemory) / 1024 / 1024).toFixed(1)} MB)`,
+        );
+      });
+
+      await test('bloquear cierra el WebSocket del privado y deniega el historial', async () => {
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
+        const conversation = await game.createPrivateChat(WORLD, characterId, targetCharacterId);
+        const events = [];
+        const ws = await app.injectWS(
+          `/ws/chat?worldId=${WORLD}`,
+          { headers: { authorization: 'Bearer token-game', origin: 'http://localhost' } },
+          {
+            onInit: (socket) => {
+              socket.on('message', (raw) => events.push(JSON.parse(String(raw))));
+            },
+          },
+        );
+        for (let i = 0; i < 50 && !events.some((event) => event.type === 'subscribed'); i += 1) {
+          ws.send(
+            JSON.stringify({ type: 'subscribe', conversationId: conversation.conversationId }),
+          );
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        assert.ok(events.some((event) => event.type === 'subscribed'));
+        const closePromise = new Promise((resolve) => ws.on('close', resolve));
+        const blocked = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/players/me/relationships/${targetCharacterId}`,
+          headers: { authorization: 'Bearer token-game' },
+          payload: { kind: 'blocked' },
+        });
+        assert.equal(blocked.statusCode, 200);
+        const closeCode = await Promise.race([
+          closePromise,
+          new Promise((resolve) => setTimeout(() => resolve('timeout'), 2_000)),
+        ]);
+        assert.equal(closeCode, 1008, 'el socket abierto se cierra al bloquear');
+        const history = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/chat/conversations/${conversation.conversationId}/messages`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(history.statusCode, 409);
+        const profile = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/${targetCharacterId}/profile`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(profile.statusCode, 403);
+        const visit = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/${targetCharacterId}/visit`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(visit.statusCode, 403);
+        await game.removeRelationship(WORLD, characterId, targetCharacterId, 'blocked');
+        await game.upsertRelationship(WORLD, characterId, targetCharacterId, 'friend');
+        await game.upsertRelationship(WORLD, targetCharacterId, characterId, 'friend');
       });
 
       await test('la administración exige token y lista auditoría', async () => {

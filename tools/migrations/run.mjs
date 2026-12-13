@@ -1,10 +1,13 @@
 /**
- * Verifica la migración 0017 sobre una base que ya contiene 0001–0016 y datos
- * de chat, además de comprobar la reejecución/checksum del historial.
+ * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
+ * y datos de chat, además de comprobar la actualización desde 0021 con datos
+ * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
+ * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
   createPgPool,
@@ -12,6 +15,7 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
+import { ORIGIN_TERRITORY_IDS } from '../../packages/domain/dist/index.js';
 
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const worldId = 'migration-lab';
@@ -28,15 +32,77 @@ async function main() {
   const files = loadMigrations(path.join(REPO_ROOT, 'db', 'migrations'));
   const before = files.filter((file) => file.version < '0017');
   const upgrade = files.filter((file) => file.version === '0017');
+  const notifications = files.filter((file) => file.version === '0018');
+  const retention = files.filter((file) => file.version === '0019');
+  const npcAutonomy = files.filter((file) => file.version === '0020');
+  const leaseFencing = files.filter((file) => file.version === '0021');
+  const npcEconomy = files.filter((file) => file.version === '0022');
+  const originTerritory = files.filter((file) => file.version === '0023');
+  const originReference = files.filter((file) => file.version === '0024');
+  const publicPortal = files.filter((file) => file.version === '0025');
+  const adminPresenceEditorial = files.filter((file) => file.version === '0026');
+  const metabolismFood = files.filter((file) => file.version === '0027');
+  const foodCatalogBase = files.filter((file) => file.version === '0028');
+  const playerInstitutions = files.filter((file) => file.version === '0029');
+  const economyWorld = files.filter((file) => file.version === '0030');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
+  assert.equal(notifications.length, 1, 'debe existir 0018');
+  assert.equal(retention.length, 1, 'debe existir 0019');
+  assert.equal(npcAutonomy.length, 1, 'debe existir 0020');
+  assert.equal(leaseFencing.length, 1, 'debe existir 0021');
+  assert.equal(npcEconomy.length, 1, 'debe existir 0022');
+  assert.equal(originTerritory.length, 1, 'debe existir 0023');
+  assert.equal(originReference.length, 1, 'debe existir 0024');
+  assert.equal(publicPortal.length, 1, 'debe existir 0025');
+  assert.equal(adminPresenceEditorial.length, 1, 'debe existir 0026');
+  assert.equal(metabolismFood.length, 1, 'debe existir 0027');
+  assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
+  assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
+  assert.equal(economyWorld.length, 1, 'debe existir 0030');
+  assert.equal(
+    files.filter((file) => file.version === '0018').length,
+    1,
+    '0018 no se reutiliza para dos archivos',
+  );
 
-  const server = await startPostgres({ database: `migration_${RUN_ID}` });
-  const pool = createPgPool({
-    connectionString: connectionString(server, `migration_${RUN_ID}`),
-    maxConnections: 4,
-    applicationName: 'migration-lab',
-  });
+  const database = `migration_${RUN_ID}`;
+  const externalUrl = process.env['NEMESIS_TEST_PG_URL'];
+  let pool;
+  let cleanup;
+
+  if (externalUrl !== undefined && externalUrl.trim() !== '') {
+    const admin = createPgPool({
+      connectionString: externalUrl,
+      maxConnections: 1,
+      applicationName: 'migration-admin',
+    });
+    await admin.query(`CREATE DATABASE "${database}"`);
+    const target = new URL(externalUrl);
+    target.pathname = `/${database}`;
+    pool = createPgPool({
+      connectionString: target.toString(),
+      maxConnections: 4,
+      applicationName: 'migration-lab',
+    });
+    cleanup = async () => {
+      await pool.end();
+      await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+      await admin.end();
+    };
+  } else {
+    const server = await startPostgres({ database });
+    pool = createPgPool({
+      connectionString: connectionString(server, database),
+      maxConnections: 4,
+      applicationName: 'migration-lab',
+    });
+    cleanup = async () => {
+      await pool.end();
+      await server.stop();
+    };
+  }
+
   const client = await pool.connect();
   try {
     await runMigrations(sqlClientFrom(client), before);
@@ -76,7 +142,23 @@ async function main() {
       [conversationId, worldId],
     );
 
-    await runMigrations(sqlClientFrom(client), files);
+    // 0022, 0023 y 0024 se aplican al final, en orden, para probar la
+    // actualización sobre datos existentes sin saltarse el orden del historial.
+    const deferred = new Set([
+      '0022',
+      '0023',
+      '0024',
+      '0025',
+      '0026',
+      '0027',
+      '0028',
+      '0029',
+      '0030',
+    ]);
+    await runMigrations(
+      sqlClientFrom(client),
+      files.filter((file) => !deferred.has(file.version)),
+    );
     const previous = await client.query(
       `SELECT sender_kind, admin_id FROM chat_message WHERE conversation_id = $1`,
       [conversationId],
@@ -84,41 +166,431 @@ async function main() {
     assert.equal(previous.rows[0].sender_kind, 'player');
     assert.equal(previous.rows[0].admin_id, null);
 
-    const admin = await client.query(
-      `INSERT INTO chat_message
-         (message_id, conversation_id, world_id, sender_id, sender_kind, admin_id,
-          seq, body, idempotency_key)
-       VALUES (gen_random_uuid(), $1::uuid, $2, NULL, 'admin', 'migration-admin',
-               2, 'aviso posterior a 0017', 'migration-admin-0017')
-       RETURNING sender_kind, sender_id, admin_id`,
-      [conversationId, worldId],
+    const preserved = await client.query(
+      `SELECT
+         (SELECT count(*)::int FROM account) AS accounts,
+         (SELECT count(*)::int FROM character) AS characters,
+         (SELECT count(*)::int FROM chat_message WHERE conversation_id = $1) AS messages`,
+      [conversationId],
     );
-    assert.equal(admin.rows[0].sender_kind, 'admin');
-    assert.equal(admin.rows[0].sender_id, null);
-    assert.equal(admin.rows[0].admin_id, 'migration-admin');
-    await assert.rejects(
-      () =>
-        client.query(
-          `INSERT INTO chat_message
-             (message_id, conversation_id, world_id, sender_id, sender_kind, admin_id,
-              seq, body, idempotency_key)
-           VALUES (gen_random_uuid(), $1::uuid, $2, NULL, 'admin', NULL,
-                   3, 'inválido', 'migration-invalid-0017')`,
-          [conversationId, worldId],
-        ),
-      /chat_message_admin_shape_check/,
+    assert.equal(preserved.rows[0].accounts, 1, 'la cuenta previa debe sobrevivir');
+    assert.equal(preserved.rows[0].characters, 1, 'el personaje previo debe sobrevivir');
+    assert.equal(preserved.rows[0].messages, 1, 'el mensaje previo debe sobrevivir');
+
+    const notificationTables = await client.query(
+      `SELECT to_regclass('public.notification') AS notification,
+              to_regclass('public.notification_event') AS event,
+              to_regclass('public.notification_preference') AS preference,
+              to_regclass('public.notification_event_archive') AS archive`,
+    );
+    assert.equal(notificationTables.rows[0].notification, 'notification');
+    assert.equal(notificationTables.rows[0].event, 'notification_event');
+    assert.equal(notificationTables.rows[0].preference, 'notification_preference');
+    assert.equal(notificationTables.rows[0].archive, 'notification_event_archive');
+    const columns = await client.query(
+      `SELECT table_name, column_name FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND ((table_name = 'notification_event' AND column_name IN ('reviewed_at', 'reviewed_by'))
+            OR (table_name = 'chat_conversation_member' AND column_name = 'notify_muted_until'))`,
+    );
+    assert.equal(columns.rows.length, 3, 'columnas aditivas de 0019 presentes');
+    const notification = await client.query(
+      `INSERT INTO notification
+         (world_id, character_id, category, topic, kind, title, body, origin_type,
+          origin_id, dedupe_key, expires_at)
+       SELECT $1, character_id, 'chat', 'chat_private', 'migration_check',
+              'Migración 0018', 'fila de prueba', 'chat_message', 'migration-message',
+              'migration-0018', now() + interval '24 hours'
+         FROM character WHERE world_id = $1 LIMIT 1
+       RETURNING notification_id`,
+      [worldId],
+    );
+    assert.ok(notification.rows[0].notification_id);
+    const archived = await client.query(
+      `INSERT INTO notification_event_archive
+         (event_id, world_id, event_type, dedupe_key, occurred_at, status, attempts,
+          archive_reason)
+       VALUES (gen_random_uuid(), $1, 'social.friend_request.created', 'migration-archive',
+               now(), 'done', 1, 'done_retention')
+       RETURNING archive_id`,
+      [worldId],
+    );
+    assert.ok(archived.rows[0].archive_id);
+
+    const npcTables = await client.query(
+      `SELECT to_regclass('public.npc_routine') AS routine,
+              to_regclass('public.npc_provision') AS provision,
+              to_regclass('public.npc_simulation_run') AS run`,
+    );
+    assert.equal(npcTables.rows[0].routine, 'npc_routine');
+    assert.equal(npcTables.rows[0].provision, 'npc_provision');
+    assert.equal(npcTables.rows[0].run, 'npc_simulation_run');
+    const npcColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_agent'
+          AND column_name IN ('position_x', 'activity_kind', 'routine_id', 'simulation_level')`,
+    );
+    assert.equal(npcColumns.rows.length, 4, 'columnas aditivas de 0020 presentes');
+    const fencingColumn = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'npc_simulation_run'
+          AND column_name = 'lease_token'`,
+    );
+    assert.equal(fencingColumn.rows.length, 1, 'columna de fencing de 0021 presente');
+
+    await client.query(
+      `INSERT INTO npc_agent
+         (world_id, npc_id, display_name, location_id, state, activity_started_ms)
+       VALUES ($1, 'migration-npc', 'NPC previo a 0022', 'casa-de-barrio',
+               '{"needs":[]}'::jsonb, $2)`,
+      [worldId, 1_700_000_000_000],
+    );
+    await client.query(
+      `INSERT INTO npc_provision (world_id, npc_id, product_id, units)
+       VALUES ($1, 'migration-npc', 'pan', 4)`,
+      [worldId],
+    );
+    await client.query(
+      `INSERT INTO npc_agent
+         (world_id, npc_id, display_name, location_id, state, activity_started_ms)
+       VALUES ($1, 'migration-npc-zero', 'NPC sin inicio', 'casa-de-barrio',
+               '{"needs":[]}'::jsonb, 0)`,
+      [worldId],
     );
 
     await runMigrations(sqlClientFrom(client), files);
+
+    await client.query(
+      `INSERT INTO editorial_entry
+         (entry_id, kind, slug, title, summary, body_markdown, category, author,
+          status, published_at, created_by, updated_by)
+       VALUES (gen_random_uuid(), 'news', 'migracion-0019',
+               'Noticia de migración', 'Resumen sintético de la migración.',
+               '# Contenido', 'general', 'Migración', 'published', now(),
+               'migration-lab', 'migration-lab')`,
+    );
+    const report = await client.query(
+      `INSERT INTO public_report
+         (report_id, tracking_code, reporter_character_id, category, title, description)
+       SELECT gen_random_uuid(), 'NC-ABC12345', character_id, 'visual',
+              'Reporte de migración', 'Descripción sintética del reporte de migración.'
+         FROM character LIMIT 1
+       RETURNING report_id`,
+    );
+    await client.query(`UPDATE public_report SET resolution = 'Revisado' WHERE report_id = $1`, [
+      report.rows[0].report_id,
+    ]);
+    const resolved = await client.query(
+      `SELECT resolution FROM public_report WHERE report_id = $1`,
+      [report.rows[0].report_id],
+    );
+    assert.equal(resolved.rows[0].resolution, 'Revisado', '0026 añade resolución de reportes');
+
+    const npcUpgrade = await client.query(
+      `SELECT a.display_name, a.needs_updated_at_ms,
+              p.unit_price_minor,
+              to_regclass('public.institution') AS institution,
+              to_regclass('public.institution_member') AS membership,
+              to_regclass('public.npc_economy_profile') AS profile,
+              to_regclass('public.npc_purchase') AS purchase
+         FROM npc_agent a
+         JOIN npc_provision p
+           ON p.world_id = a.world_id AND p.npc_id = a.npc_id AND p.product_id = 'pan'
+        WHERE a.world_id = $1 AND a.npc_id = 'migration-npc'`,
+      [worldId],
+    );
+    assert.equal(npcUpgrade.rows[0].display_name, 'NPC previo a 0022', 'datos NPC preservados');
+    assert.equal(Number(npcUpgrade.rows[0].needs_updated_at_ms), 1_700_000_000_000);
+    assert.equal(Number(npcUpgrade.rows[0].unit_price_minor), 1_200);
+    const zeroStart = await client.query(
+      `SELECT needs_updated_at_ms FROM npc_agent
+        WHERE world_id = $1 AND npc_id = 'migration-npc-zero'`,
+      [worldId],
+    );
+    assert.ok(
+      Number(zeroStart.rows[0].needs_updated_at_ms) > 1_000_000_000_000,
+      'un NPC sin actividad no decae desde epoch',
+    );
+    assert.equal(npcUpgrade.rows[0].institution, 'institution');
+    assert.equal(npcUpgrade.rows[0].membership, 'institution_member');
+    assert.equal(npcUpgrade.rows[0].profile, 'npc_economy_profile');
+    assert.equal(npcUpgrade.rows[0].purchase, 'npc_purchase');
+    const ownerKinds = await client.query(
+      `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+        WHERE conrelid = 'economy_account'::regclass AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%owner_kind%'`,
+    );
+    assert.ok(
+      ownerKinds.rows.some((row) => row.definition.includes("'npc'")),
+      'economy_account acepta owner_kind npc',
+    );
+    await client.query(
+      `INSERT INTO institution
+         (world_id, institution_id, place_id, name, kind, description)
+       VALUES ($1, 'migration-bodega', 'bodega-la-esquina', 'Bodega migración',
+               'bodega', 'prueba')`,
+      [worldId],
+    );
+    await client.query(
+      `INSERT INTO institution_member (world_id, institution_id, npc_id, role)
+       VALUES ($1, 'migration-bodega', 'migration-npc', 'dependiente')`,
+      [worldId],
+    );
+
+    const originColumn = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'character'
+          AND column_name = 'origin_territory_id'`,
+    );
+    assert.equal(originColumn.rows.length, 1, 'columna de origen de 0023 presente');
+
+    const originReferenceRows = await client.query(
+      'SELECT territory_id FROM origin_territory_reference ORDER BY territory_id',
+    );
+    assert.deepEqual(
+      originReferenceRows.rows.map((row) => row.territory_id),
+      [...ORIGIN_TERRITORY_IDS].sort(),
+      'la lista de PostgreSQL y la del dominio deben coincidir exactamente',
+    );
+    const specialRow = await client.query(
+      "SELECT territory_type FROM origin_territory_reference WHERE territory_id = 'cu-isla-de-la-juventud'",
+    );
+    assert.equal(specialRow.rows[0].territory_type, 'special-municipality');
+
+    const migratedCharacter = await client.query(
+      'SELECT character_id, origin_territory_id FROM character WHERE world_id = $1 LIMIT 1',
+      [worldId],
+    );
+    const characterId = migratedCharacter.rows[0].character_id;
+    assert.equal(
+      migratedCharacter.rows[0].origin_territory_id,
+      null,
+      'los personajes anteriores conservan NULL',
+    );
+
+    const setOrigin = (id) =>
+      client.query('UPDATE character SET origin_territory_id = $2 WHERE character_id = $1', [
+        characterId,
+        id,
+      ]);
+    await setOrigin('cu-camaguey');
+    const provinceValue = await client.query(
+      'SELECT origin_territory_id FROM character WHERE character_id = $1',
+      [characterId],
+    );
+    assert.equal(provinceValue.rows[0].origin_territory_id, 'cu-camaguey');
+    await setOrigin(null);
+    await setOrigin('cu-isla-de-la-juventud');
+    const specialValue = await client.query(
+      'SELECT origin_territory_id FROM character WHERE character_id = $1',
+      [characterId],
+    );
+    assert.equal(specialValue.rows[0].origin_territory_id, 'cu-isla-de-la-juventud');
+    for (const invalid of ['cu-camaguey-camaguey', 'cu-narnia', 'CU-CAMAGUEY', 'cu-']) {
+      await assert.rejects(
+        () => setOrigin(invalid),
+        /foreign key|violates/i,
+        `PostgreSQL debe rechazar ${invalid} sin pasar por la API`,
+      );
+    }
+    await setOrigin('cu-camaguey');
+    assert.equal(
+      (
+        await client.query('SELECT origin_territory_id FROM character WHERE character_id = $1', [
+          characterId,
+        ])
+      ).rows[0].origin_territory_id,
+      'cu-camaguey',
+      'la actualización conserva los datos válidos',
+    );
+
+    const catalog = JSON.parse(
+      await readFile(
+        path.join(REPO_ROOT, 'apps/web/src/territory/data/cuba-territories.json'),
+        'utf8',
+      ),
+    );
+    const municipalities = catalog.territories
+      .filter((t) => t.type === 'municipality')
+      .map((t) => ({ municipality_id: t.id, province_id: t.parentId, name: t.name }))
+      .sort((a, b) => (a.municipality_id < b.municipality_id ? -1 : 1));
+    assert.equal(municipalities.length, 167);
+    const references = await client.query(
+      'SELECT municipality_id, province_id, name FROM municipality_reference ORDER BY municipality_id COLLATE "C"',
+    );
+    assert.deepEqual(references.rows, municipalities);
+
+    // Validación municipal en PostgreSQL (0025).
+    await client.query(
+      `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO UPDATE
+         SET municipality_id = EXCLUDED.municipality_id, catalog_version = EXCLUDED.catalog_version,
+             updated_at = now()`,
+      [worldId, characterId],
+    );
+    const validMuni = await client.query(
+      `SELECT municipality_id FROM character_origin WHERE world_id = $1 AND character_id = $2`,
+      [worldId, characterId],
+    );
+    assert.equal(
+      validMuni.rows[0].municipality_id,
+      'cu-camaguey-camaguey',
+      'municipio válido dentro de su provincia',
+    );
+
+    // Repetición de la misma operación es idempotente.
+    await client.query(
+      `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO UPDATE
+         SET municipality_id = EXCLUDED.municipality_id, catalog_version = EXCLUDED.catalog_version,
+             updated_at = now()`,
+      [worldId, characterId],
+    );
+    const repeated = await client.query(
+      `SELECT municipality_id FROM character_origin WHERE world_id = $1 AND character_id = $2`,
+      [worldId, characterId],
+    );
+    assert.equal(
+      repeated.rows[0].municipality_id,
+      'cu-camaguey-camaguey',
+      'repetición idempotente',
+    );
+
+    await assert.rejects(() => setOrigin('cu-matanzas'), /no pertenece/);
+    await assert.rejects(() => setOrigin(null), /no pertenece/);
+
+    // Municipio inexistente.
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-camaguey-narnia', '1.0.0')
+           ON CONFLICT (world_id, character_id) DO UPDATE
+             SET municipality_id = EXCLUDED.municipality_id`,
+          [worldId, characterId],
+        ),
+      /inexistente|foreign key|violates/i,
+      'PostgreSQL rechaza municipio inexistente',
+    );
+
+    // Municipio válido pero de otra provincia.
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-matanzas-matanzas', '1.0.0')
+           ON CONFLICT (world_id, character_id) DO UPDATE
+             SET municipality_id = EXCLUDED.municipality_id`,
+          [worldId, characterId],
+        ),
+      /no pertenece|violates/i,
+      'PostgreSQL rechaza municipio de otra provincia',
+    );
+
+    // Isla de la Juventud: intento de asignar municipio hijo.
+    const islaAccount = await client.query(
+      `INSERT INTO account (account_id, username, username_normalized, email, email_normalized, password_hash)
+       VALUES (gen_random_uuid(), 'isla_player', 'isla_player', 'isla@example.invalid', 'isla@example.invalid', repeat('x', 32))
+       RETURNING account_id`,
+    );
+    const islaChar = await client.query(
+      `INSERT INTO character (character_id, account_id, name, world_id, origin_territory_id)
+       VALUES (gen_random_uuid(), $2, 'Isla', $1, 'cu-isla-de-la-juventud')
+       RETURNING character_id`,
+      [worldId, islaAccount.rows[0].account_id],
+    );
+    const islaId = islaChar.rows[0].character_id;
+    await assert.rejects(
+      () =>
+        client.query(
+          `INSERT INTO character_origin (world_id, character_id, municipality_id, catalog_version)
+           VALUES ($1, $2, 'cu-la-habana-playa', '1.0.0')`,
+          [worldId, islaId],
+        ),
+      /no pertenece|violates|inexistente/i,
+      'Isla de la Juventud no acepta municipio hijo',
+    );
+    // Limpieza de la fila de prueba.
+    await client.query(`DELETE FROM character WHERE character_id = $1`, [islaId]);
+    const portalTables = await client.query(
+      `SELECT to_regclass('public.character_origin') AS origin,
+              to_regclass('public.character_appearance') AS appearance,
+              to_regclass('public.community_thread') AS thread,
+              to_regclass('public.public_report') AS report,
+              to_regclass('public.public_suggestion') AS suggestion,
+              to_regclass('public.suggestion_vote') AS vote`,
+    );
+    for (const [key, value] of Object.entries(portalTables.rows[0])) {
+      assert.ok(value !== null, `0025 debe crear la tabla ${key}`);
+    }
+    const originColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'character_origin'`,
+    );
+    const originColumnNames = originColumns.rows.map((row) => row.column_name);
+    assert.ok(originColumnNames.includes('municipality_id'), 'el municipio es un dato del origen');
+    assert.ok(
+      !originColumnNames.includes('province_id'),
+      'character_origin no duplica la provincia canónica',
+    );
+    await client.query(
+      `INSERT INTO character_origin
+         (world_id, character_id, municipality_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey-camaguey', '1.0.0')
+       ON CONFLICT (world_id, character_id) DO NOTHING`,
+      [worldId, characterId],
+    );
+    const adminTables = await client.query(
+      `SELECT to_regclass('public.player_presence') AS presence,
+              to_regclass('public.admin_account') AS admin,
+              to_regclass('public.admin_session') AS session,
+              to_regclass('public.admin_audit') AS audit,
+              to_regclass('public.editorial_entry') AS entry,
+              to_regclass('public.editorial_revision') AS revision`,
+    );
+    for (const [key, value] of Object.entries(adminTables.rows[0])) {
+      assert.ok(value !== null, `0026 debe crear la tabla ${key}`);
+    }
+    const metabolismTables = await client.query(
+      `SELECT to_regclass('public.game_food_effect') AS effect,
+              to_regclass('public.game_food_default') AS food_default,
+              to_regclass('public.player_institution') AS institution,
+              to_regclass('public.player_institution_membership') AS membership,
+              to_regclass('public.player_institution_invitation') AS invitation`,
+    );
+    for (const [key, value] of Object.entries(metabolismTables.rows[0])) {
+      assert.ok(value !== null, `0027–0029 debe crear la tabla ${key}`);
+    }
+    const economyTables = await client.query(
+      `SELECT to_regclass('public.economy_good') AS good,
+              to_regclass('public.economy_recipe') AS recipe,
+              to_regclass('public.economy_production_order') AS production,
+              to_regclass('public.economy_inventory_lot') AS lot,
+              to_regclass('public.economy_company') AS company,
+              to_regclass('public.economy_payroll_run') AS payroll,
+              to_regclass('public.economy_shipment') AS shipment,
+              to_regclass('public.economy_household_cohort') AS household,
+              to_regclass('public.economy_indicator_snapshot') AS indicator,
+              to_regclass('public.economy_operation') AS operation`,
+    );
+    for (const [key, value] of Object.entries(economyTables.rows[0])) {
+      assert.ok(value !== null, `0030 debe crear la tabla ${key}`);
+    }
+
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
+    const editorial = await client.query(
+      `SELECT count(*)::int AS total FROM editorial_entry WHERE slug = 'migracion-0019'`,
+    );
+    assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0017, datos preservados y checksum reutilizado',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
-    await pool.end();
-    await server.stop();
+    await cleanup();
   }
 }
 

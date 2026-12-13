@@ -16,16 +16,18 @@
   },
   "dependencies": {
     "@nemesis/domain": "*",
-    "@nemesis/npc": "*",
-    "pg": "^8.13.0",
-    "@nemesis/policy": "*",
     "@nemesis/economy": "*",
-    "@nemesis/economy-store": "*"
+    "@nemesis/economy-store": "*",
+    "@nemesis/notifications": "*",
+    "@nemesis/npc": "*",
+    "@nemesis/policy": "*",
+    "@nemesis/runtime": "*",
+    "pg": "^8.13.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
     "typescript": "^5.5.0",
-    "vitest": "^5.1.2"
+    "vitest": "^3.0.0"
   }
 }

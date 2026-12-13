@@ -1,0 +1,40 @@
+import type { JSX, ReactNode } from 'react';
+import { Link, useRouter } from '../router';
+import { ROUTES } from '../routes';
+import { PROJECT } from '../../content/site';
+import { Brand } from './PublicLayout';
+
+export function AuthLayout({ children }: { readonly children: ReactNode }): JSX.Element {
+  const { navigate } = useRouter();
+  return (
+    <div className="auth-shell">
+      <a className="skip-link" href="#auth-main">
+        Saltar al contenido
+      </a>
+      <header className="auth-header">
+        <Brand />
+        <button type="button" className="auth-header__back" onClick={() => navigate(ROUTES.home)}>
+          Volver al portal
+        </button>
+      </header>
+
+      <main id="auth-main" className="auth-main" tabIndex={-1}>
+        <aside className="auth-aside" aria-label="Sobre el acceso">
+          <p className="auth-aside__eyebrow">{PROJECT.phase}</p>
+          <h1 className="auth-aside__title">{PROJECT.tagline}</h1>
+          <p className="auth-aside__text">{PROJECT.description}</p>
+          <ul className="auth-aside__facts">
+            <li>La sesión es una cookie HttpOnly: el navegador nunca ve el token.</li>
+            <li>El servidor decide posición, saldo, energía y permisos.</li>
+            <li>La zona de prueba no es el mapa nacional.</li>
+          </ul>
+          <p className="auth-aside__links">
+            <Link to={ROUTES.help}>¿Necesitas ayuda?</Link> ·{' '}
+            <Link to={ROUTES.status}>Estado del servicio</Link>
+          </p>
+        </aside>
+        <div className="auth-form-panel">{children}</div>
+      </main>
+    </div>
+  );
+}

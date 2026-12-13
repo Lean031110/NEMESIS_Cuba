@@ -73,3 +73,14 @@ El entorno se compone mediante perfiles `INLAND` y `COASTAL`: el perfil costero 
 Las viviendas tienen cinco familias de fachada (`ECONOMY`, `STANDARD`, `FAMILY`, `UPPER`, `LUXURY`). Una categoría conserva una fachada y huella comunes; la diferencia de tamaño se expresa por categoría, no por propietario. Los interiores sí permiten personalización privada, acotada por el `interior_template_id` y la capacidad de la vivienda.
 
 La especificación canónica de perfiles, catálogos, metadatos y pruebas es [VIS-001](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md). Este documento mantiene la autoridad sobre la dirección artística, el pipeline y las licencias individuales.
+
+## 14. Estado del pipeline visual (2026-12-10)
+
+Los prefabs siguen dibujados por código y se declaran placeholders en el
+registro de activos. El catálogo cubre 15 arquetipos: bodega, CADECA, mercado,
+escuela, consultorio, hospital, farmacia, oficina postal, delegación, banco,
+restaurante, cafetería, vivienda, parque y transporte.
+
+Las cinco categorías residenciales tienen perfil visual y reglas de colocación
+en `packages/domain/src/housing-visual.ts`. Sus fachadas todavía no son arte
+aprobado: VIS-001 permanece parcial y ninguna categoría se marca `approved`.

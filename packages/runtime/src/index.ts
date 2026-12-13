@@ -18,7 +18,15 @@ export type { JsonPrimitive, JsonValue } from './hash.js';
 export { RngError, RngStream } from './rng.js';
 export type { RngSnapshot, RngState } from './rng.js';
 
-export { EventError, EventLog, GENESIS_HASH, Inbox, Outbox, eventIdFor } from './events.js';
+export {
+  EventError,
+  EventLog,
+  GENESIS_HASH,
+  Inbox,
+  Outbox,
+  buildEventRecord,
+  eventIdFor,
+} from './events.js';
 export type { AppendResult, EventDraft, EventRecord, OutboxMessage } from './events.js';
 
 export {

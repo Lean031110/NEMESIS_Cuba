@@ -61,8 +61,23 @@ describe('regla de siesta (producto)', () => {
     const state = applyPassiveDecay(createLifeState(), active);
     expect(active).toBe(2 * 3_600_000 - 30_000);
     expect(state.energy).toBeLessThan(100);
-    expect(state.hunger).toBeGreaterThan(0);
-    expect(state.hunger).toBe(100);
+    expect(state.hunger).toBeLessThan(100);
+    expect(state.hunger).toBeCloseTo(100 - 4 * ((2 * 3_600_000 - 30_000) / 3_600_000), 3);
+  });
+
+  it('la saciedad disminuye con el tiempo activo y no se queda en 100', () => {
+    const oneHour = applyPassiveDecay(createLifeState({ hunger: 100 }), 3_600_000);
+    expect(oneHour.hunger).toBe(96);
+    const later = applyPassiveDecay(oneHour, 3_600_000);
+    expect(later.hunger).toBe(92);
+    const exhausted = applyPassiveDecay(createLifeState({ hunger: 100 }), 30 * 3_600_000);
+    expect(exhausted.hunger).toBe(0);
+  });
+
+  it('la saciedad nunca aumenta por el paso del tiempo', () => {
+    const state = applyPassiveDecay(createLifeState({ hunger: 60 }), 6 * 3_600_000);
+    expect(state.hunger).toBe(36);
+    expect(state.hunger).toBeLessThan(60);
   });
 
   it('mantiene las estadísticas dentro de 0-100', () => {
@@ -79,6 +94,9 @@ describe('regla de siesta (producto)', () => {
     expect(() => activeElapsedMs(10, 5, [])).toThrow(LifeRuleError);
     expect(() => applyPassiveDecay(createLifeState(), -1)).toThrow(LifeRuleError);
     expect(() => applyPassiveDecay(createLifeState(), 1, { energyDecayPerHour: -1 })).toThrow(
+      LifeRuleError,
+    );
+    expect(() => applyPassiveDecay(createLifeState(), 1, { satietyDecayPerHour: -1 })).toThrow(
       LifeRuleError,
     );
   });

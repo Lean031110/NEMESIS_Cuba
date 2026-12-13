@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-09 (America/Havana).  
-**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El último commit inspeccionado antes de este lote documental fue `38f53d2` (2026-12-08, PR #36). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
+**Última revisión documental:** 2026-12-12 (America/Havana).  
+**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El HEAD de main inspeccionado como base de este lote documental fue `07ee5a38` (2026-12-12). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -63,14 +63,17 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
 | 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| — | Prompt operativo de movimiento, cámara y reloj continuo | Instrucciones de implementación y aceptación NC-101–NC-105 | CANÓNICO (implementation/) |
 | 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
 | 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
-| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo | IMPLEMENTED (architecture/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo P2 actual | IMPLEMENTED (architecture/) |
+| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
 | 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
 | 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
 | 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
+| 85 | Cierre de la experiencia de dos jugadores | Amistad, chat WS, no leídos, bloqueo, E2E y límites | VALIDATED en rama (status/) |
 
 | 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
 | 64 | Laboratorio causal del World Kernel | Cadena TEST_ONLY energía→fábrica→inventario→mercado→hogar→indicadores→gobierno | IMPLEMENTACIÓN / EVIDENCIA |
@@ -125,6 +128,8 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `research/SOURCES.md` | Registro de fuentes con fecha y uso |
 | `research/EXPANSION_RESEARCH_2026-12-02.md` | Investigación de ampliación |
 | `status/CURRENT_STATUS.md` | Estado vigente del producto y gates |
+| `status/85_TWO_PLAYER_EXPERIENCE_CLOSURE.md` | Cierre y evidencia de la experiencia de dos jugadores |
+| `status/87_NOTIFICATION_SYSTEM_CLOSURE.md` | Cierre, auditoría y evidencia verificable del sistema de notificaciones NC-022 |
 | `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md` | Auditoría vigente del repositorio, prototipo, UI y CI |
 | `status/DAILY_REVIEW_LOG.md` | Registro diario de revisión |
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
@@ -144,12 +149,13 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | Visión, fantasía y alcance | 01; ampliación en 13 y 28 |
 | Módulos y sistemas | 02; integración en 13 |
 | Arquitectura, stack y autoridad | 03 y 48; rendimiento en 32; Phaser en 26/27 |
-| Reloj, calendario y tareas | 07 |
+| Reloj, calendario y tareas | 07 + WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md |
 | Cuentas, privacidad y confianza | 06; administración en 19 y 33 |
 | Modelo de datos | 12 |
 | Monedas, NEM, CUP-R y mercados | 25; circuitos en 31 |
 | Banca, ahorro y préstamos | 37; instituciones en 04 |
 | Mapa, provincias, perfiles costeros/interiores y parcelas | 05 + VIS-001 |
+| Movimiento del jugador, proximidad, cámara y zoom | WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md; transporte en 16 |
 | Vivienda, energía y descanso | 30; vida en 14; fachadas y niveles visuales en VIS-001 |
 | Transporte y viajes | 16 |
 | Empleo, negocios y producción | 02; cadena en 31 |
@@ -309,9 +315,18 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
 | `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
+| `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
+| `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
 | `economy/ACCOUNTING.md` | doble partida y reglas contables |
+| `economy/85_LIVING_NATIONAL_ECONOMY_ARCHITECTURE.md` | arquitectura de la economía nacional viva |
+| `economy/86_PRODUCTION_COMPANIES_EMPLOYMENT_AND_HOUSEHOLDS.md` | producción, empresas, empleo y hogares |
+| `economy/87_LOGISTICS_PRICES_FOREIGN_TRADE_AND_INDICATORS.md` | logística, precios, comercio exterior e indicadores |
+| `economy/88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` | pruebas y benchmark de la economía viva |
+| `economy/89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` | límites y parámetros `TEST_ONLY` |
+| `economy/90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` | informe final y estado de integración |
 | `testing/TEST_STRATEGY.md` | niveles y comandos |
 | `testing/TEST_MATRIX.md` | resultados y brechas |
 | `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |
@@ -324,3 +339,4 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 - Se incorpora `VIS-001`, fuente canónica para los assets comunes entre provincias/municipios, los perfiles ambientales `INLAND`/`COASTAL`, las estructuras equivalentes y las cinco categorías exteriores de vivienda.
 - Se armonizan las especificaciones 05, 14, 21, 24, 28, 30 y 48, además de las instrucciones de AGENT_GUIDE y MASTER_PROMPT.
 - VIS-001 está **SPECIFIED**, no IMPLEMENTED ni VERIFIED. Los precios, umbrales, geometrías, dimensiones finales y licencias concretas siguen sujetos a sus fuentes y gates correspondientes.
+- Entrega del sistema territorial (rama `feature/national-territory-frontend`): el catálogo de la PR #37 se consume como paquete estático validado, con explorador nacional, fichas, estados de disponibilidad, plantillas de escena y ficha propia del municipio especial. Detalle y evidencia en [world-content/CLIENT_INTEGRATION.md](world-content/CLIENT_INTEGRATION.md) y en la [segunda pasada](status/88_NATIONAL_TERRITORY_PASS2.md). El territorio de origen ya tiene contrato aditivo, CSRF y pruebas; VIS-001 sigue parcial porque faltan las cinco fachadas de vivienda.

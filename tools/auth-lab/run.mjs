@@ -92,11 +92,12 @@ function cookieHeader(jar) {
   return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
 }
 
-function tokenFromMail(mail, field) {
+function tokenFromMail(mail, pathname) {
   const last = mail.messages.at(-1);
   assert.ok(last, 'el transportista de captura debe tener un mensaje');
-  const match = new RegExp(`${field}=([A-Za-z0-9_-]+)`).exec(last.text);
-  assert.ok(match, `el correo debe contener ${field}`);
+  const escaped = pathname.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(`${escaped}\\?token=([A-Za-z0-9_-]+)`).exec(last.text);
+  assert.ok(match, `el correo debe contener ${pathname}?token=`);
   return match[1];
 }
 
@@ -215,7 +216,7 @@ async function main() {
   async function createVerified(app, mail, ip, username, email) {
     const registered = await register(app, ip, { username, email, password: PASSWORD });
     assert.equal(registered.statusCode, 201, registered.body);
-    const verified = await verify(app, ip, tokenFromMail(mail, 'verify'));
+    const verified = await verify(app, ip, tokenFromMail(mail, '/verificar-correo'));
     assert.equal(verified.statusCode, 200);
     const session = await login(app, ip, username);
     assert.equal(session.statusCode, 200, session.body);
@@ -252,7 +253,9 @@ async function main() {
           assert.equal(response.statusCode, 201, response.body);
           assert.deepEqual(response.json().account, { username: 'jugadora_uno' });
           assert.equal(mail.messages.length, 1);
-          assert.match(mail.messages[0].text, /verify=/);
+          assert.match(mail.messages[0].text, /\/verificar-correo\?token=/);
+          assert.match(mail.messages[0].html ?? '', /\/verificar-correo\?token=/);
+          assert.match(mail.messages[0].html ?? '', /Verificar mi correo/);
 
           const rows = await pool.query(
             `SELECT a.username, a.email_normalized, c.name, c.character_id
@@ -321,7 +324,7 @@ async function main() {
             password: PASSWORD,
           });
           assert.equal(registered.statusCode, 201);
-          const token = tokenFromMail(mail, 'verify');
+          const token = tokenFromMail(mail, '/verificar-correo');
 
           const unverified = await login(app, '10.0.1.1', 'verifica');
           assert.equal(unverified.statusCode, 403);
@@ -337,7 +340,7 @@ async function main() {
             password: PASSWORD,
           });
           assert.equal(second.statusCode, 201);
-          const expiredToken = tokenFromMail(mail, 'verify');
+          const expiredToken = tokenFromMail(mail, '/verificar-correo');
           advance(2 * 60 * 60 * 1_000);
           const expired = await verify(app, '10.0.1.2', expiredToken);
           assert.equal(expired.statusCode, 400);
@@ -398,7 +401,7 @@ async function main() {
               password: PASSWORD,
             });
             assert.equal(registered.statusCode, 201);
-            await verify(app, '10.0.3.1', tokenFromMail(mail, 'verify'));
+            await verify(app, '10.0.3.1', tokenFromMail(mail, '/verificar-correo'));
 
             const response = await login(app, '10.0.3.1', 'SESION@example.com');
             assert.equal(response.statusCode, 200, response.body);
@@ -480,6 +483,107 @@ async function main() {
       });
     });
 
+    await group('origen del personaje', async (suite) => {
+      await suite.test('se establece una vez, es idempotente y rechaza cambios', async () => {
+        await withApp(async ({ app, mail, pool }) => {
+          const session = await createVerified(
+            app,
+            mail,
+            '10.0.13.1',
+            'origen_uno',
+            'origen@example.com',
+          );
+          const put = (id, extra = {}) =>
+            app.inject({
+              method: 'PUT',
+              url: '/auth/character/origin',
+              remoteAddress: '10.0.13.1',
+              headers: {
+                origin: ORIGIN,
+                cookie: cookieHeader(session.jar),
+                'x-csrf-token': session.jar.get(CSRF_COOKIE) ?? '',
+                ...extra,
+              },
+              payload: { originTerritoryId: id },
+            });
+          const position = () =>
+            app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              remoteAddress: '10.0.13.1',
+              headers: { cookie: cookieHeader(session.jar) },
+            });
+
+          const before = await position();
+          assert.equal(before.statusCode, 200);
+
+          const first = await put('cu-camaguey');
+          assert.equal(first.statusCode, 200, first.body);
+          assert.equal(first.json().originTerritoryId, 'cu-camaguey');
+          const repeated = await put('cu-camaguey');
+          assert.equal(repeated.statusCode, 200, 'repetir la misma selección es idempotente');
+          const change = await put('cu-la-habana');
+          assert.equal(change.statusCode, 409);
+          assert.equal(change.json().error, 'origin_already_set');
+          const invalid = await put('cu-camaguey-camaguey');
+          assert.equal(invalid.statusCode, 400, 'un municipio subordinado no es origen válido');
+          const missingCsrf = await app.inject({
+            method: 'PUT',
+            url: '/auth/character/origin',
+            remoteAddress: '10.0.13.1',
+            headers: { origin: ORIGIN, cookie: cookieHeader(session.jar) },
+            payload: { originTerritoryId: 'cu-holguin' },
+          });
+          assert.equal(missingCsrf.statusCode, 403);
+
+          const after = await position();
+          assert.equal(after.statusCode, 200);
+          assert.equal(after.json().x, before.json().x, 'el origen no altera la posición');
+          assert.equal(after.json().y, before.json().y);
+          const stored = await pool.query(
+            'SELECT origin_territory_id FROM character WHERE character_id = $1',
+            [session.body.character.characterId],
+          );
+          assert.equal(stored.rows[0].origin_territory_id, 'cu-camaguey');
+        });
+      });
+
+      await suite.test('dos solicitudes simultáneas no se sobrescriben', async () => {
+        await withApp(async ({ app, mail, pool }) => {
+          const session = await createVerified(
+            app,
+            mail,
+            '10.0.13.2',
+            'origen_dos',
+            'origen-dos@example.com',
+          );
+          const put = (id) =>
+            app.inject({
+              method: 'PUT',
+              url: '/auth/character/origin',
+              remoteAddress: '10.0.13.2',
+              headers: {
+                origin: ORIGIN,
+                cookie: cookieHeader(session.jar),
+                'x-csrf-token': session.jar.get(CSRF_COOKIE) ?? '',
+              },
+              payload: { originTerritoryId: id },
+            });
+          const responses = await Promise.all([put('cu-camaguey'), put('cu-holguin')]);
+          const statuses = responses.map((response) => response.statusCode).sort();
+          assert.deepEqual(statuses, [200, 409], 'solo una escritura puede ganar');
+          const stored = await pool.query(
+            'SELECT origin_territory_id FROM character WHERE character_id = $1',
+            [session.body.character.characterId],
+          );
+          assert.ok(
+            ['cu-camaguey', 'cu-holguin'].includes(stored.rows[0].origin_territory_id),
+            'el valor guardado es uno de los dos, no una mezcla',
+          );
+        });
+      });
+    });
+
     await group('contraseñas y recuperación', async (suite) => {
       await suite.test('credenciales incorrectas no distinguen cuenta inexistente', async () => {
         await withApp(async ({ app, mail }) => {
@@ -509,7 +613,9 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(forgot.statusCode, 202);
-          const token = tokenFromMail(mail, 'reset');
+          assert.match(mail.messages.at(-1)?.html ?? '', /\/restablecer\?token=/);
+          assert.match(mail.messages.at(-1)?.html ?? '', /Crear contraseña nueva/);
+          const token = tokenFromMail(mail, '/restablecer');
 
           const reset = await app.inject({
             method: 'POST',
@@ -551,7 +657,7 @@ async function main() {
             payload: { email: 'recupera@example.com' },
           });
           assert.equal(expiring.statusCode, 202);
-          const expiredToken = tokenFromMail(mail, 'reset');
+          const expiredToken = tokenFromMail(mail, '/restablecer');
           advance(2 * 60 * 60 * 1_000);
           const expired = await app.inject({
             method: 'POST',

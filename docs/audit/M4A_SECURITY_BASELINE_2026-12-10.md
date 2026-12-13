@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e55768849ab3352186ff4f1e7a2e1e0f3a24d74b5423d7fd8bef72982b6e13f4 -->
+
 # Misión M4a — Línea base de seguridad en el repositorio
+
+> Registro histórico del 10 de diciembre. La política vigente está en `SECURITY.md`. Dependabot programado no acredita la activación de alertas, correcciones de seguridad, análisis de secretos ni protección de envíos; verificar esas funciones por separado en GitHub.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Fecha:** 2026-12-10.
 **Estado:** COMPLETADA en lo que no requiere decisiones del titular; M4b bloqueada por configuración de GitHub.

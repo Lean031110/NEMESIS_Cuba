@@ -45,22 +45,21 @@ Quedan fuera de alcance:
 
 ## Compromiso de respuesta
 
-- Acuse de recibo orientativo: 7 días.
-- Evaluación inicial y clasificación: 14 días.
-- Coordinación de la corrección y de la divulgación después de que exista un parche.
-- No se ofrece recompensa económica.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:acb02a145608552022705058be7e3a0dc45b117f4a1e17530c8b2b515a44e73a -->
+
+- Acuse de recibo en un máximo de **7 días naturales** desde el reporte.
+- Evaluación inicial y clasificación en un máximo de **14 días naturales** desde el reporte.
+- Coordinaremos la corrección y la divulgación con quien informó del problema cuando exista una solución razonable. No ofrecemos recompensas económicas.
 
 ## Investigación de buena fe
 
-Aceptamos investigación de buena fe que:
+Nos comprometemos a no emprender acciones legales por investigación de buena fe dentro de este alcance si se usan exclusivamente cuentas y datos de prueba propios, se respeta la información ajena, no se perjudican servicios, no se ataca infraestructura de terceros y se comunica el problema por canales privados, dando un plazo razonable para corregirlo antes de divulgarlo.
 
-- Use datos sintéticos o cuentas de prueba.
-- No acceda a datos de otras personas.
-- No degrade el servicio ni ataque infraestructura de terceros.
-- Nos dé un plazo razonable para corregir antes de divulgar.
+El compromiso solo cubre estas condiciones. No concede inmunidad jurídica absoluta, no vincula a terceros y no autoriza actividades fuera del alcance descrito.
 
-No tomaremos acciones legales contra quien cumpla estas condiciones y reporte el problema por un
-canal privado.
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Secretos y configuración
 

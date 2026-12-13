@@ -1,0 +1,4 @@
+# Copiar a .dev.vars para `npx wrangler dev`. No commitear el archivo real.
+NEMESIS_EDGE_SECRET=CHANGE_ME_32_CHARS_MINIMUM
+# Opcional: backend local.
+# BACKEND_ORIGIN=http://localhost:3000

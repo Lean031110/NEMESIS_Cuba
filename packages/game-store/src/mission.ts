@@ -1,4 +1,5 @@
 import type { Pool, PoolClient } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 
 export type MissionCondition =
   | { readonly type: 'purchase_count'; readonly min: number }
@@ -132,13 +133,22 @@ const SELECT_MISSION = `SELECT world_id, mission_id, title, description, conditi
                                reward_cup_minor, active, version
                         FROM game_mission WHERE world_id = $1 AND mission_id = $2`;
 
+export interface MissionStoreOptions {
+  readonly pool: Pool;
+  readonly rewards?: MissionRewardPort;
+  /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
+  readonly notifications?: NotificationEventPort;
+}
+
 export class MissionStore {
   readonly #pool: Pool;
   readonly #rewards: MissionRewardPort | undefined;
+  readonly #notifications: NotificationEventPort | undefined;
 
-  constructor(options: { pool: Pool; rewards?: MissionRewardPort }) {
+  constructor(options: MissionStoreOptions) {
     this.#pool = options.pool;
     this.#rewards = options.rewards;
+    this.#notifications = options.notifications;
   }
 
   async upsert(input: MissionUpsertInput): Promise<MissionDefinition> {
@@ -219,7 +229,7 @@ export class MissionStore {
   async claim(worldId: string, characterId: string, missionId: string): Promise<MissionClaimView> {
     const prepared = await this.#prepareClaim(worldId, characterId, missionId);
     if (prepared.rewardCupMinor === 0) {
-      await this.#markPaid(worldId, characterId, missionId, null);
+      await this.#markPaid(worldId, characterId, missionId, null, 0);
       return {
         missionId,
         status: 'paid',
@@ -239,7 +249,13 @@ export class MissionStore {
       idempotencyKey: `mission:${worldId}:${characterId}:${missionId}`,
       reason: `misión ${missionId}`,
     });
-    await this.#markPaid(worldId, characterId, missionId, reward.journalId);
+    await this.#markPaid(
+      worldId,
+      characterId,
+      missionId,
+      reward.journalId,
+      prepared.rewardCupMinor,
+    );
     return {
       missionId,
       status: 'paid',
@@ -335,13 +351,44 @@ export class MissionStore {
     characterId: string,
     missionId: string,
     journalId: string | null,
+    rewardCupMinor: number,
   ): Promise<void> {
-    await this.#pool.query(
-      `UPDATE game_mission_claim
-          SET status = 'paid', journal_id = $4, paid_at = now(), version = version + 1
-        WHERE world_id = $1 AND character_id = $2 AND mission_id = $3`,
-      [worldId, characterId, missionId, journalId],
-    );
+    const client = await this.#pool.connect();
+    try {
+      await client.query('BEGIN');
+      await client.query(
+        `UPDATE game_mission_claim
+            SET status = 'paid', journal_id = $4, paid_at = now(), version = version + 1
+          WHERE world_id = $1 AND character_id = $2 AND mission_id = $3`,
+        [worldId, characterId, missionId, journalId],
+      );
+      if (this.#notifications !== undefined) {
+        const mission = await client.query<{ title: string }>(
+          `SELECT title FROM game_mission WHERE world_id = $1 AND mission_id = $2`,
+          [worldId, missionId],
+        );
+        await this.#notifications.publish(client, {
+          worldId,
+          eventType: 'mission.claimed',
+          actorId: characterId,
+          aggregateId: missionId,
+          dedupeKey: `mission-claim:${worldId}:${characterId}:${missionId}`,
+          payload: {
+            missionId,
+            characterId,
+            missionTitle: mission.rows[0]?.title ?? 'Misión',
+            rewardCupMinor,
+            journalId,
+          },
+        });
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async #progress(

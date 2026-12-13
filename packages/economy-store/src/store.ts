@@ -14,6 +14,7 @@
  */
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
+import type { NotificationEventPort } from '@nemesis/notifications';
 import type { PolicyGate } from './policy.js';
 import {
   EconomyError,
@@ -128,17 +129,21 @@ export interface EconomyStoreOptions {
   readonly allowTestOnly?: boolean;
   /** Políticas activas que deben permitir la operación antes de confirmarla. */
   readonly policyGate?: PolicyGate;
+  /** Puerto durable de notificaciones; ausente en pruebas unitarias. */
+  readonly notifications?: NotificationEventPort;
 }
 
 export class EconomyStore implements EconomyService {
   readonly #pool: Pool;
   readonly #rules: EconomyRuleSet;
   readonly #policyGate: PolicyGate | undefined;
+  readonly #notifications: NotificationEventPort | undefined;
 
   constructor(options: EconomyStoreOptions) {
     this.#pool = options.pool;
     this.#rules = options.ruleSet ?? ECONOMY_RULE_SET_V0;
     this.#policyGate = options.policyGate;
+    this.#notifications = options.notifications;
     if (options.nodeEnv !== undefined) {
       assertRuleSetAllowed(this.#rules, {
         nodeEnv: options.nodeEnv,
@@ -149,6 +154,21 @@ export class EconomyStore implements EconomyService {
 
   get rules(): EconomyRuleSet {
     return this.#rules;
+  }
+
+  async #publishNotification(
+    client: PoolClient,
+    worldId: string,
+    draft: {
+      eventType: string;
+      actorId: string;
+      aggregateId: string;
+      dedupeKey: string;
+      payload: Record<string, unknown>;
+    },
+  ): Promise<void> {
+    if (this.#notifications === undefined) return;
+    await this.#notifications.publish(client, { worldId, ...draft });
   }
 
   async bootstrap(worldId: string): Promise<void> {
@@ -194,6 +214,10 @@ export class EconomyStore implements EconomyService {
           409,
         );
       }
+      // Un mundo arrancado con una versión anterior puede no tener las
+      // cuentas de sistema añadidas después (p. ej. TRADE_ESCROW). Se
+      // completan de forma idempotente antes de validar la integridad.
+      await this.#ensureSystemAccounts(client, worldId);
       await this.#assertBootstrapIntegrity(client, worldId);
       return;
     }
@@ -212,24 +236,7 @@ export class EconomyStore implements EconomyService {
         [worldId, book.bookCode, book.institutionCode, book.currency],
       );
     }
-    for (const account of SYSTEM_ACCOUNTS) {
-      await client.query(
-        `INSERT INTO economy_account (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
-         VALUES ($1, $2, $3, $4, $5, $6, $7,
-                 (SELECT currency FROM economy_ledger_book WHERE world_id = $1 AND book_code = $3), $8)
-         ON CONFLICT (world_id, book_code, code) WHERE owner_kind <> 'character' DO NOTHING`,
-        [
-          worldId,
-          randomUUID(),
-          account.bookCode,
-          account.code,
-          account.kind,
-          account.ownerKind,
-          account.ownerId,
-          account.allowNegative,
-        ],
-      );
-    }
+    await this.#ensureSystemAccounts(client, worldId);
 
     // Regla versionada y tasa inicial de CADECA.
     await client.query(
@@ -330,6 +337,29 @@ export class EconomyStore implements EconomyService {
              completed_at = now()`,
       [worldId, this.#rules.ruleSet, this.#rules.version, ruleSetChecksum(this.#rules)],
     );
+  }
+
+  /** Inserta cuentas de sistema ausentes sin tocar las existentes. */
+  async #ensureSystemAccounts(client: PoolClient, worldId: string): Promise<void> {
+    for (const account of SYSTEM_ACCOUNTS) {
+      await client.query(
+        `INSERT INTO economy_account (world_id, id, book_code, code, kind, owner_kind, owner_id, currency, allow_negative)
+         SELECT $1, $2, $3, $4, $5, $6, $7, b.currency, $8
+           FROM economy_ledger_book b
+          WHERE b.world_id = $1 AND b.book_code = $3
+         ON CONFLICT (world_id, book_code, code) WHERE owner_kind <> 'character' DO NOTHING`,
+        [
+          worldId,
+          randomUUID(),
+          account.bookCode,
+          account.code,
+          account.kind,
+          account.ownerKind,
+          account.ownerId,
+          account.allowNegative,
+        ],
+      );
+    }
   }
 
   /** Comprueba que la marca de bootstrap no oculta datos faltantes o corruptos. */
@@ -856,6 +886,13 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.transfer.posted',
+        actorId: characterId,
+        aggregateId: journalId,
+        dedupeKey: `economy-transfer:${journalId}`,
+        payload: { journalId, fromCharacterId: characterId, toCharacterId, amountMinor },
+      });
       return view;
     });
   }
@@ -1179,6 +1216,19 @@ export class EconomyStore implements EconomyService {
       };
       void nemJournal;
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, result);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.conversion.confirmed',
+        actorId: characterId,
+        aggregateId: conversionId,
+        dedupeKey: `economy-conversion:${conversionId}`,
+        payload: {
+          conversionId,
+          characterId,
+          nemMinor: result.nemMinor,
+          netCuprMinor: result.netCuprMinor,
+          feeCuprMinor: result.feeCuprMinor,
+        },
+      });
       return result;
     });
   }
@@ -1326,6 +1376,20 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, characterId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.purchase.confirmed',
+        actorId: characterId,
+        aggregateId: journalId,
+        dedupeKey: `economy-purchase:${purchaseId}`,
+        payload: {
+          journalId,
+          characterId,
+          productId,
+          units,
+          totalMinor: plan.totalMinor,
+          channel: 'state',
+        },
+      });
       return view;
     });
   }
@@ -1620,6 +1684,34 @@ export class EconomyStore implements EconomyService {
         replayed: false,
       };
       await this.#storeOperation(client, worldId, buyerId, idempotencyKey, idem.hash, view);
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.purchase.confirmed',
+        actorId: buyerId,
+        aggregateId: journalId,
+        dedupeKey: `economy-purchase:${journalId}:${buyerId}`,
+        payload: {
+          journalId,
+          characterId: buyerId,
+          productId: listing.product_id,
+          units,
+          totalMinor: plan.grossMinor,
+          channel: 'revolico',
+        },
+      });
+      await this.#publishNotification(client, worldId, {
+        eventType: 'economy.sale.confirmed',
+        actorId: buyerId,
+        aggregateId: journalId,
+        dedupeKey: `economy-sale:${journalId}:${listing.seller_id}`,
+        payload: {
+          journalId,
+          sellerId: listing.seller_id,
+          buyerId,
+          productId: listing.product_id,
+          units,
+          netMinor: plan.sellerNetMinor,
+        },
+      });
       return view;
     });
   }

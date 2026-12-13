@@ -2,6 +2,7 @@ import path from 'node:path';
 import { buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
 import {
+  BrevoApiEmailTransport,
   CaptureEmailTransport,
   DisabledEmailTransport,
   IdentityStore,
@@ -11,10 +12,17 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { EconomyWorldStore } from '@nemesis/economy-world';
+import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
+import { NotificationEventPublisher, NotificationStore } from '@nemesis/notifications';
+import { PublicPortalStore } from './portal.js';
+import { CharacterOnboardingStore } from './onboarding.js';
+import { PresenceStore } from './presence.js';
+import { AdminAuthStore } from './adminAuth.js';
+import { EditorialStore } from './editorial.js';
 import { Kernel } from '@nemesis/kernel';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
 import {
@@ -54,10 +62,18 @@ function createMailTransport(config: ApiEnv): EmailTransport {
         // parseApiEnv ya lo habría rechazado; se evita un fallback silencioso.
         throw new Error('SMTP_URL es obligatoria con MAIL_TRANSPORT=smtp');
       }
-      return new SmtpEmailTransport(
-        config.smtpUrl,
-        `no-reply@${new URL(config.appOrigin).hostname}`,
-      );
+      if (config.mailFrom === null) {
+        throw new Error('MAIL_FROM es obligatoria con MAIL_TRANSPORT=smtp');
+      }
+      return new SmtpEmailTransport(config.smtpUrl, config.mailFrom);
+    case 'brevo_api':
+      if (config.brevoApiKey === null) {
+        throw new Error('BREVO_API_KEY es obligatoria con MAIL_TRANSPORT=brevo_api');
+      }
+      if (config.mailFrom === null) {
+        throw new Error('MAIL_FROM es obligatoria con MAIL_TRANSPORT=brevo_api');
+      }
+      return new BrevoApiEmailTransport(config.brevoApiKey, config.mailFrom);
     case 'disabled':
       return new DisabledEmailTransport();
   }
@@ -78,18 +94,32 @@ const pool = createPgPool({
 });
 
 const policyStore = new PolicyStore({ pool });
+const notificationEvents = new NotificationEventPublisher();
+const notificationStore = new NotificationStore({ pool });
 const economyStore = new EconomyStore({
   pool,
   ruleSet: economyRuleSet,
   nodeEnv: env.nodeEnv,
   allowTestOnly: env.economyRuleSetAllowTestOnly,
   policyGate: new PolicyGate(policyStore),
+  notifications: notificationEvents,
 });
 
+const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
+const npcEconomy = new NpcEconomyStore({ pool });
+const npcAutonomy = new NpcAutonomyStore({
+  pool,
+  owner: 'api-seed',
+  leaseMs: 30_000,
+  batchSize: 20,
+  cycleMs: 60_000,
+  economy: npcEconomy,
+});
 const gameStore = createGameStore({
   pool,
   economy: economyStore,
   policies: policyStore,
+  notifications: notificationEvents,
 });
 const adminResolver =
   env.adminToken === null
@@ -98,18 +128,25 @@ const adminResolver =
 
 const identity = new IdentityStore(pool);
 const chatHub = new ChatHub();
+const onboarding = new CharacterOnboardingStore(pool);
+const presence = new PresenceStore(pool);
+const adminAuth =
+  env.adminSecretKey === null ? null : new AdminAuthStore({ pool, secretKey: env.adminSecretKey });
+const editorial = new EditorialStore(pool, adminAuth ?? undefined);
 const auth = {
   store: identity,
   config: {
     nodeEnv: env.nodeEnv,
     appOrigin: env.appOrigin,
     mail: createMailTransport(env),
+    emailVerificationRequired: env.emailVerificationRequired,
     now: () => new Date(),
     sessionTtlMs: env.sessionTtlMs,
     emailTokenTtlMs: env.emailTokenTtlMs,
     resetTokenTtlMs: env.resetTokenTtlMs,
     worldId: env.worldId,
   },
+  onSessionRevoked: (sessionId: string) => presence.disconnectSession(sessionId, new Date()),
 };
 
 async function databaseProbe(): Promise<void> {
@@ -129,6 +166,12 @@ const kernel = new Kernel({
     maxDelayMs: env.kernelRetryMaxDelayMs,
     backoff: 2,
   },
+});
+
+const portal = new PublicPortalStore({
+  pool,
+  kernel,
+  expectedMigrations,
 });
 kernel.register({
   manifest: {
@@ -153,6 +196,7 @@ kernel.register({
   start: async () => {
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
+    await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   },
   health: databaseHealth,
 });
@@ -183,9 +227,42 @@ for (const [id, name, owner, dependency] of kernelServices) {
 const app = buildApp({
   pool,
   nodeEnv: env.nodeEnv,
+  ...(env.edgeProxySecret === null ? {} : { edgeProxy: { secret: env.edgeProxySecret } }),
   expectedMigrations,
   kernel,
   auth,
+  onboarding: {
+    service: onboarding,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+  },
+  presence: {
+    service: presence,
+    identity,
+    allowedOrigins: [env.appOrigin],
+  },
+  editorial: { service: editorial },
+  ...(adminAuth === null
+    ? {}
+    : {
+        admin: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          portal,
+          editorial,
+          pool,
+        },
+      }),
+  portal: {
+    service: portal,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    kernel,
+    expectedMigrations,
+  },
   movement: {
     service: new PlayerStateStore({ pool }),
     // El personaje de la sesión autenticada es la única fuente del playerId.
@@ -199,6 +276,11 @@ const app = buildApp({
     // Sin ADMIN_TOKEN, los endpoints de administración responden 403.
     admins: adminResolver,
   },
+  economyWorld: {
+    service: economyWorldStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+  },
   game: {
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
@@ -209,6 +291,8 @@ const app = buildApp({
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    autonomy: npcAutonomy,
+    institutions: npcAutonomy,
   },
   missions: {
     service: gameStore,
@@ -224,12 +308,23 @@ const app = buildApp({
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     audit: gameStore,
+    onBlocked: (worldId, ownerId, targetId) =>
+      chatHub.closePair(worldId, ownerId, targetId, 'chat_blocked'),
   },
   socialNetwork: {
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
     audit: gameStore,
+    now: () => Date.now(),
+  },
+  notifications: {
+    service: notificationStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    admins: adminResolver,
+    enabled: env.notificationsEnabled,
+    consumeRateLimit: (scope, limit, windowMs, nowMs) =>
+      identity.consumeRateLimit(scope, limit, windowMs, new Date(nowMs)),
     now: () => Date.now(),
   },
   chat: {
@@ -341,7 +436,7 @@ try {
     event: 'api.listening',
     address,
     nodeEnv: env.nodeEnv,
-    expectedMigrations: expectedMigrations.length,
+    expectedMigrations,
     mailTransport: env.mailTransport,
   });
   kernelHealthTimer = setInterval(() => {

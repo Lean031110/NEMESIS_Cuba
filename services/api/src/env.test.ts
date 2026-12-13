@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseApiEnv } from './env.js';
 
 const VALID_URL = 'postgres://user:pass@localhost:5432/nemesis';
+const EDGE = 's'.repeat(32);
 
 describe('services/api — validación de entorno', () => {
   it('exige DATABASE_URL', () => {
@@ -18,13 +19,19 @@ describe('services/api — validación de entorno', () => {
     const result = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       PORT: '8080',
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'disabled',
     });
 
     expect(result.issues).toEqual([]);
-    expect(result.env).toMatchObject({ nodeEnv: 'production', port: 8080, databaseUrl: VALID_URL });
+    expect(result.env).toMatchObject({
+      nodeEnv: 'production',
+      port: 8080,
+      databaseUrl: VALID_URL,
+    });
   });
 
   it('aplica los límites por defecto de pool y apagado', () => {
@@ -56,7 +63,9 @@ describe('services/api — validación de entorno', () => {
     const prod = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'disabled',
     });
     expect(prod.env?.chatEnabled).toBe(false);
@@ -123,14 +132,25 @@ describe('services/api — validación de entorno', () => {
     const insecure = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'http://nemesis.example',
     });
     expect(insecure.issues.some((issue) => issue.field === 'APP_ORIGIN')).toBe(true);
 
+    const stagingInsecure = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      EDGE_PROXY_SECRET: EDGE,
+      APP_ORIGIN: 'http://staging.nemesis.example',
+    });
+    expect(stagingInsecure.issues.some((issue) => issue.field === 'APP_ORIGIN')).toBe(true);
+
     const capture = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'capture',
     });
     expect(capture.issues.some((issue) => issue.field === 'MAIL_TRANSPORT')).toBe(true);
@@ -140,7 +160,9 @@ describe('services/api — validación de entorno', () => {
     const smtp = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
       MAIL_TRANSPORT: 'smtp',
     });
     expect(smtp.issues.some((issue) => issue.field === 'SMTP_URL')).toBe(true);
@@ -148,9 +170,41 @@ describe('services/api — validación de entorno', () => {
     const disabled = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
     });
     expect(disabled.env?.mailTransport).toBe('disabled');
+  });
+
+  it('permite staging con correo deshabilitado sin relajar la verificación obligatoria', () => {
+    const staging = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EDGE_PROXY_SECRET: EDGE,
+      EMAIL_VERIFICATION_REQUIRED: 'true',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(staging.issues).toEqual([]);
+    expect(staging.env).toMatchObject({
+      nodeEnv: 'staging',
+      mailTransport: 'disabled',
+      emailVerificationRequired: true,
+    });
+
+    const production = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      EDGE_PROXY_SECRET: EDGE,
+      EMAIL_VERIFICATION_REQUIRED: 'true',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(production.env).toBeNull();
+    expect(production.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(
+      true,
+    );
   });
 
   it('no incluye la cadena en el mensaje de error (no filtra credenciales)', () => {
@@ -177,19 +231,25 @@ describe('services/api — validación de entorno', () => {
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'staging',
       APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 's'.repeat(32),
     });
     expect(staging.env?.economyRuleSetAllowTestOnly).toBe(false);
     const stagingOptIn = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'staging',
       APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 's'.repeat(32),
       ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
     });
     expect(stagingOptIn.env?.economyRuleSetAllowTestOnly).toBe(true);
     const production = parseApiEnv({
       DATABASE_URL: VALID_URL,
       NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
       APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
       ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
     });
     expect(production.env).toBeNull();
@@ -217,5 +277,148 @@ describe('services/api — validación de entorno', () => {
   it('sin ADMIN_TOKEN no hay administradores', () => {
     const result = parseApiEnv({ DATABASE_URL: VALID_URL });
     expect(result.env?.adminToken).toBeNull();
+  });
+
+  it('la verificación de correo está activada por defecto y se puede desactivar', () => {
+    const defaults = parseApiEnv({ DATABASE_URL: VALID_URL });
+    expect(defaults.env?.emailVerificationRequired).toBe(true);
+    const off = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(off.issues).toEqual([]);
+    expect(off.env?.emailVerificationRequired).toBe(false);
+    const invalid = parseApiEnv({ DATABASE_URL: VALID_URL, EMAIL_VERIFICATION_REQUIRED: 'si' });
+    expect(invalid.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(
+      true,
+    );
+  });
+
+  it('rechaza producción con verificación exigida y correo deshabilitado', () => {
+    const result = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
+      APP_ORIGIN: 'https://nemesis.example',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(result.env).toBeNull();
+    expect(result.issues.some((issue) => issue.field === 'EMAIL_VERIFICATION_REQUIRED')).toBe(true);
+  });
+
+  it('valida SMTP de Gmail con TLS implícito y remitente explícito', () => {
+    const ok = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      EDGE_PROXY_SECRET: EDGE,
+      APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'true',
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_FROM: 'cuenta@gmail.com',
+      SMTP_URL: 'smtps://cuenta%40gmail.com:clave%20de%20aplicacion@smtp.gmail.com:465',
+    });
+    expect(ok.issues).toEqual([]);
+    expect(ok.env).toMatchObject({
+      mailTransport: 'smtp',
+      mailFrom: 'cuenta@gmail.com',
+      emailVerificationRequired: true,
+    });
+  });
+
+  it('no lanza con una SMTP_URL mal formada y exige MAIL_FROM', () => {
+    const malformed = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_FROM: 'cuenta@gmail.com',
+      SMTP_URL: 'smtp://',
+    });
+    expect(malformed.env).toBeNull();
+    expect(malformed.issues.some((issue) => issue.field === 'SMTP_URL')).toBe(true);
+    const noFrom = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'smtp',
+      SMTP_URL: 'smtps://u:p@smtp.gmail.com:465',
+    });
+    expect(noFrom.issues.some((issue) => issue.field === 'MAIL_FROM')).toBe(true);
+  });
+
+  it('rechaza combinaciones incoherentes de puerto y protocolo SMTP', () => {
+    const implicit = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_FROM: 'cuenta@gmail.com',
+      SMTP_URL: 'smtp://u:p@smtp.gmail.com:465',
+    });
+    expect(implicit.issues.some((issue) => issue.field === 'SMTP_URL')).toBe(true);
+    const starttls = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_FROM: 'cuenta@gmail.com',
+      SMTP_URL: 'smtps://u:p@smtp.gmail.com:587',
+    });
+    expect(starttls.issues.some((issue) => issue.field === 'SMTP_URL')).toBe(true);
+  });
+});
+
+describe('parseApiEnv — correo Brevo y borde', () => {
+  it('exige clave y remitente cuando MAIL_TRANSPORT=brevo_api', () => {
+    const missing = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'brevo_api',
+    });
+    expect(missing.env).toBeNull();
+    expect(missing.issues.some((issue) => issue.field === 'BREVO_API_KEY')).toBe(true);
+    expect(missing.issues.some((issue) => issue.field === 'MAIL_FROM')).toBe(true);
+  });
+
+  it('acepta Brevo con clave y remitente verificados', () => {
+    const result = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'brevo_api',
+      BREVO_API_KEY: 'x'.repeat(40),
+      MAIL_FROM: 'no-reply@example.com',
+    });
+    expect(result.issues).toEqual([]);
+    expect(result.env?.mailTransport).toBe('brevo_api');
+    expect(result.env?.brevoApiKey).toBe('x'.repeat(40));
+    expect(result.env?.mailFrom).toBe('no-reply@example.com');
+  });
+
+  it('rechaza la clave de Brevo si sobra en otro transporte', () => {
+    const result = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      MAIL_TRANSPORT: 'capture',
+      BREVO_API_KEY: 'x'.repeat(40),
+    });
+    expect(result.issues.some((issue) => issue.field === 'BREVO_API_KEY')).toBe(true);
+  });
+
+  it('exige el secreto de borde en staging/producción y valida su longitud', () => {
+    const missing = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+    });
+    expect(missing.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
+
+    const production = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'production',
+      APP_ORIGIN: 'https://nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      MAIL_TRANSPORT: 'disabled',
+    });
+    expect(production.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
+
+    const short = parseApiEnv({
+      DATABASE_URL: VALID_URL,
+      NODE_ENV: 'staging',
+      APP_ORIGIN: 'https://staging.nemesis.example',
+      EMAIL_VERIFICATION_REQUIRED: 'false',
+      EDGE_PROXY_SECRET: 'corta',
+    });
+    expect(short.issues.some((issue) => issue.field === 'EDGE_PROXY_SECRET')).toBe(true);
   });
 });

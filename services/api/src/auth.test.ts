@@ -6,8 +6,12 @@ import {
   normalizeEmail,
   normalizeUsername,
   originAllowed,
+  parseOriginTerritoryBody,
   readCookie,
   registrationWorldId,
+  testMailboxEnabled,
+  validateFullName,
+  validatePhone,
   validateEmail,
   validatePassword,
   validateUsername,
@@ -39,6 +43,50 @@ describe('services/api — contraseñas', () => {
   });
 });
 
+describe('services/api — identidad privada', () => {
+  it('acepta nombres completos razonables y normaliza espacios', () => {
+    expect(validateFullName('  Ana   María  Pérez ')).toBe('Ana María Pérez');
+    expect(validateFullName("O'Neil Díaz")).toBe("O'Neil Díaz");
+    expect(validateFullName('A')).toBeNull();
+    expect(validateFullName('Ana123')).toBeNull();
+    expect(validateFullName(undefined)).toBeNull();
+  });
+
+  it('valida teléfonos sin convertirlos en identidad pública', () => {
+    expect(validatePhone('+53 5555 1234')).toBe('+53 5555 1234');
+    expect(validatePhone('5555-1234')).toBe('5555-1234');
+    expect(validatePhone('123')).toBeNull();
+    expect(validatePhone('llama al 5555')).toBeNull();
+    expect(validatePhone(undefined)).toBeNull();
+  });
+});
+
+describe('services/api — territorio de origen del personaje', () => {
+  it('acepta los ids del catálogo de primer nivel', () => {
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-camaguey' })).toEqual({
+      originTerritoryId: 'cu-camaguey',
+    });
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-isla-de-la-juventud' })).toEqual({
+      originTerritoryId: 'cu-isla-de-la-juventud',
+    });
+  });
+
+  it('rechaza municipios subordinados, ids inventados y campos extra', () => {
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-camaguey-camaguey' })).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: 'cu-narnia' })).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: '' })).toBeNull();
+    expect(
+      parseOriginTerritoryBody({
+        originTerritoryId: 'cu-camaguey',
+        province: 'Camagüey',
+      }),
+    ).toBeNull();
+    expect(parseOriginTerritoryBody(null)).toBeNull();
+    expect(parseOriginTerritoryBody([])).toBeNull();
+    expect(parseOriginTerritoryBody({ originTerritoryId: 7 })).toBeNull();
+  });
+});
+
 describe('services/api — normalización', () => {
   it('normaliza usuario y correo sin perder el valor original', () => {
     expect(validateUsername('  Jugador_Uno ')).toBe('Jugador_Uno');
@@ -47,6 +95,20 @@ describe('services/api — normalización', () => {
     expect(validateEmail(' Uno@Example.com ')).toBe('Uno@Example.com');
     expect(normalizeEmail(' Uno@Example.com ')).toBe('uno@example.com');
     expect(validateEmail('sin-arroba')).toBeNull();
+  });
+});
+
+describe('services/api — buzón de pruebas', () => {
+  const capture = { kind: 'capture' as const, async send() {} };
+
+  it('solo se habilita en desarrollo y pruebas', () => {
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'development' })).toBe(true);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'test' })).toBe(true);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'staging' })).toBe(false);
+    expect(testMailboxEnabled({ mail: capture, nodeEnv: 'production' })).toBe(false);
+    expect(
+      testMailboxEnabled({ mail: { kind: 'disabled', async send() {} }, nodeEnv: 'test' }),
+    ).toBe(false);
   });
 });
 
@@ -77,5 +139,18 @@ describe('services/api — cookies y origen', () => {
     expect(originAllowed(request({}), CONFIG)).toBe(true);
     // En producción no se acepta http://localhost como origen de confianza.
     expect(originAllowed(request({ origin: 'http://localhost:5173' }), CONFIG)).toBe(false);
+    // Staging tampoco: el bypass local solo existe en desarrollo y pruebas.
+    expect(
+      originAllowed(request({ origin: 'http://localhost:5173' }), {
+        ...CONFIG,
+        nodeEnv: 'staging',
+      }),
+    ).toBe(false);
+    expect(
+      originAllowed(request({ origin: 'http://localhost:5173' }), {
+        ...CONFIG,
+        nodeEnv: 'development',
+      }),
+    ).toBe(true);
   });
 });
