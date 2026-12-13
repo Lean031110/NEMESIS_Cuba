@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches:
+      - integrate/40-metabolism
       - feature/frontend-progressive-development
       - main
       - feature/p2-account-auth-browser-e2e
@@ -58,6 +59,8 @@ jobs:
           npm run test:admin
       - name: Recorrido completo en navegador real
         run: npm run test:e2e
+      - name: Dos jugadores, reconexión y bloqueo
+        run: npm run test:e2e:two-player
       - name: Publicar capturas y trazas de red
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

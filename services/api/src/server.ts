@@ -12,8 +12,14 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { EconomyWorldStore } from '@nemesis/economy-world';
-import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import {
+  PlayerInstitutionStore,
+  NpcAutonomyStore,
+  NpcEconomyStore,
+  PolicyGate,
+  PolicyStore,
+} from '@nemesis/game-store';
+import { assertWorldEconomyAllowed, EconomyWorldStore } from '@nemesis/economy-world';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -29,6 +35,8 @@ import {
   createPgPool,
   loadMigrations,
   migrationIdentities,
+  verifySchema,
+  sqlClientFrom,
   redactConnectionString,
   waitForDatabase,
 } from '@nemesis/runtime';
@@ -44,10 +52,12 @@ if (!env) {
 
 let economyRuleSet;
 try {
-  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+  const policy = {
     nodeEnv: env.nodeEnv,
     allowTestOnly: env.economyRuleSetAllowTestOnly,
-  });
+  };
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, policy);
+  assertWorldEconomyAllowed(policy);
 } catch (error) {
   console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);
@@ -83,7 +93,8 @@ function createMailTransport(config: ApiEnv): EmailTransport {
 // no hay una segunda lista manual que pueda quedar desincronizada.
 const migrationsDir =
   process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-const expectedMigrations = migrationIdentities(loadMigrations(migrationsDir));
+const migrationFiles = loadMigrations(migrationsDir);
+const expectedMigrations = migrationIdentities(migrationFiles);
 
 const pool = createPgPool({
   connectionString: env.databaseUrl,
@@ -109,6 +120,7 @@ const economyWorldStore = new EconomyWorldStore({ pool, ledger: economyStore });
 const npcEconomy = new NpcEconomyStore({ pool });
 const npcAutonomy = new NpcAutonomyStore({
   pool,
+  tickMs: env.tickMs,
   owner: 'api-seed',
   leaseMs: 30_000,
   batchSize: 20,
@@ -116,6 +128,8 @@ const npcAutonomy = new NpcAutonomyStore({
   economy: npcEconomy,
 });
 const gameStore = createGameStore({
+  tickMs: env.tickMs,
+  lifeRates: env.lifeRates,
   pool,
   economy: economyStore,
   policies: policyStore,
@@ -127,6 +141,7 @@ const adminResolver =
     : new BearerTokenAdminResolver(env.adminToken);
 
 const identity = new IdentityStore(pool);
+const institutionStore = new PlayerInstitutionStore({ pool });
 const chatHub = new ChatHub();
 const onboarding = new CharacterOnboardingStore(pool);
 const presence = new PresenceStore(pool);
@@ -168,7 +183,9 @@ const kernel = new Kernel({
   },
 });
 
+const checkMetabolismPolicy = () => gameStore.life.checkMetabolismPolicy(env.worldId);
 const portal = new PublicPortalStore({
+  checkMetabolismPolicy,
   pool,
   kernel,
   expectedMigrations,
@@ -181,8 +198,14 @@ kernel.register({
     version: '1.0.0',
     kind: 'critical',
   },
-  start: databaseProbe,
-  health: databaseHealth,
+  start: async () => {
+    await databaseProbe();
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+  },
+  health: async () => {
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+    return { state: 'READY' as const };
+  },
 });
 kernel.register({
   manifest: {
@@ -197,6 +220,9 @@ kernel.register({
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
     await npcAutonomy.ensureFirstNeighborhood(env.worldId);
+    await gameStore.ensureFoodCatalog(env.worldId);
+    await gameStore.ensureLifeRows(env.worldId, Date.now());
+    await gameStore.ensureTutorialMissions(env.worldId);
   },
   health: databaseHealth,
 });
@@ -208,6 +234,7 @@ const kernelServices = [
   ['npc', 'NPC', 'game', 'game'],
   ['missions', 'Misiones', 'game', 'game'],
   ['events', 'Eventos', 'game', 'game'],
+  ['institutions', 'Instituciones y membresías', 'game', 'game'],
 ] as const;
 for (const [id, name, owner, dependency] of kernelServices) {
   kernel.register({
@@ -225,6 +252,7 @@ for (const [id, name, owner, dependency] of kernelServices) {
 }
 
 const app = buildApp({
+  checkMetabolismPolicy,
   pool,
   nodeEnv: env.nodeEnv,
   ...(env.edgeProxySecret === null ? {} : { edgeProxy: { secret: env.edgeProxySecret } }),
@@ -285,6 +313,11 @@ const app = buildApp({
     service: gameStore,
     principals: new SessionPrincipalResolver(identity, () => new Date()),
     admins: adminResolver,
+  },
+  institutions: {
+    service: institutionStore,
+    principals: new SessionPrincipalResolver(identity, () => new Date()),
+    now: () => Date.now(),
   },
   npc: {
     service: gameStore,

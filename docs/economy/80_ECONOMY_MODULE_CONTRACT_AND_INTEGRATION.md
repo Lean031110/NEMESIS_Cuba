@@ -45,7 +45,15 @@ módulo escribe estas tablas.
 (8-128, `[A-Za-z0-9._:-]`); respuesta `accepted` con recibo o error tipado
 (`{error: código}` con códigos estables); repetir la misma clave con el mismo
 contenido devuelve el recibo con `replayed: true` y con otro contenido → 409.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6ca37ab1e23e108479672865d3d26f3d1d437f1a832c467e37305fecd8e305ec -->
+
 El cliente envía cantidades; nunca precios, impuestos ni saldos.
+
+En CADECA, `quotes` devuelve también `quoteId`. El teléfono conserva ese identificador y la misma clave de idempotencia al reintentar `conversions` con `{nem, quoteId}`. El servidor recupera primero el recibo aunque la cotización haya vencido. Para una operación nueva recalcula los términos bajo bloqueo de la tasa: si han cambiado o ha pasado el vencimiento, responde 422 `cadeca_rate_expired` sin débito. Se debe volver a cotizar y confirmar. El identificador vincula la confirmación; no autoriza pagos ni sustituye los controles de cuenta. Por compatibilidad, `{nem}` sin identificador conserva la conversión directa a la tasa vigente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## D. Eventos y outbox
 

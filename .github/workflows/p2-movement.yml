@@ -3,6 +3,7 @@ name: P2 — movimiento autoritativo con PostgreSQL real
 on:
   push:
     branches:
+      - integrate/40-metabolism
       - feature/frontend-progressive-development
       - main
       - feat/p1-api-migrations-worker

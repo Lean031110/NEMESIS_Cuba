@@ -425,6 +425,7 @@ export interface WorldEconomyService {
   bootstrap(worldId: string): Promise<void>;
   listGoods(worldId: string): Promise<readonly GoodView[]>;
   listRecipes(worldId: string): Promise<readonly RecipeView[]>;
+  listVacancies(worldId: string): Promise<readonly JobView[]>;
   listPrices(worldId: string): Promise<readonly PriceView[]>;
   listCompanies(worldId: string, characterId: string): Promise<readonly CompanyView[]>;
   companyDashboard(

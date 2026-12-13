@@ -1,4 +1,16 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:764cb633be06e130d3b11238393ba8e49c7aa4470ec9ce5a8771a08ac0b8cdbb -->
+
 # Matriz de pruebas y resultados
+
+## Cobertura de consolidación (12 de diciembre de 2026)
+
+Validar con PostgreSQL 17 y 18: `npm run test:migrations` (0016 a 0031, datos y reintento), `test:game`, `test:institutions`, `test:ledger`, `test:economy-core` y `test:economy-world` mediante npm run. Ejecutar `npm run test:e2e` en 360×640, 390×844, 768×1024, 1280×720 y 1366×768, y por separado `npm run test:e2e:two-player`. Son requisitos, no resultados de CI.
+
+## Evidencia histórica
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Ejecución:** 2026-12-09, PostgreSQL 17.12 embebido, Node 22/24.
 **Comando:** `npm run test:all` → **EXIT 0**.
@@ -27,7 +39,22 @@ Phaser, persistencia tras recarga, logout y el recorrido completo de dos
 jugadores (amistad, chat en vivo, no leídos, bloqueo, desbloqueo y reinicio de
 API).
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8ee2cb10e464832cd211e74034d0c69dd9f5a4173890ba800c701860b03f2fcc -->
+
+## Integración #40: comprobaciones del candidato
+
+| Comando | Propiedad que comprueba |
+|---|---|
+| `test:migrations` | PostgreSQL 17/18: instalación vacía sin procesos, actualización desde 0026 con datos, catálogo completo y rechazo de checksum incompatible. |
+| `test:institutions` | Plazas, permisos, invitaciones, reintentos entre instituciones y rollback de la membresía. |
+| `test:game` | Consumo atómico, conservación de stock y coordinación del reloj con trabajadores concurrentes. |
+| `test:e2e` | Dos sesiones, contratos NPC y jugadores, alimentación, HUD, movimiento, persistencia, chat y notificaciones en cinco tamaños. |
+
 ## 2. Matriz por módulo
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Módulo | Unitarias | Integración | Seguridad | Estado |
 |---|---|---|---|---|

@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cd80a72773f6a4f0cc6643766707593f730243a69fc1e809c6132cf414a0b647 -->
+
 # Fases, dependencias y criterios de aceptación
+
+El candidato incorpora metabolismo, alimentación, instituciones, OMEGA y ventanas de misión. Para cerrar las fases faltan comprobar integración en main, reglas económicas autorizadas y ensayo del corte. La eliminación de pausas y la autonomía avanzada de NPC son trabajos separados. La tabla siguiente refleja el corte histórico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Fecha:** 2026-12-07.
 **Regla:** una fase no se cierra porque exista un documento o una rama; se cierra

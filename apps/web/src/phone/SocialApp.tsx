@@ -13,6 +13,7 @@ import { relativeTime, shortId } from './format';
 
 export interface SocialAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly session: AuthSession;
   readonly initialTab?: 'amigos' | 'solicitudes' | 'buscar';
   readonly onOpenChat: (targetId: string) => void;
@@ -32,6 +33,7 @@ interface RequestRow {
 
 export function SocialApp({
   api,
+  sessionSignal,
   session,
   initialTab = 'amigos',
   onOpenChat,
@@ -110,10 +112,11 @@ export function SocialApp({
   }, [initialTab]);
 
   useEffect(() => {
+    if (sessionSignal?.aborted) return;
     void load();
     const timer = setInterval(() => void load(), 15_000);
     return () => clearInterval(timer);
-  }, [load, tab]);
+  }, [load, tab, sessionSignal]);
 
   async function run(key: string, action: () => Promise<void>): Promise<void> {
     const requestId = ++runRequestRef.current;

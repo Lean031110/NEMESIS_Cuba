@@ -86,7 +86,13 @@ Evidencia visual en `docs/evidence/2026-12-11/`:
 
 ## Despliegue continuo
 
-- Render: `autoDeployTrigger: checksPass`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ab414edcce024e94c3436cd67ef876a95107512af24fcdd5e69d3e1c940a6d3e -->
+
+- La referencia histórica a despliegues por checks no es operativa: el propietario confirmó `autoDeployTrigger: off` el 13 de diciembre de 2026. Consultar [estado y procedimiento](TEST_ENVIRONMENT.md#6-migraciones-y-arranque-de-staging).
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Cloudflare: workflow disparado por push a la rama de staging, espera
   CI/E2E/PostgreSQL 17/18/P1/P2/economía/migraciones/contenedor/secretos del
   mismo SHA, compila, despliega y ejecuta smoke HTTP + E2E remoto.

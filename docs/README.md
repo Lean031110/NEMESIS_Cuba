@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:187d1c7c0b779aa72e5f7662b92ccf832b5b7aac5bcb094100739bf45b0f9025 -->
+
 # Índice y organización documental — NÉMESIS CUBA
+
+El [procedimiento de migración](../db/migrations/README.md) describe el corte desde 0026 y la serie 0027–0031. Consultar la [matriz](testing/TEST_MATRIX.md) antes de promover el candidato.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Última revisión documental:** 2026-12-12 (America/Havana).  
 **Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El HEAD de main inspeccionado como base de este lote documental fue `07ee5a38` (2026-12-12). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
@@ -89,6 +97,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 29 | Misiones, eventos, encuestas y elecciones | Contenido vivo | CANÓNICO |
 | 30 | Vivienda, hogar y energía | Fachadas, unidades, red eléctrica | CANÓNICO |
 | 36 | Social, amistades, grupos y fiestas | Comunidad | CANÓNICO (social/) |
+| — | Instituciones y membresías | Organizaciones, roles e invitaciones | Contrato (institutions/) |
 
 ### Economía, banca y monetización
 
@@ -317,6 +326,10 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
+| `metabolism/README.md` | necesidades, alimentación, trabajador por lotes y benchmark |
+| `api/METABOLISM_OPENAPI.yaml` | contrato OpenAPI de vida, inventario, siesta y consumo |
+| `institutions/README.md` | instituciones y membresías de jugador |
+| `api/INSTITUTIONS_OPENAPI.yaml` | contrato OpenAPI de instituciones |
 | `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |

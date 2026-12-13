@@ -3,6 +3,7 @@ name: P1 — servicios con PostgreSQL real
 on:
   push:
     branches:
+      - integrate/40-metabolism
       - feature/frontend-progressive-development
       - main
       - hardening/outbox-lease-expiry-heartbeat
@@ -63,7 +64,7 @@ jobs:
       - name: El migrador falla sin DATABASE_URL (validación de configuración)
         run: |
           set +e
-          docker run --rm nemesis-cuba-ci:local node packages/runtime/dist/migrate-cli.js
+          docker run --rm nemesis-cuba-ci:local node packages/runtime/dist/migrate-cli.js --service-start
           code=$?
           set -e
           if [ "$code" -ne 2 ]; then

@@ -15,6 +15,8 @@ const MISSION: MissionDefinition = {
   rewardCupMinor: 500,
   active: true,
   version: 1,
+  startsAtMs: null,
+  expiresAtMs: null,
 };
 
 const PROGRESS: MissionProgressView = {
@@ -22,6 +24,8 @@ const PROGRESS: MissionProgressView = {
   current: 1,
   target: 1,
   completed: true,
+  availability: 'available',
+  available: true,
   claimStatus: 'none',
   journalId: null,
 };
@@ -131,6 +135,44 @@ describe('services/api — misiones', () => {
     });
     expect(created.statusCode).toBe(200);
     expect(service.upsertMission).toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('valida las ventanas antes de escribir la misión', async () => {
+    const service = fakeService();
+    const app = appWith(service);
+    const response = await app.inject({
+      method: 'PUT',
+      url: '/worlds/cuba/admin/missions/primera-compra',
+      headers: { authorization: 'Bearer admin-token' },
+      payload: {
+        title: 'Primera compra',
+        condition: { type: 'purchase_count', min: 1 },
+        startsAtMs: 200,
+        expiresAtMs: 100,
+      },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(service.upsertMission).not.toHaveBeenCalled();
+    await app.close();
+  });
+
+  it('traduce misión programada y caducada a 409', async () => {
+    const service = fakeService();
+    const app = appWith(service);
+    for (const code of ['mission_not_available', 'mission_expired']) {
+      service.claimMission = vi.fn(async () => {
+        const error = new Error(code) as Error & { code: string };
+        error.code = code;
+        throw error;
+      });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/worlds/cuba/players/me/missions/primera-compra/claim',
+        headers: { authorization: 'Bearer token-ana' },
+      });
+      expect(response.statusCode).toBe(409);
+    }
     await app.close();
   });
 

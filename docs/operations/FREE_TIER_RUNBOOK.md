@@ -88,15 +88,25 @@ El workspace ha sido seleccionado por el propietario:
 4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
 5. Confirmar el servicio real, su hostname y su deploy ID.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5f0deab0051088dc7da51f19edef42732295ee112b75a20371971d2aa55099e1 -->
+
 El Blueprint debe usar:
 - Node 22.
 - Build desde la raíz: `npm ci && npm run build`.
-- Start: migrador seguido de Fastify.
+- Start: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js` solo con el nuevo binario. Consultar [estado observado](TEST_ENVIRONMENT.md#6-migraciones-y-arranque-de-staging).
 - Health check: `/ready`.
-- `autoDeployTrigger: checksPass`.
+- `autoDeployTrigger: off`.
 - Rama de staging explícita, no producción.
 
+<!-- /coderabbit-ai-generated:v1 -->
+
 Variables esperadas en el servicio:
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f0ab1078676810f64f5db4dff246a34bd4e4d06bb2c52ebe158c22d1cc2e2b33 -->
 
 | Variable | Valor |
 |---|---|
@@ -104,7 +114,6 @@ Variables esperadas en el servicio:
 | `WORLD_ID` | `cuba-dev` |
 | `DB_POOL_MAX` | `5` |
 | `DATABASE_URL` | Neon pooled, rol `nemesis_staging_app` |
-| `MIGRATION_DATABASE_URL` | Neon directa, rol de migraciones |
 | `APP_ORIGIN` | Origen HTTPS final de Cloudflare |
 | `EDGE_PROXY_SECRET` | Secreto generado y distribuido directamente a Render y Cloudflare por las integraciones; no se guarda en GitHub |
 | `MAIL_TRANSPORT` | `brevo_api` en staging; el blueprint lo conserva con `sync: false` y no lo sustituye por `disabled` |
@@ -114,6 +123,8 @@ Variables esperadas en el servicio:
 | `ECONOMY_RULE_SET_ALLOW_TEST_ONLY` | `true`, solo en esta base TEST_ONLY |
 | `ADMIN_SECRET_KEY` | Render genera uno automáticamente con `generateValue`; no se expone |
 | `ADMIN_TOKEN` | No configurar hasta demostrar qué endpoint vigente lo consume |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 No publiques los valores en este runbook. Las variables que se cambien deben guardarse sin reemplazar las demás y sin desplegar antes de completar el lote de configuración.
 

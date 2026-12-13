@@ -1,4 +1,14 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1834b8967e7e78a4726b2c847c66fe01a9946f4e1178a485b09e3305d2c2c14a -->
+
 # Registro de decisiones — NÉMESIS CUBA
+
+## Coordinación técnica del 12 de diciembre de 2026
+
+En el candidato, 0027–0029 corresponden a metabolismo, alimentos e instituciones; 0030 a OMEGA y 0031 a misiones. No se reasignan versiones aplicadas. El [corte de migración](../db/migrations/README.md) conserva el historial de pausas. NC-101–105 son el objetivo de transición posterior. La aprobación de reglas del ledger no aprueba el catálogo ni las reglas de OMEGA: la API y el worker verifican ambos por separado. [ECON-101 a ECON-106](economy/89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md) siguen pendientes.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
@@ -233,6 +243,19 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   admite solo los 16 ids de primer nivel; `GET/PUT /auth/character/origin` exige
   sesión y CSRF. Es un dato de procedencia, no la ubicación actual.
 
+
+## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
+
+| ID | Decisión aprobada por el propietario | Regla obligatoria |
+|---|---|---|
+| NC-101 | El reloj mundial nunca se detiene, ni global ni individualmente. | Retirar pausa administrativa y cualquier compensación de tiempo personal. Continuidad 1:1 en desconexión, siesta, mantenimiento y downtime; migrar filas antiguas sin perder el tiempo transcurrido. |
+| NC-102 | La siesta de 30 segundos es una actividad del personaje, no una pausa. | El mundo y las necesidades continúan; el personaje descansa y recibe una recuperación configurada una sola vez al completar. |
+| NC-103 | El movimiento principal es tocar/clicar terreno caminable para fijar un destino. | Teléfono por toque y PC por clic; sin botones direccionales ni joystick visual. La ruta, velocidad y posición son autoridad del servidor. |
+| NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
+| NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
+
+Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.
+
 ## 2026-12-12 — Economía nacional viva (misión OMEGA ECONOMY)
 
 - **ECON-110: el ledger sigue siendo la única autoridad financiera.** La
@@ -283,15 +306,3 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
   `economy_household_cohort`. Un personaje empleado no altera el denominador de
   los cohortes ni el salario medio NPC.
-
-## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
-
-| ID | Decisión aprobada por el propietario | Regla obligatoria |
-|---|---|---|
-| NC-101 | El reloj mundial nunca se detiene, ni global ni individualmente. | Retirar pausa administrativa y cualquier compensación de tiempo personal. Continuidad 1:1 en desconexión, siesta, mantenimiento y downtime; migrar filas antiguas sin perder el tiempo transcurrido. |
-| NC-102 | La siesta de 30 segundos es una actividad del personaje, no una pausa. | El mundo y las necesidades continúan; el personaje descansa y recibe una recuperación configurada una sola vez al completar. |
-| NC-103 | El movimiento principal es tocar/clicar terreno caminable para fijar un destino. | Teléfono por toque y PC por clic; sin botones direccionales ni joystick visual. La ruta, velocidad y posición son autoridad del servidor. |
-| NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
-| NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
-
-Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.

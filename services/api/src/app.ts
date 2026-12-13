@@ -19,6 +19,10 @@ import {
 import { registerEconomyWorldRoutes, type EconomyWorldRouteOptions } from './economy-world.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
+import {
+  registerPlayerInstitutionRoutes,
+  type PlayerInstitutionRouteOptions,
+} from './institutions.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
 import { registerMissionRoutes, type MissionRouteOptions } from './missions.js';
 import { registerEventRoutes, type EventRouteOptions } from './events.js';
@@ -74,6 +78,7 @@ export interface EdgeProxyOptions {
 }
 
 export interface BuildAppOptions {
+  readonly checkMetabolismPolicy?: () => Promise<void>;
   readonly pool: Pool;
   readonly nodeEnv: string;
   /**
@@ -94,6 +99,8 @@ export interface BuildAppOptions {
   readonly economyWorld?: EconomyWorldRouteOptions;
   /** Vida, reloj, inventario y administración lúdica. */
   readonly game?: GameRouteOptions;
+  /** Instituciones y membresías. */
+  readonly institutions?: PlayerInstitutionRouteOptions;
   /** NPC: estado persistente, decisiones y acciones. */
   readonly npc?: NpcRouteOptions;
   /** Misiones y recompensas idempotentes. */
@@ -137,6 +144,13 @@ const startedAt = Date.now();
 
 const EDGE_PUBLIC_PATHS = new Set(['/health', '/health/live', '/ready']);
 
+const DIAGNOSTIC_ROUTES = new Set([
+  ...EDGE_PUBLIC_PATHS,
+  '/health/kernel',
+  '/health/ready',
+  '/public/status',
+]);
+
 function secretsEqual(left: string, right: string): boolean {
   const a = Buffer.from(left, 'utf8');
   const b = Buffer.from(right, 'utf8');
@@ -174,6 +188,8 @@ function registerEdgeGuard(app: FastifyInstance, secret: string): void {
  *   registra el detalle solo en el log del servidor.
  */
 export function buildApp(options: BuildAppOptions): FastifyInstance {
+  if (options.institutions && !options.auth) throw Error('institutions requires the auth guard');
+
   const expected = options.expectedMigrations;
   if (options.nodeEnv === 'production' && expected.length === 0) {
     throw new Error(
@@ -193,11 +209,26 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
     registerEdgeGuard(app, options.edgeProxy.secret);
   }
 
+  // Preserve liveness during recovery without admitting writes before schema verification.
+  const kernel = options.kernel;
+  if (kernel) {
+    app.addHook('onRequest', async (request, reply) => {
+      if (DIAGNOSTIC_ROUTES.has(request.routeOptions.url ?? '')) return;
+      const { state } = kernel.snapshot();
+      if (state !== 'READY' && state !== 'DEGRADED') {
+        return reply.code(503).send({
+          status: 'not_ready',
+          reason: state === 'FAILED' ? 'kernel_failed' : 'kernel_not_ready',
+        });
+      }
+    });
+  }
+
   app.addHook('onSend', async (request, reply, payload) => {
     const path = request.url.split('?')[0] ?? request.url;
     const privateSurface =
       /^\/(?:auth|admin)(?:\/|$)/.test(path) ||
-      /^\/worlds\/[^/]+\/players\/me(?:\/|$)/.test(path) ||
+      /^\/worlds\/[^/]+\/(?:players\/me|player-institutions)(?:\/|$)/.test(path) ||
       /^\/public\/(?:reports|suggestions)(?:\/|$)/.test(path) ||
       /^\/public\/debates\/[^/]+$/.test(path);
     if (privateSurface) reply.header('cache-control', 'no-store');
@@ -220,7 +251,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_not_configured' });
     }
 
-    const inspection = await inspectReadiness(options.pool, expected, options.kernel);
+    const inspection = await inspectReadiness(
+      options.pool,
+      expected,
+      options.kernel,
+      options.checkMetabolismPolicy,
+    );
     if (inspection.database === 'unavailable') {
       return reply.code(503).send({ status: 'not_ready', reason: 'database_unavailable' });
     }
@@ -244,6 +280,8 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
       return reply.code(503).send({ status: 'not_ready', reason: 'migrations_incoherent' });
     }
 
+    if (inspection.metabolism === 'unavailable')
+      return reply.code(503).send({ status: 'not_ready', reason: 'metabolism_unavailable' });
     const kernel = inspection.kernel;
     if (kernel?.state === 'FAILED') {
       return reply.code(503).send({ status: 'not_ready', reason: 'kernel_failed' });
@@ -316,6 +354,10 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.game !== undefined) {
     registerGameRoutes(app, options.game);
+  }
+
+  if (options.institutions !== undefined) {
+    registerPlayerInstitutionRoutes(app, options.institutions);
   }
 
   if (options.npc !== undefined) {

@@ -144,6 +144,18 @@ export function registerEconomyWorldRoutes(
   );
 
   app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/economy-world/jobs',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      return guard(reply, () => options.service.listVacancies(worldId));
+    },
+  );
+
+  app.get<{ Params: { worldId: string } }>(
     '/worlds/:worldId/economy-world/companies',
     async (request, reply) => {
       const worldId = request.params.worldId;

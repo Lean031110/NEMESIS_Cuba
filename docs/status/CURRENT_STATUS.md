@@ -1,4 +1,18 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8d9c54b9f6467a432dbe7ca5076aa413d4b1ce8ee680cee9d1675ebfe33657df -->
+
 # Estado actual de NÉMESIS CUBA
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a2090bc8d7b58bdcef0283a6d4546471b4d8943013d9da3d1d1c3ac8caeda3ee -->
+
+`main` en `7b508ed` incluye 0027–0030 (metabolismo, alimentos, instituciones y producción) por #72. La consolidación añade 0031 para misiones y corrige la integración en API, worker y teléfono. La integración de lugares #70 llegó a `51bfdcf`. Consultar el [runbook](../../db/migrations/README.md) antes de aplicar cambios. Los parámetros TEST_ONLY no son reglas aprobadas.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 

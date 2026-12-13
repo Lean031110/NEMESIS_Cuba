@@ -1,6 +1,12 @@
 # Desarrollo local
 
-**Requisitos:** Node.js 22+ (probado con 24), npm 10+, PostgreSQL 17/18 o Docker.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ac3351d0b7adb92db5846125e7ad3dfb13d5ae413a6c173dd1aa7c294c478185 -->
+
+**Requisitos:** Node.js según `engines` (probado con 22.24.0), npm 10+, PostgreSQL 17/18 o Docker. Exportar las variables en cada terminal; copiar `.env` no exporta el entorno de Node.
+
+<!-- /coderabbit-ai-generated:v1 -->
 **No se necesita Neon ni Cloudflare para ejecutar el backend.**
 
 ## 1. Instalación
@@ -18,13 +24,37 @@ Edita `.env` solo con credenciales locales desechables. Nunca confirmes `.env`.
 
 Con Docker:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fa313669bdd6a15ec2a23669c2ff7e151f15ea535c4a5b4c7bb65427eb7a94d3 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4def27cb6eceb8fbb763a6e2ee5d32f502a1287aa50db0b07eae2c124c97af72 -->
+
 ```bash
 docker compose up -d postgres
-npm run migrate
+MIGRATION_DATABASE_URL=postgres://nemesis:nemesis_local@127.0.0.1:5432/nemesis_cuba npm run migrate -- --apply
 ```
 
-Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0007`, registra checksums y falla si una migración cambió.
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ff68e5f1bdb860b01f7549c41287f6f600d41fc15c6a894d6c21751fd9d8e45d -->
+
+Sin Docker, configura `DATABASE_URL` para la aplicación y `MIGRATION_DATABASE_URL` directa para mantenimiento en la misma base local. El migrador lee
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:33aefbb0279dce5f3c53b4030f0287f0b6025b0d8cff3a55d5493cb7a15b4583 -->
+
+`db/migrations`, registra checksums y falla si una migración cambió. Antes de actualizar datos existentes, consultar el [procedimiento de corte](../../db/migrations/README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Comprobación rápida:
 
@@ -34,11 +64,18 @@ psql "$DATABASE_URL" -c "select version, name from schema_migrations order by ve
 
 ## 3. Arrancar API y worker
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d461d349a1ca4bec0262c4f14f2ec2bd12ba4eeac844be190373a84669c92539 -->
+
 ```bash
 npm run build
-npm run start -w @nemesis/api
-npm run start -w @nemesis/worker
+# Desde la raíz en terminales distintas, con DATABASE_URL configurada:
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/api
+MIGRATIONS_DIR="$PWD/db/migrations" npm run start -w @nemesis/worker
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 API por defecto: `http://localhost:3000`.
 
@@ -119,7 +156,13 @@ inicializa la economía, acredita saldo con un ajuste auditado, compra en el
 mercado estatal, verifica el diario, persiste un evento y reinicia el pool para
 comprobar la persistencia. No usa mocks.
 
-Salida esperada (resumen):
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4fcc47cc6e0eb61f2e2ea7a0bb50700800ab53c4f39e1e0a2606c009b2ff8c06 -->
+
+Ejemplo histórico de la demo con 14 migraciones. El número actual depende del manifiesto:
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ```text
 [demo] migraciones aplicadas: 14
@@ -193,11 +236,19 @@ npm run test:game       # reloj, vida, siesta, inventario y auditoría
 npm run test:all
 ```
 
-Incluye build, 333 pruebas de workspace, escáner de secretos, laboratorios
-PostgreSQL (P1, P2, auth, ledger, economía y juego), E2E de navegador en tres
-viewports, E2E de dos jugadores y `npm run demo`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:473669a5d4d59d9177ff2ab50b8ee2dfab4574990324b9e44a4de60e4fe1165e -->
+
+Incluye build, pruebas de workspaces y herramientas, laboratorios PostgreSQL, recorrido individual en cinco tamaños y `npm run demo`. Ejecutar además `node tools/security/scan-secrets.mjs --root .` y `npm run test:e2e:two-player`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Laboratorios individuales:
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:253431f6518ea7dea27a53c4d6497e8b6c35aa11de972a2fd1e4b009c0666427 -->
 
 ```bash
 npm run test:pg-p1
@@ -206,9 +257,12 @@ npm run test:auth
 npm run test:ledger
 npm run test:economy-core
 npm run test:e2e
-# solo dos jugadores (más rápido, un viewport):
+# Recorrido individual reducido a un tamaño:
 E2E_VIEWPORTS=360x640 npm run test:e2e
+npm run test:e2e:two-player
 ```
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
 embebido no está disponible, define `NEMESIS_TEST_PG_URL` con un PostgreSQL
@@ -225,20 +279,38 @@ tras reinicio están cubiertos por `npm run test:game`.
 
 ## 7. Problemas frecuentes
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c6c684c40d26ac44aab58ebb5199d354772245fea29f23494b66deaaf2d6728f -->
+
 | Síntoma | Causa | Solución |
 |---|---|---|
 | `world_not_bootstrapped` | falta la marca de bootstrap | arranca API/worker o `npm run demo`; no fuerces lecturas |
 | `rule_set_mismatch` | API y worker usan reglas distintas | usa la misma versión/checksum |
 | `ECONNREFUSED` | PostgreSQL no está arriba | `docker compose up -d postgres` |
-| `migrations_pending` en ready | faltan migraciones | `npm run migrate` |
+| `migrations_pending` en ready | faltan migraciones | revisar el corte antes de `npm run migrate -- --apply` |
 | Error de librería `libpq` | binario embebido sin `LD_LIBRARY_PATH` | usa el wrapper actualizado o exporta `.../native/lib` |
 | `email_unavailable` en registro | `MAIL_TRANSPORT=disabled` | usa `capture` en local o configura SMTP |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 
 ## 8. Docker Compose reproducible
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:81f67ad8c4f2ea62e1406e77527b4b7c25fac7f4b854d1c07fca2aa7cde78aca -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c0c2bdbd7c2e6f30742f6bcfcb67a6808eb202304c2b946a9601be9380a10de4 -->
+
 ```bash
 docker compose config -q
+# Solo en una base local nueva y desechable:
+docker compose build migrate
+docker compose run --rm -e MIGRATION_DATABASE_URL=postgres://nemesis:nemesis_local@postgres:5432/nemesis_cuba migrate node packages/runtime/dist/migrate-cli.js --apply
+# El arranque normal solo verifica el historial:
 docker compose up -d --build
 curl -sS http://127.0.0.1:3000/health/live
 curl -sS http://127.0.0.1:3000/health/ready
@@ -246,11 +318,21 @@ docker compose logs -f api
 docker compose down -v
 ```
 
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
 `policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
 sin dependencias de desarrollo. `/health/live` no toca la base;
-`/health/ready` comprueba conexión y que las 14 migraciones coincidan por
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7e73bd6fae641d31cbf9e36e533b83f0af06f96c37c728057333a788df70ca7e -->
+
+`/health/ready` comprueba conexión y que todas las migraciones coincidan por
+
+<!-- /coderabbit-ai-generated:v1 -->
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,

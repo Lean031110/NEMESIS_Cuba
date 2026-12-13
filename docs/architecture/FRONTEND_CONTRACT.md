@@ -228,7 +228,15 @@ GET    /worlds/:worldId/admin/players/:characterId/social
 DELETE /worlds/:worldId/admin/social/relationships/:ownerId/:targetId/:kind
 ```
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e44d1af1ea0c27a09f3025cfe393a655fbf11e9bfea3e95b63f6f876d7a2d5bc -->
+
+Al guardar el perfil público, los campos quedan bloqueados hasta recibir respuesta. La renovación de sesión conserva la versión del borrador. «Descartar cambios y recargar perfil» solo sustituye la edición tras una lectura satisfactoria del servidor, incluso si la versión no cambió.
+
 La vista administrativa agrega métricas; no edita perfiles ni saldos. La
+
+<!-- /coderabbit-ai-generated:v1 -->
 eliminación de una relación queda en `game_audit_log`.
 
 ## 6b. Chat multinivel

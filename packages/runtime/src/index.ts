@@ -86,6 +86,7 @@ export {
   checksumOf,
   loadMigrations,
   migrationIdentities,
+  verifySchema,
   parseMigrations,
   planMigrations,
   runMigrations,
@@ -109,3 +110,4 @@ export {
   withPgClient,
 } from './pg.js';
 export type { DatabaseProbe, PgConfig } from './pg.js';
+export { readMetabolismSettings } from './metabolismSettings.js';

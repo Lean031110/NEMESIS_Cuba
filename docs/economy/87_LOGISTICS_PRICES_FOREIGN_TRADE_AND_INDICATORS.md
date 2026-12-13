@@ -66,7 +66,19 @@ exportaciones consumen inventario real y acreditan a la empresa.
 - importaciones y exportaciones,
 - caja de Tesorería.
 
-`computeIndicators` es determinista y se prueba con datos sintéticos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:690a6168175f95c82ce07f21c7f77fff349042108f6415456749a5ce6c3a9585 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8098d0552f06de93edf2e2f8cd7e3df85be08f9cafdf7e268e55b79b6de1ec12 -->
+
+`computeIndicators` es determinista y se prueba con datos sintéticos. El desempleo compara las plazas activas de NPC y hogares con la población de las cohortes activas, sin duplicarla por contrato. El salario medio usa las plazas de NPC y hogares. Los personajes cobran nómina, pero no forman parte de esos dos indicadores. Las instantáneas ya registradas se conservan.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 6. Presupuesto público
 

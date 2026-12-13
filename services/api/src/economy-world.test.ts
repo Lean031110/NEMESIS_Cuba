@@ -24,6 +24,7 @@ function fakeService(): WorldEconomyService {
   return {
     listGoods: vi.fn(async () => []),
     listRecipes: vi.fn(async () => []),
+    listVacancies: vi.fn(async () => []),
     listPrices: vi.fn(async () => []),
     listHouseholds: vi.fn(async () => []),
     listIndicators: vi.fn(async () => []),
@@ -109,15 +110,15 @@ describe('services/api — economía nacional viva', () => {
     expect(prices.statusCode).toBe(200);
   });
 
-  it('exige sesión para la cartera de empresas', async () => {
+  it.each(['companies', 'jobs'])('exige sesión para %s', async (resource) => {
     const server = app(fakeService());
     const anonymous = await server.inject({
       method: 'GET',
-      url: `/worlds/${WORLD}/economy-world/companies`,
+      url: `/worlds/${WORLD}/economy-world/${resource}`,
     });
     const authenticated = await server.inject({
       method: 'GET',
-      url: `/worlds/${WORLD}/economy-world/companies`,
+      url: `/worlds/${WORLD}/economy-world/${resource}`,
       headers: { authorization: 'Bearer player-token' },
     });
     expect(anonymous.statusCode).toBe(401);

@@ -38,8 +38,13 @@ colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
 Inventario con reservas durables (`reserve`/`release`) que bloquean ventas,
 producción y exportaciones sin alterar la cantidad física del lote.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b46108e55962db592c3730f9ed3cffd5b44e20cf2889348f548543c2051d7da1 -->
+
 Implementación: `packages/economy-world`, migración
-`db/migrations/0030_economy_production.sql` (precedida por 0027–0029 de
-metabolismo e instituciones), rutas
+`db/migrations/0030_economy_production.sql`, rutas
 `services/api/src/economy-world.ts`, ciclos `services/worker/src/economy.ts` y
 laboratorio `tools/economy-world/run.mjs`.
+
+<!-- /coderabbit-ai-generated:v1 -->

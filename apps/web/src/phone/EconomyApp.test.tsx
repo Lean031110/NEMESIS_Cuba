@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import type { PhoneApi } from '../api/phoneApi';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PhoneApi } from '../api/phoneApi';
 import { EconomyApp } from './EconomyApp';
 
 const company = {
@@ -86,6 +86,7 @@ function fakeApi(): PhoneApi {
     cadecaRate: async () => ({ rateVersion: 1, rateMinor: 100, minNem: 1, maxNem: 10 }),
     products: async () => [],
     revolicoListings: async () => [],
+    economyVacancies: async () => dashboard.jobs,
     economyCompanies: async () => [company],
     economyCompanyDashboard: async () => dashboard,
     economyCreateProductionOrder: async () => dashboard.productionOrders[0],
@@ -105,8 +106,80 @@ function fakeApi(): PhoneApi {
 afterEach(() => cleanup());
 
 describe('EconomyApp — negocios', () => {
+  it.each([false, true])('descarta una lectura anterior de vacantes (error: %s)', async (fail) => {
+    let finish!: () => void;
+    const pending = new Promise<void>((r) => {
+      finish = r;
+    });
+    const first = fakeApi();
+    first.economyVacancies = async () => {
+      await pending;
+      if (fail) throw Error('offline');
+      return [];
+    };
+    const view = render(<EconomyApp api={first} onChanged={() => {}} />);
+    await screen.findByText('tasa v1');
+    view.rerender(<EconomyApp api={fakeApi()} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: 'negocios' }));
+    await screen.findByRole('button', { name: 'Solicitar' });
+    await act(async () => {
+      finish();
+      await pending;
+    });
+    expect(screen.getByRole('button', { name: 'Solicitar' })).toBeTruthy();
+    expect(screen.queryByText(/No se pudieron actualizar las vacantes/)).toBeNull();
+  });
+  it('la cartera sigue disponible si falla el listado de empleos', async () => {
+    const api = fakeApi();
+    api.economyVacancies = async () => {
+      throw Error('offline');
+    };
+    render(<EconomyApp api={api} onChanged={() => {}} />);
+    await screen.findByText('tasa v1');
+    fireEvent.click(screen.getByRole('tab', { name: 'negocios' }));
+    expect(await screen.findByText(/No se pudieron actualizar las vacantes/)).toBeTruthy();
+  });
+  it('permite solicitar empleo sin administrar una empresa', async () => {
+    const api = fakeApi();
+    api.economyCompanies = async () => [];
+    render(<EconomyApp api={api} onChanged={() => {}} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Solicitar' }));
+    expect(await screen.findByText(/Solicitud aceptada/)).toBeTruthy();
+  });
+  it('permite recuperar CADECA aunque falle la lectura de productos', async () => {
+    const api = new PhoneApi({ worldId: 'world', characterId: 'character-1' });
+    vi.spyOn(api, 'pendingCadeca', 'get').mockReturnValue(7);
+    vi.spyOn(api, 'products').mockRejectedValue(Error('offline'));
+    vi.spyOn(api, 'wallet').mockResolvedValue({
+      worldId: api.worldId,
+      characterId: api.characterId,
+      balances: { CUP: 0, NEM: 0, 'CUP-R': 0 },
+    });
+    vi.spyOn(api, 'cadecaRate').mockResolvedValue({
+      rateVersion: 1,
+      rateMinor: 100,
+      spreadBp: 0,
+      minNem: 1,
+      maxNem: 10,
+      dailyCapNem: 100,
+      quoteTtlMs: 60000,
+    });
+    vi.spyOn(api, 'revolicoListings').mockResolvedValue([]);
+    vi.spyOn(api, 'economyCompanies').mockResolvedValue([]);
+    const attempted = vi.spyOn(api, 'convertCadeca').mockRejectedValue(Error('offline'));
+    const view = render(<EconomyApp api={api} onChanged={() => undefined} />);
+    await waitFor(() => expect(view.container.querySelector('.inline-error')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: /Reintentar conversión pendiente de 7/ }));
+    await waitFor(() => expect(attempted).toHaveBeenCalledWith(7, undefined));
+  });
   it('muestra empresas administradas y su tablero de producción', async () => {
-    render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
+    const api = fakeApi();
+    api.economyCompanyDashboard = async (...args) => ({
+      ...(await fakeApi().economyCompanyDashboard(...args)),
+      jobs: [],
+    });
+    render(<EconomyApp api={api} onChanged={() => undefined} />);
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     expect(await screen.findByText('Cooperativa Muebles del Pueblo')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));

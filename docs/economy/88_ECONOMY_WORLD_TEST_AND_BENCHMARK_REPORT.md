@@ -1,4 +1,18 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:21823b3d1545a5b802475f3f2960e9f22e360cac6d12f2976bdad2c91b53ad7c -->
+
 # 88 — Informe de pruebas y benchmark de la economía viva
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1291e9df9b3b1e9d18d0cb1f787d68a898d09e569011b54ceb54828a5535c99b -->
+
+> Evidencia histórica de #72 tras la renumeración. OMEGA ocupa 0030; 0027 corresponde al metabolismo. El candidato añade 0031 para misiones.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Fecha de ejecución:** 2026-12-12 (America/Havana).
 **Entorno:** Node.js 24.22.3; PostgreSQL 17 embebido; migraciones 0001–0030.

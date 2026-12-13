@@ -269,6 +269,117 @@ export async function run(suite, env) {
     },
   );
 
+  await suite.test('la nómina posterior espera el reintento y acuse del día anterior', async () => {
+    const worldId = 'ordered-daily';
+    await createWorld(env, worldId);
+    await appendMessages(
+      env,
+      worldId,
+      [2, 1].map((cycle) => ({
+        ...message('m' + cycle, 0),
+        topic: 'economy.world.daily',
+        payload: { cycle },
+      })),
+    );
+    const client = await connect(env);
+    const store = new PostgresRuntimeStore(asSqlClient(client));
+    try {
+      const claim = (nowMs, token) =>
+        store.claimOutboxMessage({ worldId, owner: 'daily', token, nowMs, leaseMs: 500 });
+      await client.query(
+        `INSERT INTO runtime_jobs(world_id,id,subsystem,handler,run_at_tick,payload,dedupe_key,status,lease_owner,lease_until_ms)
+        VALUES($1,'earlier','economy','economy.world.daily',0,'{"cycle":0}','earlier','pending',null,null)`,
+        [worldId],
+      );
+      for (const status of ['pending', 'leased', 'dead']) {
+        await client.query(
+          `UPDATE runtime_jobs SET status=$2,lease_owner='other',lease_until_ms=9999 WHERE world_id=$1`,
+          [worldId, status],
+        );
+        assert.equal(await claim(950, 'blocked-' + status), null);
+      }
+      await client.query(
+        `UPDATE runtime_jobs SET status='pending',lease_owner=NULL,lease_until_ms=NULL WHERE world_id=$1`,
+        [worldId],
+      );
+      const failing = new DurableWorker({
+        store,
+        worldId,
+        owner: 'failing',
+        handlers: {
+          'economy.world.daily': () => {
+            throw new Error('induced');
+          },
+        },
+      });
+      assert.equal(await failing.runOnce(951), 'failed');
+      await failing.advanceTime(1);
+      assert.equal(await failing.runOnce(952), 'failed');
+      await failing.advanceTime(2);
+      assert.equal(await failing.runOnce(953), 'dead');
+      const sql = readFileSync(new URL('../recover-daily-job.sql', import.meta.url), 'utf8');
+      const retry = (cycle, tick = 3) =>
+        client.query(sql, [worldId, 'earlier', cycle, 'earlier', 3, tick]);
+      assert.equal((await retry(0, 0)).rowCount, 0);
+      assert.equal((await retry(1)).rowCount, 0);
+      assert.equal((await retry(0)).rowCount, 1);
+      assert.equal((await retry(0)).rowCount, 0);
+      const worker = new DurableWorker({
+        store,
+        worldId,
+        owner: 'repair',
+        handlers: {
+          'economy.world.daily': (job, ctx) => {
+            assert.equal(job.id, 'earlier');
+            ctx.publish({
+              topic: job.handler,
+              payload: { cycle: 0, tick: job.payload.cycle * 1440 },
+              key: `${job.dedupeKey}:apply`,
+            });
+          },
+        },
+      });
+      assert.equal(await worker.runOnce(960), 'executed');
+      const sent = [];
+      await worker.drainOutboxLeased({
+        maxMessages: 1,
+        clock: () => 970,
+        publish: async (m) => {
+          sent.push([m.dedupeKey, m.payload.tick]);
+        },
+      });
+      assert.deepEqual(sent, [['earlier:apply', 0]]);
+      assert.equal((await claim(1000, 'first'))?.message.id, 'm1');
+      assert.equal(await claim(1200, 'blocked'), null);
+      // A terminal predecessor must be redelivered with its original identity, not skipped.
+      await client.query(
+        `UPDATE runtime_outbox SET attempts=max_attempts,dead_lettered_at_ms=1500,
+        lease_owner=NULL,lease_token=NULL,lease_until_ms=NULL WHERE world_id=$1 AND id='m1'`,
+        [worldId],
+      );
+      assert.equal(await claim(1550, 'terminal'), null);
+      const recovered = await client.query(
+        `UPDATE runtime_outbox SET max_attempts=attempts+1,
+        dead_lettered_at_ms=NULL,next_attempt_ms=0 WHERE world_id=$1 AND id='m1' AND published_at_ms IS NULL
+        AND lease_owner IS NULL AND dead_lettered_at_ms=1500 AND attempts=max_attempts`,
+        [worldId],
+      );
+      assert.equal(recovered.rowCount, 1);
+      assert.equal((await claim(1600, 'retry'))?.message.id, 'm1');
+      assert.ok(
+        await store.markOutboxDelivered({
+          worldId,
+          messageId: 'm1',
+          owner: 'daily',
+          token: 'retry',
+          nowMs: 1650,
+        }),
+      );
+      assert.equal((await claim(1700, 'second'))?.message.id, 'm2');
+    } finally {
+      await client.end();
+    }
+  });
   await suite.test(
     'un lease vigente bloquea el reclamo; uno vencido lo permite otro publicador',
     async () => {

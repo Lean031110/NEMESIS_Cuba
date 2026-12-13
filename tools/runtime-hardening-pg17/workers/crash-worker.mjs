@@ -22,13 +22,9 @@ const worldId = process.env.WORLD_ID;
 const owner = process.env.OWNER ?? 'crash-worker';
 const marker = process.env.MARKER;
 
-const client = new Client({
-  host: process.env.PGHOST,
-  port: Number(process.env.PGPORT),
-  user: 'postgres',
-  database: process.env.PGDATABASE,
-  ...(process.env.PGPASSWORD === undefined ? {} : { password: process.env.PGPASSWORD }),
-});
+const connectionString = process.env.LAB_CHILD_DATABASE_URL;
+if (!connectionString) throw Error('Falta la conexión del laboratorio');
+const client = new Client({ connectionString });
 
 function blockForever() {
   const sab = new SharedArrayBuffer(4);

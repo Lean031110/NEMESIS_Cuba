@@ -1,3 +1,4 @@
+import { labDatabaseUrl } from './pg.mjs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
@@ -16,13 +17,7 @@ export function spawnCrashWorker(
       MARKER: marker,
       LEASE_MS: String(leaseMs),
       NOW_MS: String(nowMs),
-      PGHOST: env.server.host,
-      PGPORT: String(env.server.port),
-      PGDATABASE: env.database,
-      // El servicio de CI exige SCRAM; el cluster local usa trust y no
-      // define password. Sin esto, los hijos fallaban solo en el servidor
-      // con autenticacion por password.
-      ...(env.server.password === undefined ? {} : { PGPASSWORD: env.server.password }),
+      LAB_CHILD_DATABASE_URL: labDatabaseUrl(env.server, env.database),
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
