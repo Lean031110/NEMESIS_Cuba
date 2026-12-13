@@ -49,7 +49,13 @@ reescriben al aplicar `0031`.
 | Condición | Fuente autoritativa |
 |---|---|
 | `purchase_count` | compras confirmadas del personaje |
-| `siesta_count` | siestas completadas |
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:46fa2db1b6abe8f67039e40ccce25af045a2e258a54a3ab5e98927bdfc749a89 -->
+
+| `siesta_count` | Siestas liquidadas, una por instante de inicio. Se excluye la activa y se deduplican los reintentos HTTP históricos. Las nuevas liquidaciones registran `game.life.siesta.complete` en la transacción de vida. |
+
+<!-- /coderabbit-ai-generated:v1 -->
 | `movement_count` | movimientos persistidos |
 | `inventory_units` | unidades actuales de un producto |
 | `food_consumption_count` | consumos de alimento con estado `committed` |
