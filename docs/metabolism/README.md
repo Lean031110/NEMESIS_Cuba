@@ -209,7 +209,13 @@ nunca las envía.
 
 API y worker leen el ajuste persistente de **la base**, `nemesis.metabolism_rates`. Su valor es un objeto JSON: cada clave es un mundo y cada valor es el par [energía, saciedad] por hora. El mundo sin entrada usa 3/4. Ejemplo de configuración por el propietario de una base desechable: `ALTER DATABASE laboratorio SET nemesis.metabolism_rates TO '{"mundo-de-prueba":[1,1]}';`. Los ajustes de sesión o de rol no sustituyen esta política. Un valor fuera de rango o una tasa de entorno no predeterminada incompatible impiden escribir el checkpoint.
 
-Antes de actualizar un mundo con tasas propias, aislar el tráfico y detener los escritores; registrar sus tasas vigentes en el ajuste de la base antes de devolver tráfico. Para cambiar las tasas, liquidar primero los intervalos anteriores con la política vigente. Guardar el ajuste completo en la copia de recuperación. El manifiesto de #65 termina en 0029: 0030 y 0031 quedan reservadas para #41 y #42. Si una copia ya contiene la 0030 experimental de esta rama, bloquear el cambio de runtime y conservar el manifiesto exacto de ese candidato. No borrar la fila ni cambiar su checksum.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5a6099c20a4e7d0142189c75f6ed1a372ae0adf6c4a050b60a21c43ea12b4481 -->
+
+Antes de actualizar un mundo con tasas propias, aislar el tráfico y detener los escritores; registrar sus tasas vigentes en el ajuste de la base antes de devolver tráfico. Para cambiar las tasas, liquidar primero los intervalos anteriores con la política vigente. Guardar el ajuste completo en la copia de recuperación. La base integrada por #72 ya contiene 0027–0029 y termina en `0030_economy_production.sql`. Verificar el manifiesto completo antes de incorporar otras ramas. Si existe otra versión experimental con numeración coincidente, detener la actualización y conservar los archivos y el historial para diagnóstico. Nunca borrar una fila ni cambiar su checksum.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

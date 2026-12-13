@@ -47,6 +47,7 @@ it.each(['economy', 'missions', 'profile'])(
       cadecaRate: async () => ({ rateVersion: 3 }),
       products: async () => [],
       revolicoListings: async () => [],
+      economyCompanies: vi.fn(async () => []),
       missions: read,
       profile: read,
     } as unknown as PhoneApi;
@@ -74,6 +75,7 @@ it.each(['economy', 'missions', 'profile'])(
           : 'Perfil recuperado',
     );
     await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+    if (app === 'economy') expect(api.economyCompanies).toHaveBeenCalledTimes(2);
     expect(view.container.querySelector('.inline-error')).toBeNull();
   },
 );

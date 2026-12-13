@@ -326,6 +326,12 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `database/DATABASE_ARCHITECTURE.md` | migraciones y esquema |
 | `economy/ECONOMY_MODEL.md` | monedas, CADECA, ciclos e invariantes |
 | `economy/ACCOUNTING.md` | doble partida y reglas contables |
+| `economy/85_LIVING_NATIONAL_ECONOMY_ARCHITECTURE.md` | arquitectura de la economía nacional viva |
+| `economy/86_PRODUCTION_COMPANIES_EMPLOYMENT_AND_HOUSEHOLDS.md` | producción, empresas, empleo y hogares |
+| `economy/87_LOGISTICS_PRICES_FOREIGN_TRADE_AND_INDICATORS.md` | logística, precios, comercio exterior e indicadores |
+| `economy/88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` | pruebas y benchmark de la economía viva |
+| `economy/89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` | límites y parámetros `TEST_ONLY` |
+| `economy/90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` | informe final y estado de integración |
 | `testing/TEST_STRATEGY.md` | niveles y comandos |
 | `testing/TEST_MATRIX.md` | resultados y brechas |
 | `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |

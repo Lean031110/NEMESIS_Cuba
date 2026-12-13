@@ -1,7 +1,7 @@
 /**
- * Verifica las migraciones 0017 a 0026 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
- * NPC existentes, la llegada de 0025/0026 sobre ese historial y la
+ * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
  * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -54,6 +54,10 @@ async function main() {
   const originReference = files.filter((file) => file.version === '0024');
   const publicPortal = files.filter((file) => file.version === '0025');
   const adminPresenceEditorial = files.filter((file) => file.version === '0026');
+  const metabolismFood = files.filter((file) => file.version === '0027');
+  const foodCatalogBase = files.filter((file) => file.version === '0028');
+  const playerInstitutions = files.filter((file) => file.version === '0029');
+  const economyWorld = files.filter((file) => file.version === '0030');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -65,6 +69,10 @@ async function main() {
   assert.equal(originReference.length, 1, 'debe existir 0024');
   assert.equal(publicPortal.length, 1, 'debe existir 0025');
   assert.equal(adminPresenceEditorial.length, 1, 'debe existir 0026');
+  assert.equal(metabolismFood.length, 1, 'debe existir 0027');
+  assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
+  assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
+  assert.equal(economyWorld.length, 1, 'debe existir 0030');
   assert.equal(
     files.filter((file) => file.version === '0018').length,
     1,
@@ -762,7 +770,6 @@ async function main() {
     for (const [key, value] of Object.entries(adminTables.rows[0])) {
       assert.ok(value !== null, `0026 debe crear la tabla ${key}`);
     }
-
     await client.query(
       "INSERT INTO economy_state_product(world_id,product_id,display_name,category,unit,price_minor,stock_units,restock_units,max_per_buyer) VALUES($1,'pan','Pan local','alimentos','u',77,9,1,1)",
       [worldId],
@@ -902,6 +909,32 @@ async function main() {
         .name,
       'player_institution_membership',
     );
+    const metabolismTables = await client.query(
+      `SELECT to_regclass('public.game_food_effect') AS effect,
+              to_regclass('public.game_food_default') AS food_default,
+              to_regclass('public.player_institution') AS institution,
+              to_regclass('public.player_institution_membership') AS membership,
+              to_regclass('public.player_institution_invitation') AS invitation`,
+    );
+    for (const [key, value] of Object.entries(metabolismTables.rows[0])) {
+      assert.ok(value !== null, `0027–0029 debe crear la tabla ${key}`);
+    }
+    const economyTables = await client.query(
+      `SELECT to_regclass('public.economy_good') AS good,
+              to_regclass('public.economy_recipe') AS recipe,
+              to_regclass('public.economy_production_order') AS production,
+              to_regclass('public.economy_inventory_lot') AS lot,
+              to_regclass('public.economy_company') AS company,
+              to_regclass('public.economy_payroll_run') AS payroll,
+              to_regclass('public.economy_shipment') AS shipment,
+              to_regclass('public.economy_household_cohort') AS household,
+              to_regclass('public.economy_indicator_snapshot') AS indicator,
+              to_regclass('public.economy_operation') AS operation`,
+    );
+    for (const [key, value] of Object.entries(economyTables.rows[0])) {
+      assert.ok(value !== null, `0030 debe crear la tabla ${key}`);
+    }
+
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
     const editorial = await client.query(
@@ -909,7 +942,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0029, origen cerrado por FK, portal sobre 0024 y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
