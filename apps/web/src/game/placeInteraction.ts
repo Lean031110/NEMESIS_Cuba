@@ -147,6 +147,41 @@ export function describePlaceProximity(
   return { place, distance, withinRadius: distance <= place.radius };
 }
 
+/**
+ * Lugar tocado en la escena.
+ *
+ * El radio táctil no es `place.radius`: ese radio mide si el jugador puede
+ * interactuar físicamente, no el tamaño del marcador. Aquí se usa un radio de
+ * acierto en unidades de mundo, derivado de los 44 px CSS de objetivo táctil
+ * que exige la guía responsive. Gana el marcador más cercano y un empate se
+ * resuelve por id, así que dos marcadores densos nunca producen un resultado
+ * ambiguo.
+ */
+export function findPlaceAtPoint<T extends PlacePoint & { readonly id: string }>(
+  places: readonly T[],
+  point: PlacePoint | null | undefined,
+  touchRadius: number,
+): T | null {
+  if (point === null || point === undefined || !(touchRadius > 0)) {
+    return null;
+  }
+  let best: { place: T; distance: number } | null = null;
+  for (const place of places) {
+    const distance = distanceToPlace(place, point);
+    if (distance > touchRadius) {
+      continue;
+    }
+    if (
+      best === null ||
+      distance < best.distance ||
+      (distance === best.distance && place.id < best.place.id)
+    ) {
+      best = { place, distance };
+    }
+  }
+  return best?.place ?? null;
+}
+
 export function canInteractWithPlace(
   place: NeighborhoodPlaceView,
   position: PlacePoint | null | undefined,
