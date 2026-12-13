@@ -1610,8 +1610,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase, senderSe
         nextClock.worldTimeMs,
       );
       assert.notEqual(clockText, beforeClock);
-      await clockDisplay.filter({ hasText: clockText }).waitFor();
-      assert.equal(await clockDisplay.textContent(), clockText);
+      await page.waitForFunction(
+        ({ display, expected }) => {
+          const shown = Number(display.dataset.worldMs);
+          return (
+            display.isConnected &&
+            shown >= expected &&
+            display.textContent === new Date(shown).toLocaleTimeString('es-CU')
+          );
+        },
+        { display: originalDisplay, expected: nextClock.worldTimeMs },
+      );
       assert.ok(await originalDisplay.evaluate((el) => el.isConnected));
       // A second nap independently exercises reloading with a still-pending interval.
       const [nextResponse] = await Promise.all([

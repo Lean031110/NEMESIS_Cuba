@@ -297,21 +297,27 @@ describe('InstitutionsApp', () => {
     expect(await screen.findByText(/Ya eres parte/)).toBeTruthy();
   });
 
-  it('refresca una invitación caducada y conserva el diagnóstico', async () => {
-    let expired = false;
-    const api = fakeApi({
-      myInvitations: async () => ({ items: expired ? [] : [INVITATION] }),
-      respondInvitation: async () => {
-        expired = true;
-        throw new ApiError(410, 'invitation_expired');
-      },
-    });
-    render(<InstitutionsApp api={api} />);
-    fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
-    fireEvent.click(await screen.findByTestId('invitation-accept'));
-    await screen.findByText('La invitación venció.');
-    await waitFor(() => expect(screen.queryByTestId('invitation-card')).toBeNull());
-  });
+  it.each([false, true])(
+    'refresca una invitación caducada y conserva el diagnóstico (fallo de lectura: %s)',
+    async (failRead) => {
+      let expired = false;
+      const api = fakeApi({
+        myInvitations: async () => {
+          if (expired && failRead) throw Error('offline');
+          return { items: expired ? [] : [INVITATION] };
+        },
+        respondInvitation: async () => {
+          expired = true;
+          throw new ApiError(410, 'invitation_expired');
+        },
+      });
+      render(<InstitutionsApp api={api} />);
+      fireEvent.click(screen.getByTestId('institutions-tab-invitations'));
+      fireEvent.click(await screen.findByTestId('invitation-accept'));
+      await screen.findByText('La invitación venció.');
+      await waitFor(() => expect(screen.queryByTestId('invitation-card')).toBeNull());
+    },
+  );
   it('un archivo tardío no cierra otra institución', async () => {
     let resolve!: () => void;
     const pending = new Promise<void>((r) => {

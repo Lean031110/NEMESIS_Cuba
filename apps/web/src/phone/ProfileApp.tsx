@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type JSX } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
 import {
   getPrivateProfile,
   updatePrivateProfile,
@@ -31,22 +31,27 @@ export function ProfileApp({
   const [notice, setNotice] = useState<string | null>(null);
   const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
+  const publicWrite = useRef(0);
+  const privateWrite = useRef(0);
   useEffect(() => {
+    const publicAt = publicWrite.current,
+      privateAt = privateWrite.current;
     if (sessionSignal?.aborted) return;
     let active = true;
     void api
       .profile()
       .then((next) => {
-        if (active && !sessionSignal?.aborted) {
+        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted) {
           setProfile(next);
           setError(null);
         }
       })
       .catch((caught) => {
-        if (active && !sessionSignal?.aborted) setError(errorLabel(caught));
+        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted)
+          setError(errorLabel(caught));
       });
     void getPrivateProfile().then((result) => {
-      if (!active || sessionSignal?.aborted) return;
+      if (!active || privateAt !== privateWrite.current || sessionSignal?.aborted) return;
       if (result.ok) {
         setPrivateProfile(result.data);
         setPrivateError(null);
@@ -76,6 +81,7 @@ export function ProfileApp({
         showOccupation: data.get('showOccupation') === 'on',
         expectedVersion: profile.version,
       });
+      publicWrite.current++;
       setProfile(next);
       setNotice('Perfil guardado. La versión avanzó en el servidor.');
     } catch (caught) {
@@ -100,6 +106,7 @@ export function ProfileApp({
         setPrivateError(result.error);
         return;
       }
+      privateWrite.current++;
       setPrivateProfile(result.data);
       setPrivateNotice('Datos privados guardados.');
     } catch (caught) {

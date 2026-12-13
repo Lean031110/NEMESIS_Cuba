@@ -10,6 +10,7 @@ import { relativeTime } from './format';
 import { useChatSocket, type ChatSocketStatus } from './useChatSocket';
 
 export interface ChatAppProps {
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly targetId: string | null;
@@ -53,6 +54,7 @@ function isUnauthorized(error: unknown): boolean {
 }
 
 export function ChatApp({
+  sessionSignal,
   api,
   session,
   targetId,
@@ -304,8 +306,8 @@ export function ChatApp({
     if (activeId === null) return;
     const conversation = conversationsRef.current.find((item) => item.conversationId === activeId);
     if (conversation === undefined) return;
-    void loadActive(conversation);
-  }, [activeId, loadActive]);
+    if (!sessionSignal?.aborted) void loadActive(conversation);
+  }, [activeId, loadActive, sessionSignal]);
 
   useEffect(() => {
     if (activeId === null) return undefined;

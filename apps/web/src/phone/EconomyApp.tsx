@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { EconomyCompanyDashboard, EconomyCompanyView } from '../api/economyWorldTypes';
@@ -40,9 +40,11 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     if (sessionSignal?.aborted) return;
+    const request = ++generation.current;
     try {
       const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
         api.wallet(),
@@ -51,14 +53,14 @@ export function EconomyApp({ api, sessionSignal, onChanged }: EconomyAppProps): 
         api.revolicoListings(),
         api.economyCompanies(),
       ]);
-      if (sessionSignal?.aborted) return;
+      if (sessionSignal?.aborted || request !== generation.current) return;
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
       setListings(nextListings);
       setCompanies(Array.isArray(nextCompanies) ? nextCompanies : []);
     } catch (caught) {
-      if (!sessionSignal?.aborted) setError(errorLabel(caught));
+      if (request === generation.current && !sessionSignal?.aborted) setError(errorLabel(caught));
     }
   }, [api, sessionSignal]);
 

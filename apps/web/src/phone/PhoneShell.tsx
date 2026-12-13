@@ -208,7 +208,7 @@ export function PhoneShell({
     if (sessionSignal?.aborted) return;
     const cancel = () => inbox.cancelPendingReads();
     sessionSignal?.addEventListener('abort', cancel, { once: true });
-    void inbox.syncNew();
+    void inbox.resumeSession();
     void inbox.loadPreferences();
     return () => {
       sessionSignal?.removeEventListener('abort', cancel);
@@ -462,6 +462,7 @@ export function PhoneShell({
             )}
             {app === 'chat' && (
               <ChatApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 targetId={chatTarget}
