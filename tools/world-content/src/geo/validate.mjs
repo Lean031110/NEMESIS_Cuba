@@ -12,6 +12,7 @@ import {
   validateGeometry,
   GEOMETRY_FINDING,
 } from './geometry.mjs';
+import { createLocalFrame, quantizeMeters } from './crs.mjs';
 import { buildRoadGraph } from './road-graph.mjs';
 import { FEATURE_KINDS, FEATURE_STATUSES, GEO_BUNDLE_FORMAT, computeGeoHash } from './bundle.mjs';
 import { validateFeatureProvenance, validateSources } from './provenance.mjs';
@@ -140,6 +141,12 @@ export function validateGeoBundle(bundle, options = {}) {
   }
   findings.push(...validateFeatureProvenance(features, bundle.sources));
 
+  let frame;
+  try {
+    frame = createLocalFrame({ ...crs.origin, zone: crs.zone });
+  } catch {
+    findings.push(finding('error', GEO_CODES.CRS, '$.crs', 'marco inválido'));
+  }
   const ids = new Set();
   for (const [index, feature] of features.entries()) {
     const at = `$.features[${index}]`;
@@ -193,6 +200,8 @@ export function validateGeoBundle(bundle, options = {}) {
     const sourceFindings = validateGeometry(feature.geometry, {
       path: `${at}.geometry`,
       min: -180,
+      minY: -90,
+      maxY: 90,
       max: 180,
     });
     const outOfRange = sourceFindings.filter(
@@ -208,6 +217,30 @@ export function validateGeoBundle(bundle, options = {}) {
       max: 10_000_000,
       min: -10_000_000,
     });
+    if (
+      frame &&
+      !sourceFindings.length &&
+      !normalizedFindings.length &&
+      feature.renderable !== false
+    ) {
+      try {
+        const projected = quantizeMeters(frame.toLocalGeometry(feature.geometry));
+        if (
+          projected.type !== feature.normalized.type ||
+          JSON.stringify(projected.coordinates) !== JSON.stringify(feature.normalized.coordinates)
+        )
+          findings.push(
+            finding(
+              'error',
+              GEO_CODES.GEOMETRY,
+              `${at}.normalized`,
+              'la geometría no coincide con la proyección de origen',
+            ),
+          );
+      } catch {
+        findings.push(finding('error', GEO_CODES.GEOMETRY, at, 'proyección inválida'));
+      }
+    }
     const sourceStructural = sourceFindings.filter((entry) => !outOfRange.includes(entry));
     if (sourceStructural.length > 0) {
       // La geometría de fuente se conserva tal cual. Un defecto del origen se
@@ -244,7 +277,11 @@ export function validateGeoBundle(bundle, options = {}) {
       }
     }
 
-    if (Array.isArray(feature.bbox) && feature.bbox.length === 4) {
+    if (feature.renderable !== false && !validBox(feature.bbox))
+      findings.push(
+        finding('error', GEO_CODES.BBOX, `${at}.bbox`, 'bbox ausente, invertida o fuera de rango'),
+      );
+    if (validBox(feature.bbox)) {
       const computed = geometryBox(feature.normalized);
       if (computed && !boxEqual(computed, feature.bbox, 0.01)) {
         findings.push(
@@ -419,12 +456,31 @@ function boxEqual(a, b, tolerance) {
  * compartir medianera o un anexo puede solaparse con la huella principal. Se
  * informa para que la generación de escenas no dibuje muros imposibles.
  */
+function validBox(box) {
+  return (
+    Array.isArray(box) &&
+    box.length === 4 &&
+    box.every((v) => Number.isFinite(v) && Math.abs(v) <= 10000000) &&
+    box[0] <= box[2] &&
+    box[1] <= box[3]
+  );
+}
 export function buildingOverlapFindings(features) {
-  const buildings = features.filter((feature) => feature.kind === 'building' && feature.bbox);
+  const buildings = features.filter(
+    (feature) => feature.kind === 'building' && validBox(feature.bbox),
+  );
   const grid = new Map();
   const cell = 50;
-  buildings.forEach((building) => {
+  let budget = 500000;
+  for (const building of buildings) {
     const [minX, minY, maxX, maxY] = building.bbox;
+    budget -=
+      (Math.floor(maxX / cell) - Math.floor(minX / cell) + 1) *
+      (Math.floor(maxY / cell) - Math.floor(minY / cell) + 1);
+    if (budget < 0)
+      return [
+        finding('error', GEO_CODES.BBOX, '$.features', 'límite espacial de edificios excedido'),
+      ];
     for (let x = Math.floor(minX / cell); x <= Math.floor(maxX / cell); x += 1) {
       for (let y = Math.floor(minY / cell); y <= Math.floor(maxY / cell); y += 1) {
         const k = `${x}:${y}`;
@@ -432,8 +488,31 @@ export function buildingOverlapFindings(features) {
         grid.get(k).push(building);
       }
     }
-  });
+  }
   const seen = new Set();
+  // A dense cell can have few insertions but quadratically many pairs.
+  let comparisons = 500000;
+  let segmentPairs = 10000000;
+  const vertices = new Map();
+  function size(feature) {
+    if (!vertices.has(feature)) {
+      const g = feature.normalized;
+      const rings =
+        g?.type === 'Polygon'
+          ? g.coordinates
+          : g?.type === 'MultiPolygon'
+            ? g.coordinates.flat()
+            : [];
+      vertices.set(
+        feature,
+        rings.reduce((sum, ring) => sum + ring.length, 0),
+      );
+    }
+    return vertices.get(feature);
+  }
+  const exhausted = () => [
+    finding('error', GEO_CODES.BBOX, '$.features', 'límite de comparaciones de edificios excedido'),
+  ];
   let count = 0;
   const examples = [];
   for (const list of grid.values()) {
@@ -441,17 +520,19 @@ export function buildingOverlapFindings(features) {
       for (let j = i + 1; j < list.length; j += 1) {
         const a = list[i];
         const b = list[j];
-        const pair = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`;
+        if (--comparisons < 0) return exhausted();
+        const pair = JSON.stringify(a.id < b.id ? [a.id, b.id] : [b.id, a.id]);
         if (seen.has(pair)) continue;
         seen.add(pair);
         if (!bboxIntersects(a.bbox, b.bbox)) continue;
         const overlap = bboxOverlap(a.bbox, b.bbox);
         if (overlap <= 0) continue;
-        const ratio = overlap / Math.max(1, Math.min(a.areaM2, b.areaM2));
-        if (ratio <= 0.25) continue;
+        // The overlap of the envelopes is not the intersection area.
+        segmentPairs -= size(a) * size(b);
+        if (segmentPairs < 0) return exhausted();
         if (!geometryOverlaps(a.normalized, b.normalized)) continue;
         count += 1;
-        if (examples.length < 10) examples.push(`${a.id} / ${b.id} (${Math.round(ratio * 100)} %)`);
+        if (examples.length < 10) examples.push(`${a.id} / ${b.id}`);
       }
     }
   }
@@ -462,7 +543,7 @@ export function buildingOverlapFindings(features) {
         'warning',
         GEO_CODES.BUILDING_OVERLAP,
         '$.features',
-        `${count} pares de edificios se solapan; ejemplos: ${examples.join(', ')}`,
+        `${count} pares de edificios requieren revisar contacto o solapamiento; ejemplos: ${examples.join(', ')}`,
       ),
       count,
       examples,

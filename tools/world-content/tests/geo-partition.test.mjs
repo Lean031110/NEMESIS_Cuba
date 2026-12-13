@@ -5,6 +5,7 @@ import {
   buildRoadGraph,
   buildSceneSet,
   createSceneStore,
+  createLocalFrame,
   estimateSceneBytes,
   hashScene,
   planTiles,
@@ -60,6 +61,31 @@ test('la rejilla de teselas cubre exactamente la extensión declarada', () => {
     (bundle.extent.local.maxX - bundle.extent.local.minX) *
     (bundle.extent.local.maxY - bundle.extent.local.minY);
   assert.ok(Math.abs(area - expected) < 0.001);
+});
+
+test('los límites WGS84 incluyen las cuatro esquinas incluso con zona UTM explícita', () => {
+  const bundle = makeBundle(gridFeatures());
+  for (const zone of [17, 18]) {
+    const frame = createLocalFrame({ ...bundle.crs.origin, zone });
+    const plan = planTiles({ ...bundle, crs: { ...bundle.crs, zone } }, { tileSizeMeters: 100 });
+    for (const { bounds, geoBounds } of plan.tiles) {
+      for (const x of [bounds.x, bounds.x + bounds.width]) {
+        for (const y of [bounds.y, bounds.y + bounds.height]) {
+          const { longitude, latitude } = frame.toGeo({ x, y });
+          assert.ok(longitude >= geoBounds.west && longitude <= geoBounds.east);
+          assert.ok(latitude >= geoBounds.south && latitude <= geoBounds.north);
+        }
+      }
+    }
+  }
+});
+
+test('rechaza dimensiones inválidas y rejillas excesivas antes de enumerar teselas', () => {
+  const bundle = makeBundle(gridFeatures());
+  for (const tileSizeMeters of [0, -1, Infinity, NaN, 0.01]) {
+    assert.throws(() => planTiles(bundle, { tileSizeMeters }), RangeError);
+  }
+  assert.throws(() => planTiles(bundle, { paddingMeters: -1 }), RangeError);
 });
 
 test('cada escena recorta su geometría y conserva el mundo global', () => {

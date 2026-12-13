@@ -11,7 +11,12 @@
 //
 // No conoce Phaser ni HTTP: recibe una función `loadScene(sceneId)`.
 
-import { hashScene } from './partition.mjs';
+import { canonicalize } from '../canonical-json.mjs';
+async function hashScene({ contentHash: _ignored, ...data }) {
+  const bytes = new TextEncoder().encode(canonicalize(data));
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
 
 export const SCENE_STATES = Object.freeze(['idle', 'loading', 'ready', 'error', 'evicted']);
 
@@ -66,18 +71,23 @@ export function createSceneStore(options) {
     }
   }
 
-  async function loadWithRetry(sceneId) {
+  async function loadWithRetry(sceneId, current) {
     let attempt = 0;
     for (;;) {
       try {
         stats.loads += 1;
         const scene = await loadScene(sceneId);
         if (!scene || typeof scene !== 'object') throw new Error('escena vacía');
-        if (verify && scene.contentHash !== undefined && hashScene(scene) !== scene.contentHash) {
+        if (
+          verify &&
+          scene.contentHash !== undefined &&
+          (await hashScene(scene)) !== scene.contentHash
+        ) {
           throw new Error('hash de escena inválido');
         }
         return scene;
       } catch (error) {
+        if (!current()) throw error;
         attempt += 1;
         if (attempt > maxRetries) {
           stats.errors += 1;
@@ -92,6 +102,7 @@ export function createSceneStore(options) {
         stats.retries += 1;
         states.set(sceneId, 'loading');
         await sleep(retryDelayMs * 2 ** (attempt - 1));
+        if (!current()) throw error;
       }
     }
   }
@@ -105,8 +116,11 @@ export function createSceneStore(options) {
     stats.misses += 1;
     if (inflight.has(sceneId)) return inflight.get(sceneId);
     states.set(sceneId, 'loading');
-    const promise = loadWithRetry(sceneId)
+    const current = () => inflight.get(sceneId) === promise;
+    const promise = Promise.resolve()
+      .then(() => loadWithRetry(sceneId, current))
       .then((scene) => {
+        if (!current()) return scene;
         const bytes = estimateSceneBytes(scene);
         cache.set(sceneId, { scene, bytes, lastUsed: now() });
         stats.bytes += bytes;
@@ -115,7 +129,9 @@ export function createSceneStore(options) {
         evictIfNeeded();
         return scene;
       })
-      .finally(() => inflight.delete(sceneId));
+      .finally(() => {
+        if (current()) inflight.delete(sceneId);
+      });
     inflight.set(sceneId, promise);
     return promise;
   }
@@ -146,6 +162,7 @@ export function createSceneStore(options) {
   }
 
   function invalidate(sceneId) {
+    inflight.delete(sceneId);
     const entry = cache.get(sceneId);
     if (entry) {
       cache.delete(sceneId);

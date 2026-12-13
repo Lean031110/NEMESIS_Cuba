@@ -51,8 +51,15 @@ test('los identificadores son únicos y la jerarquía no tiene ciclos', async ()
   }
 });
 
-test('el piloto real alcanza seis estados y el resto sigue en referencia', async () => {
+test('un paquete sintético alcanza seis estados y el resto sigue en referencia', async () => {
   const { catalog, registry } = await loadCoverageInputs();
+  assert.equal(buildCoverageMatrix(catalog, registry).counts.withScenes, 0);
+  registry.packages.push({
+    bundleId: 'synthetic-coverage',
+    municipalityId: 'cu-camaguey-camaguey',
+    states: COVERAGE_STATES.slice(0, 6),
+    availability: { streets: true, buildings: true, scenesPrepared: true },
+  });
   const matrix = buildCoverageMatrix(catalog, registry);
   const pilot = matrix.municipalities.find((row) => row.id === 'cu-camaguey-camaguey');
   assert.ok(pilot);

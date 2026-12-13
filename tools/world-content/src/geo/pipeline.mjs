@@ -13,6 +13,7 @@ import { createSceneStore } from './scene-store.mjs';
 
 export const VALIDATED_GEO = Symbol('nemesis.validated-geo');
 export const VALIDATED_GEO_INSTANCES = new WeakSet();
+const snapshots = new WeakMap();
 
 export class GeoValidationError extends Error {
   constructor(findings) {
@@ -47,6 +48,7 @@ export function validateGeoBundleObject(bundle, options = {}) {
       },
     ]);
   }
+  bundle = structuredClone(bundle);
   const findings = validateGeoBundle(bundle, options);
   if (blockingFindings(findings).length > 0) throw new GeoValidationError(findings);
   const graph = buildRoadGraph(bundle);
@@ -60,6 +62,7 @@ export function validateGeoBundleObject(bundle, options = {}) {
   };
   Object.defineProperty(validated, VALIDATED_GEO, { value: true, enumerable: false });
   Object.freeze(validated);
+  snapshots.set(validated, structuredClone({ bundle, findings }));
   VALIDATED_GEO_INSTANCES.add(validated);
   return validated;
 }
@@ -72,7 +75,7 @@ export async function loadGeoBundle(filePath, options = {}) {
 }
 
 export function assertValidatedGeo(value) {
-  if (!value || !VALIDATED_GEO_INSTANCES.has(value) || value[VALIDATED_GEO] !== true) {
+  if (!value || !snapshots.has(value) || value[VALIDATED_GEO] !== true) {
     throw new Error(
       'se requiere el resultado de loadGeoBundle() o validateGeoBundleObject(); ' +
         'un objeto crudo no puede saltarse la validación',
@@ -87,7 +90,8 @@ export function assertValidatedGeo(value) {
  */
 export function createGeoService(validated) {
   assertValidatedGeo(validated);
-  const { bundle, graph } = validated;
+  const { bundle, findings } = structuredClone(snapshots.get(validated));
+  const graph = buildRoadGraph(bundle);
   const featureById = new Map(bundle.features.map((feature) => [feature.id, feature]));
   const sceneCache = new Map();
 
@@ -107,7 +111,7 @@ export function createGeoService(validated) {
     crs: structuredClone(bundle.crs),
     stats: () => structuredClone(bundle.stats),
     graphStats: () => graph.stats(),
-    findings: () => validated.findings.map((entry) => ({ ...entry })),
+    findings: () => findings.map((entry) => ({ ...entry })),
     feature: (id) => (featureById.has(id) ? structuredClone(featureById.get(id)) : null),
     node: (id) => (graph.nodes.has(id) ? { ...graph.nodes.get(id) } : null),
     features: ({ kind, class: klass, limit = 500 } = {}) =>

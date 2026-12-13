@@ -1,8 +1,10 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:998543de21d6034f6ce7241a72523fba25073623c7d5cc24bc37df7389dbc5e4 -->
+
 # Geografía de NÉMESIS CUBA
 
-Este directorio contiene la arquitectura geográfica nacional. La geografía de
-Cuba **no está completa**: el motor está implementado y validado con un
-municipio real (Camagüey), y el resto del país está diseñado pero sin geometría.
+El registro público empieza vacío: 168 referencias municipales y ninguna geometría habilitada. Camagüey es investigación aislada, con dos geometrías en cuarentena, solapamientos, contraste oficial y derechos pendientes. El extracto histórico y los JSON anteriores no son recursos de distribución. No servirlos ni incluirlos en una entrega.
 
 ## Documentos
 
@@ -18,10 +20,9 @@ municipio real (Camagüey), y el resto del país está diseñado pero sin geomet
 | [Hoja de ruta](NATIONAL_GEOGRAPHY_ROADMAP.md) | fases, dependencias y criterios de aceptación |
 | [Trazabilidad](TRACEABILITY_MATRIX.md) | requisito → documento → código → prueba → estado |
 
-## Estado en una línea
+## Validación aislada
 
-Diseñado para todo el país, implementado y validado en el Centro Histórico de
-Camagüey, publicado como artefacto versionado, **no jugable todavía**.
+`geo:build` genera en memoria y emite únicamente huellas SHA-256. `geo:check` compara esas huellas con `scripts/pilot-hashes.json`. Las pruebas de carga y navegación leen los artefactos reconstruidos en memoria. Un resultado reproducible no acredita derechos ni precisión cartográfica. El cliente importa `@nemesis/world-content/geo/client`, sin dependencias de Node.
 
 ## Comandos
 
@@ -30,3 +31,6 @@ npm run test:geography
 npm run geo:build
 npm run geo:check
 ```
+
+
+<!-- /coderabbit-ai-generated:v1 -->

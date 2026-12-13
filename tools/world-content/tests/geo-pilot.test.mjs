@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { buildPilot, renderArtifacts } from '../scripts/import-camaguey-centro.mjs';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 import {
   GEO_REGISTRY_FORMAT,
   createGeoService,
-  loadGeoBundle,
+  validateGeoBundleObject,
   verifyPortalContinuity,
 } from '../src/geo/index.mjs';
 
@@ -16,7 +17,8 @@ const CITY_SCENES_PATH = new URL('scenes-city.json', PILOT_DIR);
 const REPORT_PATH = new URL('report.json', PILOT_DIR);
 const REGISTRY_PATH = new URL('../data/geo-registry.json', import.meta.url);
 
-const readJson = async (url) => JSON.parse(await readFile(url, 'utf8'));
+const outputs = await renderArtifacts(await buildPilot());
+const readJson = async (url) => JSON.parse(outputs.get(fileURLToPath(url)));
 
 /**
  * Servidor de prueba. No es el servidor del juego: reproduce su contrato para
@@ -140,7 +142,7 @@ function sceneAt(service, point) {
 let cached;
 async function pilot() {
   if (!cached) {
-    const validated = await loadGeoBundle(GEO_PATH);
+    const validated = validateGeoBundleObject(await readJson(GEO_PATH));
     cached = { validated, service: createGeoService(validated) };
   }
   return cached;
@@ -241,7 +243,7 @@ test('las escenas reales son deterministas, continuas y con LOD', async () => {
   assert.equal(cityKinds.has('building'), false);
 });
 
-test('el registro publica el paquete con versión, hash y estados', async () => {
+test('registro aislado: versión y hash sin certificar navegación ni publicar', async () => {
   const { service } = await pilot();
   const registry = await readJson(REGISTRY_PATH);
   assert.equal(registry.format, GEO_REGISTRY_FORMAT);
@@ -250,14 +252,10 @@ test('el registro publica el paquete con versión, hash y estados', async () => 
   assert.equal(entry.contentHash, service.contentHash);
   assert.equal(entry.municipalityId, 'cu-camaguey-camaguey');
   assert.equal(entry.partialMunicipalityCoverage, true);
-  assert.deepEqual(entry.states, [
-    'reference-only',
-    'source-discovered',
-    'geometry-imported',
-    'geometry-validated',
-    'navigation-ready',
-    'scene-generated',
-  ]);
+  // El recorte documentado mide aproximadamente 1,24 × 1,11 km.
+  assert.ok(entry.coveredAreaKm2 > 1.35 && entry.coveredAreaKm2 < 1.41);
+  assert.equal(entry.coveredAreaKm2, (await readJson(REPORT_PATH)).coverage.coveredAreaKm2);
+  assert.deepEqual(entry.states, ['reference-only', 'source-discovered', 'geometry-imported']);
 });
 
 test('recorrido completo: aparecer, tocar una calle, caminar, entrar y sincronizar', async () => {

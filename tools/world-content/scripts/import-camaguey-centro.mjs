@@ -9,10 +9,10 @@
 //   node tools/world-content/scripts/import-camaguey-centro.mjs
 //   node tools/world-content/scripts/import-camaguey-centro.mjs --check
 //
-// `--check` regenera en memoria y falla si un artefacto comprometido difiere.
+// `--check` regenera en memoria y coteja hashes. Sin argumentos solo emite huellas.
 
 import { createHash } from 'node:crypto';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,9 +20,10 @@ import { formatGeoDocument, formatJsonFile } from '../json-format.mjs';
 import {
   buildCoverageMatrix,
   buildGeoBundle,
+  createLocalFrame,
+  polygonArea,
   buildRoadGraph,
   buildSceneSet,
-  derivePackageStates,
   GEO_REGISTRY_FORMAT,
   loadCoverageInputs,
   geometryBBox,
@@ -104,6 +105,26 @@ export function sourceRecord() {
 
 function sha256(buffer) {
   return createHash('sha256').update(buffer).digest('hex');
+}
+
+// Las vías OSM que cruzan el recorte incluyen nodos exteriores. Su envolvente
+// sirve para particionar escenas, pero no demuestra cobertura fuera del recorte.
+function requestedAreaKm2() {
+  const { west, south, east, north } = PILOT.bbox;
+  const frame = createLocalFrame(PILOT.origin);
+  const rectangle = frame.toLocalGeometry({
+    type: 'Polygon',
+    coordinates: [
+      [
+        [west, south],
+        [east, south],
+        [east, north],
+        [west, north],
+        [west, south],
+      ],
+    ],
+  });
+  return Math.round(polygonArea(rectangle.coordinates) / 1000) / 1000;
 }
 
 function availabilityOf(bundle, sceneSets) {
@@ -219,11 +240,8 @@ export async function buildPilot() {
   const city = buildSceneSet(bundle, graph, { lod: 'city' });
   const portals = verifyPortalContinuity(neighborhood);
   const route = sampleRoute(bundle, graph);
-  const states = derivePackageStates({
-    validation,
-    graph,
-    sceneSet: neighborhood,
-  });
+  // Laboratorio en cuarentena: los avisos de procedencia y geometría impiden certificar navegación.
+  const states = ['reference-only', 'source-discovered', 'geometry-imported'];
   const availability = availabilityOf(bundle, [neighborhood, city]);
   const report = {
     format: 'nemesis.geo-import-report/1',
@@ -268,8 +286,7 @@ export async function buildPilot() {
     availability,
     coverage: {
       partial: true,
-      coveredAreaKm2:
-        Math.round(((bundle.extent.widthM * bundle.extent.heightM) / 1_000_000) * 1000) / 1000,
+      coveredAreaKm2: requestedAreaKm2(),
       note: 'Cobertura parcial del municipio: solo el centro histórico.',
     },
   };
@@ -301,7 +318,7 @@ function registryEntry(pilot) {
   };
 }
 
-async function renderArtifacts(pilot) {
+export async function renderArtifacts(pilot) {
   const { bundle, neighborhood, city, report } = pilot;
   const artifacts = new Map();
   artifacts.set(GEO_PATH, formatGeoDocument(bundle, 'features'));
@@ -333,45 +350,22 @@ async function renderArtifacts(pilot) {
 }
 
 async function main() {
-  const check = process.argv.includes('--check');
   const pilot = await buildPilot();
   const artifacts = await renderArtifacts(pilot);
-
-  if (check) {
-    const drifted = [];
-    for (const [filePath, expected] of artifacts) {
-      let actual = null;
-      try {
-        actual = await readFile(filePath, 'utf8');
-      } catch {
-        actual = null;
-      }
-      if (actual !== expected) drifted.push(path.relative(REPO_ROOT, filePath));
-    }
-    if (drifted.length > 0) {
-      console.error(`Deriva detectada en ${drifted.length} artefactos:`);
-      for (const file of drifted) console.error(`  - ${file}`);
-      console.error('Ejecuta: node tools/world-content/scripts/import-camaguey-centro.mjs');
-      process.exit(1);
-    }
-    console.log('Artefactos geográficos sin deriva.');
-    return;
-  }
-
-  await mkdir(PILOT_DIR, { recursive: true });
-  await mkdir(path.dirname(COVERAGE_PATH), { recursive: true });
-  for (const [filePath, content] of artifacts) {
-    await mkdir(path.dirname(filePath), { recursive: true });
-    await writeFile(filePath, content, 'utf8');
-    console.log(`escrito ${path.relative(REPO_ROOT, filePath)}`);
-  }
-  const { bundle, report } = pilot;
-  console.log(
-    `piloto ${bundle.bundleId}: ${bundle.stats.featureCount} elementos, ` +
-      `${bundle.stats.byKind.road ?? 0} vías, ${bundle.stats.byKind.building ?? 0} edificios, ` +
-      `${report.graph.pedestrianEdges} aristas peatonales, ` +
-      `${report.validation.errors} errores y ${report.validation.warnings} avisos.`,
+  const manifest = Object.fromEntries(
+    [...artifacts].map(([file, bytes]) => [
+      path.relative(REPO_ROOT, file),
+      sha256(Buffer.from(bytes)),
+    ]),
   );
+  if (process.argv.includes('--check')) {
+    const expected = JSON.parse(
+      await readFile(new URL('./pilot-hashes.json', import.meta.url), 'utf8'),
+    );
+    if (JSON.stringify(manifest) !== JSON.stringify(expected))
+      throw new Error('Deriva del piloto aislado; revisar antes de actualizar huellas');
+  }
+  console.log(JSON.stringify(manifest, null, 2));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

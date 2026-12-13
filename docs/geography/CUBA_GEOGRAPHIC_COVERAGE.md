@@ -1,3 +1,7 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b9f5c34b514e7f723c8b4e5faa5750eaf87c6fb8cabd57b41794fe86e604a161 -->
+
 # Cobertura geográfica nacional de Cuba
 
 Generado por `tools/world-content/src/geo/coverage.mjs` a partir del catálogo
@@ -10,20 +14,20 @@ administrativo validado y del registro de paquetes geográficos. No se edita a m
 
 - Territorios de primer nivel: **16** (15 provincias + municipio especial).
 - Municipios: **168** (167 provinciales + el especial).
-- Con geometría importada: **1**.
-- Con red de navegación: **1**.
-- Con escenas generadas: **1**.
+- Con geometría importada: **0**.
+- Con red de navegación: **0**.
+- Con escenas generadas: **0**.
 - Jugables: **0**.
 - Verificados: **0**.
 
 | Estado | Municipios |
 |---|---:|
 | `reference-only` | 168 |
-| `source-discovered` | 1 |
-| `geometry-imported` | 1 |
-| `geometry-validated` | 1 |
-| `navigation-ready` | 1 |
-| `scene-generated` | 1 |
+| `source-discovered` | 0 |
+| `geometry-imported` | 0 |
+| `geometry-validated` | 0 |
+| `navigation-ready` | 0 |
+| `scene-generated` | 0 |
 | `playable` | 0 |
 | `verified` | 0 |
 
@@ -40,7 +44,7 @@ administrativo validado y del registro de paquetes geográficos. No se edita a m
 | Cienfuegos | 27 | 8 | 0 | 0 | `reference-only` |
 | Sancti Spíritus | 28 | 8 | 0 | 0 | `reference-only` |
 | Ciego de Ávila | 29 | 10 | 0 | 0 | `reference-only` |
-| Camagüey | 30 | 13 | 1 | 1 | `scene-generated` |
+| Camagüey | 30 | 13 | 0 | 0 | `reference-only` |
 | Las Tunas | 31 | 8 | 0 | 0 | `reference-only` |
 | Holguín | 32 | 14 | 0 | 0 | `reference-only` |
 | Granma | 33 | 13 | 0 | 0 | `reference-only` |
@@ -160,7 +164,7 @@ administrativo validado y del registro de paquetes geográficos. No se edita a m
 | Nuevitas | Camagüey | 3005 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Guáimaro | Camagüey | 3006 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Sibanicú | Camagüey | 3007 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Camagüey | Camagüey | 3008 | `scene-generated` | — | sí | — | — | sí | sí | sí | sí | sí | sí | — | sí | sí |
+| Camagüey | Camagüey | 3008 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Florida | Camagüey | 3009 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Vertientes | Camagüey | 3010 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Jimaguayú | Camagüey | 3011 | `reference-only` | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -235,3 +239,6 @@ administrativo validado y del registro de paquetes geográficos. No se edita a m
 `not-investigated` significa que no se ha buscado fuente para ese municipio.
 No significa que no exista.
 
+
+
+<!-- /coderabbit-ai-generated:v1 -->

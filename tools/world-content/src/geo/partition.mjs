@@ -17,7 +17,7 @@
 
 import { canonicalize, sha256Hex } from '../canonical.mjs';
 import { createLocalFrame } from './crs.mjs';
-import { bboxIntersects, clipGeometryToBox, simplifyGeometry } from './geometry.mjs';
+import { clipSegment, bboxIntersects, clipGeometryToBox, simplifyGeometry } from './geometry.mjs';
 import { GEO_SCENE_FORMAT, GEO_SCENE_SCHEMA_VERSION, translateGeometry } from './bundle.mjs';
 
 export const LOD_LEVELS = Object.freeze([
@@ -91,9 +91,15 @@ export function planTiles(bundle, options = {}) {
   const tileSize = options.tileSizeMeters ?? profile.tileSizeMeters;
   const padding = options.paddingMeters ?? 0;
   const { minX, minY, maxX, maxY } = bundle.extent.local;
+  if (!Number.isFinite(tileSize) || tileSize <= 0 || !Number.isFinite(padding) || padding < 0)
+    throw new RangeError('dimensiones de tesela inválidas');
+  if (![minX, minY, maxX, maxY].every(Number.isFinite) || maxX < minX || maxY < minY)
+    throw new RangeError('extensión de teselas inválida');
   const columns = Math.max(1, Math.ceil((maxX - minX) / tileSize));
   const rows = Math.max(1, Math.ceil((maxY - minY) / tileSize));
-  const frame = createLocalFrame(bundle.crs.origin);
+  if (!Number.isSafeInteger(columns * rows) || columns * rows > 100_000)
+    throw new RangeError('demasiadas teselas para un paquete');
+  const frame = createLocalFrame({ ...bundle.crs.origin, zone: bundle.crs.zone });
   const tiles = [];
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
@@ -101,8 +107,14 @@ export function planTiles(bundle, options = {}) {
       const y = minY + row * tileSize;
       const width = Math.min(tileSize, maxX - x);
       const height = Math.min(tileSize, maxY - y);
-      const southWest = frame.toGeo({ x, y });
-      const northEast = frame.toGeo({ x: x + width, y: y + height });
+      const corners = [
+        frame.toGeo({ x, y }),
+        frame.toGeo({ x: x + width, y }),
+        frame.toGeo({ x, y: y + height }),
+        frame.toGeo({ x: x + width, y: y + height }),
+      ];
+      const longitudes = corners.map((point) => point.longitude);
+      const latitudes = corners.map((point) => point.latitude);
       tiles.push({
         id: `${bundle.bundleId}--${column}-${row}`,
         column,
@@ -116,10 +128,10 @@ export function planTiles(bundle, options = {}) {
           height: height + padding * 2,
         },
         geoBounds: {
-          west: southWest.longitude,
-          south: southWest.latitude,
-          east: northEast.longitude,
-          north: northEast.latitude,
+          west: Math.min(...longitudes),
+          south: Math.min(...latitudes),
+          east: Math.max(...longitudes),
+          north: Math.max(...latitudes),
         },
         neighbors: [],
       });
@@ -225,6 +237,7 @@ export function buildSceneSet(bundle, graph, options = {}) {
   const plan = planTiles(bundle, { ...options, lod });
   const tolerance = options.simplifyMeters ?? profile.simplifyMeters;
   const maxFeatures = options.maxFeaturesPerScene ?? 20_000;
+  const crossingPortals = portalsByTile(plan, graph);
   const scenes = [];
   const sceneByTile = new Map();
 
@@ -254,35 +267,11 @@ export function buildSceneSet(bundle, graph, options = {}) {
       list.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
     const edgeIds = [];
-    const portals = [];
-    const portalKeys = new Set();
+    const portals = crossingPortals.get(tile.id);
     for (const edge of graph.edges) {
-      const a = graph.node(edge.from);
-      const b = graph.node(edge.to);
-      if (!a || !b) continue;
-      const inA = pointInBounds(a, tile.paddedBounds);
-      const inB = pointInBounds(b, tile.paddedBounds);
-      if (!inA && !inB) continue;
-      edgeIds.push(edge.id);
-      const tileA = tileOfPoint(plan, a);
-      const tileB = tileOfPoint(plan, b);
-      if (tileA && tileB && tileA.id !== tileB.id) {
-        const far = tileA.id === tile.id ? tileB : tileA;
-        const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-        const key = `${far.id}|${edge.id}`;
-        if (!portalKeys.has(key)) {
-          portalKeys.add(key);
-          portals.push({
-            id: `portal:${edge.id}`,
-            toSceneId: far.id,
-            edgeId: edge.id,
-            nodeId: tileA.id === tile.id ? edge.to : edge.from,
-            world: { x: round(midpoint.x), y: round(midpoint.y) },
-            local: { x: round(midpoint.x - tile.bounds.x), y: round(midpoint.y - tile.bounds.y) },
-            bidirectional: true,
-          });
-        }
-      }
+      const a = graph.node(edge.from),
+        b = graph.node(edge.to);
+      if (a && b && clipSegment([a.x, a.y], [b.x, b.y], paddedBox)) edgeIds.push(edge.id);
     }
     portals.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     edgeIds.sort();
@@ -371,18 +360,56 @@ export function hashSceneSet(set) {
   return sha256Hex(canonicalize(rest));
 }
 
-function pointInBounds(point, bounds) {
-  return (
-    point.x >= bounds.x &&
-    point.x <= bounds.x + bounds.width &&
-    point.y >= bounds.y &&
-    point.y <= bounds.y + bounds.height
-  );
-}
-
-function tileOfPoint(plan, point) {
-  for (const tile of plan.tiles) if (pointInBounds(point, tile.bounds)) return tile;
-  return null;
+// Recorrer los intervalos de la arista, incluidos los que no contienen nodos.
+function portalsByTile(plan, graph) {
+  const byTile = new Map(plan.tiles.map((t) => [t.id, []]));
+  const origin = plan.tiles[0].bounds;
+  for (const edge of graph.edges) {
+    const a = graph.node(edge.from),
+      b = graph.node(edge.to);
+    if (!a || !b) continue;
+    const cuts = new Set([0, 1]);
+    for (const [axis, count] of [
+      ['x', plan.columns],
+      ['y', plan.rows],
+    ]) {
+      const delta = b[axis] - a[axis];
+      if (!delta) continue;
+      for (let i = 1; i < count; i++) {
+        const t = (origin[axis] + i * plan.tileSize - a[axis]) / delta;
+        if (t > 0 && t < 1) cuts.add(t);
+      }
+    }
+    const ts = [...cuts].sort((x, y) => x - y);
+    const at = (t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    let previous;
+    for (let i = 1; i < ts.length; i++) {
+      const mid = at((ts[i - 1] + ts[i]) / 2);
+      const tile = plan.tiles.find(
+        ({ bounds: r }) =>
+          mid.x >= r.x && mid.y >= r.y && mid.x <= r.x + r.width && mid.y <= r.y + r.height,
+      );
+      if (previous && tile && previous !== tile) {
+        const pt = at(ts[i - 1]);
+        for (const [near, far, nodeId] of [
+          [previous, tile, edge.to],
+          [tile, previous, edge.from],
+        ]) {
+          byTile.get(near.id).push({
+            id: `portal:${edge.id}:${i - 1}`,
+            toSceneId: far.id,
+            edgeId: edge.id,
+            nodeId,
+            world: { x: round(pt.x), y: round(pt.y) },
+            local: { x: round(pt.x - near.bounds.x), y: round(pt.y - near.bounds.y) },
+            bidirectional: true,
+          });
+        }
+      }
+      previous = tile;
+    }
+  }
+  return byTile;
 }
 
 function round(value, decimals = 3) {
@@ -406,7 +433,9 @@ export function verifyPortalContinuity(sceneSet) {
         });
         continue;
       }
-      const match = far.portals.find((candidate) => candidate.edgeId === portal.edgeId);
+      const match = far.portals.find(
+        (candidate) => candidate.edgeId === portal.edgeId && candidate.toSceneId === scene.sceneId,
+      );
       if (!match) {
         problems.push({
           sceneId: scene.sceneId,

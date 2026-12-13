@@ -37,6 +37,7 @@ export const GEOMETRY_FINDING = Object.freeze({
   SELF_INTERSECTION: 'GEOMETRY_SELF_INTERSECTION',
   HOLE_OUTSIDE_SHELL: 'GEOMETRY_HOLE_OUTSIDE_SHELL',
   HOLE_OVERLAP: 'GEOMETRY_HOLE_OVERLAP',
+  COMPONENT_OVERLAP: 'GEOMETRY_COMPONENT_OVERLAP',
   EMPTY: 'GEOMETRY_EMPTY',
   OUT_OF_RANGE: 'GEOMETRY_OUT_OF_RANGE',
 });
@@ -109,7 +110,12 @@ export function validateGeometry(geometry, options = {}) {
       return false;
     }
     count += 1;
-    if (position[0] < min || position[0] > max || position[1] < min || position[1] > max) {
+    if (
+      position[0] < min ||
+      position[0] > max ||
+      position[1] < (options.minY ?? min) ||
+      position[1] > (options.maxY ?? max)
+    ) {
       findings.push(
         finding(
           GEOMETRY_FINDING.OUT_OF_RANGE,
@@ -232,7 +238,12 @@ export function validateGeometry(geometry, options = {}) {
   }
 
   if (findings.length === 0 && AREAL_TYPES.has(type)) {
-    findings.push(...validateArealTopology(geometry, path));
+    try {
+      findings.push(...validateArealTopology(geometry, path));
+    } catch (error) {
+      if (!(error instanceof TopologyBudgetError)) throw error;
+      findings.push(finding(GEOMETRY_FINDING.OUT_OF_RANGE, path, error.message));
+    }
   }
   return findings;
 }
@@ -259,7 +270,11 @@ export function validateArealTopology(geometry, path = '$') {
     for (let r = 1; r < rings.length; r += 1) {
       const hole = rings[r];
       const holeBox = ringBBox(hole);
-      if (!bboxContains(shellBox, holeBox)) {
+      if (
+        !bboxContains(shellBox, holeBox) ||
+        !pointInRing(hole[0], shell) ||
+        boundariesCross(shell, hole)
+      ) {
         findings.push(
           finding(
             GEOMETRY_FINDING.HOLE_OUTSIDE_SHELL,
@@ -292,7 +307,65 @@ export function validateArealTopology(geometry, path = '$') {
       }
     }
   });
+  if (polygons.length > 1 && !findings.length) {
+    let budget = 10000000;
+    const sizes = polygons.map((rings) => rings.reduce((n, r) => n + r.length, 0));
+    const boxes = polygons.map((rings) => ringBBox(rings[0]));
+    for (let i = 0; i < polygons.length; i++)
+      for (let j = i + 1; j < polygons.length; j++) {
+        if (--budget < 0) throw new TopologyBudgetError('límite de pares de componentes excedido');
+        if (!bboxIntersects(boxes[i], boxes[j])) continue;
+        budget -= sizes[i] * sizes[j];
+        if (budget < 0) throw new TopologyBudgetError('límite de aristas de componentes excedido');
+        if (componentConflict(polygons[i], polygons[j]))
+          return [
+            finding(
+              GEOMETRY_FINDING.COMPONENT_OVERLAP,
+              `${path}.coordinates[${j}]`,
+              `interior o arista compartida con el componente ${i}`,
+            ),
+          ];
+      }
+  }
   return findings;
+}
+
+// Components may meet at isolated points but cannot share a segment or interior.
+function componentConflict(a, b) {
+  for (const left of a)
+    for (const right of b) {
+      for (let i = 1; i < left.length; i++)
+        for (let j = 1; j < right.length; j++) {
+          const p = left[i - 1],
+            q = left[i],
+            r = right[j - 1],
+            s = right[j];
+          const first = orientation(p, q, r),
+            second = orientation(p, q, s);
+          if (first * second < 0 && orientation(r, s, p) * orientation(r, s, q) < 0) return true;
+          if (first === 0 && second === 0) {
+            const k = Math.abs(q[0] - p[0]) >= Math.abs(q[1] - p[1]) ? 0 : 1;
+            if (
+              Math.max(Math.min(p[k], q[k]), Math.min(r[k], s[k])) <
+              Math.min(Math.max(p[k], q[k]), Math.max(r[k], s[k]))
+            )
+              return true;
+          }
+        }
+    }
+  const inside = (shell, rings) =>
+    shell.some((p, i) => {
+      if (!i) return false;
+      const prev = shell[i - 1];
+      return [p, [(p[0] + prev[0]) / 2, (p[1] + prev[1]) / 2]].some(
+        (point) =>
+          pointInPolygon(point, rings) &&
+          !rings.some((ring) =>
+            ring.some((v, j) => j > 0 && pointOnSegment(point, ring[j - 1], v)),
+          ),
+      );
+    });
+  return inside(a[0], b) || inside(b[0], a);
 }
 
 /** BBox `[minX, minY, maxX, maxY]` de una geometría completa. */
@@ -512,7 +585,9 @@ function segmentsIntersect(a, b, c, d) {
  * segmento, que también comparten la posición de cierre. Una rejilla uniforme
  * evita comparar todos los pares.
  */
+class TopologyBudgetError extends RangeError {}
 export function ringSelfIntersections(ring) {
+  let remaining = 500000;
   const segments = [];
   for (let i = 0; i < ring.length - 1; i += 1) {
     segments.push([ring[i], ring[i + 1], i]);
@@ -543,6 +618,7 @@ export function ringSelfIntersections(ring) {
     const y1 = cellOf(box[3], extent[1], height);
     for (let x = x0; x <= x1; x += 1) {
       for (let y = y0; y <= y1; y += 1) {
+        if (--remaining < 0) throw new TopologyBudgetError('límite de celdas del anillo excedido');
         const key = `${x}:${y}`;
         if (!buckets.has(key)) buckets.set(key, []);
         buckets.get(key).push(index);
@@ -554,6 +630,8 @@ export function ringSelfIntersections(ring) {
   for (const bucket of buckets.values()) {
     for (let i = 0; i < bucket.length; i += 1) {
       for (let j = i + 1; j < bucket.length; j += 1) {
+        if (--remaining < 0)
+          throw new TopologyBudgetError('límite de comparaciones del anillo excedido');
         const first = bucket[i];
         const second = bucket[j];
         if (first === second) continue;
@@ -565,7 +643,7 @@ export function ringSelfIntersections(ring) {
           continue;
         const [a, b] = segments[first];
         const [c, d] = segments[second];
-        if (bboxOverlap(boxes[first], boxes[second]) === 0) continue;
+        if (!bboxIntersects(boxes[first], boxes[second])) continue;
         if (segmentsIntersect(a, b, c, d)) found.push(a);
       }
     }
@@ -575,12 +653,15 @@ export function ringSelfIntersections(ring) {
 
 /** Verdadero si dos anillos (sin contar el cierre) se cruzan o se solapan. */
 export function ringsOverlap(a, b) {
+  return boundariesCross(a, b) || pointInRing(a[0], b) || pointInRing(b[0], a);
+}
+function boundariesCross(a, b) {
   for (let i = 1; i < a.length; i += 1) {
     for (let j = 1; j < b.length; j += 1) {
       if (segmentsIntersect(a[i - 1], a[i], b[j - 1], b[j])) return true;
     }
   }
-  return pointInRing(a[0], b) || pointInRing(b[0], a);
+  return false;
 }
 
 /**

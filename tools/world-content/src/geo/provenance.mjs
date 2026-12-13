@@ -165,7 +165,10 @@ export function validateSources(sources, options = {}) {
         finding('error', 'SOURCE_DATE_INVALID', `${at}.updatedAt`, 'updatedAt debe ser YYYY-MM-DD'),
       );
     }
-    const license = LICENSE_REGISTRY[source.license];
+    const license =
+      typeof source.license === 'string' && Object.hasOwn(LICENSE_REGISTRY, source.license)
+        ? LICENSE_REGISTRY[source.license]
+        : undefined;
     if (!license) {
       findings.push(
         finding(
@@ -236,7 +239,10 @@ export function validateSources(sources, options = {}) {
 export function attributionText(sources) {
   const parts = [];
   for (const source of sources ?? []) {
-    const license = LICENSE_REGISTRY[source.license];
+    const license =
+      typeof source.license === 'string' && Object.hasOwn(LICENSE_REGISTRY, source.license)
+        ? LICENSE_REGISTRY[source.license]
+        : undefined;
     if (!license?.attributionRequired) continue;
     const text = source.attribution ?? source.name ?? source.id;
     if (!parts.includes(text)) parts.push(text);
