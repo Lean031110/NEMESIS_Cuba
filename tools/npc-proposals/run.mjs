@@ -96,6 +96,37 @@ try {
   } finally {
     await a.query('ROLLBACK');
   }
+  // Un revisor autorizado solo añade un recibo: no puede reescribir o purgar la cadena.
+  await a.query('BEGIN');
+  try {
+    await a.query(`CREATE ROLE ${role} NOLOGIN`);
+    await a.query(
+      `GRANT SELECT ON npc_policy_proposal,npc_proposal_reviewer,npc_proposal_archive TO ${role}`,
+    );
+    await a.query(`GRANT INSERT ON npc_proposal_archive TO ${role}`);
+    await a.query(`INSERT INTO npc_proposal_reviewer VALUES ('w',$1,'food_subsidy')`, [role]);
+    await a.query(`SET LOCAL SESSION AUTHORIZATION ${role}`);
+    const input = { world: 'w', decision, reason: 'Revisión sin ejecución' };
+    assert.equal(await archive(a, input), 'archived');
+    assert.equal(await archive(a, input), 'replayed');
+    for (const sql of [
+      'DELETE FROM npc_proposal_archive',
+      "UPDATE npc_proposal_archive SET reason='otro'",
+      'DELETE FROM npc_policy_proposal',
+      'DELETE FROM npc_decision_log',
+      'DELETE FROM npc_agent',
+    ]) {
+      await a.query('SAVEPOINT attempted_purge');
+      await assert.rejects(a.query(sql), { code: '42501' });
+      await a.query('ROLLBACK TO attempted_purge');
+    }
+    assert.equal(
+      (await a.query('SELECT 1 FROM npc_proposal_archive WHERE reviewer=session_user')).rowCount,
+      1,
+    );
+  } finally {
+    await a.query('ROLLBACK');
+  }
   const request = { world: 'w', decision, reason: 'Sin ejecución' };
   await assert.rejects(archive(a, request), /autorización/);
   await a.query(
