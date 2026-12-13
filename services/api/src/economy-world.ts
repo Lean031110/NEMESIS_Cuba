@@ -8,7 +8,6 @@
  */
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { EconomyError } from '@nemesis/economy';
-import { WORLD_EPOCH_MS } from '@nemesis/runtime';
 import type { WorldEconomyService } from '@nemesis/economy-world';
 import type { PlayerPrincipalResolver } from './identity.js';
 import {
@@ -22,7 +21,6 @@ export interface EconomyWorldRouteOptions {
   readonly service: WorldEconomyService;
   readonly principals: PlayerPrincipalResolver;
   readonly admins?: EconomyAdminResolver;
-  readonly now?: () => number;
 }
 
 function errorResponse(error: unknown): { status: number; body: Record<string, unknown> } | null {
@@ -51,7 +49,6 @@ export function registerEconomyWorldRoutes(
   app: FastifyInstance,
   options: EconomyWorldRouteOptions,
 ): void {
-  const now = options.now ?? (() => Date.now());
   const admins = options.admins ?? new DenyAllAdminResolver();
 
   const requireWorld = (worldId: string) =>
@@ -131,6 +128,18 @@ export function registerEconomyWorldRoutes(
     options.service.listHouseholds(worldId),
   );
 
+  app.get<{ Params: { worldId: string } }>(
+    '/worlds/:worldId/economy-world/vacancies',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      return guard(reply, () => options.service.listVacancies(worldId));
+    },
+  );
+
   app.get<{ Params: { worldId: string }; Querystring: { limit?: string } }>(
     '/worlds/:worldId/economy-world/indicators',
     async (request, reply) => {
@@ -179,6 +188,40 @@ export function registerEconomyWorldRoutes(
       if (characterId === null) return;
       return guard(reply, () =>
         options.service.listShipments(worldId, request.params.companyId, characterId),
+      );
+    },
+  );
+
+  app.get<{ Params: { worldId: string; companyId: string }; Querystring: { goodId?: string } }>(
+    '/worlds/:worldId/economy-world/companies/:companyId/suppliers',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      const goodId = request.query.goodId;
+      return guard(reply, () =>
+        options.service.listSuppliers(
+          worldId,
+          request.params.companyId,
+          characterId,
+          typeof goodId === 'string' && goodId.length > 0 ? goodId : undefined,
+        ),
+      );
+    },
+  );
+
+  app.get<{ Params: { worldId: string; companyId: string } }>(
+    '/worlds/:worldId/economy-world/companies/:companyId/supplier-orders',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      const world = requireWorld(worldId);
+      if (world !== null) return reply.code(world.status).send(world.body);
+      const characterId = await player(request, worldId, reply);
+      if (characterId === null) return;
+      return guard(reply, () =>
+        options.service.listSupplierOrders(worldId, request.params.companyId, characterId),
       );
     },
   );
@@ -396,21 +439,17 @@ export function registerEconomyWorldRoutes(
           .send({ error: 'invalid_request', reason: 'se esperaba {direction, goodId, units}' });
       }
       return guard(reply, () =>
-        options.service.createForeignTradeOrder(
-          {
-            worldId,
-            characterId,
-            companyId: request.params.companyId,
-            direction,
-            goodId,
-            units,
-            idempotencyKey: key,
-          },
-          {
-            nowMs: now(),
-            tick: Math.max(0, Math.floor((now() - WORLD_EPOCH_MS) / 60_000)),
-          },
-        ),
+        // El store lee el reloj persistido (`runtime_world`) como el worker.
+        // La API no debe imponer una duración de tick local.
+        options.service.createForeignTradeOrder({
+          worldId,
+          characterId,
+          companyId: request.params.companyId,
+          direction,
+          goodId,
+          units,
+          idempotencyKey: key,
+        }),
       );
     },
   );

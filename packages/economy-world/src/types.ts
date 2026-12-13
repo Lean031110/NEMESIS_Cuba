@@ -186,6 +186,33 @@ export interface SupplierOrderView {
   readonly escrowMinor: number;
   readonly status: string;
   readonly createdAt: string;
+  readonly supplierDisplayName?: string;
+  readonly shipmentStatus?: string;
+  readonly arriveTick?: number;
+}
+
+export interface SupplierOfferView {
+  readonly supplierCompanyId: string;
+  readonly supplierDisplayName: string;
+  readonly goodId: string;
+  readonly goodDisplayName: string;
+  readonly availableUnits: number;
+  readonly unitPriceMinor: number;
+  readonly updatedCycle: number;
+}
+
+export interface VacancyView {
+  readonly jobId: string;
+  readonly companyId: string;
+  readonly companyDisplayName: string;
+  readonly facilityId: string | null;
+  readonly facilityDisplayName: string | null;
+  readonly profession: string;
+  readonly positions: number;
+  readonly filled: number;
+  readonly wageMinor: number;
+  readonly shift: string;
+  readonly status: string;
 }
 
 export interface ShipmentView {
@@ -426,6 +453,7 @@ export interface WorldEconomyService {
   listGoods(worldId: string): Promise<readonly GoodView[]>;
   listRecipes(worldId: string): Promise<readonly RecipeView[]>;
   listPrices(worldId: string): Promise<readonly PriceView[]>;
+  listVacancies(worldId: string): Promise<readonly VacancyView[]>;
   listCompanies(worldId: string, characterId: string): Promise<readonly CompanyView[]>;
   companyDashboard(
     worldId: string,
@@ -437,6 +465,17 @@ export interface WorldEconomyService {
     companyId: string,
     characterId: string,
   ): Promise<readonly ShipmentView[]>;
+  listSuppliers(
+    worldId: string,
+    companyId: string,
+    characterId: string,
+    goodId?: string,
+  ): Promise<readonly SupplierOfferView[]>;
+  listSupplierOrders(
+    worldId: string,
+    companyId: string,
+    characterId: string,
+  ): Promise<readonly SupplierOrderView[]>;
   listHouseholds(worldId: string): Promise<readonly HouseholdView[]>;
   listIndicators(worldId: string, limit: number): Promise<readonly IndicatorView[]>;
   reserveInventory(request: ReserveInventoryRequest): Promise<InventoryReservationView>;

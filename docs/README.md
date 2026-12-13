@@ -327,6 +327,7 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `economy/88_ECONOMY_WORLD_TEST_AND_BENCHMARK_REPORT.md` | pruebas y benchmark de la economía viva |
 | `economy/89_ECONOMY_WORLD_LIMITATIONS_AND_PENDING_DECISIONS.md` | límites y parámetros `TEST_ONLY` |
 | `economy/90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` | informe final y estado de integración |
+| `economy/91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md` | endurecimiento OMEGA II y cierre funcional |
 | `testing/TEST_STRATEGY.md` | niveles y comandos |
 | `testing/TEST_MATRIX.md` | resultados y brechas |
 | `operations/LOCAL_DEVELOPMENT.md` | arranque local y demo |

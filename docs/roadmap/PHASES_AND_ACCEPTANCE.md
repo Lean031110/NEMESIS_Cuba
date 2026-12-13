@@ -139,11 +139,12 @@ Criterios de aceptación cubiertos:
 - Proveedores, pedidos, envíos y recepción.
 - Precios versionados, presupuesto, compras públicas y comercio exterior.
 - Ciclos diarios y logísticos durables en el worker.
-- Laboratorio 18/18 y API 6/6 sobre PostgreSQL real.
+- Laboratorio 25/25 y API 10/10 sobre PostgreSQL real.
+- Pantallas del teléfono para precios, vacantes y proveedores conectadas a las
+  rutas del servidor (OMEGA II).
 
 Pendiente para cerrar la fase de producto:
 
 - Aprobar parámetros `TEST_ONLY`.
-- Completar las pantallas avanzadas del teléfono (inventario, proveedores y precios); la pestaña `negocios` ya está conectada.
 - Conectar rutas abstractas con el mapa nacional.
 - Benchmark de carga a escala nacional.

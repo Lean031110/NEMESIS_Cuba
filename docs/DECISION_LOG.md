@@ -283,6 +283,28 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
   salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
   `economy_household_cohort`. Un personaje empleado no altera el denominador de
   los cohortes ni el salario medio NPC.
+- **ECON-124: una orden de producción se crea programada.** La interfaz no
+  vuelve a llamar al endpoint de programación después de crearla. El store
+  rechaza programar una orden que ya no está en borrador o espera.
+- **ECON-125: `maxStepBp` es un límite duro.** El suelo y el techo de precio
+  guían el objetivo, pero el precio final nunca varía más de `maxStepBp` en un
+  ciclo. Si el límite no permite una unidad entera, el precio se mantiene.
+- **ECON-126: la API usa el reloj persistido.** Las rutas económicas no
+  calculan ticks con una duración local. El store lee `runtime_world.epoch_ms`
+  y `runtime_world.tick_ms`, igual que el worker.
+- **ECON-127: los ciclos atrasados conservan su identidad.** Los handlers usan
+  `job.runAtTick` para el ciclo, la fecha y el período fiscal. El tick actual
+  solo se usa para avanzar logística.
+- **ECON-128: la cancelación del outbox no publica mensajes ajenos.** El
+  consumidor comprueba la señal antes de cada etapa, después de aplicar y antes
+  de escribir JSONL. Un reintento idempotente cierra el mensaje.
+- **ECON-129: las vacantes son consultables sin administrar una empresa.** La
+  lectura exige sesión de jugador; la solicitud revalida plaza, salario y
+  empleo activo en el servidor.
+- **ECON-130: precios y proveedores tienen lectura segura en el teléfono.**
+  Los precios son datos de simulación, no precios oficiales. La vista de
+  proveedores solo agrega existencias de bienes terminados o minoristas y
+  precio de mercado; no expone caja ni costes internos.
 
 ## 2026-12-12 — Tiempo continuo, movimiento por destino y exploración espacial
 

@@ -1,0 +1,210 @@
+# OMEGA II — endurecimiento y cierre funcional de la economía nacional
+
+**Fecha:** 2026-12-12
+**Base:** `main` @ `b6e56750e95b572282f5bd9272db13e4ba3b3601`
+**Rama:** `fix/economy-phone-hardening`
+
+## 1. Alcance
+
+Esta entrega no crea una economía paralela. Corrige defectos funcionales
+detectados después del cierre de OMEGA ECONOMY y completa las pantallas
+económicas del teléfono usando las rutas y el store existentes.
+
+Se mantienen como invariantes:
+
+- El ledger es la única autoridad financiera.
+- Toda mercancía conserva lote, movimiento y trazabilidad.
+- Las operaciones de escritura son idempotentes y transaccionales.
+- El servidor calcula precios, salarios, cantidades y saldos.
+- Los parámetros no aprobados siguen marcados `TEST_ONLY`.
+
+## 2. Defectos corregidos
+
+### A1. Orden de producción programada dos veces
+
+`EconomyApp` creaba la orden y después llamaba a
+`economyScheduleProductionOrder`. El store ya devuelve la orden en estado
+`scheduled`; la segunda llamada respondía `409 policy_denied` y la interfaz
+mostraba un error después de haber creado la orden.
+
+Ahora la interfaz usa la respuesta de creación, muestra su estado real y no
+invoca el endpoint redundante. El endpoint de programación se conserva para
+órdenes que estén en borrador o espera, y el store sigue rechazando una
+programación inválida.
+
+Evidencia:
+
+- `apps/web/src/phone/EconomyApp.test.tsx` comprueba que la creación se llama
+  una vez y la programación cero veces.
+- `tools/economy-world/run.mjs` comprueba que programar de nuevo una orden ya
+  programada falla con un conflicto, sin duplicar efectos.
+
+### A2. `maxStepBp` no era un límite duro
+
+`nextPrice` recortaba el precio al suelo y al techo **después** de aplicar el
+límite por ciclo. Con un coste muy superior al precio actual, el resultado
+podía saltar hasta el suelo y superar `maxStepBp` en una sola actualización.
+
+Ahora el límite por ciclo se aplica al resultado final. El suelo y el techo
+siguen guiando el objetivo y el suavizado, pero no autorizan un salto superior
+al permitido. Si el límite no alcanza una unidad entera, el precio se mantiene.
+
+Evidencia:
+
+- `packages/economy-world/tests/domain.test.ts`: caso de coste 2.000 con precio
+  1.000, precio final 1.080 y variación 800 pb; prueba de 2.000 entradas
+  deterministas que nunca superan `maxStepBp`.
+- `tools/economy-world/run.mjs`: los precios persistidos de cinco ciclos
+  respetan el límite.
+
+### A3. La API imponía un tick de 60.000 ms
+
+La ruta de comercio exterior enviaba un contexto calculado con
+`WORLD_EPOCH_MS` y `60_000`. El worker usa `runtime_world.epoch_ms` y
+`runtime_world.tick_ms`, que pueden ser distintos.
+
+La ruta ya no envía contexto. El store lee el reloj persistido, igual que el
+worker. La prueba de integración inserta un mundo con `tick_ms = 120.000` y
+comprueba que la llegada se calcula con ese reloj, no con 60.000.
+
+### A4. Los ciclos atrasados perdían su identidad
+
+Los handlers calculaban el ciclo con `ctx.clock.tick` (el tick actual) en vez
+de `job.runAtTick` (el tick programado). Un trabajo ejecutado tarde podía
+liquidar la nómina del día equivocado y saltarse el día original.
+
+Ahora los ciclos diario, de reposición, de CADECA y fiscal usan `runAtTick`
+para su identidad. El ciclo diario conserva además `scheduledTick` y calcula
+la fecha con `clock.epochMs + scheduledTick * clock.tickMs`. El tick actual
+solo se usa para avanzar logística.
+
+Evidencia:
+
+- `services/worker/src/economy.test.ts`: un ciclo diario programado en el tick
+  1.440 y ejecutado en el 2.880 conserva ciclo 1, fecha programada y
+  `scheduledTick`.
+- `tools/economy-world/run.mjs`: un ciclo 100 ejecutado en el tick 200 liquida
+  el día 100, no el 200, y un segundo intento no duplica la nómina.
+
+### A5. La prueba de concurrencia de nómina era un reintento
+
+La prueba existente liquidaba primero y después lanzaba dos solicitudes. Eso
+demostraba el reintento, pero no la carrera entre dos ejecuciones que ven el
+día sin liquidar.
+
+Se añadió una prueba con un día sin nómina y dos `runPayrollCycle` simultáneos.
+Se verifica:
+
+- una sola nómina por empresa y día;
+- suma de líneas pagadas igual a `paid_minor`;
+- un diario por nómina pagada;
+- un reintento posterior no vuelve a liquidar;
+- deriva contable y de lotes cero.
+
+### A6. La cancelación no detenía el consumidor de outbox
+
+`createEconomyOutboxPublisher` comprobaba la señal antes de empezar, pero no
+entre las etapas del ciclo diario ni antes de escribir JSONL. Un lease perdido
+podía publicar un mensaje que ya no se poseía.
+
+Ahora se comprueba la señal antes de cada etapa, después de aplicar el mensaje
+y antes de escribir. Si la cancelación llega después de una transacción ya
+aplicada, no se escribe JSONL y el reintento idempotente del scheduler cierra
+el mensaje. La prueba de worker cubre tres casos: señal ya abortada, aborto
+durante la primera etapa y aborto tras la última etapa.
+
+### A7. Las vacantes solo eran visibles para administradores
+
+La lista de empleos vivía dentro del tablero de una empresa administrada. Un
+jugador sin empresa no podía consultar plazas ni solicitar empleo.
+
+Se añadió:
+
+- `WorldEconomyService.listVacancies(worldId)`;
+- `GET /worlds/:worldId/economy-world/vacancies` con sesión de jugador;
+- `PhoneApi.economyVacancies()`;
+- pestaña `empleo` en el teléfono con empresa, plaza, salario y turno;
+- solicitud mediante el endpoint existente `applyForJob`, que revalida la
+  vacante y el salario en el servidor.
+
+El panel de la empresa conserva la autorización y la producción, pero ya no
+duplica el control de solicitud de empleo.
+
+## 3. Pantallas económicas completadas
+
+### Precios
+
+Nueva pestaña `precios`:
+
+- precio actual, minorista y coste;
+- demanda, oferta y ciclo de actualización;
+- variación entre los dos últimos ciclos;
+- aviso explícito de que son precios de simulación, no precios oficiales.
+
+La variación se calcula en el servidor (`changeBp`); el navegador no la
+recalcula ni puede modificarla.
+
+### Proveedores
+
+Dentro del tablero de una empresa administrada:
+
+- lista de proveedores con existencias disponibles y precio de referencia;
+- selección de bien, proveedor y unidades;
+- creación de pedido con `Idempotency-Key`;
+- listado de órdenes con estado, envío y tick de llegada;
+- recepción de envíos con la operación existente.
+
+Las rutas nuevas son de lectura y exigen que el personaje administre la
+empresa compradora:
+
+- `GET /worlds/:worldId/economy-world/companies/:companyId/suppliers`
+- `GET /worlds/:worldId/economy-world/companies/:companyId/supplier-orders`
+
+No exponen caja, costes internos, salarios ni inventario de otras empresas.
+Solo muestran cantidades agregadas disponibles de bienes terminados o
+minoristas, precio de mercado y estado del pedido.
+
+## 4. Pruebas ejecutadas
+
+| Prueba | Resultado |
+|---|---|
+| `npm run typecheck` | pasa |
+| `npm run lint` | pasa |
+| `npm run design:check` | pasa |
+| `npm run build` | pasa |
+| `npm test` | 731/731 en todos los workspaces |
+| `@nemesis/economy-world` | 13/13 |
+| `@nemesis/worker` | 17/17 |
+| `@nemesis/api` (`economy-world.test.ts`) | 10/10 |
+| `@nemesis/web` (`EconomyApp.test.tsx`) | 6/6 |
+| `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
+| `npm run test:economy-world` | 25/25 |
+| `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
+| Benchmark de 4 ciclos diarios | ~1.892 ms |
+| Deriva contable / lotes | 0 / 0 |
+
+El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
+worker. No se añadieron migraciones: la entrega reutiliza
+`0030_economy_production.sql` y las tablas existentes.
+
+## 5. Estado de integración
+
+- Rama: `fix/economy-phone-hardening`.
+- PR: pendiente de abrir al momento de escribir este documento.
+- `main` no se modifica hasta que los checks obligatorios pasen sobre el SHA
+  definitivo.
+- No se despliega producción ni se toca una base productiva.
+
+## 6. Límites y decisiones pendientes
+
+- Los precios, salarios, impuestos y presupuestos siguen siendo parámetros
+  `TEST_ONLY`; no se presentan como valores oficiales aprobados.
+- La economía no depende de mapas nacionales. La logística usa rutas
+  abstractas y distancias configuradas.
+- El comercio exterior sigue siendo simulado y con cuota; no hay pasarela de
+  pago real.
+- La lectura de proveedores está limitada a bienes terminados o minoristas y a
+  empresas activas. No sustituye una futura vista mayorista con contratos
+  marco.
+- La simulación de hogares mantiene el modelo híbrido: cohortes agregadas para
+  población lejana y NPC detallados para actividades cercanas.

@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
-import type { EconomyCompanyDashboard, EconomyCompanyView } from '../api/economyWorldTypes';
+import type {
+  EconomyCompanyDashboard,
+  EconomyCompanyView,
+  EconomyPriceView,
+  EconomySupplierOfferView,
+  EconomySupplierOrderView,
+  EconomyVacancyView,
+} from '../api/economyWorldTypes';
 import type {
   CadecaQuoteView,
   CadecaRatePublic,
@@ -16,7 +23,7 @@ export interface EconomyAppProps {
   readonly onChanged: () => void;
 }
 
-type Tab = 'cartera' | 'bodega' | 'revolico' | 'negocios';
+type Tab = 'cartera' | 'bodega' | 'precios' | 'empleo' | 'revolico' | 'negocios';
 
 export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('cartera');
@@ -25,9 +32,16 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [quote, setQuote] = useState<CadecaQuoteView | null>(null);
   const [nemInput, setNemInput] = useState('1');
   const [products, setProducts] = useState<StateProductView[]>([]);
+  const [prices, setPrices] = useState<EconomyPriceView[]>([]);
+  const [vacancies, setVacancies] = useState<EconomyVacancyView[]>([]);
   const [listings, setListings] = useState<RevolicoListingView[]>([]);
   const [companies, setCompanies] = useState<EconomyCompanyView[]>([]);
   const [dashboard, setDashboard] = useState<EconomyCompanyDashboard | null>(null);
+  const [suppliers, setSuppliers] = useState<EconomySupplierOfferView[]>([]);
+  const [supplierOrders, setSupplierOrders] = useState<EconomySupplierOrderView[]>([]);
+  const [supplierGoodId, setSupplierGoodId] = useState('');
+  const [supplierCompanyId, setSupplierCompanyId] = useState('');
+  const [supplierUnits, setSupplierUnits] = useState(1);
   const [facilityId, setFacilityId] = useState('');
   const [recipeId, setRecipeId] = useState('');
   const [plannedUnits, setPlannedUnits] = useState(10);
@@ -41,16 +55,28 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     try {
-      const [nextWallet, nextRate, nextProducts, nextListings, nextCompanies] = await Promise.all([
+      const [
+        nextWallet,
+        nextRate,
+        nextProducts,
+        nextPrices,
+        nextVacancies,
+        nextListings,
+        nextCompanies,
+      ] = await Promise.all([
         api.wallet(),
         api.cadecaRate(),
         api.products(),
+        api.economyPrices(),
+        api.economyVacancies(),
         api.revolicoListings(),
         api.economyCompanies(),
       ]);
       setWallet(nextWallet);
       setRate(nextRate);
       setProducts(nextProducts);
+      setPrices(Array.isArray(nextPrices) ? nextPrices : []);
+      setVacancies(Array.isArray(nextVacancies) ? nextVacancies : []);
       setListings(nextListings);
       setCompanies(Array.isArray(nextCompanies) ? nextCompanies : []);
     } catch (caught) {
@@ -81,8 +107,19 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     setBusy(true);
     setError(null);
     try {
-      const next = await api.economyCompanyDashboard(companyId);
+      const [next, nextSuppliers, nextOrders] = await Promise.all([
+        api.economyCompanyDashboard(companyId),
+        api.economySuppliers(companyId),
+        api.economySupplierOrders(companyId),
+      ]);
       setDashboard(next);
+      setSuppliers(Array.isArray(nextSuppliers) ? nextSuppliers : []);
+      setSupplierOrders(Array.isArray(nextOrders) ? nextOrders : []);
+      const firstGood = nextSuppliers[0]?.goodId ?? '';
+      setSupplierGoodId(firstGood);
+      setSupplierCompanyId(
+        nextSuppliers.find((offer) => offer.goodId === firstGood)?.supplierCompanyId ?? '',
+      );
       const facility = next.facilities[0];
       setFacilityId(facility?.facilityId ?? '');
       setRecipeId(facility?.recipeIds[0] ?? '');
@@ -111,6 +148,11 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     }
   }
 
+  const supplierGoods = Array.from(
+    new Map(suppliers.map((offer) => [offer.goodId, offer.goodDisplayName])).entries(),
+  );
+  const supplierOptions = suppliers.filter((offer) => offer.goodId === supplierGoodId);
+
   return (
     <div className="app-scroll economy-app" data-testid="economy-app">
       <section className="wallet-hero">
@@ -129,18 +171,20 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       </section>
 
       <div className="segmented" role="tablist" aria-label="Economía">
-        {(['cartera', 'bodega', 'revolico', 'negocios'] as const).map((value) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            className={tab === value ? 'is-active' : ''}
-            onClick={() => setTab(value)}
-          >
-            {value}
-          </button>
-        ))}
+        {(['cartera', 'bodega', 'precios', 'empleo', 'revolico', 'negocios'] as const).map(
+          (value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={tab === value}
+              className={tab === value ? 'is-active' : ''}
+              onClick={() => setTab(value)}
+            >
+              {value}
+            </button>
+          ),
+        )}
       </div>
 
       {error !== null && <p className="inline-error">{error}</p>}
@@ -255,6 +299,70 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
               </article>
             );
           })}
+        </section>
+      )}
+
+      {tab === 'precios' && (
+        <section className="list-stack">
+          <p className="muted small">
+            Precios de simulación del mercado nacional. No son precios oficiales aprobados; la
+            variación compara los dos últimos ciclos registrados.
+          </p>
+          {prices.length === 0 && <p className="muted">No hay precios registrados.</p>}
+          {prices.map((price) => (
+            <article key={price.goodId} className="product-card">
+              <div>
+                <strong>{price.displayName}</strong>
+                <small>
+                  actual {formatMinor(price.priceMinor)} · minorista{' '}
+                  {formatMinor(price.retailPriceMinor)} · coste {formatMinor(price.costBasisMinor)}
+                </small>
+                <small>
+                  demanda {price.demandUnits} · oferta {price.supplyUnits} · ciclo{' '}
+                  {price.updatedCycle} ·{' '}
+                  {price.changeBp === 0 ? 'sin cambio' : `${(price.changeBp / 100).toFixed(1)} %`}
+                </small>
+              </div>
+              <span className="tag">simulación</span>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {tab === 'empleo' && (
+        <section className="list-stack">
+          <p className="muted small">
+            Vacantes activas de todas las empresas. Puedes solicitar una sin administrar ninguna
+            empresa; el servidor verifica la plaza y el salario.
+          </p>
+          {vacancies.length === 0 && <p className="muted">No hay vacantes activas.</p>}
+          {vacancies.map((vacancy) => (
+            <article key={vacancy.jobId} className="product-card">
+              <div>
+                <strong>{vacancy.profession}</strong>
+                <small>
+                  {vacancy.companyDisplayName} · {vacancy.filled}/{vacancy.positions} plazas ·{' '}
+                  {formatMinor(vacancy.wageMinor)} · {vacancy.shift}
+                </small>
+                {vacancy.facilityDisplayName !== null && (
+                  <small>{vacancy.facilityDisplayName}</small>
+                )}
+              </div>
+              <button
+                type="button"
+                className="primary small"
+                disabled={busy || vacancy.filled >= vacancy.positions}
+                onClick={() =>
+                  void action(async () => {
+                    const employment = await api.economyApplyForJob(vacancy.jobId);
+                    return `Solicitud aceptada: ${employment.status}.`;
+                  })
+                }
+              >
+                Solicitar
+              </button>
+            </article>
+          ))}
         </section>
       )}
 
@@ -390,9 +498,8 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                         recipeId,
                         plannedUnits,
                       );
-                      await api.economyScheduleProductionOrder(order.orderId);
                       await openCompany(dashboard.company.companyId);
-                      return `Orden ${order.orderId} programada para ${plannedUnits} unidades.`;
+                      return `Orden ${order.orderId} en estado ${order.status} para ${order.plannedUnits} unidades.`;
                     })
                   }
                 >
@@ -528,30 +635,101 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                 ))
               )}
 
-              <h4>Empleo</h4>
-              {dashboard.jobs.length === 0 && <p className="muted small">Sin vacantes.</p>}
-              {dashboard.jobs.slice(0, 5).map((job) => (
-                <div key={job.jobId} className="product-card">
+              <h4>Proveedores</h4>
+              {suppliers.length === 0 ? (
+                <p className="muted small">No hay proveedores con existencias disponibles.</p>
+              ) : (
+                <>
+                  <div className="quote-row">
+                    <label>
+                      Bien
+                      <select
+                        value={supplierGoodId}
+                        onChange={(event) => {
+                          const nextGood = event.target.value;
+                          setSupplierGoodId(nextGood);
+                          setSupplierCompanyId(
+                            suppliers.find((offer) => offer.goodId === nextGood)
+                              ?.supplierCompanyId ?? '',
+                          );
+                        }}
+                      >
+                        {supplierGoods.map(([goodId, displayName]) => (
+                          <option key={goodId} value={goodId}>
+                            {displayName}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Proveedor
+                      <select
+                        value={supplierCompanyId}
+                        onChange={(event) => setSupplierCompanyId(event.target.value)}
+                      >
+                        {supplierOptions.map((offer) => (
+                          <option key={offer.supplierCompanyId} value={offer.supplierCompanyId}>
+                            {offer.supplierDisplayName} · {offer.availableUnits} u ·{' '}
+                            {formatMinor(offer.unitPriceMinor)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Unidades
+                      <input
+                        type="number"
+                        min={1}
+                        value={supplierUnits}
+                        onChange={(event) =>
+                          setSupplierUnits(Math.max(1, Number(event.target.value) || 1))
+                        }
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={busy || supplierCompanyId === '' || supplierGoodId === ''}
+                      onClick={() =>
+                        void action(async () => {
+                          const order = await api.economyCreateSupplierOrder(
+                            dashboard.company.companyId,
+                            supplierCompanyId,
+                            supplierGoodId,
+                            supplierUnits,
+                          );
+                          await openCompany(dashboard.company.companyId);
+                          return `Pedido ${order.orderId} a proveedor en estado ${order.status}.`;
+                        })
+                      }
+                    >
+                      Crear pedido
+                    </button>
+                  </div>
+                  {supplierOptions.map((offer) => (
+                    <p key={`${offer.supplierCompanyId}:${offer.goodId}`} className="muted small">
+                      {offer.supplierDisplayName}: {offer.availableUnits} u disponibles a{' '}
+                      {formatMinor(offer.unitPriceMinor)} · ciclo {offer.updatedCycle}
+                    </p>
+                  ))}
+                </>
+              )}
+
+              <h4>Órdenes a proveedores</h4>
+              {supplierOrders.length === 0 && (
+                <p className="muted small">Sin órdenes a proveedores.</p>
+              )}
+              {supplierOrders.slice(0, 5).map((order) => (
+                <div key={order.orderId} className="product-card">
                   <div>
-                    <strong>{job.profession}</strong>
+                    <strong>{order.supplierDisplayName ?? order.supplierCompanyId}</strong>
                     <small>
-                      {job.filled}/{job.positions} plazas · {formatMinor(job.wageMinor)} ·{' '}
-                      {job.shift}
+                      {order.goodId} · {order.units} u · {formatMinor(order.totalMinor)} ·{' '}
+                      {order.status}
+                      {order.shipmentStatus === undefined ? '' : ` · envío ${order.shipmentStatus}`}
+                      {order.arriveTick === undefined ? '' : ` · tick ${order.arriveTick}`}
                     </small>
                   </div>
-                  <button
-                    type="button"
-                    className="ghost small"
-                    disabled={busy || job.filled >= job.positions}
-                    onClick={() =>
-                      void action(async () => {
-                        const employment = await api.economyApplyForJob(job.jobId);
-                        return `Solicitud aceptada: ${employment.status}.`;
-                      })
-                    }
-                  >
-                    Solicitar
-                  </button>
                 </div>
               ))}
 

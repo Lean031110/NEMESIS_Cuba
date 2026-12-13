@@ -69,13 +69,13 @@ export function nextPrice(input: PriceInput): PriceDecision {
   const smoothed = Math.round(
     input.currentPriceMinor + ((target - input.currentPriceMinor) * policy.smoothingBp) / 10_000,
   );
-  const maxDelta = Math.max(1, Math.round((input.currentPriceMinor * policy.maxStepBp) / 10_000));
-  const bounded = clamp(
-    smoothed,
-    input.currentPriceMinor - maxDelta,
-    input.currentPriceMinor + maxDelta,
-  );
-  const priceMinor = Math.max(1, clamp(bounded, floor, ceiling));
+  // El límite por ciclo es duro: si el precio no admite un salto de al menos
+  // una unidad mínima, se mantiene. El suelo y el techo guían el objetivo,
+  // pero nunca autorizan superar `maxStepBp` en el precio final.
+  const maxDelta = Math.floor((input.currentPriceMinor * policy.maxStepBp) / 10_000);
+  const minPrice = Math.max(1, input.currentPriceMinor - maxDelta);
+  const maxPrice = input.currentPriceMinor + maxDelta;
+  const priceMinor = clamp(smoothed, minPrice, maxPrice);
   const changeBp = Math.trunc(
     ((priceMinor - input.currentPriceMinor) * 10_000) / input.currentPriceMinor,
   );
