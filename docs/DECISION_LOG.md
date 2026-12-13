@@ -302,3 +302,7 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
   elige un destino con capacidad o falla antes de crear el envío. Si el destino
   se llena antes de la llegada, la entrega se rechaza, se reembolsa al
   comprador y las mercancías vuelven al proveedor; la cola sigue procesando.
+- **ECON-123: empleo y salario usan la misma población.** El desempleo y el
+  salario medio NPC cuentan solo `worker_kind` `npc`/`household`, igual que
+  `economy_household_cohort`. Un personaje empleado no altera el denominador de
+  los cohortes ni el salario medio NPC.

@@ -1,14 +1,11 @@
 # OMEGA ECONOMY — informe final de integración
 
-**Fecha:** 2026-12-12
-**Rama local:** `feat/omega-economy`
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:1155b1f1194905f1640af7ca31d6048add737d7f94283d270e260c2515821dd4 -->
-
-**Referencia publicada:** #72, `de604dfb`. La versión original del informe precede a su publicación. La disponibilidad en una rama no supone aprobación de parámetros ni despliegue.
-
-<!-- /coderabbit-ai-generated:v1 -->
+**Fecha:** 2026-12-13
+**Rama integrada:** `main`
+**Commit funcional:** `4cb8d63`
+**PR:** #72, fusionado
+**Merge commit:** `7b508edba7b1a51f104c4dfd8c57cb59362b49bc`
+**Estado:** integrado en `main`; checks obligatorios y pruebas posteriores verificados.
 
 ## 1. Alcance implementado
 
@@ -116,7 +113,7 @@ Totales de `npm test`: API 147/147, web 293/293, worker 13/13,
 `economy-world` 9/9.
 
 Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
-`2,007 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
+`2,036 s`, 11 empresas activas, 58.451 unidades producidas, 1.712 consumidas,
 146 envíos y deriva contable/inventario `0/0`.
 
 ## 7. Integridad y seguridad
@@ -142,13 +139,8 @@ Benchmark del laboratorio: 4 ciclos diarios en PostgreSQL 17 real,
   se libere espacio; no bloquea otros pedidos.
 - La integración con mapas, vehículos y territorios jugables queda para la
   siguiente misión; la logística usa rutas abstractas.
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:92d630ba91df40f8857608c17b01050332e84128b136c0e3c87d8a2c2799d87d -->
-
-- La aprobación de los parámetros experimentales sigue pendiente.
-
-<!-- /coderabbit-ai-generated:v1 -->
+- La integración se verificó sobre `7b508ed`; cualquier cambio posterior debe
+  repetir los checks obligatorios.
 
 ## 9. Veredicto
 
@@ -156,10 +148,5 @@ Implementado y validado en local: economía productiva, empresas, empleo,
 hogares, inventario con reservas, proveedores, logística, precios, Estado,
 comercio exterior, ciclos, API, interfaz y observabilidad.
 
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:e11d7c0b597fce48679e8030d1eafd4f316e93a468b4f10355a73e17b1cf862e -->
-
-Consultar el historial de #72 y el manifiesto de la revisión desplegada antes de actualizar. El esquema coordinado reserva 0030 para OMEGA.
-
-<!-- /coderabbit-ai-generated:v1 -->
+Integrado en `main` mediante el PR #72, merge `7b508ed`. Los checks
+obligatorios y las pruebas posteriores al merge pasaron.
