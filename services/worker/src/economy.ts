@@ -91,6 +91,19 @@ export async function readDailySnapshot(client: SqlClient, worldId: string) {
   try {
     const world = await new PostgresRuntimeStore(client).loadWorld(worldId);
     if (!world) throw new Error('No se recuperó el calendario del mundo inicializado');
+    // Un worker antiguo pudo usar la clave del tick B al completar A. Un
+    // trabajo aún vivo no debe tener efectos: el commit actual es atómico.
+    const occupied = await client.query(
+      `SELECT j.id FROM runtime_jobs j
+       WHERE j.world_id=$1 AND j.handler='world.tick' AND j.status IN ('pending','leased')
+       AND (EXISTS (SELECT 1 FROM runtime_events e WHERE e.world_id=j.world_id
+                    AND e.idempotency_key='world-tick:'||(j.payload->>'tick'))
+         OR EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=j.world_id
+                    AND o.dedupe_key='world-tick:'||(j.payload->>'tick')))
+       LIMIT 1`,
+      [worldId],
+    );
+    if (occupied.rows.length) throw new Error('Conciliar la clave de world.tick antes del relevo');
     await verifyDailyCoverage(client, worldId, world.state.clock);
     await client.query('COMMIT');
     return world.state;
