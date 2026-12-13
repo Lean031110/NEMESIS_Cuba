@@ -303,7 +303,13 @@ No uses IMPLEMENTED como sinónimo de VERIFIED y no marques APPROVED_FOR_RELEASE
 
 ## 12. Ramas, PRs e integración
 
-Para comprobar la configuración de revisión en español en una PR de prueba, anotar el SHA de la base y de la punta. Pedir la configuración efectiva y comprobar idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados y aprobaciones automáticas desactivadas. Contrastar con la vista previa aislada, que por sí sola no aprueba una PR. Verificar el idioma de los comentarios y el estado de los controles de seguridad y de la revisión humana. Si hay límite, pausa, error o falta de respuesta, registrar la revisión como no ejecutada o pendiente y conservar el borrador. Los cambios de alto riesgo requieren decisión del propietario.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:aea49f3ef5ee0a7a624a28d168ff01973e3e87fdd83aa21df8baba8c5190f52a -->
+
+Para comprobar la configuración de revisión en español en una PR de prueba, anotar el SHA de la base y de la punta. Pedir la configuración efectiva y comprobar idioma, revisiones incrementales, borradores, pausa tras cinco commits revisados y aprobaciones automáticas desactivadas. Contrastar con la vista previa aislada, que por sí sola no aprueba una PR. Verificar por separado el idioma del resumen y el de las observaciones en línea, y registrar los enlaces de ambos. Comprobar los controles de seguridad y de revisión humana. Tras corregir una observación, verificar que la revisión incremental cubra el nuevo SHA. Si hay límite, pausa, error o falta de respuesta, registrar la revisión como no ejecutada o pendiente y conservar el borrador. Los cambios de alto riesgo requieren decisión del propietario.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
