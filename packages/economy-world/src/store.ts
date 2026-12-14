@@ -4677,24 +4677,26 @@ export class EconomyWorldStore implements WorldEconomyService {
             cycleNo,
           ],
         );
-        await client.query(
-          `INSERT INTO economy_price_history
-             (world_id, good_id, cycle_no, price_minor, cost_basis_minor, demand_units,
-              supply_units, rule_version)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-           ON CONFLICT (world_id, good_id, cycle_no) DO NOTHING`,
-          [
-            worldId,
-            good.good_id,
-            cycleNo,
-            decision.priceMinor,
-            costBasis,
-            demandUnits,
-            supplyUnits,
-            this.#rules.version,
-          ],
-        );
-        if ((applied.rowCount ?? 0) > 0) updated += 1;
+        if ((applied.rowCount ?? 0) > 0) {
+          await client.query(
+            `INSERT INTO economy_price_history
+               (world_id, good_id, cycle_no, price_minor, cost_basis_minor, demand_units,
+                supply_units, rule_version)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+             ON CONFLICT (world_id, good_id, cycle_no) DO NOTHING`,
+            [
+              worldId,
+              good.good_id,
+              cycleNo,
+              decision.priceMinor,
+              costBasis,
+              demandUnits,
+              supplyUnits,
+              this.#rules.version,
+            ],
+          );
+          updated += 1;
+        }
       }
       const metrics = { updated };
       await this.#recordCycle(client, worldId, 'pricing', cycleNo, metrics);

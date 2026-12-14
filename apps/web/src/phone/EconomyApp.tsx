@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type {
@@ -63,6 +63,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const companyRequest = useRef(0);
 
   const load = useCallback(async (): Promise<void> => {
     setError(null);
@@ -111,13 +112,24 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   }
 
   async function openCompany(companyId: string): Promise<void> {
+    const requestId = ++companyRequest.current;
     setBusy(true);
     setError(null);
+    setDashboard(null);
+    setSuppliers([]);
+    setSupplierOrders([]);
+    setSupplierGoodId('');
+    setSupplierCompanyId('');
+    setFacilityId('');
+    setRecipeId('');
+    setReserveGoodId('');
     const failures: unknown[] = [];
+    const current = (): boolean => companyRequest.current === requestId;
     await Promise.all([
       settle(
         api.economyCompanyDashboard(companyId),
         (next) => {
+          if (!current()) return;
           setDashboard(next);
           const facility = next.facilities[0];
           setFacilityId(facility?.facilityId ?? '');
@@ -129,6 +141,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       settle(
         api.economySuppliers(companyId),
         (nextSuppliers) => {
+          if (!current()) return;
           const suppliers = Array.isArray(nextSuppliers) ? nextSuppliers : [];
           setSuppliers(suppliers);
           const firstGood = suppliers[0]?.goodId ?? '';
@@ -141,12 +154,15 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       ),
       settle(
         api.economySupplierOrders(companyId),
-        (nextOrders) => setSupplierOrders(Array.isArray(nextOrders) ? nextOrders : []),
+        (nextOrders) => {
+          if (!current()) return;
+          setSupplierOrders(Array.isArray(nextOrders) ? nextOrders : []);
+        },
         failures,
       ),
     ]);
-    if (failures.length > 0) setError(errorLabel(failures[0]));
-    setBusy(false);
+    if (current() && failures.length > 0) setError(errorLabel(failures[0]));
+    if (current()) setBusy(false);
   }
 
   async function quoteNem(): Promise<void> {

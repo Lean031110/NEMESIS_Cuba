@@ -258,6 +258,9 @@ async function main() {
           WHERE world_id = $1 AND cycle_kind = 'pricing' AND cycle_no = 4`,
         [WORLD],
       );
+      await pool.query(`DELETE FROM economy_price_history WHERE world_id = $1 AND cycle_no = 4`, [
+        WORLD,
+      ]);
       const retry = await world.updatePrices(WORLD, 4, {
         nowMs: tickMs(4 * DAY),
         tick: 4 * DAY,
@@ -274,7 +277,7 @@ async function main() {
           WHERE world_id = $1 AND cycle_no = 4`,
         [WORLD],
       );
-      assert.ok(history.rows[0].n > 0, 'el ciclo atrasado conserva su historia');
+      assert.equal(history.rows[0].n, 0, 'un ciclo rechazado no inventa historia de precios');
     });
 
     await suite.test('repetir un ciclo no duplica producción', async () => {

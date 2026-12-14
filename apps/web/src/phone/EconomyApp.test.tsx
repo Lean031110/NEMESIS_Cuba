@@ -31,6 +31,8 @@ const dashboard = {
       recipeIds: ['carpinteria'],
     },
   ],
+  inventory: [],
+  reservations: [],
   productionOrders: [
     {
       orderId: 'order-1',
@@ -179,6 +181,53 @@ describe('EconomyApp — negocios', () => {
     expect(await screen.findByText('Taller de muebles')).toBeTruthy();
     expect((await screen.findAllByText(/Forestal Nacional/)).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Programar' })).toBeTruthy();
+  });
+
+  it('no mezcla ofertas de la empresa anterior al cambiar de empresa', async () => {
+    const companyB = {
+      ...company,
+      companyId: 'comercio_nacional',
+      displayName: 'Comercio Nacional',
+      sector: 'comercio',
+    };
+    const dashboardB = {
+      ...dashboard,
+      company: companyB,
+      facilities: [
+        {
+          ...(dashboard.facilities[0] as (typeof dashboard.facilities)[number]),
+          facilityId: 'comercio_bodega',
+          companyId: companyB.companyId,
+          displayName: 'Bodega Central',
+          rawWarehouseId: 'comercio_raw',
+          outputWarehouseId: 'comercio_out',
+        },
+      ],
+      inventory: [],
+      reservations: [],
+      productionOrders: [],
+      jobs: [],
+      shipments: [],
+    };
+    const api = fakeApi({
+      economyCompanies: async () => [company, companyB],
+      economyCompanyDashboard: async (companyId) =>
+        companyId === companyB.companyId ? dashboardB : dashboard,
+      economySuppliers: async (companyId) => {
+        if (companyId === companyB.companyId) throw new Error('proveedores no disponibles');
+        return [supplier];
+      },
+      economySupplierOrders: async () => [],
+    });
+    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Abrir' }))[0] as HTMLElement);
+    expect(await screen.findByText('Taller de muebles')).toBeTruthy();
+    expect((await screen.findAllByText(/Forestal Nacional/)).length).toBeGreaterThan(0);
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Abrir' }))[1] as HTMLElement);
+    expect(await screen.findByText('Bodega Central')).toBeTruthy();
+    expect(screen.queryByText(/Forestal Nacional/)).toBeNull();
+    expect(await screen.findByText('proveedores no disponibles')).toBeTruthy();
   });
 
   it('programa una orden una sola vez sin llamar al endpoint redundante', async () => {

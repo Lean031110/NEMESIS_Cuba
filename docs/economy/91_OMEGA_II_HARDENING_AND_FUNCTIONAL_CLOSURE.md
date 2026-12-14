@@ -172,15 +172,15 @@ minoristas, precio de mercado y estado del pedido.
 | `npm run lint` | pasa |
 | `npm run design:check` | pasa |
 | `npm run build` | pasa |
-| `npm test` | 736/736 en todos los workspaces |
+| `npm test` | 737/737 en todos los workspaces |
 | `@nemesis/economy-world` | 13/13 |
 | `@nemesis/worker` | 19/19 |
 | `@nemesis/api` (`economy-world.test.ts`) | 10/10 |
-| `@nemesis/web` (`EconomyApp.test.tsx`) | 7/7 |
+| `@nemesis/web` (`EconomyApp.test.tsx`) | 8/8 |
 | `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
 | `npm run test:economy-world` | 26/26 |
 | `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-| Benchmark de 4 ciclos diarios | ~1.884 ms |
+| Benchmark de 4 ciclos diarios | ~1.951 ms |
 | Deriva contable / lotes | 0 / 0 |
 
 El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
@@ -199,10 +199,16 @@ La revisión automática detectó tres puntos y se corrigieron antes del merge:
 - El consumidor de outbox trata `idempotency_conflict` como efecto ya
   comprometido y publica el mensaje en el reintento, sin recalcular otra
   mutación ni llegar a dead-letter. Otros errores siguen propagándose.
+- Al cambiar de empresa se limpian tablero, ofertas, proveedor seleccionado,
+  pedidos e instalación; una respuesta tardía de la empresa anterior no pisa
+  la vista actual.
+- Un ciclo de precios rechazado no inserta historia: la historia solo se
+  escribe cuando el `UPDATE` condicionado se aplica.
 
-Pruebas añadidas: lectura parcial del teléfono, replay de conflicto de
-idempotencia, error no idempotente y ciclo de precios atrasado sobre PostgreSQL
-real.
+Pruebas añadidas: lectura parcial del teléfono, cambio de empresa con
+proveedores fallidos, replay de conflicto de idempotencia, error no
+idempotente y ciclo de precios atrasado sin historia inventada sobre
+PostgreSQL real.
 
 ## 5. Estado de integración
 
