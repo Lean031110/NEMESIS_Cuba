@@ -12,7 +12,7 @@
 
 ## 0.0a. Actualización 2026-12-12 — OMEGA II: endurecimiento económico
 
-Rama `fix/economy-phone-hardening`, basada en `main` @ `b6e5675`. Corrige
+PR #97, integrada en `main` como squash `d16260e`. Corrige
 defectos funcionales del cierre OMEGA ECONOMY y completa las pantallas
 económicas del teléfono sin crear un sistema paralelo:
 
@@ -28,8 +28,9 @@ económicas del teléfono sin crear un sistema paralelo:
   recepción.
 
 Evidencia: `npm run typecheck`, `npm run lint`, `npm run design:check`,
-`npm run build`, `npm test` (737/737) y `npm run test:economy-world` (26/26)
-pasan; el E2E pasa en las cinco vistas.
+`npm run build`, `npm test` (738/738) y `npm run test:economy-world` (28/28)
+pasan; el E2E pasa en las cinco vistas. Los 19 checks de CI pasaron sobre
+`4ac12fd`; las pruebas posteriores al merge pasaron sobre `d16260e`.
 Detalle: [91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md](../economy/91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md).
 
 ## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
