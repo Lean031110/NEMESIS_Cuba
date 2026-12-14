@@ -187,7 +187,7 @@ El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
 worker. No se añadieron migraciones: la entrega reutiliza
 `0030_economy_production.sql` y las tablas existentes.
 
-## 4b. Revisión de PR #97
+## 4b. PR #97 integrada y revisión
 
 La revisión automática detectó tres puntos y se corrigieron antes del merge:
 
@@ -235,11 +235,12 @@ PostgreSQL real.
 
 ## 5. Estado de integración
 
-- Rama: `fix/economy-phone-hardening`.
-- PR: #97 contra `main`.
-- `main` no se modifica hasta que los checks obligatorios pasen sobre el SHA
-  definitivo.
-- No se despliega producción ni se toca una base productiva.
+- Rama de trabajo: `fix/economy-phone-hardening`.
+- PR: #97, integrada en `main` con squash `d16260e`.
+- SHA validado en CI: `4ac12fd`; 19/19 checks obligatorios en verde.
+- Pruebas posteriores al merge sobre `d16260e`: 738/738 unitarias y 28/28 de
+  economía viva.
+- No se desplegó producción ni se tocó una base productiva.
 
 ## 6. Límites y decisiones pendientes
 
