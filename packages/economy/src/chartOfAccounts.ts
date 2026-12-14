@@ -35,7 +35,7 @@ export type BookCode = (typeof BOOKS)[number]['bookCode'];
 export interface SystemAccountDef {
   readonly bookCode: BookCode;
   readonly code: string;
-  readonly kind: 'issuance' | 'institution' | 'clearing' | 'system' | 'external';
+  readonly kind: 'issuance' | 'institution' | 'clearing' | 'escrow' | 'system' | 'external';
   readonly ownerKind: 'system' | 'central_bank' | 'treasury' | 'market';
   readonly ownerId: string;
   readonly allowNegative: boolean;
@@ -103,6 +103,16 @@ export const SYSTEM_ACCOUNTS: readonly SystemAccountDef[] = [
     ownerKind: 'system',
     ownerId: 'EXTERNAL',
     allowNegative: true,
+  },
+  // Escrow de comercio entre empresas: el comprador deposita el importe y el
+  // vendedor lo cobra al entregar. Nunca se edita a mano.
+  {
+    bookCode: 'BANK_CUP',
+    code: 'TRADE_ESCROW',
+    kind: 'escrow',
+    ownerKind: 'market',
+    ownerId: 'TRADE_ESCROW',
+    allowNegative: false,
   },
 ];
 

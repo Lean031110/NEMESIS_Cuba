@@ -19,6 +19,7 @@
   "dependencies": {
     "@nemesis/economy-store": "*",
     "@nemesis/notifications": "*",
-    "@nemesis/runtime": "*"
+    "@nemesis/runtime": "*",
+    "@nemesis/economy-world": "*"
   }
 }

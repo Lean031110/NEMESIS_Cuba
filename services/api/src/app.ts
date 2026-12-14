@@ -16,6 +16,7 @@ import {
   type EconomyAdminResolver,
   type EconomyService,
 } from './economy.js';
+import { registerEconomyWorldRoutes, type EconomyWorldRouteOptions } from './economy-world.js';
 import { registerMovementRoutes, type MovementService } from './movement.js';
 import { registerGameRoutes, type GameRouteOptions } from './game.js';
 import { registerNpcRoutes, type NpcRouteOptions } from './npc.js';
@@ -89,6 +90,8 @@ export interface BuildAppOptions {
   readonly auth?: AuthRouteOptions;
   /** Economía (ledger, CADECA, mercados). Si se omite, no hay rutas económicas. */
   readonly economy?: EconomyOptions;
+  /** Economía nacional viva (producción, empresas, hogares, logística). */
+  readonly economyWorld?: EconomyWorldRouteOptions;
   /** Vida, reloj, inventario y administración lúdica. */
   readonly game?: GameRouteOptions;
   /** NPC: estado persistente, decisiones y acciones. */
@@ -306,6 +309,9 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
 
   if (options.economy !== undefined) {
     registerEconomyRoutes(app, options.economy);
+  }
+  if (options.economyWorld !== undefined) {
+    registerEconomyWorldRoutes(app, options.economyWorld);
   }
 
   if (options.game !== undefined) {

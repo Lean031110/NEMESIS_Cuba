@@ -352,24 +352,43 @@ Guías:
 
 Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
 
-## 7. Quinta pasada: geografía nacional (2026-12-12)
+## 7. Economía nacional viva (integrada en `main`, 2026-12-13)
 
-- Núcleo geográfico nuevo en `tools/world-content/src/geo/` con CRS, geometría,
-  importador OSM, validación, procedencia, grafo, teselas, caché y servicio.
-- Piloto real del Centro Histórico de Camagüey desde OpenStreetMap (ODbL 1.0):
-  3 595 elementos, 371 vías, 2 821 edificios, 1 301 nodos y 1 517 aristas
-  peatonales. 0 errores de validación, 3 avisos y 2 elementos en cuarentena.
-- Escenas: 121 teselas de barrio y 9 de ciudad, con portales continuos y hash
-  verificable.
-- Cobertura: matriz de los 16 territorios de primer nivel y los 168 municipios.
-  Solo Camagüey tiene geometría; los otros 167 siguen en `reference-only`.
-- Pruebas: 58 pruebas geográficas, incluido un recorrido completo con aparición,
-  ruta, cruce de escena, entrada y salida de edificio y dos jugadores.
-- Diseño nacional documentado en `docs/geography/`.
-- Pendiente: límites administrativos, resto de municipios, interiores reales,
-  integración con el servidor y Phaser, y decisión sobre la licencia ODbL.
-- Comandos: `npm run test:geography`, `npm run geo:build`, `npm run geo:check`.
+- Implementado `@nemesis/economy-world`: catálogo, recetas, producción,
+  empresas, empleo, nómina, hogares, proveedores, logística, precios,
+  presupuesto, comercio exterior e indicadores.
+- Migración aditiva `0030_economy_production.sql` sobre PostgreSQL 17.
+- Rutas HTTP en `services/api/src/economy-world.ts`, registradas en `buildApp`.
+- Ciclos durables en el worker: logística cada 60 ticks y ciclo diario cada
+  1.440 ticks, con outbox e idempotencia.
+- Inventario con lotes, trazabilidad, pérdidas de receta y reservas durables
+  (`reserve`/`release`) que bloquean ventas, producción y exportaciones.
+- Laboratorio `tools/economy-world/run.mjs`: 20/20 pruebas, conciliación 0/0 y
+  benchmark de 4 ciclos en 2,036 s.
+- CI: `npm run test:economy-world` se ejecuta en la matriz `Economía PG17` y
+  `Economía PG18` desde el PR #77.
+- Pruebas HTTP: 7/7. Worker: 13/13. Dominio del paquete: 9/9. Web: 293/293.
+- Migraciones: `0016 → 0030` sobre base existente y limpia, incluidas
+  `0027`–`0029` de metabolismo e instituciones y `0030` de economía viva.
+- Teléfono: pestaña `negocios` conectada a empresas, producción, empleo,
+  envíos, inventario y reservas.
+- Integrada en `main` con el merge `7b508ed` (PR #72). Checks obligatorios y
+  pruebas posteriores al merge: PASS.
+<!-- coderabbit-ai-generated:v1 -->
 
-La geografía de Cuba **no está completa**: está diseñada y el motor está
-implementado y validado con un municipio. No hay ningún territorio publicado ni
-jugable.
+<!-- coderabbit-ai-generated-section:v1:3f80454177660ef72aac1623b72789dec481d3f180ac6da1e0d2475e6f77e641 -->
+
+- Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
+  precios, y conexión con mapas/territorios jugables.
+
+## 8. Geografía nacional · investigación aislada de la PR #75
+
+El catálogo conserva los 168 municipios como referencias. El registro geográfico activo está vacío: **0 municipios jugables**. La demostración sintética del juego y el piloto de Camagüey son contenidos distintos.
+
+El piloto se reconstruye en memoria. `npm run geo:build` imprime huellas; `npm run geo:check` las coteja con `tools/world-content/scripts/pilot-hashes.json`. Ninguno instala teselas ni modifica el registro. Los archivos derivados históricos de la rama no acreditan la salida actual. Usar `npm run test:geography` para las regresiones del motor y `npm --prefix tools/world-content run verify` para el conjunto completo.
+
+La reproducción técnica no autoriza distribuir el extracto ni sus derivados. Sigue pendiente contrastar las fuentes oficiales, evaluar las geometrías en cuarentena y los solapamientos, y revisar la atribución y las condiciones de redistribución. Mantener estos datos fuera de los paquetes de QA y de producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
