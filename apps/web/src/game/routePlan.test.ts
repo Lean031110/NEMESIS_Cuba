@@ -2,13 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import {
   ARRIVE_EPSILON,
+  ROUTE_STALL_LIMIT,
+  destinationTick,
   distanceBetween,
   distanceToSegment,
   hasArrived,
   isInsideZone,
   nextRouteDirection,
   planRoute,
+  routeRemaining,
+  trackRouteProgress,
+  type RouteProgress,
 } from './routePlan';
+import { pathIsClear } from '@nemesis/domain';
 
 /** Objeto pequeño en el barrio para la prueba de colisión. */
 const BODEGA = FIRST_NEIGHBORHOOD.obstacles[0]!;
@@ -155,6 +161,177 @@ describe('llegada al destino', () => {
   });
 
   it('mide la distancia de un punto al segmento recorrido', () => {
+    expect(distanceToSegment({ x: 0, y: 5 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(5);
+    expect(distanceToSegment({ x: 20, y: 0 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(10);
+    expect(distanceToSegment({ x: 3, y: 4 }, { x: 3, y: 4 }, { x: 3, y: 4 })).toBe(0);
+  });
+
+  /** Ruta de referencia: cruza el edificio por el lado que el planificador elija. */
+  const DETOUR_FROM = { x: 5_500, y: 2_900 };
+  const DETOUR_TO = { x: 5_500, y: 5_300 };
+
+  it('un rodeo no parece un bloqueo aunque se aleje del destino', () => {
+    const route = planRoute(FIRST_NEIGHBORHOOD, DETOUR_FROM, DETOUR_TO);
+    expect(route.ok).toBe(true);
+    if (!route.ok) return;
+    const startDistance = distanceBetween(DETOUR_FROM, DETOUR_TO);
+    let away = 0;
+    let maxAway = 0;
+    let progress: RouteProgress | null = null;
+    for (const point of route.path) {
+      const distance = distanceBetween(point, DETOUR_TO);
+      if (distance >= startDistance) {
+        away += 1;
+        maxAway = Math.max(maxAway, away);
+      } else {
+        away = 0;
+      }
+      const tracked = trackRouteProgress(progress, route.path, point);
+      expect(tracked.outcome).toBe('progress');
+      progress = tracked.progress;
+    }
+    // El rodeo existe y dura más de tres pasos: la regla anterior lo cortaba.
+    expect(maxAway).toBeGreaterThan(3);
+    expect(progress?.remaining).toBeLessThanOrEqual(ARRIVE_EPSILON);
+  });
+
+  it('una ruta que rodea un edificio termina llegando', () => {
+    const route = planRoute(FIRST_NEIGHBORHOOD, DETOUR_FROM, DETOUR_TO);
+    expect(route.ok).toBe(true);
+    if (!route.ok) return;
+    const last = route.path[route.path.length - 1]!;
+    const penultimate = route.path[route.path.length - 2] ?? null;
+    expect(hasArrived(last, DETOUR_TO, penultimate)).toBe(true);
+    expect(nextRouteDirection(FIRST_NEIGHBORHOOD, route.path, last)).toBeNull();
+  });
+
+  it('una pared que rechaza el paso corta el destino tras tres intentos', () => {
+    const route = planRoute(FIRST_NEIGHBORHOOD, DETOUR_FROM, DETOUR_TO);
+    expect(route.ok).toBe(true);
+    if (!route.ok) return;
+    let progress: RouteProgress | null = null;
+    const outcomes: string[] = [];
+    // El servidor rechaza el paso: la posición confirmada no cambia.
+    for (let attempt = 0; attempt < ROUTE_STALL_LIMIT + 1; attempt += 1) {
+      const tracked = trackRouteProgress(progress, route.path, DETOUR_FROM);
+      progress = tracked.progress;
+      outcomes.push(tracked.outcome);
+    }
+    expect(outcomes.slice(0, ROUTE_STALL_LIMIT)).toEqual(['progress', 'stalled', 'stalled']);
+    expect(outcomes[ROUTE_STALL_LIMIT]).toBe('blocked');
+  });
+
+  it('una posición que no cambia termina en destino inalcanzable', () => {
+    const base = {
+      zone: FIRST_NEIGHBORHOOD,
+      state: DETOUR_FROM,
+      destination: DETOUR_TO,
+      previous: null,
+      progress: null,
+      manualDirection: null,
+      pending: 0,
+      now: 10_000,
+      lastIntentAt: 0,
+    };
+    const first = destinationTick(base);
+    expect(first.kind).toBe('walk');
+    let progress: RouteProgress | null = first.kind === 'walk' ? first.progress : null;
+    let last = first.kind;
+    for (let attempt = 0; attempt < ROUTE_STALL_LIMIT; attempt += 1) {
+      // Sin estado nuevo: el servidor no confirmó ningún paso.
+      const action = destinationTick({
+        ...base,
+        progress,
+        lastIntentAt: 0,
+        now: 10_000 + 200 * (attempt + 1),
+      });
+      if (action.kind === 'walk') progress = action.progress;
+      last = action.kind;
+    }
+    expect(last).toBe('unreachable');
+  });
+
+  it('un control manual cancela el recorrido', () => {
+    const action = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: DETOUR_FROM,
+      destination: DETOUR_TO,
+      previous: null,
+      progress: null,
+      manualDirection: 'west',
+      pending: 0,
+      now: 10_000,
+      lastIntentAt: 0,
+    });
+    expect(action.kind).toBe('cancelled');
+  });
+
+  it('replanifica cuando el servidor confirma otra posición', () => {
+    const first = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: DETOUR_FROM,
+      destination: DETOUR_TO,
+      previous: null,
+      progress: null,
+      manualDirection: null,
+      pending: 0,
+      now: 10_000,
+      lastIntentAt: 0,
+    });
+    expect(first.kind).toBe('walk');
+    if (first.kind !== 'walk') return;
+    // El servidor reconcilia a una posición distinta: la ruta parte de ella.
+    const corrected = { x: 4_000, y: 2_900 };
+    const next = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: corrected,
+      destination: DETOUR_TO,
+      previous: DETOUR_FROM,
+      progress: first.progress,
+      manualDirection: null,
+      pending: 0,
+      now: 10_400,
+      lastIntentAt: 10_000,
+      intervalMs: 180,
+    });
+    expect(next.kind).toBe('walk');
+    if (next.kind !== 'walk') return;
+    expect(next.route[0]).toEqual(corrected);
+    const step = {
+      x: corrected.x + (next.direction === 'east' ? 400 : next.direction === 'west' ? -400 : 0),
+      y: corrected.y + (next.direction === 'south' ? 400 : next.direction === 'north' ? -400 : 0),
+    };
+    expect(isInsideZone(FIRST_NEIGHBORHOOD, step)).toBe(true);
+    expect(pathIsClear(FIRST_NEIGHBORHOOD, corrected, step)).toBe(true);
+  });
+
+  it('no envía pasos mientras hay una intención pendiente', () => {
+    const action = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: DETOUR_FROM,
+      destination: DETOUR_TO,
+      previous: null,
+      progress: null,
+      manualDirection: null,
+      pending: 1,
+      now: 10_000,
+      lastIntentAt: 0,
+    });
+    expect(action.kind).toBe('wait');
+  });
+
+  it('mide lo que falta por recorrer siguiendo la ruta', () => {
+    const path = [
+      { x: 0, y: 0 },
+      { x: 0, y: 1_000 },
+      { x: 1_000, y: 1_000 },
+    ];
+    expect(routeRemaining(path, { x: 0, y: 0 })).toBe(2_000);
+    expect(routeRemaining(path, { x: 0, y: 500 })).toBe(1_500);
+    expect(routeRemaining(path, { x: 1_000, y: 1_000 })).toBe(0);
+  });
+
+  it('no declara llegada por un paso de distancia cero', () => {
     expect(distanceToSegment({ x: 0, y: 5 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(5);
     expect(distanceToSegment({ x: 20, y: 0 }, { x: -10, y: 0 }, { x: 10, y: 0 })).toBe(10);
     expect(distanceToSegment({ x: 3, y: 4 }, { x: 3, y: 4 }, { x: 3, y: 4 })).toBe(0);

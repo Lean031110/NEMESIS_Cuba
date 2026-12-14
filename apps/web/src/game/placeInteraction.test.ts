@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { NeighborhoodPlaceView } from '../api/types';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
+import { PILOT_PIXELS_PER_UNIT } from './territory/pilotScene';
 import {
   NO_PLACE_SELECTION,
   acceptConfirmedPosition,
@@ -12,8 +14,13 @@ import {
   isNewerConfirmedPosition,
   resolveSelectedPlace,
   selectPlace,
+  touchRadiusInWorld,
   type ConfirmedPosition,
 } from './placeInteraction';
+
+/** Escena interna de 960 px de ancho sobre un canvas de CSS dado. */
+const SCENE_WIDTH_PX = 960;
+const TOUCH_CSS_PX = 44;
 
 function place(overrides: Partial<NeighborhoodPlaceView> = {}): NeighborhoodPlaceView {
   return {
@@ -192,5 +199,118 @@ describe('selección de lugares', () => {
   it('conserva el objeto cuando se repite la misma selección', () => {
     const selection = selectPlace(NO_PLACE_SELECTION, 'bodega-la-esquina');
     expect(selectPlace(selection, 'bodega-la-esquina')).toBe(selection);
+  });
+});
+
+describe('objetivo táctil del marcador según el zoom', () => {
+  const VIEWPORTS = [
+    { name: '360x640', cssWidth: 360 },
+    { name: '390x844', cssWidth: 390 },
+    { name: '1280x720', cssWidth: 1280 },
+  ] as const;
+  const ZOOMS = [1, 1.5, 2, 3] as const;
+
+  /** Píxeles internos de escena por píxel CSS (zoom 1). */
+  function scenePixelsPerCss(cssWidth: number): number {
+    return SCENE_WIDTH_PX / cssWidth;
+  }
+
+  it('mantiene 44 px CSS de pantalla en los cuatro niveles de zoom', () => {
+    for (const viewport of VIEWPORTS) {
+      for (const zoom of ZOOMS) {
+        const radius = touchRadiusInWorld({
+          touchCssPx: TOUCH_CSS_PX,
+          scenePixelsPerCssPixel: scenePixelsPerCss(viewport.cssWidth),
+          unitsPerScenePixel: PILOT_PIXELS_PER_UNIT,
+          zoom,
+        });
+        // Vuelta al mundo: unidades → px de escena → px CSS con el zoom dado.
+        const screenCssPx =
+          ((radius * PILOT_PIXELS_PER_UNIT) / SCENE_WIDTH_PX) * viewport.cssWidth * zoom * 2;
+        expect(screenCssPx).toBeCloseTo(TOUCH_CSS_PX, 6);
+        expect(radius).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('rechaza un zoom inválido sin romper el radio', () => {
+    expect(
+      touchRadiusInWorld({
+        touchCssPx: TOUCH_CSS_PX,
+        scenePixelsPerCssPixel: 2,
+        unitsPerScenePixel: PILOT_PIXELS_PER_UNIT,
+        zoom: 0,
+      }),
+    ).toBeCloseTo(
+      touchRadiusInWorld({
+        touchCssPx: TOUCH_CSS_PX,
+        scenePixelsPerCssPixel: 2,
+        unitsPerScenePixel: PILOT_PIXELS_PER_UNIT,
+        zoom: 1,
+      }),
+      6,
+    );
+    expect(
+      touchRadiusInWorld({
+        touchCssPx: 0,
+        scenePixelsPerCssPixel: 2,
+        unitsPerScenePixel: PILOT_PIXELS_PER_UNIT,
+        zoom: 1,
+      }),
+    ).toBe(0);
+  });
+
+  it('no confunde Consultorio 28 con Parque Central en ningún zoom', () => {
+    const consultorio = FIRST_NEIGHBORHOOD.places.find((place) => place.id === 'consultorio-28')!;
+    const parque = FIRST_NEIGHBORHOOD.places.find((place) => place.id === 'parque-central')!;
+    const separacion = Math.hypot(consultorio.x - parque.x, consultorio.y - parque.y);
+    expect(separacion).toBeGreaterThan(0);
+    for (const viewport of VIEWPORTS) {
+      for (const zoom of ZOOMS) {
+        const radius = touchRadiusInWorld({
+          touchCssPx: TOUCH_CSS_PX,
+          scenePixelsPerCssPixel: scenePixelsPerCss(viewport.cssWidth),
+          unitsPerScenePixel: PILOT_PIXELS_PER_UNIT,
+          zoom,
+        });
+        // Los dos objetivos de 44 px pueden solaparse en pantalla pequeña, pero
+        // tocar un centro siempre elige ese marcador: gana el más cercano.
+        const tocado = findPlaceAtPoint(
+          FIRST_NEIGHBORHOOD.places,
+          { x: consultorio.x, y: consultorio.y },
+          radius,
+        );
+        expect(tocado?.id).toBe('consultorio-28');
+        const otro = findPlaceAtPoint(
+          FIRST_NEIGHBORHOOD.places,
+          { x: parque.x, y: parque.y },
+          radius,
+        );
+        expect(otro?.id).toBe('parque-central');
+        // Un toque en el punto medio no es ambiguo: o no cae en ningún
+        // objetivo o gana el más cercano; nunca un lugar lejano.
+        const medio = findPlaceAtPoint(
+          FIRST_NEIGHBORHOOD.places,
+          { x: (consultorio.x + parque.x) / 2, y: (consultorio.y + parque.y) / 2 },
+          radius,
+        );
+        if (medio !== null) {
+          expect(['consultorio-28', 'parque-central']).toContain(medio.id);
+        }
+      }
+    }
+    expect(separacion).toBeGreaterThan(1_000);
+  });
+
+  it('mide el mismo tamaño de pantalla sin segunda escala arbitraria', () => {
+    // Sin zoom y con la escena a escala 1:1 (960 px internos = 960 px CSS).
+    expect(
+      touchRadiusInWorld({
+        touchCssPx: TOUCH_CSS_PX,
+        scenePixelsPerCssPixel: 1,
+        unitsPerScenePixel: 1,
+        zoom: 1,
+      }),
+    ).toBe(TOUCH_CSS_PX / 2);
   });
 });

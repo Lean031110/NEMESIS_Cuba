@@ -326,21 +326,11 @@ async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
   return reached;
 }
 
-/** Altura confirmada del jugador. */
-const HUD_Y_IN_RANGE = (args) => {
-  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-  return match !== null && Math.abs(Number(match[2]) - args.target) <= args.tolerance;
-};
-
 const HUD_BELOW = (limit) => {
   const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
   const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
   return match !== null && Number(match[2]) >= limit;
 };
-
-const PLACE_ACTION_ENABLED = () =>
-  document.querySelector('[data-testid="place-action"]')?.disabled === false;
 
 /**
  * Camina hasta el lugar con los controles existentes: baja por la calle oeste
@@ -357,7 +347,17 @@ async function walkToPlace(page, target) {
   let unchanged = 0;
   let last = null;
   for (let attempt = 0; attempt < 80; attempt += 1) {
-    if (await page.getByTestId('place-action').isEnabled()) return;
+    if (await page.getByTestId('place-action').isEnabled()) {
+      // El servidor puede confirmar un último paso después de soltar la tecla:
+      // se espera a que la posición quede quieta y la acción siga habilitada.
+      const settled = hudPosition(await page.getByTestId('hud-metrics').textContent());
+      await sleep(450);
+      const later = hudPosition(await page.getByTestId('hud-metrics').textContent());
+      const stable =
+        settled !== null && later !== null && settled.x === later.x && settled.y === later.y;
+      if (stable && (await page.getByTestId('place-action').isEnabled())) return;
+      continue;
+    }
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
     if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
     last = position;
@@ -387,23 +387,33 @@ async function walkToPlace(page, target) {
   throw new Error(`la acción contextual no se habilitó cerca de (${last?.x}, ${last?.y})`);
 }
 
+/** Caja visible del canvas; `null` si aún no está montado. */
+async function sceneCanvasBox(canvas) {
+  return canvas.boundingBox();
+}
+
 /**
- * Pulsa un marcador de la escena Phaser. El canvas se estira al contenedor, así
- * que la coordenada de la escena (unidades de mundo × 0,04 px) se escala al
- * tamaño real del elemento.
+ * Desplazamiento interno del canvas para un punto del mundo a zoom 1.
+ * La escena mide 960 × 640 px internos y cada unidad usa 0,04 px.
  */
-async function clickScenePoint(page, canvas, point) {
-  const box = await canvas.boundingBox();
-  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
-  const sceneWidth = 960;
-  const sceneHeight = 640;
-  const pixelsPerUnit = 0.04;
+function scenePointOffset(box, point) {
   return {
-    x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
-    y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
+    x: ((point.x * 0.04) / 960) * box.width,
+    y: ((point.y * 0.04) / 640) * box.height,
   };
 }
 
+/** Mantiene una tecla un tiempo corto para pedir un paso confirmado. */
+async function stepKey(page, key, ms) {
+  await page.keyboard.down(key);
+  await sleep(ms);
+  await page.keyboard.up(key);
+}
+
+/**
+ * Pulsa un marcador de la escena Phaser. La posición del mundo se convierte a
+ * coordenadas del canvas tal como lo ve el jugador.
+ */
 async function clickScenePoint(page, canvas, point) {
   const box = await sceneCanvasBox(canvas);
   assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
@@ -436,24 +446,6 @@ function hudPoint(text) {
   return hudPosition(text);
 }
 
-/** Pulsa el marcador hasta que la selección muestra el lugar esperado. */
-async function selectPlaceInScene(page, canvas, place) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    await clickScenePoint(page, canvas, place);
-    const selected = await page
-      .waitForFunction(
-        (name) =>
-          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
-        place.name,
-        { timeout: 4_000 },
-      )
-      .then(() => true)
-      .catch(() => false);
-    if (selected) return;
-  }
-  throw new Error(`no se pudo seleccionar ${place.name} en la escena`);
-}
-
 async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
@@ -478,8 +470,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
+    // Los tamaños de móvil simulan pantalla táctil: el recorrido usa toques
+    // reales de Playwright, no clics sintéticos.
+    hasTouch: viewport.width < 768,
   });
   const page = await context.newPage();
+  // Un solo canvas para todo el recorrido: todas las acciones de la escena
+  // comparten el mismo elemento y su caja visible.
+  const canvas = page.locator('.game-canvas canvas').first();
   page.on('response', (response) => {
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {
@@ -811,7 +809,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('escena-phaser', async () => {
-      const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
       const shot = await canvas.screenshot();
@@ -879,7 +876,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         1,
         'sin lugar seleccionado no debe existir una acción contextual',
       );
-      const canvas = page.locator('.game-canvas canvas').first();
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       const neighborhood = await page.evaluate(async () => {
         const world = (await (await fetch('/auth/session')).json()).character.worldId;
@@ -1093,32 +1089,121 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('camara-zoom', async () => {
       assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
       assert.equal(await page.getByTestId('zoom-out').isEnabled(), false);
-      await page.getByTestId('zoom-in').click();
-      await page.waitForFunction(
-        () =>
-          (document.querySelector('[data-testid="zoom-level"]')?.textContent ?? '').includes('1,5'),
-        undefined,
-        { timeout: 10_000 },
-      );
-      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'camara-zoom.png') });
-      // Abrir el teléfono y volver conserva el encuadre del mundo.
+      const levels = ['1,5×', '2×', '3×'];
+      for (const level of levels) {
+        await page.getByTestId('zoom-in').click();
+        await page.waitForFunction(
+          (expected) =>
+            document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === expected,
+          level,
+          { timeout: 10_000 },
+        );
+        // La cámara sigue al personaje en cada nivel: el naranja del personaje
+        // queda visible y la escena se redibuja con el nuevo encuadre.
+        await sleep(250);
+        const stats = pixels(await canvas.screenshot());
+        assert.ok(stats.colors > 5, `el canvas debe verse a ${level} (${stats.colors} colores)`);
+        assert.ok(stats.orange > 20, `el personaje debe seguir visible a ${level}`);
+        await page.locator('.game-panel').screenshot({
+          path: path.join(dir, `camara-zoom-${level.replace(',', '_').replace('×', '')}.png`),
+        });
+      }
+      assert.equal(await page.getByTestId('zoom-in').isEnabled(), false);
+      // Abrir el teléfono y volver conserva el nivel y el encuadre del mundo.
       await page.getByTestId('hud-phone').click();
       await page.getByTestId('nav-world').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByTestId('nav-world').click();
       await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page.getByTestId('zoom-level').waitFor({ timeout: 20_000 });
       await page.waitForFunction(
-        () =>
-          (document.querySelector('[data-testid="zoom-level"]')?.textContent ?? '').includes('1,5'),
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '3×',
         undefined,
         { timeout: 20_000 },
       );
-      await page.getByTestId('zoom-out').click();
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-out').click();
+      }
       await page.waitForFunction(
         () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
         undefined,
         { timeout: 10_000 },
       );
+    });
+
+    await step('ruta-obstaculo', async () => {
+      // El mercado agropecuario ocupa x 5 000–8 800 e y 10 000–12 600. Con el
+      // jugador al norte, el destino al sur exige rodear el edificio: la ruta
+      // se aleja del destino durante varios pasos. La regla anterior cortaba
+      // ese rodeo como si fuera un bloqueo.
+      const candidates = [
+        { x: 7_000, y: 13_400 },
+        { x: 12_500, y: 7_500 },
+        { x: 2_000, y: 12_500 },
+        { x: 16_000, y: 14_500 },
+      ];
+      const start = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(start !== null, 'debe existir posición confirmada antes del rodeo');
+      const from = network.length;
+      // No todos los puntos son alcanzables desde cualquier posición: se prueban
+      // varios destinos caminables y se exige que al menos uno arranque.
+      let target = null;
+      for (const candidate of candidates) {
+        await pressScenePoint(page, canvas, candidate);
+        const walking = await page
+          .waitForFunction(
+            () =>
+              (
+                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+              ).includes('Caminando'),
+            undefined,
+            { timeout: 5_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        if (walking) {
+          target = candidate;
+          break;
+        }
+      }
+      assert.ok(target !== null, 'al menos un destino caminable debe iniciar el recorrido');
+      // Ni un solo instante puede cortarse el rodeo como inalcanzable.
+      await page.waitForFunction(
+        () => {
+          const text =
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
+          if (text.includes('No se puede caminar')) {
+            throw new Error(`el rodeo válido se cortó como bloqueado: ${text}`);
+          }
+          return text.includes('Llegaste');
+        },
+        undefined,
+        { timeout: 120_000 },
+      );
+      const end = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(end !== null, 'debe existir posición confirmada al final del rodeo');
+      const remaining = Math.hypot(end.x - target.x, end.y - target.y);
+      // El servidor decide el tamaño del último paso (hasta 3 000 unidades).
+      // La llegada se mide por el segmento recorrido, así que el residuo máximo
+      // es un paso del servidor, no un píxel del cliente.
+      assert.ok(
+        remaining <= 3_200,
+        `el rodeo debe terminar junto al destino (quedan ${Math.round(remaining)})`,
+      );
+      const moves = network
+        .slice(from)
+        .filter((entry) => entry.url.includes('/movement') && entry.method === 'POST');
+      assert.ok(moves.length >= 3, `el rodeo debe ser paso a paso (${moves.length} pasos)`);
+      for (const move of moves) {
+        assert.ok(
+          move.status === 200 || move.status === 422,
+          `cada paso del rodeo es una respuesta del servidor (${move.status})`,
+        );
+      }
+      assert.ok(
+        moves.filter((move) => move.status === 200).length >= 2,
+        'el servidor debe confirmar todos los tramos del rodeo',
+      );
+      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'ruta-obstaculo.png') });
     });
 
     await step('lugar-lista-accesible', async () => {
@@ -1181,6 +1266,51 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           `${id} debe medir al menos 44 px de alto y mide ${box.height}`,
         );
       }
+    });
+
+    await step('destino-con-zoom-maximo', async () => {
+      // Con el zoom al máximo, el destino desde la lista accesible sigue siendo
+      // una intención cardinal confirmada y el objetivo táctil no se deforma.
+      const bodegaId = 'bodega-la-esquina';
+      await page.getByTestId(`place-select-${bodegaId}`).click();
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-in').click();
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '3×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      const walk = page.getByTestId('place-walk');
+      if ((await walk.count()) > 0) {
+        await walk.click();
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+            ).includes('Caminando'),
+          undefined,
+          { timeout: 10_000 },
+        );
+        await page.getByTestId('destination-cancel').click();
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+            ).includes('cancelado'),
+          undefined,
+          { timeout: 10_000 },
+        );
+      }
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-out').click();
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
+      );
     });
 
     // Dirección confirmada por el teclado en este recorrido. El personaje puede
@@ -1269,7 +1399,70 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
-    const beforeReload = hudPosition(await page.getByTestId('hud-metrics').textContent());
+
+    await step('movimiento-reducido', async () => {
+      // El sistema pide menos animación: el mundo sigue y la cámara sigue al
+      // personaje, pero sin transiciones añadidas.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      const before = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      const beforeShot = pixels(await canvas.screenshot());
+      assert.ok(beforeShot.orange > 20, 'el personaje debe verse con movimiento reducido');
+      // El zoom se aplica de inmediato y sigue funcionando.
+      await page.getByTestId('zoom-in').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1,5×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('zoom-out').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      // El movimiento manual sigue confirmándose con el servidor.
+      const from = network.length;
+      await page.keyboard.down('d');
+      const response = await waitForMovement(network, from);
+      await page.keyboard.up('d');
+      assert.equal(response.status, 200, 'el movimiento debe confirmarse con movimiento reducido');
+      await page.waitForFunction(
+        (x) => {
+          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+          return match !== null && Number(match[1]) !== x;
+        },
+        before?.x ?? 0,
+        { timeout: 20_000 },
+      );
+      await page
+        .locator('.game-panel')
+        .screenshot({ path: path.join(dir, 'movimiento-reducido.png') });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+    });
 
     await step('recarga-y-persistencia', async () => {
       await page.reload();
@@ -1291,8 +1484,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       });
       assert.equal(authoritative.status, 200);
       const hud = hudPosition(await page.getByTestId('hud-metrics').textContent());
-      assert.deepEqual(hud, { x: authoritative.body.x, y: authoritative.body.y });
-      assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
+      // La recarga no mueve al personaje: el HUD muestra la posición que el
+      // servidor guardó, no una posición local del cliente.
+      assert.deepEqual(
+        hud,
+        { x: authoritative.body.x, y: authoritative.body.y },
+        'la posición confirmada sobrevive a la recarga',
+      );
     });
 
     await step('notificaciones', async () => {

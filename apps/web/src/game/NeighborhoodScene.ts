@@ -25,9 +25,16 @@ import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
-import { findPlaceAtPoint } from './placeInteraction';
-import { distanceBetween, hasArrived, nextRouteDirection, planRoute } from './routePlan';
-import { recalledZoomIndex, rememberZoomIndex, stepZoomIndex, zoomFactor } from './cameraView';
+import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
+import { destinationTick, planRoute, type RouteProgress } from './routePlan';
+import {
+  followLerp,
+  recalledZoomIndex,
+  rememberZoomIndex,
+  stepZoomIndex,
+  zoomFactor,
+  zoomTweenMs,
+} from './cameraView';
 
 const SCALE = PILOT_PIXELS_PER_UNIT;
 const INTENT_INTERVAL_MS = 180;
@@ -44,9 +51,6 @@ const PLACE_SELECTED = 0xfff1d2;
 const PLACE_AVAILABLE = 0x7cb342;
 const DESTINATION_COLOR = 0xf97316;
 const ROUTE_COLOR = 0x7dd3fc;
-/** Suavizado del seguimiento: ni arrastre ni saltos. */
-const CAMERA_FOLLOW_LERP = 0.14;
-
 /** Resultado visible de un destino pedido por el jugador. */
 export type DestinationStatus =
   'none' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
@@ -95,11 +99,10 @@ export class NeighborhoodScene extends Phaser.Scene {
   #placeAvailable = false;
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
-  #destinationDistance: number | null = null;
+  /** Avance sobre la ruta planificada; no la distancia en línea recta. */
+  #progress: RouteProgress | null = null;
   /** Última posición confirmada, para saber si un paso cruzó el destino. */
   #previousPosition: PlayerPosition | null = null;
-  /** Intentos seguidos sin acercarse: corta un destino que no avanza. */
-  #destinationStalls = 0;
   #routeGraphics?: Phaser.GameObjects.Graphics;
   #destinationMarker?: Phaser.GameObjects.Arc;
   #destinationLabel?: Phaser.GameObjects.Text;
@@ -195,7 +198,9 @@ export class NeighborhoodScene extends Phaser.Scene {
 
     // Seguimiento suave dentro de los límites. A 1× el barrio completo cabe en
     // la escena, así que el encuadre es estable; con zoom, la cámara acompaña.
-    camera.startFollow(this.#player, true, CAMERA_FOLLOW_LERP, CAMERA_FOLLOW_LERP);
+    // Con movimiento reducido el encuadre se actualiza sin suavizado.
+    const lerp = followLerp(prefersReducedMotion());
+    camera.startFollow(this.#player, true, lerp, lerp);
 
     for (const npc of this.#npcs) this.#upsertNpc(npc);
     this.#createPlaceMarkers();
@@ -276,11 +281,17 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   /**
    * Radio de acierto de un marcador, en unidades del dominio, para un objetivo
-   * táctil de 44 px CSS. Se convierte dos veces: píxel CSS → píxel de escena
-   * (`#worldPerCssPixel`) y píxel de escena → miliunidad (`SCALE`).
+   * táctil de 44 px CSS. Se convierte píxel CSS → píxel de escena
+   * (`#worldPerCssPixel`), píxel de escena → miliunidad (`SCALE`) y se divide
+   * por el zoom efectivo: al ampliar, un píxel de pantalla cubre menos mundo.
    */
   #placeTouchRadius(): number {
-    return ((PLACE_TOUCH_CSS_PX / 2) * this.#worldPerCssPixel()) / SCALE;
+    return touchRadiusInWorld({
+      touchCssPx: PLACE_TOUCH_CSS_PX,
+      scenePixelsPerCssPixel: this.#worldPerCssPixel(),
+      unitsPerScenePixel: SCALE,
+      zoom: this.cameras.main.zoom,
+    });
   }
 
   #handlePointerDown(pointer: Phaser.Input.Pointer): void {
@@ -354,9 +365,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
     this.#destination = { x: Math.round(point.x), y: Math.round(point.y) };
     this.#route = plan.path;
-    this.#destinationDistance = state === null ? null : distanceBetween(state, point);
+    this.#progress = null;
     this.#previousPosition = state === null ? null : { x: state.x, y: state.y };
-    this.#destinationStalls = 0;
     this.#drawDestination(state === null ? null : { x: state.x, y: state.y });
     this.#onDestinationChange('walking', this.#destination);
   }
@@ -383,16 +393,22 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   #applyZoom(index: number): number {
     this.#zoomIndex = rememberZoomIndex(index);
-    this.cameras.main.zoomTo(zoomFactor(this.#zoomIndex), 180, 'Sine.easeInOut');
+    const factor = zoomFactor(this.#zoomIndex);
+    const ms = zoomTweenMs(prefersReducedMotion());
+    if (ms === 0) {
+      // Movimiento reducido: el nivel se aplica de inmediato, sin transición.
+      this.cameras.main.setZoom(factor);
+    } else {
+      this.cameras.main.zoomTo(factor, ms, 'Sine.easeInOut');
+    }
     return this.#zoomIndex;
   }
 
   #clearDestination(status: DestinationStatus, point: PlayerPosition | null = null): void {
     this.#destination = null;
     this.#route = [];
-    this.#destinationDistance = null;
+    this.#progress = null;
     this.#previousPosition = null;
-    this.#destinationStalls = 0;
     this.#routeGraphics?.clear();
     this.#destinationMarker?.setVisible(false);
     this.#destinationLabel?.setVisible(false);
@@ -561,15 +577,15 @@ export class NeighborhoodScene extends Phaser.Scene {
       );
     }
 
-    // El control manual siempre manda: cancela el destino automático.
-    const pressed = this.#pressedDirection();
-    if (pressed !== null && this.#destination !== null) {
-      this.#clearDestination('cancelled');
-    }
     if (!this.#isActive() || state === null) {
       return;
     }
+    // El control manual siempre manda: cancela el destino automático.
+    const pressed = this.#pressedDirection();
     if (pressed !== null) {
+      if (this.#destination !== null) {
+        this.#clearDestination('cancelled');
+      }
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
         return;
       }
@@ -582,51 +598,49 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
   }
 
-  /** Envía la siguiente intención cardinal hacia el destino, paso a paso. */
+  /**
+   * Aplica la decisión del planificador: una intención cardinal por vez, la
+   * siguiente calculada con la posición ya confirmada por el servidor.
+   */
   #advanceTowardsDestination(time: number, state: { x: number; y: number }): void {
     const destination = this.#destination;
     if (destination === null) {
       return;
     }
-    // Una intención a la vez: la siguiente se calcula con la posición ya
-    // confirmada por el servidor.
-    if (this.#client.pending > 0 || time - this.#lastIntent < INTENT_INTERVAL_MS) {
-      return;
-    }
-    if (hasArrived(state, destination, this.#previousPosition)) {
-      this.#clearDestination('arrived', destination);
-      return;
-    }
-    this.#previousPosition = { x: state.x, y: state.y };
-    // Un paso rechazado por el servidor (pared, borde) no mueve al personaje.
-    // Sin este corte, el mismo destino podría reintentar en bucle.
-    const distance = distanceBetween(state, destination);
-    if (this.#destinationDistance !== null && distance >= this.#destinationDistance) {
-      this.#destinationStalls += 1;
-      if (this.#destinationStalls >= 3) {
-        this.#clearDestination('unreachable', destination);
+    const action = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state,
+      destination,
+      previous: this.#previousPosition,
+      progress: this.#progress,
+      manualDirection: null,
+      pending: this.#client.pending,
+      now: time,
+      lastIntentAt: this.#lastIntent,
+      intervalMs: INTENT_INTERVAL_MS,
+    });
+    switch (action.kind) {
+      case 'wait':
         return;
-      }
-    } else {
-      this.#destinationStalls = 0;
+      case 'cancelled':
+        this.#clearDestination('cancelled');
+        return;
+      case 'not_synchronized':
+        this.#clearDestination('not_synchronized', action.point);
+        return;
+      case 'arrived':
+        this.#clearDestination('arrived', action.point);
+        return;
+      case 'unreachable':
+        this.#clearDestination('unreachable', action.point);
+        return;
+      case 'walk':
+        this.#previousPosition = { x: state.x, y: state.y };
+        this.#progress = action.progress;
+        this.#route = action.route;
+        this.#drawDestination({ x: state.x, y: state.y });
+        this.#lastIntent = time;
+        void this.#client.intend(action.direction);
     }
-    const plan = planRoute(FIRST_NEIGHBORHOOD, state, destination);
-    if (!plan.ok) {
-      this.#clearDestination(
-        plan.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
-        destination,
-      );
-      return;
-    }
-    const direction = nextRouteDirection(FIRST_NEIGHBORHOOD, plan.path, state);
-    if (direction === null) {
-      this.#clearDestination('arrived', destination);
-      return;
-    }
-    this.#route = plan.path;
-    this.#destinationDistance = distanceBetween(state, destination);
-    this.#drawDestination({ x: state.x, y: state.y });
-    this.#lastIntent = time;
-    void this.#client.intend(direction);
   }
 }

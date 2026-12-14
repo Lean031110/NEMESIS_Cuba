@@ -30,6 +30,19 @@ export function zoomFactor(index: number): number {
   return CAMERA_ZOOM_LEVELS[clampZoomIndex(index)] ?? 1;
 }
 
+/** Milisegundos de la transición de zoom; 0 con movimiento reducido. */
+export function zoomTweenMs(reducedMotion: boolean): number {
+  return reducedMotion ? 0 : 180;
+}
+
+/**
+ * Suavizado del seguimiento de cámara. Con movimiento reducido el encuadre se
+ * actualiza de golpe: la cámara sigue al personaje, sin animación añadida.
+ */
+export function followLerp(reducedMotion: boolean): number {
+  return reducedMotion ? 1 : 0.14;
+}
+
 /** Etiqueta visible del nivel, con la misma cifra que el factor aplicado. */
 export function zoomLabel(index: number): string {
   const factor = zoomFactor(index);

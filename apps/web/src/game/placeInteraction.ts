@@ -182,6 +182,40 @@ export function findPlaceAtPoint<T extends PlacePoint & { readonly id: string }>
   return best?.place ?? null;
 }
 
+/** Medidas de pantalla que convierten píxeles CSS en unidades del dominio. */
+export interface TouchRadiusInput {
+  /** Lado del objetivo táctil en píxeles CSS (44 en el contrato). */
+  readonly touchCssPx: number;
+  /** Píxeles internos de la escena por píxel CSS con zoom 1. */
+  readonly scenePixelsPerCssPixel: number;
+  /** Unidades del dominio por píxel interno de la escena. */
+  readonly unitsPerScenePixel: number;
+  /** Zoom efectivo de la cámara en este instante. */
+  readonly zoom: number;
+}
+
+/**
+ * Radio de acierto de un marcador, en unidades del dominio, para un objetivo
+ * táctil de tamaño CSS fijo.
+ *
+ * La cadena es: píxel CSS → píxel interno de escena → unidad de mundo, y se
+ * divide por el zoom porque al ampliar la cámara un píxel de pantalla cubre
+ * menos mundo. Sin la división, a 2× o 3× el acierto mediría el doble o el
+ * triple en pantalla y se seleccionarían marcadores vecinos por error.
+ */
+export function touchRadiusInWorld({
+  touchCssPx,
+  scenePixelsPerCssPixel,
+  unitsPerScenePixel,
+  zoom,
+}: TouchRadiusInput): number {
+  const safeZoom = zoom > 0 ? zoom : 1;
+  if (!(touchCssPx > 0) || !(scenePixelsPerCssPixel > 0) || !(unitsPerScenePixel > 0)) {
+    return 0;
+  }
+  return ((touchCssPx / 2) * scenePixelsPerCssPixel) / unitsPerScenePixel / safeZoom;
+}
+
 export function canInteractWithPlace(
   place: NeighborhoodPlaceView,
   position: PlacePoint | null | undefined,

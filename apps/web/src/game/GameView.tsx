@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
 import {
   AuthoritativeMovementClient,
+  isNewerState,
   type AuthoritativeState,
   type MovementApi,
   type MovementDirection,
@@ -96,6 +97,7 @@ export function GameView({
   activeRef.current = active;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
+  const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
   const [destination, setDestination] = useState<{
     status: DestinationStatus;
@@ -129,15 +131,14 @@ export function GameView({
       api,
       keyFactory: (sequence) => `web-${sequence}-${crypto.randomUUID()}`,
       onState: (next) => {
-        setState(next);
-        confirmedRef.current(next);
+        acceptState(next);
         setStatus('conectado · posición del servidor');
       },
       onConflict: (reason, next) => {
-        setState(next);
         // La reconciliación también es una posición confirmada: el padre la
-        // recibe para recalcular el lugar actual.
-        confirmedRef.current(next);
+        // recibe para recalcular el lugar actual, pero una respuesta más
+        // antigua que la ya aceptada no reemplaza nada.
+        acceptState(next);
         setStatus(
           reason === 'version'
             ? 'conflicto de versión: reconciliado'

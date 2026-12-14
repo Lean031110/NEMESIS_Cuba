@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMERA_ZOOM_LEVELS,
   clampZoomIndex,
+  followLerp,
   forgetZoomIndex,
   recalledZoomIndex,
   rememberZoomIndex,
   stepZoomIndex,
   zoomFactor,
   zoomLabel,
+  zoomTweenMs,
 } from './cameraView';
 
 describe('cámara del barrio', () => {
@@ -37,6 +39,15 @@ describe('cámara del barrio', () => {
     expect(zoomLabel(0)).toBe('1×');
     expect(zoomLabel(1)).toBe('1,5×');
     expect(zoomLabel(3)).toBe('3×');
+  });
+
+  it('anima el zoom solo si el sistema no pide movimiento reducido', () => {
+    expect(zoomTweenMs(false)).toBe(180);
+    expect(zoomTweenMs(true)).toBe(0);
+    expect(followLerp(false)).toBeGreaterThan(0);
+    expect(followLerp(false)).toBeLessThan(1);
+    // Con movimiento reducido la cámara sigue al personaje, sin suavizado.
+    expect(followLerp(true)).toBe(1);
   });
 
   it('conserva el zoom al abrir y cerrar el teléfono', () => {

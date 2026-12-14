@@ -15,6 +15,8 @@
  * - Se descarta un destino dentro de un obstáculo o fuera del mapa.
  * - La llegada se detecta por distancia mínima o por haberse pasado del punto:
  *   el servidor puede avanzar más que la distancia restante en un solo paso.
+ * - El progreso se mide sobre la **ruta planificada**, no sobre la distancia en
+ *   línea recta: un rodeo válido se aleja del destino y no es un bloqueo.
  */
 import {
   findPath,
@@ -181,4 +183,168 @@ export function hasArrived(
     return false;
   }
   return distanceToSegment(to, previous, from) <= ARRIVE_EPSILON;
+}
+
+/** Intenciones seguidas sin progreso antes de cortar un destino bloqueado. */
+export const ROUTE_STALL_LIMIT = 3;
+
+/** Mejora mínima, en unidades, que cuenta como avance real. */
+export const ROUTE_PROGRESS_MIN = 1;
+
+/**
+ * Avance medido sobre la ruta planificada.
+ *
+ * `remaining` es lo que falta por recorrer **siguiendo la ruta**; baja aunque
+ * el personaje se aleje del destino para rodear un edificio. `signature`
+ * identifica la ruta para no confundir un plan nuevo con un atasco.
+ */
+export interface RouteProgress {
+  readonly signature: string;
+  readonly index: number;
+  readonly remaining: number;
+  readonly stalls: number;
+}
+
+export type RouteProgressOutcome = 'progress' | 'stalled' | 'blocked';
+
+function routeSignature(path: readonly PlayerPosition[]): string {
+  const first = path[0];
+  const last = path[path.length - 1];
+  if (first === undefined || last === undefined) {
+    return 'empty';
+  }
+  return `${path.length}|${first.x},${first.y}|${last.x},${last.y}`;
+}
+
+/**
+ * Punto de la ruta más cercano a la posición confirmada. En un empate gana el
+ * índice mayor: en la esquina de dos tramos se avanza, nunca se retrocede.
+ */
+export function routeProgressIndex(path: readonly PlayerPosition[], from: PlayerPosition): number {
+  let closest = 0;
+  let closestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < path.length; index += 1) {
+    const distance = distanceBetween(from, path[index]!);
+    if (distance <= closestDistance) {
+      closestDistance = distance;
+      closest = index;
+    }
+  }
+  return closest;
+}
+
+/** Distancia que falta por recorrer siguiendo la ruta planificada. */
+export function routeRemaining(path: readonly PlayerPosition[], from: PlayerPosition): number {
+  if (path.length === 0) {
+    return 0;
+  }
+  const index = routeProgressIndex(path, from);
+  let remaining = distanceBetween(from, path[index]!);
+  for (let cursor = index; cursor < path.length - 1; cursor += 1) {
+    remaining += distanceBetween(path[cursor]!, path[cursor + 1]!);
+  }
+  return remaining;
+}
+
+/**
+ * Actualiza el progreso y decide si el destino avanza, se estanca o se corta.
+ *
+ * - Un plan nuevo (o el primero) siempre cuenta como avance.
+ * - Menos distancia restante que antes cuenta como avance, aunque el personaje
+ *   esté más lejos del destino en línea recta.
+ * - Repetir la misma distancia restante (paso rechazado o posición inmóvil)
+ *   suma un estancamiento; al llegar al límite el destino queda bloqueado.
+ */
+export function trackRouteProgress(
+  previous: RouteProgress | null,
+  path: readonly PlayerPosition[],
+  from: PlayerPosition,
+): { readonly progress: RouteProgress; readonly outcome: RouteProgressOutcome } {
+  const signature = routeSignature(path);
+  const index = routeProgressIndex(path, from);
+  const remaining = routeRemaining(path, from);
+  if (previous === null || previous.signature !== signature) {
+    return { progress: { signature, index, remaining, stalls: 0 }, outcome: 'progress' };
+  }
+  if (remaining < previous.remaining - ROUTE_PROGRESS_MIN) {
+    return { progress: { signature, index, remaining, stalls: 0 }, outcome: 'progress' };
+  }
+  const stalls = previous.stalls + 1;
+  return {
+    progress: { signature, index, remaining, stalls },
+    outcome: stalls >= ROUTE_STALL_LIMIT ? 'blocked' : 'stalled',
+  };
+}
+
+/** Entradas del planificador de un destino ya fijado por el jugador. */
+export interface DestinationTickInput {
+  readonly zone: MovementZone;
+  readonly state: PlayerPosition | null;
+  readonly destination: PlayerPosition;
+  /** Posición confirmada anterior, para detectar un paso que cruza el destino. */
+  readonly previous: PlayerPosition | null;
+  readonly progress: RouteProgress | null;
+  /** Control direccional pulsado: cancela el destino automático. */
+  readonly manualDirection: MovementDirection | null;
+  readonly pending: number;
+  readonly now: number;
+  readonly lastIntentAt: number;
+  readonly intervalMs?: number;
+}
+
+/** Decisión de un instante del recorrido por destino. */
+export type DestinationAction =
+  | { readonly kind: 'cancelled'; readonly point: PlayerPosition }
+  | { readonly kind: 'wait' }
+  | { readonly kind: 'not_synchronized'; readonly point: PlayerPosition }
+  | { readonly kind: 'arrived'; readonly point: PlayerPosition }
+  | { readonly kind: 'unreachable'; readonly point: PlayerPosition }
+  | {
+      readonly kind: 'walk';
+      readonly point: PlayerPosition;
+      readonly direction: MovementDirection;
+      readonly route: readonly PlayerPosition[];
+      readonly progress: RouteProgress;
+    };
+
+/**
+ * Un instante del recorrido. Es la única lógica de avance, llegada, atasco y
+ * cancelación: la escena solo aplica el resultado y envía la intención.
+ */
+export function destinationTick(input: DestinationTickInput): DestinationAction {
+  const { destination, state } = input;
+  if (input.manualDirection !== null) {
+    return { kind: 'cancelled', point: destination };
+  }
+  if (state === null) {
+    return { kind: 'not_synchronized', point: destination };
+  }
+  if (hasArrived(state, destination, input.previous)) {
+    return { kind: 'arrived', point: destination };
+  }
+  if (input.pending > 0 || input.now - input.lastIntentAt < (input.intervalMs ?? 0)) {
+    return { kind: 'wait' };
+  }
+  const plan = planRoute(input.zone, state, destination);
+  if (!plan.ok) {
+    return {
+      kind: plan.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
+      point: destination,
+    };
+  }
+  const tracked = trackRouteProgress(input.progress, plan.path, state);
+  if (tracked.outcome === 'blocked') {
+    return { kind: 'unreachable', point: destination };
+  }
+  const direction = nextRouteDirection(input.zone, plan.path, state);
+  if (direction === null) {
+    return { kind: 'arrived', point: destination };
+  }
+  return {
+    kind: 'walk',
+    point: destination,
+    direction,
+    route: plan.path,
+    progress: tracked.progress,
+  };
 }

@@ -6,6 +6,7 @@ import type { PhoneApi } from '../api/phoneApi';
 import type {
   ClockView,
   LifeSnapshot,
+  NeighborhoodPlaceView,
   NeighborhoodView,
   NpcView,
   PlayerStateView,
@@ -26,6 +27,20 @@ import {
   type PlaceSelection,
 } from '../game/placeInteraction';
 import { havanaTime, relativeTime } from './format';
+
+/** Distancia en kilómetros legibles, con coma decimal. */
+function kilometres(units: number): string {
+  return `${(units / 1_000).toFixed(1).replace('.', ',')} km`;
+}
+
+/** Nombre visible de la app a la que lleva cada lugar del catálogo. */
+const PLACE_APP_LABELS: Readonly<Record<NeighborhoodView['places'][number]['app'], string>> = {
+  social: 'Vecinos',
+  chat: 'Chat',
+  economy: 'Economía',
+  missions: 'Misiones',
+  profile: 'Mi personaje',
+};
 
 const GameView = lazy(() =>
   import('../game/GameView').then((module) => ({ default: module.GameView })),
