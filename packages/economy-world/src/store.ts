@@ -2354,6 +2354,9 @@ export class EconomyWorldStore implements WorldEconomyService {
       if (job.status === 'closed' || job.filled >= job.positions) {
         throw new EconomyError('policy_denied', 'el puesto no tiene vacantes', 409);
       }
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `job-application:${request.worldId}:${request.characterId}`,
+      ]);
       const active = await client.query(
         `SELECT 1 FROM economy_employment
           WHERE world_id = $1 AND worker_kind = 'character' AND worker_id = $2 AND status = 'active'`,
@@ -3625,8 +3628,9 @@ export class EconomyWorldStore implements WorldEconomyService {
         `SELECT order_id, company_id, facility_id, recipe_id, planned_units, produced_units
            FROM economy_production_order
           WHERE world_id = $1 AND status IN ('scheduled', 'waiting_materials', 'ready')
+            AND created_cycle <= $2
           ORDER BY order_id FOR UPDATE`,
-        [worldId],
+        [worldId, cycleNo],
       );
       let completed = 0;
       let waiting = 0;
@@ -4601,7 +4605,7 @@ export class EconomyWorldStore implements WorldEconomyService {
   ): Promise<{ readonly updated: number }> {
     return this.#withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `pricing:${worldId}:${cycleNo}`,
+        `pricing:${worldId}`,
       ]);
       const nowMs = context?.nowMs ?? this.#now();
       const already = await this.#cycleResult<{ updated: number }>(
@@ -4800,29 +4804,36 @@ export class EconomyWorldStore implements WorldEconomyService {
       const treasury = await this.#systemAccount(client, worldId, 'TREASURY_MAIN');
       const priceRows = await client.query<{
         good_id: string;
-        price_minor: string | number;
+        price_minor: string | number | null;
         reference_price_minor: string | number;
         previous_price: string | number | null;
       }>(
-        `SELECT ps.good_id, ps.price_minor, g.reference_price_minor,
-                (SELECT h.price_minor FROM economy_price_history h
-                  WHERE h.world_id = ps.world_id AND h.good_id = ps.good_id
-                    AND h.cycle_no < $2
-                  ORDER BY h.cycle_no DESC LIMIT 1) AS previous_price
+        `SELECT ps.good_id,
+                COALESCE(h.price_minor,
+                         CASE WHEN ps.updated_cycle <= $2 THEN ps.price_minor END) AS price_minor,
+                g.reference_price_minor,
+                (SELECT h2.price_minor FROM economy_price_history h2
+                  WHERE h2.world_id = ps.world_id AND h2.good_id = ps.good_id
+                    AND h2.cycle_no < $2
+                  ORDER BY h2.cycle_no DESC LIMIT 1) AS previous_price
            FROM economy_price_state ps
            JOIN economy_good g ON g.world_id = ps.world_id AND g.good_id = ps.good_id
-          WHERE ps.world_id = $1 AND g.active`,
+           LEFT JOIN economy_price_history h
+             ON h.world_id = ps.world_id AND h.good_id = ps.good_id AND h.cycle_no = $2
+          WHERE ps.world_id = $1 AND g.active
+            AND (h.price_minor IS NOT NULL OR ps.updated_cycle <= $2)`,
         [worldId, cycleNo],
       );
-      const observations: PriceObservation[] = priceRows.rows.map((row) => ({
-        goodId: row.good_id,
-        priceMinor: asInt(row.price_minor, 'price_minor'),
-        previousPriceMinor:
-          row.previous_price === null
-            ? asInt(row.price_minor, 'price_minor')
-            : asInt(row.previous_price, 'previous_price'),
-        weight: asInt(row.reference_price_minor, 'reference_price_minor'),
-      }));
+      const observations: PriceObservation[] = priceRows.rows.map((row) => {
+        const current = asInt(row.price_minor ?? 0, 'price_minor');
+        return {
+          goodId: row.good_id,
+          priceMinor: current,
+          previousPriceMinor:
+            row.previous_price === null ? current : asInt(row.previous_price, 'previous_price'),
+          weight: asInt(row.reference_price_minor, 'reference_price_minor'),
+        };
+      });
       const wages: number[] = [];
       const employmentRows = await client.query<{ positions: number; wage_minor: string | number }>(
         `SELECT positions, wage_minor FROM economy_employment

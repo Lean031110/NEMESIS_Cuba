@@ -178,9 +178,9 @@ minoristas, precio de mercado y estado del pedido.
 | `@nemesis/api` (`economy-world.test.ts`) | 10/10 |
 | `@nemesis/web` (`EconomyApp.test.tsx`) | 8/8 |
 | `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
-| `npm run test:economy-world` | 26/26 |
+| `npm run test:economy-world` | 28/28 |
 | `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-| Benchmark de 4 ciclos diarios | ~1.951 ms |
+| Benchmark de 4 ciclos diarios | ~2.024 ms |
 | Deriva contable / lotes | 0 / 0 |
 
 El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
@@ -204,6 +204,15 @@ La revisión automática detectó tres puntos y se corrigieron antes del merge:
   la vista actual.
 - Un ciclo de precios rechazado no inserta historia: la historia solo se
   escribe cuando el `UPDATE` condicionado se aplica.
+- Las solicitudes de empleo se serializan por personaje con un lock de
+  asesoría; dos vacantes concurrentes no dejan dos empleos activos.
+- La producción atrasada solo procesa órdenes con `created_cycle <= cycleNo`;
+  no adelanta trabajo creado para un ciclo posterior.
+- El precio toma un lock por mundo, no por ciclo, para que la lectura y la
+  escritura queden serializadas entre ciclos atrasados.
+- Los indicadores usan la historia del ciclo objetivo o el estado solo si
+  `updated_cycle <= cycleNo`; nunca atribuyen a un ciclo anterior un precio
+  posterior.
 
 Pruebas añadidas: lectura parcial del teléfono, cambio de empresa con
 proveedores fallidos, replay de conflicto de idempotencia, error no

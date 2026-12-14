@@ -278,6 +278,44 @@ async function main() {
         [WORLD],
       );
       assert.equal(history.rows[0].n, 0, 'un ciclo rechazado no inventa historia de precios');
+      await pool.query(
+        `DELETE FROM economy_indicator_snapshot WHERE world_id = $1 AND cycle_no = 4`,
+        [WORLD],
+      );
+      const snapshot = await world.snapshotIndicators(WORLD, 4, {
+        nowMs: tickMs(4 * DAY),
+        tick: 4 * DAY,
+      });
+      assert.equal(snapshot.inflationBp, 0, 'los indicadores no atribuyen precios posteriores');
+    });
+
+    await suite.test('producción atrasada no procesa órdenes de ciclos futuros', async () => {
+      const orderId = '00000000-0000-4000-8000-000000000099';
+      await pool.query(
+        `INSERT INTO economy_production_order
+           (world_id, order_id, company_id, facility_id, recipe_id, planned_units,
+            status, created_cycle, idempotency_key)
+         VALUES ($1,$2,'muebles_coop','carpinteria_coop','carpinteria',1,
+                 'scheduled',10,'lab-future-order')`,
+        [WORLD, orderId],
+      );
+      await pool.query(
+        `DELETE FROM economy_cycle_run
+          WHERE world_id = $1 AND cycle_kind = 'production' AND cycle_no = 4`,
+        [WORLD],
+      );
+      await world.runProductionCycle(WORLD, 4, { nowMs: tickMs(4 * DAY), tick: 4 * DAY });
+      const row = await pool.query(
+        `SELECT status, produced_units FROM economy_production_order
+          WHERE world_id = $1 AND order_id = $2`,
+        [WORLD, orderId],
+      );
+      assert.equal(row.rows[0].status, 'scheduled');
+      assert.equal(Number(row.rows[0].produced_units), 0);
+      await pool.query(
+        `DELETE FROM economy_production_order WHERE world_id = $1 AND order_id = $2`,
+        [WORLD, orderId],
+      );
     });
 
     await suite.test('repetir un ciclo no duplica producción', async () => {
@@ -397,6 +435,53 @@ async function main() {
       await pool.query(`DELETE FROM economy_job WHERE world_id = $1 AND job_id = 'lab-vacancy'`, [
         WORLD,
       ]);
+      assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
+    });
+
+    await suite.test('solicitudes concurrentes: un personaje no acumula empleos', async () => {
+      await pool.query(
+        `INSERT INTO economy_job
+           (world_id, job_id, company_id, facility_id, profession, positions, filled,
+            wage_minor, shift, status)
+         VALUES ($1,'lab-race-a','muebles_coop','carpinteria_coop','Ayudante A',1,0,
+                 1000,'day','open'),
+                ($1,'lab-race-b','muebles_coop','carpinteria_coop','Ayudante B',1,0,
+                 1000,'day','open')`,
+        [WORLD],
+      );
+      const results = await Promise.allSettled([
+        world.applyForJob({
+          worldId: WORLD,
+          characterId: 'race-beto',
+          jobId: 'lab-race-a',
+          idempotencyKey: 'lab-race-a',
+        }),
+        world.applyForJob({
+          worldId: WORLD,
+          characterId: 'race-beto',
+          jobId: 'lab-race-b',
+          idempotencyKey: 'lab-race-b',
+        }),
+      ]);
+      assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+      assert.equal(results.filter((result) => result.status === 'rejected').length, 1);
+      const active = await pool.query(
+        `SELECT count(*)::int AS n FROM economy_employment
+          WHERE world_id = $1 AND worker_kind = 'character'
+            AND worker_id = 'race-beto' AND status = 'active'`,
+        [WORLD],
+      );
+      assert.equal(active.rows[0].n, 1);
+      await pool.query(
+        `DELETE FROM economy_employment
+          WHERE world_id = $1 AND worker_kind = 'character' AND worker_id = 'race-beto'`,
+        [WORLD],
+      );
+      await pool.query(
+        `DELETE FROM economy_job
+          WHERE world_id = $1 AND job_id IN ('lab-race-a', 'lab-race-b')`,
+        [WORLD],
+      );
       assert.deepEqual(await drift(pool), { ledger: 0, lots: 0 });
     });
 
