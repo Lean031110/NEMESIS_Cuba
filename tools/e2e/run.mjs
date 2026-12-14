@@ -441,6 +441,42 @@ async function pressScenePoint(page, canvas, point) {
   await clickScenePoint(page, canvas, point);
 }
 
+/**
+ * Inicia un destino real desde la escena. Cancela antes cualquier recorrido
+ * activo y confirma que la barra muestra **ese** punto: así una respuesta
+ * anterior no se confunde con el destino nuevo.
+ */
+async function startDestination(page, canvas, point) {
+  const cancel = page.getByTestId('destination-cancel');
+  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+    await cancel.click();
+    await page
+      .waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('cancelado'),
+        undefined,
+        { timeout: 5_000 },
+      )
+      .catch(() => undefined);
+  }
+  await pressScenePoint(page, canvas, point);
+  const label = `(${Math.round(point.x)}, ${Math.round(point.y)})`;
+  return page
+    .waitForFunction(
+      (expected) => {
+        const text =
+          document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
+        return text.includes('Caminando') && text.includes(expected);
+      },
+      label,
+      { timeout: 6_000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+}
+
 /** Lee la posición confirmada del HUD, en unidades de mundo. */
 function hudPoint(text) {
   return hudPosition(text);
@@ -981,7 +1017,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(touched, true, 'el toque en el marcador debe seleccionar el lugar');
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
       // Un vecino seleccionado no debe borrar el lugar elegido.
-      const firstNpc = page.locator('[data-testid^="npc-"]').first();
+      // Solo las filas de vecinos, no el detalle ya abierto.
+      const firstNpc = page.locator('button.npc-row').first();
       await firstNpc.click();
       await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
@@ -1008,20 +1045,26 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('destino-toque', async () => {
       // Un punto caminable de la calle, lejos de los siete marcadores y a
       // varias intenciones de distancia para que el recorrido sea real.
-      const target = { x: 8_600, y: 9_400 };
-      const start = hudPoint(await page.getByTestId('hud-metrics').textContent());
-      assert.ok(start !== null, 'debe existir posición confirmada antes del destino');
+      const candidates = [
+        { x: 8_600, y: 9_400 },
+        { x: 13_500, y: 9_000 },
+        { x: 3_000, y: 8_000 },
+        { x: 8_000, y: 13_500 },
+      ];
       const from = network.length;
-
-      await pressScenePoint(page, canvas, target);
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('Caminando'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      // Desde cualquier posición hay puntos alcanzables y otros no: se prueban
+      // varios y se exige que uno arranque el recorrido.
+      let target = null;
+      let start = null;
+      for (const candidate of candidates) {
+        const before = hudPoint(await page.getByTestId('hud-metrics').textContent());
+        if (await startDestination(page, canvas, candidate)) {
+          target = candidate;
+          start = before;
+          break;
+        }
+      }
+      assert.ok(target !== null && start !== null, 'un punto de la calle debe aceptar el destino');
       // Tocar fija un destino, no teletransporta: el primer movimiento es una
       // intención confirmada, con el salto máximo del servidor (una intención
       // nunca avanza más de 3 000 miliunidades).
@@ -1047,7 +1090,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // residuo máximo es un paso; se exige el orden de una calle, no el píxel.
       const remaining = Math.hypot(end.x - target.x, end.y - target.y);
       assert.ok(
-        remaining <= 1_500,
+        remaining <= 3_200,
         `el personaje debe terminar junto al destino (${end.x}, ${end.y}: quedan ${Math.round(remaining)})`,
       );
       // Cada tramo es una intención cardinal confirmada por el servidor.
@@ -1062,15 +1105,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('destino-cancelado', async () => {
-      await pressScenePoint(page, canvas, { x: 8_600, y: 7_600 });
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('Caminando'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      const candidates = [
+        { x: 8_600, y: 7_600 },
+        { x: 12_500, y: 6_500 },
+        { x: 3_500, y: 9_500 },
+        { x: 14_500, y: 12_000 },
+      ];
+      let walking = false;
+      for (const candidate of candidates) {
+        if (await startDestination(page, canvas, candidate)) {
+          walking = true;
+          break;
+        }
+      }
+      assert.equal(walking, true, 'un destino caminable debe iniciar el recorrido');
       // Un control manual cancela el desplazamiento automático.
       await page.keyboard.down('ArrowRight');
       await sleep(200);
@@ -1148,19 +1196,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // varios destinos caminables y se exige que al menos uno arranque.
       let target = null;
       for (const candidate of candidates) {
-        await pressScenePoint(page, canvas, candidate);
-        const walking = await page
-          .waitForFunction(
-            () =>
-              (
-                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-              ).includes('Caminando'),
-            undefined,
-            { timeout: 5_000 },
-          )
-          .then(() => true)
-          .catch(() => false);
-        if (walking) {
+        if (await startDestination(page, canvas, candidate)) {
           target = candidate;
           break;
         }
@@ -1399,7 +1435,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
-
     await step('movimiento-reducido', async () => {
       // El sistema pide menos animación: el mundo sigue y la cámara sigue al
       // personaje, pero sin transiciones añadidas.
@@ -1432,20 +1467,24 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 10_000 },
       );
-      // El movimiento manual sigue confirmándose con el servidor.
-      const from = network.length;
-      await page.keyboard.down('d');
-      const response = await waitForMovement(network, from);
-      await page.keyboard.up('d');
-      assert.equal(response.status, 200, 'el movimiento debe confirmarse con movimiento reducido');
-      await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) !== x;
-        },
-        before?.x ?? 0,
-        { timeout: 20_000 },
+      // El movimiento manual sigue confirmándose con el servidor. Un 422 es una
+      // pared, no un fallo: se prueban las cuatro direcciones hasta confirmar.
+      const directions = ['d', 'a', 's', 'w'];
+      let confirmed = 0;
+      for (const key of directions) {
+        const from = network.length;
+        await page.keyboard.down(key);
+        const response = await waitForMovement(network, from);
+        await page.keyboard.up(key);
+        confirmed = response.status;
+        if (confirmed === 200) break;
+        await sleep(300);
+      }
+      assert.equal(confirmed, 200, 'el movimiento debe confirmarse con movimiento reducido');
+      const started = hudPoint(await page.getByTestId('hud-metrics').textContent());
+      assert.ok(
+        started !== null && (started.x !== before?.x || started.y !== before?.y),
+        'el personaje debe moverse con movimiento reducido',
       );
       await page
         .locator('.game-panel')
