@@ -10,6 +10,28 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+## 0.0a. Actualización 2026-12-12 — OMEGA II: endurecimiento económico
+
+Rama `fix/economy-phone-hardening`, basada en `main` @ `b6e5675`. Corrige
+defectos funcionales del cierre OMEGA ECONOMY y completa las pantallas
+económicas del teléfono sin crear un sistema paralelo:
+
+- la orden de producción ya no se programa dos veces;
+- `maxStepBp` se aplica como límite duro del precio final;
+- la API usa el reloj persistido (`runtime_world`) y no un tick local de
+  60.000 ms;
+- los ciclos atrasados conservan ciclo, fecha y período según `runAtTick`;
+- la nómina concurrente sobre un día sin liquidar paga una sola vez;
+- el consumidor de outbox deja de publicar si pierde el lease;
+- las vacantes son consultables y solicitables sin administrar una empresa;
+- el teléfono muestra precios de simulación y proveedores con pedidos y
+  recepción.
+
+Evidencia: `npm run typecheck`, `npm run lint`, `npm run design:check`,
+`npm run build`, `npm test` (737/737) y `npm run test:economy-world` (26/26)
+pasan; el E2E pasa en las cinco vistas.
+Detalle: [91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md](../economy/91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md).
+
 ## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
 
 `main` está en `d93bb5a` con la PR #39 fusionada. La rama

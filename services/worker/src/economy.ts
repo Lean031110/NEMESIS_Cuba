@@ -57,7 +57,10 @@ export interface WorldLogisticsPayload {
 
 export interface WorldDailyPayload {
   readonly cycle: number;
+  /** Tick actual del worker; se usa para avanzar logística, no para el ciclo. */
   readonly tick: number;
+  /** Tick programado del trabajo; define la identidad y la fecha del ciclo. */
+  readonly scheduledTick: number;
   readonly day: string;
 }
 
@@ -70,7 +73,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
     'economy.state-market.restock': (job: ScheduledJob, ctx: JobContext) => {
       const roll = ctx.rng('economy').nextUint32();
       const payload: RestockCyclePayload = {
-        cycle: Math.floor(ctx.clock.tick / ECONOMY_CYCLE_TICKS.restock),
+        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.restock),
         intensityBp: 5_000 + (roll % 5_000), // 50 % a 100 % del déficit
       };
       ctx.emit({
@@ -88,7 +91,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
     },
     'economy.cadeca.rate-review': (job: ScheduledJob, ctx: JobContext) => {
       const payload: CadecaRateCyclePayload = {
-        cycle: Math.floor(ctx.clock.tick / ECONOMY_CYCLE_TICKS.cadecaRate),
+        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.cadecaRate),
       };
       ctx.emit({
         type: 'economy.cadeca.rate_reviewed',
@@ -112,12 +115,13 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
-      const tick = ctx.clock.tick;
-      const cycle = Math.floor(tick / ECONOMY_WORLD_CYCLE_TICKS.daily);
-      const worldMs = WORLD_EPOCH_MS + tick * 60_000;
+      const scheduledTick = job.runAtTick;
+      const cycle = Math.floor(scheduledTick / ECONOMY_WORLD_CYCLE_TICKS.daily);
+      const worldMs = ctx.clock.epochMs + scheduledTick * ctx.clock.tickMs;
       const payload: WorldDailyPayload = {
         cycle,
-        tick,
+        tick: ctx.clock.tick,
+        scheduledTick,
         day: new Date(worldMs).toISOString().slice(0, 10),
       };
       ctx.publish({
@@ -128,7 +132,7 @@ export function createEconomyCycleHandlers(): HandlerMap {
     },
     'economy.treasury.period': (job: ScheduledJob, ctx: JobContext) => {
       const payload: TreasuryCyclePayload = {
-        cycle: Math.floor(ctx.clock.tick / ECONOMY_CYCLE_TICKS.treasuryPeriod),
+        cycle: Math.floor(job.runAtTick / ECONOMY_CYCLE_TICKS.treasuryPeriod),
       };
       ctx.emit({
         type: 'economy.treasury.period_closed',
@@ -219,6 +223,20 @@ function utcPeriod(date: Date): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
+function throwIfAborted(signal: AbortSignal): void {
+  if (signal.aborted) {
+    throw new Error('publicación cancelada: el lease ya no es vigente');
+  }
+}
+
+function isIdempotencyConflict(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { readonly code?: unknown }).code === 'idempotency_conflict'
+  );
+}
+
 /**
  * Consumidor de outbox económico: envuelve al transporte (JSONL hoy, broker
  * real mañana) y aplica en el ledger los temas economy.* antes de publicar.
@@ -238,15 +256,29 @@ export function createEconomyOutboxPublisher(options: {
   const worldEpochMs = options.worldEpochMs ?? WORLD_EPOCH_MS;
   const tickMs = options.tickMs ?? 60_000;
   return async function publish(message: OutboxMessage, signal: AbortSignal): Promise<void> {
-    if (signal.aborted) {
-      throw new Error('publicación cancelada: el lease ya no es vigente');
-    }
+    throwIfAborted(signal);
     if (typeof message.topic === 'string' && message.topic.startsWith('economy.')) {
-      await applyEconomyMessage(store, options.world, worldId, message, now(), {
-        worldEpochMs,
-        tickMs,
-      });
+      try {
+        await applyEconomyMessage(
+          store,
+          options.world,
+          worldId,
+          message,
+          now(),
+          { worldEpochMs, tickMs },
+          signal,
+        );
+      } catch (caught) {
+        // Si un intento anterior ya aplicó el mensaje con otro cuerpo
+        // calculado, el ledger responde con conflicto de idempotencia. El
+        // efecto ya está comprometido: el reintento solo debe publicarlo.
+        if (!isIdempotencyConflict(caught)) throw caught;
+      }
+      // La transacción aplicada no se revierte; se evita publicar y se deja
+      // que el reintento idempotente del scheduler cierre el mensaje.
+      throwIfAborted(signal);
     }
+    throwIfAborted(signal);
     options.write(
       JSON.stringify({
         transport: 'jsonl',
@@ -266,10 +298,13 @@ async function applyEconomyMessage(
   message: OutboxMessage,
   at: Date,
   calendar: { worldEpochMs: number; tickMs: number },
+  signal: AbortSignal,
 ): Promise<void> {
   const payload = (message.payload ?? {}) as Record<string, unknown>;
+  throwIfAborted(signal);
   switch (message.topic) {
     case 'economy.state-market.restock': {
+      throwIfAborted(signal);
       // La intensidad del ciclo decide cuánto del déficit se repone; el
       // ledger limita el resultado a `restockUnits` y al presupuesto real.
       const rawIntensity = payload['intensityBp'];
@@ -294,6 +329,7 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.cadeca.rate-review': {
+      throwIfAborted(signal);
       const rate = await store.getCadecaRate(worldId);
       const pressureBp = await store.getMarketPressureBp(worldId);
       const bandBp = store.rules.cadeca.bandBp;
@@ -310,7 +346,9 @@ async function applyEconomyMessage(
       if (world === undefined) return;
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      throwIfAborted(signal);
       await world.advanceForeignTrade(worldId, tick, { nowMs, tick });
+      throwIfAborted(signal);
       await world.advanceLogistics(worldId, tick, { nowMs, tick });
       return;
     }
@@ -319,20 +357,34 @@ async function applyEconomyMessage(
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
       const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';
+      const scheduledTick =
+        typeof payload['scheduledTick'] === 'number' ? payload['scheduledTick'] : tick;
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      const scheduledMs = calendar.worldEpochMs + scheduledTick * calendar.tickMs;
       const context = { nowMs, tick };
+      const scheduled = { nowMs: scheduledMs, tick: scheduledTick };
+      throwIfAborted(signal);
       await world.advanceForeignTrade(worldId, tick, context);
+      throwIfAborted(signal);
       await world.advanceLogistics(worldId, tick, context);
+      throwIfAborted(signal);
       await world.runForeignTradeCycle(worldId, cycle, tick, context);
-      await world.runProductionCycle(worldId, cycle, context);
+      throwIfAborted(signal);
+      await world.runProductionCycle(worldId, cycle, scheduled);
+      throwIfAborted(signal);
       await world.runReplenishmentCycle(worldId, cycle, tick, context);
-      await world.runPayrollCycle(worldId, day, context);
-      await world.runHouseholdCycle(worldId, cycle, context);
-      await world.updatePrices(worldId, cycle, context);
-      await world.snapshotIndicators(worldId, cycle, context);
+      throwIfAborted(signal);
+      await world.runPayrollCycle(worldId, day, scheduled);
+      throwIfAborted(signal);
+      await world.runHouseholdCycle(worldId, cycle, scheduled);
+      throwIfAborted(signal);
+      await world.updatePrices(worldId, cycle, scheduled);
+      throwIfAborted(signal);
+      await world.snapshotIndicators(worldId, cycle, scheduled);
       return;
     }
     case 'economy.treasury.period': {
+      throwIfAborted(signal);
       // El período fiscal sigue el calendario del mundo, no el reloj UTC del
       // host: mismo tick + misma regla => mismo período reproducible.
       const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;

@@ -34,6 +34,10 @@ colisión de numeración en el doc 77 §4). El laboratorio mismo ya vive en
   `TEST_ONLY`, deuda técnica y siguientes pasos.
 - `90_OMEGA_ECONOMY_FINAL_INTEGRATION_REPORT.md` — informe final, evidencia y
   estado de integración del commit local.
+- `91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md` — correcciones OMEGA II:
+  orden de producción, límite de precio, reloj persistido, ciclos atrasados,
+  concurrencia de nómina, cancelación de outbox, vacantes, precios y
+  proveedores en el teléfono.
 
 Inventario con reservas durables (`reserve`/`release`) que bloquean ventas,
 producción y exportaciones sin alterar la cantidad física del lote.

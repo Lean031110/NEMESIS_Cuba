@@ -3,10 +3,14 @@ import type {
   EconomyCompanyDashboard,
   EconomyCompanyView,
   EconomyEmploymentView,
+  EconomyPriceView,
   EconomyProductionOrderView,
   EconomyReservationView,
   EconomyRetailPurchaseView,
   EconomyShipmentView,
+  EconomySupplierOfferView,
+  EconomySupplierOrderView,
+  EconomyVacancyView,
 } from './economyWorldTypes';
 import type {
   CadecaConversionView,
@@ -135,6 +139,52 @@ export class PhoneApi {
 
   economyCompanies(): Promise<EconomyCompanyView[]> {
     return this.#call(world(this.worldId, '/economy-world/companies'));
+  }
+
+  economyPrices(): Promise<EconomyPriceView[]> {
+    return this.#call(world(this.worldId, '/economy-world/prices'));
+  }
+
+  economyVacancies(): Promise<EconomyVacancyView[]> {
+    return this.#call(world(this.worldId, '/economy-world/vacancies'));
+  }
+
+  economySuppliers(companyId: string, goodId?: string): Promise<EconomySupplierOfferView[]> {
+    const suffix = goodId === undefined ? '' : `?goodId=${encodeURIComponent(goodId)}`;
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/companies/${encodeURIComponent(companyId)}/suppliers${suffix}`,
+      ),
+    );
+  }
+
+  economySupplierOrders(companyId: string): Promise<EconomySupplierOrderView[]> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/companies/${encodeURIComponent(companyId)}/supplier-orders`,
+      ),
+    );
+  }
+
+  economyCreateSupplierOrder(
+    buyerCompanyId: string,
+    supplierCompanyId: string,
+    goodId: string,
+    units: number,
+  ): Promise<EconomySupplierOrderView> {
+    return this.#call(
+      world(
+        this.worldId,
+        `/economy-world/companies/${encodeURIComponent(buyerCompanyId)}/supplier-orders`,
+      ),
+      {
+        method: 'POST',
+        body: JSON.stringify({ supplierCompanyId, goodId, units }),
+      },
+      newIdempotencyKey(),
+    );
   }
 
   economyCompanyDashboard(companyId: string): Promise<EconomyCompanyDashboard> {

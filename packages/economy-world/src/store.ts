@@ -74,7 +74,9 @@ import type {
   RecipeView,
   ScheduleProductionRequest,
   ShipmentView,
+  SupplierOfferView,
   SupplierOrderView,
+  VacancyView,
   WarehouseView,
   WorldContext,
   WorldEconomyService,
@@ -1123,6 +1125,51 @@ export class EconomyWorldStore implements WorldEconomyService {
     });
   }
 
+  async listVacancies(worldId: string): Promise<readonly VacancyView[]> {
+    return this.#withRead(async (client) => {
+      const rows = await client.query<{
+        job_id: string;
+        company_id: string;
+        company_display_name: string;
+        facility_id: string | null;
+        facility_display_name: string | null;
+        profession: string;
+        positions: number;
+        filled: number;
+        wage_minor: string | number;
+        shift: string;
+        status: string;
+      }>(
+        `SELECT j.job_id, j.company_id, c.display_name AS company_display_name,
+                j.facility_id, f.display_name AS facility_display_name, j.profession,
+                j.positions, j.filled, j.wage_minor, j.shift, j.status
+           FROM economy_job j
+           JOIN economy_company c
+             ON c.world_id = j.world_id AND c.company_id = j.company_id
+           LEFT JOIN economy_facility f
+             ON f.world_id = j.world_id AND f.facility_id = j.facility_id
+          WHERE j.world_id = $1 AND c.status = 'active'
+            AND j.status = 'open' AND j.filled < j.positions
+          ORDER BY c.display_name, j.profession, j.job_id
+          LIMIT 200`,
+        [worldId],
+      );
+      return rows.rows.map((row) => ({
+        jobId: row.job_id,
+        companyId: row.company_id,
+        companyDisplayName: row.company_display_name,
+        facilityId: row.facility_id,
+        facilityDisplayName: row.facility_display_name,
+        profession: row.profession,
+        positions: row.positions,
+        filled: row.filled,
+        wageMinor: asInt(row.wage_minor, 'wage_minor'),
+        shift: row.shift,
+        status: row.status,
+      }));
+    });
+  }
+
   async listCompanies(worldId: string, characterId: string): Promise<readonly CompanyView[]> {
     return this.#withRead(async (client) => {
       const rows = await client.query<{
@@ -1582,6 +1629,118 @@ export class EconomyWorldStore implements WorldEconomyService {
     });
   }
 
+  async listSuppliers(
+    worldId: string,
+    companyId: string,
+    characterId: string,
+    goodId?: string,
+  ): Promise<readonly SupplierOfferView[]> {
+    return this.#withRead(async (client) => {
+      await this.#assertCompanyAdmin(client, worldId, companyId, characterId);
+      const nowMs = await this.#worldNowMs(client, worldId);
+      const rows = await client.query<{
+        supplier_company_id: string;
+        supplier_display_name: string;
+        good_id: string;
+        good_display_name: string;
+        available_units: string | number;
+        unit_price_minor: string | number;
+        updated_cycle: string | number;
+      }>(
+        `SELECT l.company_id AS supplier_company_id, c.display_name AS supplier_display_name,
+                l.good_id, g.display_name AS good_display_name,
+                sum(l.quantity_units - l.reserved_units) AS available_units,
+                ps.price_minor AS unit_price_minor, ps.updated_cycle
+           FROM economy_inventory_lot l
+           JOIN economy_warehouse w
+             ON w.world_id = l.world_id AND w.warehouse_id = l.warehouse_id
+           JOIN economy_company c
+             ON c.world_id = l.world_id AND c.company_id = l.company_id
+           JOIN economy_good g
+             ON g.world_id = l.world_id AND g.good_id = l.good_id
+           JOIN economy_price_state ps
+             ON ps.world_id = l.world_id AND ps.good_id = l.good_id
+          WHERE l.world_id = $1 AND l.company_id IS NOT NULL AND l.company_id <> $2
+            AND c.status = 'active' AND l.status = 'available'
+            AND l.quantity_units - l.reserved_units > 0
+            AND (l.expires_at_ms IS NULL OR l.expires_at_ms > $3)
+            AND w.warehouse_kind IN ('finished', 'retail')
+            AND ($4::text IS NULL OR l.good_id = $4)
+          GROUP BY l.company_id, c.display_name, l.good_id, g.display_name,
+                   ps.price_minor, ps.updated_cycle
+          HAVING sum(l.quantity_units - l.reserved_units) > 0
+          ORDER BY l.good_id, available_units DESC, l.company_id
+          LIMIT 200`,
+        [worldId, companyId, nowMs, goodId ?? null],
+      );
+      return rows.rows.map((row) => ({
+        supplierCompanyId: row.supplier_company_id,
+        supplierDisplayName: row.supplier_display_name,
+        goodId: row.good_id,
+        goodDisplayName: row.good_display_name,
+        availableUnits: asInt(row.available_units, 'available_units'),
+        unitPriceMinor: asInt(row.unit_price_minor, 'unit_price_minor'),
+        updatedCycle: asInt(row.updated_cycle, 'updated_cycle'),
+      }));
+    });
+  }
+
+  async listSupplierOrders(
+    worldId: string,
+    companyId: string,
+    characterId: string,
+  ): Promise<readonly SupplierOrderView[]> {
+    return this.#withRead(async (client) => {
+      await this.#assertCompanyAdmin(client, worldId, companyId, characterId);
+      const rows = await client.query<{
+        order_id: string;
+        buyer_company_id: string;
+        supplier_company_id: string;
+        supplier_display_name: string;
+        good_id: string;
+        units: string | number;
+        unit_price_minor: string | number;
+        freight_minor: string | number;
+        total_minor: string | number;
+        escrow_minor: string | number;
+        status: string;
+        created_at: Date;
+        shipment_status: string | null;
+        arrive_tick: string | number | null;
+      }>(
+        `SELECT o.order_id, o.buyer_company_id, o.supplier_company_id,
+                c.display_name AS supplier_display_name, o.good_id, o.units,
+                o.unit_price_minor, o.freight_minor, o.total_minor, o.escrow_minor,
+                o.status, o.created_at, s.status AS shipment_status, s.arrive_tick
+           FROM economy_supplier_order o
+           JOIN economy_company c
+             ON c.world_id = o.world_id AND c.company_id = o.supplier_company_id
+           LEFT JOIN economy_shipment s
+             ON s.world_id = o.world_id AND s.order_id = o.order_id
+          WHERE o.world_id = $1 AND o.buyer_company_id = $2
+          ORDER BY o.created_at DESC
+          LIMIT 100`,
+        [worldId, companyId],
+      );
+      return rows.rows.map((row) => ({
+        orderId: row.order_id,
+        buyerCompanyId: row.buyer_company_id,
+        supplierCompanyId: row.supplier_company_id,
+        supplierDisplayName: row.supplier_display_name,
+        goodId: row.good_id,
+        units: asInt(row.units, 'units'),
+        unitPriceMinor: asInt(row.unit_price_minor, 'unit_price_minor'),
+        freightMinor: asInt(row.freight_minor, 'freight_minor'),
+        totalMinor: asInt(row.total_minor, 'total_minor'),
+        escrowMinor: asInt(row.escrow_minor, 'escrow_minor'),
+        status: row.status,
+        createdAt: row.created_at.toISOString(),
+        ...(row.shipment_status === null ? {} : { shipmentStatus: row.shipment_status }),
+        ...(row.arrive_tick === null ? {} : { arriveTick: asInt(row.arrive_tick, 'arrive_tick') }),
+      }));
+    });
+  }
+
   async listHouseholds(worldId: string): Promise<readonly HouseholdView[]> {
     return this.#withRead(async (client) => {
       const rows = await client.query<{
@@ -1936,11 +2095,12 @@ export class EconomyWorldStore implements WorldEconomyService {
         throw new EconomyError('invalid_units', 'cantidad planificada fuera de capacidad', 422);
       }
       const orderId = randomUUID();
+      const createdCycle = Math.floor((await this.#worldTick(client, request.worldId)) / 1_440);
       await client.query(
         `INSERT INTO economy_production_order
            (world_id, order_id, company_id, facility_id, recipe_id, planned_units, status,
             created_cycle, idempotency_key)
-         VALUES ($1,$2,$3,$4,$5,$6,'scheduled',0,$7)`,
+         VALUES ($1,$2,$3,$4,$5,$6,'scheduled',$7,$8)`,
         [
           request.worldId,
           orderId,
@@ -1948,6 +2108,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           request.facilityId,
           request.recipeId,
           request.plannedUnits,
+          createdCycle,
           request.idempotencyKey,
         ],
       );
@@ -2185,16 +2346,26 @@ export class EconomyWorldStore implements WorldEconomyService {
         filled: number;
         wage_minor: string | number;
         status: string;
+        company_status: string;
       }>(
-        `SELECT job_id, company_id, positions, filled, wage_minor, status
-           FROM economy_job WHERE world_id = $1 AND job_id = $2 FOR UPDATE`,
+        `SELECT j.job_id, j.company_id, j.positions, j.filled, j.wage_minor, j.status,
+                c.status AS company_status
+           FROM economy_job j
+           JOIN economy_company c ON c.world_id = j.world_id AND c.company_id = j.company_id
+          WHERE j.world_id = $1 AND j.job_id = $2 FOR UPDATE OF j`,
         [request.worldId, request.jobId],
       );
       const job = jobRow.rows[0];
       if (job === undefined) throw new EconomyError('product_not_found', 'puesto no existe', 404);
+      if (job.company_status !== 'active') {
+        throw new EconomyError('policy_denied', 'la empresa no está activa', 409);
+      }
       if (job.status === 'closed' || job.filled >= job.positions) {
         throw new EconomyError('policy_denied', 'el puesto no tiene vacantes', 409);
       }
+      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+        `job-application:${request.worldId}:${request.characterId}`,
+      ]);
       const active = await client.query(
         `SELECT 1 FROM economy_employment
           WHERE world_id = $1 AND worker_kind = 'character' AND worker_id = $2 AND status = 'active'`,
@@ -2381,6 +2552,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         request.buyerCompanyId,
         request.characterId,
       );
+      const tick = await this.#worldTick(client, request.worldId);
       const view = await this.#createSupplierOrderTx(client, {
         worldId: request.worldId,
         buyerCompanyId: request.buyerCompanyId,
@@ -2389,7 +2561,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         units: request.units,
         idempotencyKey: request.idempotencyKey,
         actorId: request.characterId,
-        tick: await this.#worldTick(client, request.worldId),
+        tick,
+        nowMs: await this.#worldNowMs(client, request.worldId),
       });
       await this.#storeOperation(
         client,
@@ -3451,6 +3624,7 @@ export class EconomyWorldStore implements WorldEconomyService {
               SELECT 1 FROM economy_production_order o
                WHERE o.world_id = f.world_id AND o.facility_id = f.facility_id
                  AND o.status IN ('draft', 'scheduled', 'waiting_materials', 'ready', 'running', 'paused')
+                 AND o.created_cycle <= $2::bigint
             )
          ON CONFLICT (world_id, idempotency_key) DO NOTHING`,
         [worldId, cycleNo],
@@ -3466,8 +3640,9 @@ export class EconomyWorldStore implements WorldEconomyService {
         `SELECT order_id, company_id, facility_id, recipe_id, planned_units, produced_units
            FROM economy_production_order
           WHERE world_id = $1 AND status IN ('scheduled', 'waiting_materials', 'ready')
+            AND created_cycle <= $2
           ORDER BY order_id FOR UPDATE`,
-        [worldId],
+        [worldId, cycleNo],
       );
       let completed = 0;
       let waiting = 0;
@@ -4442,7 +4617,7 @@ export class EconomyWorldStore implements WorldEconomyService {
   ): Promise<{ readonly updated: number }> {
     return this.#withTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
-        `pricing:${worldId}:${cycleNo}`,
+        `pricing:${worldId}`,
       ]);
       const nowMs = context?.nowMs ?? this.#now();
       const already = await this.#cycleResult<{ updated: number }>(
@@ -4503,11 +4678,11 @@ export class EconomyWorldStore implements WorldEconomyService {
           referencePriceMinor: asInt(good.reference_price_minor, 'reference_price_minor'),
           policy: this.#rules.prices,
         });
-        await client.query(
+        const applied = await client.query(
           `UPDATE economy_price_state
               SET price_minor = $3, cost_basis_minor = $4, demand_units = $5,
                   supply_units = $6, version = version + 1, updated_cycle = $7, updated_at = now()
-            WHERE world_id = $1 AND good_id = $2`,
+            WHERE world_id = $1 AND good_id = $2 AND updated_cycle <= $7`,
           [
             worldId,
             good.good_id,
@@ -4518,24 +4693,26 @@ export class EconomyWorldStore implements WorldEconomyService {
             cycleNo,
           ],
         );
-        await client.query(
-          `INSERT INTO economy_price_history
-             (world_id, good_id, cycle_no, price_minor, cost_basis_minor, demand_units,
-              supply_units, rule_version)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-           ON CONFLICT (world_id, good_id, cycle_no) DO NOTHING`,
-          [
-            worldId,
-            good.good_id,
-            cycleNo,
-            decision.priceMinor,
-            costBasis,
-            demandUnits,
-            supplyUnits,
-            this.#rules.version,
-          ],
-        );
-        updated += 1;
+        if ((applied.rowCount ?? 0) > 0) {
+          await client.query(
+            `INSERT INTO economy_price_history
+               (world_id, good_id, cycle_no, price_minor, cost_basis_minor, demand_units,
+                supply_units, rule_version)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+             ON CONFLICT (world_id, good_id, cycle_no) DO NOTHING`,
+            [
+              worldId,
+              good.good_id,
+              cycleNo,
+              decision.priceMinor,
+              costBasis,
+              demandUnits,
+              supplyUnits,
+              this.#rules.version,
+            ],
+          );
+          updated += 1;
+        }
       }
       const metrics = { updated };
       await this.#recordCycle(client, worldId, 'pricing', cycleNo, metrics);
@@ -4639,29 +4816,36 @@ export class EconomyWorldStore implements WorldEconomyService {
       const treasury = await this.#systemAccount(client, worldId, 'TREASURY_MAIN');
       const priceRows = await client.query<{
         good_id: string;
-        price_minor: string | number;
+        price_minor: string | number | null;
         reference_price_minor: string | number;
         previous_price: string | number | null;
       }>(
-        `SELECT ps.good_id, ps.price_minor, g.reference_price_minor,
-                (SELECT h.price_minor FROM economy_price_history h
-                  WHERE h.world_id = ps.world_id AND h.good_id = ps.good_id
-                    AND h.cycle_no < $2
-                  ORDER BY h.cycle_no DESC LIMIT 1) AS previous_price
+        `SELECT ps.good_id,
+                COALESCE(h.price_minor,
+                         CASE WHEN ps.updated_cycle <= $2 THEN ps.price_minor END) AS price_minor,
+                g.reference_price_minor,
+                (SELECT h2.price_minor FROM economy_price_history h2
+                  WHERE h2.world_id = ps.world_id AND h2.good_id = ps.good_id
+                    AND h2.cycle_no < $2
+                  ORDER BY h2.cycle_no DESC LIMIT 1) AS previous_price
            FROM economy_price_state ps
            JOIN economy_good g ON g.world_id = ps.world_id AND g.good_id = ps.good_id
-          WHERE ps.world_id = $1 AND g.active`,
+           LEFT JOIN economy_price_history h
+             ON h.world_id = ps.world_id AND h.good_id = ps.good_id AND h.cycle_no = $2
+          WHERE ps.world_id = $1 AND g.active
+            AND (h.price_minor IS NOT NULL OR ps.updated_cycle <= $2)`,
         [worldId, cycleNo],
       );
-      const observations: PriceObservation[] = priceRows.rows.map((row) => ({
-        goodId: row.good_id,
-        priceMinor: asInt(row.price_minor, 'price_minor'),
-        previousPriceMinor:
-          row.previous_price === null
-            ? asInt(row.price_minor, 'price_minor')
-            : asInt(row.previous_price, 'previous_price'),
-        weight: asInt(row.reference_price_minor, 'reference_price_minor'),
-      }));
+      const observations: PriceObservation[] = priceRows.rows.map((row) => {
+        const current = asInt(row.price_minor ?? 0, 'price_minor');
+        return {
+          goodId: row.good_id,
+          priceMinor: current,
+          previousPriceMinor:
+            row.previous_price === null ? current : asInt(row.previous_price, 'previous_price'),
+          weight: asInt(row.reference_price_minor, 'reference_price_minor'),
+        };
+      });
       const wages: number[] = [];
       const employmentRows = await client.query<{ positions: number; wage_minor: string | number }>(
         `SELECT positions, wage_minor FROM economy_employment

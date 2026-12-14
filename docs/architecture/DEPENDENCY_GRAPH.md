@@ -83,6 +83,7 @@ proyección; la fuente de verdad son los asientos.
 | `economy.state_market.restock_decided` | worker | outbox / auditoría | clave de evento única |
 | `economy.cadeca.rate_reviewed` | worker | outbox / auditoría | versión de regla |
 | `economy.treasury.period` | worker | ledger | período del mundo |
+| `economy.world.daily` | worker | economía viva | ciclo y fecha programados; reintento idempotente |
 
 Los eventos llevan `correlationId`, tipo, versión, origen y clave de
 deduplicación. Un consumidor debe ser idempotente; el outbox se reclama con

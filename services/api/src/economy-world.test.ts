@@ -25,6 +25,33 @@ function fakeService(): WorldEconomyService {
     listGoods: vi.fn(async () => []),
     listRecipes: vi.fn(async () => []),
     listPrices: vi.fn(async () => []),
+    listVacancies: vi.fn(async () => [
+      {
+        jobId: 'job-1',
+        companyId: 'comercio_nacional',
+        companyDisplayName: 'Comercio Nacional',
+        facilityId: null,
+        facilityDisplayName: null,
+        profession: 'Dependiente',
+        positions: 1,
+        filled: 0,
+        wageMinor: 1_500,
+        shift: 'day',
+        status: 'open',
+      },
+    ]),
+    listSuppliers: vi.fn(async () => [
+      {
+        supplierCompanyId: 'panaderia',
+        supplierDisplayName: 'Panadería',
+        goodId: 'pan',
+        goodDisplayName: 'Pan',
+        availableUnits: 20,
+        unitPriceMinor: 10,
+        updatedCycle: 2,
+      },
+    ]),
+    listSupplierOrders: vi.fn(async () => []),
     listHouseholds: vi.fn(async () => []),
     listIndicators: vi.fn(async () => []),
     listCompanies: vi.fn(async () => []),
@@ -122,6 +149,66 @@ describe('services/api — economía nacional viva', () => {
     });
     expect(anonymous.statusCode).toBe(401);
     expect(authenticated.statusCode).toBe(200);
+  });
+
+  it('permite consultar vacantes sin administrar una empresa', async () => {
+    const service = fakeService();
+    const server = app(service);
+    const response = await server.inject({
+      method: 'GET',
+      url: `/worlds/${WORLD}/economy-world/vacancies`,
+      headers: { authorization: 'Bearer player-token' },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      expect.objectContaining({ jobId: 'job-1', profession: 'Dependiente' }),
+    ]);
+    expect(service.listVacancies).toHaveBeenCalledWith(WORLD);
+  });
+
+  it('expone proveedores y órdenes solo con sesión y empresa administrada', async () => {
+    const service = fakeService();
+    const server = app(service);
+    const suppliers = await server.inject({
+      method: 'GET',
+      url: `/worlds/${WORLD}/economy-world/companies/muebles_coop/suppliers?goodId=madera`,
+      headers: { authorization: 'Bearer player-token' },
+    });
+    const orders = await server.inject({
+      method: 'GET',
+      url: `/worlds/${WORLD}/economy-world/companies/muebles_coop/supplier-orders`,
+      headers: { authorization: 'Bearer player-token' },
+    });
+    expect(suppliers.statusCode).toBe(200);
+    expect(orders.statusCode).toBe(200);
+    expect(service.listSuppliers).toHaveBeenCalledWith(WORLD, 'muebles_coop', CHARACTER, 'madera');
+    expect(service.listSupplierOrders).toHaveBeenCalledWith(WORLD, 'muebles_coop', CHARACTER);
+  });
+
+  it('delega el reloj persistido al store en comercio exterior', async () => {
+    const service = fakeService();
+    const server = app(service);
+    const response = await server.inject({
+      method: 'POST',
+      url: `/worlds/${WORLD}/economy-world/companies/importadora_nacional/foreign-trade-orders`,
+      headers: {
+        authorization: 'Bearer player-token',
+        'idempotency-key': 'test-foreign-1',
+      },
+      payload: { direction: 'import', goodId: 'combustible', units: 2 },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(service.createForeignTradeOrder).toHaveBeenCalledTimes(1);
+    const args = vi.mocked(service.createForeignTradeOrder).mock.calls[0];
+    expect(args).toHaveLength(1);
+    expect(args?.[0]).toMatchObject({
+      worldId: WORLD,
+      characterId: CHARACTER,
+      companyId: 'importadora_nacional',
+      direction: 'import',
+      goodId: 'combustible',
+      units: 2,
+    });
   });
 
   it('rechaza mutaciones sin Idempotency-Key', async () => {

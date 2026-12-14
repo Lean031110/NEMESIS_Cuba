@@ -108,6 +108,59 @@ export interface EconomyRetailPurchaseView {
   readonly replayed: boolean;
 }
 
+export interface EconomyVacancyView {
+  readonly jobId: string;
+  readonly companyId: string;
+  readonly companyDisplayName: string;
+  readonly facilityId: string | null;
+  readonly facilityDisplayName: string | null;
+  readonly profession: string;
+  readonly positions: number;
+  readonly filled: number;
+  readonly wageMinor: number;
+  readonly shift: string;
+  readonly status: string;
+}
+
+export interface EconomyPriceView {
+  readonly goodId: string;
+  readonly displayName: string;
+  readonly priceMinor: number;
+  readonly retailPriceMinor: number;
+  readonly costBasisMinor: number;
+  readonly demandUnits: number;
+  readonly supplyUnits: number;
+  readonly changeBp: number;
+  readonly updatedCycle: number;
+}
+
+export interface EconomySupplierOfferView {
+  readonly supplierCompanyId: string;
+  readonly supplierDisplayName: string;
+  readonly goodId: string;
+  readonly goodDisplayName: string;
+  readonly availableUnits: number;
+  readonly unitPriceMinor: number;
+  readonly updatedCycle: number;
+}
+
+export interface EconomySupplierOrderView {
+  readonly orderId: string;
+  readonly buyerCompanyId: string;
+  readonly supplierCompanyId: string;
+  readonly supplierDisplayName?: string;
+  readonly goodId: string;
+  readonly units: number;
+  readonly unitPriceMinor: number;
+  readonly freightMinor: number;
+  readonly totalMinor: number;
+  readonly escrowMinor: number;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly shipmentStatus?: string;
+  readonly arriveTick?: number;
+}
+
 export interface EconomyEmploymentView {
   readonly employmentId: string;
   readonly jobId: string;

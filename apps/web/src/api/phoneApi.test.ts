@@ -150,6 +150,11 @@ describe('PhoneApi — economía nacional viva', () => {
     await api.economyCompanies();
     await api.economyCompanyDashboard('muebles_coop');
     await api.economyCreateProductionOrder('muebles_coop', 'taller', 'carpinteria', 10);
+    await api.economyPrices();
+    await api.economyVacancies();
+    await api.economySuppliers('muebles_coop', 'madera');
+    await api.economySupplierOrders('muebles_coop');
+    await api.economyCreateSupplierOrder('muebles_coop', 'forestal', 'madera', 4);
 
     expect(calls[0]?.url).toBe('/worlds/cuba/economy-world/companies');
     expect(calls[1]?.url).toBe('/worlds/cuba/economy-world/companies/muebles_coop/dashboard');
@@ -162,6 +167,20 @@ describe('PhoneApi — economía nacional viva', () => {
       facilityId: 'taller',
       recipeId: 'carpinteria',
       plannedUnits: 10,
+    });
+    expect(calls[3]?.url).toBe('/worlds/cuba/economy-world/prices');
+    expect(calls[4]?.url).toBe('/worlds/cuba/economy-world/vacancies');
+    expect(calls[5]?.url).toBe(
+      '/worlds/cuba/economy-world/companies/muebles_coop/suppliers?goodId=madera',
+    );
+    expect(calls[6]?.url).toBe('/worlds/cuba/economy-world/companies/muebles_coop/supplier-orders');
+    expect(calls[7]?.url).toBe('/worlds/cuba/economy-world/companies/muebles_coop/supplier-orders');
+    expect(calls[7]?.init?.method).toBe('POST');
+    expect(new Headers(calls[7]?.init?.headers).get('idempotency-key')).toBeTruthy();
+    expect(JSON.parse(String(calls[7]?.init?.body))).toEqual({
+      supplierCompanyId: 'forestal',
+      goodId: 'madera',
+      units: 4,
     });
   });
 });

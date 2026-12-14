@@ -137,6 +137,68 @@ describe('economía nacional viva — planificadores', () => {
     expect(decision.priceMinor).toBeGreaterThanOrEqual(700);
   });
 
+  it('respeta maxStepBp aunque el suelo de coste esté por encima', () => {
+    const decision = nextPrice({
+      currentPriceMinor: 1_000,
+      costBasisMinor: 2_000,
+      demandUnits: 0,
+      supplyUnits: 0,
+      referencePriceMinor: 1_000,
+      policy: WORLD_RULE_SET_V0.prices,
+    });
+    expect(decision.targetMinor).toBe(2_000);
+    expect(decision.priceMinor).toBe(1_080);
+    expect(decision.changeBp).toBe(800);
+    expect(Math.abs(decision.changeBp)).toBeLessThanOrEqual(WORLD_RULE_SET_V0.prices.maxStepBp);
+  });
+
+  it('no supera maxStepBp cuando el precio actual está fuera del techo', () => {
+    const decision = nextPrice({
+      currentPriceMinor: 10_000,
+      costBasisMinor: 800,
+      demandUnits: 0,
+      supplyUnits: 10_000,
+      referencePriceMinor: 1_000,
+      policy: WORLD_RULE_SET_V0.prices,
+    });
+    expect(decision.priceMinor).toBe(9_200);
+    expect(decision.changeBp).toBe(-800);
+  });
+
+  it('mantiene el precio si el límite no permite una unidad entera', () => {
+    const decision = nextPrice({
+      currentPriceMinor: 1,
+      costBasisMinor: 2_000,
+      demandUnits: 10_000,
+      supplyUnits: 0,
+      referencePriceMinor: 1,
+      policy: WORLD_RULE_SET_V0.prices,
+    });
+    expect(decision.priceMinor).toBe(1);
+    expect(decision.changeBp).toBe(0);
+  });
+
+  it('maxStepBp es un límite duro y determinista en todo el espacio de entrada', () => {
+    let seed = 0x2f6e2b1;
+    const random = (): number => {
+      seed = (seed * 1_664_525 + 1_013_904_223) >>> 0;
+      return seed / 0x1_0000_0000;
+    };
+    for (let index = 0; index < 2_000; index += 1) {
+      const currentPriceMinor = 1 + Math.floor(random() * 100_000);
+      const decision = nextPrice({
+        currentPriceMinor,
+        costBasisMinor: Math.floor(random() * 200_000),
+        demandUnits: Math.floor(random() * 10_000),
+        supplyUnits: Math.floor(random() * 10_000),
+        referencePriceMinor: 1 + Math.floor(random() * 100_000),
+        policy: WORLD_RULE_SET_V0.prices,
+      });
+      expect(decision.priceMinor).toBeGreaterThanOrEqual(1);
+      expect(Math.abs(decision.changeBp)).toBeLessThanOrEqual(WORLD_RULE_SET_V0.prices.maxStepBp);
+    }
+  });
+
   it('el hogar prioriza y no gasta más de su presupuesto', () => {
     const plan = planHouseholdConsumption({
       cohortId: 'c',

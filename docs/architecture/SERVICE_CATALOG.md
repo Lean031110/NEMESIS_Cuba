@@ -14,7 +14,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Jugador y personaje | `services/api/src/player-store.ts`, `auth.ts` | `player_state`, `character` | P1/P2 labs |
 | Movimiento autoritativo | `services/api/src/movement.ts` | `player_state` | 18 P2 lab |
 | Economía (ledger, CADECA, mercados, vivienda) | `packages/economy`, `packages/economy-store` | `economy_*` | 46 economy lab + 17 ledger lab |
-| Economía nacional viva (producción, empresas, hogares, logística) | `packages/economy-world`, `services/api/src/economy-world.ts` | `economy_good`, `economy_production_*`, `economy_company*`, `economy_inventory_*`, `economy_inventory_reservation`, `economy_shipment`, `economy_price_*`, `economy_indicator_*` | 20 economy-world lab + 7 API |
+| Economía nacional viva (producción, empresas, hogares, logística) | `packages/economy-world`, `services/api/src/economy-world.ts` | `economy_good`, `economy_production_*`, `economy_company*`, `economy_inventory_*`, `economy_inventory_reservation`, `economy_shipment`, `economy_price_*`, `economy_indicator_*` | 25 economy-world lab + 10 API |
 | Núcleo lúdico (reloj, vida, siesta, inventario, auditoría) | `packages/game-store`, `services/api/src/game.ts` | `game_*`, `economy_inventory` | 8 unit + 5 API + 12 game lab |
 | Administración por token | `services/api/src/admin.ts` | `game_audit_log` | 5 API + game lab |
 | NPC (estado, decisión, acciones) | `packages/npc`, `packages/game-store/src/npc.ts` | `npc_agent`, `npc_decision_log` | 7 engine + 5 API + game lab |
@@ -24,7 +24,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 | Chat multinivel (privado, canales, WebSocket, moderación) | `packages/game-store/src/chat.ts`, `services/api/src/chat.ts` | `chat_conversation`, `chat_conversation_member`, `chat_message`, `chat_report`, `chat_moderation_action` | 3 unit + 7 store + 2 API/WS |
 | Motor de políticas | `packages/policy`, `packages/game-store/src/policy.ts`, `services/api/src/policies.ts` | `game_policy` | 10 engine + 5 API + 2 game lab |
 | API HTTP | `services/api` | PostgreSQL | 75 |
-| Worker de simulación | `services/worker` | PostgreSQL | 11 |
+| Worker de simulación | `services/worker` | PostgreSQL | 17 |
 | Web y admin (shell) | `apps/web`, `apps/admin` | API | 16 + 74 |
 
 ## 2. Servicios parciales
