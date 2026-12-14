@@ -374,5 +374,21 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   envíos, inventario y reservas.
 - Integrada en `main` con el merge `7b508ed` (PR #72). Checks obligatorios y
   pruebas posteriores al merge: PASS.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:3f80454177660ef72aac1623b72789dec481d3f180ac6da1e0d2475e6f77e641 -->
+
 - Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
   precios, y conexión con mapas/territorios jugables.
+
+## 8. Geografía nacional · investigación aislada de la PR #75
+
+El catálogo conserva los 168 municipios como referencias. El registro geográfico activo está vacío: **0 municipios jugables**. La demostración sintética del juego y el piloto de Camagüey son contenidos distintos.
+
+El piloto se reconstruye en memoria. `npm run geo:build` imprime huellas; `npm run geo:check` las coteja con `tools/world-content/scripts/pilot-hashes.json`. Ninguno instala teselas ni modifica el registro. Los archivos derivados históricos de la rama no acreditan la salida actual. Usar `npm run test:geography` para las regresiones del motor y `npm --prefix tools/world-content run verify` para el conjunto completo.
+
+La reproducción técnica no autoriza distribuir el extracto ni sus derivados. Sigue pendiente contrastar las fuentes oficiales, evaluar las geometrías en cuarentena y los solapamientos, y revisar la atribución y las condiciones de redistribución. Mantener estos datos fuera de los paquetes de QA y de producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->

@@ -45,6 +45,9 @@ npm run test:migrations
 npm run test:portal
 npm run test:admin
 npm run test:e2e
+npm run test:geography
+npm run geo:build
+npm run geo:check
 ```
 
 Los laboratorios usan PostgreSQL 17 embebido. Si falla `libpq.so.5`:
@@ -55,6 +58,19 @@ LD_LIBRARY_PATH=$PWD/tools/runtime-hardening-pg17/node_modules/@embedded-postgre
 
 El E2E sirve `apps/web/dist`, así que hay que ejecutar `npm run build -w @nemesis/web`
 antes de probar cambios de UI.
+
+## Geografía
+
+- La arquitectura nacional está en `docs/geography/`. Léela antes de tocar
+  cartografía, escenas o navegación.
+- El paquete `tools/world-content/data/<área>/geo.json` es la fuente de verdad
+  de la geometría normalizada; los extractos originales viven en `raw/` y no se
+  reescriben.
+- `npm run geo:build` regenera el piloto de Camagüey; `npm run geo:check` falla
+  si hay deriva. Los JSON generados están fuera de Prettier.
+- No inventes coordenadas, límites ni calles. Un municipio registrado no es un
+  municipio cartografiado: usa los estados de `CUBA_GEOGRAPHIC_COVERAGE.md`.
+- Phaser nunca recibe grados. El servidor confirma la posición.
 
 ## Arquitectura que no se debe romper
 

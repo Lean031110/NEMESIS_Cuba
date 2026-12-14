@@ -10,12 +10,14 @@
   "main": "src/index.mjs",
   "exports": {
     ".": "./src/index.mjs",
+    "./geo": "./src/geo/index.mjs",
+    "./geo/client": "./src/geo/scene-store.mjs",
     "./contracts": "./src/contracts.mjs",
     "./schema": "./schemas/world-catalog.schema.json"
   },
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "verify": "node fixtures/generate-fixtures.mjs --check && node reference/cuba-administrative/build-reference.mjs --check && node src/territory-export.mjs --check && node src/cli.mjs validate --strict && node --test tests/*.test.mjs",
+    "verify": "node fixtures/generate-fixtures.mjs --check && node reference/cuba-administrative/build-reference.mjs --check && node src/territory-export.mjs --check && node src/cli.mjs validate --strict && node scripts/import-camaguey-centro.mjs --check && node --test tests/*.test.mjs",
     "fixtures": "node fixtures/generate-fixtures.mjs",
     "fixtures:check": "node fixtures/generate-fixtures.mjs --check",
     "reference": "node reference/cuba-administrative/build-reference.mjs",
@@ -30,7 +32,9 @@
     "export": "node src/cli.mjs export",
     "benchmark": "node src/benchmark.mjs",
     "territory": "node src/territory-export.mjs",
-    "territory:check": "node src/territory-export.mjs --check"
+    "territory:check": "node src/territory-export.mjs --check",
+    "geo:build": "node scripts/import-camaguey-centro.mjs",
+    "geo:check": "node scripts/import-camaguey-centro.mjs --check"
   },
   "dependencies": {},
   "devDependencies": {}
