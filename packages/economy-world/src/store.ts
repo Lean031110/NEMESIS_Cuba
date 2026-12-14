@@ -2562,7 +2562,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         idempotencyKey: request.idempotencyKey,
         actorId: request.characterId,
         tick,
-        nowMs: WORLD_EPOCH_MS + tick * 60_000,
+        nowMs: await this.#worldNowMs(client, request.worldId),
       });
       await this.#storeOperation(
         client,
@@ -3624,6 +3624,7 @@ export class EconomyWorldStore implements WorldEconomyService {
               SELECT 1 FROM economy_production_order o
                WHERE o.world_id = f.world_id AND o.facility_id = f.facility_id
                  AND o.status IN ('draft', 'scheduled', 'waiting_materials', 'ready', 'running', 'paused')
+                 AND o.created_cycle <= $2::bigint
             )
          ON CONFLICT (world_id, idempotency_key) DO NOTHING`,
         [worldId, cycleNo],

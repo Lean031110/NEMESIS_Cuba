@@ -166,8 +166,8 @@ describe('worker — consumidor de la economía viva', () => {
       tick: 1_440,
     });
     expect(world.runForeignTradeCycle).toHaveBeenCalledWith('world', 1, 2_880, {
-      nowMs: epochMs + 1_440 * tickMs,
-      tick: 1_440,
+      nowMs: epochMs + 2_880 * tickMs,
+      tick: 2_880,
     });
   });
 

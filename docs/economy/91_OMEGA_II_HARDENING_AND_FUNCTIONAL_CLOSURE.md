@@ -180,7 +180,7 @@ minoristas, precio de mercado y estado del pedido.
 | `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
 | `npm run test:economy-world` | 28/28 |
 | `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-| Benchmark de 4 ciclos diarios | ~2.003 ms |
+| Benchmark de 4 ciclos diarios | ~2.081 ms |
 | Deriva contable / lotes | 0 / 0 |
 
 El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
@@ -221,6 +221,12 @@ La revisión automática detectó tres puntos y se corrigieron antes del merge:
   precios e indicadores, y el tick actual para llegadas y programación de
   procurement; los payloads antiguos caen a `tick`.
 - La solicitud de empleo revalida que la empresa siga activa.
+- La producción automática no queda bloqueada por una orden manual de un ciclo
+  futuro.
+- Los pedidos a proveedores usan el `nowMs` persistido de `runtime_world`, no
+  una duración fija de 60 segundos por tick.
+- El procurement (reposición y comercio exterior) valida existencias y
+  caducidad con el reloj actual, aunque conserve el número de ciclo atrasado.
 
 Pruebas añadidas: lectura parcial del teléfono, cambio de empresa con
 proveedores fallidos, replay de conflicto de idempotencia, error no
@@ -248,3 +254,22 @@ PostgreSQL real.
   marco.
 - La simulación de hogares mantiene el modelo híbrido: cohortes agregadas para
   población lejana y NPC detallados para actividades cercanas.
+
+
+## 10. Limitaciones conocidas y decisiones pendientes
+
+Estos puntos quedan documentados para no declarar una garantía que el código
+todavía no ofrece:
+
+- Un cierre de Tesorería ejecutado después de su periodo fiscal puede mezclar
+  saldos vivos con el mes solicitado. Requiere balances acotados por periodo o
+  una distinción explícita entre cierre histórico y foto viva.
+- Un ciclo diario muy atrasado puede autorizar procurement nuevo con el número
+  de ciclo antiguo si el sucesor ya liquidó sus pedidos y el stock volvió a
+  bajar. No duplica un envío, pero sí crea un compromiso nuevo.
+- El teléfono genera una clave de idempotencia nueva en cada reintento de pago
+  a proveedor; un fallo de red después de aplicar puede mostrar un error aunque
+  el pedido exista.
+- La foto de indicadores omite bienes sin precio histórico del ciclo objetivo.
+  La inflación resultante puede cubrir una canasta parcial y no distingue
+  “sin movimiento” de “sin precios utilizables”.

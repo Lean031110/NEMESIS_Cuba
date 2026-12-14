@@ -312,6 +312,13 @@ async function main() {
       );
       assert.equal(row.rows[0].status, 'scheduled');
       assert.equal(Number(row.rows[0].produced_units), 0);
+      const auto = await pool.query(
+        `SELECT 1 FROM economy_production_order
+          WHERE world_id = $1 AND facility_id = 'carpinteria_coop'
+            AND idempotency_key = 'auto-production:world-lab:carpinteria_coop:4'`,
+        [WORLD],
+      );
+      assert.equal(auto.rowCount, 1, 'la orden futura no bloquea la producción automática');
       await pool.query(
         `DELETE FROM economy_production_order WHERE world_id = $1 AND order_id = $2`,
         [WORLD, orderId],

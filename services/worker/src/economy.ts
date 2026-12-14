@@ -368,11 +368,11 @@ async function applyEconomyMessage(
       throwIfAborted(signal);
       await world.advanceLogistics(worldId, tick, context);
       throwIfAborted(signal);
-      await world.runForeignTradeCycle(worldId, cycle, tick, scheduled);
+      await world.runForeignTradeCycle(worldId, cycle, tick, context);
       throwIfAborted(signal);
       await world.runProductionCycle(worldId, cycle, scheduled);
       throwIfAborted(signal);
-      await world.runReplenishmentCycle(worldId, cycle, tick, scheduled);
+      await world.runReplenishmentCycle(worldId, cycle, tick, context);
       throwIfAborted(signal);
       await world.runPayrollCycle(worldId, day, scheduled);
       throwIfAborted(signal);
