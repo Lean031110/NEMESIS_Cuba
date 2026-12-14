@@ -357,26 +357,30 @@ async function applyEconomyMessage(
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
       const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';
+      const scheduledTick =
+        typeof payload['scheduledTick'] === 'number' ? payload['scheduledTick'] : tick;
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      const scheduledMs = calendar.worldEpochMs + scheduledTick * calendar.tickMs;
       const context = { nowMs, tick };
+      const scheduled = { nowMs: scheduledMs, tick: scheduledTick };
       throwIfAborted(signal);
       await world.advanceForeignTrade(worldId, tick, context);
       throwIfAborted(signal);
       await world.advanceLogistics(worldId, tick, context);
       throwIfAborted(signal);
-      await world.runForeignTradeCycle(worldId, cycle, tick, context);
+      await world.runForeignTradeCycle(worldId, cycle, tick, scheduled);
       throwIfAborted(signal);
-      await world.runProductionCycle(worldId, cycle, context);
+      await world.runProductionCycle(worldId, cycle, scheduled);
       throwIfAborted(signal);
-      await world.runReplenishmentCycle(worldId, cycle, tick, context);
+      await world.runReplenishmentCycle(worldId, cycle, tick, scheduled);
       throwIfAborted(signal);
-      await world.runPayrollCycle(worldId, day, context);
+      await world.runPayrollCycle(worldId, day, scheduled);
       throwIfAborted(signal);
-      await world.runHouseholdCycle(worldId, cycle, context);
+      await world.runHouseholdCycle(worldId, cycle, scheduled);
       throwIfAborted(signal);
-      await world.updatePrices(worldId, cycle, context);
+      await world.updatePrices(worldId, cycle, scheduled);
       throwIfAborted(signal);
-      await world.snapshotIndicators(worldId, cycle, context);
+      await world.snapshotIndicators(worldId, cycle, scheduled);
       return;
     }
     case 'economy.treasury.period': {

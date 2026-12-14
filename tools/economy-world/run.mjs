@@ -382,6 +382,12 @@ async function main() {
         idempotencyKey: 'lab-production-1',
       });
       assert.equal(order.status, 'scheduled');
+      const created = await pool.query(
+        `SELECT created_cycle FROM economy_production_order
+          WHERE world_id = $1 AND order_id = $2`,
+        [WORLD, order.orderId],
+      );
+      assert.ok(Number(created.rows[0].created_cycle) >= 1, 'la orden manual lleva su ciclo');
       const replay = await world.createProductionOrder({
         worldId: WORLD,
         companyId: 'muebles_coop',

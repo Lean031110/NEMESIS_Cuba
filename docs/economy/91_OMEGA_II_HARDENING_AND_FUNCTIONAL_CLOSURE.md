@@ -172,15 +172,15 @@ minoristas, precio de mercado y estado del pedido.
 | `npm run lint` | pasa |
 | `npm run design:check` | pasa |
 | `npm run build` | pasa |
-| `npm test` | 737/737 en todos los workspaces |
+| `npm test` | 738/738 en todos los workspaces |
 | `@nemesis/economy-world` | 13/13 |
-| `@nemesis/worker` | 19/19 |
+| `@nemesis/worker` | 20/20 |
 | `@nemesis/api` (`economy-world.test.ts`) | 10/10 |
 | `@nemesis/web` (`EconomyApp.test.tsx`) | 8/8 |
 | `@nemesis/web` (`phoneApi.test.ts`) | 6/6 |
 | `npm run test:economy-world` | 28/28 |
 | `npm run test:e2e` | OK en 360×640, 390×844, 768×1024, 1280×720 y 1366×768 |
-| Benchmark de 4 ciclos diarios | ~2.024 ms |
+| Benchmark de 4 ciclos diarios | ~2.003 ms |
 | Deriva contable / lotes | 0 / 0 |
 
 El laboratorio usa PostgreSQL real y los mismos servicios que la API y el
@@ -213,6 +213,14 @@ La revisión automática detectó tres puntos y se corrigieron antes del merge:
 - Los indicadores usan la historia del ciclo objetivo o el estado solo si
   `updated_cycle <= cycleNo`; nunca atribuyen a un ciclo anterior un precio
   posterior.
+- Las órdenes manuales guardan `created_cycle` desde el reloj persistido; una
+  ejecución atrasada no las adelanta.
+- La creación de pedidos a proveedores usa el mismo `nowMs` persistido que la
+  selección de ofertas, sin mezclar `Date.now()`.
+- El consumidor diario usa `scheduledTick` para producción, nómina, hogares,
+  precios e indicadores, y el tick actual para llegadas y programación de
+  procurement; los payloads antiguos caen a `tick`.
+- La solicitud de empleo revalida que la empresa siga activa.
 
 Pruebas añadidas: lectura parcial del teléfono, cambio de empresa con
 proveedores fallidos, replay de conflicto de idempotencia, error no

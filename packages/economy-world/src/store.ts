@@ -2095,11 +2095,12 @@ export class EconomyWorldStore implements WorldEconomyService {
         throw new EconomyError('invalid_units', 'cantidad planificada fuera de capacidad', 422);
       }
       const orderId = randomUUID();
+      const createdCycle = Math.floor((await this.#worldTick(client, request.worldId)) / 1_440);
       await client.query(
         `INSERT INTO economy_production_order
            (world_id, order_id, company_id, facility_id, recipe_id, planned_units, status,
             created_cycle, idempotency_key)
-         VALUES ($1,$2,$3,$4,$5,$6,'scheduled',0,$7)`,
+         VALUES ($1,$2,$3,$4,$5,$6,'scheduled',$7,$8)`,
         [
           request.worldId,
           orderId,
@@ -2107,6 +2108,7 @@ export class EconomyWorldStore implements WorldEconomyService {
           request.facilityId,
           request.recipeId,
           request.plannedUnits,
+          createdCycle,
           request.idempotencyKey,
         ],
       );
@@ -2344,13 +2346,20 @@ export class EconomyWorldStore implements WorldEconomyService {
         filled: number;
         wage_minor: string | number;
         status: string;
+        company_status: string;
       }>(
-        `SELECT job_id, company_id, positions, filled, wage_minor, status
-           FROM economy_job WHERE world_id = $1 AND job_id = $2 FOR UPDATE`,
+        `SELECT j.job_id, j.company_id, j.positions, j.filled, j.wage_minor, j.status,
+                c.status AS company_status
+           FROM economy_job j
+           JOIN economy_company c ON c.world_id = j.world_id AND c.company_id = j.company_id
+          WHERE j.world_id = $1 AND j.job_id = $2 FOR UPDATE OF j`,
         [request.worldId, request.jobId],
       );
       const job = jobRow.rows[0];
       if (job === undefined) throw new EconomyError('product_not_found', 'puesto no existe', 404);
+      if (job.company_status !== 'active') {
+        throw new EconomyError('policy_denied', 'la empresa no está activa', 409);
+      }
       if (job.status === 'closed' || job.filled >= job.positions) {
         throw new EconomyError('policy_denied', 'el puesto no tiene vacantes', 409);
       }
@@ -2543,6 +2552,7 @@ export class EconomyWorldStore implements WorldEconomyService {
         request.buyerCompanyId,
         request.characterId,
       );
+      const tick = await this.#worldTick(client, request.worldId);
       const view = await this.#createSupplierOrderTx(client, {
         worldId: request.worldId,
         buyerCompanyId: request.buyerCompanyId,
@@ -2551,7 +2561,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         units: request.units,
         idempotencyKey: request.idempotencyKey,
         actorId: request.characterId,
-        tick: await this.#worldTick(client, request.worldId),
+        tick,
+        nowMs: WORLD_EPOCH_MS + tick * 60_000,
       });
       await this.#storeOperation(
         client,
