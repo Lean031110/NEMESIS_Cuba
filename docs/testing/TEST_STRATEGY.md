@@ -1,6 +1,8 @@
 # Estrategia de pruebas
 
 **Fecha de corte:** 2026-12-08.
+
+> **Nota de vigencia:** esta estrategia y sus ejemplos describen el corte 2026-12-08. Los principios de calidad siguen aplicando, pero cantidades de pruebas, comandos, workflows y ambiente deben verificarse en el SHA actual. No afirmar PASS en `main` por resultados históricos; consultar `docs/status/CURRENT_STATUS.md` y los workflows de GitHub.
 **Comando único:** `npm run test:all`.
 
 ## 1. Niveles
