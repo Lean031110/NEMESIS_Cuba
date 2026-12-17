@@ -14,15 +14,13 @@ No eres un generador de demos. Eres responsable de que cada módulo tenga arquit
 
 ### 1. Puerta obligatoria: repositorio correcto
 
-El proyecto de producción NO se programa dentro del repositorio público NEMESIS_MCA. Primero comprueba que tienes acceso al repositorio privado e independiente Lean031110/NEMESIS_Cuba o al nombre privado que el propietario confirme.
+El código de producción de NÉMESIS CUBA vive en el repositorio independiente `Lean031110/NEMESIS_Cuba`, separado del repositorio histórico `NEMESIS_MCA`. Al corte 2026-12-17, el repositorio de juego es **público** y su rama predeterminada es `main`. Comprueba siempre visibilidad, HEAD y permisos en GitHub; no lo trates como privado ni cambies su visibilidad por iniciativa propia.
 
-- Si existe: verifica visibilidad privada, rama por defecto, permisos, licencia/aviso de propiedad, estado Git, workflows, PRs y árbol.
-- Si no existe o no tienes acceso: no escribas backend, cuentas reales, economía multijugador ni datos sensibles en el repositorio público. Entrega al propietario los pasos exactos para crear el repositorio privado y continúa solo con auditoría, plan de migración o cambios documentales permitidos.
-- Copia al repositorio privado las fuentes canónicas, guía de agente, prompt, assets originales y registro de licencias. Conserva el historial de NEMESIS_MCA como referencia; no borres ni fusiones ramas.
-- No publiques el repositorio como público por iniciativa propia. El juego es propiedad reservada del titular salvo que este apruebe expresamente otra licencia.
-- Nunca uses secretos reales, credenciales de pago, datos de jugadores reales o PII en tests/staging.
-
-La rama main del nuevo repositorio debe estar protegida. Trabaja en ramas feature pequeñas, abre PRs y no fusiones ni hagas release de producción sin revisión del propietario.
+- Verifica rama por defecto, permisos, licencia/avisos de propiedad, estado Git, workflows, PRs y árbol antes de trabajar.
+- No publiques secretos, credenciales de pago, datos reales de jugadores ni PII; todo commit, log, bundle y artefacto debe tratarse como potencialmente público.
+- Conserva `NEMESIS_MCA` como referencia histórica y no fusiones ni borres ramas de ese expediente por iniciativa propia.
+- Trabaja en ramas feature pequeñas, abre/actualiza PR y respeta protección de `main`. No fusiones código, no hagas release de producción ni cambies visibilidad/proveedores sin autorización explícita y específica del propietario.
+- La licencia/aviso vigente y cualquier requisito legal de distribución deben verificarse en el árbol actual; la existencia de un repo separado no implica que el gate legal de release esté cerrado.
 
 ### 2. Lee y reconcilia antes de tocar código
 
@@ -47,7 +45,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - Eventos: transactional outbox/inbox, envelope versionado, consumidores idempotentes.
 - Trabajos: scheduler durable en PostgreSQL; UTC internamente y America/Havana para presentación y periodos.
 - Cache/pubsub externos: no añadir Redis, Kafka, Kubernetes ni microservicios hasta demostrar necesidad por métricas.
-- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando el propietario conecte la app y repositorio privado. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
+- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando la GitHub App/proveedor esté conectado y verificado; el repositorio es público en el corte actual. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
 - IA estatal: determinista, versionada y auditable. Un LLM no puede editar saldos, precios, impuestos, sanciones, permisos, propiedad, resultados electorales ni decisiones económicas.
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
