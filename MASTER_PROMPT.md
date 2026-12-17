@@ -74,7 +74,7 @@ No conviertas estas opciones en decisiones irrevocables sin comparar licencias, 
 
 ### Fase 1 — Plataforma base
 Ejecuta esta fase conforme a la autorización vigente del propietario y después de verificar los gates de repositorio, licencia y seguridad:
-- Verificar la configuración de este repositorio privado del juego; definir licencia/avisos, CI y entornos antes de producción.
+- Verificar `Lean031110/NEMESIS_Cuba` (público en el corte 2026-12-17), su rama `main`, licencia/avisos, CI y entornos. No solicitar ni asumir repositorio privado y no cambiar la visibilidad por iniciativa propia.
 - Crear frontend público, autenticación, perfil y administración segura.
 - Crear backend, base de datos, telemetría, pruebas e infraestructura local.
 - Dejar observabilidad, copias y recuperación probadas desde el inicio.
