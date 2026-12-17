@@ -12,7 +12,7 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 
 | Tema | Fuente normativa principal | Complementos o límites |
 |---|---|---|
-| Identidad, misión y nombre del producto | `PRODUCT_IDENTITY_AND_NAME.md`, `PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino no equivale a función implementada. |
+| Identidad, misión y nombre del producto | `docs/PRODUCT_IDENTITY_AND_NAME.md`, `docs/PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino no equivale a función implementada. |
 | Decisiones aprobadas | `docs/DECISION_LOG.md` | Las decisiones supersedidas se conservan como historial; prevalece la última decisión aprobada. |
 | Blueprint de producto y expansión | `docs/13_EXPANSION_MASTER_BLUEPRINT.md` | Fuente de diseño de destino; no se usa para inferir implementación. |
 | Auditorías de diseño/documentación | `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md` | Snapshots de 2026-12-02; no rigen precedencia ni estado operativo actual. |
