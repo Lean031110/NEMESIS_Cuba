@@ -1,5 +1,8 @@
 # Evidencia de integración — 2026-12-07
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Rama:** `integration/verified-backend-foundation`
 **Base:** `feature/economy-core` @ `4899ba4` (PR #21)
 **Destino:** `main` @ `e7fb013` (solo documentación)
