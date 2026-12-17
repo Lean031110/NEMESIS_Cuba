@@ -118,7 +118,9 @@ inicializa la economía, acredita saldo con un ajuste auditado, compra en el
 mercado estatal, verifica el diario, persiste un evento y reinicia el pool para
 comprobar la persistencia. No usa mocks.
 
-Salida esperada (resumen):
+**Salida histórica del demo al corte 2026-12-08 (no es el número de migraciones actual):**
+
+Salida registrada entonces (resumen):
 
 ```text
 [demo] migraciones aplicadas: 14
@@ -213,14 +215,9 @@ Los laboratorios usan PostgreSQL embebido y bases desechables. Si el binario
 embebido no está disponible, define `NEMESIS_TEST_PG_URL` con un PostgreSQL
 externo. El wrapper añade `LD_LIBRARY_PATH` automáticamente.
 
-## 6. Regla de la siesta
+## 6. Regla de descanso vigente y compatibilidad histórica
 
-La siesta dura **30 segundos**, recupera energía parcialmente y **no avanza el
-reloj del mundo**. La regla pura está en `@nemesis/domain`; la persistencia usa
-`time_offset_ms` y `siesta_world_start_ms` en `game_life`, de modo que el
-intervalo excluido no se vuelve a contar tras completar la siesta ni tras
-reiniciar el proceso. Los límites 29 999 / 30 000 / 31 000 ms y la recuperación
-tras reinicio están cubiertos por `npm run test:game`.
+NC-101/NC-102 prevalecen sobre la implementación heredada descrita en esta guía: el reloj mundial nunca se pausa, ni global ni individualmente. La siesta dura **30 segundos reales** como actividad del personaje; bloquea movimiento/acciones incompatibles, pero el mundo, los NPC, el calendario y las necesidades continúan avanzando. La recuperación configurada se aplica una sola vez al completar. `time_offset_ms` y `siesta_world_start_ms` son campos heredados de la implementación actual en main y deben retirarse mediante una migración versionada; no son parte del comportamiento objetivo. Fuente normativa: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`.
 
 ## 7. Problemas frecuentes
 
@@ -253,5 +250,5 @@ sin dependencias de desarrollo. `/health/live` no toca la base;
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
-migración `0001`–`0014`, API `healthy`, kernel `READY`, worker emitiendo ticks y
+migración `0001`–`0014` (evidencia histórica de 2026-12-08; main hoy tiene `0001`–`0030`), API `healthy`, kernel `READY`, worker emitiendo ticks y
 `docker compose down -v`.
