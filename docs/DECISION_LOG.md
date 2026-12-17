@@ -2,6 +2,13 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
+**Reglas de lectura vigentes (actualización 2026-12-17):**
+- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
+- NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
+- NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
+- Las menciones históricas a repositorio privado describen la decisión inicial de migración, no la visibilidad actual. `Lean031110/NEMESIS_Cuba` es público en el corte actual; no cambiar la visibilidad sin autorización específica.
+- Para la precedencia entre documentos, estados de implementación y snapshots, seguir `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
+
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
 | NC-001 | 2026-12-02 | Mantener NÉMESIS CUBA en un directorio y rama separados dentro de NEMESIS_MCA durante la fase de documentación | Aprobada para documentación | No mezclarlo con el código ni las hipótesis de NÉMESIS MCA |
