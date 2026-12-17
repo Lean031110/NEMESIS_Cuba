@@ -1,5 +1,8 @@
 # Cuarta pasada territorial — preparación para `main`
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 ## 0. Estado de integración verificado (2026-12-11, tras fusionar #39)
 
 - `main` pasó de `71e9eaeb981a7027ad5f6744954c4d604479e075` a
