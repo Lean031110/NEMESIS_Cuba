@@ -1,5 +1,8 @@
 # Runbook — staging Free de NÉMESIS CUBA
 
+> **Runbook con evidencia fechada.** Las URLs, nombres de servicios, límites de proveedor, secretos, estado de conexión y pasos de despliegue deben verificarse de nuevo en las cuentas y workflows actuales. No ejecutar comandos de modificación ni usar secretos a partir de capturas antiguas. El estado vigente se resume en `docs/status/CURRENT_STATUS.md`.
+
+
 **Última comprobación:** 2026-12-10.  
 **Uso:** integración y QA con datos sintéticos. Nunca producción.
 
