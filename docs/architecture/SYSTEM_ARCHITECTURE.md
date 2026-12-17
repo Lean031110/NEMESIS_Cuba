@@ -97,7 +97,7 @@ Migraciones actuales:
 | 0009 | misiones: definiciones y reclamos idempotentes con recompensa contabilizada |
 | 0010 | social: relaciones unidireccionales y auditadas |
 | 0011 | políticas: versiones, prioridad, condiciones y traza |
-| 0012 | reloj del personaje: offset de siesta acumulado |
+| 0012 | reloj del personaje: offset de siesta acumulado (legado incompatible con NC-101/102; retirar mediante migración versionada) |
 | 0013 | política aplicada: `effective_to` y traza durable |
 | 0014 | red social: perfiles, solicitudes bilaterales y visitas |
 | 0015–0019 | integridad social, chat, administración, bandeja y retención de notificaciones |
