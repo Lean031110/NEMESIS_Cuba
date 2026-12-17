@@ -26,10 +26,11 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de la rama principal está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
 
-Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procesos internos).
+Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procedimientos internos; su configuración/estado se verifica aparte).
 
 ### Producto y diseño
 
+| — | Gobernanza documental y fuentes oficiales | Precedencia, fuente por dominio, estados y tratamiento de snapshots | CANÓNICO |
 | ID | Documento | Dominio | Estado |
 |---|---|---|---|
 | 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
@@ -137,7 +138,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | `status/CONSISTENCY_REPORT_2026-12-03.md` | Auditoría histórica de coherencia |
 | `operations/INSTALL.md` | Instalación y entorno local (anexo de 53) |
 | `operations/THREAT_MODEL.md` | Modelo de amenazas inicial por fase (anexo de 53) |
-| `operations/CI_SETUP.md` | Plantilla de GitHub Actions; no activa hasta crear workflow con permiso Workflows |
+| `operations/CI_SETUP.md` | Plantilla histórica de Fase A; los workflows activos se inspeccionan en `.github/workflows/` |
 | `operations/NEON_TEST_DATABASE.md` | Base PostgreSQL Neon aislada, roles mínimos y variables de conexión para agentes/CI |
 | `../brand/BRAND.md` | Identidad visual y uso del logotipo |
 | `../README.md` | Presentación del producto y lectura obligatoria |
@@ -257,8 +258,8 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Qué pasa si el jugador se desconecta?** 07 §5, 14 §2, 39.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
 - **¿Qué assets comparten las ciudades y cómo se ven las viviendas?** VIS-001; implementación funcional de vivienda en 14 y 30.
-- **¿Qué está implementado hoy?** 44 y `status/42`.
-- **¿Qué falta antes de producción?** 42 y `status/CURRENT_STATUS.md`.
+- **¿Qué está implementado hoy?** `status/CURRENT_STATUS.md`, código de `main` y checks reproducidos sobre su SHA. Doc 42 conserva criterios y marcas de cortes anteriores; doc 44 gobierna parámetros.
+- **¿Qué falta antes de producción?** `status/CURRENT_STATUS.md`, gates aprobados del doc 44 y checklist 42 actualizada con evidencia.
 - **¿Qué se reutiliza del prototipo?** 51.
 - **¿Dónde están los requisitos con IDs estables?** 52.
 
