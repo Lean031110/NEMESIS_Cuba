@@ -24,7 +24,7 @@ npm run migrate
 ```
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0007`, registra checksums y falla si una migración cambió.
+`db/migrations/0001..0030` en el corte de `main` inspeccionado el 2026-12-17. La lista real está en `db/migrations/README.md`; registra checksums y falla si una migración cambió. No aplicar una versión candidata de una PR sin revisar su base y autorización.
 
 Comprobación rápida:
 
@@ -105,8 +105,7 @@ curl -s -b cookies.txt -X POST -H "X-CSRF-Token: $CSRF" \
 curl -s -b cookies.txt http://localhost:3000/worlds/nemesis-cuba/players/me/inventory
 ```
 
-La siesta dura 30 s; durante esa ventana `worldTimeMs` no avanza para el
-personaje. Repetir `rest` mientras está activa no duplica la recuperación.
+**Nota de compatibilidad:** el texto y la semántica de `time_offset_ms` que acompañan al comportamiento heredado de main no representan el objetivo aprobado. NC-101/NC-102 requieren que `worldTimeMs` continúe avanzando para todos durante la siesta; ésta bloquea solo las acciones incompatibles y aplica recuperación una vez al completar. Consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`. No uses esta guía antigua para implementar congelación individual.
 
 ## 4. Demostración reproducible
 
@@ -250,7 +249,7 @@ La imagen se construye desde la raíz con todos los espacios de trabajo del
 lockfile (`packages/economy`, `economy-store`, `game-store`, `kernel`, `npc`,
 `policy` incluidos). El runtime corre como usuario `nemesis`, sin privilegios y
 sin dependencias de desarrollo. `/health/live` no toca la base;
-`/health/ready` comprueba conexión y que las 14 migraciones coincidan por
+`/health/ready` comprueba conexión y que las 30 migraciones del corte de main coincidan por
 versión, nombre y checksum.
 
 El 2026-12-08 se verificó el ciclo completo: `docker compose up -d --build`,
