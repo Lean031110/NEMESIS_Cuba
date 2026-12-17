@@ -10,6 +10,40 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
+## Estado operativo actual — corte 2026-12-17
+
+**HEAD integrado de `main`:** `9676288f503b60a70a5996f68f050aff404dbf2b` (último commit observado: 2026-12-14).  
+**Repositorio:** público; rama predeterminada `main`.  
+**Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
+**Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
+**Índice:** [docs/README.md](../README.md).
+
+### Integrado en main
+
+El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
+
+### Decisiones aprobadas todavía no completadas
+
+- **NC-101/NC-102:** reloj global 1:1 sin pausa y siesta como actividad de 30 segundos, sin congelación ni compensación de hora individual. Estado: **SPECIFIED; implementación heredada incompatible en main**. El dominio, store, reloj y UI aún contienen `pausedAtMs`, `timeOffsetMs`/campos equivalentes y textos antiguos.
+- **NC-103:** movimiento por destino mediante toque/clic. Estado: **SPECIFIED; P2 cardinal sigue siendo el contrato implementado en la zona TEST_ONLY**.
+- **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado: **SPECIFIED; verificar cada subcapacidad en la implementación antes de marcarla IMPLEMENTED/VERIFIED**.
+- **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
+
+### PR abiertas relevantes (corte de consulta 2026-12-17)
+
+- **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
+- **#75:** trabajo de geografía nacional abierto, no integrado.
+- **#104:** cambios documentales de referencia UI, abiertos en esta rama de auditoría; no fusionados al establecer este corte.
+- Otras PR abiertas permanecen fuera de este corte. Sus ramas, SHA, checks y estados deben consultarse en GitHub antes de cualquier integración.
+
+### Verificación y límites
+
+El inventario de documentación de esta auditoría contiene 223 archivos Markdown/textuales (182 dentro de `docs/`). La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
+
+No se declara despliegue productivo ni ejecución de migración 0031. Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
+
+---
+
 ## 0.0a. Actualización 2026-12-12 — OMEGA II: endurecimiento económico
 
 PR #97, integrada en `main` como squash `d16260e`. Corrige
