@@ -1,8 +1,7 @@
 # Arquitectura del sistema — NÉMESIS CUBA
 
-**Estado:** backend modular verificable en la rama `integration/verified-backend-foundation`.
-**Fecha:** 2026-12-07.
-**Alcance:** infraestructura lógica y operativa; no incluye el mundo visual final.
+**Estado:** snapshot de arquitectura histórica, con estructura contrastada contra `main` al 2026-12-17. El estado operativo y las fuentes normativas están en `docs/status/CURRENT_STATUS.md` y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
+**Alcance:** arquitectura lógica y operativa; no certifica el mundo nacional final ni la implementación de NC-101–NC-105.
 
 ## 1. Decisión de arquitectura
 
@@ -38,7 +37,7 @@ NEMESIS_Cuba/
 ├── services/
 │   ├── api/                 # Fastify: auth, movimiento, economía, vida, admin, salud
 │   └── worker/              # bucle de simulación, outbox, ciclos económicos
-├── db/migrations/           # 0001..0011
+├── db/migrations/           # 0001..0030 en main (corte 2026-12-17)
 ├── tools/                   # laboratorios PostgreSQL, E2E, seguridad, CI
 ├── docs/                    # arquitectura, auditoría, operaciones, pruebas
 ├── .github/workflows/       # CI y laboratorios
@@ -101,6 +100,12 @@ Migraciones actuales:
 | 0012 | reloj del personaje: offset de siesta acumulado |
 | 0013 | política aplicada: `effective_to` y traza durable |
 | 0014 | red social: perfiles, solicitudes bilaterales y visitas |
+| 0015–0019 | integridad social, chat, administración, bandeja y retención de notificaciones |
+| 0020–0024 | autonomía NPC, instituciones/needs, origen y referencias territoriales |
+| 0025–0026 | portal público, presencia administrativa y contenido editorial |
+| 0027–0028 | metabolismo y catálogo de alimentos |
+| 0029 | instituciones/cuentas de jugador |
+| 0030 | producción nacional, empresas, empleo, inventario y logística |
 
 ## 6. Comunicación
 
@@ -124,8 +129,7 @@ Migraciones actuales:
 ## 8. Límites conocidos
 
 - No existe mapa nacional completo ni producción empresarial completa.
-- La siesta de 30 s está persistida por personaje y no detiene el reloj global;
-  el offset se recupera tras reiniciar.
+- **Tiempo heredado:** el código/esquema de main todavía conserva pausa y offset individual de siesta; esto contradice NC-101/102. La regla aprobada exige reloj único continuo. La migración no está en main.
 - NPC, misiones, eventos, políticas y red social tienen backend funcional; feed,
   grupos, chat, fiestas y dominó siguen pendientes.
 - El kernel arranca y detiene módulos reales, pero los dominios todavía usan
