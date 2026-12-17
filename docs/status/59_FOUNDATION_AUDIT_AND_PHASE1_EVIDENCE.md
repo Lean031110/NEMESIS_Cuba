@@ -1,5 +1,8 @@
 # 59 — Auditoría de Fase 1 y evidencia del runtime
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Rama revisada:** `feature/foundation-phase1-runtime`
 **HEAD:** `408b4d5a6c3b5c898e63961a56f4117e64ff779b` (último commit de correcciones P0)
 **Base:** `feature/phase-a-foundation` (PR #1)
