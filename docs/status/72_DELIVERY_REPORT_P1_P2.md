@@ -1,5 +1,8 @@
 # 72 — Informe de entrega P1.1 + P2 (publicación y validación remota)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-07
 **Alcance:** publicación de P1.1 en la rama de PR #15 y de P2 en una rama nueva con PR Draft
 propia, más la validación en GitHub Actions sobre los commits publicados.
