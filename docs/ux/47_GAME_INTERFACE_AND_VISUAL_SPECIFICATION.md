@@ -525,3 +525,16 @@ Las tres capturas de Cubita Life aportadas por el propietario se utilizan como *
 Los datos del clima, cartera, reputación, misiones, avisos, ubicación, avatar y estado de conexión se muestran únicamente si existe una fuente vigente y autorizada. El clima debe corresponder a la ubicación actual del personaje, no inferirse de su provincia de origen. La cartera muestra CUP ficticio confirmado; no añadir diamantes ni una moneda ajena al modelo económico de NÉMESIS. No presentar premios, servicios o aplicaciones todavía deshabilitados como disponibles.
 
 **Estado de esta ampliación: SPECIFIED.** No declara que el overlay de siesta, el dashboard completo del teléfono ni el splash descrito estén IMPLEMENTED o VERIFIED. Para alcanzar VERIFIED hacen falta implementación integrada, pruebas de comportamiento y accesibilidad, capturas por viewport y evidencia en navegador/dispositivo según §17.
+
+
+### 20.1 Brecha observada en el código — corte 2026-12-17
+
+Inspección documental de `main` en `9676288f503b60a70a5996f68f050aff404dbf2b` (sin prueba visual de navegador en esta actualización):
+
+- `HomeApp.tsx` ya presenta saludo, hora, energía, saciedad, cartera CUP, accesos rápidos y un resumen del mundo. Aún no representa la composición completa de la referencia: no se verificó el bloque de clima, misiones destacadas, «Para ti hoy», búsqueda global y cuadrícula completa con dock fijo.
+- `PhoneShell.tsx` ya tiene navegación y catálogo de apps, pero su configuración actual de navegación principal contiene siete entradas. Debe reconciliarse con el objetivo de hasta cinco accesos fijos y el resto del catálogo desplazable; no añadir un segundo dock paralelo.
+- `WorldApp.tsx` muestra una tarjeta de siesta dentro del contenido de la app. No se verificó el overlay sobre la escena con oscurecimiento, cuenta atrás y panel anclado descrito en §6.5.
+- `HomeApp.tsx` y `WorldApp.tsx` conservan texto histórico que afirma que la siesta detiene el tiempo del personaje. Además, `packages/domain/src/life.ts` y `packages/game-store/src/life.ts` todavía contienen la semántica histórica de tiempo activo/`timeOffsetMs`. Eso entra en conflicto con NC-101/NC-102 y con `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`. No se debe convertir la nueva presentación visual en una confirmación de que esa migración de dominio ya está resuelta.
+- La pantalla de entrada de §5.1 y docs 39 tiene estados técnicos especificados; esta inspección no aporta evidencia de una splash integrada con avatar, pasos visuales y consejo contextual ni de su validación en un navegador real.
+
+Por tanto, la interfaz de referencia queda **SPECIFIED / NOT VERIFIED**. La implementación requiere una entrega posterior que alinee dominio, persistencia, API, UI y pruebas con NC-101/NC-102; no basta con cambiar el texto o dibujar una cuenta atrás.
