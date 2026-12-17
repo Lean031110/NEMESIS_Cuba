@@ -1,5 +1,8 @@
 # Misión M5 — Consolidación de la entrega de notificaciones (PR #39)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Fecha:** 2026-12-10
 **Estado:** COMPLETADA en el alcance de notificaciones. CI remoto verde en `9957a2f` (6/6 workflows, incluido E2E y PostgreSQL 17/18). Queda abierto el hallazgo de seguridad M5-09 (P1).
 **Rama:** `feature/notification-system-completion`
