@@ -1,5 +1,8 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 <!-- coderabbit-ai-generated-section:v1:e55768849ab3352186ff4f1e7a2e1e0f3a24d74b5423d7fd8bef72982b6e13f4 -->
 
 # Misión M4a — Línea base de seguridad en el repositorio
