@@ -36,10 +36,10 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 01 | Visión del juego y GDD | Producto, fantasía, entrada, alcance | CANÓNICO |
 | 02 | Sistemas, módulos y mecánicas | Catálogo de módulos y bucles | CANÓNICO (monedas: ver 25) |
 | 13 | Plano maestro de ampliación | Integración de sistemas | CANÓNICO |
-| 23 | Auditoría integral de coherencia | Revisión | AUDITORÍA |
+| 23 | Auditoría integral de coherencia | Revisión de diseño F0 al corte 2026-12-02 | HISTORICAL_SNAPSHOT (AUDITORÍA) |
 | 28 | Experiencia, sitio público, ciudades y apps | UX de producto | CANÓNICO |
 | 34 | Manuales, tutoriales y ayuda | Contenido de ayuda | CANÓNICO |
-| 35 | Auditoría integrada y gates de publicación | Precedencia y release | AUDITORÍA / CANÓNICO en gates |
+| 35 | Auditoría integrada y gates de publicación | Matriz documental y gates al corte 2026-12-02 | HISTORICAL_SNAPSHOT (AUDITORÍA) |
 
 ### Arquitectura y datos
 
@@ -69,7 +69,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | — | Prompt operativo de movimiento, cámara y reloj continuo | Instrucciones de implementación y aceptación NC-101–NC-105 | CANÓNICO (implementation/) |
 | 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
 | 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
-| 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo P2 actual | IMPLEMENTED (architecture/) |
+| 71 | Contrato de API de movimiento | Rutas, cabeceras y flujo P2 cardinal heredado en zona TEST_ONLY; NC-103 destino pendiente | LEGACY_CONTRACT (architecture/) |
 | — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED; main conserva implementación heredada (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
