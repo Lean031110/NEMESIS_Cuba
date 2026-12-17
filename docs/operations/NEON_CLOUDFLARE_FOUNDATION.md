@@ -1,5 +1,8 @@
 # Infraestructura base — Neon PostgreSQL y Cloudflare
 
+> **HISTORICAL_SNAPSHOT del setup inicial.** El estado de conexión, proyecto, base, Workers, secrets y dominios descrito en este documento corresponde a la revisión original. No usarlo como prueba de que los servicios actuales estén conectados o desconectados; comprobar cuentas, workers y workflows vivos, y consultar `docs/status/CURRENT_STATUS.md`.
+
+
 > **Actualización 2026-12-07:** el backend ya está implementado y probado contra
 > PostgreSQL 17/18. Las migraciones llegan hasta `0006_ledger_integrity.sql`. La
 > plantilla de Cloudflare está en `infrastructure/cloudflare/` y la guía en
