@@ -1,5 +1,8 @@
 # Cobertura territorial nacional (cuarta pasada)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 Actualizado: 2026-12-10. Paquete de contenido: 1.0.0. Generado por `tools/world-content/src/coverage-report.mjs`.
 
 ## Resumen
