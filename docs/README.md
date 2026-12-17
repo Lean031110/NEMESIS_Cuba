@@ -1,10 +1,12 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-12 (America/Havana).  
-**Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El HEAD de main inspeccionado como base de este lote documental fue `07ee5a38` (2026-12-12). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
+**Última revisión documental:** 2026-12-17 (America/Havana).  
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `9676288f503b60a70a5996f68f050aff404dbf2b` (2026-12-14). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.  
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
+
+**Precedencia y mantenimiento:** lee primero [Gobernanza documental y fuentes oficiales](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). Ese documento establece la única fuente por dominio, la diferencia entre decisión aprobada e implementación real y el tratamiento de informes históricos. [CURRENT_STATUS](status/CURRENT_STATUS.md) es el corte operativo actual; este índice solo localiza documentos.
 
 ## 1. Por dónde empezar
 
@@ -12,8 +14,8 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 | Si eres… | Lee en este orden |
 |---|---|
-| Propietario o revisor | Este índice → 01 → PRODUCT_IDENTITY_AND_NAME → PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY → 09 → 35 → 42 → 48 → 49 → 46 → 23 (auditoría) |
-| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → este índice → 01 → 02 → 03 → 05 → 14 → 21 → 24 → architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md → 25 → 28 → 30 → 42 → 44 → 45 → 47 → operations/NEON_TEST_DATABASE.md → 48 → 49 → 51 → 52 → 53 |
+| Propietario o revisor | Gobernanza documental → CURRENT_STATUS → DECISION_LOG → este índice → fuentes canónicas del dominio → evidencia necesaria |
+| Agente nuevo | `../AGENT_GUIDE.md` → `../MASTER_PROMPT.md` → Gobernanza documental → CURRENT_STATUS → DECISION_LOG → fuente canónica de la tarea → contratos, parámetros y pruebas afectados |
 | Persona que va a implementar | 03 → 07 → 12 → 25 → 32 → 39 → 40 → 42 → 44 → 45 → 46 → 47 → 48 → 49 → 51 → 52 → 53 |
 | Diseño de contenido | 01 → 14 → 16 → 28 → 29 → 30 → 34 |
 | Economía | 04 → 25 → 31 → 37 → 41 |
@@ -22,7 +24,7 @@ Repositorio de producción (público): [`Lean031110/NEMESIS_Cuba`](https://githu
 
 ## 2. Registro completo de documentos
 
-La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La línea base de arquitectura y las decisiones cerradas están en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
+La especificación visual y funcional integral de interfaz está en [47 — Interfaz de NÉMESIS CUBA](ux/47_GAME_INTERFACE_AND_VISUAL_SPECIFICATION.md) y es canónica para portal, HUD, teléfono, responsive, accesibilidad y estados visuales. La precedencia global está en [Gobernanza documental](DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md); el estado de la rama principal está en [CURRENT_STATUS](status/CURRENT_STATUS.md). La línea base de arquitectura está en [48](implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md); el prompt operativo está en [49](implementation/49_AGENT_IMPLEMENTATION_PROMPT.md).
 
 Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONTEXTO** (histórico o de apoyo; no prevalece), **AUDITORÍA** (revisión de coherencia), **OPERACIÓN** (procesos internos).
 
@@ -58,7 +60,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 46 | Base jugable y guía de ejecución | Implementación del prototipo | IMPLEMENTADO (implementation/) |
 | 48 | Línea base técnica y decisiones cerradas | Arquitectura de producción y orden de fases | CANÓNICO (implementation/) |
 | 49 | Prompt operativo del agente | Instrucciones de implementación | CANÓNICO (implementation/) |
-| 50 | Auditoría final del repositorio | Preparación, riesgos y gates reales | AUDITORÍA (status/) |
+| 50 | Auditoría final del repositorio | Preparación y riesgos al corte 2026-12-02 | HISTORICAL_SNAPSHOT (status/) |
 | 51 | Auditoría de reutilización del prototipo | Matriz KEEP/REFACTOR/REWRITE/DISCARD con evidencia | CANÓNICO (implementation/) |
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
 | 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
@@ -67,7 +69,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 | 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
 | 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
 | 71 | Contrato de API de movimiento | Rutas, cabeceras, códigos y flujo P2 actual | IMPLEMENTED (architecture/) |
-| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED (architecture/) |
+| — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED; main conserva implementación heredada (architecture/) |
 | 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
 | 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
@@ -188,7 +190,7 @@ Leyenda de estado documental: **CANÓNICO** (fuente vigente del dominio), **CONT
 4. Backlog, propuestas y borradores no son decisiones aprobadas.
 5. Ninguna afirmación externa (ley, tarifa, dato geográfico) vale sin fuente registrada y fecha de verificación.
 
-Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vigente: `status/50_FINAL_REPOSITORY_AUDIT_2026-12-02.md`. La línea base actualizada, el prompt del agente y la auditoría vigente están en 48–50 y en DECISION_LOG.
+Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas y las auditorías fechadas son **HISTORICAL_SNAPSHOT**. Ninguno sustituye CURRENT_STATUS ni la fuente canónica de su dominio.
 
 ## 5. Regla de estado
 
@@ -199,7 +201,7 @@ Conflictos históricos: `status/CONSISTENCY_REPORT_2026-12-03.md`. Auditoría vi
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El prototipo local descrito en 46 está IMPLEMENTED solo como referencia en el repositorio padre. En `Lean031110/NEMESIS_Cuba`, la fundación de Fase A está IMPLEMENTED en la rama `feature/phase-a-foundation`, pero los cambios siguen en PR #1 Draft y no están integrados en `main`; CI, lockfile y Docker Compose no están verificados. Ningún sistema de pago, casino, NEM, CUP-R ni multijugador está implementado. Los documentos 44 y 45 son especificaciones, no código. La situación detallada y sus gates están en 54.
+El estado de `main` no se determina por este índice. Al corte 2026-12-17, `main` tiene HEAD `9676288f503b60a70a5996f68f050aff404dbf2b` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
 
 ## 6. Árbol de carpetas
 
