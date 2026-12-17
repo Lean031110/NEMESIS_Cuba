@@ -1,5 +1,8 @@
 # Runbook — staging Free de NÉMESIS CUBA
 
+> **HISTORICAL_SNAPSHOT — evidencia fechada.** Los servicios, cuentas, ramas, URLs, PR, permisos, despliegues, cifras y resultados descritos son los observados en la fecha indicada en el documento. No representan el estado actual ni autorizan cambios operativos. Consulta `docs/status/CURRENT_STATUS.md`, los workflows reales y GitHub antes de actuar.
+
+
 > **Runbook con evidencia fechada.** Las URLs, nombres de servicios, límites de proveedor, secretos, estado de conexión y pasos de despliegue deben verificarse de nuevo en las cuentas y workflows actuales. No ejecutar comandos de modificación ni usar secretos a partir de capturas antiguas. El estado vigente se resume en `docs/status/CURRENT_STATUS.md`.
 
 
