@@ -184,9 +184,7 @@ La amistad se representa con dos filas de `game_relationship` creadas en la
 misma transacción al aceptar una solicitud. El perfil público se proyecta desde
 `game_profile` y nunca lee `account`, `account_private_profile` ni saldos.
 
-`/health/ready` exige que las 14 migraciones coincidan por versión, nombre y
-checksum. El 2026-12-08 se aplicaron desde vacío en PostgreSQL 17.12 y se
-verificó el reinicio de la API con los datos persistidos.
+**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-17:** la cadena contiene 30 migraciones `0001`–`0030`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
 
 
 ## 11. Estado temporal aprobado frente al esquema heredado
