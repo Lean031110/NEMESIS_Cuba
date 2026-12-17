@@ -370,7 +370,7 @@ Si ninguno supera los criterios, revisar el alcance del cliente, no iniciar un m
 
 ## 9. Recomendación histórica — SUPERSEDIDA POR NC-068
 
-Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. El repositorio privado independiente es un gate de entrada a producción (NC-067).
+Esta sección conserva la recomendación preliminar emitida antes de que el propietario cerrara la decisión. No debe utilizarse como instrucción vigente. NC-068 selecciona Phaser 4 + TypeScript para el mundo 2D web; Godot 4 y Defold no se desarrollarán en paralelo para la primera versión. La aceptación de rendimiento Phaser en Android modesto y navegador móvil sigue pendiente. No construir motor gráfico propio. La separación del repositorio de NEMESIS_MCA se ejecutó; la visibilidad actual de `Lean031110/NEMESIS_Cuba` es pública y no constituye un gate de selección del motor (NC-067).
 
 ## 10. Limitaciones de esta investigación
 
