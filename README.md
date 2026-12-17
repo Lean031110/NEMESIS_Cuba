@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Base comprobada (2026-12-12, `51bfdcf`):** portal, identidad, administración, territorio, movimiento autoritativo e interacción con lugares, teléfono de dos jugadores, chat, notificaciones, NPC, misiones, economía y ledger están en `main`. La PR #38 ya se integró. `npm run test:e2e` cubre cinco tamaños de Chromium en el recorrido individual. Ver [desarrollo local](docs/operations/LOCAL_DEVELOPMENT.md) y [decisiones de mundo pendientes de implementación](docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md).
+**Corte de documentación: 2026-12-17.** El HEAD de `main` inspeccionado es `9676288f503b60a70a5996f68f050aff404dbf2b`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
 
 <!-- /coderabbit-ai-generated:v1 -->
 
@@ -66,13 +66,13 @@ La explicación canónica del nombre, el acrónimo ficticio y su trasfondo se de
 
 ## Repositorio de trabajo
 
-Repositorio de trabajo independiente: `https://github.com/Lean031110/NEMESIS_Cuba` (público y con rama predeterminada `main` en la comprobación del 2026-12-09).
+Repositorio de trabajo: `https://github.com/Lean031110/NEMESIS_Cuba` (público; estado comprobado el 2026-12-17).
 
 El corpus se migró desde `Lean031110/NEMESIS_MCA` en la rama `game/nemesis-cuba-foundation-2026-12-02` (commit `d0486920221bd44cf864a234fe33b253f5509dbd`). El registro de la migración y su alcance está en [`MIGRATION.md`](MIGRATION.md).
 
 ## Lectura obligatoria
 
-La puerta de entrada es **`docs/README.md`**: índice canónico de los documentos 01–54, estados, fuentes por dominio, precedencia y rutas de lectura. La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
+La puerta de entrada es **`docs/README.md`**. Para precedencia, fuentes oficiales y tratamiento de contradicciones, consulta primero [`docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). El estado integrado vigente está en [`docs/status/CURRENT_STATUS.md`](docs/status/CURRENT_STATUS.md). La lista siguiente conserva el inventario inicial como referencia; consultar siempre el índice para documentos nuevos y rutas actualizadas.
 
 1. AGENT_GUIDE.md
 2. MASTER_PROMPT.md
