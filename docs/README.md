@@ -64,18 +64,18 @@ Leyenda de estado documental: **CANÓNICO** (fuente normativa vigente del domini
 | 50 | Auditoría final del repositorio | Preparación y riesgos al corte 2026-12-02 | HISTORICAL_SNAPSHOT (status/) |
 | 51 | Auditoría de reutilización del prototipo | Matriz KEEP/REFACTOR/REWRITE/DISCARD con evidencia | CANÓNICO (implementation/) |
 | 52 | Matriz de trazabilidad de requisitos | IDs estables requisito→módulo→API/evento→permiso→parámetro→test | CANÓNICO (implementation/) |
-| 53 | Fase A: fundación del repositorio y CI | Entrega, evidencia local y criterios de aceptación | CANÓNICO (implementation/) |
-| 54 | Auditoría del titular de Fase A | Hallazgos, correcciones, gates y secuencia de continuación | AUDITORÍA (implementation/) |
+| 53 | Fase A: fundación del repositorio y CI | Entrega inicial y evidencia local del 2026-12-03 | HISTORICAL_SNAPSHOT (implementation/) |
+| 54 | Auditoría del titular de Fase A | Hallazgos y gates al corte 2026-12-03 | HISTORICAL_SNAPSHOT (AUDITORÍA) |
 | — | Prompt operativo de movimiento, cámara y reloj continuo | Instrucciones de implementación y aceptación NC-101–NC-105 | CANÓNICO (implementation/) |
-| 69 | P1.1: atomicidad, reloj y readiness | Correcciones de P1 y evidencia PG17/18 | VERIFIED en laboratorio (status/) |
-| 70 | P2: movimiento autoritativo | Servidor, identidad, Phaser 4 y límites | IMPLEMENTED / VERIFIED (status/) |
+| 69 | P1.1: atomicidad, reloj y readiness | Evidencia PG17/18 de la entrega original | HISTORICAL_SNAPSHOT (status/) |
+| 70 | P2: movimiento autoritativo | Evidencia de movimiento cardinal P2 en zona TEST_ONLY | HISTORICAL_SNAPSHOT (status/) |
 | 71 | Contrato de API de movimiento | Rutas, cabeceras y flujo P2 cardinal heredado en zona TEST_ONLY; NC-103 destino pendiente | LEGACY_CONTRACT (architecture/) |
 | — | Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara | Decisiones NC-101–NC-105; reloj, input, rutas, interacciones, cámara y zoom | CANÓNICO · SPECIFIED; main conserva implementación heredada (architecture/) |
-| 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados separados | PUBLICADO (status/) |
+| 72 | Informe de entrega P1.1 + P2 + P2.1 | SHAs, CI y estados de su corte | HISTORICAL_SNAPSHOT (status/) |
 | 73 | Identidad propia de jugador | Cuenta, personaje, sesiones y correo | IMPLEMENTED / VERIFIED (architecture/) |
-| 74 | Verificación visual en navegador | Estado y método | VERIFIED con Chromium real (status/) |
+| 74 | Verificación visual en navegador | Evidencia Chromium del SHA indicado | HISTORICAL_SNAPSHOT (status/) |
 | 75 | Implementación de identidad y mundo | Rutas, flujo y seguridad | IMPLEMENTED (architecture/) |
-| 76 | Validación E2E real | Recorrido, capturas y resultados | VALIDATED (status/) |
+| 76 | Validación E2E real | Recorrido y capturas del SHA indicado | HISTORICAL_SNAPSHOT (status/) |
 | 85 | Cierre de la experiencia de dos jugadores | Amistad, chat WS, no leídos, bloqueo, E2E y límites | VALIDATED en rama (status/) |
 
 | 63 | Auditoría inicial y baseline del World Kernel | Diagnóstico, reutilización y primer incremento del Kernel | IMPLEMENTACIÓN / AUDITORÍA |
@@ -230,6 +230,8 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 
 ## 7. Novedades de la revisión 2026-12-03
 
+> **HISTORICAL_SNAPSHOT.** Esta sección registra una entrega documental/migración del 2026-12-03; sus ramas, recuentos, PR y estados de CI son los observados entonces. No sustituyen el inventario de `main` del 2026-12-17.
+
 - Índice reconstruido con registro 01–46 y estados documentales.
 - Documento 02 armonizado con el modelo de tres saldos (25) y con la separación Némesis Bank / BCN / Tesorería (04, 37).
 - Decisiones NC-064 a NC-066: autorización del prototipo local, su stack y la puerta de entrada documental.
@@ -239,6 +241,8 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - Se conservan los documentos 44 (parámetros) y 45 (contratos de módulos) incorporados en la misma fecha por la revisión documental paralela.
 
 ## 8. Novedades de la entrega de Fase A (2026-12-03, rama feature/phase-a-foundation)
+
+> **HISTORICAL_SNAPSHOT.** La afirmación «no hay workflow activo», PR #1 Draft y el estado del lockfile/Compose pertenecen a esa entrega inicial; no describen el estado actual. Los workflows presentes y su resultado se consultan directamente en `.github/workflows/` y GitHub Actions.
 
 - Verificación del repositorio y de la migración documental (corrección de dos filas duplicadas del índice; hallazgo DOC-02).
 - Restauración de los 8 `README.md` de subcarpeta que faltaban en la migración, con corrección de precedencia en dos (NC-068 Phaser y NC-072 Workers Builds; ver 53 §6).
@@ -254,7 +258,7 @@ Los documentos 01–35 permanecen en la raíz de `docs/` para no romper enlaces.
 - **¿Cómo gana dinero un jugador?** 02 §2, 14, 31.
 - **¿Qué puede comprar con NEM?** 25 §2 y §12, 41.
 - **¿Cómo se evita el pay-to-win?** 25, 41, NC-055.
-- **¿Cómo funciona el reloj y el descanso?** 07, 14 §9, NC-014 y NC-044.
+- **¿Cómo funciona el reloj y el descanso?** 07, 14 §9 y `architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` (NC-101/102); valores numéricos en doc 44.
 - **¿Qué pasa si el jugador se desconecta?** 07 §5, 14 §2, 39.
 - **¿Qué edificios y apps debe haber?** 28 §4 y §5.
 - **¿Qué assets comparten las ciudades y cómo se ven las viviendas?** VIS-001; implementación funcional de vivienda en 14 y 30.
@@ -273,10 +277,10 @@ NEMESIS_Cuba/                 # raíz del repositorio público de producción
 ├── AGENT_GUIDE.md
 ├── MASTER_PROMPT.md
 ├── brand/                       # marca original y guía
-├── apps/                        # React/Vite: web del jugador y admin (shells)
-├── services/                    # API Fastify y worker (esqueletos)
+├── apps/                        # React/Vite: web del jugador y admin
+├── services/                    # API Fastify modular y worker duradero
 ├── packages/                    # config, contratos, dominio y design-system compartido
-├── db/migrations/               # migraciones SQL versionadas
+├── db/migrations/               # migraciones SQL versionadas 0001–0030 en main (corte auditado)
 ├── tests/                       # pruebas transversales
 ├── assets/                      # recursos con licencias registradas
 └── docs/
