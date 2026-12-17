@@ -1,7 +1,8 @@
 # 71 — Contrato de API de movimiento autoritativo (P2)
 
-**Estado:** IMPLEMENTED en `feat/p2-authoritative-player-movement`.
-**Autoridad:** servidor. El cliente envía intención, nunca resultado.
+**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, aún pendiente de implementación versionada. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
+
+Este documento conserva el contrato HTTP cardinal que acepta la implementación actual y es referencia de compatibilidad/migración. No debe usarse como especificación para una nueva interfaz de movimiento. Fuente objetivo: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`.
 
 ## 1. Identidad
 
