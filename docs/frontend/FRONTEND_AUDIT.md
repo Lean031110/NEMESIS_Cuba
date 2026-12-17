@@ -1,5 +1,7 @@
 # Auditoría del frontend — NÉMESIS CUBA
 
+> **HISTORICAL_SNAPSHOT — auditoría realizada el 2026-12-09.** Las conclusiones de las secciones iniciales son anteriores a las entregas posteriores de teléfono, social, chat, economía, notificaciones y territorio. Conserva el diagnóstico como evidencia; no lo uses para afirmar el estado actual. Consulta `docs/status/CURRENT_STATUS.md` y el código del HEAD vigente.
+
 **Fecha:** 2026-12-09
 **Rama de trabajo:** `feature/frontend-progressive-development` (creada desde `main` `5a71004`)
 **Alcance:** `apps/web`, `apps/admin`, contratos de `services/api`, documentación UX y pruebas existentes.
