@@ -14,11 +14,13 @@ El índice `docs/README.md` es la puerta de entrada y localizador; no duplica to
 |---|---|---|
 | Identidad, misión y nombre del producto | `PRODUCT_IDENTITY_AND_NAME.md`, `PRODUCT_VISION_AND_COMMUNITY_SUSTAINABILITY.md` | Visión de destino no equivale a función implementada. |
 | Decisiones aprobadas | `docs/DECISION_LOG.md` | Las decisiones supersedidas se conservan como historial; prevalece la última decisión aprobada. |
+| Blueprint de producto y expansión | `docs/13_EXPANSION_MASTER_BLUEPRINT.md` | Fuente de diseño de destino; no se usa para inferir implementación. |
+| Auditorías de diseño/documentación | `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`, `docs/35_INTEGRATED_DOCS_AUDIT_AND_RELEASE_GATES_2026-12-02.md` | Snapshots de 2026-12-02; no rigen precedencia ni estado operativo actual. |
 | Arquitectura técnica | `docs/03_TECHNICAL_ARCHITECTURE.md`, `docs/implementation/48_IMPLEMENTATION_BASELINE_AND_DECISIONS_2026-12-02.md` | Contratos de módulo y estado implementado en sus fuentes especializadas. |
 | Reloj, siesta, movimiento, proximidad y cámara | `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` | NC-101–NC-105; prevalece sobre contratos, código y ejemplos históricos incompatibles. |
 | Reglas de tiempo y scheduler | `docs/07_REAL_TIME_AND_SCHEDULING.md` | La especificación espacial/temporal detalla las decisiones NC-101/102. |
 | Vida, vivienda y familia | `docs/14_CHARACTER_LIFE_HOME_FAMILY.md` | Valores numéricos sujetos al registro 44. |
-| Movimiento y transporte | `docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md` | `architecture/71_MOVEMENT_API_CONTRACT.md` describe el contrato P2 que está efectivamente implementado; NC-103 es el objetivo aprobado. |
+| Movimiento y transporte | `docs/16_MOVEMENT_TRANSPORT_LOGISTICS.md` | `architecture/71_MOVEMENT_API_CONTRACT.md` describe el protocolo cardinal heredado en zona TEST_ONLY; NC-103 es el objetivo aprobado por destino. |
 | Teléfono y notificaciones | `docs/18_PHONE_PWA_NOTIFICATIONS_ANNOUNCEMENTS.md` | `docs/notifications/README.md` describe implementación; doc 28 fija el catálogo de apps. |
 | Monedas, CADECA y mercados | `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md` | Docs 41, 79 y `economy/ECONOMY_MODEL.md`; doc 15 solo es antecedente donde esté marcado. |
 | Catálogo de experiencia y aplicaciones | `docs/28_PRODUCT_EXPERIENCE_AND_APPLICATION_CATALOG_2026-12-02.md` | Apps futuras se ocultan o etiquetan «Próximamente» hasta existir. |
