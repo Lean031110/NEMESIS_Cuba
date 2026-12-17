@@ -1,10 +1,11 @@
 # Catálogo de servicios
 
-**Fecha:** 2026-12-08.
-**Criterio:** solo se marca IMPLEMENTADO lo que tiene código, pruebas y persistencia
-verificable. Un documento de diseño no convierte un servicio en implementado.
+**Tipo:** inventario técnico con corte histórico 2026-12-08; algunos recuentos y estados de esa fecha ya no son actuales. Para estado operativo prevalece `docs/status/CURRENT_STATUS.md` (corte 2026-12-17). Para una decisión normativa prevalece el documento canónico de dominio.
+**Criterio:** solo se marca IMPLEMENTADO lo que tiene código integrado; VERIFIED requiere pruebas del SHA concreto. Un documento de diseño no convierte un servicio en implementado.
 
-## 1. Servicios implementados
+## 1. Servicios implementados en la línea de código
+
+Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La cadena de migraciones de main alcanzó `0030` el 2026-12-14.
 
 | Servicio | Paquete / ruta | Persistencia | Pruebas |
 |---|---|---|---|
@@ -29,11 +30,13 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 
 ## 2. Servicios parciales
 
+Los estados de esta sección son un inventario funcional, no un snapshot de checks actuales.
+
 | Servicio | Qué existe | Qué falta |
 |---|---|---|
-| Mundo | zona de prueba, posición, reloj y vida | mapa nacional, territorios, localizaciones completas |
-| Reloj del mundo | epoch, tick, pausa/reanudación persistida y vista por personaje | calendario de presentación y eventos programados |
-| Metabolismo | energía/hambre persistidos, desgaste y siesta de 30 s | alimentación, enfermedades y tick automático del worker |
+| Mundo | zona de prueba, posición, reloj, vida y catálogo/escenas territoriales por fases | mapa nacional completamente jugable, calles/escenas completas para todos los municipios y continuidad nacional |
+| Reloj del mundo | epoch/tick persistidos; el esquema heredado conserva pausa y offset de siesta | migración NC-101/102 a un único reloj continuo; calendario y scheduler deben consumir el mismo tiempo |
+| Metabolismo | energía/hambre, siesta de 30 s y catálogos de alimento por migraciones 0027–0028 | regla de reloj continuo NC-101/102; automatización y balance completos según doc 44 |
 | Gobierno | instituciones, tesorería, impuestos, administración | presupuesto ejecutado, normativas, políticas públicas |
 | Motor de reglas | regla económica `economy-v0` versionada y política de activación | motor genérico de políticas y gobierno |
 | Auditoría | `game_audit_log` para acciones de jugador, admin y sistema; administración social lee métricas agregadas | detección de anomalías y retención |
@@ -53,7 +56,7 @@ verificable. Un documento de diseño no convierte un servicio en implementado.
 - Aplicación de políticas dentro de los flujos de gobierno.
 - Misiones, eventos, encuestas, tutoriales y recompensas.
 - Social (relaciones, visitas, reputación, juegos sociales).
-- Producción, empresas, nómina y quiebras.
+- Quiebras, capacidades completas y simulación empresarial nacional/provincial aún pendientes de sus gates.
 - Vivienda visual (la lógica de compra/venta e impuesto sí existe).
 - Pasarela de pagos real (solo adaptadores desactivados por diseño).
 
@@ -89,7 +92,7 @@ graph TD
 La dirección es siempre hacia reglas puras y contratos; ningún paquete puro
 importa Fastify, `pg` ni el worker.
 
-## Actualización 2026-12-08
+## Snapshot histórico — actualización 2026-12-08
 
 | Servicio | Estado | Nota |
 |---|---|---|
@@ -99,3 +102,8 @@ importa Fastify, `pg` ni el worker.
 | Auditoría | PARCIAL | `game_audit_log` + `game_policy_decision`; falta detección de anomalías |
 | Chat | FUNCIONAL | Privado 1:1, canal nacional de solo lectura, canales `test_only`, idempotencia, cursor, bloqueo, mute, reportes, moderación auditada y WebSocket |
 | Infraestructura | VERIFICADA | Docker multi-stage, 16 migraciones, `/health/live` y `/health/ready` |
+
+
+## Precedencia vigente
+
+Este catálogo no reemplaza los contratos de cada dominio. Para decisiones de reloj, siesta, movimiento, proximidad y cámara consulta `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`; para UI, docs 18/39/47; para parámetros, doc 44. La línea base real de main al 2026-12-17 y las limitaciones conocidas están en `docs/status/CURRENT_STATUS.md`. La secuencia de migraciones SQL en main termina en `0030`; una migración descrita en una PR abierta no forma parte de este catálogo integrado.
