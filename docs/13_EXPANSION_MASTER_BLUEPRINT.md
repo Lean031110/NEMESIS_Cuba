@@ -1,6 +1,6 @@
 # 13 — Plano maestro de ampliación e integración
 
-**Estado:** especificación de diseño en F0. No hay funciones implementadas.
+**Estado:** blueprint de diseño y destino del producto, creado en F0. Parte de los sistemas descritos ya está implementada por módulos en `main`; otras capacidades siguen SPECIFIED o BLOCKED. Este documento no es un informe de implementación. La precedencia de requisitos y la situación actual se consultan en `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` y `docs/status/CURRENT_STATUS.md`.
 
 ## 1. Visión ampliada
 
