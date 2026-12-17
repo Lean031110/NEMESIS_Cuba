@@ -1,7 +1,6 @@
 # Contrato para el frontend
 
-**Estado:** backend estable para los dominios implementados; los dominios no
-implementados se marcan explícitamente.
+**Estado:** snapshot de contratos HTTP expuestos por el backend de `main` al corte 2026-12-17. Las reglas de producto aprobadas pueden haber supersedido comportamientos heredados; no usar este documento por sí solo para definir el comportamiento objetivo.
 **Base:** `http://localhost:3000` en local.
 **Versionado:** prefijo `/worlds/:worldId`; cambios incompatibles requieren una
 versión nueva de contrato.
@@ -128,10 +127,13 @@ POST /worlds/:worldId/players/me/rest
 GET  /worlds/:worldId/players/me/inventory
 ```
 
-`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y
-`worldTimeMs` del personaje. Durante la siesta, `worldTimeMs` no avanza para ese
-personaje. `POST .../rest` inicia una siesta de 30 s; repetirlo mientras está
-activa devuelve la misma ventana sin duplicar la recuperación.
+`GET .../life` devuelve energía, hambre, ánimo, la ventana de siesta y `worldTimeMs`.
+
+**Comportamiento heredado presente en main al corte:** `game-store` conserva `time_offset_ms`/`siesta_world_start_ms` y calcula una vista individual congelada durante la siesta. Esta semántica está obsoleta frente a NC-101/NC-102 y no es la regla objetivo del juego. No crear nuevas dependencias de producto sobre ese offset.
+
+**Contrato objetivo aprobado:** `worldTimeMs` debe representar el mismo reloj mundial continuo para todos los personajes; el tiempo avanza durante siesta, desconexión y mantenimiento. La siesta de 30 s es una actividad del personaje: bloquea movimiento/acciones incompatibles, el mundo y las necesidades continúan y la recuperación se aplica una sola vez al completar. La migración de campos/pausa histórica y la sustitución del contrato de tiempo requieren una migración aditiva contigua y pruebas; no se consideran completadas en main. Fuente normativa: [NC-101–NC-105](WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md) y [doc 07](../07_REAL_TIME_AND_SCHEDULING.md).
+
+`POST .../rest` inicia la ventana de 30 s; repetirlo mientras está activa devuelve la misma ventana sin duplicar la recuperación.
 
 ```json
 {
@@ -157,6 +159,8 @@ El inventario devuelve solo unidades del personaje autenticado:
   ]
 }
 ```
+
+**Compatibilidad heredada:** las rutas administrativas históricas de pausa/reanudación que aparecen en ejemplos anteriores no forman parte del contrato objetivo NC-101. El reloj productivo no debe tener operación de pausa. No añadir nuevos consumidores a esas rutas; retirarlas mediante la migración/entrega aprobada, con tests de rechazo y continuidad.
 
 Administración (requiere `ADMIN_TOKEN`; sin él responde 403):
 
