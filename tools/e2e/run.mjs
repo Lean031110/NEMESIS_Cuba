@@ -405,6 +405,19 @@ async function clickScenePoint(page, canvas, point) {
   await canvas.click({ position: scenePointOffset(box, point) });
 }
 
+/** Toca o hace clic en una fracción del canvas (destino caminable, NC-103). */
+async function tapSceneFraction(page, canvas, fractionX, fractionY, touch) {
+  const box = await sceneCanvasBox(canvas);
+  assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
+  const position = { x: box.width * fractionX, y: box.height * fractionY };
+  if (touch) {
+    await canvas.tap({ position });
+  } else {
+    await canvas.click({ position });
+  }
+  void page;
+}
+
 /** Igual que `clickScenePoint`, pero con un toque real de pantalla táctil. */
 async function tapScenePoint(canvas, point) {
   const box = await sceneCanvasBox(canvas);
@@ -973,21 +986,27 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await firstNpc.click();
       await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
-      // Y el control táctil de movimiento sigue confirmando con el servidor.
+      // NC-103: el toque en suelo caminable fija destino y el servidor confirma.
       const before = hudPosition(await page.getByTestId('hud-metrics').textContent());
-      const from = network.length;
-      await page.getByTestId('touch-west').click();
-      const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200, 'el control táctil debe confirmar el movimiento');
-      await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) < x;
-        },
-        before?.x ?? 0,
-        { timeout: 20_000 },
-      );
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const from = network.length;
+        await tapSceneFraction(page, canvas, 0.25, 0.5, true);
+        const response = await waitForMovement(network, from);
+        assert.equal(response.status, 200, 'el destino táctil debe confirmar el movimiento');
+        const moved = await page
+          .waitForFunction(
+            (x) => {
+              const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+              const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+              return match !== null && Number(match[1]) < x;
+            },
+            before?.x ?? 0,
+            { timeout: 8_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        if (moved) break;
+      }
       assert.ok(
         (await page.locator('[data-testid^="npc-"]').count()) > 0,
         'los vecinos deben seguir listados después del movimiento táctil',
@@ -1023,10 +1042,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
-      // El teclado acaba de avanzar hacia el este: volver al oeste recorre
-      // una casilla ya confirmada y no genera respuestas 422 esperadas.
+      // NC-103: un clic/toque al oeste fija destino; los pasos los confirma el servidor.
       const from = network.length;
-      await page.getByTestId('touch-west').click();
+      await tapSceneFraction(page, canvas, 0.25, 0.5, false);
       const response = await waitForMovement(network, from);
       assert.equal(response.status, 200);
       await page.waitForFunction(

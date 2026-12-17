@@ -9,41 +9,36 @@ const ROW: ClockRow = {
   pausedAtMs: null,
   pauseReason: null,
   version: 1,
+  maxPublishedMs: 1_000,
 };
 
-describe('reloj del mundo', () => {
-  it('avanza con el tiempo real y calcula el tick', () => {
+describe('reloj del mundo continuo (NC-101)', () => {
+  it('avanza 1:1 con el tiempo real y calcula el tick', () => {
     expect(worldTimeAt(ROW, 70_000)).toBe(61_000);
     expect(tickAt(61_000, 60_000)).toBe(1);
   });
 
-  it('no avanza mientras está pausado', () => {
-    expect(worldTimeAt({ ...ROW, pausedAtMs: 20_000, pauseReason: 'evento' }, 90_000)).toBe(1_000);
+  it('una fila histórica con pausa no congela el reloj', () => {
+    expect(worldTimeAt({ ...ROW, pausedAtMs: 20_000, pauseReason: 'evento' }, 90_000)).toBe(81_000);
   });
 
-  it('congela el tiempo del personaje durante la siesta', () => {
+  it('la siesta no congela ni desplaza la hora del personaje', () => {
     const state = {
       siesta: { startedAtMs: 10_000, endsAtMs: 40_000 },
       timeOffsetMs: 0,
       siestaWorldStartMs: 1_000,
     };
-    expect(characterWorldTimeAt(ROW, 40_000, state)).toBe(1_000);
+    expect(characterWorldTimeAt(ROW, 40_000, state)).toBe(worldTimeAt(ROW, 40_000));
   });
 
-  it('conserva el descuento después de completar la siesta', () => {
+  it('no aplica compensaciones antiguas de siesta', () => {
     const state = { siesta: null, timeOffsetMs: 30_000, siestaWorldStartMs: null };
-    expect(characterWorldTimeAt(ROW, 50_000, state)).toBe(11_000);
-    expect(characterWorldTimeAt(ROW, 350_000, state)).toBe(311_000);
+    expect(characterWorldTimeAt(ROW, 50_000, state)).toBe(worldTimeAt(ROW, 50_000));
+    expect(characterWorldTimeAt(ROW, 350_000, state)).toBe(worldTimeAt(ROW, 350_000));
   });
 
   it('no permite que un reloj atrasado reste tiempo', () => {
     expect(worldTimeAt(ROW, 5_000)).toBe(1_000);
-    expect(
-      characterWorldTimeAt(ROW, 5_000, {
-        siesta: null,
-        timeOffsetMs: 60_000,
-        siestaWorldStartMs: null,
-      }),
-    ).toBe(0);
+    expect(characterWorldTimeAt(ROW, 5_000)).toBe(1_000);
   });
 });

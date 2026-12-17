@@ -41,28 +41,28 @@ describe('regla de siesta (producto)', () => {
     expect(capped.recoveredEnergy).toBe(10);
   });
 
-  it('no avanza el reloj del mundo durante la siesta', () => {
+  it('el reloj del mundo avanza también durante la siesta (NC-101/102)', () => {
     const siesta = startSiesta(5_000);
-    expect(worldTimeAfter(1_000, 5_000, 35_000, [siesta])).toBe(1_000);
-    expect(activeElapsedMs(5_000, 35_000, [siesta])).toBe(0);
-    expect(worldTimeAfter(1_000, 0, 40_000, [siesta])).toBe(1_000 + 10_000);
+    expect(worldTimeAfter(1_000, 5_000, 35_000, [siesta])).toBe(31_000);
+    expect(activeElapsedMs(5_000, 35_000, [siesta])).toBe(30_000);
+    expect(worldTimeAfter(1_000, 0, 40_000, [siesta])).toBe(41_000);
   });
 
-  it('excluye siestas solapadas parcialmente', () => {
+  it('cuenta el tiempo real completo aunque haya siestas solapadas', () => {
     const siesta = startSiesta(10_000);
-    expect(activeElapsedMs(0, 20_000, [siesta])).toBe(10_000);
-    expect(activeElapsedMs(20_000, 40_000, [siesta])).toBe(0);
-    expect(activeElapsedMs(0, 40_000, [siesta])).toBe(10_000);
+    expect(activeElapsedMs(0, 20_000, [siesta])).toBe(20_000);
+    expect(activeElapsedMs(20_000, 40_000, [siesta])).toBe(20_000);
+    expect(activeElapsedMs(0, 40_000, [siesta])).toBe(40_000);
   });
 
-  it('aplica desgaste solo al tiempo activo', () => {
+  it('aplica desgaste con el tiempo real completo, también en siesta', () => {
     const siesta = startSiesta(0);
     const active = activeElapsedMs(0, 2 * 3_600_000, [siesta]);
     const state = applyPassiveDecay(createLifeState(), active);
-    expect(active).toBe(2 * 3_600_000 - 30_000);
+    expect(active).toBe(2 * 3_600_000);
     expect(state.energy).toBeLessThan(100);
     expect(state.hunger).toBeLessThan(100);
-    expect(state.hunger).toBeCloseTo(100 - 4 * ((2 * 3_600_000 - 30_000) / 3_600_000), 3);
+    expect(state.hunger).toBeCloseTo(100 - 4 * 2, 3);
   });
 
   it('la saciedad disminuye con el tiempo activo y no se queda en 100', () => {

@@ -1,14 +1,29 @@
-import type { Pool, PoolClient } from 'pg';
+import type { Pool } from 'pg';
 import type { Siesta } from '@nemesis/domain';
 
+/**
+ * Reloj mundial continuo (NC-101).
+ *
+ * El tiempo del mundo avanza siempre 1:1 con el tiempo real del servidor. No
+ * existe pausa global ni individual. Las anclas (`epoch_ms`, `last_real_ms`)
+ * son estables y el máximo publicado se persiste de forma monotónica bajo
+ * bloqueo de fila: un reinicio, una lectura concurrente o una réplica atrasada
+ * nunca hacen retroceder el reloj.
+ *
+ * `pausedAtMs` y `pauseReason` se conservan en el tipo solo como lectura de
+ * filas históricas (0031 las normaliza a NULL) y nunca alteran el cálculo.
+ */
 export interface ClockRow {
   readonly worldId: string;
   readonly epochMs: number;
   readonly lastRealMs: number;
   readonly tickMs: number;
+  /** @deprecated Solo compatibilidad de lectura; siempre null tras 0031. */
   readonly pausedAtMs: number | null;
+  /** @deprecated Solo compatibilidad de lectura; siempre null tras 0031. */
   readonly pauseReason: string | null;
   readonly version: number;
+  readonly maxPublishedMs?: number;
 }
 
 export interface ClockView {
@@ -16,14 +31,18 @@ export interface ClockView {
   readonly worldTimeMs: number;
   readonly tick: number;
   readonly tickMs: number;
+  /** @deprecated El mundo nunca se pausa (NC-101). Siempre false. */
   readonly paused: boolean;
-  readonly pausedAtMs: number | null;
-  readonly pauseReason: string | null;
+  /** @deprecated Siempre null. */
+  readonly pausedAtMs: null;
+  /** @deprecated Siempre null. */
+  readonly pauseReason: null;
+  readonly maxPublishedMs: number;
   readonly version: number;
 }
 
+/** Tiempo continuo: un segundo real es un segundo de mundo. */
 export function worldTimeAt(row: ClockRow, nowMs: number): number {
-  if (row.pausedAtMs !== null) return row.epochMs;
   return row.epochMs + Math.max(0, nowMs - row.lastRealMs);
 }
 
@@ -33,25 +52,20 @@ export function tickAt(worldTimeMs: number, tickMs: number): number {
 
 export interface CharacterTimeState {
   readonly siesta: Siesta | null;
-  readonly timeOffsetMs: number;
-  readonly siestaWorldStartMs: number | null;
+  readonly timeOffsetMs?: number;
+  readonly siestaWorldStartMs?: number | null;
 }
 
 /**
- * Tiempo del mundo visto por un personaje. Durante la siesta queda congelado en
- * el instante de inicio; al completarla se descuenta el tiempo ya acumulado y la
- * ventana se conserva en `timeOffsetMs`.
+ * Todos los personajes observan el mismo tiempo mundial. La siesta es una
+ * actividad de 30 s reales y no congela ni desplaza la hora del personaje.
  */
 export function characterWorldTimeAt(
   row: ClockRow,
   nowMs: number,
-  state: CharacterTimeState,
+  _state?: CharacterTimeState,
 ): number {
-  if (state.siesta !== null && state.siestaWorldStartMs !== null) {
-    return Math.max(0, state.siestaWorldStartMs - state.timeOffsetMs);
-  }
-  const world = row.pausedAtMs !== null ? row.epochMs : worldTimeAt(row, nowMs);
-  return Math.max(0, world - state.timeOffsetMs);
+  return Math.max(0, worldTimeAt(row, nowMs));
 }
 
 interface ClockDbRow {
@@ -62,9 +76,11 @@ interface ClockDbRow {
   paused_at_ms: string | null;
   pause_reason: string | null;
   version: string;
+  max_published_ms: string | null;
 }
 
 function toRow(row: ClockDbRow): ClockRow {
+  const maxPublishedMs = row.max_published_ms === null ? undefined : Number(row.max_published_ms);
   return {
     worldId: row.world_id,
     epochMs: Number(row.epoch_ms),
@@ -73,25 +89,32 @@ function toRow(row: ClockDbRow): ClockRow {
     pausedAtMs: row.paused_at_ms === null ? null : Number(row.paused_at_ms),
     pauseReason: row.pause_reason,
     version: Number(row.version),
+    ...(maxPublishedMs === undefined ? {} : { maxPublishedMs }),
   };
 }
 
+function monotonicWorldTime(row: ClockRow, nowMs: number): number {
+  const candidate = worldTimeAt(row, nowMs);
+  return Math.max(row.maxPublishedMs ?? candidate, candidate);
+}
+
 function toView(row: ClockRow, nowMs: number): ClockView {
-  const worldTimeMs = worldTimeAt(row, nowMs);
+  const worldTimeMs = monotonicWorldTime(row, nowMs);
   return {
     worldId: row.worldId,
     worldTimeMs,
     tick: tickAt(worldTimeMs, row.tickMs),
     tickMs: row.tickMs,
-    paused: row.pausedAtMs !== null,
-    pausedAtMs: row.pausedAtMs,
-    pauseReason: row.pauseReason,
+    paused: false,
+    pausedAtMs: null,
+    pauseReason: null,
+    maxPublishedMs: Math.max(row.maxPublishedMs ?? worldTimeMs, worldTimeMs),
     version: row.version,
   };
 }
 
 const SELECT_CLOCK = `SELECT world_id, epoch_ms, last_real_ms, tick_ms, paused_at_ms,
-                             pause_reason, version
+                             pause_reason, version, max_published_ms
                       FROM game_world_clock WHERE world_id = $1`;
 
 export class WorldClockStore {
@@ -108,13 +131,14 @@ export class WorldClockStore {
 
   async ensure(worldId: string, nowMs: number): Promise<void> {
     await this.#pool.query(
-      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
-       VALUES ($1, $2, $2, $3)
+      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms, max_published_ms)
+       VALUES ($1, $2, $2, $3, $2)
        ON CONFLICT (world_id) DO NOTHING`,
       [worldId, nowMs, this.#tickMs],
     );
   }
 
+  /** Lectura sin avanzar el máximo publicado (para usos internos de solo lectura). */
   async row(worldId: string, nowMs: number): Promise<ClockRow> {
     await this.ensure(worldId, nowMs);
     const result = await this.#pool.query<ClockDbRow>(SELECT_CLOCK, [worldId]);
@@ -123,75 +147,43 @@ export class WorldClockStore {
     return toRow(row);
   }
 
+  /**
+   * Lectura autoritativa del reloj. Serializa por fila y confirma el máximo
+   * publicado antes de responder. Si el commit falla, no se publica la muestra.
+   */
   async get(worldId: string, nowMs: number): Promise<ClockView> {
-    return toView(await this.row(worldId, nowMs), nowMs);
-  }
-
-  async pause(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
-      if (row.pausedAtMs !== null) return row;
-      return {
-        ...row,
-        epochMs: worldTimeAt(row, nowMs),
-        lastRealMs: nowMs,
-        pausedAtMs: nowMs,
-        pauseReason: reason,
-        version: row.version + 1,
-      };
-    });
-  }
-
-  async resume(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.#mutate(worldId, nowMs, (row) => {
-      if (row.pausedAtMs === null) return row;
-      return {
-        ...row,
-        lastRealMs: nowMs,
-        pausedAtMs: null,
-        pauseReason: null,
-        version: row.version + 1,
-      };
-    });
-  }
-
-  async #mutate(
-    worldId: string,
-    nowMs: number,
-    change: (row: ClockRow) => ClockRow,
-  ): Promise<ClockView> {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
-      await this.#ensureWithClient(client, worldId, nowMs);
+      await client.query(
+        `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms, max_published_ms)
+         VALUES ($1, $2, $2, $3, $2)
+         ON CONFLICT (world_id) DO NOTHING`,
+        [worldId, nowMs, this.#tickMs],
+      );
       const result = await client.query<ClockDbRow>(`${SELECT_CLOCK} FOR UPDATE`, [worldId]);
       const current = result.rows[0];
       if (current === undefined) throw new Error('reloj del mundo no disponible');
-      const next = change(toRow(current));
-      if (next.version !== Number(current.version)) {
-        await client.query(
+      const row = toRow(current);
+      const published = Math.max(row.maxPublishedMs ?? 0, worldTimeAt(row, nowMs));
+      let nextVersion = row.version;
+      if (published !== row.maxPublishedMs) {
+        const updated = await client.query<{ version: string }>(
           `UPDATE game_world_clock
-              SET epoch_ms = $2, last_real_ms = $3, paused_at_ms = $4,
-                  pause_reason = $5, version = $6, updated_at = now()
-            WHERE world_id = $1`,
-          [worldId, next.epochMs, next.lastRealMs, next.pausedAtMs, next.pauseReason, next.version],
+              SET max_published_ms = $2, version = version + 1, updated_at = now()
+            WHERE world_id = $1
+            RETURNING version`,
+          [worldId, published],
         );
+        nextVersion = Number(updated.rows[0]?.version ?? row.version + 1);
       }
       await client.query('COMMIT');
-      return toView(next, nowMs);
+      return toView({ ...row, maxPublishedMs: published, version: nextVersion }, nowMs);
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
     } finally {
       client.release();
     }
-  }
-
-  async #ensureWithClient(client: PoolClient, worldId: string, nowMs: number): Promise<void> {
-    await client.query(
-      `INSERT INTO game_world_clock (world_id, epoch_ms, last_real_ms, tick_ms)
-       VALUES ($1, $2, $2, $3)
-       ON CONFLICT (world_id) DO NOTHING`,
-      [worldId, nowMs, this.#tickMs],
-    );
   }
 }

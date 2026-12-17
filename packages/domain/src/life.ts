@@ -137,33 +137,33 @@ export function completeSiesta(
   };
 }
 
-/** Tiempo activo entre dos instantes, excluyendo las ventanas de siesta. */
+/**
+ * Tiempo transcurrido entre dos instantes reales.
+ *
+ * NC-102: las siestas son actividades del personaje, no pausas. El desgaste
+ * pasivo y el reloj mundial usan el tiempo real completo, también durante la
+ * siesta. El parámetro se conserva solo por compatibilidad de firma.
+ */
 export function activeElapsedMs(
   startMs: number,
   endMs: number,
-  siestas: readonly Siesta[],
+  _siestas: readonly Siesta[] = [],
 ): number {
   assertNonNegative(startMs, 'startMs');
   assertNonNegative(endMs, 'endMs');
   if (endMs < startMs) throw new LifeRuleError('endMs no puede ser anterior a startMs');
-  let paused = 0;
-  for (const siesta of siestas) {
-    const overlapStart = Math.max(startMs, siesta.startedAtMs);
-    const overlapEnd = Math.min(endMs, siesta.endsAtMs);
-    if (overlapEnd > overlapStart) paused += overlapEnd - overlapStart;
-  }
-  return Math.max(0, endMs - startMs - paused);
+  return endMs - startMs;
 }
 
 /**
- * Instante del mundo tras un intervalo de tiempo real. Si todo el intervalo
- * transcurrió dentro de una siesta, el reloj del mundo no avanza.
+ * Instante del mundo tras un intervalo de tiempo real: avanza siempre 1:1,
+ * sin descontar ventanas de siesta.
  */
 export function worldTimeAfter(
   worldMs: number,
   startMs: number,
   endMs: number,
-  siestas: readonly Siesta[],
+  siestas: readonly Siesta[] = [],
 ): number {
   return worldMs + activeElapsedMs(startMs, endMs, siestas);
 }

@@ -178,15 +178,23 @@ export class GameStore {
   }
 
   async getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
+    const view = await this.clock.get(worldId, nowMs);
     const clock = await this.clock.row(worldId, nowMs);
     const life = await this.life.get(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    return {
+      ...life,
+      worldTimeMs: Math.max(view.worldTimeMs, characterWorldTimeAt(clock, nowMs, life)),
+    };
   }
 
   async startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
+    const view = await this.clock.get(worldId, nowMs);
     const clock = await this.clock.row(worldId, nowMs);
     const life = await this.life.startSiesta(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    return {
+      ...life,
+      worldTimeMs: Math.max(view.worldTimeMs, characterWorldTimeAt(clock, nowMs, life)),
+    };
   }
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
@@ -498,14 +506,6 @@ export class GameStore {
     options: { limit?: number; offset?: number } = {},
   ): Promise<{ items: AuditEntry[]; total: number }> {
     return this.audit.list(worldId, options);
-  }
-
-  async pauseClock(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.clock.pause(worldId, nowMs, reason);
-  }
-
-  async resumeClock(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.clock.resume(worldId, nowMs);
   }
 
   async listNpcs(worldId: string): Promise<NpcAgentView[]> {

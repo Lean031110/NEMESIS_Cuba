@@ -1146,22 +1146,23 @@
   width: 100% !important;
   height: 100% !important;
 }
-.touch-controls {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+.camera-controls {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--nc-space-1);
 }
-.touch-controls button {
-  min-height: var(--nc-control-height-compact);
-  font-size: var(--nc-font-size-base);
+.place-context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--nc-space-2);
+  padding: var(--nc-space-2);
+  border-left: 3px solid var(--nc-color-success);
   border-radius: var(--nc-radius-sm);
-  border: 1px solid var(--nc-color-border);
-  background: var(--nc-color-surface-raised);
-  color: var(--nc-color-text);
-  touch-action: manipulation;
+  background: var(--nc-color-success-soft);
 }
-.touch-controls button:active {
-  background: color-mix(in srgb, var(--nc-color-warning) 20%, transparent);
+.place-context span {
+  color: var(--nc-color-text-muted);
 }
 .event-list {
   display: grid;
@@ -1567,10 +1568,8 @@ button.link {
   font-size: var(--nc-font-size-2xs);
   overflow-wrap: anywhere;
 }
-.touch-controls button {
-  min-width: var(--nc-control-height);
-  min-height: var(--nc-control-height);
-  font-size: var(--nc-font-size-base);
+.camera-controls button {
+  min-height: var(--nc-control-height-compact);
 }
 @media (max-width: 420px) {
   .hud-chips {

@@ -10,8 +10,20 @@ import {
   type LifeState,
   type Siesta,
 } from '@nemesis/domain';
-import { worldTimeAt, type ClockRow } from './clock.js';
+import type { ClockRow } from './clock.js';
 
+/**
+ * Vida y siesta (NC-102).
+ *
+ * La siesta es una actividad de 30 s reales. El mundo y las necesidades siguen
+ * avanzando: el desgaste pasivo se calcula siempre con el tiempo real
+ * transcurrido, también durante la siesta. Al vencer, la recuperación se
+ * aplica una sola vez en la misma transacción que limpia la actividad.
+ *
+ * `timeOffsetMs` y `siestaWorldStartMs` se conservan en la vista solo por
+ * compatibilidad de contrato: siempre valen 0 y null. No existe una segunda
+ * línea temporal del personaje.
+ */
 export interface LifeView {
   readonly worldId: string;
   readonly characterId: string;
@@ -19,7 +31,9 @@ export interface LifeView {
   readonly hunger: number;
   readonly mood: string;
   readonly siesta: Siesta | null;
+  /** @deprecated La siesta no desplaza el tiempo. Siempre 0. */
   readonly timeOffsetMs: number;
+  /** @deprecated La siesta no congela el reloj. Siempre null. */
   readonly siestaWorldStartMs: number | null;
   readonly version: number;
   readonly updatedAtMs: number;
@@ -51,9 +65,8 @@ function toView(row: LifeDbRow): LifeView {
       row.siesta_started_ms === null || row.siesta_ends_ms === null
         ? null
         : { startedAtMs: Number(row.siesta_started_ms), endsAtMs: Number(row.siesta_ends_ms) },
-    timeOffsetMs: Number(row.time_offset_ms),
-    siestaWorldStartMs:
-      row.siesta_world_start_ms === null ? null : Number(row.siesta_world_start_ms),
+    timeOffsetMs: 0,
+    siestaWorldStartMs: null,
     version: Number(row.version),
     updatedAtMs: row.updated_at.getTime(),
   };
@@ -70,60 +83,44 @@ function moodFor(state: LifeState): string {
 interface AdvancedLife {
   state: LifeState;
   siesta: Siesta | null;
-  siestaWorldStartMs: number | null;
-  timeOffsetMs: number;
+  siestaWorldStartMs: null;
+  timeOffsetMs: 0;
   lastAppliedMs: number;
   changed: boolean;
 }
 
-/** Aplica el paso del tiempo sin permitir que la siesta consuma vida. */
+/**
+ * Avanza la vida con tiempo real. La siesta no suspende el desgaste; solo
+ * añade la recuperación una vez cuando vence su ventana de 30 s.
+ */
 export function advanceLife(
   state: LifeState,
   siesta: Siesta | null,
   lastAppliedMs: number,
   nowMs: number,
-  timeOffsetMs = 0,
-  siestaWorldStartMs: number | null = null,
 ): AdvancedLife {
   let current = createLifeState(state);
   let nextSiesta = siesta;
-  let nextSiestaWorldStart = siestaWorldStartMs;
-  const offset = timeOffsetMs;
   let last = lastAppliedMs;
   let changed = false;
 
-  if (nextSiesta !== null && nowMs >= nextSiesta.endsAtMs) {
-    if (last < nextSiesta.startedAtMs) {
-      current = applyPassiveDecay(current, nextSiesta.startedAtMs - last);
-    }
-    current = completeSiesta(current, nextSiesta, nowMs).state;
-    const after = Math.max(nextSiesta.endsAtMs, last);
-    if (nowMs > after) current = applyPassiveDecay(current, nowMs - after);
-    nextSiesta = null;
-    nextSiestaWorldStart = null;
-    last = nowMs;
-    changed = true;
-  } else if (nextSiesta !== null) {
-    const activeUntil = Math.min(nowMs, nextSiesta.startedAtMs);
-    if (activeUntil > last) {
-      current = applyPassiveDecay(current, activeUntil - last);
-      changed = true;
-    }
-    if (nowMs > last) {
-      last = nowMs;
-      changed = true;
-    }
-  } else if (nowMs > last) {
+  if (nowMs > last) {
     current = applyPassiveDecay(current, nowMs - last);
     last = nowMs;
+    changed = true;
+  }
+
+  if (nextSiesta !== null && nowMs >= nextSiesta.endsAtMs) {
+    current = completeSiesta(current, nextSiesta, nowMs).state;
+    nextSiesta = null;
     changed = true;
   }
 
   return {
     state: current,
     siesta: nextSiesta,
-    siestaWorldStartMs: nextSiestaWorldStart,
-    timeOffsetMs: offset,
+    siestaWorldStartMs: null,
+    timeOffsetMs: 0,
     lastAppliedMs: last,
     changed,
   };
@@ -146,7 +143,7 @@ export class LifeStore {
     worldId: string,
     characterId: string,
     nowMs: number,
-    clock: ClockRow,
+    _clock?: ClockRow,
   ): Promise<LifeView> {
     const client = await this.#pool.connect();
     try {
@@ -162,12 +159,7 @@ export class LifeStore {
             },
         Number(row.last_applied_ms),
         nowMs,
-        Number(row.time_offset_ms),
-        row.siesta_world_start_ms === null ? null : Number(row.siesta_world_start_ms),
       );
-      if (row.siesta_started_ms !== null && advanced.siesta === null) {
-        advanced.timeOffsetMs += excludedWorldMs(row, clock, nowMs);
-      }
       if (advanced.changed) {
         await this.#write(client, worldId, characterId, advanced, row.version);
       }
@@ -179,9 +171,8 @@ export class LifeStore {
         mood: moodFor(advanced.state),
         siesta_started_ms: advanced.siesta === null ? null : String(advanced.siesta.startedAtMs),
         siesta_ends_ms: advanced.siesta === null ? null : String(advanced.siesta.endsAtMs),
-        siesta_world_start_ms:
-          advanced.siestaWorldStartMs === null ? null : String(advanced.siestaWorldStartMs),
-        time_offset_ms: String(advanced.timeOffsetMs),
+        siesta_world_start_ms: null,
+        time_offset_ms: '0',
         last_applied_ms: String(advanced.lastAppliedMs),
         version: advanced.changed ? String(Number(row.version) + 1) : row.version,
       });
@@ -198,7 +189,7 @@ export class LifeStore {
     worldId: string,
     characterId: string,
     nowMs: number,
-    clock: ClockRow,
+    _clock?: ClockRow,
   ): Promise<LifeView> {
     const client = await this.#pool.connect();
     try {
@@ -214,12 +205,7 @@ export class LifeStore {
             },
         Number(row.last_applied_ms),
         nowMs,
-        Number(row.time_offset_ms),
-        row.siesta_world_start_ms === null ? null : Number(row.siesta_world_start_ms),
       );
-      if (row.siesta_started_ms !== null && advanced.siesta === null) {
-        advanced.timeOffsetMs += excludedWorldMs(row, clock, nowMs);
-      }
       if (advanced.siesta !== null) {
         if (advanced.changed) {
           await this.#write(client, worldId, characterId, advanced, row.version);
@@ -232,33 +218,29 @@ export class LifeStore {
           mood: moodFor(advanced.state),
           siesta_started_ms: String(advanced.siesta.startedAtMs),
           siesta_ends_ms: String(advanced.siesta.endsAtMs),
-          siesta_world_start_ms:
-            advanced.siestaWorldStartMs === null ? null : String(advanced.siestaWorldStartMs),
-          time_offset_ms: String(advanced.timeOffsetMs),
+          siesta_world_start_ms: null,
+          time_offset_ms: '0',
           last_applied_ms: String(advanced.lastAppliedMs),
           version: advanced.changed ? String(Number(row.version) + 1) : row.version,
         });
       }
       const siesta = createSiesta(nowMs);
       const next: AdvancedLife = {
-        state: advanced.state,
+        ...advanced,
         siesta,
-        siestaWorldStartMs: worldTimeAt(clock, nowMs),
-        timeOffsetMs: advanced.timeOffsetMs,
-        lastAppliedMs: nowMs,
         changed: true,
       };
       await this.#write(client, worldId, characterId, next, row.version);
       await client.query('COMMIT');
       return toView({
         ...row,
-        energy: advanced.state.energy.toFixed(3),
-        hunger: advanced.state.hunger.toFixed(3),
-        mood: moodFor(advanced.state),
+        energy: next.state.energy.toFixed(3),
+        hunger: next.state.hunger.toFixed(3),
+        mood: moodFor(next.state),
         siesta_started_ms: String(siesta.startedAtMs),
         siesta_ends_ms: String(siesta.endsAtMs),
-        siesta_world_start_ms: String(next.siestaWorldStartMs),
-        time_offset_ms: String(next.timeOffsetMs),
+        siesta_world_start_ms: null,
+        time_offset_ms: '0',
         last_applied_ms: String(nowMs),
         version: String(Number(row.version) + 1),
       });
@@ -302,9 +284,9 @@ export class LifeStore {
       `UPDATE game_character_life
           SET energy = $3, hunger = $4, mood = $5,
               siesta_started_ms = $6, siesta_ends_ms = $7,
-              siesta_world_start_ms = $8, time_offset_ms = $9,
-              last_applied_ms = $10, version = version + 1, updated_at = now()
-        WHERE world_id = $1 AND character_id = $2 AND version = $11`,
+              siesta_world_start_ms = NULL, time_offset_ms = 0,
+              last_applied_ms = $8, version = version + 1, updated_at = now()
+        WHERE world_id = $1 AND character_id = $2 AND version = $9`,
       [
         worldId,
         characterId,
@@ -313,19 +295,11 @@ export class LifeStore {
         moodFor(advanced.state),
         advanced.siesta === null ? null : advanced.siesta.startedAtMs,
         advanced.siesta === null ? null : advanced.siesta.endsAtMs,
-        advanced.siestaWorldStartMs,
-        advanced.timeOffsetMs,
         advanced.lastAppliedMs,
         version,
       ],
     );
   }
-}
-
-function excludedWorldMs(row: LifeDbRow, clock: ClockRow, nowMs: number): number {
-  if (row.siesta_world_start_ms === null) return 0;
-  const start = Number(row.siesta_world_start_ms);
-  return Math.min(SIESTA_DURATION_MS, Math.max(0, worldTimeAt(clock, nowMs) - start));
 }
 
 export { MAX_STAT, SIESTA_DURATION_MS, clampStat };

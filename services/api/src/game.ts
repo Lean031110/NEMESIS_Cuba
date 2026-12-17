@@ -18,8 +18,6 @@ export interface GameService {
     worldId: string,
     options: { limit?: number; offset?: number },
   ): Promise<{ items: AuditEntry[]; total: number }>;
-  pauseClock(worldId: string, nowMs: number, reason: string): Promise<ClockView>;
-  resumeClock(worldId: string, nowMs: number): Promise<ClockView>;
   appendAudit(input: AppendAuditInput): Promise<AuditEntry>;
 }
 
@@ -155,51 +153,5 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
     },
   );
 
-  app.post<{ Params: { worldId: string }; Body: unknown }>(
-    '/worlds/:worldId/admin/world-clock/pause',
-    async (request, reply) => {
-      const worldId = request.params.worldId;
-      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
-        return reply.code(404).send({ error: 'world_not_found' });
-      }
-      const actor = admins === undefined ? null : await admins.resolve(request);
-      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
-      const body = request.body as Record<string, unknown> | null;
-      const reason = typeof body?.['reason'] === 'string' ? body['reason'].trim() : '';
-      if (reason.length < 3 || reason.length > 120) {
-        return reply.code(400).send({ error: 'invalid_request' });
-      }
-      const clock = await options.service.pauseClock(worldId, now(), reason);
-      await options.service.appendAudit({
-        worldId,
-        actorId: actor,
-        actorKind: 'admin',
-        action: 'game.world_clock.pause',
-        subject: worldId,
-        details: { reason },
-      });
-      return clock;
-    },
-  );
-
-  app.post<{ Params: { worldId: string } }>(
-    '/worlds/:worldId/admin/world-clock/resume',
-    async (request, reply) => {
-      const worldId = request.params.worldId;
-      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
-        return reply.code(404).send({ error: 'world_not_found' });
-      }
-      const actor = admins === undefined ? null : await admins.resolve(request);
-      if (actor === null) return reply.code(403).send({ error: 'forbidden' });
-      const clock = await options.service.resumeClock(worldId, now());
-      await options.service.appendAudit({
-        worldId,
-        actorId: actor,
-        actorKind: 'admin',
-        action: 'game.world_clock.resume',
-        subject: worldId,
-      });
-      return clock;
-    },
-  );
+  // NC-101: el reloj mundial es continuo. No existe ruta de pausa ni reanudación.
 }

@@ -84,7 +84,7 @@ La cuenta Render conectada muestra dos workspaces:
 El workspace ha sido seleccionado por el propietario:
 1. Inspeccionar los servicios y Blueprints existentes en ese workspace.
 2. Reutilizar un servicio/Blueprint compatible si ya existe; no duplicar recursos.
-3. Si no existe, planificar el Blueprint de `render.yaml` desde la rama `feature/frontend-progressive-development`.
+3. Si no existe, planificar el Blueprint de `render.yaml`. Desde 2026-12-17 el servicio apunta a `main` (antes `feature/frontend-progressive-development`, obsoleta).
 4. Presentar el plan de Render al propietario y obtener su aprobación antes de aplicarlo.
 5. Confirmar el servicio real, su hostname y su deploy ID.
 

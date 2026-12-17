@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
+import { FIRST_NEIGHBORHOOD } from '@nemesis/domain';
 import type { LifeSnapshot, NpcView } from '../api/types';
 import { havanaTime } from '../phone/format';
 import {
@@ -8,7 +9,6 @@ import {
   isNewerState,
   type AuthoritativeState,
   type MovementApi,
-  type MovementDirection,
 } from './movementClient';
 import { NeighborhoodScene } from './NeighborhoodScene';
 
@@ -36,12 +36,28 @@ export interface GameViewProps {
   readonly onOpenPhone?: () => void;
 }
 
-const CONTROLS: readonly { direction: MovementDirection; label: string; name: string }[] = [
-  { direction: 'north', label: '▲', name: 'mover al norte' },
-  { direction: 'west', label: '◀', name: 'mover al oeste' },
-  { direction: 'south', label: '▼', name: 'mover al sur' },
-  { direction: 'east', label: '▶', name: 'mover al este' },
-];
+/**
+ * Lugar del barrio cuyo radio contiene la posición confirmada (NC-104).
+ * Determinista: gana el más cercano y, en empate, el id menor.
+ */
+function nearbyPlaceAt(
+  position: { x: number; y: number } | null,
+): (typeof FIRST_NEIGHBORHOOD.places)[number] | null {
+  if (position === null) return null;
+  let best: { place: (typeof FIRST_NEIGHBORHOOD.places)[number]; distance: number } | null = null;
+  for (const place of FIRST_NEIGHBORHOOD.places) {
+    const distance = Math.hypot(place.x - position.x, place.y - position.y);
+    if (distance > place.radius) continue;
+    if (
+      best === null ||
+      distance < best.distance ||
+      (distance === best.distance && place.id < best.place.id)
+    ) {
+      best = { place, distance };
+    }
+  }
+  return best?.place ?? null;
+}
 
 function worldClockLabel(clockMs: number | null | undefined): string {
   if (clockMs === null || clockMs === undefined) return '—';
@@ -99,6 +115,7 @@ export function GameView({
   }, []);
   const [status, setStatus] = useState('sincronizando…');
   const [havana, setHavana] = useState(() => havanaTime());
+  const [cameraMode, setCameraMode] = useState<'follow' | 'free'>('follow');
 
   useEffect(() => {
     const timer = setInterval(() => setHavana(havanaTime()), 30_000);
@@ -214,6 +231,7 @@ export function GameView({
 
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;
+  const nearbyPlace = nearbyPlaceAt(state);
 
   return (
     <Section className="game-shell">
@@ -244,6 +262,29 @@ export function GameView({
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
+      <div className="camera-controls" role="group" aria-label="Controles de cámara">
+        <Button
+          type="button"
+          data-testid="camera-mode"
+          onClick={() => {
+            const next = cameraMode === 'follow' ? 'free' : 'follow';
+            setCameraMode(next);
+            sceneRef.current?.setCameraMode(next);
+          }}
+        >
+          Cámara: {cameraMode === 'follow' ? 'seguimiento' : 'libre'}
+        </Button>
+        <Button
+          type="button"
+          data-testid="camera-center"
+          onClick={() => {
+            setCameraMode('follow');
+            sceneRef.current?.centerCamera();
+          }}
+        >
+          Centrar
+        </Button>
+      </div>
       <div ref={hostRef} className="game-canvas" role="img" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
         <div>
@@ -264,21 +305,19 @@ export function GameView({
           </Button>
         </div>
       )}
-      <div className="touch-controls" role="group" aria-label="Controles táctiles">
-        {CONTROLS.map(({ direction, label, name }) => (
+      {nearbyPlace !== null && nearbyPlace.id !== selectedPlaceId && (
+        <div className="place-context" data-testid="place-context">
+          <strong>{nearbyPlace.name}</strong>
+          <span>{nearbyPlace.description}</span>
           <Button
-            key={direction}
             type="button"
-            aria-label={name}
-            data-testid={`touch-${direction}`}
-            onClick={() => {
-              void clientRef.current?.intend(direction);
-            }}
+            data-testid="place-context-action"
+            onClick={() => onSelectPlace(nearbyPlace.id)}
           >
-            {label}
+            Ver acciones
           </Button>
-        ))}
-      </div>
+        </div>
+      )}
     </Section>
   );
 }

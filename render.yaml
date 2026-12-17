@@ -10,7 +10,9 @@ projects:
             runtime: node
             plan: free
             region: ohio
-            branch: feature/frontend-progressive-development
+            # Rama canónica de staging desde la consolidación 2026-12-17.
+            # Antes apuntaba a feature/frontend-progressive-development (obsoleta).
+            branch: main
             # Render solo despliega cuando los checks de GitHub del commit están verdes.
             autoDeployTrigger: checksPass
             healthCheckPath: /ready

@@ -45,6 +45,7 @@ async function main() {
   const foodCatalogBase = files.filter((file) => file.version === '0028');
   const playerInstitutions = files.filter((file) => file.version === '0029');
   const economyWorld = files.filter((file) => file.version === '0030');
+  const continuousClock = files.filter((file) => file.version === '0031');
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -60,6 +61,7 @@ async function main() {
   assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
   assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
   assert.equal(economyWorld.length, 1, 'debe existir 0030');
+  assert.equal(continuousClock.length, 1, 'debe existir 0031');
   assert.equal(
     files.filter((file) => file.version === '0018').length,
     1,
@@ -154,6 +156,7 @@ async function main() {
       '0028',
       '0029',
       '0030',
+      '0031',
     ]);
     await runMigrations(
       sqlClientFrom(client),

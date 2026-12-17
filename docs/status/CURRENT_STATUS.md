@@ -6,6 +6,37 @@
 
 **Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
 
+## 0.0z. Actualización 2026-12-17 — consolidación de ingeniería
+
+Base `9676288` (`main`). Cambios verificados localmente:
+
+- **Reloj continuo y siesta (NC-101/NC-102):** `WorldClockStore` persiste un
+  máximo publicado monotónico y el mundo nunca se pausa; se retiraron las rutas
+  administrativas `/world-clock/pause` y `/resume`; el desgaste pasivo usa
+  tiempo real también en siesta y la recuperación se liquida una sola vez.
+  Migración aditiva `0031_continuous_clock_and_siesta.sql`.
+- **Mundo (NC-103/104/105):** destino por toque/clic con `findPath` y
+  validación de ruta completa sobre la geometría compartida; pasos cardinales
+  confirmados por el servidor; tarjeta de proximidad sin ejecución automática;
+  cámara de seguimiento/libre y zoom gradual; retirados los botones táctiles
+  direccionales. El contrato HTTP sigue siendo cardinal (pendiente `move-to`
+  durable en servidor).
+- **Staging 0018:** causa raíz identificada (linaje PR #44). Herramienta de
+  reconciliación con inspección de solo lectura, archivo de historial y
+  migraciones canónicas 0018–0031; probada en PostgreSQL 17. La aplicación en
+  staging real está bloqueada por credenciales, copia recuperable y SHA del
+  despliegue actual.
+- **Despliegue:** `render.yaml` pasa a `main`; la puerta de Cloudflare y
+  `pg-lab` exigen `Actualización 0016 → 0031`.
+- **Pruebas ejecutadas:** `npm ci`, `npm run build`, `npm run typecheck`,
+  `npm run lint`, `npm run design:check`, `npm test` (todos PASS),
+  `test:migrations:legacy` PASS, `test:migrations` PASS, `test:game` PASS
+  (64/64). **No ejecutado:** E2E de navegador, laboratorios PG 18, despliegue
+  real, Playwright remoto. Pruebas de navegador pendientes de CI.
+
+Detalle operativo:
+[STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
+
 ## Historial hasta 2026-12-11
 
 <!-- /coderabbit-ai-generated:v1 -->
