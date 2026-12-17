@@ -512,7 +512,7 @@ Todas las pantallas del jugador, teléfono, HUD, overlays y administración debe
 No se añaden colores o dimensiones arbitrarias en CSS ni estilos inline. Cuando falte un patrón, se amplía el paquete compartido y se actualizan sus pruebas y documentación. El control obligatorio es `npm run design:check`, ejecutado también en CI.
 
 
-## 19. Correspondencia con referencias visuales externas — 2026-12-17
+## 20. Correspondencia con referencias visuales externas — 2026-12-17
 
 Las tres capturas de Cubita Life aportadas por el propietario se utilizan como **referencia de composición y jerarquía**, no como especificación de reglas de juego ni como permiso para reutilizar su marca, código, textos, iconos, sprites, tipografías o assets. La identidad final debe ser NÉMESIS CUBA y obedecer `packages/design-system/`, `docs/design/DESIGN_SYSTEM.md` y VIS-001 para el arte del mundo.
 
