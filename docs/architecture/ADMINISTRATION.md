@@ -82,6 +82,33 @@ tabla `admin_account`, su propia cookie `__Host-nemesis_admin` y exige TOTP.
 | GET | `/admin/audit` | auditoría administrativa |
 | GET/POST | `/admin/debates` | moderar debates y reportes |
 | POST | `/admin/suggestions/:id/status` | cambiar estado de una sugerencia |
+| GET | `/admin/chat/overview` | resumen de moderación de chat |
+| GET | `/admin/chat/reports` | bandeja paginada de denuncias |
+| GET | `/admin/chat/reports/:reportId` | expediente de la denuncia |
+| POST | `/admin/chat/reports/:reportId/resolve` | resolver una denuncia |
+| POST | `/admin/chat/moderation` | advertir, silenciar, retirar o desactivar |
+| GET | `/admin/chat/history` | historial auditado de moderación |
+| GET | `/admin/chat/conversations/:id/members` | miembros y silencios |
+| GET | `/admin/status` | estado del mundo de solo lectura |
+
+Permisos granulares por rol (`deny-by-default`):
+
+| Rol | Permisos |
+|---|---|
+| `superadmin` | todos, incluido `admin.manage` |
+| `moderator` | `moderation.read/write`, `reports.read/write`, `suggestions.read/write` |
+| `editor` | `content.read/write/publish`, `audit.read` |
+| `auditor` | `moderation.read`, `reports.read`, `suggestions.read`, `content.read`, `audit.read` |
+
+El rol se evalúa en el servidor en cada solicitud; la interfaz solo oculta las
+pestañas que el rol no puede leer. Un auditor consulta la bandeja y el
+historial, pero no modera. Un moderador no obtiene permisos editoriales ni de
+superadministración.
+
+El panel incluye además `Estado del mundo` (`audit.read`), una vista de solo
+lectura con API, readiness, migraciones, PostgreSQL, población, comunidad,
+economía, chat y últimas acciones. Lo que no tiene fuente real (worker,
+scheduler, reloj, colas) se muestra explícitamente como no expuesto.
 
 Reglas:
 
@@ -161,7 +188,7 @@ del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
 <!-- coderabbit-ai-generated-section:v1:1f793832ab127b38357671056379652ef9803296b15abf9d28672ebe2ea0277c -->
 
-- Moderación de chat disponible en `/worlds/:worldId/admin/chat/*` con borrado lógico. Pendientes la interfaz y la política de retención de chat. `0019` aplica a notificaciones.
+- Moderación de chat disponible tanto en `/worlds/:worldId/admin/chat/*` (token) como en `/admin/chat/*` (sesión MFA). La interfaz está en `apps/web/src/admin/ChatModeration.tsx`; la retirada es lógica y conserva el historial. Pendiente la política de retención de chat. `0019` aplica a notificaciones.
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.

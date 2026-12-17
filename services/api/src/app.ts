@@ -9,6 +9,8 @@ import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './
 import { registerPresenceRoutes, type PresenceRouteOptions } from './presence.js';
 import { registerAdminAuthRoutes } from './adminAuth.js';
 import { registerAdminApiRoutes, type AdminRouteOptions } from './adminApi.js';
+import { registerAdminChatRoutes, type AdminChatRouteOptions } from './adminChat.js';
+import { registerAdminStatusRoutes, type AdminStatusRouteOptions } from './adminStatus.js';
 import { registerEditorialPublicRoutes, type EditorialRouteOptions } from './editorial.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import {
@@ -120,6 +122,10 @@ export interface BuildAppOptions {
   readonly editorial?: EditorialRouteOptions;
   /** Administración con MFA, permisos y auditoría. */
   readonly admin?: AdminRouteOptions;
+  /** Moderación de chat a través de la sesión administrativa con MFA. */
+  readonly adminChat?: AdminChatRouteOptions;
+  /** Estado del mundo de solo lectura. */
+  readonly adminStatus?: AdminStatusRouteOptions;
   /** Si se define, toda ruta salvo liveness/readiness exige el secreto de borde. */
   readonly edgeProxy?: EdgeProxyOptions;
   readonly version?: string;
@@ -293,6 +299,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   if (options.admin !== undefined) {
     registerAdminAuthRoutes(app, options.admin.authOptions);
     registerAdminApiRoutes(app, options.admin);
+  }
+  if (options.adminChat !== undefined) {
+    registerAdminChatRoutes(app, options.adminChat);
+  }
+  if (options.adminStatus !== undefined) {
+    registerAdminStatusRoutes(app, options.adminStatus);
   }
 
   if (options.movement !== undefined) {

@@ -20,6 +20,8 @@ import {
 import { buildApp } from '../../services/api/dist/app.js';
 import { AdminAuthStore } from '../../services/api/dist/adminAuth.js';
 import { EditorialStore } from '../../services/api/dist/editorial.js';
+import { PublicPortalStore } from '../../services/api/dist/portal.js';
+import { ChatStore } from '../../packages/game-store/dist/index.js';
 import {
   encryptSecret,
   generateRecoveryCodes,
@@ -86,6 +88,7 @@ async function main() {
   const editorial = new EditorialStore(pool, adminAuth);
   const MODERATOR_SECRET = generateTotpSecret();
   const RECOVERY_SECRET = generateTotpSecret();
+  const EDITOR_SECRET = generateTotpSecret();
   const recoveryCodes = generateRecoveryCodes(2);
   const recoveryHashes = recoveryCodes.map((code) =>
     createHash('sha256').update(code.trim().toUpperCase()).digest('hex'),
@@ -117,6 +120,47 @@ async function main() {
     ],
   );
 
+  await pool.query(
+    `INSERT INTO admin_account
+       (admin_id, username, username_normalized, password_hash, role,
+        totp_secret_encrypted, totp_confirmed_at)
+     VALUES ($1, 'redactora', 'redactora', $2, 'editor', $3, now())`,
+    [randomUUID(), await hash(PASSWORD), encryptSecret(SECRET_KEY, EDITOR_SECRET)],
+  );
+
+  const chat = new ChatStore({ pool });
+  const chatService = {
+    chatAdminOverview: (worldId, nowMs) => chat.adminOverview(worldId, nowMs),
+    listChatMembers: (worldId, conversationId) => chat.listMembers(worldId, conversationId),
+    moderateChat: (worldId, adminId, input) =>
+      chat.moderate(worldId, adminId, input, {
+        actorId: adminId,
+        actorKind: 'admin',
+        action: `chat.moderation.${input.action}`,
+        ...(input.conversationId === null || input.conversationId === undefined
+          ? {}
+          : { subject: input.conversationId }),
+      }),
+    resolveChatReport: (worldId, adminId, reportId, status, resolution) =>
+      chat.resolveReport(worldId, adminId, reportId, status, resolution, {
+        actorId: adminId,
+        actorKind: 'admin',
+        action: 'chat.report.resolve',
+        subject: reportId,
+      }),
+  };
+  const portal = new PublicPortalStore({
+    pool,
+    expectedMigrations: migrationIdentities(files),
+  });
+  const adminAuthOptions = {
+    store: adminAuth,
+    appOrigin: ORIGIN,
+    nodeEnv: 'test',
+    adminEnabled: true,
+  };
+  const WORLD_ID = 'nemesis-cuba';
+
   const app = buildApp({
     pool,
     nodeEnv: 'test',
@@ -132,6 +176,25 @@ async function main() {
       },
       editorial,
       pool,
+    },
+    adminChat: {
+      auth: adminAuth,
+      authOptions: adminAuthOptions,
+      pool,
+      chat: chatService,
+      worldId: WORLD_ID,
+      now: () => Date.now(),
+    },
+    adminStatus: {
+      auth: adminAuth,
+      authOptions: adminAuthOptions,
+      pool,
+      portal,
+      expectedMigrations: migrationIdentities(files),
+      worldId: WORLD_ID,
+      version: 'test',
+      chat: chatService,
+      now: () => Date.now(),
     },
   });
 
@@ -378,6 +441,480 @@ async function main() {
       assert.ok(actions.includes('admin.login'));
       assert.ok(actions.includes('content.create'));
       assert.ok(actions.includes('content.published'));
+    });
+    console.log('\n▶ moderación de chat con sesión administrativa');
+
+    const loginAs = async (username, secret, remoteAddress) => {
+      const code = totpCode(secret, Math.floor(Date.now() / 30_000));
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/auth/login',
+        headers: { origin: ORIGIN },
+        payload: { username, password: PASSWORD, totp: code },
+        ...(remoteAddress === undefined ? {} : { remoteAddress }),
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      return { jar: cookies(response), csrf: response.json().csrfToken };
+    };
+
+    const moderator = await loginAs('moderadora', MODERATOR_SECRET, '10.20.0.1');
+    const auditor = await loginAs('recuperadora', RECOVERY_SECRET, '10.20.0.2');
+    const editorOnly = await loginAs('redactora', EDITOR_SECRET, '10.20.0.3');
+
+    const senderAccount = randomUUID();
+    const reporterAccount = randomUUID();
+    const senderCharacter = randomUUID();
+    const reporterCharacter = randomUUID();
+    const conversationId = randomUUID();
+    const messageId = randomUUID();
+    const reportId = randomUUID();
+    for (const [accountId, username] of [
+      [senderAccount, 'sintetica-remitente'],
+      [reporterAccount, 'sintetica-denunciante'],
+    ]) {
+      await pool.query(
+        `INSERT INTO account
+           (account_id, username, username_normalized, email, email_normalized, password_hash)
+         VALUES ($1, $2, $2, $3, $3, $4)`,
+        [accountId, username, `${username}@example.test`, 'hash-sintetico-de-laboratorio-0001'],
+      );
+    }
+    await pool.query(
+      `INSERT INTO character (character_id, account_id, name, world_id)
+       VALUES ($1, $2, 'Remitente', $4), ($3, $5, 'Denunciante', $4)`,
+      [senderCharacter, senderAccount, reporterCharacter, WORLD_ID, reporterAccount],
+    );
+    await pool.query(
+      `INSERT INTO chat_conversation
+         (conversation_id, world_id, kind, scope_id, title, status)
+       VALUES ($1, $2, 'private', $3, 'Prueba de moderación', 'active')`,
+      [conversationId, WORLD_ID, [senderCharacter, reporterCharacter].sort().join(':')],
+    );
+    await pool.query(
+      `INSERT INTO chat_conversation_member (conversation_id, world_id, character_id)
+       VALUES ($1, $2, $3), ($1, $2, $4)`,
+      [conversationId, WORLD_ID, senderCharacter, reporterCharacter],
+    );
+    await pool.query(
+      `INSERT INTO chat_message
+         (message_id, conversation_id, world_id, sender_id, seq, body, idempotency_key)
+       VALUES ($1, $2, $3, $4, 1, $5, 'idem-moderacion-0001')`,
+      [messageId, conversationId, WORLD_ID, senderCharacter, 'Mensaje sintético reportado.'],
+    );
+    await pool.query(
+      `INSERT INTO chat_report
+         (report_id, world_id, conversation_id, message_id, reporter_id, reason)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [reportId, WORLD_ID, conversationId, messageId, reporterCharacter, 'Insulto sintético'],
+    );
+
+    await test('sin sesión administrativa responde 401', async () => {
+      const response = await app.inject({ method: 'GET', url: '/admin/chat/overview' });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('un token Bearer no abre la moderación', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/overview',
+        headers: { authorization: 'Bearer token-de-despliegue-de-prueba' },
+      });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('una cookie de jugador no abre la moderación', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/overview',
+        headers: { cookie: '__Host-nemesis_session=cookie-de-jugador' },
+      });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('un rol sin moderation.read recibe 403', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/overview',
+        headers: { cookie: cookieHeader(editorOnly.jar) },
+      });
+      assert.equal(response.statusCode, 403);
+    });
+    await test('el moderador lee el resumen con indicadores reales', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/overview',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const body = response.json();
+      assert.equal(body.reports.open, 1);
+      assert.equal(body.reports.total, 1);
+      assert.equal(body.openReports, 1);
+      assert.ok(body.conversations >= 1);
+    });
+    await test('la bandeja enriquece reporte, mensaje y conversación', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/reports?status=open',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const body = response.json();
+      assert.equal(body.items.length, 1);
+      const item = body.items[0];
+      assert.equal(item.reportId, reportId);
+      assert.equal(item.reporter.name, 'Denunciante');
+      assert.equal(item.message.senderName, 'Remitente');
+      assert.equal(item.message.body, 'Mensaje sintético reportado.');
+      assert.equal(item.conversation.id, conversationId);
+      assert.equal(body.hasMore, false);
+    });
+    await test('un filtro de estado inválido responde 400', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/reports?status=inventado',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('un expediente inexistente responde 404', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/chat/reports/${randomUUID()}`,
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 404);
+    });
+    await test('el auditor consulta pero no modera', async () => {
+      const read = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/reports',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(read.statusCode, 200);
+      const write = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(auditor.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': auditor.csrf,
+        },
+        payload: {
+          action: 'warn',
+          targetCharacterId: senderCharacter,
+          reason: 'Intento sin permiso',
+        },
+      });
+      assert.equal(write.statusCode, 403);
+      const resolve = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${reportId}/resolve`,
+        headers: {
+          cookie: cookieHeader(auditor.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': auditor.csrf,
+        },
+        payload: { status: 'reviewed', resolution: 'Intento sin permiso' },
+      });
+      assert.equal(resolve.statusCode, 403);
+    });
+
+    const actionCount = async () => {
+      const result = await pool.query('SELECT count(*)::int AS count FROM chat_moderation_action');
+      return result.rows[0].count;
+    };
+    const actionsBeforeRejected = await actionCount();
+
+    await test('rechaza una mutación sin CSRF y no deja efectos', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: { cookie: cookieHeader(moderator.jar), origin: ORIGIN },
+        payload: {
+          action: 'remove_message',
+          messageId,
+          reason: 'Intento sin CSRF',
+        },
+      });
+      assert.equal(response.statusCode, 403);
+      assert.equal(await actionCount(), actionsBeforeRejected);
+      const message = await pool.query(
+        'SELECT deleted_at FROM chat_message WHERE message_id = $1',
+        [messageId],
+      );
+      assert.equal(message.rows[0].deleted_at, null);
+    });
+    await test('rechaza un origen no permitido y no deja efectos', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: 'http://origen-no-permitido.test',
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { action: 'remove_message', messageId, reason: 'Origen no permitido' },
+      });
+      assert.equal(response.statusCode, 403);
+      assert.equal(await actionCount(), actionsBeforeRejected);
+    });
+    await test('rechaza una duración de silencio inválida', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'mute',
+          conversationId,
+          targetCharacterId: senderCharacter,
+          untilMinutes: 0,
+          reason: 'Duración inválida',
+        },
+      });
+      assert.equal(response.statusCode, 400);
+      assert.equal(await actionCount(), actionsBeforeRejected);
+    });
+    await test('rechaza un silencio sin conversación', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'mute',
+          targetCharacterId: senderCharacter,
+          untilMinutes: 30,
+          reason: 'Sin conversación',
+        },
+      });
+      assert.equal(response.statusCode, 400);
+      assert.equal(await actionCount(), actionsBeforeRejected);
+    });
+    await test('advertir registra acción, auditoría y evento de juego', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'warn',
+          targetCharacterId: senderCharacter,
+          conversationId,
+          reason: 'Lenguaje ofensivo sintético',
+        },
+      });
+      assert.equal(response.statusCode, 201, response.body);
+      const moderation = response.json().moderation;
+      assert.equal(moderation.action, 'warn');
+      assert.equal(moderation.targetCharacterId, senderCharacter);
+      const audit = await pool.query(
+        `SELECT action FROM admin_audit WHERE action = 'chat.moderation.warn'`,
+      );
+      assert.equal(audit.rowCount, 1);
+      const gameAudit = await pool.query(
+        `SELECT action FROM game_audit_log WHERE action = 'chat.moderation.warn'`,
+      );
+      assert.equal(gameAudit.rowCount, 1);
+    });
+    await test('silenciar temporalmente actualiza la membresía', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'mute',
+          conversationId,
+          targetCharacterId: senderCharacter,
+          untilMinutes: 60,
+          reason: 'Silencio temporal sintético',
+        },
+      });
+      assert.equal(response.statusCode, 201, response.body);
+      const member = await pool.query(
+        `SELECT muted_until FROM chat_conversation_member
+          WHERE conversation_id = $1 AND character_id = $2`,
+        [conversationId, senderCharacter],
+      );
+      assert.ok(member.rows[0].muted_until instanceof Date);
+      assert.ok(member.rows[0].muted_until.getTime() > Date.now());
+    });
+    await test('retirar el mensaje es lógico y conserva el cuerpo', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'remove_message',
+          messageId,
+          conversationId,
+          reason: 'Retirada lógica sintética',
+        },
+      });
+      assert.equal(response.statusCode, 201, response.body);
+      const message = await pool.query(
+        'SELECT body, deleted_at FROM chat_message WHERE message_id = $1',
+        [messageId],
+      );
+      assert.equal(message.rows[0].body, 'Mensaje sintético reportado.');
+      assert.ok(message.rows[0].deleted_at instanceof Date);
+    });
+    await test('repetir la retirada responde 404 sin nueva acción', async () => {
+      const before = await actionCount();
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/moderation',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          action: 'remove_message',
+          messageId,
+          conversationId,
+          reason: 'Repetición de retirada',
+        },
+      });
+      assert.equal(response.statusCode, 404);
+      assert.equal(await actionCount(), before);
+    });
+    await test('resolver una denuncia inexistente responde 404', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${randomUUID()}/resolve`,
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { status: 'reviewed', resolution: 'Caso inexistente' },
+      });
+      assert.equal(response.statusCode, 404);
+    });
+    await test('una resolución demasiado corta responde 400', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${reportId}/resolve`,
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { status: 'reviewed', resolution: 'no' },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('un estado de resolución inválido responde 400', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${reportId}/resolve`,
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { status: 'open', resolution: 'Estado no permitido' },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('resuelve la denuncia y la repetición responde 409', async () => {
+      const first = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${reportId}/resolve`,
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { status: 'actioned', resolution: 'Advertencia aplicada y mensaje retirado' },
+      });
+      assert.equal(first.statusCode, 200, first.body);
+      assert.equal(first.json().report.status, 'actioned');
+      assert.ok(first.json().report.reviewedBy.length > 0);
+      const second = await app.inject({
+        method: 'POST',
+        url: `/admin/chat/reports/${reportId}/resolve`,
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { status: 'reviewed', resolution: 'Segundo intento sobre el mismo caso' },
+      });
+      assert.equal(second.statusCode, 409);
+      const stored = await pool.query(
+        'SELECT status, resolution FROM chat_report WHERE report_id = $1',
+        [reportId],
+      );
+      assert.equal(stored.rows[0].status, 'actioned');
+      assert.equal(stored.rows[0].resolution, 'Advertencia aplicada y mensaje retirado');
+    });
+    await test('el historial muestra actor, objetivo y resultado', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/history',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const items = response.json().items;
+      assert.ok(items.length >= 4);
+      const warn = items.find((entry) => entry.action === 'warn');
+      assert.equal(warn.actor, 'moderadora');
+      assert.equal(warn.targetName, 'Remitente');
+      assert.equal(warn.outcome, 'warn');
+      const resolved = items.find((entry) => entry.kind === 'report');
+      assert.equal(resolved.outcome, 'actioned');
+    });
+    await test('lista miembros de la conversación', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/chat/conversations/${conversationId}/members`,
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const names = response
+        .json()
+        .items.map((member) => member.name)
+        .sort();
+      assert.deepEqual(names, ['Denunciante', 'Remitente']);
+    });
+    await test('el estado del mundo es de solo lectura y real', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/status',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const body = response.json();
+      assert.equal(body.readiness.database, 'ok');
+      assert.equal(body.readiness.migrations, 'ready');
+      assert.ok(body.population.accounts >= 2);
+      assert.ok(body.unavailable.some((entry) => entry.id === 'worker'));
+      assert.ok(Array.isArray(body.recentAdminActions));
+    });
+    await test('el moderador no accede al estado del mundo', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/status',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 403);
     });
   } finally {
     await app.close();

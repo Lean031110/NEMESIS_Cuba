@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { buildApp } from './app.js';
+import { API_VERSION, buildApp } from './app.js';
 import { parseApiEnv, type ApiEnv } from './env.js';
 import {
   BrevoApiEmailTransport,
@@ -255,6 +255,39 @@ const app = buildApp({
           portal,
           editorial,
           pool,
+        },
+        // El panel usa su sesión MFA; la moderación de chat no depende de
+        // ADMIN_TOKEN ni lo recibe nunca.
+        adminChat: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          pool,
+          chat: gameStore,
+          worldId: env.worldId,
+          now: () => Date.now(),
+        },
+        adminStatus: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          pool,
+          portal,
+          expectedMigrations,
+          worldId: env.worldId,
+          version: API_VERSION,
+          kernel,
+          economy: economyStore,
+          chat: gameStore,
+          now: () => Date.now(),
         },
       }),
   portal: {
