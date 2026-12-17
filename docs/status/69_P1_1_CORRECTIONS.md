@@ -1,5 +1,8 @@
 # 69 — P1.1: corrección de atomicidad, reloj y readiness
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, migraciones, checks y resultados descritos corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-06
 **Rama:** `feat/p1-api-migrations-worker` (PR #15, Draft)
 **Base:** `hardening/outbox-lease-expiry-heartbeat` (P0, PR #12)
