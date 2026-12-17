@@ -1,5 +1,8 @@
 # Auditoría final de la experiencia de dos jugadores — 2026-12-08
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Rama auditada:** `feature/two-player-phone-experience`
 **Base:** `main` @ `38f53d2` (PR #36 fusionado)
 **Alcance:** backend, API, chat, privacidad social, WebSocket y E2E de dos
