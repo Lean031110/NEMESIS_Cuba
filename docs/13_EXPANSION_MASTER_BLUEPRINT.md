@@ -104,7 +104,7 @@ No rellenar esos huecos con cifras arbitrarias. Diseñar parámetros versionados
 
 La auditoría consolidada está en `docs/23_INTEGRAL_DESIGN_AUDIT_2026-12-02.md`. La dirección visual aprobada está en `docs/24_VISUAL_ART_DIRECTION_AND_ASSET_PIPELINE.md`: Costumbrismo Pixel Caribeño, cámara 2D top-down oblicua 3/4, cuadrícula 16×16 y assets cubanos originales. El benchmark valida motor, rendimiento y legibilidad, no reabre la decisión 2D/cámara. La economía revisada está en `docs/25_ECONOMY_NEM_CUPR_EXCHANGE_AND_MARKETS.md`; motor, IA, NPC y clima en `docs/26_ENGINE_WORLD_SIMULATION_AI_NPC_WEATHER.md`.
 
-Godot 4 es el candidato preferido provisional; Phaser 4 es el segundo candidato por su ventaja web y Defold el tercer comparador ligero. Ningún motor es definitivo antes del benchmark Android/navegador. La dirección 2D oblicua 3/4 está aprobada. Los NPC se simulan jerárquicamente y el clima oficial se integra mediante adaptador INSMET con TTL y fallback. La IA estatal sigue siendo determinista, versionada y auditable.
+**Decisión vigente NC-068:** Phaser 4 + TypeScript es el motor seleccionado para el mundo 2D web; React + Vite gestiona portal, teléfono, HUD y paneles. Las recomendaciones históricas Godot-first/Defold quedan supersedidas y no deben tratarse como alternativas de producción. El benchmark de aceptación en Android modesto y navegador móvil sigue pendiente: valida rendimiento/legibilidad, no reabre automáticamente la selección del motor. La dirección 2D oblicua 3/4 está aprobada. Los NPC se simulan jerárquicamente y el clima oficial requiere adaptador con TTL/fallback. La IA estatal sigue siendo determinista, versionada y auditable.
 
 
 ## 11. Especificaciones canónicas ampliadas
@@ -121,7 +121,7 @@ Fuentes canónicas ampliadas:
 - doc 37: Némesis Bank comercial, cuentas de ahorro, préstamos y reglas de solvencia;
 - doc 38: audio ambiental y radio futura, derechos musicales y descarga CDN sin streaming desde el servidor de simulación;
 - doc 39: loading, conexión perdida, errores, reconexión y fallback;
-- doc 40: Cloudflare Pages staging y separación frontend/backend;
+- doc 40: Cloudflare Workers Builds + Static Assets + Worker Previews y separación frontend/backend (NC-072);
 - doc 41: ingresos sostenibles sin pay-to-win;
 - doc 42: checklist de preparación y evidencia;
 - doc 43: revisión diaria y gobierno documental.
