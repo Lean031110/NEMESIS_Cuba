@@ -1,5 +1,8 @@
 # Matriz de pruebas y resultados
 
+> **Evidencia histórica por corte.** Los resultados de esta matriz solo respaldan los SHA/fecha y ambiente registrados en cada fila. No equivalen a PASS del HEAD actual ni sustituyen los checks de GitHub. Para el estado del producto, consulta `docs/status/CURRENT_STATUS.md`; para validar una entrega, ejecuta los comandos del README y workflows actuales.
+
+
 **Ejecución:** 2026-12-09, PostgreSQL 17.12 embebido, Node 22/24.
 **Comando:** `npm run test:all` → **EXIT 0**.
 
