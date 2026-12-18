@@ -1,9 +1,83 @@
 # Entorno gratuito de pruebas — NÉMESIS CUBA
 
-**Estado:** arquitectura de pruebas definida; despliegue externo pendiente de vincular y validar.  
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7f0c35ac2971cd4228a36fa70caebc7cac1aaab76d27aa39ff3ffd340d0598c8 -->
+
+**Estado de la candidata 0030: bloqueado para staging.** Las observaciones anteriores de esta guía son históricas. Según el [propietario](https://github.com/Lean031110/NEMESIS_Cuba/pull/74), Render falló el 14/12 al comparar 0018: el historial contiene `0018_public_portal.sql` y el código `0018_notifications.sql`. Neon staging tiene 19 entradas, con 0018/0019 divergentes. El comando instalado es antiguo. El Worker de Cloudflare no está certificado y falta CLOUDFLARE_API_TOKEN en el Environment staging. No reiniciar ni sincronizar servicios, cambiar secretos, ejecutar migraciones ni restaurar sobre esa base.
+
+### Reconciliación previa a cualquier nueva autorización
+
+1. Pedir al administrador un inventario de proyecto, branch, base, rol, puntos de conexión y escritores, sin credenciales. Confirmar identidad cruzada en los paneles de Neon y Render. Exigir copia preservada con fecha, versión y prueba de restauración independiente antes de proponer un corte.
+2. Contrastar en modo lectura cada versión, nombre y SHA-256 con el archivo original de la revisión que se desplegó y el manifiesto actual. Separar versiones ausentes de identidades incompatibles. No renombrar filas ni recalcular checksums. Verificar también objetos físicos, relaciones, saldos, inventario y continuidad del reloj: el historial por sí solo no los certifica.
+3. Reproducir únicamente con datos sintéticos en PostgreSQL 17 y 18. Si hay divergencia, detener la actualización y presentar un plan separado de transformación o una instalación sintética nueva. No copiar datos reales. Conservar el original como punto de retorno y solicitar revisión independiente.
+
+Fastify comprueba datos ya preparados; la siembra automática queda limitada a NODE_ENV=test. La verificación de servicio usa DATABASE_URL. El mantenimiento requiere MIGRATION_DATABASE_URL directa. Para recuperar un prefijo anterior a 0027 seguir el [procedimiento aislado](../metabolism/README.md): sin evidencia de aislamiento desde la creación, detenerse.
+
+### Identidad de cierre OMEGA II
+
+El ciclo 0 comienza en la génesis, aunque el día UTC esté incompleto. Para los siguientes, `scheduledTick` es el primer tick que alcanza la medianoche UTC según epoch y paso persistidos. `tick` es la ejecución real; `runAtTick` puede cambiar al reintentar. El trabajo, evento y outbox usan la misma identidad por mundo y ciclo, con sufijos :event y :apply. La fecha de nómina y el cierre corresponden al período programado; las llegadas usan la ejecución real. El recibo dailyReceipt de indicadores conserva ambos ticks, ciclo y día sin modificar el esquema. Ejemplo: 1440 → 1445 liquida el ciclo 1 una vez; un acuse perdido admite repetir la publicación del mismo cierre. Un recibo incompatible, ausente tras publicación o huérfano bloquea la admisión. No reconstruir pagos por calendario. Reproducir con npm run test:economy-world y npm run test:migrations sobre bases sintéticas desechables.
+
+<!-- /coderabbit-ai-generated:v1 -->
 **Alcance:** desarrollo, integración, QA manual, E2E remoto y demos temporales. No es producción.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fcb5939de45ee2be56977795179cceeb9a1e79bd665b0386e663f57eb4e44e95 -->
+
+## Relevo de calendario diario en una copia aislada
+
+El worker acota el avance al menor de `WORKER_MAX_CATCHUP_TICKS`, 60 ticks y un día UTC entero en ticks redondeado hacia abajo. Reintenta la ventana antes de avanzar. El paso y origen son los persistidos. No corregirlos cambiando variables. Esto no implementa todavía NC-101/102.
+
+Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los escritores, detener API, tareas administrativas y workers, drenar sesiones y comprobar transacciones preparadas. Verificar una restauración completa, checksums y continuidad de pausas y siestas. Sin evidencia íntegra, detenerse. Ejecutar el migrador explícito en la copia; el plan no prueba el DDL.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e3b8ce807a6a153e9f39440ba8173db564c04d04861c7eee3c641ebd668ac9b0 -->
+
+Para cada trabajo legado futuro o vencido **sin reclamar**, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda o efecto previo, detenerse. Solo con el corte mantenido y copia verificada, abrir una transacción dedicada y bloquear en modo exclusivo `runtime_world`, `runtime_jobs`, `runtime_events`, `runtime_outbox`, `economy_cycle_run` y `economy_payroll_run`. Ejecutar `tools/economy-world/handoff-daily.sql` con mundo ($1), ciclo original ($2) y tick observado del mundo ($3). Exigir el tick legado 1440 × ciclo distinto del esperado; si ya coincide, no convertir. La operación conserva identidad y comprueba ausencia de intentos, lease, error, eventos, mensajes y recibos económicos del período o posteriores. Un trabajo vencido queda elegible solo cuando se alcance su tick UTC corregido. Nunca aplicar durante el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a00e88eeb403eb6bda89eafeedc7aa6beafeddd5e215ef7ccfa8fa52c1cfb225 -->
+
+Exigir una fila y comparar con el primer tick en o después de la medianoche UTC del ciclo. Si no coincide, revertir toda la transacción. Conservar prueba antes/después. No editar intentos, claves, pagos ni mensajes. Un mensaje emitido con fecha incorrecta necesita conciliación independiente. Antes de reabrir verificar saldos, existencias, posiciones, colas, reloj e historial, y ensayar reinicio con binarios compatibles. Ante discrepancias mantener aislamiento y restaurar íntegramente la copia, sin retocar el registro del migrador. No autoriza un corte real.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8516e2dfef56e42be443d63824702a74f6b9c5a49ecdb0816ac943900e53fd8b -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:348897dd10d4ef87e3f4e2bfb391b66e21c433b5e416139d8b4e266164c3e2b2 -->
+
+**Compatibilidad de arranque.** Antes del bootstrap económico y de reclamar trabajos, se leen el reloj persistido, los trabajos, los eventos y el outbox en una misma transacción de solo lectura con aislamiento `REPEATABLE READ`. Se exige cobertura contigua desde el ciclo cero hasta el día UTC del tick persistido, incluido. Solo se admite ausencia total al crear el calendario en tick cero. Un trabajo terminado necesita su evento `economy.world.daily.scheduled` v1 y su mensaje correspondiente, incluso si ya se confirmó; una entrega pendiente o agotada no es una liquidación y requiere su procedimiento de recuperación. La comprobación no sustituye la conciliación de recibos y asientos. Un historial antiguo purgado o un período no demostrable bloquean el relevo. No reiniciar automáticamente. Los ciclos finalizados por versiones que no emitían el evento quedan bloqueados: no inventar evidencia histórica. Un evento de planificación no es comprobante de nómina. Conciliar por mundo, compañía y día contra líneas, recibos, asientos y saldos; el trabajo agotado o el mensaje en dead-letter detienen el relevo.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7b440d87c4226bbbf97b54363f514c88e641adbb0b9c11bc3b378218422baba5 -->
+
+**Alcance del bloqueo.** La comprobación se repite en cada reinicio, incluso después del relevo. Un fallo diario terminal impide iniciar el worker completo, incluidas las entregas ajenas a economía. Detener los reinicios, preservar la copia y conciliar la causa y el efecto antes de recuperar el trabajo mediante el procedimiento autorizado. No borrar el fallo ni volver a pagar por calendario. Si la versión histórica nunca emitió el evento, mantener la versión compatible y el respaldo anterior al corte hasta aprobar una vía de compatibilidad con evidencia independiente. No mezclar binarios ni degradar contra un esquema ya actualizado.
+
+**Claves de ticks heredados.** En el mismo corte de lectura, cada `world.tick` pendiente o arrendado debe tener libre su clave de evento y outbox (`world-tick:<tick>`). Un proceso antiguo pudo publicar el trabajo A bajo la clave de B. Incluso si el contenido se parece, una clave ocupada con trabajo vivo exige parar y contrastar el ID, el tick original, el evento y el comprobante de entrega en la copia independiente. No editar claves publicadas, vaciar colas ni reclamar de nuevo para desbloquear el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+**Reinicio del worker (#95 y #96).** La ruta de servicio confirma el reloj y `world.tick` en una transacción bajo el bloqueo del mundo. Un corte anterior a COMMIT revierte ambos; tras COMMIT se recupera la misma clave. El calendario mantiene la ventana actual y la siguiente antes del avance acotado. La fase pendiente en memoria solo optimiza el reintento. Validar con `npm run test:pg-p1` y `npm run test:economy-world` en copias desechables. Si faltan pruebas, aislar escritores y restaurar la copia íntegra compatible. No se autoriza 0031 en instalaciones reales ni la transición NC-101/102.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Ejemplo: origen a medianoche, paso de cuatro minutos y tick 1440 corresponden al ciclo 4. Aunque se convierta el trabajo 1, tener solo 0, 1, 4 y 5 no acredita 2 ni 3. Conservar el corte, la copia y los registros originales; buscar evidencia íntegra de los trabajos y mensajes, contrastar pagos y efectos por día. Ensayar la restauración íntegra en otra copia con el mismo mundo, IDs y claves. Si la evidencia no existe, pedir decisión del propietario y revisión independiente antes de cualquier reparación. No generar trabajos históricos, cambiar el tick ni pagar períodos por inferencia. Revertir el código no reabre el servicio de forma segura: mantener escritores detenidos y restaurar el conjunto compatible verificado.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 ## 1. Decisión de arquitectura
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Capa | Proveedor | Servicio | Responsabilidad |
 |---|---|---|---|
@@ -78,20 +152,57 @@ Fuentes:
 
 ## 4. Render — Fastify
 
-El Blueprint `Nemesis Cuba — Staging` crea el proyecto `Nemesis Cuba`, con el entorno `staging` y servicio `nemesis-cuba-test-api-74wj` en el workspace `LBA-SERVER`. El plan está pendiente de aprobación; los servicios existentes de otros proyectos quedan intactos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a5e9892c4c7a159a7a9ba7274ba712f325ab52d951c256f6d10042cfa708aaed -->
+
+El servicio existente en `LBA-SERVER` y la propuesta del repositorio deben contrastarse antes de cualquier publicación. El nombre lógico del Blueprint no autoriza crear otro servicio.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - Root Directory: vacío (raíz del monorepo).
 - Runtime: Node 22.
 - Build Command: npm ci && npm run build.
-- Start Command, tras implementar la selección de URL de migración descrita en la sección 6: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b74f8ea9c680d94cb31b5cdd75e9331a0b9221eb9add3dd1fa401d78f83109d1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:47240b0a13994a6bb84b62792d85846efbba430d9aeae5418488dd2b34cd0dc7 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9b55d0b3ca674241ddf5817fd61d62d2b98defd85304a071e77478ef82cfc591 -->
+
+- **Estado observado por el propietario el 13-12-2026** ([revisión](https://github.com/Lean031110/NEMESIS_Cuba/pull/74#pullrequestreview-6320643939)): `nemesis-cuba-test-api-74wj`, rama `feature/frontend-progressive-development`, último despliegue `fe4dd71da3dd5624427a0cfe8518b4e9c7473a46`, `autoDeploy=no`, `autoDeployTrigger=off`. Su comando `node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js` **puede aplicar DDL**. No reiniciar para probarlo. El binario anterior ignora opciones desconocidas: cambiar solo el flag no protege la base.
+- **Propuesta sin aplicar**: `node packages/runtime/dist/migrate-cli.js --service-start && node services/api/dist/server.js` únicamente con el nuevo binario validado. No sincronizar el Blueprint ni cambiar el servicio sin autorización independiente. Antes de publicar, comprobar juntos SHA, rama, comando, historial y desactivación de despliegues automáticos.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Health Check Path: /ready, no solo /health.
-- Auto-Deploy: `checksPass`; Render despliega solo cuando los checks de GitHub del commit están verdes. El workflow de Cloudflare espera además E2E, PostgreSQL, P1/P2, economía, migraciones, contenedor y secretos.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d951e104ad6465ae7b4d057a9fd020f4d93e23013440d7e7b3540f6af852b81b -->
+
+- Auto-Deploy: `off`, también en el Blueprint propuesto. Los checks no autorizan una publicación.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - No guardar archivos persistentes en Render. Todos los datos permanentes viven en Neon.
 - Escoger una región razonablemente cercana a Neon y verificar latencia antes de fijarla.
 
 Límites del servicio Free: 0,1 CPU, 512 MB RAM, 750 horas de instancia al mes por workspace, suspensión tras 15 minutos sin tráfico entrante y cold start aproximado de un minuto. El filesystem es efímero. Es válido para QA intermitente y demos; no para disponibilidad continua, pruebas de carga o prometer 50 jugadores simultáneos.
 
-Render Free no ofrece Pre-Deploy Commands; por eso el arranque de staging ejecutará migraciones antes de iniciar Fastify. Si la migración falla, la API no debe arrancar. La migración usa advisory lock e historial idempotente; hay que demostrar el comportamiento al reiniciar dos veces.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:be1bbe56e083ff736f92d17b3fcf3e8d126171b57834cdae8cb88bc763fce1d6 -->
+
+Las migraciones son una operación independiente del inicio de Fastify. Seguir el [procedimiento de corte](../../db/migrations/README.md) y verificar el [historial temporal](../metabolism/README.md) en una copia restaurable.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fuentes:
 - https://render.com/docs/free
@@ -133,18 +244,37 @@ Fuentes:
 
 ## 6. Migraciones y arranque de staging
 
-Implementado en `packages/runtime/src/migrate-cli.ts`: usa `MIGRATION_DATABASE_URL` (conexión directa) cuando existe. En `NODE_ENV=staging` y `NODE_ENV=production` es obligatoria y el proceso sale con código 2 si falta; `DATABASE_URL` solo sirve de fallback en desarrollo/pruebas locales. El API sigue usando `DATABASE_URL` pooled. Ambas URLs se redactan en logs.
+<!-- coderabbit-ai-generated:v1 -->
 
-Secuencia de arranque:
+<!-- coderabbit-ai-generated-section:v1:f961bff4c481b028bd89bac66f7d00e23687b70dbe8b115c2445d4a1ac505eb5 -->
 
-1. Render descarga el commit.
-2. Ejecuta npm ci.
-3. Ejecuta npm run build y compila packages/runtime/dist/migrate-cli.js.
-4. Ejecuta el migrador utilizando la conexión directa MIGRATION_DATABASE_URL.
-5. El migrador toma advisory lock, aplica migraciones pendientes y valida nombres/checksums.
-6. Si hay error o historial incoherente, sale con código distinto de cero y Fastify no arranca.
-7. Fastify arranca con DATABASE_URL pooled.
-8. Render y smoke tests verifican /ready.
+Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dist/migrate-cli.js` con un modo explícito:
+
+- `--service-start`: solo `DATABASE_URL` de la aplicación. Un SELECT compara el historial completo con el manifiesto por versión, nombre y SHA-256. Rechaza historial ausente, atrasado, adelantado o alterado (salida 1); configuración inválida, argumentos ausentes, duplicados o incompatibles salen con 2. No crea tablas ni toma el lock del migrador. No certifica que nadie haya alterado objetos fuera del historial.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f9c2feb160bd7693cef32c6b8f4238d711f49b954d3ae44f47745c99de53413d -->
+
+- `--dry-run`: plan de mantenimiento; permite pendientes y no ensaya DDL. `--apply`: aplica explícitamente el lote completo en la ventana aprobada. Ambos usan `MIGRATION_DATABASE_URL` directa obligatoria en todos los entornos, incluso local; rechazar endpoints Neon `-pooler` y confirmar en el proveedor que el resto son directos, fuera del proceso de servicio. La preparación parcial de alimentos tiene su [procedimiento independiente](../metabolism/README.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0edb14d921da4d2006d99c176fec5baebb84809cc1185972ee08a04a1da0e974 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0f7283ae7c3eecd466b4fa94d39fc1222b3bb4be279671cf599ad09c6a78aee1 -->
+
+- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+Reproducir en PostgreSQL 17 y 18 desechables con `NEMESIS_TEST_PG_URL` de laboratorio y `npm run test:migrations`. El laboratorio invoca el CLI compilado, comprueba que una base vacía sigue vacía y contrasta el historial incluso con conexiones de solo lectura.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Comprobar migraciones desde base vacía, actualización desde una base con datos sintéticos existentes y segunda ejecución sin duplicados ni pérdida de datos. En producción futura debe utilizarse un job de release/migración controlado, no hacer competir varias instancias por migrar al arrancar.
 
@@ -154,11 +284,14 @@ Todos los secretos reales deben configurarse en el panel de Render o Cloudflare 
 
 Render (backend), según `render.yaml`:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a48f071ca7505dc0c5644f63896c509f150d602a749ce5c450bc5c054d56370c -->
+
 | Variable | Valor |
 |---|---|
 | NODE_ENV | staging |
 | DATABASE_URL | Neon pooled |
-| MIGRATION_DATABASE_URL | Neon direct |
 | APP_ORIGIN | origen exacto HTTPS de Cloudflare |
 | WORLD_ID | cuba-dev (solo pruebas) |
 | DB_POOL_MAX | 5 en el blueprint; subir solo tras medir |
@@ -171,6 +304,8 @@ Render (backend), según `render.yaml`:
 | ADMIN_TOKEN | secreto de operaciones; no sustituye MFA ni RBAC |
 | EDGE_PROXY_SECRET | 32+ caracteres; idéntico al Worker |
 
+<!-- /coderabbit-ai-generated:v1 -->
+
 Render proporciona PORT. No fijar un puerto manual. Mantener MIGRATIONS_DIR en el valor por defecto al desplegar desde la raíz.
 
 Cloudflare Worker (`wrangler.toml`):
@@ -182,7 +317,19 @@ GitHub Actions:
 - El Environment `staging` debe contener `CLOUDFLARE_API_TOKEN`, `E2E_USERNAME` y `E2E_PASSWORD` como Environment secrets. El secreto de borde no pasa por GitHub.
 - `CLOUDFLARE_ACCOUNT_ID` se lee desde Environment variable, no desde un secreto. Si falta, el workflow intenta resolverla con la API usando el token.
 - `STAGING_BASE_URL` o `STAGING_SITE_ORIGIN` son Environment variables; el smoke usa el workers.dev canónico si no existen.
-- El workflow de despliegue se dispara al terminar CI, espera todos los checks obligatorios y omite el despliegue si falta el token. No hay despliegue simulado.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:698921b974a40f4388c1d6ba4d9cd2c83e538b1486d5e3d199ab7a5375bab165 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:44bfdd66099c4eadc230c769a445f2b78993339b9f17c7f7c60f870158d7b7b4 -->
+
+- Verificar el workflow en el SHA de destino. En la rama de QA desde `ecaeaa2` se exige `workflow_dispatch` y `backend_sha` igual al commit validado. La confirmación es del operador; no consulta Render. No despachar con un binario anterior ni sin comprobar la branch sintética y el historial.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Cualquier otro secreto se guarda como Environment/Actions Secret con permisos mínimos.
 
 ## 8. Correo: comportamiento definitivo
@@ -249,13 +396,49 @@ Flujo:
 1. PR: ejecutar los workflows actuales y exigirlos antes de merge.
 2. Las previews Cloudflare de PR pueden compartir el backend y base de QA común, identificando explícitamente que los datos son compartidos.
 3. No crear automáticamente una base Neon distinta por cada PR.
-4. Push/merge a la rama estable: Render utiliza After CI Checks Pass; no On Commit.
-5. El workflow `deploy-cloudflare.yml` despliega el Worker cuando existe `CLOUDFLARE_API_TOKEN`; `staging-smoke.yml` valida el origen público.
-6. Render aplica migraciones antes de arrancar Fastify (`startCommand` del blueprint).
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c5a1e17d49ff3f353b75b7c720fe8e3d1e3fea33063e4d6f9e2f97b3d4e2ef0c -->
+
+4. Mantener Render con Auto-Deploy en `Off`. Publicar manualmente solo con autorización separada, nunca por push o fusión.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fb31a74e6c20df1088626d6a04cdeeed140894427835664f8a0b1ea563f5db8d -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c9f22d4d867ad51dca054bc8c4fd24ad975ed05964c80c09ba433b479a8f9520 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:60978ab9ea6c777eb23629256a1a721f6c44cebebdd3b7966ad3986c833e10b9 -->
+
+5. En esta candidata (no en `main` a fecha del 13-12-2026), `deploy-cloudflare.yml` solo admite inicio manual autorizado y exige los checks del mismo SHA. Una fusión no publica staging. La rama de pruebas incluye todo `main` de `b6e5675` más la autorización manual, pero conserva el migrador antiguo. No reiniciar ese binario. Los datos previos de Render y Neon son históricos; revalidarlos antes de cualquier operación.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:20da66833995fd8d1489ab0142bad3a114846de0444cc6b809d77e8012ccfde2 -->
+
+6. El arranque propuesto verifica el esquema antes de Fastify; no realiza mantenimiento.
+
+<!-- /coderabbit-ai-generated:v1 -->
 7. Smoke tests contra el origen Cloudflare: portada, deep links, /health, /ready, cookies, login/registro si SMTP está verificado y WebSocket.
 8. Si un smoke test falla, detener la promoción y conservar logs. No ocultar el fallo.
 
-Render After CI Checks Pass no debe desplegar si no detecta checks o si alguno falla.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0d2ad3ca79d9f370647c02c2bbfc57254936f2a06b5804560cf086b7ebbfcdb0 -->
+
+Mantener Render en modo manual aunque todos los checks pasen.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fuentes:
 - https://docs.github.com/en/actions/reference/usage-limits-billing-and-administration

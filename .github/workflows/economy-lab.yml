@@ -81,6 +81,9 @@ jobs:
       - name: 'Núcleo lúdico: reloj, vida, siesta, inventario y auditoría'
         run: npm run test:game
 
+      - name: Instituciones y límites concurrentes
+        run: npm run test:institutions
+
       - name: Demo backend (flujo vertical + reinicio)
         run: npm run demo
 
