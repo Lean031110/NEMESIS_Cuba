@@ -46,10 +46,16 @@ export function MissionsApp({
   }
 
   return (
-    <div className="app-scroll" data-testid="missions-app">
+    <div
+      className="app-scroll"
+      data-testid="missions-app"
+      role="region"
+      aria-labelledby="missions-title"
+      tabIndex={0}
+    >
       <section className="page-heading">
         <p className="eyebrow">Objetivos del barrio</p>
-        <h2>Misiones</h2>
+        <h2 id="missions-title">Misiones</h2>
         <p className="muted small">
           El progreso lo cuenta el servidor. La recompensa se paga una sola vez y queda en el libro
           contable.
