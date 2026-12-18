@@ -302,6 +302,14 @@ La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`,
 Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
 `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
 
+## Documentos de administración (2026-12-18)
+
+| Documento | Contenido |
+|---|---|
+| `architecture/ADMINISTRATION.md` | autorización administrativa, MFA, CSRF y rutas del panel |
+| `architecture/ADMIN_OPERATIONS.md` | moderación de chat, canales, jugadores, seguridad, auditoría y funciones pendientes |
+| `architecture/CHAT.md` | chat, canales, moderación y auditoría desde `/admin` |
+
 ## Documentos de la entrega backend 2026-12-07
 
 | Documento | Contenido |
@@ -315,9 +323,6 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
 | `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
-| `architecture/ADMINISTRATION.md` | autorización administrativa, MFA, CSRF y panel |
-| `architecture/ADMIN_OPERATIONS.md` | moderación, seguridad, soporte y funciones pendientes |
-| `architecture/CHAT.md` | chat, canales, moderación y auditoría |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
 | `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |
