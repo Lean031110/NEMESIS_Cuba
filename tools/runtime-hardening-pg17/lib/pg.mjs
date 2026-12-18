@@ -47,8 +47,33 @@ function pgEnv() {
   };
 }
 
+// Keep connection options (including TLS) when selecting a disposable database.
+const externalUrls = new WeakMap();
+export function externalDatabaseUrl(server, database) {
+  const base = externalUrls.get(server);
+  if (!base) return undefined;
+  const url = new URL(base);
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
+// Pools, child processes and one-off clients use identical options.
+export function labDatabaseUrl(server, database) {
+  const external = externalDatabaseUrl(server, database);
+  if (external) return external;
+  const url = new URL('postgres://localhost');
+  url.hostname = server.host;
+  url.port = String(server.port);
+  url.username = server.user;
+  if (server.password !== undefined) url.password = server.password;
+  url.pathname = '/' + encodeURIComponent(database);
+  return url.toString();
+}
+
 /** Crea una conexión `pg` normal (TCP) al servidor del laboratorio. */
 export function makeClient(server, database = 'postgres') {
+  const connectionString = externalDatabaseUrl(server, database);
+  if (connectionString) return new Client({ connectionString });
   return new Client({
     host: server.host,
     port: server.port,
@@ -115,7 +140,7 @@ function quoteIdent(name) {
   return `"${name}"`;
 }
 
-async function attachExternal(url, database) {
+async function attachExternal(url, database, cleanupQueryMs) {
   const parsed = new URL(url);
   if (!/^postgres(ql)?:$/.test(parsed.protocol)) {
     throw new Error(`NEMESIS_TEST_PG_URL debe ser postgres:// (recibido ${parsed.protocol})`);
@@ -129,6 +154,8 @@ async function attachExternal(url, database) {
     dataDir: null,
   };
 
+  if (!parsed.username) parsed.username = server.user;
+  externalUrls.set(server, parsed.toString());
   const admin = makeClient(server, 'postgres');
   await admin.connect();
   try {
@@ -141,13 +168,38 @@ async function attachExternal(url, database) {
   }
 
   server.stop = async () => {
-    const cleanup = makeClient(server, 'postgres');
-    await cleanup.connect();
+    const url = new URL(externalDatabaseUrl(server, 'postgres'));
+    url.searchParams.set('connect_timeout', '3');
+    const cleanup = new Client({ connectionString: url.href, connectionTimeoutMillis: 3000 });
+    // pg may wait for the peer to close even after sending its Terminate message.
+    const deadline = setTimeout(
+      () =>
+        cleanup.connection.stream.destroy(new Error('tiempo agotado al cerrar la base desechable')),
+      cleanupQueryMs + 2000,
+    );
+    let failure;
+    const remember = (e) => {
+      failure ??= e;
+    };
+    cleanup.on('error', remember);
     try {
-      await cleanup.query(`DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`);
-    } finally {
-      await cleanup.end();
+      await cleanup.connect();
+      await cleanup.query({
+        text: `DROP DATABASE IF EXISTS ${quoteIdent(database)} WITH (FORCE)`,
+        query_timeout: cleanupQueryMs,
+      });
+    } catch (e) {
+      remember(e);
     }
+    try {
+      await cleanup.end();
+    } catch (e) {
+      remember(e);
+    } finally {
+      clearTimeout(deadline);
+      cleanup.off('error', remember);
+    }
+    if (failure) throw failure;
   };
   return server;
 }
@@ -159,10 +211,16 @@ async function attachExternal(url, database) {
  * La limpieza se garantiza también cuando `initdb`, `pg_ctl` o la conexión
  * inicial fallan: el directorio temporal y el proceso no quedan vivos.
  */
-export async function startPostgres({ database = 'nemesis' } = {}) {
-  const externalUrl = process.env.NEMESIS_TEST_PG_URL;
+export async function startPostgres({
+  database = 'nemesis',
+  externalUrl = process.env.NEMESIS_TEST_PG_URL?.trim(),
+  cleanupQueryMs = 3000,
+} = {}) {
   if (externalUrl) {
-    return attachExternal(externalUrl, database);
+    if (!Number.isSafeInteger(cleanupQueryMs) || cleanupQueryMs < 1 || cleanupQueryMs > 30000) {
+      throw new RangeError('plazo de limpieza fuera de rango');
+    }
+    return attachExternal(externalUrl, database, cleanupQueryMs);
   }
 
   const dataDir = mkdtempSync(path.join(tmpdir(), 'nemesis-pg-'));

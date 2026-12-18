@@ -43,7 +43,10 @@ export function createPgPool(config: PgConfig): Pool {
   }
   let parsed: URL;
   try {
-    parsed = new URL(config.connectionString);
+    // pg-connection-string also accepts userinfo with an empty host for Unix sockets.
+    parsed = new URL(
+      config.connectionString.replace(/^(postgres(?:ql)?:\/\/[^/?#]*@)\//i, '$1localhost/'),
+    );
   } catch {
     throw new PgConfigError('la cadena de conexión no es una URL válida');
   }
