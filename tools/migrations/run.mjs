@@ -21,6 +21,23 @@ import {
 } from '../../packages/runtime/dist/index.js';
 import { ORIGIN_TERRITORY_IDS } from '../../packages/domain/dist/index.js';
 
+/**
+ * El cierre de bases desechables usa `DROP DATABASE ... WITH FORCE`, que puede
+ * terminar una conexión residual del pool. Ese cierre deliberado no debe
+ * tumbar el proceso del laboratorio; cualquier otro error del pool sí se
+ * propaga.
+ */
+function createLabPool(config) {
+  const pool = createPgPool(config);
+  pool.on('error', (error) => {
+    if (error.code !== '57P01') {
+      console.error(`pool error: ${error.message}`);
+      process.exitCode = 1;
+    }
+  });
+  return pool;
+}
+
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const worldId = 'migration-lab';
 
@@ -76,7 +93,7 @@ async function main() {
   let cleanup;
 
   if (externalUrl !== undefined && externalUrl.trim() !== '') {
-    const admin = createPgPool({
+    const admin = createLabPool({
       connectionString: externalUrl,
       maxConnections: 1,
       applicationName: 'migration-admin',
@@ -84,7 +101,7 @@ async function main() {
     await admin.query(`CREATE DATABASE "${database}"`);
     const target = new URL(externalUrl);
     target.pathname = `/${database}`;
-    pool = createPgPool({
+    pool = createLabPool({
       connectionString: target.toString(),
       maxConnections: 4,
       applicationName: 'migration-lab',
@@ -96,7 +113,7 @@ async function main() {
     };
   } else {
     const server = await startPostgres({ database });
-    pool = createPgPool({
+    pool = createLabPool({
       connectionString: connectionString(server, database),
       maxConnections: 4,
       applicationName: 'migration-lab',
@@ -612,7 +629,7 @@ async function legacyPortalScenario(files) {
   let pool;
   let cleanup;
   if (externalUrl !== '') {
-    const admin = createPgPool({
+    const admin = createLabPool({
       connectionString: externalUrl,
       maxConnections: 1,
       applicationName: 'migration-admin',
@@ -620,7 +637,7 @@ async function legacyPortalScenario(files) {
     await admin.query(`CREATE DATABASE "${database}"`);
     const target = new URL(externalUrl);
     target.pathname = `/${database}`;
-    pool = createPgPool({
+    pool = createLabPool({
       connectionString: target.toString(),
       maxConnections: 4,
       applicationName: 'migration-legacy',
@@ -632,7 +649,7 @@ async function legacyPortalScenario(files) {
     };
   } else {
     const server = await startPostgres({ database });
-    pool = createPgPool({
+    pool = createLabPool({
       connectionString: connectionString(server, database),
       maxConnections: 4,
       applicationName: 'migration-legacy',
