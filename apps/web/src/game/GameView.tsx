@@ -10,7 +10,8 @@ import {
   type MovementApi,
   type MovementDirection,
 } from './movementClient';
-import { NeighborhoodScene } from './NeighborhoodScene';
+import { NeighborhoodScene, type DestinationStatus } from './NeighborhoodScene';
+import { recalledZoomIndex, zoomLabel } from './cameraView';
 
 export interface GameViewProps {
   readonly api: MovementApi;
@@ -29,6 +30,11 @@ export interface GameViewProps {
   readonly placeAvailable?: boolean;
   readonly onSelectPlace?: (placeId: string | null) => void;
   /**
+   * Petición de caminata desde una alternativa DOM (lista de lugares). El
+   * `id` distingue dos peticiones al mismo punto.
+   */
+  readonly walkRequest?: { readonly x: number; readonly y: number; readonly id: number } | null;
+  /**
    * Recibe cada posición confirmada por el servidor (y `null` si no hay
    * ninguna). El padre recalcula el lugar actual con este estado.
    */
@@ -42,6 +48,15 @@ const CONTROLS: readonly { direction: MovementDirection; label: string; name: st
   { direction: 'south', label: '▼', name: 'mover al sur' },
   { direction: 'east', label: '▶', name: 'mover al este' },
 ];
+
+const DESTINATION_LABELS: Readonly<Record<DestinationStatus, string>> = {
+  none: 'Sin destino',
+  walking: 'Caminando al destino',
+  arrived: 'Llegaste al destino',
+  cancelled: 'Destino cancelado',
+  unreachable: 'No se puede caminar hasta ahí',
+  not_synchronized: 'Esperando la posición del servidor',
+};
 
 function worldClockLabel(clockMs: number | null | undefined): string {
   if (clockMs === null || clockMs === undefined) return '—';
@@ -66,6 +81,7 @@ export function GameView({
   selectedPlaceId = null,
   placeAvailable = false,
   onSelectPlace = () => undefined,
+  walkRequest = null,
   onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
@@ -77,12 +93,17 @@ export function GameView({
   const activeRef = useRef(active);
   const selectPlaceRef = useRef(onSelectPlace);
   const confirmedRef = useRef(onConfirmedPosition);
-  const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   unauthorizedRef.current = onUnauthorized;
   activeRef.current = active;
   selectPlaceRef.current = onSelectPlace;
   confirmedRef.current = onConfirmedPosition;
+  const acceptedStateRef = useRef<AuthoritativeState | null>(null);
   const [state, setState] = useState<AuthoritativeState | null>(null);
+  const [destination, setDestination] = useState<{
+    status: DestinationStatus;
+    point: { x: number; y: number } | null;
+  }>({ status: 'none', point: null });
+  const [zoomIndex, setZoomIndex] = useState(() => recalledZoomIndex());
 
   /**
    * Única puerta de entrada de posiciones del servidor. Una respuesta más
@@ -115,7 +136,8 @@ export function GameView({
       },
       onConflict: (reason, next) => {
         // La reconciliación también es una posición confirmada: el padre la
-        // recibe para recalcular el lugar actual. Solo si es más nueva.
+        // recibe para recalcular el lugar actual, pero una respuesta más
+        // antigua que la ya aceptada no reemplaza nada.
         acceptState(next);
         setStatus(
           reason === 'version'
@@ -170,8 +192,10 @@ export function GameView({
       (npc) => onSelectNpc(npc),
       npcs,
       (placeId) => selectPlaceRef.current(placeId),
+      (nextStatus, point) => setDestination({ status: nextStatus, point }),
     );
     sceneRef.current = scene;
+    setZoomIndex(scene.zoomIndexValue);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: host,
@@ -212,8 +236,14 @@ export function GameView({
     sceneRef.current?.setPlaceSelection(selectedPlaceId, placeAvailable);
   }, [selectedPlaceId, placeAvailable]);
 
+  useEffect(() => {
+    if (walkRequest === null) return;
+    sceneRef.current?.setDestination({ x: walkRequest.x, y: walkRequest.y });
+  }, [walkRequest]);
+
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;
+  const walking = destination.status === 'walking';
 
   return (
     <Section className="game-shell">
@@ -244,7 +274,12 @@ export function GameView({
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
-      <div ref={hostRef} className="game-canvas" role="img" aria-label="Barrio Primer Encuentro" />
+      <div
+        ref={hostRef}
+        className="game-canvas"
+        role="img"
+        aria-label="Barrio Primer Encuentro: toca la calle para caminar a un destino, toca un marcador para elegir un lugar. También puedes usar los controles de abajo."
+      />
       <div className="hud-vitals" aria-hidden="true">
         <div>
           <span>Energía</span>
@@ -254,6 +289,57 @@ export function GameView({
           <span>Saciedad</span>
           <progress max={100} value={hunger ?? 0} />
         </div>
+      </div>
+      <div className="destination-bar" data-testid="destination-bar">
+        <span className="destination-state" data-testid="destination-status" aria-live="polite">
+          {DESTINATION_LABELS[destination.status]}
+          {walking && destination.point !== null
+            ? ` (${Math.round(destination.point.x)}, ${Math.round(destination.point.y)})`
+            : ''}
+        </span>
+        <Button
+          type="button"
+          variant="quiet"
+          className="small"
+          data-testid="destination-cancel"
+          disabled={!walking}
+          onClick={() => sceneRef.current?.setDestination(null)}
+        >
+          Cancelar destino
+        </Button>
+        <span className="zoom-controls">
+          <Button
+            type="button"
+            variant="quiet"
+            className="small"
+            aria-label="Alejar la cámara"
+            data-testid="zoom-out"
+            disabled={zoomIndex === 0}
+            onClick={() => {
+              const next = sceneRef.current?.zoomOut();
+              if (next !== undefined) setZoomIndex(next);
+            }}
+          >
+            −
+          </Button>
+          <span className="zoom-level" data-testid="zoom-level" aria-live="polite">
+            {zoomLabel(zoomIndex)}
+          </span>
+          <Button
+            type="button"
+            variant="quiet"
+            className="small"
+            aria-label="Acercar la cámara"
+            data-testid="zoom-in"
+            disabled={zoomIndex === 3}
+            onClick={() => {
+              const next = sceneRef.current?.zoomIn();
+              if (next !== undefined) setZoomIndex(next);
+            }}
+          >
+            +
+          </Button>
+        </span>
       </div>
       {selectedNpc !== null && (
         <div className="npc-selection" data-testid="npc-selection">
@@ -272,7 +358,9 @@ export function GameView({
             aria-label={name}
             data-testid={`touch-${direction}`}
             onClick={() => {
-              void clientRef.current?.intend(direction);
+              const scene = sceneRef.current;
+              if (scene !== null) scene.manualStep(direction);
+              else void clientRef.current?.intend(direction);
             }}
           >
             {label}
