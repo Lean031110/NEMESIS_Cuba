@@ -1,0 +1,173 @@
+# Plan maestro de correcciones y consolidación — 2026-12-10
+
+**Base:** `main` @ `71e9eaeb981a7027ad5f6744954c4d604479e075`.
+**Regla:** una misión por vez. No se inicia la siguiente hasta recibir `CONTINÚA`. Cada misión termina con pruebas, documentación, commit, PR cuando proceda e informe.
+**Fuente de hallazgos:** `FINDINGS_REGISTER.md`.
+
+## 1. Orden y dependencias
+
+```text
+M1 Registro central (COMPLETADA)
+ ├── M2 Verdad documental
+ ├── M3 Integrar #37
+ ├── M4 Seguridad GitHub (requiere decisiones)
+ └── M5 Corregir #39
+       ├── M6 Integrar #44 (orden según decisión)
+       └── M7 Kernel #19/#26
+             └── M8 Limpieza de ramas
+                   └── M9 Auditoría final de main
+                         └── M10 Fase V assets
+```
+
+M2 no bloquea código, pero debe ejecutarse antes de la auditoría final. M3 es independiente de M5/M6 y de bajo riesgo. M4 requiere aprobación del titular para cambios de configuración de GitHub. M5 y M6 compiten por la numeración de migraciones: el orden lo decide el titular.
+
+## 2. Misiones
+
+### M1 — Registro central de auditoría y evidencia
+
+- **Estado:** COMPLETADA (2026-12-10).
+- **Objetivo:** dejar una fuente persistente del estado real, el inventario de ramas/PR, los hallazgos, el plan y la evidencia de pruebas.
+- **Hallazgos:** AUD-006, AUD-014 (parcial).
+- **Archivos:** `docs/audit/REPOSITORY_STATUS.md`, `BRANCH_INVENTORY.md`, `FINDINGS_REGISTER.md`, `MASTER_PLAN.md`, `TEST_EVIDENCE_2026-12-10.md`, `ASSET_AUDIT_SCOPE.md`, `README.md`.
+- **Pruebas:** las de `TEST_EVIDENCE_2026-12-10.md` (batería local completa) y `npm run format:check` sobre los documentos.
+- **Aceptación:** documentos coherentes, sin secretos, con SHA, comandos y resultados; PR abierta sin fusionar.
+- **Resultado:** ver informe de misión.
+
+### M2 — Verdad documental de `main`
+
+- **Estado:** pendiente.
+- **Objetivo:** eliminar las contradicciones entre `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md` y las auditorías; marcar documentos históricos como `CONTEXTO`/`SUPERSEDIDO`; actualizar la matriz de capacidades.
+- **Hallazgos:** AUD-007, AUD-014, AUD-017, AUD-019 (parte documental), AUD-021 (parte documental).
+- **Archivos:** `README.md`, `docs/README.md`, `docs/status/CURRENT_STATUS.md`, `docs/status/README.md`, `docs/audit/README.md`, documentos 50/67/72/74/76 (etiquetas históricas).
+- **Dependencias:** M1.
+- **Solución:** una sola fuente de estado vigente; enlaces a evidencia; no borrar historia, etiquetarla.
+- **Riesgos:** eliminar contexto útil al “limpiar”; mitigación: conservar históricos y añadir cabecera de estado.
+- **Aceptación:** ninguna afirmación de que PR #1 bloquea `main`; `CURRENT_STATUS` cita `71e9eae`, 0001–0017 y los PR fusionados; `npm run format:check` en verde.
+- **Pruebas:** `npm run format:check`, revisión de enlaces relativos, `git diff --check`.
+- **Resultado:** pendiente.
+
+### M3 — Integrar #37 `feature/world-content-registry`
+
+- **Estado:** pendiente.
+- **Objetivo:** corregir el formato, rebasar sobre `main`, reejecutar CI y preparar la fusión de la adición pura del registro de contenido mundial.
+- **Hallazgos:** AUD-009.
+- **Archivos:** `tools/world-content/**`, `docs/world-content/**`, tests y reportes.
+- **Dependencias:** M1.
+- **Solución:** `npx prettier --write` sobre los 67 archivos; commit; push; CI completo; revisar que no toca migraciones ni `main` fuera de su alcance.
+- **Riesgos:** reformatear archivos de datos y romper comparaciones; mitigación: ejecutar la suite de `tools/world-content` y `git diff --check`.
+- **Aceptación:** 12/12 checks en verde; merge limpio; 168/168 pruebas del módulo; sin migraciones.
+- **Pruebas:** `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:tools`, `npm --prefix tools/world-content run verify` (si existe), E2E no aplica.
+- **Resultado:** pendiente.
+
+### M4 — Seguridad y gobierno de GitHub
+
+- **Estado:** pendiente; requiere decisiones del titular.
+- **Objetivo:** cerrar la superficie de exposición y evitar merges sin control.
+- **Hallazgos:** AUD-001, AUD-002, AUD-003, AUD-004, AUD-005, AUD-016, AUD-019, AUD-021.
+- **Acciones propuestas:**
+  1. Decidir visibilidad y licencia (AUD-001/AUD-021).
+  2. Configurar protección de `main` y pinning de Actions (AUD-002).
+  3. Retirar workflows de transporte/bootstrap y sus ramas (AUD-003).
+  4. Añadir Dependabot, `dependency-review`, `SECURITY.md`, `CODEOWNERS` y plantilla de PR (AUD-004/AUD-019).
+  5. Corregir el artefacto E2E y añadir `main` al trigger E2E (AUD-005/AUD-016).
+- **Dependencias:** aprobación del titular; permisos de administración/workflows.
+- **Riesgos:** romper automatizaciones existentes o bloquear merges legítimos; mitigación: aplicar por pasos, verificar checks y documentar rollback.
+- **Aceptación:** protección activa; workflows huérfanos eliminados; Dependabot activo; E2E en `main`; sin críticas de auditoría de dependencias; `SECURITY.md` y `CODEOWNERS` presentes.
+- **Pruebas:** `GET /branches/main/protection`, `GET /actions/permissions`, `GET /actions/workflows`, `npm audit`, run E2E en `main`.
+- **Resultado:** pendiente.
+
+### M5 — Corregir la cadena #39
+
+- **Estado:** pendiente.
+- **Objetivo:** rebasar `feature/notification-system-completion` sobre `main`, migrar el CSS de notificaciones al sistema de diseño, resolver conflictos, renumerar migraciones y reejecutar la batería.
+- **Hallazgos:** AUD-010, AUD-011, AUD-020.
+- **Archivos:** `apps/web/src/notifications/**`, `apps/web/src/phone/**`, `apps/web/src/App.tsx`, `apps/web/src/styles.css`, `package.json`, `db/migrations/0018`–`0022`, `services/api/**`, `services/worker/**`, `tools/notifications-lab/**`, `tools/npc-lab/**`.
+- **Dependencias:** M1; decisión de orden con M6.
+- **Solución:** rebase; reemplazar colores/medidas literales por tokens/componentes; conservar la estructura de `main`; renumerar migraciones si #44 entra primero; ejecutar `design:check` y toda la suite; promover #40–#43 después.
+- **Riesgos:** conflictos en `App.tsx`/`styles.css`; pérdida de trabajo al resolver; migraciones mal renumeradas. Mitigación: rebase por commits pequeños, revisión de diff, `test:migrations` desde vacío y sobre la versión anterior.
+- **Aceptación:** `design:check` y `test:design-system` en verde; CI completo en verde; 0 conflictos; migraciones únicas; E2E de dos jugadores y notificaciones en verde.
+- **Pruebas:** `npm run design:check`, `npm run test:design-system`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:notifications`, `npm run test:npc`, `npm run test:game`, `npm run test:migrations`, `npm run test:e2e`, `npm run demo`.
+- **Resultado:** pendiente.
+
+### M6 — Integrar #44 `feature/frontend-progressive-development`
+
+- **Estado:** pendiente; requiere decisión de orden.
+- **Objetivo:** integrar portal público, CMS editorial, administración y onboarding, o rebasar si #39 entra primero.
+- **Hallazgos:** AUD-008.
+- **Archivos:** `apps/web/**`, `apps/admin/**`, `services/api/src/{portal,editorial,adminApi,adminAuth,onboarding,presence,readiness}.ts`, `db/migrations/0018`–`0019`, `packages/territory/**`, `packages/domain/src/{avatarSprite,characterAppearance,markdown}.ts`, `tools/{admin-lab,portal-lab,content}/**`.
+- **Dependencias:** M1, M5 (orden), M2 (documentación de estado).
+- **Solución:** revisar el alcance, confirmar que no hay funcionalidades a medias; resolver la numeración de migraciones; CI completo; fusión con aprobación del titular.
+- **Riesgos:** feature grande (181 archivos) con cambios en `App.tsx`; conflicto con #39; seguridad del panel admin. Mitigación: revisión de auth/CSRF, pruebas de portal/admin, E2E, migraciones.
+- **Aceptación:** CI 12/12 en verde sobre la base final; `design:check` en verde; E2E de portal, admin y juego en verde; migraciones únicas; sin secretos.
+- **Pruebas:** `npm run test:all`, `npm run design:check`, `npm run test:e2e`, `npm run test:admin`/`test:portal` si existen, `npm audit`.
+- **Resultado:** pendiente.
+
+### M7 — Kernel de entregas (#19/#26)
+
+- **Estado:** pendiente.
+- **Objetivo:** integrar el `PostgresEventDeliveryStore` y su migración sin colisionar con `main`; cerrar #26.
+- **Hallazgos:** AUD-012.
+- **Archivos:** `packages/kernel/src/postgresEventDeliveryStore.ts`, su prueba, `db/migrations/00XX_kernel_event_deliveries.sql`, `docs/implementation/65_EVENT_BUS_PERSISTENCE.md`, `docs/status/63`–`65`.
+- **Dependencias:** M1, M2.
+- **Solución:** rebase; renumerar la migración; reconciliar con `runtime_outbox`; pruebas PostgreSQL; documentar.
+- **Riesgos:** duplicar el outbox; malinterpretar leases; migración incompatible. Mitigación: revisar `0002`, pruebas de concurrencia/expiración/dead-letter.
+- **Aceptación:** migración única; store probado; `test:pg-p1`, `test:pg-p2`, `test:migrations` en verde; #26 cerrada.
+- **Pruebas:** `npm run test:pg-p1`, `npm run test:pg-p2`, `npm run test:migrations`, `npm test`.
+- **Resultado:** pendiente.
+
+### M8 — Limpieza de ramas y PR
+
+- **Estado:** pendiente; requiere autorización.
+- **Objetivo:** cerrar PR redundantes y eliminar ramas D/E, conservando assets y evidencia.
+- **Hallazgos:** AUD-013.
+- **Acciones:** comentar y cerrar #1, #4, #6, #7, #9, #11, #12, #13, #14, #15, #17, #18, #20, #21, #26, #38; eliminar ramas D/E; conservar #2 (assets) y las ramas A/B/C.
+- **Dependencias:** M3, M5, M6, M7 (para que el contenido sustituto esté en `main`).
+- **Riesgos:** borrar trabajo único; mitigación: verificación de 0 archivos exclusivos y comentario de sustitución antes de borrar.
+- **Aceptación:** solo quedan ramas con trabajo exclusivo o assets; cada cierre tiene justificación.
+- **Pruebas:** `git ls-remote --heads`, comparación de contenido, `GET /pulls?state=open`.
+- **Resultado:** pendiente.
+
+### M9 — Auditoría final de `main` (Fase IV)
+
+- **Estado:** pendiente.
+- **Objetivo:** revisión transversal tras las integraciones.
+- **Comprobaciones:** historial vs PR aprobadas; dependencias y migraciones; contratos entre módulos; duplicaciones; tests; workflows; build; documentación; configuraciones; rutas inexistentes; secretos; lockfiles; separación de base de pruebas; regresiones.
+- **Dependencias:** M2–M8.
+- **Aceptación:** sin P0/P1 abiertos; P2/P3 registrados con plan; batería completa en verde; documentación sincronizada.
+- **Resultado:** pendiente.
+
+### M10 — Fase V: auditoría de assets
+
+- **Estado:** pendiente.
+- **Objetivo:** auditar individualmente los 844 recursos de la rama `art/visual-foundation-pack-2026-12-04`, validar licencias y clasificar cada asset.
+- **Hallazgos:** rama F.
+- **Dependencias:** M9.
+- **Regla:** no fusionar la rama de assets; no sustituir originales sin registrar el cambio.
+- **Aceptación:** inventario completo, inspección visual individual, validación técnica, clasificación APPROVED/CORREGIBLE/RECREAR/RECHAZADA/PENDIENTE y registro de licencias.
+- **Resultado:** pendiente.
+
+## 3. Decisiones que requieren al titular
+
+1. **Visibilidad del repositorio y licencia** (AUD-001/AUD-021): privado con forks desactivados o público con licencia/avisos coherentes.
+2. **Protección de `main` y pinning de Actions** (AUD-002): aplicar reglas estrictas o mantener el flujo actual.
+3. **Orden de integración #44 vs #39** (AUD-008): decide qué línea renumera migraciones.
+4. **Cierre y borrado de ramas D/E** (AUD-013): autorización explícita tras la evidencia.
+5. **Retirada de workflows de transporte** (AUD-003): confirmar que no se necesitan para ninguna automatización vigente.
+6. **Actualización de `vitest`** (AUD-004): aceptar el cambio mayor y su regresión.
+
+## 4. Criterios de terminación de la operación
+
+La operación principal se dará por terminada cuando:
+
+- todas las ramas estén inspeccionadas y clasificadas;
+- las PR relevantes tengan resolución justificada;
+- el trabajo útil y validado esté en `main`;
+- la rama de assets esté identificada y protegida;
+- no queden P0/P1 conocidos sin resolver;
+- los P2/P3 restantes estén documentados y priorizados;
+- tests, compilaciones y workflows aplicables estén validados;
+- las integraciones entre módulos estén comprobadas;
+- no haya duplicaciones conocidas sin justificación;
+- la documentación esté sincronizada;
+- la base de pruebas esté separada;
+- se haya hecho la revisión transversal final de `main`.

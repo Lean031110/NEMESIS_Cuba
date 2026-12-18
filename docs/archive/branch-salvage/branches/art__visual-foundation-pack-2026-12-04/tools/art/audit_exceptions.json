@@ -1,0 +1,12 @@
+{
+ "aliases_de_contenido": [
+  {
+   "path": "brand/logos/favicon.svg",
+   "duplicado_de": "brand/logos/nemesis-cuba-emblem-selected.svg",
+   "razon": "Alias intencional declarado tras la revisión del titular del 2026-12-05: el titular añadió favicon.svg (commit 5428658, 2026-12-05) como copia EXACTA del emblema seleccionado para servir como favicon vectorial del sitio en la ruta convencional brand/logos/favicon.svg. La fuente maestra única es nemesis-cuba-emblem-selected.svg (commit 1659b0a, elección del titular 2026-12-05); cualquier cambio futuro se hace sobre el maestro y se vuelve a copiar aquí. No se trata de dos recursos distintos: es el mismo recurso bajo dos rutas con usos distintos (favicon del sitio vs. emblema de marca).",
+   "declarado_por": "agente de arte (hallazgo del titular en su revisión del 2026-12-05)",
+   "aprobacion": "pendiente de ratificación del titular junto con la revisión visual del emblema",
+   "desde": "2026-12-05"
+  }
+ ]
+}
