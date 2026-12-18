@@ -1,0 +1,174 @@
+# Partición de escenas y streaming
+
+Estado: **implementado** para el piloto. El país completo usará la misma
+partición; todavía no hay contenido nacional.
+
+## 1. Por qué teselas y no una escena por ciudad
+
+Una escena gigante por ciudad obliga a descargar todos los edificios y calles
+antes de dibujar el primer fotograma. Una escena por edificio multiplica las
+conexiones y rompe la continuidad del movimiento. La unidad de carga es una
+**tesela espacial de tamaño fijo** con un nivel de detalle declarado.
+
+Ventajas:
+
+- el cliente descarga solo lo que está cerca,
+- la caché y la precarga tienen una unidad clara,
+- el LOD se aplica por tesela,
+- el país puede crecer agregando teselas sin cambiar el motor,
+- una tesela se puede versionar y verificar por separado.
+
+## 2. Niveles de detalle
+
+| LOD | Tesela | `pixelsPerUnit` | Simplificación | Contenido |
+|---|---:|---:|---:|---|
+| `country` | vista administrativa | — | — | país, provincias, costa |
+| `province` | vista administrativa | — | — | provincia y municipios |
+| `municipality` | vista administrativa | — | — | municipio y asentamientos |
+| `city` | 2 048 m | 0,5 | 1,5 m | vías, agua, parques, transporte; sin edificios ni POI |
+| `neighborhood` | 512 m | 2 | 0,4 m | edificios, POI, vías, parques, agua |
+| `street` | 256 m | 4 | 0,15 m | detalle de calle y acera |
+| `building` | contenido puntual | — | — | huella, entrada, plantas |
+| `interior` | contenido puntual | — | — | planta interior y accesos |
+
+`selectLod(zoom)` traduce el zoom de cámara a un LOD. Las escenas de `country`,
+`province` y `municipality` todavía no se generan: son vistas administrativas
+derivadas del catálogo, no del paquete.
+
+## 3. Identidad y extensión de una escena
+
+```json
+{
+  "format": "nemesis.geo-scene/1",
+  "schemaVersion": 1,
+  "sceneId": "cuba-camaguey-centro--3-4",
+  "bundleId": "cuba-camaguey-centro",
+  "contentVersion": "1.0.0",
+  "lod": "neighborhood",
+  "status": "review",
+  "geoBounds": { "west": -77.940153, "south": 21.360653, "east": -77.935313, "north": 21.365359 },
+  "worldBounds": { "x": -2444.613, "y": -2209.377, "width": 512, "height": 512 },
+  "pixelsPerUnit": 2,
+  "grid": { "column": 0, "row": 0 },
+  "layers": [{ "kind": "roads", "features": [] }],
+  "navigation": { "graphBundleId": "cuba-camaguey-centro", "nodeIds": [], "edgeIds": [] },
+  "portals": [],
+  "neighbors": [],
+  "attribution": "© OpenStreetMap contributors",
+  "sources": ["src-osm-camaguey-centro-2026-12-12"],
+  "contentHash": "…"
+}
+```
+
+- `geoBounds` permite depurar y mostrar coordenadas reales.
+- `worldBounds` es la verdad para el motor: metros locales, no grados.
+- `grid` permite reconstruir la tesela sin depender del nombre.
+- `navigation` lista solo nodos y aristas que tocan la tesela. El grafo global
+  sigue siendo la fuente de verdad de la conectividad.
+- `contentHash` cubre la escena sin el propio hash.
+
+## 4. Portales y continuidad
+
+Un portal no es una coordenada arbitraria. Es el cruce real de una vía por el
+borde de la tesela. Ambas escenas comparten el mismo punto en coordenadas de
+mundo y el mismo `edgeId`.
+
+```json
+{
+  "id": "cuba-camaguey-centro--3-4:e:osm-way-123:5",
+  "edgeId": "e:osm-way-123:5",
+  "toSceneId": "cuba-camaguey-centro--4-4",
+  "world": { "x": 12.5, "y": 511.9 },
+  "mode": "pedestrian"
+}
+```
+
+`verifyPortalContinuity(sceneSet)` comprueba que:
+
+- la escena destino existe,
+- el portal de vuelta existe,
+- el punto de mundo coincide en ambas escenas.
+
+El jugador que cruza un portal conserva su posición y su nodo. No hay
+teletransporte ni salto arbitrario.
+
+## 5. Streaming en el cliente
+
+`createSceneStore(options)` implementa:
+
+| Función | Comportamiento |
+|---|---|
+| `get(sceneId)` | devuelve la escena de caché o la carga; deduplica cargas simultáneas |
+| `prefetch(ids)` | carga vecinos sin bloquear |
+| `release(sceneId)` | libera una escena |
+| `state(sceneId)` | `idle`, `loading`, `ready`, `error`, `evicted` |
+| `stats()` | aciertos, fallos, cargas, errores, desalojos, bytes, precargas |
+| `failures()` | último error por escena |
+
+Política:
+
+- LRU por número de entradas y por presupuesto de bytes (12 escenas y 24 MB por
+  defecto).
+- Verificación de `contentHash` antes de aceptar una escena.
+- Reintento con espera exponencial (250 ms, 500 ms, …) y estado `error` sin
+  bloquear el resto del mundo.
+- Una escena en error no se reintenta indefinidamente: el jugador puede seguir
+  en la escena actual o el servidor lo reubica.
+
+## 6. Precarga y transiciones
+
+1. El cliente sabe en qué tesela está y cuáles son sus vecinas (`neighbors`).
+2. Al acercarse a un borde (por ejemplo, a 64 m), precarga las vecinas.
+3. Al cruzar, la escena destino ya está `ready`; el portal fija la posición.
+4. Si la escena no está lista, el movimiento se limita al borde y el servidor
+   mantiene la última posición confirmada.
+5. Si la carga falla, se reintenta; tras agotar reintentos, el servidor puede
+   devolver al jugador al último nodo seguro.
+
+## 7. Versión y actualización
+
+- Cada escena y cada conjunto llevan `contentVersion` y `contentHash`.
+- El registro (`data/geo-registry.json`) publica el hash del paquete y de cada
+  conjunto.
+- Una actualización se publica como una versión nueva. El cliente puede seguir
+  usando la versión anterior hasta que la nueva esté completa.
+- Las posiciones persistidas se guardan por nodo (`osm:<id>`) o por coordenada
+  local, no por índice de escena. Un cambio de partición no borra al jugador.
+
+## 8. Rendimiento observado en el piloto
+
+| Métrica | Valor |
+|---|---|
+| Teselas de barrio | 121 |
+| Teselas de ciudad | 9 |
+| Portales de barrio | 224 |
+| Aristas de barrio | 1 654 |
+| Peso del conjunto de barrio | 2,0 MB |
+| Peso del conjunto de ciudad | 316 KB |
+| Peso medio de tesela de barrio | ≈ 17 KB |
+
+El paquete completo de 3 595 elementos pesa 3,5 MB y **no se envía al cliente**.
+El cliente recibe teselas.
+
+## 9. Límites conocidos
+
+- Las áreas (polígonos) no se recortan a la tesela; se incluyen completas si la
+  tocan. Para edificios pequeños no importa. Para masas de agua grandes habrá
+  que añadir recorte de polígonos o teselas de agua propias.
+- Las vistas `country`, `province` y `municipality` aún no tienen generador.
+- No hay compresión de transporte (gzip/brotli) en el contrato; la decide el
+  servidor HTTP.
+- No hay streaming binario. El formato es JSON legible y determinista; si el
+  tamaño se vuelve un problema, se evaluará un formato binario con el mismo
+  modelo.
+
+## 10. Pruebas
+
+`geo-partition.test.mjs` cubre: cobertura exacta de la rejilla, recorte de
+líneas, portales recíprocos, LOD de ciudad sin edificios, hash estable, selección
+de LOD, LRU, precarga, rechazo de escena manipulada, reintento transitorio y
+estimación de bytes.
+
+`geo-pilot.test.mjs` comprueba que las 121 escenas reales coinciden con el
+archivo publicado, que los portales son continuos y que la escena de ciudad no
+carga edificios.
