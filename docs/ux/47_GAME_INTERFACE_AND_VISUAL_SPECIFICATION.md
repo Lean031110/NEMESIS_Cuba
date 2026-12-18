@@ -152,6 +152,10 @@ Debe mostrar:
 - Aviso de conexión y datos locales cuando corresponda.
 
 Nunca dejar spinner infinito ni inventar porcentaje.
+- La composición de referencia puede incluir avatar, saludo y nombre/personaje, categoría y ubicación actual, pero solo después de recuperar esos datos de la sesión/servidor; antes se usa la marca del juego y un estado neutro.
+- Las fases aparecen como pasos ordenados: completadas, activa y pendientes. Un check solo se muestra tras la confirmación de la fase real; nunca se simula una conexión o sincronización exitosa.
+- Puede incluir una tarjeta inferior «¿Sabías que…?» con un consejo breve, útil y verificable del manual/Academia. El consejo debe pertenecer a una función disponible o identificarse claramente como futura; no presentar reglas hipotéticas como vigentes.
+- No afirmar «tu vida está guardada» hasta confirmar en servidor la persistencia de la sesión/snapshot correspondiente. Mantener visibles los errores y acciones de recuperación.
 
 ### 5.2 Creación
 
@@ -217,6 +221,24 @@ Los medidores muestran valor numérico y etiqueta; color no es la única señal.
 - Evitar que el personaje atraviese paredes; colisiones visibles y consistentes.
 - El mundo no debe detenerse silenciosamente al abrir el teléfono en la futura versión online; el prototipo puede pausar por limitación y debe comunicarlo.
 
+### 6.5 Overlay de descanso (siesta)
+
+Cuando el personaje inicia una siesta desde el mundo, la escena jugable permanece visible detrás de una capa oscura/translúcida. En móvil, el contenido de descanso se presenta como una tarjeta anclada en la zona inferior segura; en escritorio, como panel compacto sobre la escena, sin tapar innecesariamente al personaje ni las señales importantes del entorno.
+
+La tarjeta contiene:
+- Icono de luna/descanso y título de estado, por ejemplo «Echando una siesta».
+- Cuenta atrás visible en segundos, derivada de `startedAtMs` y `endsAtMs` confirmados por el servidor.
+- Barra de progreso de la ventana de 30 segundos; el cálculo visual puede interpolarse en el cliente, pero nunca determina cuándo termina la siesta ni cuándo se acredita la recuperación.
+- Acción «Levantarse» únicamente si el dominio incorpora y autoriza cancelar anticipadamente la siesta. Si no existe esa operación, no mostrar un botón que aparente funcionar; mostrar el estado y el tiempo restante.
+
+Mientras está activa:
+- Atenuar el HUD secundario, el mapa y los controles incompatibles; conservar legibles la hora, el estado de conexión y cualquier aviso crítico.
+- Bloquear movimiento del personaje y acciones incompatibles con el descanso. No bloquear consultas inocuas ni ocultar errores de sincronización.
+- El reloj mundial, NPC, calendario y necesidades continúan avanzando: la siesta es una actividad del personaje, nunca una pausa global ni una línea temporal personal congelada (NC-101/NC-102; docs 07 y `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`).
+- Al completar la ventana, retirar el overlay y reflejar la recuperación solo después de la confirmación autoritativa. Aplicarla una sola vez incluso tras reconexión o reinicio. No fijar aquí una cantidad de energía; se lee del registro de parámetros/balance.
+
+La cuenta atrás no debe reiniciarse al reabrir el teléfono, cambiar de app, volver de segundo plano o reconectar. Para lectores de pantalla, anunciar inicio y finalización, no cada cambio de segundo. El overlay respeta `prefers-reduced-motion` y las safe areas.
+
 ## 7. Teléfono virtual
 
 El teléfono es la interfaz principal de servicios. Debe tener una metáfora visual de smartphone reconocible, pero no imitar marcas reales.
@@ -225,7 +247,7 @@ El teléfono es la interfaz principal de servicios. Debe tener una metáfora vis
 
 - Vista de Inicio con cuadrícula de apps.
 - Barra superior con hora, batería/estado ficticio solo si tiene significado y conexión.
-- Navegación inferior: Inicio, Notificaciones y perfil/ajustes; adaptar a catálogo real.
+- Dock inferior fijo, separado del área que se desplaza, con hasta cinco accesos principales del preset activo. El resto de aplicaciones permanece en el catálogo/cuadrícula desplazable; búsqueda y accesos esenciales siguen disponibles. No crear un segundo dock ni duplicar navegación dentro de cada app.
 - Búsqueda global de apps y servicios.
 - Carpetas y orden personalizable en fases posteriores.
 - Botón Atrás siempre visible en móvil; Escape y Alt+Left donde proceda en PC.
@@ -239,6 +261,7 @@ El teléfono es la interfaz principal de servicios. Debe tener una metáfora vis
 - Accesos rápidos configurables: Banco, Trabajo, Viajar, Mapa, Ayuda.
 - Avisos pendientes con fecha y prioridad.
 - Tutorial inicial visible y descartable, con opción de reabrirlo.
+- La composición detallada de Inicio, el lanzador desplazable y el dock fijo se especifican en docs/18 §2.1 y en la ampliación de referencia del §19 de este documento.
 
 ### 7.3 Apps y orden de presentación
 
@@ -486,18 +509,30 @@ Todas las pantallas del jugador, teléfono, HUD, overlays y administración debe
 No se añaden colores o dimensiones arbitrarias en CSS ni estilos inline. Cuando falte un patrón, se amplía el paquete compartido y se actualizan sus pruebas y documentación. El control obligatorio es `npm run design:check`, ejecutado también en CI.
 
 
----
 
-## 19. Fuente única de estilos y componentes — actualización 2026-12-10
+## 19. Correspondencia con referencias visuales externas — 2026-12-17
 
-Esta especificación define los flujos y la experiencia del juego, pero no autoriza a cada página a crear su propia paleta, tipografía, escala de medidas o componentes. La implementación visual debe obedecer el sistema compartido:
+Las tres capturas de Cubita Life aportadas por el propietario se utilizan como **referencia de composición y jerarquía**, no como especificación de reglas de juego ni como permiso para reutilizar su marca, código, textos, iconos, sprites, tipografías o assets. La identidad final debe ser NÉMESIS CUBA y obedecer `packages/design-system/`, `docs/design/DESIGN_SYSTEM.md` y VIS-001 para el arte del mundo.
 
-- Contrato: [Sistema de diseño compartido](../../docs/design/DESIGN_SYSTEM.md).
-- Tokens: `packages/design-system/tokens.css`.
-- Estilos globales: `packages/design-system/base.css`.
-- Componentes React: `packages/design-system/components.tsx`.
-- Reglas para agentes: `AGENTS.md`.
+| Referencia | Patrón que se adopta | Fuente NÉMESIS que gobierna |
+|---|---|---|
+| Mundo durante la siesta | Escena atenuada + panel inferior con estado, cuenta atrás y progreso; restricciones solo para acciones incompatibles | §6.5, NC-101/NC-102, docs 07 y contrato continuo de tiempo |
+| Teléfono | Inicio de un vistazo, tarjetas contextuales, misiones, recomendaciones, búsqueda, catálogo vertical y dock persistente | §7.1–7.4 y docs 18/28 |
+| Entrada/carga | Marca, avatar cuando esté disponible, etapas reales, progreso medible, consejo útil y recuperación clara | §5.1 y docs 39 |
 
-Todas las pantallas del jugador, teléfono, HUD, overlays y administración deben reutilizar los mismos componentes y tokens. La composición puede cambiar según la función y el contexto, pero la identidad visual, los estados de controles, la tipografía, los radios, las medidas y los espacios deben mantenerse consistentes.
+Los datos del clima, cartera, reputación, misiones, avisos, ubicación, avatar y estado de conexión se muestran únicamente si existe una fuente vigente y autorizada. El clima debe corresponder a la ubicación actual del personaje, no inferirse de su provincia de origen. La cartera muestra CUP ficticio confirmado; no añadir diamantes ni una moneda ajena al modelo económico de NÉMESIS. No presentar premios, servicios o aplicaciones todavía deshabilitados como disponibles.
 
-No se añaden colores o dimensiones arbitrarias en CSS ni estilos inline. Cuando falte un patrón, se amplía el paquete compartido y se actualizan sus pruebas y documentación. El control obligatorio es `npm run design:check`, ejecutado también en CI.
+**Estado de esta ampliación: SPECIFIED.** No declara que el overlay de siesta, el dashboard completo del teléfono ni el splash descrito estén IMPLEMENTED o VERIFIED. Para alcanzar VERIFIED hacen falta implementación integrada, pruebas de comportamiento y accesibilidad, capturas por viewport y evidencia en navegador/dispositivo según §17.
+
+
+### 19.1 Brecha observada en el código — corte 2026-12-17
+
+Inspección documental de `main` en `9676288f503b60a70a5996f68f050aff404dbf2b` (sin prueba visual de navegador en esta actualización):
+
+- `HomeApp.tsx` ya presenta saludo, hora, energía, saciedad, cartera CUP, accesos rápidos y un resumen del mundo. Aún no representa la composición completa de la referencia: no se verificó el bloque de clima, misiones destacadas, «Para ti hoy», búsqueda global y cuadrícula completa con dock fijo.
+- `PhoneShell.tsx` ya tiene navegación y catálogo de apps, pero su configuración actual de navegación principal contiene siete entradas. Debe reconciliarse con el objetivo de hasta cinco accesos fijos y el resto del catálogo desplazable; no añadir un segundo dock paralelo.
+- `WorldApp.tsx` muestra una tarjeta de siesta dentro del contenido de la app. No se verificó el overlay sobre la escena con oscurecimiento, cuenta atrás y panel anclado descrito en §6.5.
+- `HomeApp.tsx` y `WorldApp.tsx` conservan texto histórico que afirma que la siesta detiene el tiempo del personaje. Además, `packages/domain/src/life.ts` y `packages/game-store/src/life.ts` todavía contienen la semántica histórica de tiempo activo/`timeOffsetMs`. Eso entra en conflicto con NC-101/NC-102 y con `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`. No se debe convertir la nueva presentación visual en una confirmación de que esa migración de dominio ya está resuelta.
+- La pantalla de entrada de §5.1 y docs 39 tiene estados técnicos especificados; esta inspección no aporta evidencia de una splash integrada con avatar, pasos visuales y consejo contextual ni de su validación en un navegador real.
+
+Por tanto, la interfaz de referencia queda **SPECIFIED / NOT VERIFIED**. La implementación requiere una entrega posterior que alinee dominio, persistencia, API, UI y pruebas con NC-101/NC-102; no basta con cambiar el texto o dibujar una cuenta atrás.

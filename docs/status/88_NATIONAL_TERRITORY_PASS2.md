@@ -1,5 +1,8 @@
 # Segunda pasada — frontend territorial nacional (PR #43)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-10
 **Rama:** `feature/national-territory-frontend`
 **Base:** PR #39 (`c7597c2`), con la PR #37 ya incorporada en `d3a839a`.

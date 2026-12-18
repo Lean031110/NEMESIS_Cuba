@@ -1,5 +1,8 @@
 # Tercera pasada territorial — consolidación, contenido y escenas
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-10
 **Rama:** `feature/national-territory-frontend`
 **PR:** #43 (Draft), base `feature/notification-system-completion` (PR #39)

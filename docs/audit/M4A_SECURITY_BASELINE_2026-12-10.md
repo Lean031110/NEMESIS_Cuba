@@ -1,10 +1,15 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 <!-- coderabbit-ai-generated-section:v1:e55768849ab3352186ff4f1e7a2e1e0f3a24d74b5423d7fd8bef72982b6e13f4 -->
 
 # Misión M4a — Línea base de seguridad en el repositorio
 
 > Registro histórico del 10 de diciembre. La política vigente está en `SECURITY.md`. Dependabot programado no acredita la activación de alertas, correcciones de seguridad, análisis de secretos ni protección de envíos; verificar esas funciones por separado en GitHub.
+
+**Atribución:** los resultados locales de este informe no registran un SHA de árbol probado verificable; se conservan como evidencia de su fecha y ambiente, no como PASS atribuible a un commit concreto.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

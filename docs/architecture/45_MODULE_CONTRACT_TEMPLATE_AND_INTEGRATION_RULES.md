@@ -67,7 +67,7 @@ El cliente conserva interfaz, assets, lecturas marcadas stale y borradores segur
 
 ## 10. Interfaz con motor 2D
 
-El dominio no depende de clases del motor. El cliente recibe snapshots/deltas y envía intenciones. El motor realiza input, renderizado, animación, audio local, interpolación y UI. No ejecuta economía ni población nacional por frame. El mismo contrato sirve a Godot/Phaser/Defold durante benchmark.
+El dominio no depende de clases del motor. El cliente recibe snapshots/deltas y envía intenciones. El motor realiza input, renderizado, animación, audio local, interpolación y UI. No ejecuta economía ni población nacional por frame. El contrato es independiente del renderizador, pero el motor de producción web seleccionado por NC-068 es Phaser 4 + TypeScript. Godot y Defold quedan como comparadores históricos descartados; el benchmark de Phaser en Android/navegador es una puerta de aceptación, no una selección abierta de motores.
 
 ## 11. CI y aceptación
 

@@ -14,15 +14,13 @@ No eres un generador de demos. Eres responsable de que cada módulo tenga arquit
 
 ### 1. Puerta obligatoria: repositorio correcto
 
-El proyecto de producción NO se programa dentro del repositorio público NEMESIS_MCA. Primero comprueba que tienes acceso al repositorio privado e independiente Lean031110/NEMESIS_Cuba o al nombre privado que el propietario confirme.
+El código de producción de NÉMESIS CUBA vive en el repositorio independiente `Lean031110/NEMESIS_Cuba`, separado del repositorio histórico `NEMESIS_MCA`. Al corte 2026-12-17, el repositorio de juego es **público** y su rama predeterminada es `main`. Comprueba siempre visibilidad, HEAD y permisos en GitHub; no lo trates como privado ni cambies su visibilidad por iniciativa propia.
 
-- Si existe: verifica visibilidad privada, rama por defecto, permisos, licencia/aviso de propiedad, estado Git, workflows, PRs y árbol.
-- Si no existe o no tienes acceso: no escribas backend, cuentas reales, economía multijugador ni datos sensibles en el repositorio público. Entrega al propietario los pasos exactos para crear el repositorio privado y continúa solo con auditoría, plan de migración o cambios documentales permitidos.
-- Copia al repositorio privado las fuentes canónicas, guía de agente, prompt, assets originales y registro de licencias. Conserva el historial de NEMESIS_MCA como referencia; no borres ni fusiones ramas.
-- No publiques el repositorio como público por iniciativa propia. El juego es propiedad reservada del titular salvo que este apruebe expresamente otra licencia.
-- Nunca uses secretos reales, credenciales de pago, datos de jugadores reales o PII en tests/staging.
-
-La rama main del nuevo repositorio debe estar protegida. Trabaja en ramas feature pequeñas, abre PRs y no fusiones ni hagas release de producción sin revisión del propietario.
+- Verifica rama por defecto, permisos, licencia/avisos de propiedad, estado Git, workflows, PRs y árbol antes de trabajar.
+- No publiques secretos, credenciales de pago, datos reales de jugadores ni PII; todo commit, log, bundle y artefacto debe tratarse como potencialmente público.
+- Conserva `NEMESIS_MCA` como referencia histórica y no fusiones ni borres ramas de ese expediente por iniciativa propia.
+- Trabaja en ramas feature pequeñas, abre/actualiza PR y respeta protección de `main`. No fusiones código, no hagas release de producción ni cambies visibilidad/proveedores sin autorización explícita y específica del propietario.
+- La licencia/aviso vigente y cualquier requisito legal de distribución deben verificarse en el árbol actual; la existencia de un repo separado no implica que el gate legal de release esté cerrado.
 
 ### 2. Lee y reconcilia antes de tocar código
 
@@ -47,7 +45,7 @@ No vuelvas a preguntar al propietario decisiones ya cerradas. No inventes decisi
 - Eventos: transactional outbox/inbox, envelope versionado, consumidores idempotentes.
 - Trabajos: scheduler durable en PostgreSQL; UTC internamente y America/Havana para presentación y periodos.
 - Cache/pubsub externos: no añadir Redis, Kafka, Kubernetes ni microservicios hasta demostrar necesidad por métricas.
-- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando el propietario conecte la app y repositorio privado. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
+- Staging de frontend: Cloudflare Workers Builds + Workers Static Assets + Worker Previews cuando la GitHub App/proveedor esté conectado y verificado; el repositorio es público en el corte actual. API/DB/worker de simulación staging separados; previews jamás usan datos ni secretos de producción. Usar Wrangler 4.135.0 o posterior.
 - IA estatal: determinista, versionada y auditable. Un LLM no puede editar saldos, precios, impuestos, sanciones, permisos, propiedad, resultados electorales ni decisiones económicas.
 - El servidor hace la simulación autoritativa. El cliente no calcula el país, no decide dinero y no confirma operaciones.
 
@@ -213,7 +211,7 @@ No:
 
 No pares por haber completado una demo. Termina cada fase, pasa pruebas, documenta, integra por PR y sigue a la próxima fase hasta que todas las funciones autorizadas estén implementadas o exista un bloqueo externo real. Mantén un tablero honesto; no escondas los bloqueos ni afirmes que el juego entero está terminado mientras haya módulos pendientes.
 
-**Primera tarea al recibir este prompt:** verifica el repositorio privado; audita el prototipo y su migración; crea la matriz requisito→módulo→API/evento→permiso→parámetro→test; prepara Fase A con CI, estructura, licencia/avisos y base de pruebas. No empieces con contenido decorativo.
+**Primera tarea al recibir este prompt:** verifica el repositorio y el corte integrado; lee la gobernanza documental y el estado actual; audita las dependencias de la fase autorizada; crea o actualiza la matriz requisito→módulo→API/evento→permiso→parámetro→test. No confundas la auditoría histórica de Fase A con el trabajo pendiente actual y no empieces con contenido decorativo.
 
 ---
 
@@ -222,30 +220,21 @@ No pares por haber completado una demo. Termina cada fase, pasa pruebas, documen
 
 ---
 
-## 0. Repositorio de producción obligatorio — referencia actualizada
+## 0. Repositorio de producción y estado vigente — 2026-12-17
 
-**Repositorio de producción verificado:** [Lean031110/NEMESIS_Cuba](https://github.com/Lean031110/NEMESIS_Cuba)  
-**Visibilidad:** Private.  
-**Estado al migrar este expediente:** creado y verificado el 2026-12-03; rama predeterminada `main`; permisos de lectura/escritura confirmados para el agente conectado. El repositorio padre `Lean031110/NEMESIS_MCA` queda como referencia histórica.
+**Repositorio:** [Lean031110/NEMESIS_Cuba](https://github.com/Lean031110/NEMESIS_Cuba). **Visibilidad comprobada:** pública. **Rama por defecto:** `main`. El antiguo encabezado «Private» y las instrucciones de crear/proteger un repo privado son snapshots de la migración de 2026-12-03 y no están vigentes. No cambiar la visibilidad por iniciativa propia; trata todo commit, log, bundle, artefacto y dato como potencialmente público.
 
-Antes de comenzar:
-1. Comprueba que `Lean031110/NEMESIS_Cuba` existe, que es privado y que tienes permisos de lectura/escritura.
-2. Si existe, inspecciona su estado y no sobrescribas contenido o ramas existentes.
-3. Si no existe, detén únicamente la migración/implementación de producción e informa al propietario de que debe crearlo como **Private** desde GitHub. No crees un repositorio público como sustituto.
-4. Cuando exista, migra el expediente completo de `games/nemesis-cuba/` desde `Lean031110/NEMESIS_MCA`, preservando historial documental, licencias/avisos aplicables, referencias y la distinción entre documentación, prototipo y código de producción.
-5. Usa el nuevo repositorio como fuente de verdad del videojuego. La migración documental inicial al `main` ya está realizada; comprueba que el índice y los archivos existen antes de iniciar la Fase A. Mantén el repositorio padre únicamente como expediente histórico/referencia, sin duplicar cambios de implementación.
-6. Crea una rama de trabajo desde el default branch del nuevo repo; protege `main`, configura PR checks y CI. No cambies permisos de colaboradores ni secretos sin autorización.
-7. Configura Cloudflare Workers Builds/Static Assets previews solo después de que el propietario autorice la conexión de GitHub App. No publiques una URL inexistente ni guardes secretos en el repositorio.
-8. Actualiza enlaces relativos y referencias cruzadas después de la migración; verifica que cada documento canónico esté presente y que los enlaces resuelvan.
-9. Mantén el prompt, arquitectura, stack, orden de fases, criterios de prueba y demás instrucciones de este documento. Esta sección añade el destino de trabajo, no reemplaza ni reduce las instrucciones anteriores.
+Antes de comenzar, comprueba el HEAD real de `main`, las ramas/PR abiertas, workflows y protección. `docs/status/CURRENT_STATUS.md` es el resumen del corte actual; `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` define la precedencia documental. No asumas que una PR abierta, una migración candidata ni un test de otra rama están integrados.
 
-**URL canónica del repositorio de producción:** https://github.com/Lean031110/NEMESIS_Cuba  
-
-
----
+El repositorio padre `Lean031110/NEMESIS_MCA` se mantiene como referencia histórica. El código de producción y su documentación vigente se trabajan en `Lean031110/NEMESIS_Cuba`. No subas secretos ni datos reales y no cambies permisos, visibilidad, proveedor, despliegues ni ramas ajenas sin autorización específica.
 
 ## Actualización del propietario — 2026-12-10: sistema visual único y estado del repositorio
 
 La instrucción histórica de esta página que exige que el repositorio sea Private está supersedida por el estado verificado del repositorio y la guía vigente. En la comprobación del 2026-12-10, `Lean031110/NEMESIS_Cuba` aparece como **público**, con rama predeterminada `main` y permisos de lectura/escritura. No cambies la visibilidad por iniciativa propia. Trata todos los commits, logs, artefactos, bundles y datos como potencialmente públicos; no subas secretos ni datos reales. No detengas el trabajo solo porque el repositorio sea público. Consulta siempre `AGENT_GUIDE.md` para el estado actual.
 
 **Regla visual obligatoria:** todas las aplicaciones, páginas y agentes usan exclusivamente `packages/design-system/`. Lee `AGENTS.md` y `docs/design/DESIGN_SYSTEM.md`; importa `base.css`, usa `tokens.css` y reutiliza los componentes React compartidos. Está prohibido crear otra paleta, estilos globales, botones, tarjetas, campos o layouts equivalentes por aplicación. Ejecuta `npm run design:check` y `npm run test:design-system`; CI bloquea colores literales, medidas visuales CSS no tokenizadas y estilos inline React. Las excepciones técnicas de Phaser/assets deben permanecer fuera de los estilos de UI.
+
+
+## 0.1 Vigencia
+
+Esta página contiene instrucciones y registros acumulados desde la migración del 2026-12-03. Los párrafos fechados que describan un estado distinto del repositorio actual se conservan como historial. Para la única regla vigente por tema, consulta `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`; para saber qué está integrado y qué sigue pendiente, consulta `docs/status/CURRENT_STATUS.md`.
