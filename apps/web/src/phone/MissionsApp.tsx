@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type JSX } from 'react';
+import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
@@ -6,9 +6,11 @@ import { formatMinor } from './format';
 
 export function MissionsApp({
   api,
+  sessionSignal,
   onChanged,
 }: {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }): JSX.Element {
   const [missions, setMissions] = useState<MissionProgressView[]>([]);
@@ -16,17 +18,27 @@ export function MissionsApp({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
+    if (sessionSignal?.aborted) return;
+    const id = ++generation.current;
+    const current = () => !sessionSignal?.aborted && id === generation.current;
     try {
       const response = await api.missions();
-      setMissions(response.items);
+      if (current()) {
+        setError(null);
+        setMissions(response.items);
+      }
     } catch (caught) {
-      setError(errorLabel(caught));
+      if (current()) setError(errorLabel(caught));
     }
-  }, [api]);
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
+    return () => {
+      generation.current++;
+    };
   }, [load]);
 
   async function claim(mission: MissionProgressView): Promise<void> {
@@ -46,10 +58,16 @@ export function MissionsApp({
   }
 
   return (
-    <div className="app-scroll" data-testid="missions-app">
+    <div
+      className="app-scroll"
+      data-testid="missions-app"
+      role="region"
+      aria-labelledby="missions-title"
+      tabIndex={0}
+    >
       <section className="page-heading">
         <p className="eyebrow">Objetivos del barrio</p>
-        <h2>Misiones</h2>
+        <h2 id="missions-title">Misiones</h2>
         <p className="muted small">
           El progreso lo cuenta el servidor. La recompensa se paga una sola vez y queda en el libro
           contable.

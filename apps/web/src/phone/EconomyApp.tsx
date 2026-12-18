@@ -20,24 +20,13 @@ import { formatMinor } from './format';
 
 export interface EconomyAppProps {
   readonly api: PhoneApi;
+  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
-}
-
-async function settle<T>(
-  promise: Promise<T>,
-  apply: (value: T) => void,
-  failures: unknown[],
-): Promise<void> {
-  try {
-    apply(await promise);
-  } catch (caught) {
-    failures.push(caught);
-  }
 }
 
 type Tab = 'cartera' | 'bodega' | 'precios' | 'empleo' | 'revolico' | 'negocios';
 
-export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
+export function EconomyApp({ api, onChanged, sessionSignal }: EconomyAppProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('cartera');
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [rate, setRate] = useState<CadecaRatePublic | null>(null);
@@ -65,8 +54,25 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [notice, setNotice] = useState<string | null>(null);
   const companyRequest = useRef(0);
 
+  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
+    if (sessionSignal?.aborted) return;
+    const id = ++generation.current;
+    const current = () => !sessionSignal?.aborted && id === generation.current;
     setError(null);
+    async function settle<T>(
+      promise: Promise<T>,
+      apply: (value: T) => void,
+      failures: unknown[],
+    ): Promise<void> {
+      try {
+        const value = await promise;
+        if (current()) apply(value);
+      } catch (caught) {
+        failures.push(caught);
+      }
+    }
+
     const failures: unknown[] = [];
     await Promise.all([
       settle(api.wallet(), setWallet, failures),
@@ -89,11 +95,14 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
         failures,
       ),
     ]);
-    if (failures.length > 0) setError(errorLabel(failures[0]));
-  }, [api]);
+    if (current() && failures.length > 0) setError(errorLabel(failures[0]));
+  }, [api, sessionSignal]);
 
   useEffect(() => {
     void load();
+    return () => {
+      generation.current++;
+    };
   }, [load]);
 
   async function action(run: () => Promise<string>): Promise<void> {
@@ -123,6 +132,19 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     setFacilityId('');
     setRecipeId('');
     setReserveGoodId('');
+    async function settle<T>(
+      promise: Promise<T>,
+      apply: (value: T) => void,
+      failures: unknown[],
+    ): Promise<void> {
+      try {
+        const value = await promise;
+        if (current()) apply(value);
+      } catch (caught) {
+        failures.push(caught);
+      }
+    }
+
     const failures: unknown[] = [];
     const current = (): boolean => companyRequest.current === requestId;
     await Promise.all([

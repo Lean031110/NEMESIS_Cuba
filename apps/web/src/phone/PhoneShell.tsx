@@ -1,25 +1,27 @@
+import { Button } from '../ui';
 import {
   Suspense,
   lazy,
   useCallback,
   useEffect,
   useMemo,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type JSX,
 } from 'react';
 import type { AuthSession } from '../auth/authApi';
-import { ApiError } from '../api/client';
 import { PhoneApi } from '../api/phoneApi';
 import type { SocialSummary } from '../api/types';
 import { useNotify } from '../notifications/NotificationCenter';
 import { NotificationInboxStore } from '../notifications/inboxStore';
-import type { InboxNotification } from '../notifications/notificationApi';
+import { createHttpInboxApi, type InboxNotification } from '../notifications/notificationApi';
 import { parseNotificationAction } from '../notifications/navigation';
 import { ChatApp } from './ChatApp';
 import { EconomyApp } from './EconomyApp';
 import { HomeApp } from './HomeApp';
+import { InstitutionsApp } from './InstitutionsApp';
 import { InventoryApp } from './InventoryApp';
 import { MissionsApp } from './MissionsApp';
 import { ProfileApp } from './ProfileApp';
@@ -43,6 +45,7 @@ type AppId =
   | 'economy'
   | 'inventory'
   | 'missions'
+  | 'institutions'
   | 'profile'
   | 'notifications';
 
@@ -65,12 +68,15 @@ const TITLES: Record<AppId, string> = {
   economy: 'Economía',
   inventory: 'Inventario',
   missions: 'Misiones',
+  institutions: 'Instituciones',
   profile: 'Perfil',
   notifications: 'Avisos',
 };
 
 export interface PhoneShellProps {
   readonly session: AuthSession;
+  readonly pendingMutations?: Map<string, string>;
+  readonly sessionSignal?: AbortSignal;
   readonly onSignOut: () => void;
   readonly onUnauthorized?: () => void;
 }
@@ -82,15 +88,67 @@ function toastCategory(notification: InboxNotification): 'SUCCESS' | 'INFO' | 'W
   return 'INFO';
 }
 
-export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellProps): JSX.Element {
+export function PhoneShell({
+  session,
+  pendingMutations,
+  sessionSignal,
+  onSignOut,
+  onUnauthorized,
+}: PhoneShellProps): JSX.Element {
+  const activeSignal = useRef<AbortSignal | undefined>(undefined);
+  const activeSession = useRef<AuthSession | null>(null);
+  const invalidated = useRef<{
+    session: AuthSession;
+    signal: AbortSignal | undefined;
+    at: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const prior = invalidated.current;
+    if (
+      prior?.session === session &&
+      activeSignal.current !== sessionSignal &&
+      !sessionSignal?.aborted
+    )
+      prior.at = performance.now();
+    activeSession.current = session;
+    activeSignal.current = sessionSignal;
+    return () => {
+      activeSession.current = null;
+    };
+  }, [session, sessionSignal]);
+  const readSignal = useCallback(
+    () => (activeSession.current === session ? activeSignal.current : AbortSignal.abort()),
+    [session],
+  );
+  const invalidate = useCallback(() => {
+    if (activeSession.current !== session || activeSignal.current?.aborted) return false;
+    const prior = invalidated.current;
+    const now = performance.now();
+    // A failed logout remounts reads; suppress an immediate 401 loop, but allow the next poll.
+    if (
+      prior?.session === session &&
+      (prior.signal === activeSignal.current || now - prior.at < 1000)
+    )
+      return false;
+    invalidated.current = { session, signal: activeSignal.current, at: now };
+    (onUnauthorized ?? onSignOut)();
+  }, [session, onUnauthorized, onSignOut]);
   const api = useMemo(
     () =>
       new PhoneApi({
         worldId: session.character.worldId,
         characterId: session.character.characterId,
-        onUnauthorized: onSignOut,
+        onUnauthorized: invalidate,
+        sessionSignal: readSignal,
+        pendingMutations,
       }),
-    [onSignOut, session.character.characterId, session.character.worldId],
+    [
+      invalidate,
+      readSignal,
+      pendingMutations,
+      session.character.characterId,
+      session.character.worldId,
+    ],
   );
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
@@ -112,10 +170,11 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   const inbox = useMemo(
     () =>
       new NotificationInboxStore({
+        api: createHttpInboxApi(readSignal),
         worldId: session.character.worldId,
-        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: onUnauthorized }),
+        ...(onUnauthorized === undefined ? {} : { onSessionInvalidated: invalidate }),
       }),
-    [onUnauthorized, session.character.worldId],
+    [invalidate, onUnauthorized, session.character.worldId, readSignal],
   );
   const inboxState = useSyncExternalStore(inbox.subscribe, inbox.getSnapshot, inbox.getSnapshot);
   const mountedRef = useRef(true);
@@ -134,11 +193,10 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
     try {
       const next = await api.socialSummary();
       if (mountedRef.current && requestId === summaryRequestRef.current) setSummary(next);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) onSignOut();
+    } catch {
       // El resumen es una ayuda visual; las apps muestran su propio error.
     }
-  }, [api, onSignOut]);
+  }, [api]);
 
   useEffect(() => {
     void refreshSummary();
@@ -147,8 +205,19 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   }, [refreshSummary]);
 
   useEffect(() => {
-    void inbox.load();
+    if (sessionSignal?.aborted) return;
+    inbox.renewSession();
+    const cancel = () => inbox.cancelPendingReads();
+    sessionSignal?.addEventListener('abort', cancel, { once: true });
+    void inbox.syncNew();
     void inbox.loadPreferences();
+    return () => {
+      sessionSignal?.removeEventListener('abort', cancel);
+      cancel();
+    };
+  }, [inbox, sessionSignal]);
+
+  useEffect(() => {
     const timer = setInterval(() => void inbox.syncNew(), 15_000);
     const onOnline = (): void => void inbox.syncNew();
     const onVisible = (): void => {
@@ -295,16 +364,14 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
           if (!mountedRef.current || requestId !== unreadRequestRef.current) return;
           setUnread(response.items.reduce((total, item) => total + item.unreadCount, 0));
         })
-        .catch((error: unknown) => {
-          if (error instanceof ApiError && error.status === 401) onSignOut();
-        });
+        .catch(() => undefined);
     };
     // El chat abierto ya reporta el contador exacto; este sondeo mantiene el
     // badge cuando otra app está visible y no compite cada pocos segundos.
     refreshUnread();
     const timer = setInterval(refreshUnread, 15_000);
     return () => clearInterval(timer);
-  }, [api, onSignOut]);
+  }, [api]);
 
   return (
     <div className="portal">
@@ -376,6 +443,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
           <div className="phone__screen">
             {app === 'home' && (
               <HomeApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 summary={summary}
@@ -385,6 +453,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
             )}
             {app === 'social' && (
               <SocialApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 initialTab={socialTab}
@@ -395,6 +464,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
             )}
             {app === 'chat' && (
               <ChatApp
+                sessionSignal={sessionSignal}
                 api={api}
                 session={session}
                 targetId={chatTarget}
@@ -402,7 +472,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                 conversationTarget={chatConversation}
                 onConversationConsumed={consumeConversationTarget}
                 onUnread={setUnread}
-                onSessionRevoked={onSignOut}
+                onSessionRevoked={invalidate}
               />
             )}
             {worldMounted && (
@@ -410,8 +480,9 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                 <WorldApp
                   api={api}
                   session={session}
+                  sessionSignal={sessionSignal}
                   active={app === 'world'}
-                  onUnauthorized={onSignOut}
+                  onUnauthorized={invalidate}
                   onNavigate={navigate}
                 />
               </div>
@@ -421,12 +492,30 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                 <TerritoryExplorer />
               </Suspense>
             )}
-            {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
-            {app === 'inventory' && <InventoryApp api={api} />}
-            {app === 'missions' && (
-              <MissionsApp api={api} onChanged={() => void refreshSummary()} />
+            {app === 'economy' && (
+              <EconomyApp
+                api={api}
+                sessionSignal={sessionSignal}
+                onChanged={() => void refreshSummary()}
+              />
             )}
-            {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}
+            {app === 'inventory' && <InventoryApp api={api} sessionSignal={sessionSignal} />}
+            {app === 'missions' && (
+              <MissionsApp
+                api={api}
+                sessionSignal={sessionSignal}
+                onChanged={() => void refreshSummary()}
+              />
+            )}
+            {app === 'institutions' && <InstitutionsApp api={api} sessionSignal={sessionSignal} />}
+            {app === 'profile' && (
+              <ProfileApp
+                api={api}
+                sessionSignal={sessionSignal}
+                session={session}
+                onCopyId={copyId}
+              />
+            )}
             {app === 'notifications' && (
               <NotificationsApp
                 state={inboxState}
@@ -480,6 +569,9 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
               <button type="button" className="ghost small" onClick={() => navigate('missions')}>
                 Misiones
               </button>
+              <Button size="sm" variant="secondary" onClick={() => navigate('institutions')}>
+                Instituciones
+              </Button>
             </div>
           </section>
           <section className="side-card side-card--note">
