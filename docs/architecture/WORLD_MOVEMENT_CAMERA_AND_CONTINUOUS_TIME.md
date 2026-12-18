@@ -214,6 +214,12 @@ Phaser representa mundo, terreno, edificios, NPC y personaje. React presenta HUD
 
 Se conserva: AuthoritativeMovementClient, servidor autoritativo, versión optimista, idempotencia, persistencia P2; findPath() y geometría compartida; FIRST_NEIGHBORHOOD.places, interactionPoints y renderizador; NPC server-authoritative, inventario, EconomyService, mercado estatal y Revolico.
 
-Aún no se declara implementado: caminar por destino (P2 actual envía direcciones cardinales), retirada de botones táctiles, findPath integrado con jugador, sistema de proximidad completo, dos modos de cámara/zoom y retirada real de pausa/tiempo personal. La zona/velocidad P2 permanecen TEST_ONLY.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9b776ddcf72509a4925a75e7c96c08dd4612d62e13bf2b551a02f5dc3d8d3abc -->
+
+Candidata #107 · 2026-12-18. En la escena TEST_ONLY se incorpora seguimiento inicial, modo libre por arrastre y zoom interpolado entre 1× y 3× con rueda, pellizco o botones. Al entrar en libre con todo el mapa visible se acerca a 1,5×. Prueba aislada de escritorio con posición sintética: arrastre, retorno y zoom. Pendientes dispositivo táctil real y validación conjunta de las rutas. No se declaran implementados el destino durable (P2 aún envía direcciones cardinales), retirada de controles direccionales, proximidad completa ni transición NC-101/102.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **SPECIFIED no equivale a IMPLEMENTED, VERIFIED ni APPROVED_FOR_RELEASE.** Solo cambiar el estado con código localizado, pruebas reproducibles y evidencia del commit/PR.

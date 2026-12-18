@@ -48,6 +48,10 @@ export class NeighborhoodScene extends Phaser.Scene {
   #status?: Phaser.GameObjects.Text;
   #keys?: Record<MovementDirection, Phaser.Input.Keyboard.Key[]>;
   #lastIntent = 0;
+  #following = true;
+  #targetZoom = 1;
+  #gesture = false;
+  #pinch = 0;
   #npcs: readonly NpcView[] = [];
   #npcSprites = new Map<string, NpcSprite>();
   #selectedNpcId: string | null = null;
@@ -121,6 +125,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#createPlaceMarkers();
     this.setPlaceSelection(this.#selectedPlaceId, this.#placeAvailable);
 
+    this.#bindCamera();
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
     this.#keys = {
@@ -141,6 +146,68 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
+  }
+
+  setFollowing(follow: boolean): void {
+    this.#following = follow;
+    if (!follow && this.#targetZoom === 1) this.#targetZoom = 1.5;
+  }
+
+  zoomBy(change: number): void {
+    this.#targetZoom = Phaser.Math.Clamp(this.#targetZoom + change, 1, 3);
+  }
+
+  #bindCamera(): void {
+    const camera = this.cameras.main;
+    camera.setBounds(0, 0, FIRST_NEIGHBORHOOD.width * SCALE, FIRST_NEIGHBORHOOD.height * SCALE);
+    const distance = () => {
+      const { pointer1: a, pointer2: b } = this.input;
+      return a.isDown && b.isDown ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    this.input.on('pointerdown', () => {
+      this.#pinch = distance();
+      this.#gesture = this.#pinch > 0;
+    });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || !this.#isActive()) return;
+      const span = distance();
+      if (span) {
+        this.#gesture = true;
+        if (this.#pinch) this.zoomBy((span - this.#pinch) / 240);
+        this.#pinch = span;
+        return;
+      }
+      // El dedo que queda tras el pellizco no debe arrastrar ni seleccionar.
+      if (this.#pinch || (!this.#gesture && pointer.getDistance() < 12)) return;
+      this.#gesture = true;
+      if (this.#following) return;
+      camera.scrollX -= (pointer.x - pointer.prevPosition.x) / camera.zoom;
+      camera.scrollY -= (pointer.y - pointer.prevPosition.y) / camera.zoom;
+    });
+    const canvas = this.game.canvas;
+    const wheel = (event: WheelEvent) => {
+      if (!this.#isActive() || event.ctrlKey || !event.deltaY) return;
+      event.preventDefault();
+      this.zoomBy(-Math.sign(event.deltaY) * 0.15);
+    };
+    canvas.addEventListener('wheel', wheel, { passive: false });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () =>
+      canvas.removeEventListener('wheel', wheel),
+    );
+  }
+
+  #updateCamera(player: Phaser.GameObjects.Container, delta: number): void {
+    const camera = this.cameras.main;
+    const blend = 1 - Math.exp(-delta / 110);
+    const next = Phaser.Math.Linear(camera.zoom, this.#targetZoom, blend);
+    camera.setZoom(Math.abs(next - this.#targetZoom) < 0.001 ? this.#targetZoom : next);
+    if (this.#following) {
+      camera.scrollX = Phaser.Math.Linear(camera.scrollX, player.x - camera.width / 2, blend);
+      camera.scrollY = Phaser.Math.Linear(camera.scrollY, player.y - camera.height / 2, blend);
+    }
+    for (const sprite of this.#npcSprites.values()) {
+      sprite.activity.setVisible(camera.zoom >= 1.25 || sprite.npcId === this.#selectedNpcId);
+    }
   }
 
   /**
@@ -170,7 +237,8 @@ export class NeighborhoodScene extends Phaser.Scene {
         .zone(x, y, PLACE_TOUCH_PX * 2, PLACE_TOUCH_PX * 2)
         .setDepth(24)
         .setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => {
+      zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+        if (!this.#isActive() || this.#gesture || pointer.getDistance() >= 12) return;
         this.#selectedPlaceId = place.id;
         this.#onSelectPlace(place.id);
       });
@@ -293,7 +361,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     container.setDepth(20);
     container.setSize(18, 30);
     container.setInteractive({ useHandCursor: true });
-    container.on('pointerdown', () => {
+    container.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      if (!this.#isActive() || this.#gesture || pointer.getDistance() >= 12) return;
       this.#selectedNpcId = npc.npcId;
       const current = this.#npcs.find((item) => item.npcId === npc.npcId) ?? npc;
       this.#onSelect(current);
@@ -314,12 +383,13 @@ export class NeighborhoodScene extends Phaser.Scene {
     activity?.setText('Tu personaje');
   }
 
-  override update(time: number): void {
+  override update(time: number, delta: number): void {
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {
       const x = Phaser.Math.Linear(this.#player.x, state.x * SCALE, 0.2);
       const y = Phaser.Math.Linear(this.#player.y, state.y * SCALE, 0.2);
       this.#layoutPlayer(x, y);
+      this.#updateCamera(this.#player, delta);
       this.#status?.setText(
         `confirmado · v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y})`,
       );
