@@ -114,6 +114,43 @@ Errores normalizados: `unauthenticated` (401), `forbidden` (403),
 `chat_blocked`/`conversation_read_only`/`idempotency_conflict` (409) y
 `invalid_request` (400). Los cuerpos no incluyen SQL ni detalles internos.
 
+### Moderación desde el panel `/admin`
+
+El panel no usa `ADMIN_TOKEN`. Reutiliza la sesión administrativa con MFA, la
+cookie `__Host-`, el CSRF y los permisos granulares. El servidor registra cada
+intervención en `admin_audit` y en `game_audit_log`; el navegador nunca recibe
+el token de despliegue.
+
+| Método | Ruta | Permiso | Uso |
+|---|---|---|---|
+| GET | `/admin/chat/overview` | `moderation.read` | Resumen, reportes por estado, últimas intervenciones y actividad |
+| GET | `/admin/chat/reports?status=&q=&from=&to=&page=` | `moderation.read` | Bandeja paginada con reporte, mensaje, remitente y conversación |
+| GET | `/admin/chat/reports/:reportId` | `moderation.read` | Expediente con intervenciones previas de la conversación |
+| POST | `/admin/chat/reports/:reportId/resolve` | `moderation.write` | Cierra como `reviewed`, `actioned` o `dismissed`; una segunda resolución responde `409` |
+| POST | `/admin/chat/moderation` | `moderation.write` | `warn`, `mute`, `unmute`, `remove_message` o `disable_conversation` |
+| GET | `/admin/chat/history?action=&page=` | `moderation.read` | Historial auditado con actor, objetivo, motivo y resultado |
+| GET | `/admin/chat/conversations?kind=&status=&page=` | `moderation.read` | Canales del mundo con miembros, mensajes y último uso; excluye privados |
+| POST | `/admin/chat/conversations` | `moderation.write` | Crea o actualiza un canal por tipo e identificador |
+| GET | `/admin/chat/conversations/:conversationId/members` | `moderation.read` | Miembros, rol y silencio vigente |
+| GET | `/admin/status` | `audit.read` | Estado del mundo de solo lectura |
+
+Reglas de la interfaz:
+
+- Cada operación exige una confirmación explícita con motivo de 3–280
+  caracteres antes de enviar la mutación.
+- El motivo se guarda en la auditoría; el cuerpo del mensaje nunca se copia en
+  ella.
+- `remove_message` es retirada lógica (`deleted_at`); no se borra el historial.
+- Un rol con `moderation.read` y sin `moderation.write` (por ejemplo
+  `auditor`) ve la bandeja y el historial, pero no las herramientas.
+- Un rechazo por CSRF, origen o permisos no crea acciones ni modifica el
+  mensaje.
+- El canal nacional (`country`) solo admite `read_only`; intentar otro estado
+  responde `400`.
+- Crear o actualizar un canal se audita como `chat.channel.upsert` con tipo,
+  identificador, título y estado.
+- La pestaña `Canales` no lista conversaciones privadas.
+
 ## 5. WebSocket
 
 `GET /ws/chat?worldId=<world>` con la misma sesión HTTP. El servidor:
@@ -192,3 +229,15 @@ diferida. `tools/e2e/two-player.mjs` añade dos contextos de navegador, primer
 `subscribe` temprano, frames WebSocket reales, fallback HTTP, no leídos,
 bloqueo/desbloqueo y reinicio de API. `tools/migrations/run.mjs` verifica
 `0016 → 0017` sobre datos existentes y el checksum del historial.
+
+`tools/admin-lab/run.mjs` prueba la moderación desde la sesión administrativa
+real: sin sesión, con cookie de jugador, con `Bearer` de despliegue, con rol
+sin `moderation.read`, con auditor de solo lectura, CSRF ausente, origen ajeno,
+reporte inexistente, resolución corta o con estado inválido, repetición de
+resolución (`409`), advertencia, silencio temporal, retirada lógica con cuerpo
+conservado, repetición de retirada (`404`), historial, miembros y auditoría en
+`admin_audit` y `game_audit_log`, incluyendo que las solicitudes rechazadas no
+dejan efectos. `tools/admin-lab/ui.mjs` verifica en Chromium la bandeja, el
+expediente, la confirmación con motivo, el resultado confirmado y el historial
+en 360×640, 390×844, 768×1024, 1280×720 y 1366×768, con axe (WCAG 2.2 AA),
+navegación por teclado y ausencia de desbordamiento horizontal.
