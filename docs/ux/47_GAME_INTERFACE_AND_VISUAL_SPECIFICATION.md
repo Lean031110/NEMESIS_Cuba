@@ -103,11 +103,19 @@ Diseño responsive, rápido y con una primera pantalla que explique el juego sin
 
 ### 4.1 Cabecera
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cee7dd3d01bab2df769642f7b473ac3be5118c81ac06ddeef8b87bbb6672b695 -->
+
 - Logotipo y nombre.
 - Navegación: El juego, Mundo, Novedades, Ayuda.
-- Botones: Entrar y Crear cuenta (cuando exista autenticación).
+- Botones: Entrar y Crear cuenta.
 - Menú compacto en móvil.
 - No mostrar botones que lleven a páginas inexistentes.
+
+En las rutas de acceso, el formulario precede a la descripción del producto tanto en el DOM como en pantalla. Comprobar a 360 × 640 que se ve el primer control sin desplazamiento y que el nombre NÉMESIS no se divide con guiones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### 4.2 Hero
 
