@@ -5,7 +5,8 @@ export type MissionCondition =
   | { readonly type: 'purchase_count'; readonly min: number }
   | { readonly type: 'siesta_count'; readonly min: number }
   | { readonly type: 'movement_count'; readonly min: number }
-  | { readonly type: 'inventory_units'; readonly productId: string; readonly min: number };
+  | { readonly type: 'inventory_units'; readonly productId: string; readonly min: number }
+  | { readonly type: 'food_consumption_count'; readonly min: number };
 
 export interface MissionDefinition {
   readonly worldId: string;
@@ -60,6 +61,37 @@ export interface MissionUpsertInput {
   readonly active?: boolean;
 }
 
+export const TUTORIAL_MISSION_CATALOG: readonly Omit<MissionUpsertInput, 'worldId'>[] = [
+  {
+    missionId: 'primer-paseo',
+    title: 'Primer paseo',
+    description: 'Muévete una vez por el barrio.',
+    condition: { type: 'movement_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-siesta',
+    title: 'Un respiro',
+    description: 'Completa una siesta de 30 segundos.',
+    condition: { type: 'siesta_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-compra',
+    title: 'La bodega',
+    description: 'Compra al menos un producto.',
+    condition: { type: 'purchase_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+  {
+    missionId: 'primera-comida',
+    title: 'Algo al estómago',
+    description: 'Consume un alimento de tu inventario.',
+    condition: { type: 'food_consumption_count', min: 1 },
+    rewardCupMinor: 0,
+  },
+];
+
 interface MissionRow {
   world_id: string;
   mission_id: string;
@@ -96,6 +128,7 @@ function assertCondition(value: unknown): asserts value is MissionCondition {
     type !== 'purchase_count' &&
     type !== 'siesta_count' &&
     type !== 'movement_count' &&
+    type !== 'food_consumption_count' &&
     type !== 'inventory_units'
   ) {
     throw new MissionError('invalid_condition', 'tipo de condición no soportado');
@@ -184,6 +217,26 @@ export class MissionStore {
     const row = result.rows[0];
     if (row === undefined) throw new MissionError('mission_not_saved', 'no se guardó la misión');
     return toDefinition(row);
+  }
+
+  async ensureTutorialMissions(worldId: string): Promise<MissionDefinition[]> {
+    for (const mission of TUTORIAL_MISSION_CATALOG) {
+      await this.#pool.query(
+        `INSERT INTO game_mission
+           (world_id, mission_id, title, description, condition, reward_cup_minor, active)
+         VALUES ($1, $2, $3, $4, $5::jsonb, $6, true)
+         ON CONFLICT (world_id, mission_id) DO NOTHING`,
+        [
+          worldId,
+          mission.missionId,
+          mission.title,
+          mission.description ?? '',
+          JSON.stringify(mission.condition),
+          mission.rewardCupMinor ?? 0,
+        ],
+      );
+    }
+    return this.definitions(worldId);
   }
 
   async definitions(worldId: string): Promise<MissionDefinition[]> {
@@ -408,8 +461,15 @@ export class MissionStore {
       }
       case 'siesta_count': {
         const row = await client.query<{ n: string }>(
-          `SELECT count(*)::text AS n FROM game_audit_log
-            WHERE world_id = $1 AND actor_id = $2 AND action = 'game.life.siesta.start'`,
+          // Legacy HTTP retries logged several starts for the same nap. Internal
+          // naps may have no start audit; settlement records their completion.
+          `SELECT count(DISTINCT (details #>> '{siesta,startedAtMs}'))::text AS n
+             FROM game_audit_log
+            WHERE world_id = $1 AND actor_id = $2::text
+              AND action IN ('game.life.siesta.start','game.life.siesta.complete')
+              AND (details #>> '{siesta,startedAtMs}') IS DISTINCT FROM
+                  (SELECT siesta_started_ms::text FROM game_character_life
+                    WHERE world_id=$1 AND character_id=$2::text::uuid)`,
           [worldId, characterId],
         );
         return Number(row.rows[0]?.n ?? 0);
@@ -429,6 +489,14 @@ export class MissionStore {
           [worldId, characterId, condition.productId],
         );
         return Number(row.rows[0]?.units ?? 0);
+      }
+      case 'food_consumption_count': {
+        const row = await client.query<{ n: string }>(
+          `SELECT count(*)::text AS n FROM game_food_consumption
+            WHERE world_id = $1 AND character_id = $2 AND status = 'committed'`,
+          [worldId, characterId],
+        );
+        return Number(row.rows[0]?.n ?? 0);
       }
     }
   }

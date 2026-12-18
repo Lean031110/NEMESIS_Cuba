@@ -7,8 +7,10 @@ export interface GameStoreWiringOptions {
   readonly pool: Pool;
   readonly economy: EconomyStore;
   readonly policies?: PolicyStore;
+  readonly lifeRates?: Partial<import('@nemesis/domain').LifeRates>;
   readonly tickMs?: number;
   readonly notifications?: NotificationEventPort;
+  readonly now?: () => number;
 }
 
 /**
@@ -19,8 +21,10 @@ export function createGameStore(options: GameStoreWiringOptions): GameStore {
   return new GameStore({
     pool: options.pool,
     rewards: options.economy,
+    ...(options.lifeRates ? { lifeRates: options.lifeRates } : {}),
     ...(options.policies === undefined ? {} : { policies: options.policies }),
     ...(options.tickMs === undefined ? {} : { tickMs: options.tickMs }),
     ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+    ...(options.now === undefined ? {} : { now: options.now }),
   });
 }
