@@ -6,11 +6,35 @@
 
 **Snapshot anterior — 2026-12-12, `959e93d`:** portal y territorio integrados; check de navegador `Chromium headless · 5 viewports`. Este corte se conserva como historia; no reemplaza el estado vigente que aparece a continuación.
 
+**Corte verificado: 2026-12-17, `main` en `9676288`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
+
+Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
+[ENGINEERING_CLOSE_2026_12_17.md](ENGINEERING_CLOSE_2026_12_17.md) y
+[STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
+
+- Causa raíz del `update_failed` de Render comprobada: staging aplicó
+  `0018_public_portal.sql`/`0019_admin_presence_editorial.sql` y `main` usa
+  0018–0030 con el portal en 0025 y la administración en 0026.
+- Reconciliación hacia delante explícita en `packages/runtime`
+  (`--reconcile-legacy-portal`), con archivo completo en
+  `schema_migration_legacy`, reparación de `character_origin` y transacción
+  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+- `render.yaml` apunta a `main`; los checks obligatorios de
+  `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
+- Rescatados #99 completo y el commit accesible de #102.
+- NC-101–NC-105 siguen sin implementar en `main`. Staging no desplegado por
+  falta de copia recuperable nueva, credenciales de Cloudflare y edición de rama
+  en Render.
+
+## Historial hasta 2026-12-11
+
 <!-- /coderabbit-ai-generated:v1 -->
 
 ## Estado operativo actual — corte 2026-12-18
 
-**HEAD integrado de `main`:** `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18).  
+**HEAD integrado de `main`:** `3be488298a741c822e0211d69f204cf3be9c0ee1` (2026-12-18).  
 **Repositorio:** público; rama predeterminada `main`.  
 **Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
 **Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
@@ -18,7 +42,7 @@
 
 ### Integrado en main
 
-El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; sus copias viven bajo `docs/archive/` y no son documentación normativa. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
+El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; sus copias viven bajo `docs/archive/` y no son documentación normativa. La PR #109 se integró como squash `3be4882`: endurece la reconciliación 0018/0019, corrige el laboratorio de migraciones en modo PostgreSQL externo y actualiza este corte documental. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
 
 ### Decisiones aprobadas todavía no completadas
 
@@ -27,7 +51,7 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 - **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado: **SPECIFIED; verificar cada subcapacidad en la implementación antes de marcarla IMPLEMENTED/VERIFIED**.
 - **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
 
-### PR abiertas relevantes (corte de consulta 2026-12-17)
+### PR abiertas relevantes (corte de consulta 2026-12-18)
 
 - **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
 - **#75:** trabajo de geografía nacional abierto, no integrado.

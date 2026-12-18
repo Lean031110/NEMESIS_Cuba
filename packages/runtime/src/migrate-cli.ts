@@ -17,7 +17,12 @@
 import path from 'node:path';
 import { Pool } from 'pg';
 import { createPgPool, redactConnectionString, sqlClientFrom } from './pg.js';
-import { loadMigrations, runMigrations, MigrationError } from './migrations.js';
+import {
+  loadMigrations,
+  reconcileLegacyPortalHistory,
+  runMigrations,
+  MigrationError,
+} from './migrations.js';
 
 function fail(code: number, message: string): never {
   console.error(`migrate: ${message}`);
@@ -38,6 +43,9 @@ async function main(): Promise<void> {
   const migrationsDir =
     process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
   const dryRun = process.argv.includes('--dry-run');
+  const reconcileLegacy =
+    process.argv.includes('--reconcile-legacy-portal') ||
+    process.env['MIGRATION_RECONCILE_LEGACY_PORTAL'] === 'yes';
 
   let pool: Pool;
   try {
@@ -63,6 +71,21 @@ async function main(): Promise<void> {
     const files = loadMigrations(migrationsDir);
     const client = await pool.connect();
     try {
+      if (reconcileLegacy) {
+        const reconciled = await reconcileLegacyPortalHistory(sqlClientFrom(client), files, {
+          dryRun,
+        });
+        console.log(
+          JSON.stringify({
+            event: 'migrations.reconcile_legacy_portal',
+            dryRun: reconciled.dryRun,
+            status: reconciled.status,
+            archived: reconciled.archived,
+            applied: reconciled.applied,
+          }),
+        );
+        return;
+      }
       const report = await runMigrations(sqlClientFrom(client), files, { dryRun });
       console.log(
         JSON.stringify({

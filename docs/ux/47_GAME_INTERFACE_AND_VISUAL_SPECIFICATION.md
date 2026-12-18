@@ -103,11 +103,19 @@ Diseño responsive, rápido y con una primera pantalla que explique el juego sin
 
 ### 4.1 Cabecera
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cee7dd3d01bab2df769642f7b473ac3be5118c81ac06ddeef8b87bbb6672b695 -->
+
 - Logotipo y nombre.
 - Navegación: El juego, Mundo, Novedades, Ayuda.
-- Botones: Entrar y Crear cuenta (cuando exista autenticación).
+- Botones: Entrar y Crear cuenta.
 - Menú compacto en móvil.
 - No mostrar botones que lleven a páginas inexistentes.
+
+En las rutas de acceso, el formulario precede a la descripción del producto tanto en el DOM como en pantalla. Comprobar a 360 × 640 que se ve el primer control sin desplazamiento y que el nombre NÉMESIS no se divide con guiones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### 4.2 Hero
 
@@ -260,8 +268,14 @@ El teléfono es la interfaz principal de servicios. Debe tener una metáfora vis
 **Disponibles en el prototipo actual:** Inicio, Perfil, Banco, Trabajo, Viajar, Ayuda y Ajustes. Las apps futuras deben ocultarse o aparecer como «Próximamente» sin controles engañosos.
 
 **Catálogo futuro, sujeto a implementación y feature flags:**
-- Mapa y Misiones.
-- Notificaciones y Mi perfil.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:226d673d35039bc625de0bdb21e145d0c296dc5330e128bff7e83b14857c1c60 -->
+
+- Mapa y Misiones. La región Misiones debe poder enfocarse y desplazarse con teclado aunque no haya recompensas disponibles.
+- Notificaciones y Mi perfil. Verificar el contraste de la pestaña y la categoría seleccionadas también con la bandeja vacía.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - Némesis Bank.
 - CADECA.
 - Revolico.
