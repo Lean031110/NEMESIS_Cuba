@@ -73,9 +73,11 @@ export const adminApi = {
   reports(
     status = '',
     page = 1,
+    query = '',
   ): Promise<{ items: readonly AdminReport[]; page?: number; hasMore: boolean }> {
     const params = new URLSearchParams();
     if (status !== '') params.set('status', status);
+    if (query.trim() !== '') params.set('q', query.trim());
     params.set('page', String(page));
     return call(`/admin/reports?${params.toString()}`);
   },
@@ -113,8 +115,15 @@ export const adminApi = {
       body: { action, reason },
     });
   },
-  content(page = 1): Promise<{ items: readonly AdminContent[]; page?: number; hasMore: boolean }> {
-    return call(`/admin/content?page=${page}`);
+  content(
+    page = 1,
+    kind = '',
+    status = '',
+  ): Promise<{ items: readonly AdminContent[]; page?: number; hasMore: boolean }> {
+    const params = new URLSearchParams({ page: String(page) });
+    if (kind !== '') params.set('kind', kind);
+    if (status !== '') params.set('status', status);
+    return call(`/admin/content?${params.toString()}`);
   },
   contentEntry(
     id: string,

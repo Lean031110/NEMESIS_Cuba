@@ -934,6 +934,32 @@ async function main() {
       assert.equal(response.statusCode, 403);
     });
 
+    console.log('\n▶ búsqueda de reportes privados');
+    await test('el moderador busca reportes por texto', async () => {
+      await pool.query(
+        `INSERT INTO public_report
+           (report_id, tracking_code, reporter_character_id, category, title, description, status)
+         VALUES ($1, 'NC-BUSQ0001', $2, 'conducta',
+                 'Fallo de prueba de búsqueda', 'Descripción sintética de laboratorio para buscar.', 'open')`,
+        [randomUUID(), senderCharacter],
+      );
+      const found = await app.inject({
+        method: 'GET',
+        url: '/admin/reports?q=b%C3%BAsqueda',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(found.statusCode, 200, found.body);
+      assert.equal(found.json().items.length, 1);
+      assert.equal(found.json().items[0].trackingCode, 'NC-BUSQ0001');
+      const empty = await app.inject({
+        method: 'GET',
+        url: '/admin/reports?q=sin-coincidencias',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(empty.statusCode, 200, empty.body);
+      assert.equal(empty.json().items.length, 0);
+    });
+
     console.log('\n▶ soporte de jugadores');
     await test('la búsqueda exige sesión administrativa', async () => {
       const response = await app.inject({ method: 'GET', url: '/admin/players?q=Remitente' });

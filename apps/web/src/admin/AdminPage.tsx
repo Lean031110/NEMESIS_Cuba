@@ -305,6 +305,8 @@ function Reports(): JSX.Element {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('');
+  const [queryDraft, setQueryDraft] = useState('');
+  const [query, setQuery] = useState('');
   const [statusDraft, setStatusDraft] = useState<Record<string, string>>({});
   const [resolution, setResolution] = useState<Record<string, string>>({});
   const [noteDraft, setNoteDraft] = useState<Record<string, string>>({});
@@ -313,14 +315,14 @@ function Reports(): JSX.Element {
     setLoading(true);
     setError(null);
     void adminApi
-      .reports(filter, page)
+      .reports(filter, page, query)
       .then((value) => {
         setItems(value.items);
         setHasMore(value.hasMore);
       })
       .catch((caught) => setError(adminErrorMessage(caught)))
       .finally(() => setLoading(false));
-  }, [filter, page]);
+  }, [filter, page, query]);
 
   useEffect(load, [load]);
 
@@ -389,6 +391,26 @@ function Reports(): JSX.Element {
               </select>
             )}
           </Field>
+          <Field id="report-query" label="Buscar">
+            {(control) => (
+              <input
+                {...control}
+                value={queryDraft}
+                placeholder="Código, título o descripción"
+                onChange={(event) => setQueryDraft(event.target.value)}
+              />
+            )}
+          </Field>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setQuery(queryDraft.trim());
+              setPage(1);
+            }}
+          >
+            Buscar
+          </Button>
           <Button variant="quiet" size="sm" loading={loading} onClick={load}>
             Refrescar
           </Button>
@@ -994,18 +1016,20 @@ function Content(): JSX.Element {
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState<{ item: AdminContent; status: string } | null>(null);
+  const [kindFilter, setKindFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
   const load = useCallback((): void => {
     setLoading(true);
     setError(null);
     void adminApi
-      .content(page)
+      .content(page, kindFilter, statusFilter)
       .then((value) => {
         setItems(value.items);
         setHasMore(value.hasMore);
       })
       .catch((caught) => setError(adminErrorMessage(caught)))
       .finally(() => setLoading(false));
-  }, [page]);
+  }, [page, kindFilter, statusFilter]);
   useEffect(load, [load]);
 
   function edit(item: AdminContent): void {
@@ -1052,6 +1076,44 @@ function Content(): JSX.Element {
       <div className="admin-toolbar">
         <h2>Contenido editorial</h2>
         <div className="admin-actions">
+          <Field id="content-filter-kind" label="Tipo">
+            {(control) => (
+              <select
+                {...control}
+                value={kindFilter}
+                onChange={(event) => {
+                  setKindFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Todos</option>
+                {CONTENT_KINDS.map((kind) => (
+                  <option key={kind} value={kind}>
+                    {kind}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field id="content-filter-status" label="Estado">
+            {(control) => (
+              <select
+                {...control}
+                value={statusFilter}
+                onChange={(event) => {
+                  setStatusFilter(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Todos</option>
+                {CONTENT_STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
           <Button variant="quiet" size="sm" loading={loading} onClick={load}>
             Refrescar
           </Button>

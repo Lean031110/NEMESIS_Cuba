@@ -406,7 +406,27 @@ async function main() {
       });
       await recordOverflow('auditoria');
 
-      const violations = await axeAudit(page);
+      await page.getByRole('button', { name: 'Reportes', exact: true }).click();
+      await page.getByRole('heading', { name: 'Reportes privados' }).waitFor();
+      await page.locator('#report-query').fill('reporte');
+      await page.getByRole('button', { name: 'Buscar' }).click();
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-13-reportes.png`),
+        fullPage: true,
+      });
+      await recordOverflow('reportes');
+      const violations = [...(await axeAudit(page))];
+
+      await page.getByRole('button', { name: 'Contenido', exact: true }).click();
+      await page.getByRole('heading', { name: 'Contenido editorial' }).waitFor();
+      await page.locator('#content-filter-kind').selectOption('news');
+      await page.locator('#content-filter-status').selectOption('published');
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-14-contenido.png`),
+        fullPage: true,
+      });
+      await recordOverflow('contenido');
+      violations.push(...(await axeAudit(page)));
       const blocking = violations.filter(
         (violation) => violation.impact === 'serious' || violation.impact === 'critical',
       );
@@ -459,7 +479,7 @@ async function main() {
     await page.getByRole('button', { name: 'Ver expediente' }).waitFor({ timeout: 20_000 });
     console.log('  ✓ navegación por teclado y activación con Enter');
     await page.screenshot({
-      path: path.join(ARTIFACTS, '1280x720-13-teclado.png'),
+      path: path.join(ARTIFACTS, '1280x720-15-teclado.png'),
       fullPage: true,
     });
     await context.close();

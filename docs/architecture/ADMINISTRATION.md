@@ -80,6 +80,9 @@ tabla `admin_account`, su propia cookie `__Host-nemesis_admin` y exige TOTP.
 | POST | `/admin/content/:id/status` | publicar, programar o archivar |
 | GET | `/admin/content/:id/history` | instantáneas editoriales |
 | GET | `/admin/audit` | auditoría administrativa |
+| GET | `/admin/reports?status=&q=&page=` | reportes privados con búsqueda |
+| POST | `/admin/reports/:code` | estado y resolución de un reporte |
+| POST | `/admin/reports/:code/notes` | nota interna de un reporte |
 | GET/POST | `/admin/debates` | moderar debates y reportes |
 | POST | `/admin/suggestions/:id/status` | cambiar estado de una sugerencia |
 | GET | `/admin/chat/overview` | resumen de moderación de chat |

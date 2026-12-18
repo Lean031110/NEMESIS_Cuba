@@ -79,6 +79,7 @@ segunda llamada responde `409` y no duplica la auditoría.
 | Método | Ruta | Función |
 |---|---|---|
 | GET | `/admin/audit` | últimas acciones administrativas paginadas |
+| GET | `/admin/content?kind=&status=&page=` | contenido editorial filtrado por tipo y estado |
 | GET | `/admin/audit/export?from=&to=&action=` | CSV de hasta 5000 filas, con filtros |
 
 El CSV neutraliza fórmulas (`=`, `+`, `-`, `@`) para que una hoja de cálculo no
@@ -86,7 +87,18 @@ las ejecute, y la propia exportación se audita con `admin.audit.export`. Una
 navegación procedente de otro sitio (`Sec-Fetch-Site`) se rechaza con `403`;
 una fecha sin hora en `to` incluye el día completo.
 
-### 2.5 Estado del mundo (`audit.read`)
+### 2.5 Reportes del portal (`reports.read` / `reports.write`)
+
+| Método | Ruta | Función |
+|---|---|---|
+| GET | `/admin/reports?status=&q=&page=` | bandeja de reportes privados con búsqueda por código, título o descripción |
+| POST | `/admin/reports/:code` | cambia estado y resolución interna |
+| POST | `/admin/reports/:code/notes` | añade una nota interna |
+
+La búsqueda `q` se combina con el filtro de estado. Una resolución no vacía
+exige al menos 3 caracteres. Las notas y resoluciones quedan en la auditoría.
+
+### 2.6 Estado del mundo (`audit.read`)
 
 `GET /admin/status` resume API, readiness, migraciones, PostgreSQL, población,
 comunidad, economía, chat y últimas acciones. Es de solo lectura. Lo que no
