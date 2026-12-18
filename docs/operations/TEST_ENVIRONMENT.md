@@ -16,7 +16,15 @@ Fastify comprueba datos ya preparados; la siembra automática queda limitada a N
 
 ### Identidad de cierre OMEGA II
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:bc370057a48cbc599f900c8db0e26b0e529fb97f49c5653ec6a0b88196784aeb -->
+
 El ciclo 0 comienza en la génesis, aunque el día UTC esté incompleto. Para los siguientes, `scheduledTick` es el primer tick que alcanza la medianoche UTC según epoch y paso persistidos. `tick` es la ejecución real; `runAtTick` puede cambiar al reintentar. El trabajo, evento y outbox usan la misma identidad por mundo y ciclo, con sufijos :event y :apply. La fecha de nómina y el cierre corresponden al período programado; las llegadas usan la ejecución real. El recibo dailyReceipt de indicadores conserva ambos ticks, ciclo y día sin modificar el esquema. Ejemplo: 1440 → 1445 liquida el ciclo 1 una vez; un acuse perdido admite repetir la publicación del mismo cierre. Un recibo incompatible, ausente tras publicación o huérfano bloquea la admisión. No reconstruir pagos por calendario. Reproducir con npm run test:economy-world y npm run test:migrations sobre bases sintéticas desechables.
+
+Antes de sustituir escritores de órdenes que calculaban el día como tick / 1440, detener escrituras y ejecutar en la copia de 0030 `psql -X -v ON_ERROR_STOP=1 -f tools/economy-world/check-order-handoff.sql`. Si faltan calendarios, hay órdenes con génesis fuera de medianoche o ticks distintos de 60 segundos, detener el relevo y conciliar cada ciclo con los recibos y el ledger; no reinterpretar filas. También exigir evidencia de que el calendario nunca cambió. No es un control de reinicio de escritores nuevos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 **Alcance:** desarrollo, integración, QA manual, E2E remoto y demos temporales. No es producción.
@@ -35,7 +43,13 @@ Inventariar procesos, roles y conexiones, bloquear reinicios y acceso de los esc
 
 <!-- coderabbit-ai-generated-section:v1:e3b8ce807a6a153e9f39440ba8173db564c04d04861c7eee3c641ebd668ac9b0 -->
 
-Para cada trabajo legado futuro o vencido **sin reclamar**, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda o efecto previo, detenerse. Solo con el corte mantenido y copia verificada, abrir una transacción dedicada y bloquear en modo exclusivo `runtime_world`, `runtime_jobs`, `runtime_events`, `runtime_outbox`, `economy_cycle_run` y `economy_payroll_run`. Ejecutar `tools/economy-world/handoff-daily.sql` con mundo ($1), ciclo original ($2) y tick observado del mundo ($3). Exigir el tick legado 1440 × ciclo distinto del esperado; si ya coincide, no convertir. La operación conserva identidad y comprueba ausencia de intentos, lease, error, eventos, mensajes y recibos económicos del período o posteriores. Un trabajo vencido queda elegible solo cuando se alcance su tick UTC corregido. Nunca aplicar durante el arranque.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dd8f2505eb7ac057138ba4ab41f18a0e02b13bf5f9e78be9b77d4923b9161093 -->
+
+Para cada trabajo legado futuro o vencido **sin reclamar**, conciliar primero ciclo, asientos, días ya liquidados, eventos y mensajes incluso archivados. Exigir secuencia sin huecos y reloj JSON y columnas coincidentes. Ante cualquier duda o efecto previo, detenerse. Solo con el corte mantenido y copia verificada, abrir una transacción dedicada y bloquear en modo exclusivo `runtime_world`, `runtime_jobs`, `runtime_events`, `runtime_outbox`, `economy_cycle_run`, `economy_indicator_snapshot` y `economy_payroll_run`. Ejecutar `tools/economy-world/handoff-daily.sql` con mundo ($1), ciclo original ($2) y tick observado del mundo ($3). Exigir el tick legado 1440 × ciclo distinto del esperado; si ya coincide, no convertir. La operación conserva identidad y comprueba ausencia de intentos, lease, error, eventos, mensajes y recibos económicos del período o posteriores. Un trabajo vencido queda elegible solo cuando se alcance su tick UTC corregido. Nunca aplicar durante el arranque.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

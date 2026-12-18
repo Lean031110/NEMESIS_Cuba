@@ -152,6 +152,14 @@ function walletCode(ownerKind: string, ownerId: string): string {
   return `${prefix}_WALLET_${normalized}`.slice(0, 64);
 }
 
+// Misma frontera UTC que dailyPeriod: el día de génesis es el ciclo cero.
+function utcCycle(epochMs: number, nowMs: number): number {
+  if (!Number.isSafeInteger(nowMs) || nowMs < epochMs) {
+    throw new Error('Instante económico fuera del calendario del mundo');
+  }
+  return Math.floor(nowMs / 86_400_000) - Math.floor(epochMs / 86_400_000);
+}
+
 function periodOfMs(ms: number): string {
   const date = new Date(ms);
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}`;
@@ -548,10 +556,15 @@ export class EconomyWorldStore implements WorldEconomyService {
     }>('SELECT tick, epoch_ms, tick_ms FROM runtime_world WHERE id=$1', [worldId]);
     if (!row) {
       const nowMs = this.#now();
-      return { tick: Math.max(0, Math.floor((nowMs - WORLD_EPOCH_MS) / 60000)), nowMs };
+      return {
+        tick: Math.max(0, Math.floor((nowMs - WORLD_EPOCH_MS) / 60000)),
+        nowMs,
+        epochMs: WORLD_EPOCH_MS,
+      };
     }
     const tick = asInt(row.tick, 'tick');
-    return { tick, nowMs: asInt(row.epoch_ms, 'epoch_ms') + tick * asInt(row.tick_ms, 'tick_ms') };
+    const epochMs = asInt(row.epoch_ms, 'epoch_ms');
+    return { tick, epochMs, nowMs: epochMs + tick * asInt(row.tick_ms, 'tick_ms') };
   }
 
   async #worldTick(client: PoolClient, worldId: string): Promise<number> {
@@ -2131,7 +2144,8 @@ export class EconomyWorldStore implements WorldEconomyService {
         throw new EconomyError('invalid_units', 'cantidad planificada fuera de capacidad', 422);
       }
       const orderId = randomUUID();
-      const createdCycle = Math.floor((await this.#worldTick(client, request.worldId)) / 1_440);
+      const clock = await this.#worldClock(client, request.worldId);
+      const createdCycle = utcCycle(clock.epochMs, clock.nowMs);
       await client.query(
         `INSERT INTO economy_production_order
            (world_id, order_id, company_id, facility_id, recipe_id, planned_units, status,
@@ -3252,9 +3266,10 @@ export class EconomyWorldStore implements WorldEconomyService {
         'reference_price_minor',
       );
       if (referencePrice <= 0) throw new EconomyError('product_not_found', 'bien no existe', 404);
-      const tick = context?.tick ?? (await this.#worldTick(client, request.worldId));
-      const nowMs = context?.nowMs ?? (await this.#worldNowMs(client, request.worldId));
-      const cycleNo = Math.floor(tick / 1_440);
+      const clock = await this.#worldClock(client, request.worldId);
+      const tick = context?.tick ?? clock.tick;
+      const nowMs = context?.nowMs ?? clock.nowMs;
+      const cycleNo = utcCycle(clock.epochMs, nowMs);
       const orderId = randomUUID();
       const wallet = await this.#ensureWallet(client, request.worldId, 'firm', request.companyId);
       const external = await this.#systemAccount(client, request.worldId, 'EXTERNAL_SECTOR');

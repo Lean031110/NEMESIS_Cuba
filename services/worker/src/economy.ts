@@ -81,7 +81,8 @@ export function verifyDailyMessage(
     typeof actual.tick !== 'number' ||
     !Number.isSafeInteger(actual.tick) ||
     actual.tick < expected.scheduledTick ||
-    actual.day !== expected.day
+    actual.day !== expected.day ||
+    Object.keys(actual).length !== 4
   )
     throw new Error('Conciliar mensaje diario y recibos antes de continuar');
   return { ...expected, tick: actual.tick };
@@ -161,6 +162,7 @@ export async function verifyDailyCoverage(
     SELECT (j.handler<>'economy.world.daily' OR j.subsystem<>'economy'
           OR o.topic<>'economy.world.daily' OR e.type<>'economy.world.daily.scheduled' OR e.version<>1) AS occupied,
            j.id, j.payload->'cycle' AS cycle, j.payload->'scheduledTick' AS planned,
+           j.payload ? 'scheduledTick' AS has_planned,
            o.published_at_ms AS published, r.cycle_no AS closed,
            (r.status='completed' AND r.metrics->'dailyReceipt'=o.payload AND i.cycle_no IS NOT NULL) AS matched,
            i.cycle_no AS snapshot, j.run_at_tick AS tick, j.attempts,
@@ -187,9 +189,7 @@ export async function verifyDailyCoverage(
       row['occupied'] === true ||
       row['id'] !== `economy-world-daily-${cycle}` ||
       row['key'] !== `economy.world.daily:${cycle}` ||
-      (row['planned'] !== undefined &&
-        row['planned'] !== null &&
-        row['planned'] !== period.scheduledTick) ||
+      (row['has_planned'] === true && row['planned'] !== period.scheduledTick) ||
       Number(row['tick']) < period.scheduledTick ||
       (row['attempts'] === 0 && Number(row['tick']) !== period.scheduledTick)
     )

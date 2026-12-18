@@ -572,6 +572,9 @@ describe('relevo del calendario diario UTC', () => {
     };
     await expect(verify([{ ...pair, dead: 12 }], 1)).rejects.toThrow('agotado');
     await expect(verify([pair], 1)).resolves.toBeUndefined();
+    await expect(
+      verify([{ ...pair, payload: { ...pair.payload, extra: true } }], 1),
+    ).rejects.toThrow('Conciliar mensaje diario');
     await expect(verify([pair, pair], 1)).rejects.toThrow('duplicado');
     await expect(
       verify([{ ...pair, payload: { ...pair.payload, day: '2031-01-02' } }], 1),

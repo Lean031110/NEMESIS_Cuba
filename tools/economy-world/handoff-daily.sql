@@ -19,6 +19,8 @@ WHERE w.id = $1 AND w.id = j.world_id AND $2::bigint > 0
       - mod(w.epoch_ms,86400000)) / w.tick_ms)::bigint
   AND NOT EXISTS (SELECT 1 FROM economy_cycle_run c WHERE c.world_id=w.id
     AND c.cycle_no >= $2::bigint)
+  AND NOT EXISTS (SELECT 1 FROM economy_indicator_snapshot i WHERE i.world_id=w.id
+    AND i.cycle_no >= $2::bigint)
   AND NOT EXISTS (SELECT 1 FROM economy_payroll_run p WHERE p.world_id=w.id
     AND p.day >= DATE '1970-01-01' + (w.epoch_ms / 86400000 + $2::bigint)::integer)
   AND NOT EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=w.id
