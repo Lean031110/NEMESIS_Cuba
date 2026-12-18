@@ -1,6 +1,6 @@
 # Consolidación integral y cierre de ingeniería — 2026-12-17
 
-**Estado:** entrega parcial verificable. **Base:** `main` en `9676288f503b60a70a5996f68f050aff404dbf2b`.
+**Estado:** entrega parcial verificable. **Base:** `main` en `7332c8a8853ae9528ec1848469a53773efe83a91` (integrada la PR #106; el análisis original partió de `9676288`).
 **Rama de integración:** `integrate/engineering-close-2026-12-17`.
 
 Este documento separa lo que se verificó, lo que queda implementado sin verificar,
@@ -10,7 +10,7 @@ lo que está bloqueado y el siguiente lote. No usa `VERIFIED` sin evidencia ejec
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`, público, rama predeterminada `main`.
 - `git ls-remote` confirma `main = 9676288f503b60a70a5996f68f050aff404dbf2b`.
-- PR abiertas: 47. Una fusionada este día: **#104** (`docs(governance)` al día 17).
+- PR abiertas: 50 al 2026-12-18. **#104 sigue abierta** (documentación); no se declara fusionada. **#106** se integró como squash `7332c8a`.
 - Ramas remotas: 51 ramas de trabajo más `main`; la rama de staging
   `feature/frontend-progressive-development` está en `ecaeaa2` y **no es
   descendiente de `main`** (historial divergente: portal numerado 0018/0019).
@@ -91,8 +91,11 @@ lugar. Comparación de archivos:
    el dry-run; luego la reconciliación completa, datos preservados, 167
    municipios, trigger, columna `resolution`, idempotencia y migrador normal al
    día.
-3. **Configuración de despliegue alineada:**
-   - `render.yaml`: rama `main` (antes `feature/frontend-progressive-development`).
+3. **Configuración de despliegue revisada sin activar despliegues:**
+   - `render.yaml` **no se modifica en esta entrega**. Cambiar el servicio de
+     staging a `main` o activar `checksPass` requiere autorización del
+     propietario y una acción de dashboard; fusionar un cambio de blueprint no
+     debe provocar un despliegue no autorizado.
    - `.github/workflows/pg-lab.yml` y `.github/workflows/deploy-cloudflare.yml`:
      el check obligatorio de actualización pasa a
      `Actualización 0001 → 0030 · PostgreSQL 17/18`, refleja las migraciones
@@ -112,12 +115,14 @@ lugar. Comparación de archivos:
 | `npm test` | PASS (todos los workspaces) |
 | `npm run test:tools` | PASS |
 | `npm run test:edge` | PASS |
-| `npm run test:migrations` (PG17 embebido) | PASS; incluye `RECONCILIACIÓN LEGADO OK` |
+| `npm run test:migrations` (PostgreSQL 17 real) | PASS; incluye `RECONCILIACIÓN LEGADO OK` y pruebas negativas/rollback |
+| `tools/migrations/run.mjs` con PostgreSQL 18 real | PASS; misma cobertura sobre `18.7` |
 | `npm run build -w @nemesis/web` | PASS |
-| `npm run test:e2e` | **BLOQUEADO en este entorno:** Chromium de Playwright se descargó, pero el lanzamiento falla porque faltan bibliotecas del sistema (`libnss3`, `libglib-2.0`, `libgbm`, etc.) y el contenedor no permite instalar paquetes (`sudo` bloqueado, `apt-get download` sin índice). La aplicación no llegó a ejecutarse. Debe correr en CI (`e2e-browser.yml`). |
+| `npm run test:e2e` | PASS en este entorno con Chromium headless instalado; cinco viewports y recorrido de juego. |
 
-No se ejecutó el laboratorio PostgreSQL 18 en este contenedor (solo está
-instalado el embebido 17); CI lo cubre en `pg-lab.yml` sobre el SHA de la PR.
+El laboratorio PostgreSQL 18 se ejecutó localmente con binarios embebidos
+`18.7` sobre bases desechables. CI repite PG17/PG18 en `pg-lab.yml` sobre el
+SHA de la PR.
 
 ## 4. Bloqueos reales para desplegar staging
 
@@ -128,7 +133,8 @@ instalado el embebido 17); CI lo cubre en `pg-lab.yml` sobre el SHA de la PR.
 2. **Rama del servicio Render:** `nemesis-cuba-test-api-74wj` sigue apuntando
    a `feature/frontend-progressive-development` con despliegue automático
    apagado. Cambiarla a `main` y activar `checksPass` es una acción de dashboard
-   (el conector de Render no expone edición de servicio).
+   que requiere autorización expresa del propietario; esta PR no la ejecuta ni
+   cambia `render.yaml`.
 3. **Cloudflare:** sin `CLOUDFLARE_API_TOKEN` accesible en este entorno no se pudo
    verificar la rama desplegada ni ejecutar el Worker. El deploy se dispara por
    GitHub Actions con el Environment `staging`.

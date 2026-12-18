@@ -458,8 +458,19 @@ export async function reconcileLegacyPortalHistory(
         );
       }
     }
-    for (const row of applied) {
-      if (legacyVersions.has(row.version)) continue;
+    const expectedBase = files.filter((file) => file.version < '0018');
+    const appliedBase = applied.filter((row) => !legacyVersions.has(row.version));
+    if (
+      appliedBase.length !== expectedBase.length ||
+      appliedBase.some((row, index) => row.version !== expectedBase[index]?.version)
+    ) {
+      throw new MigrationError(
+        `reconciliación: el historial base debe contener exactamente ${expectedBase[0]?.version}–` +
+          `${expectedBase.at(-1)?.version} (${expectedBase.length} filas) y contiene ` +
+          `${appliedBase.length}`,
+      );
+    }
+    for (const row of appliedBase) {
       const file = byVersion.get(row.version);
       if (file === undefined || file.name !== row.name || file.checksum !== row.checksum) {
         throw new MigrationError(

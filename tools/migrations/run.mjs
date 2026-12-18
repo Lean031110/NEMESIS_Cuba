@@ -711,6 +711,71 @@ async function legacyPortalScenario(files) {
 
     const beforeCount = await client.query('SELECT count(*)::int AS total FROM schema_migrations');
     assert.equal(beforeCount.rows[0].total, 19, 'estado legado con 19 filas aplicadas');
+    const legacyRowsBefore = await client.query(
+      `SELECT version, name, checksum, applied_at, duration_ms
+         FROM schema_migrations WHERE version IN ('0018', '0019') ORDER BY version`,
+    );
+
+    // El migrador normal no reconcilia por su cuenta: el nombre legado de 0018
+    // no coincide con el canónico y debe abortar sin escribir.
+    await assert.rejects(
+      () => runMigrations(sqlClientFrom(client), files),
+      /nombre distinto|checksum distinto/,
+      'sin --reconcile-legacy-portal el migrador normal no repara el historial',
+    );
+    assert.equal(
+      (await client.query('SELECT count(*)::int AS total FROM schema_migrations')).rows[0].total,
+      19,
+      'el intento normal no altera el historial legado',
+    );
+
+    // Historial base incompleto: falta una fila canónica anterior a 0018.
+    const missingBase = await client.query(
+      `SELECT version, name, checksum, applied_at, duration_ms
+         FROM schema_migrations WHERE version = '0005'`,
+    );
+    await client.query(`DELETE FROM schema_migrations WHERE version = '0005'`);
+    await assert.rejects(
+      () => reconcileLegacyPortalHistory(sqlClientFrom(client), files),
+      /historial base debe contener exactamente/,
+      'la reconciliación exige el historial base completo',
+    );
+    await client.query(
+      `INSERT INTO schema_migrations (version, name, checksum, applied_at, duration_ms)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        missingBase.rows[0].version,
+        missingBase.rows[0].name,
+        missingBase.rows[0].checksum,
+        missingBase.rows[0].applied_at,
+        missingBase.rows[0].duration_ms,
+      ],
+    );
+
+    // Checksum legado distinto: debe abortar sin archivar ni aplicar nada.
+    await client.query(
+      `UPDATE schema_migrations SET checksum = repeat('0', 64) WHERE version = '0018'`,
+    );
+    await assert.rejects(
+      () => reconcileLegacyPortalHistory(sqlClientFrom(client), files),
+      /no coincide con el historial legado conocido/,
+      'un checksum legado distinto aborta la reconciliación',
+    );
+    await client.query(`UPDATE schema_migrations SET checksum = $1 WHERE version = '0018'`, [
+      LEGACY_PORTAL_RECONCILIATION[0].legacyChecksum,
+    ]);
+
+    // Fila posterior inesperada: el estado no es el de partida soportado.
+    await client.query(
+      `INSERT INTO schema_migrations (version, name, checksum, duration_ms)
+       VALUES ('0020', '0020_inesperada.sql', repeat('0', 64), 1)`,
+    );
+    await assert.rejects(
+      () => reconcileLegacyPortalHistory(sqlClientFrom(client), files),
+      /no coincide con el repositorio|posterior a 0019|historial base debe contener exactamente/,
+      'una fila posterior inesperada aborta la reconciliación',
+    );
+    await client.query(`DELETE FROM schema_migrations WHERE version = '0020'`);
 
     const dry = await reconcileLegacyPortalHistory(sqlClientFrom(client), files, { dryRun: true });
     assert.equal(dry.status, 'reconciled');
@@ -721,6 +786,70 @@ async function legacyPortalScenario(files) {
       `public.${LEGACY_MIGRATIONS_TABLE}`,
     ]);
     assert.equal(noLegacyTable.rows[0].table, null, 'el dry-run no crea la tabla de archivo');
+    const dryTables = await client.query(
+      `SELECT to_regclass('public.notification') AS notification,
+              to_regclass('public.npc_routine') AS routine,
+              to_regclass('public.economy_good') AS good,
+              to_regclass('public.public_report') AS report`,
+    );
+    assert.equal(dryTables.rows[0].notification, null, 'el dry-run no aplica 0018 canónica');
+    assert.equal(dryTables.rows[0].routine, null, 'el dry-run no aplica 0020');
+    assert.equal(dryTables.rows[0].good, null, 'el dry-run no aplica 0030');
+    assert.equal(dryTables.rows[0].report, 'public_report', 'las tablas legadas permanecen');
+    assert.equal(
+      (
+        await client.query(
+          `SELECT count(*)::int AS total FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'character_origin'
+              AND column_name = 'province_id'`,
+        )
+      ).rows[0].total,
+      1,
+      'el dry-run no repara ni altera character_origin',
+    );
+
+    // Interrupción simulada al aplicar 0025: la transacción debe revertir el
+    // archivo y las migraciones canónicas anteriores, sin tocar el historial.
+    const interrupted = {
+      async query(text, params) {
+        if (text.includes('CREATE TABLE IF NOT EXISTS character_appearance')) {
+          throw new Error('interrupción simulada en 0025');
+        }
+        return client.query(text, params);
+      },
+      async exec(text) {
+        if (text.includes('CREATE TABLE IF NOT EXISTS character_appearance')) {
+          throw new Error('interrupción simulada en 0025');
+        }
+        await client.query(text);
+      },
+    };
+    await assert.rejects(
+      () => reconcileLegacyPortalHistory(interrupted, files),
+      /interrupción simulada en 0025/,
+      'una interrupción durante la reconciliación se propaga',
+    );
+    const afterInterruption = await client.query(
+      `SELECT count(*)::int AS total FROM schema_migrations`,
+    );
+    assert.equal(afterInterruption.rows[0].total, 19, 'la interrupción no deja historial parcial');
+    assert.equal(
+      (
+        await client.query(
+          `SELECT count(*)::int AS total FROM information_schema.columns
+            WHERE table_schema = 'public' AND table_name = 'character_origin'
+              AND column_name = 'province_id'`,
+        )
+      ).rows[0].total,
+      1,
+      'la interrupción no elimina la columna legada',
+    );
+    assert.equal(
+      (await client.query(`SELECT to_regclass('public.${LEGACY_MIGRATIONS_TABLE}') AS table`))
+        .rows[0].table,
+      null,
+      'la interrupción revierte la tabla de archivo',
+    );
 
     const report = await reconcileLegacyPortalHistory(sqlClientFrom(client), files);
     assert.equal(report.status, 'reconciled');
@@ -746,7 +875,7 @@ async function legacyPortalScenario(files) {
       assert.equal(row.checksum, file.checksum, `checksum canónico para ${file.version}`);
     }
     const archivedRows = await client.query(
-      `SELECT version, name, checksum, reason, canonical_version
+      `SELECT version, name, checksum, applied_at, duration_ms, reason, canonical_version
          FROM ${LEGACY_MIGRATIONS_TABLE} ORDER BY version`,
     );
     assert.equal(archivedRows.rows.length, 2, 'las dos filas legadas quedan archivadas');
@@ -760,6 +889,16 @@ async function legacyPortalScenario(files) {
     );
     assert.equal(archivedRows.rows[0].canonical_version, '0025');
     assert.equal(archivedRows.rows[1].canonical_version, '0026');
+    assert.equal(
+      archivedRows.rows[0].applied_at.toISOString(),
+      legacyRowsBefore.rows[0].applied_at.toISOString(),
+      'el archivo conserva applied_at original',
+    );
+    assert.equal(
+      archivedRows.rows[0].duration_ms,
+      legacyRowsBefore.rows[0].duration_ms,
+      'el archivo conserva duration_ms original',
+    );
 
     const origin = await client.query(
       'SELECT origin_territory_id, name FROM character WHERE character_id = $1',
@@ -809,6 +948,16 @@ async function legacyPortalScenario(files) {
       'Reporte legado',
       'los datos del portal legado se conservan',
     );
+    const preservedData = await client.query(
+      `SELECT (SELECT count(*)::int FROM account) AS accounts,
+              (SELECT count(*)::int FROM character) AS characters,
+              (SELECT count(*)::int FROM public_report) AS reports,
+              (SELECT count(*)::int FROM character_origin) AS origins`,
+    );
+    assert.equal(preservedData.rows[0].accounts, 1, 'la cuenta legada sobrevive');
+    assert.equal(preservedData.rows[0].characters, 1, 'el personaje legado sobrevive');
+    assert.equal(preservedData.rows[0].reports, 1, 'el reporte legado sobrevive');
+    assert.equal(preservedData.rows[0].origins, 1, 'el origen territorial legado sobrevive');
 
     const again = await reconcileLegacyPortalHistory(sqlClientFrom(client), files);
     assert.equal(again.status, 'already_reconciled', 'repetir la reconciliación es idempotente');
