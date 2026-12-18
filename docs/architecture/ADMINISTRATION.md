@@ -88,7 +88,17 @@ tabla `admin_account`, su propia cookie `__Host-nemesis_admin` y exige TOTP.
 | POST | `/admin/chat/reports/:reportId/resolve` | resolver una denuncia |
 | POST | `/admin/chat/moderation` | advertir, silenciar, retirar o desactivar |
 | GET | `/admin/chat/history` | historial auditado de moderación |
+| GET | `/admin/chat/conversations` | canales del mundo (sin privados) |
+| POST | `/admin/chat/conversations` | crear o actualizar canal |
 | GET | `/admin/chat/conversations/:id/members` | miembros y silencios |
+| GET | `/admin/players` | búsqueda de personajes por nombre o cuenta |
+| GET | `/admin/players/:characterId` | expediente de solo lectura |
+| GET | `/admin/security/accounts` | cuentas administrativas y sesiones |
+| POST | `/admin/security/accounts/:id/disable` | deshabilitar cuenta y revocar sesiones |
+| POST | `/admin/security/accounts/:id/enable` | habilitar cuenta |
+| GET | `/admin/security/sessions` | sesiones administrativas vigentes |
+| POST | `/admin/security/sessions/:id/revoke` | revocar una sesión ajena |
+| GET | `/admin/audit/export` | CSV filtrado; la exportación se audita |
 | GET | `/admin/status` | estado del mundo de solo lectura |
 
 Permisos granulares por rol (`deny-by-default`):
@@ -109,6 +119,16 @@ El panel incluye además `Estado del mundo` (`audit.read`), una vista de solo
 lectura con API, readiness, migraciones, PostgreSQL, población, comunidad,
 economía, chat y últimas acciones. Lo que no tiene fuente real (worker,
 scheduler, reloj, colas) se muestra explícitamente como no expuesto.
+
+`Seguridad` (`admin.manage`) lista cuentas y sesiones, permite deshabilitar una
+cuenta con revocación de sesiones y revocar sesiones ajenas. Nadie puede
+deshabilitarse a sí mismo ni revocar su sesión actual. `Jugadores`
+(`moderation.read`) ofrece búsqueda y expediente de solo lectura sin correo ni
+perfil privado. La auditoría se puede exportar a CSV con filtros y la propia
+exportación queda registrada.
+
+El detalle operativo, la matriz de permisos y las funciones pendientes están en
+[ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md).
 
 Reglas:
 

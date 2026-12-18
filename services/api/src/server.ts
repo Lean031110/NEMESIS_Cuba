@@ -271,6 +271,27 @@ const app = buildApp({
           worldId: env.worldId,
           now: () => Date.now(),
         },
+        adminSecurity: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          pool,
+        },
+        adminPlayers: {
+          auth: adminAuth,
+          authOptions: {
+            store: adminAuth,
+            appOrigin: env.appOrigin,
+            nodeEnv: env.nodeEnv,
+            adminEnabled: true,
+          },
+          pool,
+          worldId: env.worldId,
+        },
         adminStatus: {
           auth: adminAuth,
           authOptions: {

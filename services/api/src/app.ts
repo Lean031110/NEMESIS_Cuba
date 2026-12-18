@@ -11,6 +11,8 @@ import { registerAdminAuthRoutes } from './adminAuth.js';
 import { registerAdminApiRoutes, type AdminRouteOptions } from './adminApi.js';
 import { registerAdminChatRoutes, type AdminChatRouteOptions } from './adminChat.js';
 import { registerAdminStatusRoutes, type AdminStatusRouteOptions } from './adminStatus.js';
+import { registerAdminSecurityRoutes, type AdminSecurityRouteOptions } from './adminSecurity.js';
+import { registerAdminPlayerRoutes, type AdminPlayerRouteOptions } from './adminPlayers.js';
 import { registerEditorialPublicRoutes, type EditorialRouteOptions } from './editorial.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import {
@@ -126,6 +128,10 @@ export interface BuildAppOptions {
   readonly adminChat?: AdminChatRouteOptions;
   /** Estado del mundo de solo lectura. */
   readonly adminStatus?: AdminStatusRouteOptions;
+  /** Cuentas y sesiones administrativas. */
+  readonly adminSecurity?: AdminSecurityRouteOptions;
+  /** Consulta de soporte sobre jugadores. */
+  readonly adminPlayers?: AdminPlayerRouteOptions;
   /** Si se define, toda ruta salvo liveness/readiness exige el secreto de borde. */
   readonly edgeProxy?: EdgeProxyOptions;
   readonly version?: string;
@@ -305,6 +311,12 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   }
   if (options.adminStatus !== undefined) {
     registerAdminStatusRoutes(app, options.adminStatus);
+  }
+  if (options.adminSecurity !== undefined) {
+    registerAdminSecurityRoutes(app, options.adminSecurity);
+  }
+  if (options.adminPlayers !== undefined) {
+    registerAdminPlayerRoutes(app, options.adminPlayers);
   }
 
   if (options.movement !== undefined) {

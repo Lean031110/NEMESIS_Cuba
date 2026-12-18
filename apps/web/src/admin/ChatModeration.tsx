@@ -4,6 +4,7 @@ import {
   adminApi,
   type AdminChatHistoryPage,
   type AdminChatMember,
+  type AdminChatConversationPage,
   type AdminChatOverview,
   type AdminChatReport,
   type AdminChatReportDetail,
@@ -21,7 +22,7 @@ import {
   formatDate,
 } from './adminUi';
 
-type ChatTab = 'summary' | 'reports' | 'history';
+type ChatTab = 'summary' | 'reports' | 'channels' | 'history';
 
 type PendingKind =
   'warn' | 'mute' | 'unmute' | 'remove_message' | 'disable_conversation' | 'resolve';
@@ -645,6 +646,7 @@ export function ChatModeration({
           [
             ['summary', 'Resumen'],
             ['reports', 'Bandeja de reportes'],
+            ['channels', 'Canales'],
             ['history', 'Historial'],
           ] as const
         ).map(([id, label]) => (
@@ -836,6 +838,8 @@ export function ChatModeration({
         </div>
       )}
 
+      {tab === 'channels' && <Channels canWrite={canWrite} />}
+
       {tab === 'history' && (
         <div className="admin-stack">
           <div className="admin-toolbar">
@@ -903,6 +907,242 @@ export function ChatModeration({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function Channels({ canWrite }: { readonly canWrite: boolean }): JSX.Element {
+  const [kind, setKind] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<AdminChatConversationPage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [form, setForm] = useState({
+    kind: 'municipality' as 'municipality' | 'province' | 'country' | 'group' | 'event',
+    scopeId: '',
+    title: '',
+    status: 'active' as 'active' | 'read_only' | 'test_only',
+  });
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback((): void => {
+    setLoading(true);
+    setError(null);
+    void adminApi
+      .chatConversations({ kind, status, page })
+      .then((value) => setData(value))
+      .catch((caught) => setError(adminErrorMessage(caught)))
+      .finally(() => setLoading(false));
+  }, [kind, status, page]);
+  useEffect(load, [load]);
+
+  async function submit(): Promise<void> {
+    const scope = form.scopeId.trim();
+    const title = form.title.trim();
+    if (scope.length < 1 || scope.length > 128) {
+      setFormError('El identificador debe tener entre 1 y 128 caracteres.');
+      return;
+    }
+    if (title.length < 1 || title.length > 120) {
+      setFormError('El título debe tener entre 1 y 120 caracteres.');
+      return;
+    }
+    if (form.kind === 'country' && form.status !== 'read_only') {
+      setFormError('El canal nacional solo admite estado de solo lectura.');
+      return;
+    }
+    setSaving(true);
+    setFormError(null);
+    setNotice(null);
+    try {
+      const result = await adminApi.upsertChatConversation({
+        kind: form.kind,
+        scopeId: scope,
+        title,
+        status: form.status,
+      });
+      setNotice(`Canal guardado: ${result.conversation.title ?? result.conversation.scopeId}.`);
+      setForm((value) => ({ ...value, scopeId: '', title: '' }));
+      load();
+    } catch (caught) {
+      setFormError(adminErrorMessage(caught));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="admin-stack">
+      <div className="admin-toolbar">
+        <div>
+          <h2>Canales</h2>
+          <p className="admin-muted">
+            Canales públicos por municipio, provincia, país, grupo o evento.
+            {canWrite ? '' : ' Tu rol es de solo lectura.'}
+          </p>
+        </div>
+        <Button variant="quiet" size="sm" loading={loading} onClick={load}>
+          Refrescar
+        </Button>
+      </div>
+      {error !== null && <ErrorNotice error={error} onRetry={load} />}
+      {notice !== null && <Notice tone="success">{notice}</Notice>}
+
+      {canWrite && (
+        <Card title="Crear o actualizar canal" subtitle="Se guarda por tipo e identificador">
+          <form
+            className="admin-form-grid"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            <Field id="channel-kind" label="Tipo">
+              {(control) => (
+                <select
+                  {...control}
+                  value={form.kind}
+                  onChange={(event) =>
+                    setForm((value) => ({
+                      ...value,
+                      kind: event.target.value as typeof value.kind,
+                      ...(event.target.value === 'country' ? { status: 'read_only' as const } : {}),
+                    }))
+                  }
+                >
+                  <option value="municipality">Municipio</option>
+                  <option value="province">Provincia</option>
+                  <option value="country">País</option>
+                  <option value="group">Grupo</option>
+                  <option value="event">Evento</option>
+                </select>
+              )}
+            </Field>
+            <Field id="channel-scope" label="Identificador" hint="Municipio, provincia o grupo">
+              {(control) => (
+                <input
+                  {...control}
+                  value={form.scopeId}
+                  maxLength={128}
+                  onChange={(event) =>
+                    setForm((value) => ({ ...value, scopeId: event.target.value }))
+                  }
+                />
+              )}
+            </Field>
+            <Field id="channel-title" label="Título visible">
+              {(control) => (
+                <input
+                  {...control}
+                  value={form.title}
+                  maxLength={120}
+                  onChange={(event) =>
+                    setForm((value) => ({ ...value, title: event.target.value }))
+                  }
+                />
+              )}
+            </Field>
+            <Field id="channel-status" label="Estado">
+              {(control) => (
+                <select
+                  {...control}
+                  value={form.status}
+                  onChange={(event) =>
+                    setForm((value) => ({
+                      ...value,
+                      status: event.target.value as typeof value.status,
+                    }))
+                  }
+                >
+                  <option value="active">Activo</option>
+                  <option value="read_only">Solo lectura</option>
+                  <option value="test_only">Solo pruebas</option>
+                </select>
+              )}
+            </Field>
+            {formError !== null && (
+              <p className="admin-error" role="alert">
+                {formError}
+              </p>
+            )}
+            <div className="admin-actions">
+              <Button type="submit" loading={saving}>
+                Guardar canal
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      <Card title="Canales del mundo" subtitle="Estado y volumen de cada conversación">
+        <div className="admin-form-grid">
+          <Field id="channel-filter-kind" label="Tipo">
+            {(control) => (
+              <select
+                {...control}
+                value={kind}
+                onChange={(event) => {
+                  setKind(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Todos</option>
+                <option value="municipality">Municipio</option>
+                <option value="province">Provincia</option>
+                <option value="country">País</option>
+                <option value="group">Grupo</option>
+                <option value="event">Evento</option>
+              </select>
+            )}
+          </Field>
+          <Field id="channel-filter-status" label="Estado">
+            {(control) => (
+              <select
+                {...control}
+                value={status}
+                onChange={(event) => {
+                  setStatus(event.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">Todos</option>
+                <option value="active">Activo</option>
+                <option value="read_only">Solo lectura</option>
+                <option value="test_only">Solo pruebas</option>
+                <option value="disabled">Desactivado</option>
+              </select>
+            )}
+          </Field>
+        </div>
+        {loading && data === null && <Loading label="Cargando canales…" />}
+        {data !== null && data.items.length === 0 && <Empty title="Sin canales con esos filtros" />}
+        <ul className="admin-list">
+          {(data?.items ?? []).map((channel) => (
+            <li key={channel.id}>
+              <StatusBadge status={channel.status} />{' '}
+              <strong>{channel.title ?? channel.scopeId}</strong>
+              <span className="admin-muted">
+                {' '}
+                · {channel.kind} · {channel.members} miembros · {channel.messages} mensajes
+                {channel.lastMessageAt === null
+                  ? ''
+                  : ` · último ${formatDate(channel.lastMessageAt)}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <Pager
+          page={data?.page ?? page}
+          hasMore={data?.hasMore ?? false}
+          busy={loading}
+          onPage={setPage}
+          label="canales"
+        />
+      </Card>
     </div>
   );
 }

@@ -141,6 +141,12 @@ async function main() {
           ? {}
           : { subject: input.conversationId }),
       }),
+    createChatChannel: (worldId, adminId, input) =>
+      chat.createChannel(worldId, adminId, input, {
+        actorId: adminId,
+        actorKind: 'admin',
+        action: 'chat.channel.upsert',
+      }),
     resolveChatReport: (worldId, adminId, reportId, status, resolution) =>
       chat.resolveReport(worldId, adminId, reportId, status, resolution, {
         actorId: adminId,
@@ -184,6 +190,17 @@ async function main() {
       chat: chatService,
       worldId: WORLD_ID,
       now: () => Date.now(),
+    },
+    adminSecurity: {
+      auth: adminAuth,
+      authOptions: adminAuthOptions,
+      pool,
+    },
+    adminPlayers: {
+      auth: adminAuth,
+      authOptions: adminAuthOptions,
+      pool,
+      worldId: WORLD_ID,
     },
     adminStatus: {
       auth: adminAuth,
@@ -915,6 +932,296 @@ async function main() {
         headers: { cookie: cookieHeader(moderator.jar) },
       });
       assert.equal(response.statusCode, 403);
+    });
+
+    console.log('\n▶ soporte de jugadores');
+    await test('la búsqueda exige sesión administrativa', async () => {
+      const response = await app.inject({ method: 'GET', url: '/admin/players?q=Remitente' });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('una cookie de jugador no abre la búsqueda', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/players?q=Remitente',
+        headers: { cookie: '__Host-nemesis_session=cookie-de-jugador' },
+      });
+      assert.equal(response.statusCode, 401);
+    });
+    await test('la búsqueda exige al menos dos caracteres', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/players?q=R',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('el auditor encuentra un personaje por nombre', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/players?q=Remitente',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      const body = response.json();
+      assert.equal(body.items.length, 1);
+      assert.equal(body.items[0].name, 'Remitente');
+      assert.equal(body.items[0].username, 'sintetica-remitente');
+    });
+    await test('el expediente no expone correo ni datos privados', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/players/${senderCharacter}`,
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.equal(response.body.includes('@example.test'), false);
+      assert.equal(response.body.includes('email'), false);
+      assert.equal(response.json().characterId, senderCharacter);
+    });
+    await test('un personaje inexistente responde 404', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: `/admin/players/${randomUUID()}`,
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 404);
+    });
+
+    console.log('\n▶ canales de chat');
+    await test('el auditor lista canales sin modificarlos', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/chat/conversations',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.ok(Array.isArray(response.json().items));
+    });
+    await test('crear un canal exige CSRF', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/conversations',
+        headers: { cookie: cookieHeader(moderator.jar), origin: ORIGIN },
+        payload: { kind: 'group', scopeId: 'sin-csrf', title: 'Sin CSRF', status: 'active' },
+      });
+      assert.equal(response.statusCode, 403);
+      assert.equal(response.json().error, 'csrf_failed');
+    });
+    await test('el auditor no puede crear canales', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/conversations',
+        headers: {
+          cookie: cookieHeader(auditor.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': auditor.csrf,
+        },
+        payload: { kind: 'group', scopeId: 'auditor', title: 'Auditor', status: 'active' },
+      });
+      assert.equal(response.statusCode, 403);
+    });
+    await test('un canal nacional solo admite lectura', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/conversations',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { kind: 'country', scopeId: 'cuba', title: 'Cuba', status: 'active' },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('crear y actualizar un canal queda auditado', async () => {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/conversations',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: { kind: 'group', scopeId: 'soporte-lab', title: 'Soporte', status: 'active' },
+      });
+      assert.equal(created.statusCode, 201, created.body);
+      const conversationId = created.json().conversation.conversationId;
+      const updated = await app.inject({
+        method: 'POST',
+        url: '/admin/chat/conversations',
+        headers: {
+          cookie: cookieHeader(moderator.jar),
+          origin: ORIGIN,
+          'x-admin-csrf-token': moderator.csrf,
+        },
+        payload: {
+          kind: 'group',
+          scopeId: 'soporte-lab',
+          title: 'Soporte técnico',
+          status: 'read_only',
+        },
+      });
+      assert.equal(updated.statusCode, 201, updated.body);
+      assert.equal(updated.json().conversation.conversationId, conversationId);
+      assert.equal(updated.json().conversation.title, 'Soporte técnico');
+      const audit = await pool.query(
+        `SELECT count(*)::int AS total FROM admin_audit
+          WHERE action = 'chat.channel.upsert' AND target_id = $1`,
+        [conversationId],
+      );
+      assert.equal(audit.rows[0].total, 2);
+    });
+
+    console.log('\n▶ cuentas y sesiones administrativas');
+    await test('el moderador no gestiona cuentas administrativas', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/security/accounts',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 403);
+    });
+    await test('el superadmin lista cuentas y sesiones activas', async () => {
+      const accounts = await app.inject({
+        method: 'GET',
+        url: '/admin/security/accounts',
+        headers: { cookie: cookieHeader(jar) },
+      });
+      assert.equal(accounts.statusCode, 200, accounts.body);
+      assert.ok(accounts.json().items.some((entry) => entry.username === 'editora'));
+      const sessions = await app.inject({
+        method: 'GET',
+        url: '/admin/security/sessions',
+        headers: { cookie: cookieHeader(jar) },
+      });
+      assert.equal(sessions.statusCode, 200, sessions.body);
+      assert.ok(sessions.json().items.some((entry) => entry.current === true));
+    });
+    await test('nadie puede deshabilitar su propia cuenta', async () => {
+      const me = await app.inject({
+        method: 'GET',
+        url: '/admin/auth/session',
+        headers: { cookie: cookieHeader(jar) },
+      });
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/security/accounts/${me.json().admin.id}/disable`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(response.statusCode, 400);
+      assert.equal(response.json().error, 'cannot_disable_self');
+    });
+    await test('revocar la sesión actual se rechaza', async () => {
+      const sessions = await app.inject({
+        method: 'GET',
+        url: '/admin/security/sessions',
+        headers: { cookie: cookieHeader(jar) },
+      });
+      const current = sessions.json().items.find((entry) => entry.current === true);
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/security/sessions/${current.id}/revoke`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(response.statusCode, 400);
+    });
+    await test('revocar una sesión inexistente responde 404', async () => {
+      const response = await app.inject({
+        method: 'POST',
+        url: `/admin/security/sessions/${randomUUID()}/revoke`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(response.statusCode, 404);
+    });
+    await test('deshabilitar una cuenta revoca sus sesiones y se audita', async () => {
+      const accounts = await app.inject({
+        method: 'GET',
+        url: '/admin/security/accounts',
+        headers: { cookie: cookieHeader(jar) },
+      });
+      const redactora = accounts.json().items.find((entry) => entry.username === 'redactora');
+      const disabled = await app.inject({
+        method: 'POST',
+        url: `/admin/security/accounts/${redactora.id}/disable`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(disabled.statusCode, 200, disabled.body);
+      const session = await app.inject({
+        method: 'GET',
+        url: '/admin/auth/session',
+        headers: { cookie: cookieHeader(editorOnly.jar) },
+      });
+      assert.equal(session.statusCode, 401);
+      const audit = await pool.query(
+        `SELECT count(*)::int AS total FROM admin_audit
+          WHERE action = 'admin.account.disable' AND target_id = $1`,
+        [redactora.id],
+      );
+      assert.equal(audit.rows[0].total, 1);
+      const repeated = await app.inject({
+        method: 'POST',
+        url: `/admin/security/accounts/${redactora.id}/disable`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(repeated.statusCode, 409);
+      const enabled = await app.inject({
+        method: 'POST',
+        url: `/admin/security/accounts/${redactora.id}/enable`,
+        headers: { cookie: cookieHeader(jar), origin: ORIGIN, 'x-admin-csrf-token': csrf },
+      });
+      assert.equal(enabled.statusCode, 200, enabled.body);
+    });
+
+    console.log('\n▶ exportación de auditoría');
+    await test('el moderador no exporta la auditoría', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit/export',
+        headers: { cookie: cookieHeader(moderator.jar) },
+      });
+      assert.equal(response.statusCode, 403);
+    });
+    await test('el auditor descarga un CSV y la descarga queda auditada', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit/export?action=chat.channel.upsert',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.match(response.headers['content-type'], /text\/csv/);
+      assert.match(response.body, /"accion"/);
+      assert.match(response.body, /chat\.channel\.upsert/);
+      const audit = await pool.query(
+        `SELECT count(*)::int AS total FROM admin_audit
+          WHERE action = 'admin.audit.export'`,
+      );
+      assert.equal(audit.rows[0].total, 1);
+    });
+    await test('la exportación rechaza una navegación de otro sitio', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit/export',
+        headers: { cookie: cookieHeader(auditor.jar), 'sec-fetch-site': 'cross-site' },
+      });
+      assert.equal(response.statusCode, 403);
+      assert.equal(response.json().error, 'forbidden_origin');
+    });
+    await test('la exportación acepta una fecha sin hora como día completo', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit/export?from=2000-01-01&to=2999-12-31',
+        headers: { cookie: cookieHeader(auditor.jar), 'sec-fetch-site': 'same-origin' },
+      });
+      assert.equal(response.statusCode, 200, response.body);
+      assert.match(response.body, /"accion"/);
+    });
+    await test('la exportación valida las fechas', async () => {
+      const response = await app.inject({
+        method: 'GET',
+        url: '/admin/audit/export?from=no-es-fecha',
+        headers: { cookie: cookieHeader(auditor.jar) },
+      });
+      assert.equal(response.statusCode, 400);
     });
   } finally {
     await app.close();

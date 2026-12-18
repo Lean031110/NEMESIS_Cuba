@@ -1,6 +1,6 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-12 (America/Havana).  
+**Última revisión documental:** 2026-12-18 (America/Havana).  
 **Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El HEAD de main inspeccionado como base de este lote documental fue `07ee5a38` (2026-12-12). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
@@ -315,6 +315,9 @@ Informe de publicación, equivalencia de árboles, resultados de GitHub Actions 
 | `architecture/DEPENDENCY_GRAPH.md` | dependencias y eventos |
 | `architecture/AI_ARCHITECTURE.md` | diseño de NPC e IA (no implementado) |
 | `architecture/FRONTEND_CONTRACT.md` | contrato para el frontend |
+| `architecture/ADMINISTRATION.md` | autorización administrativa, MFA, CSRF y panel |
+| `architecture/ADMIN_OPERATIONS.md` | moderación, seguridad, soporte y funciones pendientes |
+| `architecture/CHAT.md` | chat, canales, moderación y auditoría |
 | `notifications/README.md` | centro de notificaciones, chat, API, preferencias y evidencia NC-022 |
 | `api/NOTIFICATIONS_OPENAPI.yaml` | contrato OpenAPI de la bandeja persistente |
 | `audit/NOTIFICATION_SYSTEM_AUDIT_2026-12-08.md` | auditoría de PR #1/#11/#14 y estrategia de integración |

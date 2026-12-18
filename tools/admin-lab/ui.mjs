@@ -358,6 +358,54 @@ async function main() {
       });
       await recordOverflow('estado');
 
+      await page.getByRole('button', { name: 'Moderación de chat', exact: true }).click();
+      await page.getByRole('button', { name: 'Canales' }).click();
+      await page.getByRole('heading', { name: 'Canales', exact: true }).waitFor();
+      await page.locator('#channel-kind').selectOption('group');
+      await page.locator('#channel-scope').fill('grupo-ui');
+      await page.locator('#channel-title').fill('Grupo de interfaz');
+      await page.getByRole('button', { name: 'Guardar canal' }).click();
+      await page.getByText('Canal guardado').waitFor({ timeout: 20_000 });
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-09-canales.png`),
+        fullPage: true,
+      });
+      await recordOverflow('canales');
+
+      await page.getByRole('button', { name: 'Jugadores', exact: true }).click();
+      await page.getByRole('heading', { name: 'Jugadores' }).waitFor();
+      await page.locator('#player-query').fill('Remitente');
+      await page.getByRole('button', { name: 'Buscar' }).click();
+      await page.getByRole('button', { name: 'Ver expediente' }).waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Ver expediente' }).click();
+      await page.getByRole('heading', { name: 'Expediente de Remitente' }).waitFor();
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-10-jugadores.png`),
+        fullPage: true,
+      });
+      await recordOverflow('jugadores');
+
+      await page.getByRole('button', { name: 'Seguridad', exact: true }).click();
+      await page.getByRole('heading', { name: 'Seguridad' }).waitFor();
+      await page.getByText('Tu propia cuenta').waitFor();
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-11-seguridad.png`),
+        fullPage: true,
+      });
+      await recordOverflow('seguridad');
+
+      await page.getByRole('button', { name: 'Auditoría', exact: true }).click();
+      await page.getByRole('heading', { name: 'Auditoría' }).waitFor();
+      const exportHref = await page
+        .getByRole('link', { name: 'Descargar CSV' })
+        .getAttribute('href');
+      assert.ok(exportHref !== null && exportHref.includes('/admin/audit/export'));
+      await page.screenshot({
+        path: path.join(ARTIFACTS, `${viewport.name}-12-auditoria.png`),
+        fullPage: true,
+      });
+      await recordOverflow('auditoria');
+
       const violations = await axeAudit(page);
       const blocking = violations.filter(
         (violation) => violation.impact === 'serious' || violation.impact === 'critical',
@@ -411,7 +459,7 @@ async function main() {
     await page.getByRole('button', { name: 'Ver expediente' }).waitFor({ timeout: 20_000 });
     console.log('  ✓ navegación por teclado y activación con Enter');
     await page.screenshot({
-      path: path.join(ARTIFACTS, '1280x720-09-teclado.png'),
+      path: path.join(ARTIFACTS, '1280x720-13-teclado.png'),
       fullPage: true,
     });
     await context.close();

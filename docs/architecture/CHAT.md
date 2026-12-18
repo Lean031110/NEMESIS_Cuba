@@ -129,6 +129,8 @@ el token de despliegue.
 | POST | `/admin/chat/reports/:reportId/resolve` | `moderation.write` | Cierra como `reviewed`, `actioned` o `dismissed`; una segunda resolución responde `409` |
 | POST | `/admin/chat/moderation` | `moderation.write` | `warn`, `mute`, `unmute`, `remove_message` o `disable_conversation` |
 | GET | `/admin/chat/history?action=&page=` | `moderation.read` | Historial auditado con actor, objetivo, motivo y resultado |
+| GET | `/admin/chat/conversations?kind=&status=&page=` | `moderation.read` | Canales del mundo con miembros, mensajes y último uso; excluye privados |
+| POST | `/admin/chat/conversations` | `moderation.write` | Crea o actualiza un canal por tipo e identificador |
 | GET | `/admin/chat/conversations/:conversationId/members` | `moderation.read` | Miembros, rol y silencio vigente |
 | GET | `/admin/status` | `audit.read` | Estado del mundo de solo lectura |
 
@@ -143,6 +145,11 @@ Reglas de la interfaz:
   `auditor`) ve la bandeja y el historial, pero no las herramientas.
 - Un rechazo por CSRF, origen o permisos no crea acciones ni modifica el
   mensaje.
+- El canal nacional (`country`) solo admite `read_only`; intentar otro estado
+  responde `400`.
+- Crear o actualizar un canal se audita como `chat.channel.upsert` con tipo,
+  identificador, título y estado.
+- La pestaña `Canales` no lista conversaciones privadas.
 
 ## 5. WebSocket
 

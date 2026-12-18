@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type JSX } from 'react';
-import { Button, Field } from '../../../../packages/design-system';
+import { Button, Card, Field } from '../../../../packages/design-system';
 import { Link } from '../app/router';
 import { ROUTES } from '../app/routes';
 import {
@@ -13,6 +13,8 @@ import {
 } from './adminApi';
 import { ChatModeration } from './ChatModeration';
 import { WorldStatus } from './WorldStatus';
+import { Players } from './Players';
+import { SecurityPanel } from './SecurityPanel';
 import {
   Empty,
   ErrorNotice,
@@ -25,12 +27,23 @@ import {
 import './admin.css';
 
 type Tab =
-  'overview' | 'chat' | 'status' | 'reports' | 'suggestions' | 'debates' | 'content' | 'audit';
+  | 'overview'
+  | 'chat'
+  | 'status'
+  | 'players'
+  | 'security'
+  | 'reports'
+  | 'suggestions'
+  | 'debates'
+  | 'content'
+  | 'audit';
 
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'overview', label: 'Resumen' },
   { id: 'chat', label: 'Moderación de chat' },
   { id: 'status', label: 'Estado del mundo' },
+  { id: 'players', label: 'Jugadores' },
+  { id: 'security', label: 'Seguridad' },
   { id: 'reports', label: 'Reportes' },
   { id: 'suggestions', label: 'Sugerencias' },
   { id: 'debates', label: 'Debates' },
@@ -1146,6 +1159,7 @@ function Audit(): JSX.Element {
   const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [exportForm, setExportForm] = useState({ from: '', to: '', action: '' });
   const load = useCallback((): void => {
     setLoading(true);
     setError(null);
@@ -1167,6 +1181,48 @@ function Audit(): JSX.Element {
           Refrescar
         </Button>
       </div>
+      <Card title="Exportar" subtitle="CSV con filtros; la exportación también se audita">
+        <div className="admin-form-grid">
+          <Field id="audit-export-from" label="Desde">
+            {(control) => (
+              <input
+                {...control}
+                type="date"
+                value={exportForm.from}
+                onChange={(event) =>
+                  setExportForm((value) => ({ ...value, from: event.target.value }))
+                }
+              />
+            )}
+          </Field>
+          <Field id="audit-export-to" label="Hasta">
+            {(control) => (
+              <input
+                {...control}
+                type="date"
+                value={exportForm.to}
+                onChange={(event) =>
+                  setExportForm((value) => ({ ...value, to: event.target.value }))
+                }
+              />
+            )}
+          </Field>
+          <Field id="audit-export-action" label="Acción contiene">
+            {(control) => (
+              <input
+                {...control}
+                value={exportForm.action}
+                onChange={(event) =>
+                  setExportForm((value) => ({ ...value, action: event.target.value }))
+                }
+              />
+            )}
+          </Field>
+          <a className="admin-button" href={adminApi.auditExportUrl(exportForm)} download>
+            Descargar CSV
+          </a>
+        </div>
+      </Card>
       {error !== null && <Notice tone="danger">{error}</Notice>}
       {loading && items.length === 0 && <Loading label="Cargando auditoría…" />}
       {!loading && items.length === 0 && <Empty title="Sin acciones registradas" />}
@@ -1199,6 +1255,8 @@ const TAB_PERMISSIONS: Readonly<Record<Tab, string | null>> = {
   overview: null,
   chat: 'moderation.read',
   status: 'audit.read',
+  players: 'moderation.read',
+  security: 'admin.manage',
   reports: 'reports.read',
   suggestions: 'suggestions.read',
   debates: 'moderation.read',
@@ -1285,6 +1343,8 @@ export function AdminPage(): JSX.Element {
       {activeTab === 'overview' && <Overview />}
       {activeTab === 'chat' && <ChatModeration permissions={session.admin.permissions} />}
       {activeTab === 'status' && <WorldStatus />}
+      {activeTab === 'players' && <Players />}
+      {activeTab === 'security' && <SecurityPanel currentId={session.admin.id} />}
       {activeTab === 'reports' && <Reports />}
       {activeTab === 'suggestions' && <Suggestions />}
       {activeTab === 'debates' && <Debates />}

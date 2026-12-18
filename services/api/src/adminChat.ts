@@ -30,6 +30,17 @@ export const CHAT_RESOLUTION_STATUSES: readonly Exclude<ChatReportStatus, 'open'
   'dismissed',
   'actioned',
 ];
+export const CHAT_CHANNEL_KINDS = [
+  'municipality',
+  'province',
+  'country',
+  'group',
+  'event',
+] as const;
+export type ChatChannelKind = (typeof CHAT_CHANNEL_KINDS)[number];
+export const CHAT_CHANNEL_STATUSES = ['active', 'read_only', 'test_only'] as const;
+export type ChatChannelStatus = (typeof CHAT_CHANNEL_STATUSES)[number];
+
 export const CHAT_MODERATION_ACTIONS: readonly ChatModerationAction[] = [
   'mute',
   'unmute',
@@ -102,6 +113,7 @@ function statusForChatError(code: string | null): number {
     case 'invalid_reason':
     case 'invalid_moderation':
     case 'invalid_report_status':
+    case 'invalid_channel':
       return 400;
     case 'report_not_found':
     case 'message_not_found':
@@ -670,6 +682,127 @@ export function registerAdminChatRoutes(
       pageSize: PAGE_SIZE,
       hasMore: result.rows.length > PAGE_SIZE,
     });
+  });
+
+  app.get('/admin/chat/conversations', async (request, reply) => {
+    if ((await guard(request, reply, 'moderation.read', false)) === null) return reply;
+    const kind = stringQuery(request, 'kind');
+    if (kind !== null && !CHAT_CHANNEL_KINDS.includes(kind as ChatChannelKind)) {
+      return reply.code(400).send({ error: 'invalid_kind' });
+    }
+    const status = stringQuery(request, 'status');
+    if (status !== null && !CHAT_CHANNEL_STATUSES.includes(status as ChatChannelStatus)) {
+      return reply.code(400).send({ error: 'invalid_status' });
+    }
+    const page = pageFrom(request);
+    const params: unknown[] = [worldId];
+    const conditions = ['c.world_id = $1', "c.kind <> 'private'"];
+    if (kind !== null) {
+      params.push(kind);
+      conditions.push(`c.kind = $${params.length}`);
+    }
+    if (status !== null) {
+      params.push(status);
+      conditions.push(`c.status = $${params.length}`);
+    }
+    params.push(PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+    const result = await options.pool.query<{
+      conversation_id: string;
+      kind: string;
+      scope_id: string;
+      title: string | null;
+      status: string;
+      created_at: Date;
+      updated_at: Date;
+      members: string;
+      messages: string;
+      last_message_at: Date | null;
+    }>(
+      `SELECT c.conversation_id, c.kind, c.scope_id, c.title, c.status,
+              c.created_at, c.updated_at,
+              (SELECT count(*) FROM chat_conversation_member m
+                WHERE m.conversation_id = c.conversation_id)::text AS members,
+              (SELECT count(*) FROM chat_message msg
+                WHERE msg.conversation_id = c.conversation_id
+                  AND msg.deleted_at IS NULL)::text AS messages,
+              (SELECT max(msg.created_at) FROM chat_message msg
+                WHERE msg.conversation_id = c.conversation_id) AS last_message_at
+         FROM chat_conversation c
+        WHERE ${conditions.join(' AND ')}
+        ORDER BY c.updated_at DESC
+        LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return reply.send({
+      items: result.rows.slice(0, PAGE_SIZE).map((row) => ({
+        id: row.conversation_id,
+        kind: row.kind,
+        scopeId: row.scope_id,
+        title: row.title,
+        status: row.status,
+        createdAt: row.created_at.toISOString(),
+        updatedAt: row.updated_at.toISOString(),
+        members: Number(row.members),
+        messages: Number(row.messages),
+        lastMessageAt: row.last_message_at === null ? null : row.last_message_at.toISOString(),
+      })),
+      page,
+      pageSize: PAGE_SIZE,
+      hasMore: result.rows.length > PAGE_SIZE,
+    });
+  });
+
+  app.post<{ Body: unknown }>('/admin/chat/conversations', async (request, reply) => {
+    const session = await guard(request, reply, 'moderation.write', true);
+    if (session === null) return reply;
+    const body = bodyOf(request.body);
+    const kind = body?.['kind'];
+    const scopeId = body?.['scopeId'];
+    const title = body?.['title'];
+    const status = body?.['status'];
+    if (
+      typeof kind !== 'string' ||
+      !CHAT_CHANNEL_KINDS.includes(kind as ChatChannelKind) ||
+      typeof scopeId !== 'string' ||
+      typeof title !== 'string' ||
+      typeof status !== 'string' ||
+      !CHAT_CHANNEL_STATUSES.includes(status as ChatChannelStatus)
+    ) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    const scope = scopeId.trim();
+    const channelTitle = title.trim();
+    if (
+      scope.length < 1 ||
+      scope.length > 128 ||
+      channelTitle.length < 1 ||
+      channelTitle.length > 120
+    ) {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    if (kind === 'country' && status !== 'read_only') {
+      return reply.code(400).send({ error: 'invalid_request' });
+    }
+    try {
+      const conversation = await options.chat.createChatChannel(worldId, session.actor.id, {
+        kind: kind as ChatChannelKind,
+        scopeId: scope,
+        title: channelTitle,
+        status: status as ChatChannelStatus,
+      });
+      await options.auth.audit(
+        session.actor,
+        'chat.channel.upsert',
+        'chat_conversation',
+        conversation.conversationId,
+        null,
+        null,
+        { kind, scopeId: scope, title: channelTitle, status },
+      );
+      return reply.code(201).send({ conversation });
+    } catch (error) {
+      return fail(reply, error);
+    }
   });
 
   app.get<{ Params: { conversationId: string } }>(

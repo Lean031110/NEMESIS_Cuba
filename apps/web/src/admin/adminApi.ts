@@ -184,6 +184,73 @@ export const adminApi = {
   chatMembers(conversationId: string): Promise<{ items: readonly AdminChatMember[] }> {
     return call(`/admin/chat/conversations/${encodeURIComponent(conversationId)}/members`);
   },
+  chatConversations(
+    query: { kind?: string; status?: string; page?: number } = {},
+  ): Promise<AdminChatConversationPage> {
+    const params = new URLSearchParams();
+    if (query.kind !== undefined && query.kind !== '') params.set('kind', query.kind);
+    if (query.status !== undefined && query.status !== '') params.set('status', query.status);
+    params.set('page', String(query.page ?? 1));
+    return call(`/admin/chat/conversations?${params.toString()}`);
+  },
+  upsertChatConversation(input: {
+    kind: 'municipality' | 'province' | 'country' | 'group' | 'event';
+    scopeId: string;
+    title: string;
+    status: 'active' | 'read_only' | 'test_only';
+  }): Promise<{ conversation: AdminChatConversation }> {
+    return call('/admin/chat/conversations', { method: 'POST', body: input });
+  },
+  securityAccounts(): Promise<{ items: readonly AdminSecurityAccount[] }> {
+    return call('/admin/security/accounts');
+  },
+  disableAdminAccount(adminId: string): Promise<{ disabled: boolean }> {
+    return call(`/admin/security/accounts/${encodeURIComponent(adminId)}/disable`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+  enableAdminAccount(adminId: string): Promise<{ disabled: boolean }> {
+    return call(`/admin/security/accounts/${encodeURIComponent(adminId)}/enable`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+  securitySessions(): Promise<{ items: readonly AdminSecuritySession[] }> {
+    return call('/admin/security/sessions');
+  },
+  revokeAdminSession(sessionId: string): Promise<{ revoked: boolean }> {
+    return call(`/admin/security/sessions/${encodeURIComponent(sessionId)}/revoke`, {
+      method: 'POST',
+      body: {},
+    });
+  },
+  players(
+    q: string,
+    page = 1,
+  ): Promise<{
+    items: readonly AdminPlayer[];
+    page: number;
+    pageSize: number;
+    hasMore: boolean;
+  }> {
+    const params = new URLSearchParams({ q, page: String(page) });
+    return call(`/admin/players?${params.toString()}`);
+  },
+  player(characterId: string): Promise<AdminPlayerDetail> {
+    return call(`/admin/players/${encodeURIComponent(characterId)}`);
+  },
+  auditExportUrl(query: { from?: string; to?: string; action?: string } = {}): string {
+    const params = new URLSearchParams();
+    if (query.from !== undefined && query.from !== '') params.set('from', query.from);
+    if (query.to !== undefined && query.to !== '') params.set('to', query.to);
+    if (query.action !== undefined && query.action.trim() !== '') {
+      params.set('action', query.action.trim());
+    }
+    const base = import.meta.env['VITE_API_URL'] ?? '';
+    const suffix = params.toString();
+    return `${base}/admin/audit/export${suffix === '' ? '' : `?${suffix}`}`;
+  },
   worldStatus(): Promise<AdminWorldStatus> {
     return call('/admin/status');
   },
@@ -368,6 +435,77 @@ export interface AdminChatMember {
   readonly joinedAt: string;
   readonly mutedUntil: string | null;
   readonly lastReadSeq: number;
+}
+
+export interface AdminChatConversation {
+  readonly id: string;
+  readonly kind: string;
+  readonly scopeId: string;
+  readonly title: string | null;
+  readonly status: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+  readonly members: number;
+  readonly messages: number;
+  readonly lastMessageAt: string | null;
+}
+
+export interface AdminChatConversationPage {
+  readonly items: readonly AdminChatConversation[];
+  readonly page: number;
+  readonly pageSize: number;
+  readonly hasMore: boolean;
+}
+
+export interface AdminSecurityAccount {
+  readonly id: string;
+  readonly username: string;
+  readonly role: string;
+  readonly disabled: boolean;
+  readonly createdAt: string;
+  readonly totpConfirmed: boolean;
+  readonly activeSessions: number;
+  readonly lastSeenAt: string | null;
+}
+
+export interface AdminSecuritySession {
+  readonly id: string;
+  readonly adminId: string;
+  readonly username: string;
+  readonly role: string;
+  readonly createdAt: string;
+  readonly lastSeenAt: string;
+  readonly expiresAt: string;
+  readonly current: boolean;
+}
+
+export interface AdminPlayer {
+  readonly characterId: string;
+  readonly name: string;
+  readonly accountId: string;
+  readonly username: string;
+  readonly createdAt: string;
+  readonly online: boolean;
+  readonly lastSeenAt: string | null;
+  readonly mutedUntil: string | null;
+  readonly openReports: number;
+  readonly moderationActions: number;
+}
+
+export interface AdminPlayerDetail extends AdminPlayer {
+  readonly recentModeration: readonly {
+    readonly id: string;
+    readonly action: string;
+    readonly reason: string;
+    readonly createdAt: string;
+    readonly actor: string;
+  }[];
+  readonly recentReports: readonly {
+    readonly id: string;
+    readonly reason: string;
+    readonly status: string;
+    readonly createdAt: string;
+  }[];
 }
 
 export interface AdminWorldStatus {

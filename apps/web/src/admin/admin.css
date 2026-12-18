@@ -103,6 +103,13 @@
   background: var(--nc-color-teal-hover);
 }
 
+a.admin-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
 .admin-button:disabled {
   opacity: 0.55;
   cursor: progress;
