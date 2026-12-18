@@ -18,6 +18,8 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/build/**',
       'tools/economy-lab/**',
+      // Instantáneas históricas inmutables: conservan el estilo de su rama.
+      'docs/archive/**',
     ],
   },
   js.configs.recommended,

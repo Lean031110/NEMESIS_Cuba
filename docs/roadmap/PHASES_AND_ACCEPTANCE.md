@@ -1,5 +1,7 @@
 # Fases, dependencias y criterios de aceptación
 
+> **HISTORICAL_SNAPSHOT — estado de las fases al corte 2026-12-07.** Los criterios de aceptación siguen siendo útiles, pero la tabla de estados, números de migraciones, ramas y PR no refleja el `main` actual. Para estado integrado consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md); para precedencia de requisitos consulta `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
+
 **Fecha:** 2026-12-07.
 **Regla:** una fase no se cierra porque exista un documento o una rama; se cierra
 cuando el código está integrado, probado y `main` sigue compilando.

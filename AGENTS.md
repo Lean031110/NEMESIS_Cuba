@@ -44,6 +44,7 @@ npm run test:design-system
 npm run test:migrations
 npm run test:portal
 npm run test:admin
+npm run test:admin-ui
 npm run test:e2e
 ```
 
@@ -62,7 +63,9 @@ antes de probar cambios de UI.
   permisos ni estados de publicación.
 - Las cookies de sesión son `HttpOnly`; el CSRF va en una cookie legible y se
   envía por cabecera. No usar `localStorage` para sesiones.
-- La administración (`/admin`) tiene tabla, cookie y MFA propios. No reutiliza
+- La administración (`/admin`) tiene tabla, cookie y MFA propios. Sus rutas,
+  permisos y funciones pendientes están en
+  `docs/architecture/ADMIN_OPERATIONS.md`. No reutiliza
   la sesión de jugador ni el `ADMIN_TOKEN` de economía/mundo.
 - Las migraciones históricas no se reescriben. Añadir una migración nueva.
 - El portal público no importa Phaser ni el mundo jugable; el motor se carga
@@ -98,7 +101,10 @@ antes de probar cambios de UI.
 
 - `tools/portal-lab/run.mjs`: portal, onboarding, comunidad, reportes,
   sugerencias, estado y estadísticas.
-- `tools/admin-lab/run.mjs`: MFA, CSRF, CMS, publicación y auditoría.
+- `tools/admin-lab/run.mjs`: MFA, CSRF, CMS, publicación, auditoría,
+  moderación de chat, canales, jugadores y seguridad administrativa.
+- `tools/admin-lab/ui.mjs`: panel `/admin` en navegador real con axe, teclado y
+  capturas en los cinco tamaños. Requiere `npm run build -w @nemesis/web`.
 - `tools/e2e/run.mjs`: Playwright en 360×640, 390×844, 768×1024, 1280×720 y
   1366×768. Incluye axe (WCAG 2.2 AA), desbordamiento horizontal y consola.
 - `artifacts/` está ignorado por git; las capturas se citan desde la última

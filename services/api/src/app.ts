@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
 import type { KernelSnapshot } from '@nemesis/kernel';
@@ -9,6 +10,10 @@ import { registerAuthGuard, registerAuthRoutes, type AuthRouteOptions } from './
 import { registerPresenceRoutes, type PresenceRouteOptions } from './presence.js';
 import { registerAdminAuthRoutes } from './adminAuth.js';
 import { registerAdminApiRoutes, type AdminRouteOptions } from './adminApi.js';
+import { registerAdminChatRoutes, type AdminChatRouteOptions } from './adminChat.js';
+import { registerAdminStatusRoutes, type AdminStatusRouteOptions } from './adminStatus.js';
+import { registerAdminSecurityRoutes, type AdminSecurityRouteOptions } from './adminSecurity.js';
+import { registerAdminPlayerRoutes, type AdminPlayerRouteOptions } from './adminPlayers.js';
 import { registerEditorialPublicRoutes, type EditorialRouteOptions } from './editorial.js';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
 import {
@@ -120,6 +125,14 @@ export interface BuildAppOptions {
   readonly editorial?: EditorialRouteOptions;
   /** Administración con MFA, permisos y auditoría. */
   readonly admin?: AdminRouteOptions;
+  /** Moderación de chat a través de la sesión administrativa con MFA. */
+  readonly adminChat?: AdminChatRouteOptions;
+  /** Estado del mundo de solo lectura. */
+  readonly adminStatus?: AdminStatusRouteOptions;
+  /** Cuentas y sesiones administrativas. */
+  readonly adminSecurity?: AdminSecurityRouteOptions;
+  /** Consulta de soporte sobre jugadores. */
+  readonly adminPlayers?: AdminPlayerRouteOptions;
   /** Si se define, toda ruta salvo liveness/readiness exige el secreto de borde. */
   readonly edgeProxy?: EdgeProxyOptions;
   readonly version?: string;
@@ -290,9 +303,34 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   if (options.editorial !== undefined) {
     registerEditorialPublicRoutes(app, options.editorial);
   }
-  if (options.admin !== undefined) {
-    registerAdminAuthRoutes(app, options.admin.authOptions);
-    registerAdminApiRoutes(app, options.admin);
+  const hasAdminRoutes =
+    options.admin !== undefined ||
+    options.adminChat !== undefined ||
+    options.adminStatus !== undefined ||
+    options.adminSecurity !== undefined ||
+    options.adminPlayers !== undefined;
+  if (hasAdminRoutes) {
+    // Límite por IP para toda la superficie administrativa. Las rutas ya
+    // exigen sesión MFA y permisos; esto acota además el abuso automatizado.
+    app.register(async (scope) => {
+      await scope.register(rateLimit, { max: 600, timeWindow: '1 minute' });
+      if (options.admin !== undefined) {
+        registerAdminAuthRoutes(scope, options.admin.authOptions);
+        registerAdminApiRoutes(scope, options.admin);
+      }
+      if (options.adminChat !== undefined) {
+        registerAdminChatRoutes(scope, options.adminChat);
+      }
+      if (options.adminStatus !== undefined) {
+        registerAdminStatusRoutes(scope, options.adminStatus);
+      }
+      if (options.adminSecurity !== undefined) {
+        registerAdminSecurityRoutes(scope, options.adminSecurity);
+      }
+      if (options.adminPlayers !== undefined) {
+        registerAdminPlayerRoutes(scope, options.adminPlayers);
+      }
+    });
   }
 
   if (options.movement !== undefined) {

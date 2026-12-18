@@ -60,7 +60,7 @@ El `playerId` **no se envía**; lo resuelve el servidor desde la sesión. El cli
 |---|---|---|
 | `GET` | `/worlds/:worldId/players/me/life` | `energy`, `hunger`, `mood`, `siesta`, `worldTimeMs`, `version` |
 | `GET` | `/worlds/:worldId/economy/me` | `balances: { CUP, NEM, 'CUP-R' }` en unidades menores |
-| `GET` | `/worlds/:worldId/world-clock` | `worldTimeMs`, `tick`, `paused`, `pauseReason`, `version` |
+| `GET` | `/worlds/:worldId/world-clock` | `worldTimeMs`, `tick`, `paused`, `pauseReason`, `version` (los campos `paused`/`pauseReason` describen compatibilidad heredada y contradicen NC-101) |
 
 Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección caída no oculta las demás.
 
@@ -90,13 +90,13 @@ Las tres consultas se hacen en paralelo con el mismo `AbortSignal`. Una sección
 
 | Dominio | Endpoints | Estado frontend |
 |---|---|---|
-| Vida | `POST .../players/me/rest` | No usado; la siesta se lee, no se inicia desde UI |
+| Vida | `POST .../players/me/rest` | `WorldApp` permite iniciar descanso; la semántica heredada de `time_offset_ms` debe migrarse según NC-101/102 |
 | Perfil | `GET/PUT .../players/me/profile` | COMPLETED (Entrega 2) |
 | Inventario | `GET .../players/me/inventory` | COMPLETED (Entrega 2), solo lectura |
-| Economía | CADECA, mercado estatal, Revolico, vivienda, transferencias | PENDING |
-| Social | Perfiles, amigos, solicitudes, visitas, resumen | PENDING |
-| Chat | Conversaciones, mensajes, WebSocket | PENDING |
-| Misiones | `GET .../missions`, `POST .../claim` | PENDING |
+| Economía | CADECA, mercado estatal, Revolico, vivienda, transferencias | Implementado en backend y apps integradas por fases; no inferir que cada flujo tenga UI completa |
+| Social | Perfiles, amigos, solicitudes, visitas, resumen | IMPLEMENTED en el shell de teléfono; revisar cada endpoint/acción por cobertura real |
+| Chat | Conversaciones, mensajes, WebSocket | IMPLEMENTED; contratos y pruebas en docs/architecture/CHAT.md |
+| Misiones | `GET .../missions`, `POST .../claim` | Backend y app integrados; verificar ventanas/tutoriales de cada historia |
 | Eventos | `GET /worlds/:id/events` | PENDING |
 | NPC | Estado, decisiones, acciones | PENDING |
 | Políticas | Administración | COMPLETED en `/admin` con sesión MFA y RBAC |
@@ -130,10 +130,10 @@ Artefactos: `artifacts/e2e/<run>/<viewport>/*.png` y `network.json`.
 | Necesidad de UI | Bloqueo | Decisión |
 |---|---|---|
 | Historial de movimientos del banco | No hay endpoint de movimientos del jugador | No inventarlo; documentar y pedir contrato |
-| Mapa nacional, provincias y costas | El backend solo expone zona de prueba | No dibujar un mapa ficticio como si fuera real |
-| Iniciar/terminar siesta | `POST /rest` existe, pero no se ha diseñado la interacción | Entrega de vida |
+| Mapa nacional, provincias y costas | Catálogo territorial y piloto geográfico existen por fases; la experiencia nacional completa aún no está implementada | No dibujar geometría o rutas no verificadas como reales |
+| Iniciar siesta | `POST /rest` está conectado desde `WorldApp`; el overlay visual de referencia y la migración de tiempo continuo siguen pendientes | Entrega de UI + NC-101/102 |
 | Precios y compras | Contratos de economía existen, pero requieren flujo de confirmación | Entrega de economía |
-| Notificaciones en tiempo real | No hay contrato de notificaciones | Entrega social |
+| Notificaciones | Bandeja persistente, preferencias, worker y sincronización HTTP | Implementado; ver docs/notifications/README.md |
 | Administración | La consola funciona en `/admin`, pero `apps/admin` sigue siendo un shell sin integrar | Extraer la consola sin duplicarla |
 | Inventario paginado | `GET inventory` devuelve la lista completa | Añadir contrato de paginación si crece |
 | Subida de avatar | Solo existe `avatarKey` del catálogo; no hay endpoint de archivos | No inventar una subida; mantener la clave |

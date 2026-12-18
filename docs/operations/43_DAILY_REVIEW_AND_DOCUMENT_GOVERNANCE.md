@@ -1,8 +1,8 @@
 # 43 — Revisión diaria, mantenimiento documental y gobierno de cambios
 
-**Última actualización:** 2026-12-03 (America/Havana).  
-**Repositorio de producción:** `Lean031110/NEMESIS_Cuba` (privado).  
-**Rama auditada en esta actualización:** `feature/phase-a-foundation`; PR #1 hacia `main`. Verificar siempre el estado de GitHub antes de usar estos nombres como estado actual.
+**Última actualización del procedimiento:** 2026-12-17 (America/Havana).  
+**Repositorio:** `Lean031110/NEMESIS_Cuba` (público en el corte comprobado); la visibilidad y la rama se verifican siempre en GitHub.  
+**Naturaleza:** este documento define el proceso de revisión, no el estado operativo; ese estado se resume en `docs/status/CURRENT_STATUS.md`.
 
 ## 1. Propósito
 
@@ -10,7 +10,7 @@ Cada revisión diaria busca mejoras verificables del producto y del proceso de i
 
 ## 2. Alcance diario
 
-1. Verificar el repositorio privado `Lean031110/NEMESIS_Cuba`, usuario conectado, rama por defecto, ramas, HEAD, PR, base/head SHA y diferencias.
+1. Verificar el repositorio `Lean031110/NEMESIS_Cuba`, visibilidad, usuario conectado, rama por defecto, ramas, HEAD, PR, base/head SHA y diferencias.
 2. Verificar workflows reales de GitHub Actions, checks, ejecuciones, artefactos, previews Cloudflare y URLs. Un documento que describe un flujo no demuestra que exista.
 3. Leer `docs/README.md` como índice, `docs/DECISION_LOG.md` como registro de decisiones, checklist 42, registro de parámetros 44, contrato 45, línea base 48, prompt 49, auditoría 50 y documentos canónicos de los módulos afectados.
 4. Revisar `docs/implementation/51`, `52`, `53` y auditorías de Fase A si siguen aplicando; comprobar que los estados coinciden con código, CI y tests.
@@ -24,12 +24,12 @@ Cada revisión diaria busca mejoras verificables del producto y del proceso de i
 
 - El repositorio de producción es `Lean031110/NEMESIS_Cuba`. `Lean031110/NEMESIS_MCA` es el repositorio padre y fuente histórica; no es el destino del código productivo.
 - Trabajar sobre la rama de la PR activa autorizada. En la revisión del 2026-12-03 era `feature/phase-a-foundation` y PR #1; si la PR cambia, comprobar el estado real antes de actuar.
-- No trabajar directamente en `main`; no cambiar `main`, no fusionar PRs, no force-push, no reescribir historia ni borrar ramas.
+- No trabajar directamente en `main` ni fusionar PRs salvo autorización explícita y limitada del propietario. La autorización para una entrega documental solo permite fusionar el diff documental aprobado; no incluye código, migraciones, despliegues ni otras PR. No force-push, reescribir historia ni borrar ramas.
 - No crear ramas paralelas salvo autorización específica. No hacer releases ni despliegues productivos.
 - Esta revisión diaria puede proponer y actualizar documentación, checklist, fuentes y reportes en la rama autorizada, pero **no debe implementar código de juego ni aceptar pagos, comprar infraestructura, cambiar proveedores o alterar políticas de cuenta**.
 - Antes de editar cualquier archivo: obtener HEAD y SHA actuales, leer contenido completo, preservar cambios ajenos y escribir un commit pequeño. Después hacer fetch del archivo y comparar el resultado.
-- No tocar `.github/workflows/` mientras la integración no tenga el permiso Workflows. No intentar saltarse el 403 ni ampliar los permisos de la App automáticamente.
-- Cloudflare Workers Builds es el proveedor elegido para previews web, pero no se considera conectado hasta que existan un Worker, un run exitoso y una Preview URL. La automatización no debe conectar el proveedor ni publicar una URL por su cuenta.
+- Los workflows existentes se inspeccionan en `.github/workflows/`. No usar una plantilla antigua para crear un segundo flujo; las modificaciones de CI requieren autorización y cambios revisables.
+- Cloudflare Workers Builds + Static Assets + Worker Previews es la ruta elegida para previews web (NC-072), pero su conexión/estado se confirma solo con un Worker, run exitoso y Preview URL actuales. No inferir estado de documentos históricos ni publicar una URL por su cuenta.
 - `apps/admin` no puede exponerse públicamente hasta que tenga autenticación, MFA, RBAC o una capa equivalente de Cloudflare Access.
 - Las decisiones económicas, legales, de privacidad/edad, pago, licencia, música y dinero real requieren un gate explícito y evidencia actual; no se cambian silenciosamente.
 

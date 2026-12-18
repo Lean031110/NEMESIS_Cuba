@@ -1,9 +1,13 @@
 # Auditoría final de la experiencia de dos jugadores — 2026-12-08
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 **Rama auditada:** `feature/two-player-phone-experience`
 **Base:** `main` @ `38f53d2` (PR #36 fusionado)
 **Alcance:** backend, API, chat, privacidad social, WebSocket y E2E de dos
 jugadores. No se amplió el alcance al mapa nacional ni al frontend visual.
+**Atribución:** `38f53d2` es la base de la rama, no el SHA exacto del árbol probado. Los resultados locales 61/61 y 62/62 no registran un SHA verificable y se marcan como **no atribuibles** a un commit concreto.
 **Regla:** solo se marca PASS lo que se ejecutó y produjo evidencia. Los
 bloqueos externos se declaran como tales.
 

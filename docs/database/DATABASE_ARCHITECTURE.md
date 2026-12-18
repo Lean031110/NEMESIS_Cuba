@@ -3,7 +3,7 @@
 **Motor:** PostgreSQL 17/18.
 **Fuente de verdad:** PostgreSQL. El saldo de una cuenta es una proyección; los
 asientos son la verdad contable.
-**Migraciones:** `db/migrations/0001..0011`, reproducibles desde una base vacía.
+**Migraciones en `main` al corte 2026-12-17:** `db/migrations/0001..0030` (30 archivos SQL contiguos). La secuencia se comprueba directamente en `db/migrations/` y su README; no añadir aquí migraciones candidatas que solo existan en PR.
 
 ## 1. Migraciones
 
@@ -20,6 +20,25 @@ asientos son la verdad contable.
 | 0009 | `0009_missions_core.sql` | definiciones de misión y reclamos idempotentes con recompensa congelada |
 | 0010 | `0010_social_core.sql` | relaciones sociales unidireccionales (`friend`, `neighbor`, `blocked`) |
 | 0011 | `0011_policy_engine.sql` | políticas versionadas con una sola versión activa por identificador |
+| 0012 | `0012_character_time_offset.sql` | añade offset de tiempo individual y ancla de siesta (esquema heredado; supersedido por NC-101/102) |
+| 0013 | `0013_policy_gate.sql` | vigencia de reglas y traza durable de decisiones de políticas |
+| 0014 | `0014_social_network.sql` | perfiles, solicitudes bilaterales y visitas |
+| 0015 | `0015_social_integrity.sql` | integridad y auditoría de relaciones sociales |
+| 0016 | `0016_chat.sql` | conversaciones, miembros, mensajes, reportes y moderación |
+| 0017 | `0017_chat_admin_announcements.sql` | anuncios y funciones administrativas de chat |
+| 0018 | `0018_notifications.sql` | bandeja de notificaciones, eventos y preferencias |
+| 0019 | `0019_notification_retention_and_chat_mute.sql` | retención, archivado y silencio por conversación |
+| 0020 | `0020_npc_autonomy.sql` | autonomía y persistencia de NPC |
+| 0021 | `0021_npc_lease_fencing.sql` | lease y fencing para simulación NPC |
+| 0022 | `0022_npc_needs_economy_institutions.sql` | necesidades NPC e instituciones económicas |
+| 0023 | `0023_character_origin_territory.sql` | territorio de origen del personaje |
+| 0024 | `0024_origin_territory_reference.sql` | catálogo territorial referencial e integridad por FK |
+| 0025 | `0025_public_portal.sql` | contenido y entidades del portal público |
+| 0026 | `0026_admin_presence_editorial.sql` | presencia administrativa y contenido editorial |
+| 0027 | `0027_metabolism_food.sql` | metabolismo y alimentación |
+| 0028 | `0028_food_catalog_base.sql` | catálogo base de alimentos |
+| 0029 | `0029_player_institutions.sql` | instituciones/cuentas de jugador |
+| 0030 | `0030_economy_production.sql` | producción nacional, compañías, empleo, inventario y logística |
 
 `runMigrations` registra versión, nombre y checksum en `schema_migrations`; una
 migración ya aplicada no se reejecuta y un checksum distinto se rechaza.
@@ -57,8 +76,8 @@ Tablas principales:
 
 | Tabla | Función |
 |---|---|
-| `game_world_clock` | epoch del mundo, última sincronización real, tick y pausa con motivo |
-| `game_character_life` | energía, hambre, ánimo, ventana de siesta y última aplicación |
+| `game_world_clock` | epoch del mundo, última sincronización real, tick; `paused_at_ms`/`pause_reason` son columnas heredadas que NC-101 ordena retirar |
+| `game_character_life` | energía, hambre, ánimo y ventana de siesta; offsets individuales de las migraciones 0012 y anteriores son legado incompatible con NC-101/102 |
 | `game_audit_log` | acciones de jugador, admin, sistema o NPC con sujeto, detalles y correlación |
 | `npc_agent` | identidad, ubicación, estado jsonb, política y versión optimista |
 | `npc_decision_log` | percepción y decisión inmutables para auditoría |
@@ -70,9 +89,7 @@ Tablas principales:
 | `game_friend_request` | solicitud pendiente/aceptada/rechazada/cancelada, una por pareja |
 | `game_profile_visit` | visita única por visitante, anfitrión y día UTC |
 
-El reloj no avanza mientras `paused_at_ms` no es nulo. La siesta se modela como
-una ventana de 30 s y la vista de tiempo del personaje la excluye; no detiene el
-reloj global de los demás jugadores.
+**Compatibilidad heredada observada en el esquema/código actual de main:** la columna `paused_at_ms` aún puede congelar el reloj global y las columnas `time_offset_ms`/`siesta_world_start_ms` excluyen el intervalo de siesta de la vista de tiempo individual. Esta es una implementación antigua, no la regla normativa vigente. NC-101/102 requieren un reloj mundial continuo único y una siesta de 30 s que no detenga ni compense tiempo alguno. Su migración y retirada están pendientes en main; no eliminar ni alterar migraciones históricas ya aplicadas.
 
 ## 3. Invariantes en la base
 
@@ -127,9 +144,7 @@ prueban desde vacío, upgrade, reejecución y rollback.
 
 ## 7. Migraciones 0012–0013
 
-- `0012_character_time_offset.sql`: añade `time_offset_ms` (entero no negativo)
-  y `siesta_world_start_ms` a `game_life`. El offset acumula tiempo de mundo
-  excluido por siestas completadas; el segundo campo ancla la siesta en curso.
+- `0012_character_time_offset.sql`: añade `time_offset_ms` y `siesta_world_start_ms` a `game_character_life`. Describe el diseño histórico de exclusión temporal personal; queda **supersedido** por NC-101/102 y no debe usarse como regla futura.
 - `0013_policy_gate.sql`: añade `effective_to` a `game_policy` con ventana
   temporal válida y crea `game_policy_decision`, la traza durable de políticas
   aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,
@@ -169,6 +184,9 @@ La amistad se representa con dos filas de `game_relationship` creadas en la
 misma transacción al aceptar una solicitud. El perfil público se proyecta desde
 `game_profile` y nunca lee `account`, `account_private_profile` ni saldos.
 
-`/health/ready` exige que las 14 migraciones coincidan por versión, nombre y
-checksum. El 2026-12-08 se aplicaron desde vacío en PostgreSQL 17.12 y se
-verificó el reinicio de la API con los datos persistidos.
+**Evidencia histórica:** el 2026-12-08 se aplicaron 14 migraciones desde vacío en PostgreSQL 17.12 y se verificó el reinicio de la API. **Estado de main al 2026-12-17:** la cadena contiene 30 migraciones `0001`–`0030`; `/health/ready` verifica la secuencia/identidad que carga el runtime actual. No atribuir el resultado histórico de 14 migraciones al HEAD actual.
+
+
+## 11. Estado temporal aprobado frente al esquema heredado
+
+El esquema de las migraciones 0007/0012 conserva campos de pausa y compensación personal porque reflejan una versión histórica. La decisión vigente está en `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` y `docs/07_REAL_TIME_AND_SCHEDULING.md`: el reloj es continuo a escala 1:1; la siesta no congela al jugador ni al mundo. La migración de retirada requiere una nueva entrega revisada, compatible con bases existentes, y no existe en `main` al corte 2026-12-17. `0031` solo puede tratarse como candidata mientras no aparezca en `main`.

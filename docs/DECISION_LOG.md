@@ -2,26 +2,33 @@
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 
+**Reglas de lectura vigentes (actualización 2026-12-17):**
+- Las decisiones NC-101–NC-105 y `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md` superseden cualquier regla histórica de congelación del reloj durante la siesta, pausa global o control cardinal como mecánica principal. NC-101/102 aún no están implementadas por completo en `main`.
+- NC-068 supersede el ranking preliminar de motores: Phaser 4 + TypeScript es la selección de producción web; Godot/Defold no se mantienen como alternativas activas.
+- NC-072 supersede NC-060: Workers Builds + Static Assets + Worker Previews es la ruta elegida; no usar Pages como recomendación vigente.
+- Las menciones históricas a repositorio privado describen la decisión inicial de migración, no la visibilidad actual. `Lean031110/NEMESIS_Cuba` es público en el corte actual; no cambiar la visibilidad sin autorización específica.
+- Para la precedencia entre documentos, estados de implementación y snapshots, seguir `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
+
 | ID | Fecha | Decisión / requisito | Estado | Motivo / siguiente paso |
 |---|---|---|---|---|
-| NC-001 | 2026-12-02 | Mantener NÉMESIS CUBA en un directorio y rama separados dentro de NEMESIS_MCA durante la fase de documentación | Aprobada para documentación | No mezclarlo con el código ni las hipótesis de NÉMESIS MCA |
-| NC-002 | 2026-12-02 | Antes de implementar el videojuego, resolver la licencia y crear/migrar a un repositorio independiente | Obligatoria / pendiente de ejecución | El repo padre usa PolyForm Strict para software |
+| NC-001 | 2026-12-02 | Mantener el expediente documental inicial de NÉMESIS CUBA separado conceptualmente dentro de NEMESIS_MCA durante la documentación | **Histórica; supersedida por NC-066/067** | El corpus y el código de producción se migraron a `Lean031110/NEMESIS_Cuba`; NEMESIS_MCA queda como referencia histórica. |
+| NC-002 | 2026-12-02 | Separar la producción de videojuego de NEMESIS_MCA y conservar avisos/licencia adecuados antes de release | **Repositorio independiente ejecutado; gate legal de distribución pendiente** | `Lean031110/NEMESIS_Cuba` existe y es público al 2026-12-17. La visibilidad privada exigida inicialmente quedó supersedida; la licencia/avisos no equivalen a aprobación legal de distribución. |
 | NC-003 | 2026-12-02 | Mundo nacional compartido con 15 provincias y municipio especial | Provisional | Verificar lista completa de municipios y datos primarios |
 | NC-004 | 2026-12-02 | Plataforma inicial navegador, mobile-first | Provisional | Comparar stack, coste y rendimiento móvil |
 | NC-005 | 2026-12-02 | Motor propio de reglas/economía; reutilizar bibliotecas maduras de infraestructura | Aprobada como principio | Reduce riesgo sin renunciar a sistemas originales |
 | NC-006 | 2026-12-02 | Estado inteligente inicial determinista y no basado en LLM | Aprobada como principio | Auditoría y reproducción de decisiones |
 | NC-007 | 2026-12-02 | Separar Némesis Bank comercial, Banco Central Némesis (BCN) monetario y Tesorería fiscal | Aprobada como principio | Némesis Bank gestiona cuentas/préstamos; BCN regula liquidez/política monetaria; Tesorería recauda/gasta presupuesto. Docs 04 y 37 |
-| NC-008 | 2026-12-02 | Hora de juego 1:1 y presentación con America/Havana | Provisional, propietaria solicitada | Resolver descanso comprimido sin acelerar reloj global |
+| NC-008 | 2026-12-02 | Hora de juego 1:1 y presentación con America/Havana | **Confirmada y precisada por NC-101/102** | El reloj del servidor es continuo 1:1; no hay pausa global ni individual y el descanso no compensa tiempo. |
 | NC-009 | 2026-12-02 | Módulos con contratos versionados, flags, migraciones expand/contract y rolling deploy | Aprobada como objetivo | No prometer cero downtime con una sola instancia |
 | NC-010 | 2026-12-02 | Primera fase no incorpora chat por provincia | Aprobada por alcance | Diseñar contratos y añadir después de seguridad/moderación |
 | NC-011 | 2026-12-02 | Los instrumentos de inversión iniciales son ficticios y no se conectan a dinero real | Aprobada como salvaguarda | No confundir inversión simulada con servicios financieros |
 | NC-012 | 2026-12-02 | El username es el identificador público; nombre completo/teléfono se mantienen privados | Aprobada | Datos personales solo con finalidad y acceso restringido |
 | NC-013 | 2026-12-02 | La presentación del mundo será 2D; la proyección/cámara concreta se decidirá mediante prototipo y benchmark | Aprobada | No desarrollar renderizado 3D |
-| NC-014 | 2026-12-02 | La siesta dura 30 segundos reales, recupera energía parcialmente y no adelanta el reloj mundial | Aprobada | Definir magnitud, enfriamiento y límites mediante balanceo |
+| NC-014 | 2026-12-02 | La siesta dura 30 segundos reales y recupera energía parcialmente sin adelantar ni retrasar el reloj mundial | Aprobada; interpretación temporal supersedida y detallada por NC-101/102 | El tiempo mundial y las necesidades siguen avanzando durante la siesta; no congelar ni compensar el tiempo individual. Magnitud/enfriamiento/límites mediante balanceo y doc 44 |
 | NC-015 | 2026-12-02 | Username y correo son obligatorios; nombre completo y teléfono son privados y solo se recopilan si existe necesidad justificada | Aprobada | Minimización, finalidad y acceso restringido |
 | NC-016 | 2026-12-02 | CUP es la moneda principal ficticia; NEM premium con usos inicialmente no productivos | **Supersedida por NC-026** | Se conserva el historial; el nuevo modelo de tres saldos se define en NC-026 y documento 25 |
 | NC-017 | 2026-12-02 | El personaje tendrá salud, energía, alimentación, ánimo, reputación y estatus social diferenciados | Requisito de diseño aprobado | Definir escalas y balance sin castigar desconexión ni convertir estatus en compra |
-| NC-018 | 2026-12-02 | Movimiento por mapa táctil, visitas y transporte interurbano con guagua, carro propio y particular | Requisito de diseño aprobado | Validar presencia en servidor, tiempos por distancia, combustible, mantenimiento y coste |
+| NC-018 | 2026-12-02 | Movimiento por mapa táctil, visitas y transporte interurbano con guagua, carro propio y particular | Diseño aprobado; control principal especificado por NC-103 | El input principal es tocar/clicar un destino caminable; el servidor determina ruta, velocidad y posición. Transporte conserva contratos propios de doc 16. |
 | NC-019 | 2026-12-02 | Comercio entre provincias con precios regionales influenciados por origen, demanda y logística | Requisito de diseño aprobado | Evitar arbitraje fácil con costes, stock, carga, tiempo y trazabilidad |
 | NC-020 | 2026-12-02 | Red social textual con reels, publicaciones, interacción, promoción y recompensas a creadores | Requisito de diseño aprobado; monetización pendiente | Recompensas CUP presupuestadas por audiencia auténtica; no pagar por seguidores brutos ni alcance comprado con NEM |
 | NC-021 | 2026-12-02 | La Calle, casino, lotería y dominó forman parte del diseño de ocio/bajo mundo | Requisito conceptual aprobado; casino/lotería bloqueados | Priorizar dominó casual; juegos de azar requieren gate legal/edad/plataforma; jamás usar NEM ni premios reales |
@@ -74,7 +81,7 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 | NC-066 | 2026-12-03 | `docs/README.md` es la puerta de entrada única: registro completo 01–50, estados documentales, precedencia y árbol de carpetas; se añaden `docs/implementation/46`, `docs/status/CONSISTENCY_REPORT_2026-12-03.md` y `brand/` | Aprobada | Evitar que documentos históricos contradigan fuentes canónicas. Los documentos 01–35 se conservan en la raíz por enlaces |
 
 
-| NC-067 | 2026-12-02 | El código de producción vive en un repositorio privado independiente de NEMESIS_MCA | Aprobada; creación/migración pendiente | Evita mezclar la licencia PolyForm Strict del repositorio padre con distribución comercial; propuesta Lean031110/NEMESIS_CUBA; docs 48–49 |
+| NC-067 | 2026-12-02 | El código de producción vive en un repositorio independiente de NEMESIS_MCA | Ejecutada; visibilidad pública comprobada al 2026-12-17 | La separación de repositorios evita mezclar la licencia PolyForm Strict del repo histórico. La instrucción inicial de mantener privado fue supersedida por la decisión del propietario de publicar `Lean031110/NEMESIS_Cuba`; no cambiar visibilidad por iniciativa del agente. |
 | NC-068 | 2026-12-02 | Phaser 4 + TypeScript es el motor visual seleccionado para el cliente web; React + Vite gestiona portal, teléfono y paneles | Aprobada como objetivo de producción; benchmark de aceptación obligatorio | El producto es navegador/PWA mobile-first; Phaser es HTML5 nativo y soporta WebGL/Canvas y TypeScript; reabrir solo ante evidencia objetiva de incumplimiento; docs 27 y 48 |
 | NC-069 | 2026-12-02 | Backend Node.js LTS + TypeScript + Fastify, PostgreSQL y monolito modular; scheduler durable y outbox/inbox en PostgreSQL | Aprobada como arquitectura inicial | No introducir Redis, Kafka, Kubernetes ni microservicios sin métricas que lo justifiquen; doc 48 |
 | NC-070 | 2026-12-02 | Documento 47 es la especificación canónica de UI para portal, juego, teléfono, responsive, accesibilidad y estados | Aprobada | Todas las vistas nuevas deben cumplir doc 47 y añadir capturas, pruebas visuales y manuales; doc 48 |
@@ -115,17 +122,17 @@ Las decisiones provisionales no se convierten en definitivas hasta que exista ev
 9. Disponibilidad, licencia y método de ingestión de datos INSMET.
 10. Provincias/ciudades y densidad de interiores del primer vertical slice.
 11. Presupuesto mensual y concurrencia objetivo.
-12. Términos de usuario final, política de contribuciones y revisión de licencias de terceros; repositorio privado y reserva de derechos quedan fijados por NC-067.
+12. Términos de usuario final, política de contribuciones y revisión de licencias de terceros; reserva de derechos y avisos aplicables continúan como gate. El repositorio independiente existe y es público al corte actual; no tratar privacidad del repositorio como gate vigente.
 13. Contratos de música por composición/master y territorios antes de radio premium.
 14. Solvencia, intereses y criterios numéricos de préstamo/ahorro tras simulación.
 15. Reglas de retención de chat, consentimiento y moderación antes de salas públicas.
-16. Dominio final y cuenta Cloudflare; el modelo de preview y su configuración están decididos, pero conectar el repositorio privado requiere autorización del propietario.
+16. Dominio final y cuenta Cloudflare; el modelo de preview está decidido por NC-072. Verificar si Worker, Preview URL, dominios y conexión Git existen en la cuenta actual; esta comprobación no depende de que el repositorio sea privado.
 17. Lockfile real del monorepo comprometido y `npm ci` validado con Node 22/npm 10 (REQ-A-010).
-18. Activar GitHub Actions con permiso Workflows y obtener checks verdes del HEAD actual; plantilla en `docs/operations/CI_SETUP.md`.
-19. Probar Docker Compose desde un host con Docker y proteger `main` con PR obligatoria + el nombre real del check CI.
-20. Autorizar Cloudflare GitHub App solo para `Lean031110/NEMESIS_Cuba`, crear Worker Preview y comprobar URL/push; mantener admin privado (NC-081).
+18. Verificar que los workflows actuales de `.github/workflows/` se ejecutan y que los checks requeridos pasan sobre el HEAD/PR que se vaya a integrar. La limitación NC-079 pertenece al intento de Fase A de 2026-12-03; no duplicar la plantilla histórica de `docs/operations/CI_SETUP.md`.
+19. Verificar Docker Compose en un host reproducible y comprobar branch protection/checks requeridos de `main`; no afirmar esos gates cerrados sin evidencia actual.
+20. Verificar/autorizar la GitHub App de Cloudflare para `Lean031110/NEMESIS_Cuba`, crear o comprobar Worker Preview y probar push/URL. Mantener `apps/admin` fuera de preview pública hasta que su aislamiento/autorización esté aceptado (NC-081).
 
-NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064 autoriza el prototipo local; NC-067–NC-073 cierran arquitectura y flujo de staging, sin activar pagos reales ni publicar producción. NC-066 queda ampliada por el índice al corpus migrado y la auditoría vigente 54. NC-074–NC-079 registran la entrega de Fase A dentro del repositorio privado —incluyendo la limitación del permiso workflows—, sin fusionar ni desplegar. NC-080 mantiene la PR Draft hasta cerrar evidencias técnicas; NC-081 selecciona el flujo de previews Cloudflare sin despliegue productivo automático. La auditoría de titular está en doc 54. Las decisiones no convierten placeholders en sistemas implementados ni sustituyen gates legales, económicos y técnicos.
+NC-016 y NC-029 se conservan como historial supersedido por NC-026 y NC-037. NC-037 queda a su vez sustituida como recomendación de motor por NC-068. NC-064–NC-081 conservan las decisiones y entregas técnicas históricas de Fase A; los estados de ramas/PR, permisos de GitHub y staging que allí se describen son snapshots, no instrucciones actuales. `NC-067` se ejecutó como repositorio independiente y su requisito inicial de privacidad quedó supersedido: el repositorio es público al corte 2026-12-17. NC-072 mantiene Workers Builds + Static Assets + Worker Previews como ruta seleccionada. NC-079 registra una limitación inicial de la integración GitHub; los workflows actuales existen y deben revisarse directamente. Los pagos reales, los parámetros TEST_ONLY y los gates legales/económicos siguen condicionados a sus decisiones y evidencias.
 
 ## Decisiones P2.1 — Identidad propia y experiencia jugable (2026-12-07)
 
@@ -316,4 +323,12 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 | NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
 | NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
 
+```text
 Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.
+
+## 2026-12-17 — Reconciliación del historial legado de staging
+
+| ID | Decisión | Regla |
+|---|---|---|
+| NC-106 | El estado de staging con `0018_public_portal.sql` y `0019_admin_presence_editorial.sql` se reconcilia hacia delante con un comando explícito y manifiesto de checksums. | No se editan migraciones aplicadas ni checksums; las filas legadas se archivan completas en `schema_migration_legacy`; `character_origin.province_id` se migra a `character.origin_territory_id` antes de aplicar 0025; toda la operación es una transacción con advisory lock y requiere copia recuperable previa. |
+

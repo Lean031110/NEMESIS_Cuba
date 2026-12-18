@@ -1,14 +1,14 @@
 # CI_SETUP — Activación del workflow de GitHub Actions (Fase A)
 
-**Situación:** la integración GitHub del agente no dispone del permiso «workflows», por lo que no puede crear archivos bajo `.github/workflows/` (403 «Resource not accessible by integration», verificado en dos intentos el 2026-12-03; registro NC-079). El workflow se entrega aquí como plantilla exacta y el titular lo activa en un paso manual.
+**Estado:** esta página es una plantilla histórica de activación de la CI de Fase A, escrita el 2026-12-03. En `main` ya existen workflows bajo `.github/workflows/` (`ci.yml`, `e2e-browser.yml`, `pg-lab.yml`, `p1-foundation.yml`, `p2-movement.yml`, `economy-lab.yml`, `deploy-cloudflare.yml` y `staging-smoke.yml`). No copies esta plantilla ni crees un workflow duplicado basándote en ella. Consulta los archivos reales y los checks del SHA/PR que estés revisando; el resultado actual se registra en `docs/status/CURRENT_STATUS.md` y se confirma en GitHub. Los resultados históricos del permiso Workflows y del bloqueo NC-079 pertenecen al corte de 2026-12-03.
 
-## Activación (después de comprometer package-lock.json)
+## Plantilla histórica de Fase A (no activar de nuevo)
 
 No activar esta plantilla antes de que exista el lockfile. El job usa `npm ci`; si el archivo no está en el commit, el workflow debe fallar y el gate permanece BLOCKED.
 
 Opción A (recomendada):
 
-1. En la rama `feature/phase-a-foundation`, crear el archivo `.github/workflows/ci.yml` con exactamente el contenido de la sección «Plantilla» de este documento. No crearlo en `main` ni fusionar la PR para activar la CI.
+1. Este procedimiento ya no es necesario si el workflow existe en `main`. Solo recuperar la plantilla como antecedente para auditoría; no crear un duplicado.
 2. Commit «ci: activate workflow from docs/operations/CI_SETUP.md template».
 3. Al abrirse/actualizarse la PR, la CI corre con las puertas de abajo.
 

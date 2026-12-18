@@ -28,6 +28,20 @@ Carpetas sugeridas:
 
 El propietario del teléfono puede mover cualquier app entre carpetas y fuera de ellas. Las apps esenciales siguen disponibles mediante búsqueda y accesos de emergencia.
 
+### 2.1 Inicio: resumen personal y lanzador de aplicaciones
+
+La pantalla Inicio adopta una composición de «vista rápida» como la referencia aportada, sin convertirse en una copia de otra marca:
+
+1. **Franja superior:** hora local `America/Havana`, conexión real, estado/antigüedad de la última sincronización y cierre del teléfono. La batería solo se muestra cuando el dispositivo/navegador ofrece un dato fiable y su uso está justificado; no inventar porcentajes ni barras de señal.
+2. **Tarjetas de contexto:** una tarjeta de ubicación y clima actual, y otra de cartera CUP. El clima debe proceder del subsistema/fuente configurada, indicar frescura y tener estado de dato no disponible/desactualizado. La ubicación es la ubicación actual del personaje, no su origen. La tarjeta financiera muestra saldo CUP confirmado y, si existe, reputación; nunca un saldo calculado en el cliente.
+3. **Misiones de hoy:** tarjeta compacta con progreso, tareas pendientes y recompensa únicamente cuando una misión/periodo y su recompensa existan en el servicio. No inventar una lista diaria ni importes por motivos visuales.
+4. **«Para ti hoy»:** bloque de sugerencias contextuales provenientes de misiones, eventos, avisos y estado real del personaje. Puede contraerse y cada tarjeta puede ocultarse de Inicio. Ocultar una recomendación no elimina el registro de notificación del servidor ni la marca como leída/archivada.
+5. **Búsqueda global:** permite encontrar apps y servicios disponibles en el catálogo del jugador. Los resultados respetan permisos y feature flags.
+6. **Cuadrícula de aplicaciones:** icono y nombre legible, con desplazamiento vertical independiente. El número de columnas se adapta al ancho; las apps no implementadas se ocultan o se etiquetan «Próximamente» sin controles operativos falsos.
+7. **Dock inferior fijo:** hasta cinco accesos principales, siempre visible mientras se desplaza la cuadrícula. Debe respetar safe areas y no cubrir el último elemento del contenido. El dock y el catálogo son una sola navegación coherente, no dos barras duplicadas.
+
+Los widgets no muestran datos de prueba como si fueran actuales. Si falla una fuente, cada tarjeta expone su estado sin bloquear el resto del teléfono; los datos cacheados llevan hora de sincronización. La distribución predeterminada puede personalizarse más adelante según §1 y §8, sin cambiar la autoridad de los datos.
+
 ## 3. Widgets fijos superiores
 
 Una franja superior configurable puede mostrar hora de Cuba (America/Havana), misiones activas y progreso, número de notificaciones no leídas, estado de conexión y última sincronización, salud, energía y ánimo, estado de servicios urbanos, próximo viaje o turno y alertas críticas de ciudad.

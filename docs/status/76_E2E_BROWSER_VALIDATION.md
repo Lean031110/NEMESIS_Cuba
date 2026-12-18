@@ -1,5 +1,8 @@
 # 76 — Validación E2E real en navegador (P2.1)
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Las ramas, SHA, PR, cobertura, capturas y pruebas descritas corresponden al corte de este informe. No son el estado actual ni instrucciones de integración activas. Consulta [CURRENT_STATUS](CURRENT_STATUS.md) y `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md` antes de actuar.
+
+
 **Fecha:** 2026-12-07
 **Estado:** VALIDATED (local, con Chromium headless real sobre la pila completa).
 **Arnés:** `tools/e2e/run.mjs`. **Ejecución de referencia:** `mxd24hcm_ke83`.

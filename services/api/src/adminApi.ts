@@ -90,11 +90,19 @@ export function registerAdminApiRoutes(app: FastifyInstance, options: AdminRoute
         ? (query['status'] as ReportStatus)
         : null;
     const page = pageFrom(request);
+    const search =
+      typeof query['q'] === 'string' && query['q'].trim() !== '' ? query['q'].trim() : null;
     const params: unknown[] = [];
     const conditions: string[] = [];
     if (status !== null) {
       params.push(status);
       conditions.push(`r.status = $${params.length}`);
+    }
+    if (search !== null) {
+      params.push(`%${search}%`);
+      conditions.push(
+        `(r.tracking_code ILIKE $${params.length} OR r.title ILIKE $${params.length} OR r.description ILIKE $${params.length})`,
+      );
     }
     params.push(51, (page - 1) * 50);
     const result = await options.pool.query<{

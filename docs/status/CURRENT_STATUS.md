@@ -4,13 +4,73 @@
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
 
-**Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+**Snapshot anterior — 2026-12-12, `959e93d`:** portal y territorio integrados; check de navegador `Chromium headless · 5 viewports`. Este corte se conserva como historia; no reemplaza el estado vigente que aparece a continuación.
+
+**Corte verificado: 2026-12-17, `main` en `9676288`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
+
+Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
+[ENGINEERING_CLOSE_2026_12_17.md](ENGINEERING_CLOSE_2026_12_17.md) y
+[STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
+
+- Causa raíz del `update_failed` de Render comprobada: staging aplicó
+  `0018_public_portal.sql`/`0019_admin_presence_editorial.sql` y `main` usa
+  0018–0030 con el portal en 0025 y la administración en 0026.
+- Reconciliación hacia delante explícita en `packages/runtime`
+  (`--reconcile-legacy-portal`), con archivo completo en
+  `schema_migration_legacy`, reparación de `character_origin` y transacción
+  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+- `render.yaml` apunta a `main`; los checks obligatorios de
+  `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
+- Rescatados #99 completo y el commit accesible de #102.
+- NC-101–NC-105 siguen sin implementar en `main`. Staging no desplegado por
+  falta de copia recuperable nueva, credenciales de Cloudflare y edición de rama
+  en Render.
 
 ## Historial hasta 2026-12-11
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## 0.0a. Actualización 2026-12-12 — OMEGA II: endurecimiento económico
+## Estado operativo actual — corte 2026-12-18
+
+**HEAD integrado de `main`:** `3be488298a741c822e0211d69f204cf3be9c0ee1` (2026-12-18).  
+**Repositorio:** público; rama predeterminada `main`.  
+**Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
+**Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
+**Índice:** [docs/README.md](../README.md).
+
+### Integrado en main
+
+El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; sus copias viven bajo `docs/archive/` y no son documentación normativa. La PR #109 se integró como squash `3be4882`: endurece la reconciliación 0018/0019, corrige el laboratorio de migraciones en modo PostgreSQL externo y actualiza este corte documental. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
+
+### Decisiones aprobadas todavía no completadas
+
+- **NC-101/NC-102:** reloj global 1:1 sin pausa y siesta como actividad de 30 segundos, sin congelación ni compensación de hora individual. Estado: **SPECIFIED; implementación heredada incompatible en main**. El dominio, store, reloj y UI aún contienen `pausedAtMs`, `timeOffsetMs`/campos equivalentes y textos antiguos.
+- **NC-103:** movimiento por destino mediante toque/clic. Estado: **SPECIFIED; P2 cardinal sigue siendo el contrato implementado en la zona TEST_ONLY**.
+- **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado: **SPECIFIED; verificar cada subcapacidad en la implementación antes de marcarla IMPLEMENTED/VERIFIED**.
+- **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
+
+### PR abiertas relevantes (corte de consulta 2026-12-18)
+
+- **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
+- **#75:** trabajo de geografía nacional abierto, no integrado.
+- **#104:** cambios documentales de referencia UI y gobernanza; su integración se verifica en GitHub y no se infiere de este documento.
+- Otras PR abiertas permanecen fuera de este corte. Sus ramas, SHA, checks y estados deben consultarse en GitHub antes de cualquier integración.
+
+### Verificación y límites
+
+El árbol contiene 424 archivos Markdown: 225 documentos activos y 199 copias de archivo histórico bajo `docs/archive/`. De los activos, 184 están dentro de `docs/`. La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
+
+No se declara despliegue productivo ni ejecución de migración 0031. Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
+
+---
+
+## Historial de entregas y snapshots previos a 2026-12-17
+
+Las secciones siguientes conservan reportes y estados de su fecha original. Para saber qué está integrado hoy, prevalece exclusivamente el bloque «Estado operativo actual» al inicio de este archivo. Los SHA, resultados CI y evidencias históricas no se trasladan al HEAD actual.
+
+### 0.0a. Actualización 2026-12-12 — OMEGA II: endurecimiento económico
 
 PR #97, integrada en `main` como squash `d16260e`. Corrige
 defectos funcionales del cierre OMEGA ECONOMY y completa las pantallas
@@ -33,7 +93,7 @@ pasan; el E2E pasa en las cinco vistas. Los 19 checks de CI pasaron sobre
 `4ac12fd`; las pruebas posteriores al merge pasaron sobre `d16260e`.
 Detalle: [91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md](../economy/91_OMEGA_II_HARDENING_AND_FUNCTIONAL_CLOSURE.md).
 
-## 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
+### 0.0. Actualización 2026-12-11 — #39 integrada y #43 reconciliada
 
 `main` está en `d93bb5a` con la PR #39 fusionada. La rama
 `feature/national-territory-frontend` integró ese `main` y conserva el teléfono,
@@ -41,7 +101,7 @@ chat, notificaciones, economía, inventario, misiones y mundo de #39, además de
 origen territorial de 16 ids, el catálogo y las escenas. Los conflictos se
 resolvieron por unión de funciones en `App.tsx`, `styles.css` y este documento.
 
-## 0.0b. Actualización 2026-12-10 — M5, PR #39
+### 0.0b. Actualización 2026-12-10 — M5, PR #39
 
 La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
 `9a421e1`. Se resolvieron los conflictos de App/Auth/GameView/styles/package.json,

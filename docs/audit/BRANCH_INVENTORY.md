@@ -1,5 +1,8 @@
 # Inventario de ramas y Pull Requests — 2026-12-08
 
+> **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
+
+
 ## 0.4. Actualización 2026-12-10 — PR #39 (M5)
 
 La rama `feature/notification-system-completion` integró `main` (`71e9eae`) en
