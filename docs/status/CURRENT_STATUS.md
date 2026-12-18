@@ -36,7 +36,7 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 
 ### Verificación y límites
 
-El inventario de documentación de esta auditoría contiene 223 archivos Markdown/textuales (182 dentro de `docs/`). La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
+El inventario de documentación de esta auditoría contiene 226 archivos Markdown (185 dentro de `docs/`). La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
 
 No se declara despliegue productivo ni ejecución de migración 0031. Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
 

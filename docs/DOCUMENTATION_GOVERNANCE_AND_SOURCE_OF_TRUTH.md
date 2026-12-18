@@ -101,7 +101,7 @@ Corte de auditoría: **2026-12-18**.
 - PR #104 contiene el trabajo documental sobre las referencias visuales de siesta, teléfono, carga y gobernanza; su estado y SHA deben consultarse en GitHub, no inferirse de este documento.
 - NC-101–NC-105 están aprobadas y especificadas en `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`, pero **no se consideran implementadas por el hecho de estar documentadas**. Main aún conserva lógica heredada de pausa/offset de tiempo y el movimiento P2 cardinal. Véase CURRENT_STATUS.
 
-La auditoría de documentación abarcó los **223 archivos Markdown/textuales** del árbol (182 bajo `docs/`, además de guías raíz y documentos de herramientas). Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
+La auditoría de documentación abarcó los **226 archivos Markdown** del árbol (185 bajo `docs/`, además de guías raíz y documentos de herramientas). Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
 
 ## 7. Reglas para agentes y colaboradores
 
