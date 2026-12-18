@@ -28,6 +28,8 @@ import path from 'node:path';
 /** Clave del advisory lock. Estable en el tiempo: cambiarla permitiría dos runners. */
 export const MIGRATION_LOCK_KEY = 0x6e656d65; // "neme" en ASCII: clave estable del advisory lock
 export const MIGRATIONS_TABLE = 'schema_migrations';
+/** Archivo de filas históricas sustituidas durante una reconciliación explícita. */
+export const LEGACY_MIGRATIONS_TABLE = 'schema_migration_legacy';
 
 export interface MigrationFile {
   /** Versión de cuatro dígitos, p. ej. `0003`. */
@@ -264,6 +266,88 @@ export function planMigrations(
   return { pending, alreadyApplied: appliedVersions };
 }
 
+/**
+ * Reconciliación explícita del historial legado de staging.
+ *
+ * La rama `feature/frontend-progressive-development` aplicó en staging un portal
+ * con numeración propia (`0018_public_portal.sql`, `0019_admin_presence_editorial.sql`).
+ * En `main` el portal es `0025` y la administración `0026`. Este manifiesto fija
+ * los checksums exactos de esos dos archivos históricos y su destino canónico.
+ * No se edita ningún archivo aplicado ni se cambian checksums: las filas
+ * originales se archivan íntegras en `schema_migration_legacy` y el esquema del
+ * portal se repara antes de aplicar `0025`.
+ */
+export interface LegacyReconciliationEntry {
+  readonly legacyVersion: string;
+  readonly legacyName: string;
+  readonly legacyChecksum: string;
+  readonly canonicalVersion: string;
+  readonly canonicalName: string;
+  readonly reason: string;
+}
+
+export const LEGACY_PORTAL_RECONCILIATION: readonly LegacyReconciliationEntry[] = [
+  {
+    legacyVersion: '0018',
+    legacyName: '0018_public_portal.sql',
+    legacyChecksum: 'd9bbb854866de236de1ea963513cf0c305a6422479ea39a9092cbef67c0a8409',
+    canonicalVersion: '0025',
+    canonicalName: '0025_public_portal.sql',
+    reason:
+      'Portal público aplicado con numeración de la rama de staging; su contenido es un subconjunto de 0025 con character_origin.province_id heredado',
+  },
+  {
+    legacyVersion: '0019',
+    legacyName: '0019_admin_presence_editorial.sql',
+    legacyChecksum: '9705ee30f59397568b71fc7ecec6ae7ec2c1e13722acb6902fd30ca707bea2b8',
+    canonicalVersion: '0026',
+    canonicalName: '0026_admin_presence_editorial.sql',
+    reason:
+      'Presencia, administración y editorial aplicadas con numeración de la rama de staging; mismas sentencias SQL que 0026, solo cambia la cabecera',
+  },
+];
+
+/** Reparación del esquema del portal legado antes de aplicar 0025. */
+const LEGACY_PORTAL_REPAIR_SQL = `
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public' AND table_name = 'character_origin'
+       AND column_name = 'province_id'
+  ) THEN
+    IF EXISTS (
+      SELECT 1 FROM character_origin o
+      LEFT JOIN origin_territory_reference r ON r.territory_id = o.province_id
+      WHERE r.territory_id IS NULL
+    ) THEN
+      RAISE EXCEPTION 'character_origin contiene province_id sin territorio canónico';
+    END IF;
+    UPDATE character c
+       SET origin_territory_id = o.province_id
+      FROM character_origin o
+     WHERE o.world_id = c.world_id
+       AND o.character_id = c.character_id
+       AND c.origin_territory_id IS NULL;
+    ALTER TABLE character_origin DROP COLUMN province_id;
+  END IF;
+END $$;
+`;
+
+export interface ReconcileLegacyOptions {
+  /** Solo informa; no toma lock ni escribe. */
+  readonly dryRun?: boolean;
+  readonly lockKey?: number;
+  readonly entries?: readonly LegacyReconciliationEntry[];
+}
+
+export interface ReconcileLegacyReport {
+  readonly status: 'reconciled' | 'already_reconciled';
+  readonly archived: readonly string[];
+  readonly applied: readonly string[];
+  readonly dryRun: boolean;
+}
+
 export interface RunMigrationsOptions {
   /** Solo informa; no toma lock ni escribe. */
   readonly dryRun?: boolean;
@@ -277,6 +361,224 @@ export interface RunMigrationsOptions {
  * El cliente debe ser una **conexión dedicada**: el lock es de sesión y se
  * libera en el mismo cliente que lo tomó.
  */
+async function applyMigrationFile(
+  client: MigrationClient,
+  file: MigrationFile,
+  beforeSql?: string,
+): Promise<void> {
+  const startedAt = Date.now();
+  if (beforeSql !== undefined) {
+    if (client.exec) {
+      await client.exec(beforeSql);
+    } else {
+      await client.query(beforeSql);
+    }
+  }
+  if (client.exec) {
+    await client.exec(file.sql);
+  } else {
+    await client.query(file.sql);
+  }
+  await client.query(
+    `INSERT INTO ${MIGRATIONS_TABLE} (version, name, checksum, duration_ms)
+     VALUES ($1, $2, $3, $4)`,
+    [file.version, file.name, file.checksum, Math.max(0, Date.now() - startedAt)],
+  );
+}
+
+/**
+ * Reconciliación atómica y explícita de una instalación de staging con el
+ * portal numerado como 0018/0019 de la rama histórica. Nunca se ejecuta sola:
+ * requiere `--reconcile-legacy-portal` o `MIGRATION_RECONCILE_LEGACY_PORTAL=yes`.
+ *
+ * Garantías:
+ * - Exige el estado exacto de partida (0001–0017 canónicas + las dos filas
+ *   legadas con sus checksums conocidos) o informa que ya está reconciliada.
+ * - Conserva las filas originales completas en `schema_migration_legacy`.
+ * - No reescribe migraciones ni checksums históricos.
+ * - Repara `character_origin` (mueve province_id al origen canónico y retira la
+ *   columna heredada) antes de aplicar 0025.
+ * - Todo ocurre en una única transacción con advisory lock: si algo falla no
+ *   queda historial parcial.
+ */
+export async function reconcileLegacyPortalHistory(
+  client: MigrationClient,
+  files: readonly MigrationFile[],
+  options: ReconcileLegacyOptions = {},
+): Promise<ReconcileLegacyReport> {
+  const dryRun = options.dryRun === true;
+  const lockKey = options.lockKey ?? MIGRATION_LOCK_KEY;
+  const entries = options.entries ?? LEGACY_PORTAL_RECONCILIATION;
+  const byVersion = new Map(files.map((file) => [file.version, file]));
+
+  const canonical = entries.map((entry) => {
+    const file = byVersion.get(entry.canonicalVersion);
+    if (file === undefined || file.name !== entry.canonicalName) {
+      throw new MigrationError(
+        `reconciliación: falta la migración canónica ${entry.canonicalName} en el repositorio`,
+      );
+    }
+    return { entry, file };
+  });
+  const legacyVersions = new Set(entries.map((entry) => entry.legacyVersion));
+  const pendingFromLegacy = files.filter(
+    (file) => legacyVersions.has(file.version) || file.version > '0019',
+  );
+
+  const evaluate = async (): Promise<'apply' | 'already'> => {
+    const applied = await readApplied(client);
+    const byAppliedVersion = new Map(applied.map((row) => [row.version, row]));
+    const hasLegacyRow = entries.some((entry) => {
+      const row = byAppliedVersion.get(entry.legacyVersion);
+      return row !== undefined && row.name === entry.legacyName;
+    });
+    if (!hasLegacyRow) {
+      // Ya reconciliada: 0025/0026 canónicas presentes y ninguna fila legada.
+      const reconciled = canonical.every(({ entry, file }) => {
+        const row = byAppliedVersion.get(entry.canonicalVersion);
+        return row !== undefined && row.name === file.name && row.checksum === file.checksum;
+      });
+      if (reconciled) {
+        return 'already';
+      }
+      throw new MigrationError(
+        'reconciliación: el historial no contiene las filas legadas 0018/0019 ni las canónicas 0025/0026; usa el migrador normal',
+      );
+    }
+    for (const entry of entries) {
+      const row = byAppliedVersion.get(entry.legacyVersion);
+      if (
+        row === undefined ||
+        row.name !== entry.legacyName ||
+        row.checksum !== entry.legacyChecksum
+      ) {
+        throw new MigrationError(
+          `reconciliación: la fila ${entry.legacyVersion} no coincide con el historial legado conocido ` +
+            `(${entry.legacyName} ${entry.legacyChecksum.slice(0, 12)}…)`,
+        );
+      }
+    }
+    for (const row of applied) {
+      if (legacyVersions.has(row.version)) continue;
+      const file = byVersion.get(row.version);
+      if (file === undefined || file.name !== row.name || file.checksum !== row.checksum) {
+        throw new MigrationError(
+          `reconciliación: la fila aplicada ${row.version} (${row.name}) no coincide con el repositorio`,
+        );
+      }
+      if (row.version > '0019') {
+        throw new MigrationError(
+          `reconciliación: existe la fila ${row.version} posterior a 0019; estado no soportado`,
+        );
+      }
+    }
+    return 'apply';
+  };
+
+  if (dryRun) {
+    const exists = await client.query(`SELECT to_regclass($1) IS NOT NULL AS exists`, [
+      `public.${MIGRATIONS_TABLE}`,
+    ]);
+    if ((exists.rows[0] as { exists?: boolean } | undefined)?.exists !== true) {
+      throw new MigrationError('reconciliación: no existe schema_migrations en la base');
+    }
+    const mode = await evaluate();
+    return {
+      status: mode === 'already' ? 'already_reconciled' : 'reconciled',
+      archived:
+        mode === 'already'
+          ? []
+          : entries.map((entry) => `${entry.legacyVersion}:${entry.legacyName}`),
+      applied: mode === 'already' ? [] : pendingFromLegacy.map((file) => file.name),
+      dryRun: true,
+    };
+  }
+
+  await client.query('SELECT pg_advisory_lock($1)', [lockKey]);
+  try {
+    await ensureHistoryTable(client);
+    const mode = await evaluate();
+    if (mode === 'already') {
+      return { status: 'already_reconciled', archived: [], applied: [], dryRun: false };
+    }
+    await client.query('BEGIN');
+    try {
+      await client.query(
+        `CREATE TABLE IF NOT EXISTS ${LEGACY_MIGRATIONS_TABLE} (
+           version           text        NOT NULL,
+           name              text        NOT NULL,
+           checksum          char(64)    NOT NULL,
+           applied_at        timestamptz NOT NULL,
+           duration_ms       integer     NOT NULL,
+           archived_at       timestamptz NOT NULL DEFAULT now(),
+           reason            text        NOT NULL,
+           canonical_version text        NOT NULL,
+           PRIMARY KEY (version, checksum)
+         )`,
+      );
+      const archived: string[] = [];
+      for (const entry of entries) {
+        const archivedInsert = await client.query(
+          `INSERT INTO ${LEGACY_MIGRATIONS_TABLE}
+             (version, name, checksum, applied_at, duration_ms, reason, canonical_version)
+           SELECT version, name, checksum, applied_at, duration_ms, $4, $5
+             FROM ${MIGRATIONS_TABLE}
+            WHERE version = $1 AND name = $2 AND checksum = $3
+           ON CONFLICT (version, checksum) DO NOTHING
+           RETURNING version`,
+          [
+            entry.legacyVersion,
+            entry.legacyName,
+            entry.legacyChecksum,
+            entry.reason,
+            entry.canonicalVersion,
+          ],
+        );
+        const inserted = archivedInsert.rows as { version?: string }[];
+        if (inserted.length !== 1) {
+          throw new MigrationError(
+            `reconciliación: no se pudo archivar ${entry.legacyName} sin duplicados`,
+          );
+        }
+        const deleted = await client.query(
+          `DELETE FROM ${MIGRATIONS_TABLE}
+            WHERE version = $1 AND name = $2 AND checksum = $3
+           RETURNING version`,
+          [entry.legacyVersion, entry.legacyName, entry.legacyChecksum],
+        );
+        if ((deleted.rows as unknown[]).length !== 1) {
+          throw new MigrationError(
+            `reconciliación: no se pudo retirar la fila legada ${entry.legacyName}`,
+          );
+        }
+        archived.push(`${entry.legacyVersion}:${entry.legacyName}`);
+      }
+
+      const appliedNames: string[] = [];
+      for (const file of pendingFromLegacy) {
+        const canonicalEntry = canonical.find((item) => item.file.version === file.version);
+        try {
+          await applyMigrationFile(
+            client,
+            file,
+            canonicalEntry === undefined ? undefined : LEGACY_PORTAL_REPAIR_SQL,
+          );
+        } catch (error) {
+          throw new MigrationError(`falló la migración ${file.name}: ${String(error)}`);
+        }
+        appliedNames.push(file.name);
+      }
+      await client.query('COMMIT');
+      return { status: 'reconciled', archived, applied: appliedNames, dryRun: false };
+    } catch (error) {
+      await client.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    }
+  } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [lockKey]).catch(() => undefined);
+  }
+}
+
 export async function runMigrations(
   client: MigrationClient,
   files: readonly MigrationFile[],
@@ -312,19 +614,9 @@ export async function runMigrations(
     const appliedNow: string[] = [];
 
     for (const file of plan.pending) {
-      const startedAt = Date.now();
       await client.query('BEGIN');
       try {
-        if (client.exec) {
-          await client.exec(file.sql);
-        } else {
-          await client.query(file.sql);
-        }
-        await client.query(
-          `INSERT INTO ${MIGRATIONS_TABLE} (version, name, checksum, duration_ms)
-           VALUES ($1, $2, $3, $4)`,
-          [file.version, file.name, file.checksum, Math.max(0, Date.now() - startedAt)],
-        );
+        await applyMigrationFile(client, file);
         await client.query('COMMIT');
       } catch (error) {
         await client.query('ROLLBACK').catch(() => undefined);

@@ -4,7 +4,27 @@
 
 <!-- coderabbit-ai-generated-section:v1:250e963cee85825c14190514917489b5eb088d3d9b733e47f3f6e9a42e5efe80 -->
 
-**Corte verificado: 2026-12-12, `959e93d`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+**Corte verificado: 2026-12-17, `main` en `9676288`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+
+## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
+
+Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
+[ENGINEERING_CLOSE_2026_12_17.md](ENGINEERING_CLOSE_2026_12_17.md) y
+[STAGING_RECONCILIATION_2026-12-17.md](../operations/STAGING_RECONCILIATION_2026-12-17.md).
+
+- Causa raíz del `update_failed` de Render comprobada: staging aplicó
+  `0018_public_portal.sql`/`0019_admin_presence_editorial.sql` y `main` usa
+  0018–0030 con el portal en 0025 y la administración en 0026.
+- Reconciliación hacia delante explícita en `packages/runtime`
+  (`--reconcile-legacy-portal`), con archivo completo en
+  `schema_migration_legacy`, reparación de `character_origin` y transacción
+  única. Probada en PG17 desechable; **no aplicada aún a staging**.
+- `render.yaml` apunta a `main`; los checks obligatorios de
+  `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
+- Rescatados #99 completo y el commit accesible de #102.
+- NC-101–NC-105 siguen sin implementar en `main`. Staging no desplegado por
+  falta de copia recuperable nueva, credenciales de Cloudflare y edición de rama
+  en Render.
 
 ## Historial hasta 2026-12-11
 

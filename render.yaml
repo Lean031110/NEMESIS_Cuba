@@ -10,7 +10,7 @@ projects:
             runtime: node
             plan: free
             region: ohio
-            branch: feature/frontend-progressive-development
+            branch: main
             # Render solo despliega cuando los checks de GitHub del commit están verdes.
             autoDeployTrigger: checksPass
             healthCheckPath: /ready

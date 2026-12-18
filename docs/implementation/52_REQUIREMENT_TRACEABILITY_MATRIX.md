@@ -177,3 +177,13 @@ La autenticación real del jugador sigue **BLOCKED**: sin proveedor, `/movement`
 | REQ-TERR-023 | Publicación bloqueada por prefab/asset/líquido/estado | `scene-export.mjs`, `assets.mjs` | `scene-content.test.mjs` (prefab ausente, registry inválido) | VERIFIED |
 | REQ-TERR-024 | Cobertura evolutiva derivada y reproducible | `coverage-report.mjs` | `scene-content.test.mjs` + `coverage:report --as-of` | VERIFIED |
 | REQ-TERR-025 | Fuente territorial única y paridad con #44 | `territory-export.mjs`, `territory-ids-gen.mjs`, `territory-parity/check.mjs` | paridad 184 = 184, hash coincide | VERIFIED (cuando #44 está presente) |
+
+## 9c. Consolidación de staging (2026-12-17)
+
+| REQ | Requisito | Implementación | Prueba | Estado |
+| --- | --- | --- | --- | --- |
+| REQ-MIG-001 | Reconciliar el historial legado 0018_public_portal/0019_admin_presence_editorial sin editar migraciones ni checksums | `packages/runtime/src/migrations.ts` (`reconcileLegacyPortalHistory`, `LEGACY_PORTAL_RECONCILIATION`), `migrate-cli.ts` | `tools/migrations/run.mjs` escenario `legacyPortalScenario` con fixtures exactos (PG17 PASS) | IMPLEMENTED Y PROBADO EN PG17; PG18 en CI; no aplicado a staging |
+| REQ-MIG-002 | Archivar las filas legadas completas y reparar `character_origin.province_id` antes de aplicar 0025 | `schema_migration_legacy`, migración de origen y retirada de columna en transacción única | `tools/migrations/run.mjs`: datos preservados, 167 municipios, trigger y columna `resolution` | IMPLEMENTED Y PROBADO EN PG17 |
+| REQ-OPS-001 | Deploy de staging alineado con `main` y checks de migración 0027–0030 | `render.yaml` rama `main`; `pg-lab.yml` y `deploy-cloudflare.yml` con `Actualización 0001 → 0030` | revisión de diff; sin despliegue real por bloqueo de credenciales/copia | IMPLEMENTED; despliegue bloqueado |
+| REQ-UX-001 | Acceso móvil: formulario antes que descripción y título sin guiones | `AuthLayout.tsx`, `layouts.css` (rescatado de #99) | `npm test` PASS; E2E no ejecutado (Chromium no instalable aquí) | IMPLEMENTED; E2E pendiente en CI |
+| REQ-UX-002 | Foco/scroll de Misiones y contraste de Avisos | rescate de `4e4e896` (#102) | `npm test` PASS; E2E pendiente en CI | IMPLEMENTED; E2E pendiente en CI |

@@ -316,4 +316,12 @@ La reconciliación definitiva de identificadores corresponde al propietario; ver
 | NC-104 | Las interacciones se habilitan por proximidad. | Los NPC, edificios, puertas, tiendas y objetos muestran acciones contextuales al acercarse; cada acción se revalida en servidor. |
 | NC-105 | La cámara ofrece seguimiento y modo libre, con zoom gradual. | Rueda del ratón y pellizco táctil; el zoom controla presentación/LOD, no las reglas del mundo. |
 
+```text
 Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md. El diseño queda **SPECIFIED**; su aprobación no significa que el movimiento por destino, las interacciones o la cámara estén ya implementados. El contrato P2 cardinal y la pausa histórica deben retirarse mediante cambios versionados, migraciones y pruebas, nunca editando migraciones históricas ni realizando un bypass de seguridad.
+
+## 2026-12-17 — Reconciliación del historial legado de staging
+
+| ID | Decisión | Regla |
+|---|---|---|
+| NC-106 | El estado de staging con `0018_public_portal.sql` y `0019_admin_presence_editorial.sql` se reconcilia hacia delante con un comando explícito y manifiesto de checksums. | No se editan migraciones aplicadas ni checksums; las filas legadas se archivan completas en `schema_migration_legacy`; `character_origin.province_id` se migra a `character.origin_territory_id` antes de aplicar 0025; toda la operación es una transacción con advisory lock y requiere copia recuperable previa. |
+

@@ -10,8 +10,12 @@ import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
 import {
+  LEGACY_MIGRATIONS_TABLE,
+  LEGACY_PORTAL_RECONCILIATION,
+  checksumOf,
   createPgPool,
   loadMigrations,
+  reconcileLegacyPortalHistory,
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
@@ -587,6 +591,232 @@ async function main() {
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
       'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
+    );
+  } finally {
+    client.release();
+    await cleanup();
+  }
+  await legacyPortalScenario(files);
+}
+
+/**
+ * Reproduce el estado real de staging: 0001–0017 canónicas más el portal
+ * legado 0018_public_portal.sql y 0019_admin_presence_editorial.sql de la rama
+ * feature/frontend-progressive-development. Después ejecuta la reconciliación
+ * explícita y comprueba que el esquema, los datos y el historial quedan
+ * coherentes sin reescribir migraciones ni checksums.
+ */
+async function legacyPortalScenario(files) {
+  const database = `migration_legacy_${RUN_ID}`.slice(0, 60);
+  const externalUrl = (process.env.NEMESIS_TEST_PG_URL ?? '').trim();
+  let pool;
+  let cleanup;
+  if (externalUrl !== '') {
+    const admin = createPgPool({
+      connectionString: externalUrl,
+      maxConnections: 1,
+      applicationName: 'migration-admin',
+    });
+    await admin.query(`CREATE DATABASE "${database}"`);
+    const target = new URL(externalUrl);
+    target.pathname = `/${database}`;
+    pool = createPgPool({
+      connectionString: target.toString(),
+      maxConnections: 4,
+      applicationName: 'migration-legacy',
+    });
+    cleanup = async () => {
+      await pool.end();
+      await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
+      await admin.end();
+    };
+  } else {
+    const server = await startPostgres({ database });
+    pool = createPgPool({
+      connectionString: connectionString(server, database),
+      maxConnections: 4,
+      applicationName: 'migration-legacy',
+    });
+    cleanup = async () => {
+      await pool.end();
+      await server.stop();
+    };
+  }
+
+  const fixtureDir = path.join(REPO_ROOT, 'tools', 'migrations', 'fixtures', 'legacy-portal');
+  const legacyPortalSql = await readFile(path.join(fixtureDir, '0018_public_portal.sql'), 'utf8');
+  const legacyAdminSql = await readFile(
+    path.join(fixtureDir, '0019_admin_presence_editorial.sql'),
+    'utf8',
+  );
+  for (const entry of LEGACY_PORTAL_RECONCILIATION) {
+    const sql = entry.legacyVersion === '0018' ? legacyPortalSql : legacyAdminSql;
+    assert.equal(
+      checksumOf(sql),
+      entry.legacyChecksum,
+      `el fixture legado ${entry.legacyName} debe coincidir con el manifiesto`,
+    );
+  }
+
+  const client = await pool.connect();
+  try {
+    const base = files.filter((file) => file.version <= '0017');
+    const legacy = [
+      {
+        version: '0018',
+        name: '0018_public_portal.sql',
+        sql: legacyPortalSql,
+      },
+      {
+        version: '0019',
+        name: '0019_admin_presence_editorial.sql',
+        sql: legacyAdminSql,
+      },
+    ];
+    await runMigrations(sqlClientFrom(client), base);
+    const player = await client.query(
+      `WITH a AS (
+         INSERT INTO account (account_id, username, username_normalized, email,
+                              email_normalized, password_hash)
+         VALUES (gen_random_uuid(), 'legacy_player', 'legacy_player',
+                 'legacy@example.invalid', 'legacy@example.invalid', repeat('x', 32))
+         RETURNING account_id
+       )
+       INSERT INTO character (character_id, account_id, name, world_id)
+       SELECT gen_random_uuid(), account_id, 'Legado', $1 FROM a
+       RETURNING character_id`,
+      [worldId],
+    );
+    const characterId = player.rows[0].character_id;
+    for (const item of legacy) {
+      await client.query(item.sql);
+      await client.query(
+        `INSERT INTO schema_migrations (version, name, checksum, duration_ms)
+         VALUES ($1, $2, $3, 1)`,
+        [item.version, item.name, checksumOf(item.sql)],
+      );
+    }
+    await client.query(
+      `INSERT INTO character_origin (world_id, character_id, province_id, catalog_version)
+       VALUES ($1, $2, 'cu-camaguey', '1.0.0')`,
+      [worldId, characterId],
+    );
+    await client.query(
+      `INSERT INTO public_report
+         (report_id, tracking_code, reporter_character_id, category, title, description)
+       VALUES (gen_random_uuid(), 'NC-LEG45678', $1, 'visual',
+               'Reporte legado', 'Descripción sintética del reporte legado.')`,
+      [characterId],
+    );
+
+    const beforeCount = await client.query('SELECT count(*)::int AS total FROM schema_migrations');
+    assert.equal(beforeCount.rows[0].total, 19, 'estado legado con 19 filas aplicadas');
+
+    const dry = await reconcileLegacyPortalHistory(sqlClientFrom(client), files, { dryRun: true });
+    assert.equal(dry.status, 'reconciled');
+    assert.equal(dry.applied.length, files.length - 17);
+    const afterDry = await client.query('SELECT count(*)::int AS total FROM schema_migrations');
+    assert.equal(afterDry.rows[0].total, 19, 'el dry-run no escribe historial');
+    const noLegacyTable = await client.query(`SELECT to_regclass($1) AS table`, [
+      `public.${LEGACY_MIGRATIONS_TABLE}`,
+    ]);
+    assert.equal(noLegacyTable.rows[0].table, null, 'el dry-run no crea la tabla de archivo');
+
+    const report = await reconcileLegacyPortalHistory(sqlClientFrom(client), files);
+    assert.equal(report.status, 'reconciled');
+    assert.deepEqual(report.archived, [
+      '0018:0018_public_portal.sql',
+      '0019:0019_admin_presence_editorial.sql',
+    ]);
+    assert.equal(report.applied[0], '0018_notifications.sql');
+    assert.equal(report.applied.at(-1), '0030_economy_production.sql');
+
+    const history = await client.query(
+      'SELECT version, name, checksum FROM schema_migrations ORDER BY version',
+    );
+    assert.equal(history.rows.length, files.length, 'historial canónico completo tras reconciliar');
+    assert.deepEqual(
+      history.rows.map((row) => row.version),
+      files.map((file) => file.version),
+      'versiones contiguas sin huecos',
+    );
+    for (const file of files) {
+      const row = history.rows.find((item) => item.version === file.version);
+      assert.equal(row.name, file.name, `nombre canónico para ${file.version}`);
+      assert.equal(row.checksum, file.checksum, `checksum canónico para ${file.version}`);
+    }
+    const archivedRows = await client.query(
+      `SELECT version, name, checksum, reason, canonical_version
+         FROM ${LEGACY_MIGRATIONS_TABLE} ORDER BY version`,
+    );
+    assert.equal(archivedRows.rows.length, 2, 'las dos filas legadas quedan archivadas');
+    assert.equal(
+      archivedRows.rows[0].checksum.trim(),
+      LEGACY_PORTAL_RECONCILIATION[0].legacyChecksum,
+    );
+    assert.equal(
+      archivedRows.rows[1].checksum.trim(),
+      LEGACY_PORTAL_RECONCILIATION[1].legacyChecksum,
+    );
+    assert.equal(archivedRows.rows[0].canonical_version, '0025');
+    assert.equal(archivedRows.rows[1].canonical_version, '0026');
+
+    const origin = await client.query(
+      'SELECT origin_territory_id, name FROM character WHERE character_id = $1',
+      [characterId],
+    );
+    assert.equal(
+      origin.rows[0].origin_territory_id,
+      'cu-camaguey',
+      'province_id legado pasa al origen canónico',
+    );
+    assert.equal(origin.rows[0].name, 'Legado', 'el personaje conserva sus datos');
+    const originColumns = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'character_origin'`,
+    );
+    assert.ok(
+      !originColumns.rows.some((row) => row.column_name === 'province_id'),
+      'character_origin pierde la columna heredada',
+    );
+    const municipalities = await client.query(
+      'SELECT count(*)::int AS total FROM municipality_reference',
+    );
+    assert.equal(
+      municipalities.rows[0].total,
+      167,
+      'la referencia municipal de 0025 queda poblada',
+    );
+    const trigger = await client.query(
+      `SELECT 1 FROM pg_trigger WHERE tgname = 'character_origin_municipality_check'`,
+    );
+    assert.equal(trigger.rows.length, 1, 'el trigger municipal de 0025 queda creado');
+    const resolution = await client.query(
+      `SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = 'public_report'
+          AND column_name = 'resolution'`,
+    );
+    assert.equal(
+      resolution.rows.length,
+      1,
+      '0026 añade resolution aunque 0019 legado ya se aplicó',
+    );
+    const reportData = await client.query(
+      "SELECT title FROM public_report WHERE tracking_code = 'NC-LEG45678'",
+    );
+    assert.equal(
+      reportData.rows[0].title,
+      'Reporte legado',
+      'los datos del portal legado se conservan',
+    );
+
+    const again = await reconcileLegacyPortalHistory(sqlClientFrom(client), files);
+    assert.equal(again.status, 'already_reconciled', 'repetir la reconciliación es idempotente');
+    const normal = await runMigrations(sqlClientFrom(client), files);
+    assert.equal(normal.pending.length, 0, 'el migrador normal queda al día tras reconciliar');
+    assert.equal(normal.alreadyApplied.length, files.length);
+    console.log(
+      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0030 sin reescribir archivos',
     );
   } finally {
     client.release();

@@ -79,6 +79,8 @@ export type {
 } from './worker.js';
 
 export {
+  LEGACY_MIGRATIONS_TABLE,
+  LEGACY_PORTAL_RECONCILIATION,
   MIGRATION_LOCK_KEY,
   MIGRATIONS_TABLE,
   MigrationError,
@@ -88,14 +90,18 @@ export {
   migrationIdentities,
   parseMigrations,
   planMigrations,
+  reconcileLegacyPortalHistory,
   runMigrations,
 } from './migrations.js';
 export type {
   AppliedMigration,
+  LegacyReconciliationEntry,
   MigrationClient,
   MigrationFile,
   MigrationIdentity,
   MigrationReport,
+  ReconcileLegacyOptions,
+  ReconcileLegacyReport,
   RunMigrationsOptions,
 } from './migrations.js';
 
