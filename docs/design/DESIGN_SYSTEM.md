@@ -27,7 +27,10 @@ Los componentes disponibles son:
 - `PageLayout`: contenedor y encabezado coherentes de página.
 - `Section`: agrupación semántica de contenido.
 - `Card`: superficie compartida.
-- `Button`: control con variantes semánticas primary, secondary y quiet.
+- `Button`: control con variantes semánticas primary, secondary y quiet. En
+  `secondary`, el estado hover cambia el borde y conserva el color de texto
+  principal: usar el color de acento como texto sobre el fondo hover no alcanza
+  el contraste AA (3.7:1).
 - `Badge`: indicador compacto.
 - `Field`: etiqueta y agrupación de control de formulario.
 

@@ -80,14 +80,65 @@ tabla `admin_account`, su propia cookie `__Host-nemesis_admin` y exige TOTP.
 | POST | `/admin/content/:id/status` | publicar, programar o archivar |
 | GET | `/admin/content/:id/history` | instantáneas editoriales |
 | GET | `/admin/audit` | auditoría administrativa |
+| GET | `/admin/reports?status=&q=&page=` | reportes privados con búsqueda |
+| POST | `/admin/reports/:code` | estado y resolución de un reporte |
+| POST | `/admin/reports/:code/notes` | nota interna de un reporte |
 | GET/POST | `/admin/debates` | moderar debates y reportes |
 | POST | `/admin/suggestions/:id/status` | cambiar estado de una sugerencia |
+| GET | `/admin/chat/overview` | resumen de moderación de chat |
+| GET | `/admin/chat/reports` | bandeja paginada de denuncias |
+| GET | `/admin/chat/reports/:reportId` | expediente de la denuncia |
+| POST | `/admin/chat/reports/:reportId/resolve` | resolver una denuncia |
+| POST | `/admin/chat/moderation` | advertir, silenciar, retirar o desactivar |
+| GET | `/admin/chat/history` | historial auditado de moderación |
+| GET | `/admin/chat/conversations` | canales del mundo (sin privados) |
+| POST | `/admin/chat/conversations` | crear o actualizar canal |
+| GET | `/admin/chat/conversations/:id/members` | miembros y silencios |
+| GET | `/admin/players` | búsqueda de personajes por nombre o cuenta |
+| GET | `/admin/players/:characterId` | expediente de solo lectura |
+| GET | `/admin/security/accounts` | cuentas administrativas y sesiones |
+| POST | `/admin/security/accounts/:id/disable` | deshabilitar cuenta y revocar sesiones |
+| POST | `/admin/security/accounts/:id/enable` | habilitar cuenta |
+| GET | `/admin/security/sessions` | sesiones administrativas vigentes |
+| POST | `/admin/security/sessions/:id/revoke` | revocar una sesión ajena |
+| GET | `/admin/audit/export` | CSV filtrado; la exportación se audita |
+| GET | `/admin/status` | estado del mundo de solo lectura |
+
+Permisos granulares por rol (`deny-by-default`):
+
+| Rol | Permisos |
+|---|---|
+| `superadmin` | todos, incluido `admin.manage` |
+| `moderator` | `moderation.read/write`, `reports.read/write`, `suggestions.read/write` |
+| `editor` | `content.read/write/publish`, `audit.read` |
+| `auditor` | `moderation.read`, `reports.read`, `suggestions.read`, `content.read`, `audit.read` |
+
+El rol se evalúa en el servidor en cada solicitud; la interfaz solo oculta las
+pestañas que el rol no puede leer. Un auditor consulta la bandeja y el
+historial, pero no modera. Un moderador no obtiene permisos editoriales ni de
+superadministración.
+
+El panel incluye además `Estado del mundo` (`audit.read`), una vista de solo
+lectura con API, readiness, migraciones, PostgreSQL, población, comunidad,
+economía, chat y últimas acciones. Lo que no tiene fuente real (worker,
+scheduler, reloj, colas) se muestra explícitamente como no expuesto.
+
+`Seguridad` (`admin.manage`) lista cuentas y sesiones, permite deshabilitar una
+cuenta con revocación de sesiones y revocar sesiones ajenas. Nadie puede
+deshabilitarse a sí mismo ni revocar su sesión actual. `Jugadores`
+(`moderation.read`) ofrece búsqueda y expediente de solo lectura sin correo ni
+perfil privado. La auditoría se puede exportar a CSV con filtros y la propia
+exportación queda registrada.
+
+El detalle operativo, la matriz de permisos y las funciones pendientes están en
+[ADMIN_OPERATIONS.md](ADMIN_OPERATIONS.md).
 
 Reglas:
 
 - `ADMIN_SECRET_KEY` (32–256 caracteres) cifra los secretos TOTP. Sin ella,
   `/admin` responde deshabilitado; no se genera una clave efímera.
 - Las mutaciones exigen `Origin` permitido y `x-admin-csrf-token`.
+- La superficie `/admin` limita a 600 solicitudes por minuto e IP.
 - La sesión administrativa caduca y se revoca en `logout`; no se guarda en
   `localStorage`.
 - Crear el primer administrador:
@@ -161,7 +212,7 @@ del runtime (Cloudflare/VPS) y se rota fuera de banda.
 
 <!-- coderabbit-ai-generated-section:v1:1f793832ab127b38357671056379652ef9803296b15abf9d28672ebe2ea0277c -->
 
-- Moderación de chat disponible en `/worlds/:worldId/admin/chat/*` con borrado lógico. Pendientes la interfaz y la política de retención de chat. `0019` aplica a notificaciones.
+- Moderación de chat disponible tanto en `/worlds/:worldId/admin/chat/*` (token) como en `/admin/chat/*` (sesión MFA). La interfaz está en `apps/web/src/admin/ChatModeration.tsx`; la retirada es lógica y conserva el historial. Pendiente la política de retención de chat. `0019` aplica a notificaciones.
 
 <!-- /coderabbit-ai-generated:v1 -->
 - Adjuntos en reportes: no hay almacenamiento seguro de capturas todavía.
