@@ -8,9 +8,9 @@
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## Estado operativo actual — corte 2026-12-17
+## Estado operativo actual — corte 2026-12-18
 
-**HEAD integrado de `main`:** `9676288f503b60a70a5996f68f050aff404dbf2b` (último commit observado: 2026-12-14).  
+**HEAD integrado de `main`:** `7332c8a8853ae9528ec1848469a53773efe83a91` (2026-12-18).  
 **Repositorio:** público; rama predeterminada `main`.  
 **Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
 **Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
@@ -18,7 +18,7 @@
 
 ### Integrado en main
 
-El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
+El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
 
 ### Decisiones aprobadas todavía no completadas
 
@@ -31,7 +31,7 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 
 - **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
 - **#75:** trabajo de geografía nacional abierto, no integrado.
-- **#104:** cambios documentales de referencia UI, abiertos en esta rama de auditoría; no fusionados al establecer este corte.
+- **#104:** cambios documentales de referencia UI y gobernanza; su integración se verifica en GitHub y no se infiere de este documento.
 - Otras PR abiertas permanecen fuera de este corte. Sus ramas, SHA, checks y estados deben consultarse en GitHub antes de cualquier integración.
 
 ### Verificación y límites

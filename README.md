@@ -12,7 +12,7 @@
 
 <!-- coderabbit-ai-generated-section:v1:855e2d6341be2459fb205d47102990e2a14e25a5d0b32d92e8e7fa88ccbc9d34 -->
 
-**Corte de documentación: 2026-12-17.** El HEAD de `main` inspeccionado es `9676288f503b60a70a5996f68f050aff404dbf2b`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
+**Corte de documentación: 2026-12-18.** El HEAD de `main` inspeccionado es `7332c8a8853ae9528ec1848469a53773efe83a91`; el repositorio es público y usa `main` como rama predeterminada. El estado integrado vigente, las funciones parciales y los límites pendientes están en [CURRENT_STATUS](docs/status/CURRENT_STATUS.md). La precedencia documental está en [DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH](docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md). NC-101–NC-105 siguen especificadas, pero la implementación heredada de pausa/offset temporal y movimiento cardinal aún no ha sido sustituida.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

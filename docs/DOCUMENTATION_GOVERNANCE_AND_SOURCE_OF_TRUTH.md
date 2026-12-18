@@ -90,15 +90,15 @@ No borrar evidencias de un fallo, revisión, migración o despliegue. Corregir u
 
 ## 6. Estado del repositorio comprobado en esta revisión
 
-Corte de auditoría: **2026-12-17**.
+Corte de auditoría: **2026-12-18**.
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`; visibilidad **pública**; rama predeterminada `main`.
-- HEAD de `main` inspeccionado: `9676288f503b60a70a5996f68f050aff404dbf2b`.
+- HEAD de `main` inspeccionado: `7332c8a8853ae9528ec1848469a53773efe83a91`.
 - Migraciones SQL presentes en `main`: `0001`–`0030` (30 archivos SQL; secuencia contigua). La migración `0031` es candidata en una PR abierta y **no** forma parte de `main`.
 - Workflows presentes: CI, E2E de navegador, laboratorios PG, P1/P2, economía, deploy Cloudflare y smoke de staging. Su mera presencia no acredita un resultado verde sobre cualquier SHA.
-- PR #97 ya se integró como squash `d16260e`; el commit `9676288` registra después la evidencia de OMEGA II.
+- PR #97 ya se integró como squash `d16260e`; el commit `9676288` registra después la evidencia de OMEGA II. La PR #106 se integró como squash `7332c8a` (moderación de chat, administración y seguridad).
 - PR #74 es una candidata técnica abierta, con cambios de código y migración candidata; no se integra por esta auditoría documental. Su propio expediente deja NC-101/102 fuera.
-- PR #104 contiene el trabajo documental sobre las referencias visuales de siesta, teléfono y carga; su estado y SHA deben consultarse en GitHub, no inferirse de este documento.
+- PR #104 contiene el trabajo documental sobre las referencias visuales de siesta, teléfono, carga y gobernanza; su estado y SHA deben consultarse en GitHub, no inferirse de este documento.
 - NC-101–NC-105 están aprobadas y especificadas en `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`, pero **no se consideran implementadas por el hecho de estar documentadas**. Main aún conserva lógica heredada de pausa/offset de tiempo y el movimiento P2 cardinal. Véase CURRENT_STATUS.
 
 La auditoría de documentación abarcó los **223 archivos Markdown/textuales** del árbol (182 bajo `docs/`, además de guías raíz y documentos de herramientas). Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
