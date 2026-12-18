@@ -12,7 +12,12 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  createDatabase,
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   createPgPool,
@@ -31,14 +36,6 @@ const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'economy-lab';
 
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
-
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);
   const migrations = files.map((file) => file.version);
@@ -47,11 +44,14 @@ async function main() {
     `falta la migración del núcleo económico (tenemos ${migrations.join(', ')})`,
   );
 
-  const server = await startPostgres({ database: `econ_admin_${RUN_ID}` });
+  // DROP DATABASE puede esperar al checkpoint de PostgreSQL bajo carga de CI.
+  const cleanupQueryMs = 15000;
+  const server = await startPostgres({ database: `econ_admin_${RUN_ID}`, cleanupQueryMs });
   console.log(`PostgreSQL: ${server.version} (${server.source})`);
   console.log(`Migraciones: ${migrations.join(', ')}`);
 
   const created = [];
+  const drains = [];
   let passed = 0;
   let failed = 0;
   const only = (process.env['ECON_LAB_ONLY'] ?? '').trim().toLowerCase();
@@ -68,6 +68,24 @@ async function main() {
       console.log(`  ✗ el grupo lanzó fuera de una prueba: ${error.message}`);
       suite.results.push({ title: 'grupo', status: 'fail', ms: 0, error: error.message });
     }
+    // pg-pool can resolve end() while Terminate is still in flight. Drain the
+    // sockets before dropping the databases, including on failed setup/tests.
+    for (const drain of drains.splice(0)) {
+      try {
+        await drain();
+      } catch (error) {
+        console.error(`  ✗ cierre de ${name}: ${error.message}`);
+        failed++;
+      }
+    }
+    for (const fixture of created.splice(0)) {
+      try {
+        await fixture.stop();
+      } catch (error) {
+        console.error(`  ✗ limpieza de ${name}: ${error.message}`);
+        failed++;
+      }
+    }
     passed += suite.results.filter((r) => r.status === 'pass').length;
     failed += suite.results.filter((r) => r.status === 'fail').length;
   }
@@ -82,24 +100,47 @@ async function main() {
 
   const ADMINS = new StaticAdminResolver({ 'admin-token': 'admin-lab' });
 
-  async function freshDb(suffix) {
+  async function makeDb(suffix, maxConnections = 2) {
     const name = `econ_${suffix}_${RUN_ID}`;
-    const adminPool = createPgPool({
-      connectionString: connectionString(server, 'postgres'),
-      maxConnections: 1,
-      applicationName: 'econ-admin',
-    });
-    try {
-      await adminPool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-      await adminPool.query(`CREATE DATABASE ${name}`);
-    } finally {
-      await adminPool.end();
+    if (server.source === 'external') {
+      created.push(await startPostgres({ database: name, cleanupQueryMs }));
+    } else {
+      await createDatabase(server, name);
     }
     const pool = createPgPool({
       connectionString: connectionString(server, name),
-      maxConnections: 12,
+      maxConnections,
       applicationName: 'econ-test',
     });
+    const closed = [];
+    pool.on('connect', (client) => {
+      closed.push(new Promise((resolve) => client.once('end', resolve)));
+    });
+    pool.on('error', (error) => {
+      console.error(`  ✗ conexión de ${suffix}: ${error.code ?? 'desconocido'}`);
+      failed++;
+    });
+    drains.push(async () => {
+      let deadline;
+      try {
+        await Promise.race([
+          pool.end().then(() => Promise.all(closed)),
+          new Promise((_, reject) => {
+            deadline = setTimeout(
+              () => reject(new Error('conexiones pendientes al cerrar')),
+              cleanupQueryMs,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(deadline);
+      }
+    });
+    return pool;
+  }
+
+  async function freshDb(suffix) {
+    const pool = await makeDb(suffix, 12);
     const client = await pool.connect();
     try {
       await runMigrations(sqlClientFrom(client), files);
@@ -141,9 +182,43 @@ async function main() {
 
   await group('bootstrap, carteras y beca de bienvenida', async (suite) => {
     const pool = await freshDb('bootstrap');
-    created.push('bootstrap');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
+
+    await suite.test(
+      'un precio personalizado incompatible no sobrescribe el catálogo ni confirma el bootstrap',
+      async () => {
+        const rules = structuredClone(ECONOMY_RULE_SET_V0);
+        rules.stateMarket.products.find((p) => p.productId === 'pan').priceMinor = 200;
+        const custom = new EconomyStore({ pool, ruleSet: rules });
+        await assert.rejects(
+          custom.bootstrap('nemesis-cuba'),
+          (e) => e.code === 'rule_set_mismatch',
+        );
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='nemesis-cuba' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '100',
+        );
+        assert.equal(
+          (await pool.query("SELECT 1 FROM economy_world_bootstrap WHERE world_id='nemesis-cuba'"))
+            .rowCount,
+          0,
+        );
+        await custom.bootstrap('custom-price-new-world');
+        assert.equal(
+          (
+            await pool.query(
+              "SELECT price_minor FROM economy_state_product WHERE world_id='custom-price-new-world' AND product_id='pan'",
+            )
+          ).rows[0].price_minor,
+          '200',
+        );
+      },
+    );
 
     await suite.test('el bootstrap crea instituciones, libros y cuentas de sistema', async () => {
       await store.bootstrap(WORLD);
@@ -204,15 +279,12 @@ async function main() {
       assert.equal(rows[0].rule_set, 'economy-v0');
       assert.equal(rows[0].status, 'TEST_ONLY');
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('transferencias P2P e idempotencia', async (suite) => {
     const pool = await freshDb('transfer');
-    created.push('transfer');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -322,15 +394,12 @@ async function main() {
       });
       assert.equal(res.statusCode, 400);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('conservación contable global', async (suite) => {
     const pool = await freshDb('conservation');
-    created.push('conservation');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     for (const player of ['ana', 'beto', 'carla']) {
@@ -383,15 +452,12 @@ async function main() {
       );
       assert.equal(rows[0].n, 0);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('CADECA: conversión NEM→CUP-R sin tocar CUP', async (suite) => {
     const pool = await freshDb('cadeca');
-    created.push('cadeca');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -432,13 +498,29 @@ async function main() {
           headers: authHeaders('token-ana'),
         })
       ).json().balances;
-      const res = await app.inject({
-        method: 'POST',
-        url: `/worlds/${WORLD}/economy/cadeca/conversions`,
-        headers: authHeaders('token-ana', key('conv')),
-        payload: { nem: 10 },
-      });
+      const { quoteId, expiresAtMs, quoteTtlMs } = await store.quoteCadeca(WORLD, 10, 1000000);
+      assert.equal(expiresAtMs, 1000000 + ECONOMY_RULE_SET_V0.cadeca.quoteTtlMs);
+      const idempotencyKey = key('conv');
+      const convert = (quoteId) =>
+        app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/economy/cadeca/conversions`,
+          headers: authHeaders('token-ana', idempotencyKey),
+          payload: { nem: 10, quoteId },
+        });
+      const expired = await store.quoteCadeca(WORLD, 10, 1000000 - quoteTtlMs - 1);
+      const different = await store.quoteCadeca(WORLD, 11, 1000000);
+      for (const other of [expired.quoteId, different.quoteId, expiresAtMs + ':' + '0'.repeat(64)])
+        assert.equal((await convert(other)).json().error, 'cadeca_rate_expired');
+      assert.equal((await convert({})).statusCode, 400);
+      const res = await convert(quoteId);
       assert.equal(res.statusCode, 200);
+      const receipt = await store.convertCadeca(
+        { worldId: WORLD, characterId: 'ana', nem: 10, idempotencyKey, quoteId },
+        expiresAtMs + 1,
+      );
+      assert.equal(receipt.conversionId, res.json().conversionId);
+      assert.equal(receipt.replayed, true);
       const after = (
         await app.inject({
           method: 'GET',
@@ -522,15 +604,12 @@ async function main() {
       );
       assert.equal(conversions.rows[0].n, 4, 'solo las 4 conversiones reales: 10+95+95+5');
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('mercado estatal', async (suite) => {
     const pool = await freshDb('market');
-    created.push('market');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -638,15 +717,12 @@ async function main() {
       const seed = ECONOMY_RULE_SET_V0.stateMarket.products.find((p) => p.productId === 'jabon');
       assert.equal(Number(stock.rows[0].stock_units), seed.stockUnits - 2);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('Revolico: escrow, comisión y manipulación', async (suite) => {
     const pool = await freshDb('revolico');
-    created.push('revolico');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -786,15 +862,12 @@ async function main() {
       });
       assert.equal(foreign.statusCode, 403);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('transmisiones de vivienda con impuesto', async (suite) => {
     const pool = await freshDb('housing');
-    created.push('housing');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -887,15 +960,12 @@ async function main() {
         assert.equal(treasuryAfter, treasuryBefore, 'una venta fallida no recauda');
       },
     );
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('concurrencia, doble gasto y carreras', async (suite) => {
     const pool = await freshDb('concurrency');
-    created.push('concurrency');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -1029,15 +1099,12 @@ async function main() {
       );
       assert.equal(reconciliation.rows[0].n, 0);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('ciclos del worker: reposición, tasa y período', async (suite) => {
     const pool = await freshDb('cycles');
-    created.push('cycles');
     const store = new EconomyStore({ pool });
 
     await suite.test('la reposición está acotada y es idempotente', async () => {
@@ -1150,15 +1217,12 @@ async function main() {
       });
       assert.deepEqual(stripReplayed(replay), res);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('administración, auditoría y observabilidad', async (suite) => {
     const pool = await freshDb('admin');
-    created.push('admin');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
 
@@ -1252,15 +1316,12 @@ async function main() {
       });
       assert.equal(noReason.statusCode, 400);
     });
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('persistencia tras reinicio', async (suite) => {
     const pool = await freshDb('restart');
-    created.push('restart');
     const app1 = buildTestApp(pool);
     const store1 = new EconomyStore({ pool });
     await store1.adminAdjust({
@@ -1312,7 +1373,6 @@ async function main() {
       );
       assert.equal(reconciliation.rows[0].n, 0);
     });
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
@@ -1324,28 +1384,6 @@ async function main() {
       assert.equal(p2Files.length, 4, 'se esperaban exactamente las migraciones P1/P2 (0001-0004)');
       const v5 = files.find((file) => file.version === '0005');
       assert.ok(v5, 'falta la migración del núcleo económico');
-
-      async function makeDb(suffix) {
-        const name = `econ_${suffix}_${RUN_ID}`;
-        const adminPool = createPgPool({
-          connectionString: connectionString(server, 'postgres'),
-          maxConnections: 1,
-          applicationName: 'econ-admin',
-        });
-        try {
-          await adminPool.query(`DROP DATABASE IF EXISTS ${name} WITH (FORCE)`);
-          await adminPool.query(`CREATE DATABASE ${name}`);
-        } finally {
-          await adminPool.end();
-        }
-        created.push(suffix);
-        const pool = createPgPool({
-          connectionString: connectionString(server, name),
-          maxConnections: 2,
-          applicationName: 'econ-test',
-        });
-        return pool;
-      }
 
       const pool = await makeDb('upgrade');
       const client = await pool.connect();
@@ -1393,7 +1431,6 @@ async function main() {
       } finally {
         client.release();
       }
-      await pool.end();
 
       await suite.test(
         'un fallo dentro de 0005 hace rollback completo sin dejar rastro',
@@ -1431,7 +1468,6 @@ async function main() {
           } finally {
             badClient.release();
           }
-          await badPool.end();
         },
       );
     },
@@ -1441,7 +1477,6 @@ async function main() {
 
   await group('exploits deliberados', async (suite) => {
     const pool = await freshDb('exploits');
-    created.push('exploits');
     const app = buildTestApp(pool);
     const store = new EconomyStore({ pool });
     await store.adminAdjust({
@@ -1542,13 +1577,20 @@ async function main() {
           category: 'lab-funding',
           idempotencyKey: key('fund2'),
         });
-        const sale = await app.inject({
-          method: 'POST',
-          url: `/worlds/${WORLD}/economy/revolico/listings/${listing.listingId}/purchases`,
-          headers: authHeaders('token-beto', key('buyrev')),
-          payload: { units: 4 },
-        });
+        const receiptKey = key('buyrev');
+        const purchase = () =>
+          app.inject({
+            method: 'POST',
+            url: `/worlds/${WORLD}/economy/revolico/listings/${listing.listingId}/purchases`,
+            headers: authHeaders('token-beto', receiptKey),
+            payload: { units: 4 },
+          });
+        const sale = await purchase();
         assert.equal(sale.statusCode, 200);
+        const retry = await purchase();
+        assert.equal(retry.statusCode, 200);
+        assert.equal(retry.json().replayed, true);
+        assert.deepEqual({ ...retry.json(), replayed: false }, sale.json());
         const { rows } = await pool.query(
           `SELECT currency, sum(balance_minor)::bigint AS total FROM economy_account WHERE world_id = $1 GROUP BY currency`,
           [WORLD],
@@ -1577,15 +1619,12 @@ async function main() {
         assert.equal(mutated.statusCode, 409);
       },
     );
-
-    await pool.end();
   });
 
   // ────────────────────────────────────────────────────────────────────────
 
   await group('mundos y autenticación', async (suite) => {
     const pool = await freshDb('auth');
-    created.push('auth');
     const app = buildTestApp(pool);
 
     await suite.test('mundos con formato inválido son 404 y sin token es 401', async () => {
@@ -1604,7 +1643,6 @@ async function main() {
       });
       assert.equal(otherWorld.statusCode, 403);
     });
-    await pool.end();
   });
 
   console.log(

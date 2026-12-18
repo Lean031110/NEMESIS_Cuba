@@ -21,8 +21,8 @@ async function mailboxToken(base, email) {
     .filter((candidate) => String(candidate.to).toLowerCase() === email.toLowerCase())
     .at(-1);
   assert.ok(message, `debe existir un correo de captura para ${email}`);
-  const match = /verify=([A-Za-z0-9_-]+)/.exec(message.text);
-  assert.ok(match, `el correo de ${email} debe contener verify=`);
+  const match = /verificar-correo\?token=([A-Za-z0-9_-]+)/.exec(message.text);
+  assert.ok(match, `el correo de ${email} debe contener el enlace de verificación`);
   return match[1];
 }
 
@@ -47,39 +47,40 @@ async function sessionOf(page) {
   return response.body;
 }
 
-async function completeOriginOnboardingIfNeeded(page, originTerritoryId) {
-  // Un personaje nuevo entra por el onboarding de origen (doc 47 §5.2). Un
-  // personaje que ya tiene origen va directo a la sesión.
-  await page.waitForFunction(
-    () =>
-      document.querySelector('[data-testid="session-user"]') !== null ||
-      document.querySelector('[data-testid="origin-onboarding"]') !== null,
-    undefined,
-    { timeout: 20_000 },
-  );
-  if ((await page.getByTestId('origin-onboarding').count()) === 0) return;
-  await page.getByTestId('origin-select').selectOption(originTerritoryId);
-  await page.getByRole('button', { name: 'Confirmar origen' }).click();
-  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
-}
-
 async function registerAndLogin(page, username, email, password, base, label, originTerritoryId) {
-  await page.goto('/');
-  await page.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Crear una cuenta' }).click();
+  await page.goto('/registro');
   await page.getByTestId('username').fill(username);
   await page.getByTestId('email').fill(email);
   await page.getByTestId('new-password').fill(password);
+  await page.getByTestId('confirm-password').fill(password);
+  await page.getByTestId('accept-terms').check();
   await page.getByTestId('register-submit').click();
-  await page.getByTestId('auth-notice').waitFor({ timeout: 20_000 });
+  await page
+    .getByText('Te enviamos un enlace de verificación. Ábrelo para activar la cuenta.')
+    .waitFor({ timeout: 20_000 });
   const token = await mailboxToken(base, email);
-  await page.goto(`/?verify=${encodeURIComponent(token)}`);
-  await page.getByTestId('verify-button').click();
+  await page.goto(`/verificar-correo?token=${encodeURIComponent(token)}`);
+  await page.getByRole('link', { name: 'Ir a entrar' }).click();
   await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
   await page.getByTestId('identifier').fill(email);
   await page.getByTestId('password').fill(password);
   await page.getByTestId('login-submit').click();
-  await completeOriginOnboardingIfNeeded(page, originTerritoryId);
+  const next = page.getByText('Continuar', { exact: true });
+  await next.click();
+  await page.getByLabel('Nombre visible').fill(`Vecino ${label}`);
+  await next.click();
+  await page.getByRole('button', { name: /Gorra/ }).click();
+  await next.click();
+  await page.getByLabel('Territorio de origen').selectOption(originTerritoryId);
+  const municipio = page.getByLabel('Municipio', { exact: true });
+  const first = municipio.locator('option:not([value=""])').first();
+  await municipio.selectOption(await first.getAttribute('value'));
+  await next.click();
+  await page.getByText('Paso 5 · Resumen').waitFor();
+  await next.click();
+  await page.getByText('Confirmar y guardar', { exact: true }).click();
+  await page.getByText('Entrar al mundo', { exact: true }).click();
+  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
   console.log(`    ${label}: sesión iniciada`);
   return sessionOf(page);
 }
@@ -88,7 +89,7 @@ async function loginOnly(page, email, password) {
   await page.getByTestId('identifier').fill(email);
   await page.getByTestId('password').fill(password);
   await page.getByTestId('login-submit').click();
-  await completeOriginOnboardingIfNeeded(page, 'cu-la-habana');
+  await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
 }
 
 async function waitForChatStatus(page, expected, timeout = 25_000) {
@@ -156,6 +157,9 @@ export async function runTwoPlayer(browser, options) {
   });
   const pageA = await contextA.newPage();
   const pageB = await contextB.newPage();
+  let restarting = false;
+  const chatSocket = new URL('/ws/chat?worldId=nemesis-cuba', webOrigin);
+  chatSocket.protocol = 'ws:';
   const diagnostics = {
     consoleErrors: [],
     consoleMessages: [],
@@ -179,6 +183,14 @@ export async function runTwoPlayer(browser, options) {
     });
     page.on('console', (message) => {
       diagnostics.consoleMessages.push(`${label} ${message.type()}: ${message.text()}`);
+      // El proxy cierra el handshake cuando el proceso está detenido. Conservar
+      // el diagnóstico y exigir reconexión y entrega para ambos jugadores.
+      if (
+        restarting &&
+        message.text() ===
+          `WebSocket connection to '${chatSocket.href}' failed: Connection closed before receiving a handshake response`
+      )
+        return;
       if (message.type() === 'error') diagnostics.consoleErrors.push(`${label}: ${message.text()}`);
     });
     page.on('pageerror', (error) => diagnostics.consoleErrors.push(`${label}: ${String(error)}`));
@@ -431,6 +443,8 @@ export async function runTwoPlayer(browser, options) {
     assert.ok(nationalId, 'A debe tener el canal nacional');
 
     for (let index = 0; index < 55; index += 1) {
+      // Reservar margen para los mensajes interactivos en la ventana móvil de un minuto.
+      if (index > 0 && index % 16 === 0) await sleep(61_000);
       const body = `Historial ${index.toString().padStart(3, '0')} ${suffix}`;
       const sent = await directSend(pageB, worldId, conversationId, body);
       assert.equal(sent.status, 201, `B debe poder sembrar historial (${index})`);
@@ -559,7 +573,7 @@ export async function runTwoPlayer(browser, options) {
     const beforeLogout = await historyOf(pageA, worldId, conversationId);
     const lastSeq = beforeLogout.body.items.at(-1).seq;
     await pageA.getByTestId('logout-button').click();
-    await pageA.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+    await pageA.getByTestId('identifier').waitFor({ timeout: 20_000 });
     const pendingBody = `Pendiente sin sesión ${suffix}`;
     await pageB.getByTestId('chat-input').fill(pendingBody);
     await pageB.getByTestId('chat-send').click();
@@ -580,7 +594,12 @@ export async function runTwoPlayer(browser, options) {
     assert.equal(pending.body.items[0].body, pendingBody);
     await shot(pageA, 'A-06-tras-relogin');
 
-    await restartApi();
+    restarting = true;
+    try {
+      await restartApi();
+    } finally {
+      restarting = false;
+    }
     await waitForChatStatus(pageA, 'live', 40_000);
     await waitForChatStatus(pageB, 'live', 40_000);
     const afterRestartBody = `Tras reiniciar API ${suffix}`;
@@ -706,7 +725,7 @@ export async function runTwoPlayer(browser, options) {
       });
     });
     await pageA.getByTestId('nav-economy').click();
-    await pageA.getByTestId('auth-panel').waitFor({ timeout: 20_000 });
+    await pageA.getByTestId('identifier').waitFor({ timeout: 20_000 });
     assert.equal(await pageA.getByTestId('session-user').count(), 0);
 
     writeFileSync(

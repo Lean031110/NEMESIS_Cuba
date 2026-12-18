@@ -7,10 +7,15 @@ import {
 } from '@nemesis/runtime';
 import { parseWorkerEnv } from './env.js';
 import { createHandlers } from './handlers.js';
-import { createEconomyOutboxPublisher, scheduleEconomyCycleJobs } from './economy.js';
+import {
+  readDailySnapshot,
+  economyCatchUpLimit,
+  createEconomyOutboxPublisher,
+  scheduleEconomyCycleJobs,
+} from './economy.js';
 import { runWorkerLoop } from './loop.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { EconomyWorldStore } from '@nemesis/economy-world';
+import { assertWorldEconomyAllowed, EconomyWorldStore } from '@nemesis/economy-world';
 import { NotificationDispatcher, NotificationStore } from '@nemesis/notifications';
 import { NpcAutonomyStore, NpcEconomyStore } from '@nemesis/game-store';
 import { ECONOMY_RULE_SET_V0, resolveEconomyRuleSet } from '@nemesis/economy';
@@ -27,10 +32,12 @@ const shutdownTimeoutMs = env.shutdownTimeoutMs;
 
 let economyRuleSet;
 try {
-  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+  const policy = {
     nodeEnv: env.nodeEnv,
     allowTestOnly: env.economyRuleSetAllowTestOnly,
-  });
+  };
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, policy);
+  assertWorldEconomyAllowed(policy);
 } catch (error) {
   console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);
@@ -116,28 +123,27 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 
 try {
   await worker.ensureWorld(env.seed, WORLD_EPOCH_MS, env.tickMs);
+  const state = await readDailySnapshot(sqlClientFrom(client), env.worldId);
   await economyStore.bootstrap(env.worldId);
   await economyWorldStore.bootstrap(env.worldId);
   await npcAutonomy.ensureFirstNeighborhood(env.worldId);
-  const state = await worker.persistedState();
   log.info({
     event: 'worker.started',
     worldId: env.worldId,
     owner: env.owner,
-    tick: state?.clock.tick ?? 0,
+    tick: state.clock.tick,
   });
 
   // Ciclos económicos de esta ventana de ticks (idempotente por dedupe_key).
-  const state0 = await worker.persistedState();
-  if (state0 !== null) {
-    await scheduleEconomyCycleJobs(worker, env.worldId, state0.clock.tick);
-  }
+  await scheduleEconomyCycleJobs(worker, env.worldId, state.clock.tick, state.clock);
 
   const report = await runWorkerLoop({
     worker,
     publish: createEconomyOutboxPublisher({
       store: economyStore,
       world: economyWorldStore,
+      worldEpochMs: state.clock.epochMs,
+      tickMs: state.clock.tickMs,
       worldId: env.worldId,
       write: (line) => process.stdout.write(line),
     }),
@@ -145,10 +151,10 @@ try {
     pollMs: env.pollMs,
     heartbeatEveryMs: env.heartbeatEveryMs,
     maxMessages: env.maxMessages,
-    maxCatchUpTicks: env.maxCatchUpTicks,
+    maxCatchUpTicks: economyCatchUpLimit(env.maxCatchUpTicks, state.clock),
     maxJobsPerIteration: env.maxJobsPerIteration,
     onTick: async (tick) => {
-      await scheduleEconomyCycleJobs(worker, env.worldId, tick);
+      await scheduleEconomyCycleJobs(worker, env.worldId, tick, state.clock);
       if (env.npcSimulationEnabled) {
         try {
           await npcAutonomy.scheduleDue(env.worldId, Date.now());

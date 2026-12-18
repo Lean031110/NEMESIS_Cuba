@@ -9,7 +9,11 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   createPgPool,
@@ -24,41 +28,33 @@ const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
 const RUN_ID = `${Date.now().toString(36)}_${Math.floor(Math.random() * 1e6).toString(36)}`;
 const WORLD = 'ledger-lab';
 
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
-}
-
 async function main() {
   const files = loadMigrations(MIGRATIONS_DIR);
   assert.ok(
     files.some((file) => file.version.startsWith('0006')),
     'falta 0006',
   );
-  const server = await startPostgres({ database: `ledger_admin_${RUN_ID}` });
-  console.log(`PostgreSQL: ${server.version} (${server.source})`);
-
-  const adminPool = createPgPool({
-    connectionString: connectionString(server, 'postgres'),
-    maxConnections: 1,
-    applicationName: 'ledger-admin',
-  });
   const dbName = `ledger_${RUN_ID}`;
+  const server = await startPostgres({ database: dbName });
+  let pool;
   try {
-    await adminPool.query(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
-    await adminPool.query(`CREATE DATABASE ${dbName}`);
+    console.log(`PostgreSQL: ${server.version} (${server.source})`);
+    pool = createPgPool({
+      connectionString: connectionString(server, dbName),
+      maxConnections: 8,
+      applicationName: 'ledger-test',
+    });
+    await exercise(pool, files);
   } finally {
-    await adminPool.end();
+    try {
+      await pool?.end();
+    } finally {
+      await server.stop();
+    }
   }
+}
 
-  const pool = createPgPool({
-    connectionString: connectionString(server, dbName),
-    maxConnections: 8,
-    applicationName: 'ledger-test',
-  });
+async function exercise(pool, files) {
   const migrationClient = await pool.connect();
   try {
     await runMigrations(sqlClientFrom(migrationClient), files);
@@ -399,8 +395,7 @@ async function main() {
   console.log('\n' + '═'.repeat(60));
   console.log(`RESULTADO: ${passed} passed, ${failed} failed, ${passed + failed} total`);
   console.log('═'.repeat(60));
-  await pool.end();
-  process.exit(failed === 0 ? 0 : 1);
+  process.exitCode = failed === 0 ? 0 : 1;
 }
 
 main().catch((error) => {

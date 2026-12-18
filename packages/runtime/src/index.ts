@@ -86,6 +86,7 @@ export {
   checksumOf,
   loadMigrations,
   migrationIdentities,
+  verifySchema,
   parseMigrations,
   planMigrations,
   runMigrations,

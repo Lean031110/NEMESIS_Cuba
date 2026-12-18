@@ -12,8 +12,8 @@ import {
 } from './auth.js';
 import { PlayerStateStore } from './player-store.js';
 import { EconomyStore } from '@nemesis/economy-store';
-import { EconomyWorldStore } from '@nemesis/economy-world';
 import { NpcAutonomyStore, NpcEconomyStore, PolicyGate, PolicyStore } from '@nemesis/game-store';
+import { assertWorldEconomyAllowed, EconomyWorldStore } from '@nemesis/economy-world';
 import { createGameStore } from './wiring.js';
 import { BearerTokenAdminResolver, DenyAllAdminResolver } from './admin.js';
 import { ChatHub } from './chat.js';
@@ -29,6 +29,8 @@ import {
   createPgPool,
   loadMigrations,
   migrationIdentities,
+  verifySchema,
+  sqlClientFrom,
   redactConnectionString,
   waitForDatabase,
 } from '@nemesis/runtime';
@@ -42,12 +44,15 @@ if (!env) {
   process.exit(1);
 }
 
+const verifyOnly = env.nodeEnv !== 'test';
 let economyRuleSet;
 try {
-  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, {
+  const policy = {
     nodeEnv: env.nodeEnv,
     allowTestOnly: env.economyRuleSetAllowTestOnly,
-  });
+  };
+  economyRuleSet = resolveEconomyRuleSet(ECONOMY_RULE_SET_V0, policy);
+  assertWorldEconomyAllowed(policy);
 } catch (error) {
   console.error(`Política económica inválida: ${String(error)}`);
   process.exit(1);
@@ -83,7 +88,8 @@ function createMailTransport(config: ApiEnv): EmailTransport {
 // no hay una segunda lista manual que pueda quedar desincronizada.
 const migrationsDir =
   process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-const expectedMigrations = migrationIdentities(loadMigrations(migrationsDir));
+const migrationFiles = loadMigrations(migrationsDir);
+const expectedMigrations = migrationIdentities(migrationFiles);
 
 const pool = createPgPool({
   connectionString: env.databaseUrl,
@@ -181,8 +187,14 @@ kernel.register({
     version: '1.0.0',
     kind: 'critical',
   },
-  start: databaseProbe,
-  health: databaseHealth,
+  start: async () => {
+    await databaseProbe();
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+  },
+  health: async () => {
+    await verifySchema(sqlClientFrom(pool), migrationFiles);
+    return { state: 'READY' as const };
+  },
 });
 kernel.register({
   manifest: {
@@ -195,6 +207,26 @@ kernel.register({
   },
   start: async () => {
     await databaseProbe();
+    if (verifyOnly) {
+      await economyStore.verifyBootstrap(env.worldId);
+      const prepared = await pool.query(
+        `SELECT 1 WHERE
+        EXISTS (SELECT 1 FROM npc_agent WHERE world_id=$1)
+        AND NOT EXISTS (SELECT 1 FROM game_food_default d WHERE NOT EXISTS
+          (SELECT 1 FROM game_food_effect f WHERE f.world_id=$1 AND f.product_id=d.product_id))
+`,
+        [env.worldId],
+      );
+      if (!prepared.rowCount) throw new Error('Datos de juego sin preparar');
+      if (env.chatEnabled) {
+        const channel = await pool.query(
+          `SELECT 1 FROM chat_conversation WHERE world_id=$1 AND kind='country' AND scope_id='CU' AND status='read_only'`,
+          [env.worldId],
+        );
+        if (!channel.rowCount) throw new Error('Canal nacional sin preparar');
+      }
+      return;
+    }
     await economyStore.bootstrap(env.worldId);
     await npcAutonomy.ensureFirstNeighborhood(env.worldId);
   },
@@ -405,7 +437,7 @@ try {
   // orquestador puede distinguir «vivo» de «listo para tráfico».
   try {
     const snapshot = await kernel.start();
-    if (env.chatEnabled) {
+    if (!verifyOnly && snapshot.state === 'READY' && env.chatEnabled) {
       await gameStore.ensureNationalChatChannel(env.worldId).catch((error) => {
         app.log.error({ event: 'chat.national_channel_failed', error: String(error) });
       });

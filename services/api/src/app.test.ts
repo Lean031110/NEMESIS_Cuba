@@ -456,9 +456,10 @@ describe('services/api — identidad y contrato de movimiento', () => {
 
 describe('services/api — kernel', () => {
   it('expone /health/kernel y bloquea readiness si el kernel falló', async () => {
+    let state: 'FAILED' | 'READY' = 'FAILED';
     const failed = {
       snapshot: () => ({
-        state: 'FAILED' as const,
+        state,
         modules: [],
         startedAt: '2026-12-08T00:00:00.000Z',
         stoppedAt: null,
@@ -471,12 +472,22 @@ describe('services/api — kernel', () => {
       logger: false,
       kernel: failed,
     });
+    let writes = 0;
+    const url = '/worlds/test/guard-probe';
+    app.post(url, async () => ({ writes: ++writes }));
+    const blocked = await app.inject({ method: 'POST', url });
+    expect(blocked.statusCode).toBe(503);
+    expect(writes).toBe(0);
+    expect((await app.inject({ method: 'GET', url: '/health/live?probe=1' })).statusCode).toBe(200);
     const kernel = await app.inject({ method: 'GET', url: '/health/kernel' });
     expect(kernel.statusCode).toBe(200);
     expect(kernel.json().state).toBe('FAILED');
     const ready = await app.inject({ method: 'GET', url: '/ready' });
     expect(ready.statusCode).toBe(503);
     expect(ready.json().reason).toBe('kernel_failed');
+    state = 'READY';
+    expect((await app.inject({ method: 'POST', url })).statusCode).toBe(200);
+    expect(writes).toBe(1);
     await app.close();
   });
 

@@ -51,17 +51,27 @@ function createCoreHandlers(): HandlerMap {
      * los trabajos los programa el dominio (API o simulación).
      */
     'world.tick': (job, ctx) => {
-      const payload = { tick: ctx.clock.tick, jobId: job.id };
+      const tick = (job.payload as { tick?: number } | null)?.tick;
+      if (
+        tick === undefined ||
+        !Number.isSafeInteger(tick) ||
+        tick < 0 ||
+        tick > ctx.clock.tick ||
+        job.id !== `world-tick-${tick}` ||
+        job.dedupeKey !== `world.tick:${tick}`
+      )
+        throw new Error('Identidad de tick inválida');
+      const payload = { tick, jobId: job.id };
       ctx.emit({
         type: 'world.ticked',
         version: 1,
         payload: payload as unknown as JsonValue,
-        key: `world-tick:${ctx.clock.tick}`,
+        key: `world-tick:${tick}`,
       });
       ctx.publish({
         topic: 'world.tick',
         payload: payload as unknown as JsonValue,
-        key: `world-tick:${ctx.clock.tick}`,
+        key: `world-tick:${tick}`,
       });
     },
   };

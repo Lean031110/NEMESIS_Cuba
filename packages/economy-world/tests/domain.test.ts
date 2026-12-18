@@ -14,7 +14,7 @@ import { nextPrice } from '../src/pricing.js';
 import { planHouseholdConsumption } from '../src/households.js';
 import { planShipment } from '../src/logistics.js';
 import { computeIndicators } from '../src/indicators.js';
-import { WORLD_RULE_SET_V0 } from '../src/rules.js';
+import { assertWorldEconomyAllowed, WORLD_RULE_SET_V0 } from '../src/rules.js';
 
 const recipe = {
   recipeId: 'test',
@@ -248,4 +248,14 @@ describe('economía nacional viva — planificadores', () => {
     expect(indicators.unemploymentBp).toBe(4_000);
     expect(indicators.avgWageMinor).toBe(1_500);
   });
+});
+
+it('no autoriza OMEGA experimental en producción ni en staging sin permiso', () => {
+  expect(() => assertWorldEconomyAllowed({ nodeEnv: 'production', allowTestOnly: true })).toThrow(
+    /TEST_ONLY/,
+  );
+  expect(() => assertWorldEconomyAllowed({ nodeEnv: 'staging' })).toThrow(/TEST_ONLY/);
+  expect(() =>
+    assertWorldEconomyAllowed({ nodeEnv: 'staging', allowTestOnly: true }),
+  ).not.toThrow();
 });

@@ -292,6 +292,7 @@ export class PostgresRuntimeStore {
     worldId: string,
     targetTick: number,
     maxAdvanceTicks: number,
+    jobForTick?: (tick: number) => ScheduledJob,
   ): Promise<ClockAdvanceReport> {
     requireSafeInt(targetTick, 'targetTick', 0);
     requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
@@ -335,6 +336,25 @@ export class PostgresRuntimeStore {
         [worldId, tick, JSON.stringify(nextState), stateHash],
       );
 
+      // El mismo cliente y bloqueo de mundo cubren reloj e intención durable.
+      if (jobForTick) {
+        const job = jobForTick(tick);
+        if (!(await this.insertJobIfAbsent(worldId, job))) {
+          const existing = await this.loadJob(worldId, job.id);
+          if (
+            !existing ||
+            existing.handler !== job.handler ||
+            existing.subsystem !== job.subsystem ||
+            existing.dedupeKey !== job.dedupeKey ||
+            existing.runAtTick !== tick ||
+            existing.status !== 'pending' ||
+            existing.attempts !== 0 ||
+            hashJson(existing.payload) !== hashJson(job.payload)
+          ) {
+            throw new PersistenceError('Conflicto de identidad al confirmar el tick');
+          }
+        }
+      }
       return { previousTick, tick, advanced, targetTick };
     });
   }
@@ -520,6 +540,24 @@ export class PostgresRuntimeStore {
         job.lastError ?? null,
       ],
     );
+    if (!result.rows.length && job.handler === 'economy.world.daily') {
+      // El backoff modifica run_at_tick, nunca la identidad UTC del trabajo.
+      const existing = await this.loadJob(worldId, job.id);
+      const stored = existing?.payload as { cycle?: unknown; scheduledTick?: unknown } | null;
+      const requested = job.payload as { cycle?: unknown; scheduledTick?: unknown } | null;
+      if (
+        !existing ||
+        existing.handler !== job.handler ||
+        existing.subsystem !== job.subsystem ||
+        existing.dedupeKey !== job.dedupeKey ||
+        stored?.cycle !== requested?.cycle ||
+        (stored?.scheduledTick !== undefined &&
+          stored.scheduledTick !== requested?.scheduledTick) ||
+        (existing.attempts === 0 && existing.runAtTick !== job.runAtTick)
+      ) {
+        throw new PersistenceError('Conflicto de identidad al programar el ciclo diario');
+      }
+    }
     return result.rows.length > 0;
   }
 
@@ -795,6 +833,19 @@ export class PostgresRuntimeStore {
                AND c.dead_lettered_at_ms IS NULL
                AND c.attempts < c.max_attempts
                AND c.next_attempt_ms <= $2
+               -- A deferred daily settlement must finish before newer prices and payroll.
+               -- Dead letters block only this stream until an operator recovers them.
+               AND (c.topic <> 'economy.world.daily' OR NOT EXISTS (
+                 SELECT 1 FROM runtime_outbox earlier
+                  WHERE earlier.world_id=c.world_id AND earlier.topic=c.topic
+                    AND earlier.published_at_ms IS NULL
+                    AND earlier.payload->'cycle' < c.payload->'cycle'
+                 UNION ALL
+                 -- An earlier leased job may still be preparing its first outbox row.
+                 SELECT 1 FROM runtime_jobs j
+                  WHERE j.world_id=c.world_id AND j.handler=c.topic AND j.status <> 'done'
+                    AND j.payload->'cycle' < c.payload->'cycle'
+               ))
                AND (c.lease_until_ms IS NULL OR c.lease_until_ms <= $2)
              ORDER BY c.next_attempt_ms ASC, c.created_at_ms ASC, c.id ASC
              LIMIT 1

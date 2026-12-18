@@ -6,6 +6,9 @@
  * operación que los usa registra la versión de regla aplicada.
  */
 
+import { assertRuleSetAllowed, type RulePolicyOptions } from '@nemesis/economy';
+import { CATALOG_STATUS, CATALOG_VERSION } from './catalog.js';
+
 export const WORLD_RULE_SET_ID = 'economy-world-v0';
 export const WORLD_RULE_SET_VERSION = 1;
 export const WORLD_RULE_SET_STATUS = 'TEST_ONLY' as const;
@@ -90,3 +93,12 @@ export const WORLD_RULE_SET_V0: WorldRuleSet = {
   payroll: { suspendAfterUnpaidDays: 3, bankruptAfterUnpaidDays: 7 },
   companyAcquisitionMinor: 500_000,
 };
+
+/** Aprobar el ledger no autoriza implícitamente precios, recetas ni salarios. */
+export function assertWorldEconomyAllowed(options: RulePolicyOptions): void {
+  assertRuleSetAllowed(WORLD_RULE_SET_V0, options);
+  assertRuleSetAllowed(
+    { ruleSet: 'economy-world-catalog', version: CATALOG_VERSION, status: CATALOG_STATUS },
+    options,
+  );
+}

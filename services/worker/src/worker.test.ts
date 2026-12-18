@@ -78,6 +78,87 @@ describe('services/worker — transporte', () => {
 });
 
 describe('services/worker — bucle', () => {
+  it.each([true, false])(
+    'reintenta world.tick antes del calendario (insertado al reintentar: %s)',
+    async (inserted) => {
+      const events: string[] = [];
+      let tick = 0;
+      let fail = true;
+      const report = await runWorkerLoop({
+        worker: {
+          async advanceWorldToNow() {
+            const previousTick = tick++;
+            events.push(`advance:${tick}`);
+            return { previousTick, tick, advanced: 1, targetTick: 2, catchUpPending: tick < 2 };
+          },
+          async scheduleWorldTick(value) {
+            events.push(`schedule:${value}`);
+            if (fail) {
+              fail = false;
+              throw new Error('confirmación perdida');
+            }
+            return inserted; // false si el primer intento ya persistió la clave.
+          },
+          async runOnce() {
+            return 'idle';
+          },
+          async drainOutboxLeased() {
+            return { published: 0, failed: 0, dead: 0, leasesLost: 0 };
+          },
+        },
+        publish: async () => undefined,
+        signal: new AbortController().signal,
+        pollMs: 1,
+        maxIterations: 2,
+        async onTick(value) {
+          events.push(`calendar:${value}`);
+        },
+      });
+      expect(report.errors).toBe(1);
+      expect(events).toEqual([
+        'advance:1',
+        'schedule:1',
+        'schedule:1',
+        'calendar:1',
+        'advance:2',
+        'schedule:2',
+        'calendar:2',
+      ]);
+    },
+  );
+
+  it('reintenta la ventana fallida antes de volver a avanzar', async () => {
+    const seen: number[] = [];
+    let tick = 0;
+    const report = await runWorkerLoop({
+      worker: {
+        async advanceWorldToNow() {
+          const previousTick = tick++;
+          return { previousTick, tick, advanced: 1, targetTick: 3, catchUpPending: true };
+        },
+        async scheduleWorldTick() {
+          return true;
+        },
+        async runOnce() {
+          return 'idle';
+        },
+        async drainOutboxLeased() {
+          return { published: 0, failed: 0, dead: 0, leasesLost: 0 };
+        },
+      },
+      publish: async () => undefined,
+      signal: new AbortController().signal,
+      pollMs: 1,
+      maxIterations: 2,
+      async onTick(value) {
+        seen.push(value, tick);
+        if (seen.length === 2) throw new Error('fallo temporal');
+      },
+    });
+    expect(report.errors).toBe(1);
+    expect(seen).toEqual([1, 1, 1, 1, 2, 2]);
+  });
+
   it('sincroniza el reloj una vez por iteración y drena el outbox', async () => {
     const controller = new AbortController();
     let clock = 0;

@@ -11,10 +11,14 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import net from 'node:net';
-import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+  REPO_ROOT,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 import { createSuite } from '../runtime-hardening-pg17/lib/harness.mjs';
 import {
   DurableWorker,
@@ -41,14 +45,6 @@ function admin(server) {
     maxConnections: 1,
     applicationName: 'nemesis-p1-admin',
   });
-}
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
 }
 
 async function freshDatabase(server, suffix) {
@@ -674,6 +670,60 @@ async function main() {
           }
         });
 
+        for (const phase of ['before', 'after'])
+          await suite.test(`corte real ${phase} COMMIT de reloj y trabajo`, async () => {
+            const db = await pool.connect();
+            try {
+              const worldId = `cut-${phase}`;
+              const store = new PostgresRuntimeStore(sqlClientFrom(db));
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'recovery',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('lab', 0, 60000);
+              const child = spawnSync(
+                process.execPath,
+                ['tools/p1-foundation/interrupt-tick.mjs', phase],
+                {
+                  cwd: REPO_ROOT,
+                  env: { ...process.env, P1_TICK_DATABASE: clockDatabase.url },
+                  timeout: 15000,
+                  stdio: 'pipe',
+                },
+              );
+              assert.equal(child.signal, 'SIGKILL', String(child.stderr));
+              const expected = phase === 'after' ? 1 : 0;
+              assert.equal((await store.loadClock(worldId)).tick, expected);
+              assert.equal(Number(Boolean(await store.loadJob(worldId, 'world-tick-1'))), expected);
+              const restart = new DurableWorker({
+                store,
+                worldId,
+                owner: 'restarted',
+                handlers: createHandlers(),
+              });
+              await restart.advanceWorldToNow(60000, { scheduleTick: true });
+              assert.equal(await restart.scheduleWorldTick(1), false);
+              assert.equal(await restart.scheduleWorldTick(2), true);
+              await restart.advanceWorldToNow(120000, { scheduleTick: true });
+              assert.equal(await restart.runOnce(120000), 'executed');
+              assert.equal(await restart.runOnce(120000), 'executed');
+              assert.equal(await restart.runOnce(120000), 'idle');
+              for (const [table, kind, value] of [
+                ['runtime_events', 'type', 'world.ticked'],
+                ['runtime_outbox', 'topic', 'world.tick'],
+              ]) {
+                const rows = await db.query(
+                  `SELECT payload->>'tick' AS tick FROM ${table} WHERE world_id=$1 AND ${kind}=$2 ORDER BY 1`,
+                  [worldId, value],
+                );
+                assert.deepEqual(rows.rows, [{ tick: '1' }, { tick: '2' }]);
+              }
+            } finally {
+              db.release();
+            }
+          });
         await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
           const client = await pool.connect();
           try {
@@ -705,88 +755,172 @@ async function main() {
     });
 
     await group('arranque real de la API', async (suite) => {
-      await suite.test(
-        'server.ts arranca, /ready verifica y movimiento sin auth da 401',
-        async () => {
-          const { name, url } = await freshDatabase(server, 'server');
-          created.push(name);
-          const setup = poolFor(url);
-          const client = await setup.connect();
-          await runMigrations(sqlClientFrom(client), files);
-          client.release();
-          await setup.end();
-
-          const probe = net.createServer();
-          await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
-          const port = probe.address().port;
-          await new Promise((resolve) => probe.close(resolve));
-
-          const child = spawn(process.execPath, ['services/api/dist/server.js'], {
-            cwd: REPO_ROOT,
-            env: {
-              ...process.env,
-              NODE_ENV: 'test',
-              PORT: String(port),
-              DATABASE_URL: url,
-              MIGRATIONS_DIR,
-            },
-            stdio: ['ignore', 'pipe', 'pipe'],
-          });
-          let logs = '';
-          child.stdout.on('data', (chunk) => {
-            logs += String(chunk);
-          });
-          child.stderr.on('data', (chunk) => {
-            logs += String(chunk);
-          });
-
-          try {
-            let ready = null;
-            for (let attempt = 0; attempt < 50; attempt += 1) {
+      let prepared;
+      for (const mode of ['partial', 'normal', 'readonly', 'unprepared']) {
+        const partial = mode === 'partial';
+        const unprepared = mode === 'unprepared';
+        const readOnly = mode === 'readonly' || unprepared;
+        await suite.test(
+          unprepared
+            ? 'staging rechaza un mundo sin inicializar sin repararlo'
+            : readOnly
+              ? 'API preparada arranca sobre PostgreSQL de solo lectura'
+              : partial
+                ? 'API directa con esquema parcial: solo diagnóstico y cero migraciones'
+                : 'server.ts arranca, /ready verifica y movimiento sin auth da 401',
+          async () => {
+            // El arranque normal prepara los datos en una base desechable. Reiniciar
+            // el proceso en staging contra esa misma base, ahora de solo lectura.
+            const { name, url } =
+              mode === 'readonly' ? prepared : await freshDatabase(server, mode);
+            const setup = poolFor(url);
+            if (mode !== 'readonly') {
+              created.push(name);
+              const client = await setup.connect();
               try {
-                const response = await fetch(`http://127.0.0.1:${port}/ready`);
-                if (response.status === 200) {
-                  ready = await response.json();
-                  break;
-                }
-              } catch {
-                // El proceso todavía no escucha.
+                await runMigrations(sqlClientFrom(client), partial ? files.slice(0, -1) : files);
+              } finally {
+                client.release();
               }
-              await new Promise((resolve) => setTimeout(resolve, 200));
+              if (mode === 'normal') prepared = { name, url };
             }
-            assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
-            assert.equal(ready.status, 'ready');
+            if (readOnly)
+              await setup.query(`ALTER DATABASE "${name}" SET default_transaction_read_only = on`);
+            await setup.end();
 
-            const movement = await fetch(
-              `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
-              {
-                method: 'POST',
-                headers: {
-                  'content-type': 'application/json',
-                  'if-match': '"1"',
-                  'idempotency-key': 'server-probe-0001',
-                },
-                body: JSON.stringify({ direction: 'east', sequence: 1 }),
+            const probe = net.createServer();
+            await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+            const port = probe.address().port;
+            await new Promise((resolve) => probe.close(resolve));
+
+            const edgeKey = crypto.randomUUID();
+            const child = spawn(process.execPath, ['services/api/dist/server.js'], {
+              cwd: REPO_ROOT,
+              env: {
+                ...process.env,
+                NODE_ENV: readOnly ? 'staging' : 'test',
+                ...(readOnly
+                  ? {
+                      EDGE_PROXY_SECRET: edgeKey,
+                      APP_ORIGIN: 'https://qa.example.test',
+                      ECONOMY_RULE_SET_ALLOW_TEST_ONLY: 'true',
+                      MAIL_TRANSPORT: 'disabled',
+                    }
+                  : {}),
+                KERNEL_START_ATTEMPTS: '1',
+                CHAT_ENABLED: 'true',
+                PORT: String(port),
+                DATABASE_URL: url,
+                MIGRATIONS_DIR,
               },
-            );
-            assert.equal(
-              movement.status,
-              401,
-              'sin proveedor de identidad real todo movimiento falla',
-            );
-          } finally {
-            child.kill('SIGTERM');
-            const code = await new Promise((resolve) => {
-              const timer = setTimeout(() => resolve('timeout'), 10_000);
-              child.on('exit', (value) => {
-                clearTimeout(timer);
-                resolve(value);
-              });
+              stdio: ['ignore', 'pipe', 'pipe'],
             });
-            assert.equal(code, 0, 'apagado ordenado con SIGTERM');
-          }
-        },
-      );
+            let logs = '';
+            child.stdout.on('data', (chunk) => {
+              logs += String(chunk);
+            });
+            child.stderr.on('data', (chunk) => {
+              logs += String(chunk);
+            });
+
+            try {
+              let ready = null;
+              for (let attempt = 0; attempt < 50; attempt += 1) {
+                try {
+                  const response = await fetch(`http://127.0.0.1:${port}/ready`);
+                  if (response.status === (partial || unprepared ? 503 : 200)) {
+                    ready = await response.json();
+                    break;
+                  }
+                } catch {
+                  // El proceso todavía no escucha.
+                }
+                await new Promise((resolve) => setTimeout(resolve, 200));
+              }
+              assert.ok(ready !== null, `la API no quedó lista: ${logs.slice(-500)}`);
+              assert.doesNotMatch(logs, /chat.national_channel_failed/);
+              if (unprepared) {
+                const inspection = poolFor(url);
+                try {
+                  assert.equal(
+                    (await inspection.query('SHOW default_transaction_read_only')).rows[0]
+                      .default_transaction_read_only,
+                    'on',
+                  );
+                  assert.equal(
+                    (await inspection.query('SELECT * FROM economy_world_bootstrap')).rowCount,
+                    0,
+                  );
+                } finally {
+                  await inspection.end();
+                }
+                return;
+              }
+              if (partial) {
+                assert.equal(ready.reason, 'migrations_pending');
+                assert.equal((await fetch(`http://127.0.0.1:${port}/health/live`)).status, 200);
+                const status = await fetch(`http://127.0.0.1:${port}/public/status`);
+                assert.equal(status.status, 200);
+                const { components } = await status.json();
+                for (const id of ['kernel', 'migrations']) {
+                  assert.equal(components.find((part) => part.id === id)?.status, 'degraded');
+                }
+                const mutation = await fetch(
+                  `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
+                  { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
+                );
+                assert.equal(mutation.status, 503);
+                const inspection = poolFor(url);
+                try {
+                  assert.equal(
+                    (
+                      await inspection.query(
+                        'SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1',
+                      )
+                    ).rows[0].version,
+                    files.at(-2).version,
+                  );
+                } finally {
+                  await inspection.end();
+                }
+                return;
+              }
+              assert.equal(ready.status, 'ready');
+
+              const movement = await fetch(
+                `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
+                {
+                  method: 'POST',
+                  headers: {
+                    'content-type': 'application/json',
+                    'if-match': '"1"',
+                    ...(readOnly
+                      ? { 'x-nemesis-edge-secret': edgeKey, origin: 'https://qa.example.test' }
+                      : {}),
+                    'idempotency-key': 'server-probe-0001',
+                  },
+                  body: JSON.stringify({ direction: 'east', sequence: 1 }),
+                },
+              );
+              assert.equal(
+                movement.status,
+                401,
+                'sin proveedor de identidad real todo movimiento falla',
+              );
+            } finally {
+              child.kill('SIGTERM');
+              const code = await new Promise((resolve) => {
+                const timer = setTimeout(() => resolve('timeout'), 10_000);
+                child.on('exit', (value) => {
+                  clearTimeout(timer);
+                  resolve(value);
+                });
+              });
+              assert.equal(code, 0, 'apagado ordenado con SIGTERM');
+            }
+          },
+        );
+      }
     });
   } finally {
     for (const name of created) {

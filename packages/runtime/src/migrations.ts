@@ -3,8 +3,7 @@
  *
  * Contrato:
  * - **Ejecución explícita**: las migraciones no se aplican al arrancar cada
- *   réplica de la API. Se lanzan con `npm run migrate` (o el servicio
- *   `migrate` de docker-compose), una sola vez por despliegue.
+ *   réplica de la API. Se lanzan con `npm run migrate -- --apply` durante mantenimiento.
  * - **Historial con checksum**: cada migración aplicada queda en
  *   `schema_migrations` con el SHA-256 exacto del SQL ejecutado. Si el archivo
  *   cambia después, la siguiente ejecución falla: nunca se aplica en silencio
@@ -264,11 +263,31 @@ export function planMigrations(
   return { pending, alreadyApplied: appliedVersions };
 }
 
+/** Una sola lectura sobre la base de la API. Sin inicialización, lock ni DDL. */
+export async function verifySchema(
+  client: MigrationClient,
+  files: readonly MigrationFile[],
+): Promise<void> {
+  if (!files.length) throw new MigrationError('manifiesto vacío');
+  const applied = await readApplied(client);
+  const { pending } = planMigrations(files, applied);
+  if (pending.length)
+    throw new MigrationError(
+      `${pending[0]?.version} requiere un corte de mantenimiento: esquema pendiente`,
+    );
+  if (applied.length !== files.length) throw new MigrationError('historial duplicado');
+}
+
 export interface RunMigrationsOptions {
   /** Solo informa; no toma lock ni escribe. */
   readonly dryRun?: boolean;
   /** Clave del advisory lock (inyectable en pruebas). */
   readonly lockKey?: number;
+  /** Solo verificación; también para consumidores anteriores del runtime. */
+  readonly serviceStartup?: boolean;
+  /** Preparación explícita de catálogo, exclusivamente en una instalación nueva. */
+  readonly freshFoodBootstrap?: boolean;
+  readonly resumeFoodBootstrap?: boolean;
 }
 
 /**
@@ -282,8 +301,31 @@ export async function runMigrations(
   files: readonly MigrationFile[],
   options: RunMigrationsOptions = {},
 ): Promise<MigrationReport> {
+  if (options.serviceStartup) {
+    await verifySchema(client, files);
+    return { applied: [], alreadyApplied: files.map((f) => f.version), pending: [], dryRun: true };
+  }
   const dryRun = options.dryRun === true;
   const lockKey = options.lockKey ?? MIGRATION_LOCK_KEY;
+
+  const checkedPlan = (applied: readonly AppliedMigration[]) => {
+    const plan = planMigrations(files, applied);
+    if (
+      options.resumeFoodBootstrap &&
+      (!applied.length || !plan.pending.some((f) => f.version === '0027'))
+    )
+      throw new MigrationError('La recuperación requiere un prefijo existente anterior a 0027');
+    if (
+      options.freshFoodBootstrap &&
+      applied.length > 0 &&
+      plan.pending.some((file) => file.version === '0027')
+    ) {
+      throw new MigrationError(
+        '0027 requiere un corte de mantenimiento: detener todos los escritores antiguos y ejecutar la migración explícita antes de iniciar el servicio',
+      );
+    }
+    return plan;
+  };
 
   if (dryRun) {
     // Un dry-run **no escribe**: ni siquiera crea la tabla de historial. Solo
@@ -295,7 +337,7 @@ export async function runMigrations(
       (exists.rows[0] as { exists?: boolean } | undefined)?.exists === true
         ? await readApplied(client)
         : [];
-    const plan = planMigrations(files, applied);
+    const plan = checkedPlan(applied);
     return {
       applied: [],
       alreadyApplied: plan.alreadyApplied,
@@ -306,19 +348,46 @@ export async function runMigrations(
 
   await client.query('SELECT pg_advisory_lock($1)', [lockKey]);
   try {
-    await ensureHistoryTable(client);
+    if (!options.resumeFoodBootstrap) await ensureHistoryTable(client);
     const applied = await readApplied(client);
-    const plan = planMigrations(files, applied);
+    const plan = checkedPlan(applied);
     const appliedNow: string[] = [];
 
     for (const file of plan.pending) {
       const startedAt = Date.now();
       await client.query('BEGIN');
       try {
+        // 0030 was published with a broad owner_kind selector. Preserve its checksum,
+        // but refuse to drop any additional local checks, including concurrent DDL.
+        const omega = file.name === '0030_economy_production.sql';
+        if (omega) {
+          await client.query('LOCK TABLE economy_account IN ACCESS EXCLUSIVE MODE');
+          const guards = await client.query(`SELECT conname FROM pg_constraint
+            WHERE conrelid = 'economy_account'::regclass AND contype = 'c'
+              AND pg_get_constraintdef(oid) LIKE '%owner_kind%'`);
+          if (
+            guards.rows.length !== 1 ||
+            (guards.rows[0] as { conname?: unknown } | undefined)?.conname !==
+              'economy_account_owner_kind_check'
+          )
+            throw new MigrationError(
+              '0030: restricción local o inesperada de owner_kind; revisar antes de actualizar',
+            );
+        }
         if (client.exec) {
           await client.exec(file.sql);
         } else {
           await client.query(file.sql);
+        }
+        if (omega) {
+          // The legacy SQL looks up names globally. A homonym in another schema
+          // must not let an incomplete installation enter the migration history.
+          const links = await client.query(`SELECT conname FROM pg_constraint
+            WHERE conrelid='economy_facility'::regclass AND contype='f'
+              AND confrelid='economy_warehouse'::regclass AND convalidated
+              AND conname IN ('economy_facility_raw_warehouse_fk','economy_facility_output_warehouse_fk')`);
+          if (links.rows.length !== 2)
+            throw new MigrationError('0030: faltan referencias de almacenes');
         }
         await client.query(
           `INSERT INTO ${MIGRATIONS_TABLE} (version, name, checksum, duration_ms)

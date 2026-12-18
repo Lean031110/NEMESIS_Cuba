@@ -3,11 +3,12 @@
  * CLI de migraciones (ejecución explícita).
  *
  * Uso:
- *   MIGRATION_DATABASE_URL=postgres://… node dist/migrate-cli.js [--dry-run]
+ *   MIGRATION_DATABASE_URL=postgres://… node dist/migrate-cli.js --apply | --dry-run
+ *   DATABASE_URL=postgres://… node dist/migrate-cli.js --service-start
  *
  * Variables:
- *   MIGRATION_DATABASE_URL  conexión directa para migrar (preferida; nunca se imprime)
- *   DATABASE_URL            fallback si la anterior no existe
+ *   MIGRATION_DATABASE_URL  conexión directa obligatoria para mantenimiento
+ *   DATABASE_URL            solo verificación del historial
  *   MIGRATIONS_DIR     directorio de migraciones (por defecto `db/migrations`)
  *   MIGRATION_ROLE     solo informativo: nombre del rol que migra
  *
@@ -16,8 +17,8 @@
  */
 import path from 'node:path';
 import { Pool } from 'pg';
-import { createPgPool, redactConnectionString, sqlClientFrom } from './pg.js';
-import { loadMigrations, runMigrations, MigrationError } from './migrations.js';
+import { createPgPool, sqlClientFrom } from './pg.js';
+import { loadMigrations, runMigrations, verifySchema, MigrationError } from './migrations.js';
 
 function fail(code: number, message: string): never {
   console.error(`migrate: ${message}`);
@@ -25,19 +26,51 @@ function fail(code: number, message: string): never {
 }
 
 async function main(): Promise<void> {
-  const migrationUrl = (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
-  const nodeEnv = process.env['NODE_ENV'] ?? 'development';
-  if (migrationUrl === '' && (nodeEnv === 'staging' || nodeEnv === 'production')) {
-    fail(2, 'MIGRATION_DATABASE_URL es obligatoria en staging/producción (no uses el pooler)');
-  }
-  const connectionString = migrationUrl !== '' ? migrationUrl : (process.env['DATABASE_URL'] ?? '');
-  if (connectionString.trim() === '') {
-    fail(2, 'MIGRATION_DATABASE_URL o DATABASE_URL es obligatoria');
+  const args = process.argv.slice(2);
+  const allowed = new Set([
+    '--apply',
+    '--service-start',
+    '--dry-run',
+    '--prepare-food-bootstrap',
+    '--resume-isolated-food-bootstrap',
+  ]);
+  if (args.some((arg) => !allowed.has(arg))) fail(2, 'opción de migración desconocida');
+  const verify = args.includes('--service-start');
+  if (
+    !args.length ||
+    new Set(args).size !== args.length ||
+    ((verify || args.includes('--apply')) && args.length !== 1)
+  )
+    fail(
+      2,
+      'selecciona un modo explícito y compatible: --service-start, --dry-run, --apply o --prepare-food-bootstrap',
+    );
+  const prepareFood = args.includes('--prepare-food-bootstrap');
+  const resumeFood = args.includes('--resume-isolated-food-bootstrap');
+  if (resumeFood && !prepareFood)
+    fail(2, 'la recuperación aislada requiere --prepare-food-bootstrap');
+  const migrationUrl = verify ? '' : (process.env['MIGRATION_DATABASE_URL'] ?? '').trim();
+  const connectionString = verify ? (process.env['DATABASE_URL'] ?? '').trim() : migrationUrl;
+  if (!connectionString)
+    fail(2, verify ? 'DATABASE_URL es obligatoria' : 'MIGRATION_DATABASE_URL directa obligatoria');
+  if (!verify) {
+    let endpoint: URL;
+    try {
+      endpoint = new URL(connectionString);
+    } catch {
+      fail(2, 'URL de mantenimiento inválida');
+    }
+    if (
+      endpoint.hostname.split('.')[0]?.endsWith('-pooler') ||
+      endpoint.searchParams.has('host') ||
+      endpoint.searchParams.has('hostaddr')
+    )
+      fail(2, 'Use el endpoint directo de mantenimiento, sin pooler ni host alternativo');
   }
 
   const migrationsDir =
     process.env['MIGRATIONS_DIR'] ?? path.resolve(process.cwd(), 'db', 'migrations');
-  const dryRun = process.argv.includes('--dry-run');
+  const dryRun = args.includes('--dry-run');
 
   let pool: Pool;
   try {
@@ -52,18 +85,31 @@ async function main(): Promise<void> {
 
   console.log(
     JSON.stringify({
-      event: 'migrations.start',
-      target: redactConnectionString(connectionString),
+      event: verify ? 'schema.check' : 'migrations.start',
       dir: migrationsDir,
       dryRun,
     }),
   );
 
   try {
-    const files = loadMigrations(migrationsDir);
+    const manifest = loadMigrations(migrationsDir);
+    if (prepareFood && !manifest.some((file) => file.version === '0027'))
+      throw new MigrationError('falta 0027 en el manifiesto de preparación');
+    // Validate the unmodified prefix with the normal migration lock/checksums.
+    // A database already past 0027 is rejected by planMigrations, never rewound.
+    const files = prepareFood ? manifest.filter((file) => file.version <= '0027') : manifest;
     const client = await pool.connect();
     try {
-      const report = await runMigrations(sqlClientFrom(client), files, { dryRun });
+      if (verify) {
+        await verifySchema(sqlClientFrom(client), files);
+        console.log(JSON.stringify({ event: 'schema.compatible', versions: files.length }));
+        return;
+      }
+      const report = await runMigrations(sqlClientFrom(client), files, {
+        dryRun,
+        resumeFoodBootstrap: resumeFood,
+        freshFoodBootstrap: prepareFood && !resumeFood,
+      });
       console.log(
         JSON.stringify({
           event: 'migrations.done',
@@ -81,7 +127,11 @@ async function main(): Promise<void> {
     }
   } catch (error) {
     const message = error instanceof MigrationError ? error.message : String(error);
-    console.error(`migrate: ${message}`);
+    if (message.includes('0027: unsettled legacy siestas')) {
+      console.error(
+        'migrate: 0027: unsettled legacy siestas. Mantén los escritores aislados. Antes de liquidar con el runtime 0026, verifica el historial completo de pausas para cada siesta en docs/metabolism/README.md (actualización desde 0026). Si falta evidencia o difieren los offsets, detente sin modificar datos.',
+      );
+    } else console.error(`migrate: ${message}`);
     process.exitCode = 1;
   } finally {
     await pool.end().catch(() => undefined);

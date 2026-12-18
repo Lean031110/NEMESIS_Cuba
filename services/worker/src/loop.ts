@@ -28,7 +28,10 @@ export interface WorkerLoopLogger {
 }
 
 export interface WorkerLoopOptions {
-  readonly worker: DurableWorker;
+  readonly worker: Pick<
+    DurableWorker,
+    'advanceWorldToNow' | 'scheduleWorldTick' | 'runOnce' | 'drainOutboxLeased'
+  >;
   readonly publish: (message: OutboxMessage, signal: AbortSignal) => Promise<void>;
   readonly signal: AbortSignal;
   readonly pollMs: number;
@@ -44,6 +47,7 @@ export interface WorkerLoopOptions {
   /** Solo para pruebas: límite de iteraciones. */
   readonly maxIterations?: number;
   /** Se invoca en cada iteración con el tick confirmado (planificador durable). */
+
   readonly onTick?: (tick: number) => Promise<void>;
 }
 
@@ -107,6 +111,19 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
     errors: 0,
   };
 
+  let pendingWindow: { tick: number; needsJob: boolean } | undefined;
+  // Conserva la fase fallida hasta su confirmación. El job tiene clave determinista:
+  // un false por duplicado también confirma la inserción tras perder la respuesta.
+  const flushWindow = async (): Promise<void> => {
+    if (!pendingWindow) return;
+    if (pendingWindow.needsJob) {
+      await options.worker.scheduleWorldTick(pendingWindow.tick);
+      pendingWindow.needsJob = false;
+    }
+
+    await options.onTick?.(pendingWindow.tick);
+    pendingWindow = undefined;
+  };
   let lastHeartbeat = now();
 
   while (!options.signal.aborted) {
@@ -117,14 +134,16 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
     let catchUpPending = false;
 
     try {
-      const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
+      if (pendingWindow) await flushWindow();
+      const sync = await options.worker.advanceWorldToNow(now(), {
+        maxCatchUpTicks,
+        scheduleTick: true,
+      });
       if (options.signal.aborted) break;
+      pendingWindow = { tick: sync.tick, needsJob: sync.advanced > 0 && !sync.tickScheduled };
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
-      if (sync.advanced > 0) {
-        await options.worker.scheduleWorldTick(sync.tick);
-      }
-      await options.onTick?.(sync.tick);
+      await flushWindow();
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
         if (options.signal.aborted) break;

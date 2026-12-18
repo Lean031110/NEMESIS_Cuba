@@ -4,6 +4,7 @@ import {
   migrationIdentities,
   parseMigrations,
   planMigrations,
+  verifySchema,
   type AppliedMigration,
 } from '../migrations.js';
 
@@ -129,5 +130,32 @@ describe('migrations — coherencia del historial', () => {
       { version: '0001', name: '0001_a.sql', checksum: files[0]?.checksum },
       { version: '0002', name: '0002_b.sql', checksum: files[1]?.checksum },
     ]);
+  });
+});
+
+describe('verificación durante el arranque', () => {
+  it('solo consulta el historial y exige el manifiesto exacto', async () => {
+    const files = parseMigrations([file('0001_a.sql')]);
+    const queries: string[] = [];
+    const verify = (rows: AppliedMigration[]) =>
+      verifySchema(
+        {
+          query: async (text) => {
+            queries.push(text);
+            return { rows };
+          },
+        },
+        files,
+      );
+    const rows = appliedFrom(files);
+    await verify(rows);
+    await expect(verify([])).rejects.toThrow(/pendiente/);
+    await expect(verify(rows.map((row) => ({ ...row, name: '0001_b.sql' })))).rejects.toThrow(
+      /nombre distinto/,
+    );
+    await expect(verify([...rows, ...rows])).rejects.toThrow(/duplicado/);
+    expect(queries).toEqual(
+      Array(4).fill('SELECT version, name, checksum FROM schema_migrations ORDER BY version'),
+    );
   });
 });

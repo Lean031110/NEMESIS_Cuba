@@ -21,6 +21,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
+import { runTwoPlayer } from './two-player.mjs';
 import { chromium } from 'playwright';
 import {
   createPgPool,
@@ -28,7 +29,10 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import {
+  labDatabaseUrl as connectionString,
+  startPostgres,
+} from '../runtime-hardening-pg17/lib/pg.mjs';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -98,14 +102,6 @@ async function waitForHttp(url, attempts = 60, delayMs = 250) {
     await sleep(delayMs);
   }
   throw new Error(`no respondió ${url}`);
-}
-
-function connectionString(server, database) {
-  const auth =
-    server.password === undefined
-      ? encodeURIComponent(server.user)
-      : `${encodeURIComponent(server.user)}:${encodeURIComponent(server.password)}`;
-  return `postgres://${auth}@${server.host}:${server.port}/${database}`;
 }
 
 async function freshDatabase(adminUrl, name) {
@@ -1069,12 +1065,21 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     await step('notificaciones', async () => {
       await page.getByTestId('phone-bell').click();
       await page.getByTestId('notifications-app').waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'bandeja de avisos');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-inventory').click();
       await page.getByTestId('inventory-app').waitFor({ timeout: 10_000 });
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-missions').click();
-      await page.getByTestId('missions-app').waitFor({ timeout: 10_000 });
+      const missions = page.getByRole('region', { name: 'Misiones', exact: true });
+      await missions.waitFor({ timeout: 10_000 });
+      await missions.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(
+        await missions.evaluate((el) => el === document.activeElement && el.tabIndex === 0),
+      );
+      await auditAccessibility(page, 'misiones');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-chat').click();
       await page.getByTestId('chat-app').waitFor({ timeout: 10_000 });
@@ -1165,6 +1170,58 @@ async function launchBrowser() {
   }
 }
 
+// La API registra eventos; solo el worker materializa los avisos del chat.
+async function withNotificationWorker(databaseUrl, run) {
+  const worker = spawn(process.execPath, ['services/worker/dist/main.js'], {
+    cwd: REPO_ROOT,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: databaseUrl,
+      WORLD_ID: 'nemesis-cuba',
+      WORKER_OWNER: 'e2e-worker',
+      NOTIFICATIONS_ENABLED: 'true',
+      WORKER_POLL_MS: '500',
+    },
+  });
+  const launched = new Promise((resolve, reject) => {
+    worker.once('spawn', resolve);
+    worker.once('error', reject);
+  });
+  const workerEnd = new Promise((resolve) =>
+    worker.once('close', (code, signal) => resolve({ code, signal })),
+  );
+  try {
+    await launched;
+    await run();
+  } finally {
+    if (worker.pid !== undefined && worker.exitCode === null && worker.signalCode === null) {
+      const ended = workerEnd;
+      worker.kill('SIGTERM');
+      let timer;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), 20000);
+      });
+      const outcome = await Promise.race([ended, timeout]);
+      if (outcome === 'timeout') {
+        process.exitCode = 1;
+        console.error('worker no terminó dentro del plazo');
+        worker.kill('SIGKILL');
+        await ended;
+      }
+      clearTimeout(timer);
+      if (outcome !== 'timeout' && (outcome.code !== 0 || outcome.signal !== null)) {
+        process.exitCode = 1;
+        console.error('Salida anormal del worker', outcome);
+      }
+    } else {
+      process.exitCode = 1;
+      console.error('El worker terminó antes de apagarlo', worker.exitCode, worker.signalCode);
+    }
+  }
+}
+
 async function main() {
   console.log(`E2E ${RUN_ID}`);
   mkdirSync(ARTIFACTS, { recursive: true });
@@ -1186,7 +1243,7 @@ async function main() {
     server = await startPostgres({ database: `e2e_admin_${RUN_ID}` });
     adminUrl = connectionString(server, 'postgres');
   }
-  console.log(`PostgreSQL: ${server?.version ?? adminUrl.replace(/:[^:@/]+@/, ':***@')}`);
+  console.log('PostgreSQL:', server?.version ?? 'laboratorio externo');
 
   const databaseName = `e2e_${RUN_ID}`;
   const databaseUrl = await freshDatabase(adminUrl, databaseName);
@@ -1214,27 +1271,42 @@ async function main() {
   console.log(seed.stdout.trim());
 
   const apiLog = path.join(ARTIFACTS, 'api.log');
-  const api = spawn('node', ['services/api/dist/server.js'], {
-    cwd: REPO_ROOT,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: {
-      ...process.env,
-      NODE_ENV: 'test',
-      PORT: String(API_PORT),
-      DATABASE_URL: databaseUrl,
-      APP_ORIGIN: WEB_ORIGIN,
-      MAIL_TRANSPORT: 'capture',
-      MIGRATIONS_DIR: migrationsDir,
-      SESSION_TTL_MS: String(60 * 60 * 1_000),
-    },
-  });
   let apiOutput = '';
-  api.stdout.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
-  api.stderr.on('data', (chunk) => {
-    apiOutput += String(chunk);
-  });
+  function startApi() {
+    const api = spawn('node', ['services/api/dist/server.js'], {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        PORT: String(API_PORT),
+        DATABASE_URL: databaseUrl,
+        APP_ORIGIN: WEB_ORIGIN,
+        MAIL_TRANSPORT: 'capture',
+        CHAT_NEW_ACCOUNT_MIN_AGE_MS: '0',
+        MIGRATIONS_DIR: migrationsDir,
+        SESSION_TTL_MS: String(60 * 60 * 1_000),
+      },
+    });
+
+    api.stdout.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+    api.stderr.on('data', (chunk) => {
+      apiOutput += String(chunk);
+    });
+
+    return api;
+  }
+  let api = startApi();
+  async function restartApi() {
+    const exited = new Promise((resolve) => api.once('exit', resolve));
+    api.kill('SIGTERM');
+    await Promise.race([exited, sleep(10_000)]);
+    assert.ok(api.exitCode !== null || api.signalCode !== null, 'la API no se detuvo');
+    api = startApi();
+    await waitForHttp(`http://127.0.0.1:${API_PORT}/health`);
+  }
 
   let web = null;
   let browser = null;
@@ -1256,6 +1328,20 @@ async function main() {
     writeFileSync(apiLog, apiOutput);
 
     browser = await launchBrowser();
+    if (process.argv.includes('--two-player')) {
+      await withNotificationWorker(databaseUrl, () =>
+        runTwoPlayer(browser, {
+          webOrigin: WEB_ORIGIN,
+          artifacts: ARTIFACTS,
+          restartApi,
+          password: PASSWORD,
+        }),
+      );
+      console.log(`Artefactos: ${ARTIFACTS}`);
+      return;
+    }
+    assert.ok(VIEWPORTS.length, 'E2E_VIEWPORTS no seleccionó ningún tamaño válido');
+
     for (const viewport of VIEWPORTS) {
       console.log(`\n▶ ${viewport.name}`);
       await runViewport(browser, viewport, databaseUrl, WEB_ORIGIN);

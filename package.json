@@ -5,7 +5,7 @@
   "type": "module",
   "description": "NÉMESIS CUBA — monorepo de producción. Fase A: fundación (estructura, CI, licencia/avisos y base de pruebas).",
   "engines": {
-    "node": ">=22.0.0"
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
   },
   "workspaces": [
     "apps/*",
@@ -33,6 +33,7 @@
     "test:npc": "node tools/npc-lab/run.mjs",
     "bench:npc": "node tools/npc-lab/bench.mjs",
     "bench:auth": "node tools/auth-lab/bench.mjs",
+    "test:e2e:two-player": "node tools/e2e/run.mjs --two-player",
     "test:e2e": "node tools/e2e/run.mjs",
     "test:economy-core": "node tools/economy-core/run.mjs",
     "test:game": "node tools/game-core/run.mjs",
@@ -68,6 +69,7 @@
     "pngjs": "^7.0.0",
     "prettier": "^3.0.0",
     "typescript": "^5.5.0",
-    "typescript-eslint": "^8.0.0"
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^4.1.12"
   }
 }
