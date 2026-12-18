@@ -1,6 +1,6 @@
 # Consolidación integral y cierre de ingeniería — 2026-12-17
 
-**Estado:** entrega parcial verificable. **Base:** `main` en `7332c8a8853ae9528ec1848469a53773efe83a91` (integrada la PR #106; el análisis original partió de `9676288`).
+**Estado:** entrega parcial verificable. **Base:** `main` en `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (integradas #106 y #108; el análisis original partió de `9676288`).
 **Rama de integración:** `integrate/engineering-close-2026-12-17`.
 
 Este documento separa lo que se verificó, lo que queda implementado sin verificar,
@@ -10,7 +10,7 @@ lo que está bloqueado y el siguiente lote. No usa `VERIFIED` sin evidencia ejec
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`, público, rama predeterminada `main`.
 - `git ls-remote` confirma `main = 9676288f503b60a70a5996f68f050aff404dbf2b`.
-- PR abiertas: 50 al 2026-12-18. **#104 sigue abierta** (documentación); no se declara fusionada. **#106** se integró como squash `7332c8a`.
+- PR abiertas: 50 al 2026-12-18. **#104 sigue abierta** (documentación); no se declara fusionada. **#106** se integró como squash `7332c8a`; **#108** como `a3e5bfd`.
 - Ramas remotas: 51 ramas de trabajo más `main`; la rama de staging
   `feature/frontend-progressive-development` está en `ecaeaa2` y **no es
   descendiente de `main`** (historial divergente: portal numerado 0018/0019).
