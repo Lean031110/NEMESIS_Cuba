@@ -85,6 +85,9 @@ Resultados de la ejecución sobre la rama de consolidación:
 | `npm run typecheck` | OK — todos los workspaces |
 | `npm test` | OK — 93 archivos, 738 pruebas, 0 fallos |
 | `npm run build` | OK — API, worker, web, admin y paquetes |
+| `npm run test:migrations` (PG17 embebido) | OK — 0016 → 0030 con datos preservados |
+| `npm run test:admin` (PG17 embebido) | OK — 65 pruebas, 0 fallos |
+| `npm run test:portal` (PG17 embebido) | OK — 18 pruebas, 0 fallos |
 | `git diff --check` | OK — sin espacios en blanco conflictivos |
 | `node tools/security/scan-secrets.mjs --root .` | OK — sin secretos |
 
@@ -101,5 +104,74 @@ Resultados de la ejecución sobre la rama de consolidación:
 
 ## 8. Registro de limpieza
 
-Se completa tras publicar la rama y borrar las ramas obsoletas. Cada entrada
-registra nombre, SHA original, etiqueta de archivo y motivo.
+Se eliminaron 45 ramas remotas sin PR abierta ni trabajo en curso. Cada una
+conserva una etiqueta `archive/<rama>` que apunta a su commit original.
+
+| Rama eliminada | SHA original | Etiqueta | Motivo |
+|---|---|---|---|
+| `automation/guardian/main/docs-truth-2026-12-11` | `4a45910` | `archive/automation/guardian/main/docs-truth-2026-12-11` | PR cerrada sin fusionar; implementación superada |
+| `automation/guardian/main/ledger-dead-currency-check` | `8166f4f` | `archive/automation/guardian/main/ledger-dead-currency-check` | PR fusionada #66 |
+| `brand/official-palm-logo-2026-12-11` | `ffb1331` | `archive/brand/official-palm-logo-2026-12-11` | contenido único archivado |
+| `ci/economy-world-lab` | `cc4c540` | `archive/ci/economy-world-lab` | PR fusionada #77 |
+| `dependabot/npm_and_yarn/multi-d1a076962d` | `911480a` | `archive/dependabot/npm_and_yarn/multi-d1a076962d` | PR cerrada sin fusionar; implementación superada |
+| `docs/agent-guide-full-implementation-mode` | `f7ef2aa` | `archive/docs/agent-guide-full-implementation-mode` | PR fusionada #16 |
+| `docs/economy-ci-evidence` | `2cdd179` | `archive/docs/economy-ci-evidence` | PR fusionada #78 |
+| `docs/final-status-2026-12-08` | `e5b7389` | `archive/docs/final-status-2026-12-08` | PR fusionada #24 |
+| `docs/omega-economy-final-sha` | `ddf7d64` | `archive/docs/omega-economy-final-sha` | PR fusionada #76 |
+| `docs/omega-ii-close` | `a0b8db3` | `archive/docs/omega-ii-close` | PR fusionada #103 |
+| `docs/world-movement-camera-continuous-time` | `1660727` | `archive/docs/world-movement-camera-continuous-time` | PR cerrada sin fusionar; implementación superada |
+| `feat/multilevel-chat` | `123838e` | `archive/feat/multilevel-chat` | contenido único archivado |
+| `feat/omega-economy` | `410b6fd` | `archive/feat/omega-economy` | PR fusionada #72 |
+| `feature/admin-chat-moderation-center` | `1c83e00` | `archive/feature/admin-chat-moderation-center` | PR fusionada #106 |
+| `feature/economy-core` | `4899ba4` | `archive/feature/economy-core` | PR cerrada sin fusionar; implementación superada |
+| `feature/economy-core-assembled` | `aae67b5` | `archive/feature/economy-core-assembled` | contenido único archivado |
+| `feature/economy-lab-merge` | `f747ca1` | `archive/feature/economy-lab-merge` | contenido único archivado |
+| `feature/first-playable-place-interactions` | `15453d6` | `archive/feature/first-playable-place-interactions` | PR fusionada #70 |
+| `feature/foundation-phase1-runtime` | `ef69810` | `archive/feature/foundation-phase1-runtime` | PR cerrada sin fusionar; implementación superada |
+| `feature/frontend-progressive-development` | `ecaeaa2` | `archive/feature/frontend-progressive-development` | PR fusionada #44 |
+| `feature/game-core-life-admin` | `d8e0c85` | `archive/feature/game-core-life-admin` | PR fusionada #25 |
+| `feature/national-territory-frontend` | `0c730a3` | `archive/feature/national-territory-frontend` | PR fusionada #43 |
+| `feature/notification-system-completion` | `0b24db6` | `archive/feature/notification-system-completion` | PR fusionada #39 |
+| `feature/p2-account-auth-browser-e2e` | `9482d18` | `archive/feature/p2-account-auth-browser-e2e` | PR cerrada sin fusionar; implementación superada |
+| `feature/p2-authoritative-player-movement` | `b6fe7dc` | `archive/feature/p2-authoritative-player-movement` | PR cerrada sin fusionar; implementación superada |
+| `feature/phase-a-foundation` | `3d48639` | `archive/feature/phase-a-foundation` | PR cerrada sin fusionar; implementación superada |
+| `feature/policy-engine` | `7640f19` | `archive/feature/policy-engine` | PR fusionada #27 |
+| `feature/two-player-phone-experience` | `516330d` | `archive/feature/two-player-phone-experience` | PR fusionada #38 |
+| `fix/economy-phone-hardening` | `4ac12fd` | `archive/fix/economy-phone-hardening` | PR fusionada #97 |
+| `freebuff/audit-probe` | `23c6473` | `archive/freebuff/audit-probe` | contenido único archivado |
+| `freebuff/c40752bc38b7cb5f494e8167` | `a54d27a` | `archive/freebuff/c40752bc38b7cb5f494e8167` | PR fusionada #69 |
+| `governance/nc-reconciliation` | `641c4b8` | `archive/governance/nc-reconciliation` | contenido único archivado |
+| `hardening/outbox-durable-lease-pg17` | `4703907` | `archive/hardening/outbox-durable-lease-pg17` | PR cerrada sin fusionar; implementación superada |
+| `hardening/outbox-lease-expiry-heartbeat` | `362d3c9` | `archive/hardening/outbox-lease-expiry-heartbeat` | PR cerrada sin fusionar; implementación superada |
+| `hardening/runtime-pg17-evidence` | `487928c` | `archive/hardening/runtime-pg17-evidence` | sin cambios propios |
+| `infra/neon-cloudflare-foundation` | `8a52ab2` | `archive/infra/neon-cloudflare-foundation` | PR cerrada sin fusionar; implementación superada |
+| `integrate/44-portal` | `825ffe8` | `archive/integrate/44-portal` | PR fusionada #60 |
+| `integration/notifications-phone` | `75411ec` | `archive/integration/notifications-phone` | contenido único archivado |
+| `integration/verified-backend-foundation` | `8d2b1c7` | `archive/integration/verified-backend-foundation` | PR fusionada #23 |
+| `maintenance/security-baseline-2026-12-10` | `df63abd` | `archive/maintenance/security-baseline-2026-12-10` | PR fusionada #54 |
+| `maintenance/vitest-4-2026-12-10` | `a14ff97` | `archive/maintenance/vitest-4-2026-12-10` | PR cerrada sin fusionar; implementación superada |
+| `probe/app-permissions` | `2b7341e` | `archive/probe/app-permissions` | contenido único archivado |
+| `transport/report` | `840cd01` | `archive/transport/report` | contenido único archivado |
+| `transport/sync-p2` | `24d80b3` | `archive/transport/sync-p2` | contenido único archivado |
+| `transport/sync-p21` | `7da5425` | `archive/transport/sync-p21` | contenido único archivado |
+
+### Ramas conservadas
+
+| Rama | Motivo |
+|---|---|
+| 39 ramas con PR abierta | Trabajo pendiente o en revisión. |
+| 11 ramas de dependabot con PR abierta | Actualizaciones de dependencias. |
+| `feat/movement-destination-camera` | Trabajo reciente de movimiento sin PR. |
+| `freebuff/da16c4b7011b6c548b26bcc8` | Reloj continuo y siesta en curso. |
+| `integrate/engineering-close-2026-12-17` | Cierre de ingeniería en curso. |
+
+### Observación sobre PR
+
+Durante la consolidación se cerraron sin fusión siete PR (#2, #8, #11, #15,
+#19, #40, #42) por una acción externa a este trabajo. Sus ramas siguen
+existiendo y su contenido está preservado; no se cerró ninguna PR desde esta
+rama.
+
+## 9. Integración final
+
+Pendiente de completar tras el merge en `main`.
