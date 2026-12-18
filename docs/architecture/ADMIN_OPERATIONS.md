@@ -23,6 +23,8 @@ lo amplía para la operación diaria.
    motivo y resultado. Las acciones de chat también escriben `game_audit_log`.
 6. No se borran mensajes ni historiales. La retirada de un mensaje es lógica y
    conserva el cuerpo para revisión.
+7. Toda la superficie `/admin` tiene un límite de 600 solicitudes por minuto e IP
+   (`@fastify/rate-limit`), además del límite de intentos de acceso.
 
 ## 2. Superficie administrativa
 

@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import type { Pool } from 'pg';
 import type { KernelSnapshot } from '@nemesis/kernel';
@@ -302,21 +303,34 @@ export function buildApp(options: BuildAppOptions): FastifyInstance {
   if (options.editorial !== undefined) {
     registerEditorialPublicRoutes(app, options.editorial);
   }
-  if (options.admin !== undefined) {
-    registerAdminAuthRoutes(app, options.admin.authOptions);
-    registerAdminApiRoutes(app, options.admin);
-  }
-  if (options.adminChat !== undefined) {
-    registerAdminChatRoutes(app, options.adminChat);
-  }
-  if (options.adminStatus !== undefined) {
-    registerAdminStatusRoutes(app, options.adminStatus);
-  }
-  if (options.adminSecurity !== undefined) {
-    registerAdminSecurityRoutes(app, options.adminSecurity);
-  }
-  if (options.adminPlayers !== undefined) {
-    registerAdminPlayerRoutes(app, options.adminPlayers);
+  const hasAdminRoutes =
+    options.admin !== undefined ||
+    options.adminChat !== undefined ||
+    options.adminStatus !== undefined ||
+    options.adminSecurity !== undefined ||
+    options.adminPlayers !== undefined;
+  if (hasAdminRoutes) {
+    // Límite por IP para toda la superficie administrativa. Las rutas ya
+    // exigen sesión MFA y permisos; esto acota además el abuso automatizado.
+    app.register(async (scope) => {
+      await scope.register(rateLimit, { max: 600, timeWindow: '1 minute' });
+      if (options.admin !== undefined) {
+        registerAdminAuthRoutes(scope, options.admin.authOptions);
+        registerAdminApiRoutes(scope, options.admin);
+      }
+      if (options.adminChat !== undefined) {
+        registerAdminChatRoutes(scope, options.adminChat);
+      }
+      if (options.adminStatus !== undefined) {
+        registerAdminStatusRoutes(scope, options.adminStatus);
+      }
+      if (options.adminSecurity !== undefined) {
+        registerAdminSecurityRoutes(scope, options.adminSecurity);
+      }
+      if (options.adminPlayers !== undefined) {
+        registerAdminPlayerRoutes(scope, options.adminPlayers);
+      }
+    });
   }
 
   if (options.movement !== undefined) {

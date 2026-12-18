@@ -138,6 +138,7 @@ Reglas:
 - `ADMIN_SECRET_KEY` (32–256 caracteres) cifra los secretos TOTP. Sin ella,
   `/admin` responde deshabilitado; no se genera una clave efímera.
 - Las mutaciones exigen `Origin` permitido y `x-admin-csrf-token`.
+- La superficie `/admin` limita a 600 solicitudes por minuto e IP.
 - La sesión administrativa caduca y se revoca en `logout`; no se guarda en
   `localStorage`.
 - Crear el primer administrador:
