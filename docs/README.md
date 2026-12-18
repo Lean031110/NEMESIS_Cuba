@@ -1,7 +1,7 @@
 # Índice y organización documental — NÉMESIS CUBA
 
 **Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `7332c8a8853ae9528ec1848469a53773efe83a91` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -202,7 +202,7 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `7332c8a8853ae9528ec1848469a53773efe83a91` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
 
 ## 6. Árbol de carpetas
 

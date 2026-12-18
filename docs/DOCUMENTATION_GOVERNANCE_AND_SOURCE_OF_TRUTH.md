@@ -93,15 +93,15 @@ No borrar evidencias de un fallo, revisión, migración o despliegue. Corregir u
 Corte de auditoría: **2026-12-18**.
 
 - Repositorio: `Lean031110/NEMESIS_Cuba`; visibilidad **pública**; rama predeterminada `main`.
-- HEAD de `main` inspeccionado: `7332c8a8853ae9528ec1848469a53773efe83a91`.
+- HEAD de `main` inspeccionado: `a3e5bfd620990c62e1eed821e628b66f948f8b6e`.
 - Migraciones SQL presentes en `main`: `0001`–`0030` (30 archivos SQL; secuencia contigua). La migración `0031` es candidata en una PR abierta y **no** forma parte de `main`.
 - Workflows presentes: CI, E2E de navegador, laboratorios PG, P1/P2, economía, deploy Cloudflare y smoke de staging. Su mera presencia no acredita un resultado verde sobre cualquier SHA.
-- PR #97 ya se integró como squash `d16260e`; el commit `9676288` registra después la evidencia de OMEGA II. La PR #106 se integró como squash `7332c8a` (moderación de chat, administración y seguridad).
+- PR #97 ya se integró como squash `d16260e`; el commit `9676288` registra después la evidencia de OMEGA II. La PR #106 se integró como squash `7332c8a` (moderación de chat, administración y seguridad). La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; `docs/archive/` no es fuente normativa.
 - PR #74 es una candidata técnica abierta, con cambios de código y migración candidata; no se integra por esta auditoría documental. Su propio expediente deja NC-101/102 fuera.
 - PR #104 contiene el trabajo documental sobre las referencias visuales de siesta, teléfono, carga y gobernanza; su estado y SHA deben consultarse en GitHub, no inferirse de este documento.
 - NC-101–NC-105 están aprobadas y especificadas en `WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`, pero **no se consideran implementadas por el hecho de estar documentadas**. Main aún conserva lógica heredada de pausa/offset de tiempo y el movimiento P2 cardinal. Véase CURRENT_STATUS.
 
-La auditoría de documentación abarcó los **226 archivos Markdown** del árbol (185 bajo `docs/`, además de guías raíz y documentos de herramientas). Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
+La auditoría de documentación abarcó los **225 documentos Markdown activos** del árbol (184 bajo `docs/`, además de guías raíz y documentos de herramientas); las 199 copias de `docs/archive/` se contabilizan aparte y no son normativas. Este número describe el inventario, no el número de archivos que necesariamente requieren cambios.
 
 ## 7. Reglas para agentes y colaboradores
 

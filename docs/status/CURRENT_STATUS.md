@@ -10,7 +10,7 @@
 
 ## Estado operativo actual — corte 2026-12-18
 
-**HEAD integrado de `main`:** `7332c8a8853ae9528ec1848469a53773efe83a91` (2026-12-18).  
+**HEAD integrado de `main`:** `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18).  
 **Repositorio:** público; rama predeterminada `main`.  
 **Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
 **Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
@@ -18,7 +18,7 @@
 
 ### Integrado en main
 
-El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
+El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; sus copias viven bajo `docs/archive/` y no son documentación normativa. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
 
 ### Decisiones aprobadas todavía no completadas
 
@@ -36,7 +36,7 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 
 ### Verificación y límites
 
-El inventario de documentación de esta auditoría contiene 226 archivos Markdown (185 dentro de `docs/`). La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
+El árbol contiene 424 archivos Markdown: 225 documentos activos y 199 copias de archivo histórico bajo `docs/archive/`. De los activos, 184 están dentro de `docs/`. La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
 
 No se declara despliegue productivo ni ejecución de migración 0031. Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
 
