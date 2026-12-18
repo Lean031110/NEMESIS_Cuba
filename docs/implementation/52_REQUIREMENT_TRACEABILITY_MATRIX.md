@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cf18808e3ec81a7e99d64650d83c9a88475c2e55eeb1f95f139b432766fdcf4c -->
+
 # 52 — Matriz de trazabilidad de requisitos (RTM)
+
+**2026-12-18 · REQ-B-002 · BLOCKED en staging.** Diagnóstico de 0018/0019 y rechazo del linaje de portal reproducidos en PG17/18. No hay restauración de staging demostrada. [Procedimiento](/docs/operations/CLOUDFLARE_DEPLOYMENT.md#control-previo-de-postgresql).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** VIGENTE y canónica para el inventario de requisitos.
 **Regla de gobierno:** ninguna historia se implementa sin un ID de requisito existente aquí (o añadido aquí primero). Cada fila se actualiza al cambiar su implementación o su prueba.

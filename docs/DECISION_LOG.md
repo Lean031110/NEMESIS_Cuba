@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d65c7f6de779ae3021be28a9d2118160156553d34864bb3fbfd500457c9b9057 -->
+
 # Registro de decisiones — NÉMESIS CUBA
+
+**2026-12-18 · REQ-B-002 · BLOCKED en staging.** Diagnóstico de 0018/0019 y rechazo del linaje de portal reproducidos en PG17/18. No hay restauración de staging demostrada. [Procedimiento](/docs/operations/CLOUDFLARE_DEPLOYMENT.md#control-previo-de-postgresql).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 

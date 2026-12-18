@@ -33,14 +33,20 @@ graph LR
 
 ## 2. Archivos versionados
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2225a82c7cf07630bdc7f73f8e690a2578626bfbc9dfb068c53daf8011f3329b -->
+
 | Archivo | Función |
 |---|---|
 | `wrangler.toml` | nombre, assets, vars no secretas y `run_worker_first` |
 | `infrastructure/cloudflare/src/proxy.mjs` | proxy, SPA, `robots.txt` y `sitemap.xml` |
 | `infrastructure/cloudflare/src/proxy.test.mjs` | 10 pruebas del contrato del borde |
 | `infrastructure/cloudflare/.dev.vars.example` | variables para `wrangler dev` |
-| `.github/workflows/deploy-cloudflare.yml` | despliegue automático tras checks verdes y smoke |
-| `render.yaml` | blueprint del backend, auto-deploy por checks y variables |
+| `.github/workflows/deploy-cloudflare.yml` | despliegue manual con checks y smoke |
+| `render.yaml` | blueprint del backend, publicación automática desactivada y variables |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 No se versiona ningún token. `wrangler.toml` solo contiene `BACKEND_ORIGIN` y
 `SITE_ORIGIN` como valores públicos.
@@ -88,17 +94,22 @@ npm run build -w @nemesis/web
 npx -y wrangler@4 deploy --config wrangler.toml
 ```
 
-En CI, el workflow `Desplegar staging — Worker y assets` se dispara cuando
-termina `CI` en `main` o en `feature/frontend-progressive-development`, espera
-a que todos los checks obligatorios del mismo SHA estén verdes (CI, E2E,
-PostgreSQL 17/18, P1, P2, economía, migraciones, contenedor y secretos),
-compila el portal, despliega y ejecuta smoke HTTP más el E2E remoto.
+<!-- coderabbit-ai-generated:v1 -->
 
-El `preflight` omite el despliegue con un aviso explícito si falta
-`CLOUDFLARE_API_TOKEN`; no finge un despliegue. La ejecución manual
-`workflow_dispatch` mantiene el mismo control de checks y secretos.
+<!-- coderabbit-ai-generated-section:v1:8842a711d317618ec06b18185d75903edfcc1ce466262550cb7054b2414cc985 -->
 
-## 6. Verificación manual
+En esta candidata se despacha manualmente desde main. Primero cotejar el SHA completo de Render en el proveedor con el commit de main. El campo backend_sha es una confirmación del operador; no consulta Render. El preflight falla si falta el token o el SHA difiere. El despliegue espera los checks del commit, incluida la actualización 0016 → 0030 en PG17/18.
+
+El [run 49194977096](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/49194977096) omitió la publicación por falta de CLOUDFLARE_API_TOKEN. El 18/12 el Worker aún mostraba acceso TEST_ONLY en vez del portal. El smoke 50060212357 esperó el lema ausente. Mantener la aserción.
+
+### Control previo de PostgreSQL
+
+Con el runtime compilado y STAGING_READONLY_URL de un rol de lectura, ejecutar `node tools/migrations/inspect-history.mjs`. Mantener el informe en privado. Salida 1: diagnóstico incompleto; 2: historial ajeno a la candidata. La huella incluye columnas, índices y restricciones de public, no contenido, funciones ni permisos. Comparar con una referencia del mismo motor. Ni la coincidencia ni /ready autorizan una transición.
+
+Reproducir con `node --test tools/migrations/inspect-history.test.mjs` tras instalar el laboratorio embebido. El linaje 6c4cd77 coincide hasta 0017 y difiere en 0018 y 0019. No renombrar filas ni sustituir checksums. Exigir copia recuperable, restauración aislada y conciliación de orígenes y datos del portal antes de mover escritores. Ante un fallo aislar la candidata, conservar ambas copias y volver al par binario/base compatible solo tras conciliar escrituras posteriores al corte.
+
+
+<!-- /coderabbit-ai-generated:v1 -->## 6. Verificación manual
 
 ```bash
 curl -fsS https://<worker>/health
@@ -117,12 +128,18 @@ Resultados esperados:
 
 ## 7. Bloqueos actuales
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:622bcbdc253e756d3f8c8198591c0e975652e911a06427a2f4e27426628b45a3 -->
+
 | Bloqueo | Consecuencia |
 |---|---|
-| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el workflow omite el despliegue; el Worker conserva el bundle anterior |
+| Environment `staging` sin `CLOUDFLARE_API_TOKEN` visible | el preflight falla y bloquea el despliegue; el Worker conserva el bundle anterior |
 | Bundle anterior en el Worker | el smoke remoto de portada falla; no se anuncia como release actualizado |
 | `CLOUDFLARE_ACCOUNT_ID` ausente | se resuelve con la API; si el token no tiene permiso, el despliegue falla de forma explícita |
 | Sin `E2E_USERNAME`/`E2E_PASSWORD` | el smoke remoto valida el portal público, no la sesión autenticada |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El backend, la base de datos, el secreto del borde y el correo de staging sí
 responden. Estos bloqueos son externos y verificables. No se sustituyen por una

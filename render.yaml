@@ -10,7 +10,7 @@ projects:
             runtime: node
             plan: free
             region: ohio
-            branch: feature/frontend-progressive-development
+            branch: main
             # Propuesta para una publicación manual autorizada; no sincronizar con el binario anterior.
             autoDeployTrigger: 'off'
             healthCheckPath: /ready

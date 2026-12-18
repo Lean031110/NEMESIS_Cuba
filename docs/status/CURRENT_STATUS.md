@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:61db15bcd8ddb688cf018e5b372b2de12aa0df692f59333bdd24e823da060b46 -->
+
 # Estado actual de NÉMESIS CUBA
+
+**2026-12-18 · REQ-B-002 · BLOCKED en staging.** Diagnóstico de 0018/0019 y rechazo del linaje de portal reproducidos en PG17/18. No hay restauración de staging demostrada. [Procedimiento](/docs/operations/CLOUDFLARE_DEPLOYMENT.md#control-previo-de-postgresql).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
