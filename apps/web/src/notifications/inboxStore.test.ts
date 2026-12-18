@@ -144,50 +144,6 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().loading).toBe(false);
   });
 
-  it('reconcilia el archivo interrumpido al recuperar una sesión sin perder el cursor', async () => {
-    const api = new FakeApi();
-    const store = new NotificationInboxStore({ worldId: 'world', api });
-    await store.load();
-    let finish!: () => void;
-    api.archive = () =>
-      new Promise((resolve) => {
-        finish = () => resolve({ ok: false, status: 0, error: 'transport' });
-      });
-    const pending = store.archive(notification().notificationId);
-    expect(store.getSnapshot().items).toHaveLength(0);
-    store.cancelPendingReads();
-    finish();
-    await pending;
-    store.renewSession();
-    await store.syncNew();
-    expect(store.getSnapshot().items).toHaveLength(1);
-    expect(store.getSnapshot().unreadCount).toBe(1);
-    expect(store.getSnapshot().popupFloorSequence).toBe(notification().sequence);
-  });
-  it('reconcilia otra vez si el archivo se confirma después de recargar', async () => {
-    const api = new FakeApi();
-    const store = new NotificationInboxStore({ worldId: 'world', api });
-    await store.load();
-    let done!: () => void;
-    api.archive = () =>
-      new Promise((resolve) => {
-        done = () => {
-          api.items = [];
-          api.unread = { count: 0, byCategory: {} };
-          resolve({ ok: true, data: notification({ archivedAt: '2026-12-08T12:01:00.000Z' }) });
-        };
-      });
-    const pending = store.archive(notification().notificationId);
-    store.cancelPendingReads();
-    store.renewSession();
-    await store.syncNew();
-    expect(store.getSnapshot().items).toHaveLength(1);
-    done();
-    await pending;
-    await store.syncNew();
-    expect(store.getSnapshot().items).toHaveLength(0);
-    expect(store.getSnapshot().unreadCount).toBe(0);
-  });
   it('marca como leída de forma optimista y actualiza el contador', async () => {
     const api = new FakeApi();
     const store = new NotificationInboxStore({ worldId: 'world', api });
@@ -349,41 +305,6 @@ describe('NotificationInboxStore', () => {
     expect(store.getSnapshot().popupFloorSequence).toBe(9);
   });
 
-  it.each(['archive', 'markRead', 'markAllRead'] as const)(
-    'reconcilia %s interrumpido al renovar sesión',
-    async (op) => {
-      const api = new FakeApi();
-      const store = new NotificationInboxStore({ api, worldId: 'world' });
-      await store.load();
-      const pending =
-        op === 'markAllRead' ? store.markAllRead() : store[op](notification().notificationId);
-      store.cancelPendingReads();
-      await pending;
-      store.renewSession();
-      await store.syncNew();
-      expect(api.calls.filter((c) => c === 'list')).toHaveLength(2);
-      expect(store.getSnapshot().items[0]?.readAt).toBeNull();
-    },
-  );
-  it('un 401 aplazado limpia los datos y permite revocar al siguiente sondeo', async () => {
-    const api = new FakeApi();
-    let calls = 0;
-    const store = new NotificationInboxStore({
-      api,
-      worldId: 'world',
-      onSessionInvalidated: () => ++calls > 1,
-    });
-    await store.load();
-    expect(store.getSnapshot().items.length).toBeGreaterThan(0);
-    api.listImpl = async () => ({ ok: false, status: 401, error: 'unauthenticated' });
-    await store.load();
-    expect(store.getSnapshot().items).toHaveLength(0);
-    expect(store.getSnapshot().sessionInvalidated).toBe(false);
-    await store.syncNew();
-    await store.load();
-    expect(calls).toBe(2);
-    expect(store.getSnapshot().sessionInvalidated).toBe(true);
-  });
   it('401 revoca una sola vez; 403 y 429 no cierran la sesión', async () => {
     const api = new FakeApi();
     let revoked = 0;
@@ -399,17 +320,7 @@ describe('NotificationInboxStore', () => {
     await store.load();
     expect(revoked).toBe(1);
     expect(store.getSnapshot().sessionInvalidated).toBe(true);
-    store.renewSession();
-    await store.load();
-    expect(revoked).toBe(2);
 
-    api.listImpl = undefined;
-    store.renewSession();
-    await store.syncNew();
-    expect(store.getSnapshot().sessionInvalidated).toBe(false);
-    api.listImpl = async () => ({ ok: false, status: 401, error: 'unauthenticated' });
-    await store.load();
-    expect(revoked).toBe(3);
     const otherApi = new FakeApi();
     otherApi.listImpl = async () => ({ ok: false, status: 403, error: 'forbidden' });
     let otherRevoked = 0;

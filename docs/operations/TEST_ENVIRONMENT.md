@@ -266,7 +266,13 @@ Desde la raíz, tras `npm ci` y `npm run build`, usar `node packages/runtime/dis
 
 <!-- coderabbit-ai-generated-section:v1:0f7283ae7c3eecd466b4fa94d39fc1222b3bb4be279671cf599ad09c6a78aee1 -->
 
-- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; su inicialización normal sí puede escribir datos de juego. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:793ba544ad566ada6c0e607f04ed16680faa222ff69c7253f70b1878ae6bd624 -->
+
+- Solo tras una verificación satisfactoria se inicia Fastify con `DATABASE_URL`. La API no migra; fuera de NODE_ENV=test verifica datos ya preparados sin sembrarlos. Las operaciones normales de juego pueden escribir después de la admisión. El control no excluye escritores antiguos. Ante fallo detener el arranque, mantener el aislamiento y contrastar copia, historial y manifiesto; nunca corregir el registro a mano. Incluso al iniciar el servidor directamente, el módulo de base comprueba el historial antes de inicializar servicios dependientes. Las rutas de aplicación responden 503 mientras el Kernel no esté READY o DEGRADED; los diagnósticos, incluido `GET /public/status`, conservan las restricciones del borde. Un 200 de estado público puede informar de componentes degradados; comprobar `/ready` antes de admitir tráfico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 

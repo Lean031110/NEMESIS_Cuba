@@ -1,50 +1,13 @@
+import type { DurableWorker } from '@nemesis/runtime';
 import { describe, expect, it } from 'vitest';
 import { describeWorker } from './index.js';
-import { metabolismConnectionString, parseWorkerEnv } from './env.js';
+import { parseWorkerEnv } from './env.js';
 import { PublishAbortedError, createJsonlPublisher } from './handlers.js';
 import { runWorkerLoop } from './loop.js';
 
 const VALID = { DATABASE_URL: 'postgres://user:pass@localhost:5432/nemesis' };
 
 describe('services/worker — configuración', () => {
-  it('limita la siembra incluso cuando la URL desactiva el plazo', () => {
-    const config = new URL(metabolismConnectionString(VALID.DATABASE_URL, 200));
-    expect(config.searchParams.has('statement_timeout')).toBe(false);
-    expect(config.searchParams.get('query_timeout')).toBe('200');
-    for (const [before, after] of [
-      ['0', '200'],
-      ['90', '90'],
-      ['900', '200'],
-    ]) {
-      expect(
-        new URL(
-          metabolismConnectionString(VALID.DATABASE_URL + '?query_timeout=' + before, 200),
-        ).searchParams.get('query_timeout'),
-      ).toBe(after);
-    }
-    for (const [value, want] of [
-      ['0', '200'],
-      ['900', '200'],
-      ['100', '100'],
-      ['&statement_timeout=600000', '200'],
-    ]) {
-      const url = new URL(
-        metabolismConnectionString(
-          `postgres://localhost/game?statement_timeout=${value}&sslmode=require`,
-          200,
-        ),
-      );
-      expect(url.searchParams.get('statement_timeout')).toBe(want);
-      expect(url.searchParams.get('sslmode')).toBe('require');
-    }
-  });
-  it('conserva los sockets y evita reflejar entradas inválidas', () => {
-    const socket = 'postgres://usuario@/game?host=%2Ftmp';
-    expect(metabolismConnectionString(socket, 100)).toBe(socket + '&query_timeout=100');
-    expect(() => metabolismConnectionString('dato inválido', 100)).toThrow(
-      /^DATABASE_URL inválida$/,
-    );
-  });
   it('exige DATABASE_URL y acepta valores por defecto', () => {
     expect(parseWorkerEnv({}).env).toBeNull();
 
@@ -73,43 +36,6 @@ describe('services/worker — configuración', () => {
       'WORKER_POLL_MS',
       'WORKER_LEASE_MS',
       'WORKER_MAX_CATCHUP_TICKS',
-    ]);
-  });
-
-  it('nombra la variable de desgaste que aportó el valor inválido', () => {
-    const alias = 'METABOLISM_HUNGER_GAIN_PER_HOUR';
-    const canonical = 'METABOLISM_SATIETY_DECAY_PER_HOUR';
-    for (const source of [{ [alias]: 'x' }, { [canonical]: 'x', [alias]: '0' }]) {
-      expect(parseWorkerEnv({ ...VALID, ...source }).issues.map((i) => i.field)).toEqual([
-        canonical in source ? canonical : alias,
-      ]);
-    }
-  });
-  it('acepta tasas de metabolismo y el alias antiguo de hambre', () => {
-    const result = parseWorkerEnv({
-      ...VALID,
-      METABOLISM_ENERGY_DECAY_PER_HOUR: '5',
-      METABOLISM_HUNGER_GAIN_PER_HOUR: '6',
-    });
-
-    expect(result.issues).toEqual([]);
-    expect(result.env).toMatchObject({
-      metabolismEnergyDecayPerHour: 5,
-      metabolismSatietyDecayPerHour: 6,
-    });
-  });
-
-  it('rechaza tasas de metabolismo fuera de rango', () => {
-    const result = parseWorkerEnv({
-      ...VALID,
-      METABOLISM_ENERGY_DECAY_PER_HOUR: '21',
-      METABOLISM_SATIETY_DECAY_PER_HOUR: '-1',
-    });
-
-    expect(result.env).toBeNull();
-    expect(result.issues.map((issue) => issue.field)).toEqual([
-      'METABOLISM_ENERGY_DECAY_PER_HOUR',
-      'METABOLISM_SATIETY_DECAY_PER_HOUR',
     ]);
   });
 
@@ -258,7 +184,7 @@ describe('services/worker — bucle', () => {
       async drainOutboxLeased() {
         return { published: 3, failed: 1, dead: 0, leasesLost: 1 };
       },
-    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
+    } as unknown as DurableWorker;
 
     const report = await runWorkerLoop({
       worker: fake,
@@ -278,68 +204,6 @@ describe('services/worker — bucle', () => {
       errors: 0,
     });
     expect(scheduled).toBe(4);
-  });
-
-  it('mantiene runOnce y outbox sirviendo durante un lote y espera el lote al apagar', async () => {
-    const stop = new AbortController();
-    let finishBatch!: () => void;
-    const slow = new Promise<void>((resolve) => {
-      finishBatch = resolve;
-    });
-    let drainedTwice!: () => void;
-    const drained = new Promise<void>((resolve) => {
-      drainedTwice = resolve;
-    });
-    let starts = 0;
-    let completed = false;
-    let jobs = 0;
-    let drains = 0;
-    const worker = {
-      async advanceWorldToNow() {
-        return { previousTick: 0, targetTick: 0, advanced: 0, tick: 0, catchUpPending: false };
-      },
-      async scheduleWorldTick() {
-        throw Error('unexpected tick');
-      },
-      async runOnce() {
-        jobs++;
-        return 'idle';
-      },
-      async drainOutboxLeased() {
-        if (++drains === 2) {
-          stop.abort();
-          drainedTwice();
-        }
-        return { dead: 0, published: 1, failed: 0, leasesLost: 0 };
-      },
-    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
-    const running = runWorkerLoop({
-      worker,
-      publish: async () => undefined,
-      signal: stop.signal,
-      pollMs: 1,
-      onMetabolismTick: async () => {
-        starts++;
-        await slow;
-      },
-    }).then((result) => {
-      completed = true;
-      return result;
-    });
-    try {
-      await drained;
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      expect({ starts, jobs, drains, completed }).toEqual({
-        starts: 1,
-        jobs: 2,
-        drains: 2,
-        completed: false,
-      });
-    } finally {
-      stop.abort();
-      finishBatch();
-    }
-    expect(await running).toMatchObject({ iterations: 2, published: 2 });
   });
 
   it('un error de base de datos no aborta el bucle ni confirma tiempo', async () => {
@@ -367,7 +231,7 @@ describe('services/worker — bucle', () => {
       async drainOutboxLeased() {
         return { published: 0, failed: 0, dead: 0, leasesLost: 0 };
       },
-    } satisfies Parameters<typeof runWorkerLoop>[0]['worker'];
+    } as unknown as DurableWorker;
 
     const report = await runWorkerLoop({
       worker: fake,

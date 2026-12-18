@@ -473,7 +473,7 @@ describe('services/api — kernel', () => {
       kernel: failed,
     });
     let writes = 0;
-    const url = '/worlds/test/player-institutions';
+    const url = '/worlds/test/guard-probe';
     app.post(url, async () => ({ writes: ++writes }));
     const blocked = await app.inject({ method: 'POST', url });
     expect(blocked.statusCode).toBe(503);

@@ -27,7 +27,6 @@ interface SessionValue {
   readonly refresh: () => Promise<AuthSession | null>;
   readonly signOut: () => Promise<void>;
   readonly signingOut: boolean;
-  readonly sessionSignal: AbortSignal;
   readonly signOutError: string | null;
   readonly clearSignOutError: () => void;
 }
@@ -39,9 +38,6 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
   const signOutInFlight = useRef(false);
-  const [requestLifetime, setRequestLifetime] = useState(() => new AbortController());
-  const requests = useRef(requestLifetime);
-  const sessionSignal = requestLifetime.signal;
 
   useEffect(() => {
     let active = true;
@@ -81,8 +77,6 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
   const signOut = useCallback(async (): Promise<void> => {
     if (signOutInFlight.current) return;
     signOutInFlight.current = true;
-    // Stop authenticated game requests before the server revokes the cookie.
-    requests.current.abort();
     setSigningOut(true);
     setSignOutError(null);
     try {
@@ -97,8 +91,6 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
     } catch {
       setSignOutError(errorMessage('transport'));
     } finally {
-      requests.current = new AbortController();
-      setRequestLifetime(requests.current);
       signOutInFlight.current = false;
       setSigningOut(false);
     }
@@ -111,20 +103,10 @@ export function SessionProvider({ children }: { readonly children: ReactNode }):
       refresh,
       signOut,
       signingOut,
-      sessionSignal,
       signOutError,
       clearSignOutError,
     }),
-    [
-      session,
-      setSession,
-      refresh,
-      signOut,
-      signingOut,
-      sessionSignal,
-      signOutError,
-      clearSignOutError,
-    ],
+    [session, setSession, refresh, signOut, signingOut, signOutError, clearSignOutError],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

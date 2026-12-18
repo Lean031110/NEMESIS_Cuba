@@ -866,7 +866,7 @@ async function main() {
                   assert.equal(components.find((part) => part.id === id)?.status, 'degraded');
                 }
                 const mutation = await fetch(
-                  `http://127.0.0.1:${port}/worlds/test-zone-01/player-institutions`,
+                  `http://127.0.0.1:${port}/worlds/test-zone-01/players/me/movement`,
                   { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
                 );
                 assert.equal(mutation.status, 503);

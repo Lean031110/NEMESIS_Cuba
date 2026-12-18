@@ -57,12 +57,11 @@ function toEntry(row: AuditDbRow): AuditEntry {
 export async function insertAudit(
   db: AuditQueryable,
   input: AppendAuditInput,
-  occurredAt?: string,
 ): Promise<AuditEntry> {
   const result = await db.query<AuditDbRow>(
     `INSERT INTO game_audit_log
-       (id, world_id, actor_id, actor_kind, action, subject, details, correlation_id, created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, COALESCE($9::timestamptz,now()))
+       (id, world_id, actor_id, actor_kind, action, subject, details, correlation_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)
      RETURNING id, world_id, actor_id, actor_kind, action, subject, details,
                correlation_id, created_at`,
     [
@@ -74,7 +73,6 @@ export async function insertAudit(
       input.subject ?? null,
       JSON.stringify(input.details ?? {}),
       input.correlationId ?? null,
-      occurredAt ?? null,
     ],
   );
   const row = result.rows[0];

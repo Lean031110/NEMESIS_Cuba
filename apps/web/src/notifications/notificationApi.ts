@@ -140,7 +140,7 @@ function baseUrl(): string {
   return (import.meta.env['VITE_API_URL'] ?? '').replace(/\/$/, '');
 }
 
-async function inboxRequest<T>(path: string, init: RequestInit = {}): Promise<InboxResult<T>> {
+async function call<T>(path: string, init: RequestInit = {}): Promise<InboxResult<T>> {
   const headers: Record<string, string> = { accept: 'application/json' };
   if (init.body !== undefined) headers['content-type'] = 'application/json';
   const csrf = readCsrfToken();
@@ -149,7 +149,6 @@ async function inboxRequest<T>(path: string, init: RequestInit = {}): Promise<In
   }
   let response: Response;
   try {
-    init.signal?.throwIfAborted();
     response = await fetch(`${baseUrl()}${path}`, {
       ...init,
       headers: { ...headers, ...(init.headers as Record<string, string> | undefined) },
@@ -164,11 +163,7 @@ async function inboxRequest<T>(path: string, init: RequestInit = {}): Promise<In
   } catch {
     body = null;
   }
-  if (init.signal?.aborted) return { ok: false, status: 0, error: 'transport' };
-  if (response.ok) {
-    if (body === null) return { ok: false, status: response.status, error: 'server' };
-    return { ok: true, data: body as T };
-  }
+  if (response.ok) return { ok: true, data: body as T };
   const error = (body as { error?: string } | null)?.error;
   return {
     ok: false,
@@ -177,78 +172,70 @@ async function inboxRequest<T>(path: string, init: RequestInit = {}): Promise<In
   };
 }
 
-export function createHttpInboxApi(
-  signal?: AbortSignal | (() => AbortSignal | undefined),
-): InboxApi {
-  const call = <T>(path: string, init?: RequestInit) =>
-    inboxRequest<T>(path, { ...init, signal: typeof signal === 'function' ? signal() : signal });
-  return {
-    list(worldId, options = {}) {
-      const params = new URLSearchParams();
-      if (options.limit !== undefined) params.set('limit', String(options.limit));
-      if (options.cursor !== undefined) params.set('cursor', options.cursor);
-      if (options.category !== undefined) params.set('category', options.category);
-      if (options.unreadOnly !== undefined) params.set('unread', String(options.unreadOnly));
-      if (options.includeArchived !== undefined) {
-        params.set('archived', String(options.includeArchived));
-      }
-      const query = params.toString();
-      return call<InboxPage>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications${query === '' ? '' : `?${query}`}`,
-      );
-    },
-    sync(worldId, options = {}) {
-      const params = new URLSearchParams();
-      if (options.since !== undefined) params.set('since', options.since);
-      if (options.limit !== undefined) params.set('limit', String(options.limit));
-      if (options.category !== undefined) params.set('category', options.category);
-      const query = params.toString();
-      return call<InboxSyncPage>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/sync${query === '' ? '' : `?${query}`}`,
-      );
-    },
-    unreadCount(worldId) {
-      return call<UnreadCount>(`/worlds/${encodeURIComponent(worldId)}/notifications/unread-count`);
-    },
-    markRead(worldId, notificationId) {
-      return call<InboxNotification>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/${encodeURIComponent(notificationId)}/read`,
-        { method: 'POST' },
-      );
-    },
-    markManyRead(worldId, ids) {
-      return call<{ updated: number; unreadCount: number }>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/read`,
-        { method: 'POST', body: JSON.stringify({ ids }) },
-      );
-    },
-    markAllRead(worldId) {
-      return call<{ updated: number; unreadCount: number }>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/read-all`,
-        { method: 'POST' },
-      );
-    },
-    archive(worldId, notificationId) {
-      return call<InboxNotification>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/${encodeURIComponent(notificationId)}/archive`,
-        { method: 'POST' },
-      );
-    },
-    getPreferences(worldId) {
-      return call<{ items: readonly InboxPreference[] }>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/preferences`,
-      ).then((result) => (result.ok ? { ok: true as const, data: result.data.items } : result));
-    },
-    updatePreferences(worldId, items) {
-      return call<{ items: readonly InboxPreference[] }>(
-        `/worlds/${encodeURIComponent(worldId)}/notifications/preferences`,
-        { method: 'PUT', body: JSON.stringify({ items }) },
-      ).then((result) => (result.ok ? { ok: true as const, data: result.data.items } : result));
-    },
-  };
-}
-
-export const httpInboxApi = createHttpInboxApi();
+export const httpInboxApi: InboxApi = {
+  list(worldId, options = {}) {
+    const params = new URLSearchParams();
+    if (options.limit !== undefined) params.set('limit', String(options.limit));
+    if (options.cursor !== undefined) params.set('cursor', options.cursor);
+    if (options.category !== undefined) params.set('category', options.category);
+    if (options.unreadOnly !== undefined) params.set('unread', String(options.unreadOnly));
+    if (options.includeArchived !== undefined) {
+      params.set('archived', String(options.includeArchived));
+    }
+    const query = params.toString();
+    return call<InboxPage>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications${query === '' ? '' : `?${query}`}`,
+    );
+  },
+  sync(worldId, options = {}) {
+    const params = new URLSearchParams();
+    if (options.since !== undefined) params.set('since', options.since);
+    if (options.limit !== undefined) params.set('limit', String(options.limit));
+    if (options.category !== undefined) params.set('category', options.category);
+    const query = params.toString();
+    return call<InboxSyncPage>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/sync${query === '' ? '' : `?${query}`}`,
+    );
+  },
+  unreadCount(worldId) {
+    return call<UnreadCount>(`/worlds/${encodeURIComponent(worldId)}/notifications/unread-count`);
+  },
+  markRead(worldId, notificationId) {
+    return call<InboxNotification>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/${encodeURIComponent(notificationId)}/read`,
+      { method: 'POST' },
+    );
+  },
+  markManyRead(worldId, ids) {
+    return call<{ updated: number; unreadCount: number }>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/read`,
+      { method: 'POST', body: JSON.stringify({ ids }) },
+    );
+  },
+  markAllRead(worldId) {
+    return call<{ updated: number; unreadCount: number }>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/read-all`,
+      { method: 'POST' },
+    );
+  },
+  archive(worldId, notificationId) {
+    return call<InboxNotification>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/${encodeURIComponent(notificationId)}/archive`,
+      { method: 'POST' },
+    );
+  },
+  getPreferences(worldId) {
+    return call<{ items: readonly InboxPreference[] }>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/preferences`,
+    ).then((result) => (result.ok ? { ok: true as const, data: result.data.items } : result));
+  },
+  updatePreferences(worldId, items) {
+    return call<{ items: readonly InboxPreference[] }>(
+      `/worlds/${encodeURIComponent(worldId)}/notifications/preferences`,
+      { method: 'PUT', body: JSON.stringify({ items }) },
+    ).then((result) => (result.ok ? { ok: true as const, data: result.data.items } : result));
+  },
+};
 
 export function inboxErrorMessage(error: InboxError): string {
   switch (error) {

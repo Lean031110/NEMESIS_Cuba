@@ -12,4 +12,3 @@ export * from './housing-visual.js';
 export * from './characterAppearance.js';
 export * from './avatarSprite.js';
 export * from './markdown.js';
-export * from './institution.js';

@@ -1406,12 +1406,7 @@ export function registerAuthGuard(app: FastifyInstance, options: AuthRouteOption
       return;
     }
     const path = request.url.split('?')[0] ?? request.url;
-    // Player institution mutations require an explicit origin, including non-browser clients.
-    const route = request.routeOptions.url ?? '';
-    const institutions = '/worlds/:worldId/player-institutions';
-    const missingOrigin =
-      !request.headers.origin && (route === institutions || route.startsWith(institutions + '/'));
-    if (missingOrigin || !originAllowed(request, config)) {
+    if (!originAllowed(request, config)) {
       return reply.code(403).send({ error: 'forbidden_origin' });
     }
     if (publicMutations.has(path)) {

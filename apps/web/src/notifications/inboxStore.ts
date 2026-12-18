@@ -45,7 +45,7 @@ export interface NotificationInboxOptions {
   readonly worldId: string;
   readonly api?: InboxApi;
   /** Se invoca una sola vez cuando la sesión deja de ser válida (HTTP 401). */
-  readonly onSessionInvalidated?: () => boolean | void;
+  readonly onSessionInvalidated?: () => void;
 }
 
 const PAGE_SIZE = 20;
@@ -76,25 +76,10 @@ function initialState(): InboxState {
 export class NotificationInboxStore {
   readonly #worldId: string;
   readonly #api: InboxApi;
-  readonly #onSessionInvalidated: (() => boolean | void) | undefined;
+  readonly #onSessionInvalidated: (() => void) | undefined;
   readonly #listeners = new Set<() => void>();
   #state: InboxState = initialState();
   #generation = 0;
-  #pendingWrites = 0;
-  #settledWrites = 0;
-  #needsRefresh = false;
-  renewSession(): void {
-    if (this.#state.sessionInvalidated) this.#set({ sessionInvalidated: false });
-  }
-  async #optimistic<T>(write: () => Promise<T>): Promise<T> {
-    this.#pendingWrites++;
-    try {
-      return await write();
-    } finally {
-      this.#pendingWrites--;
-      this.#settledWrites++;
-    }
-  }
   #preferencesGeneration = 0;
   #lastSequence = 0;
 
@@ -121,7 +106,7 @@ export class NotificationInboxStore {
   }
 
   #invalidateSession(): void {
-    const alreadyInvalidated = this.#state.sessionInvalidated;
+    if (this.#state.sessionInvalidated) return;
     this.#generation += 1;
     this.#preferencesGeneration += 1;
     this.#lastSequence = 0;
@@ -133,7 +118,7 @@ export class NotificationInboxStore {
       offline: false,
     };
     for (const listener of this.#listeners) listener();
-    if (!alreadyInvalidated && this.#onSessionInvalidated?.() === false) this.renewSession();
+    this.#onSessionInvalidated?.();
   }
 
   #applyInboxError(error: Parameters<typeof inboxErrorMessage>[0]): void {
@@ -160,7 +145,6 @@ export class NotificationInboxStore {
 
   async load(options: { silent?: boolean } = {}): Promise<void> {
     const generation = ++this.#generation;
-    const settled = this.#settledWrites;
     const filter = this.#state.filter;
     const category = this.#state.category;
     this.#set(
@@ -178,7 +162,6 @@ export class NotificationInboxStore {
     }
     const unread = await this.#api.unreadCount(this.#worldId);
     if (!this.#current(generation)) return;
-    this.#needsRefresh = !unread.ok || this.#pendingWrites > 0 || settled !== this.#settledWrites;
     const items = list.data.items;
     const maxSequence = Math.max(0, ...items.map((item) => item.sequence));
     const firstHydration = !this.#state.hydrated;
@@ -246,7 +229,7 @@ export class NotificationInboxStore {
 
   /** Sincroniza solo lo nuevo. Si aún no hay hidratación, recarga la primera página. */
   async syncNew(): Promise<void> {
-    if (this.#needsRefresh || !this.#state.hydrated || this.#lastSequence === 0) {
+    if (!this.#state.hydrated || this.#lastSequence === 0) {
       await this.load({ silent: true });
       return;
     }
@@ -323,7 +306,7 @@ export class NotificationInboxStore {
             ),
       unreadCount: Math.max(0, this.#state.unreadCount - 1),
     });
-    const result = await this.#optimistic(() => this.#api.markRead(this.#worldId, notificationId));
+    const result = await this.#api.markRead(this.#worldId, notificationId);
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -345,7 +328,7 @@ export class NotificationInboxStore {
       unreadCount: 0,
       unreadByCategory: {},
     });
-    const result = await this.#optimistic(() => this.#api.markAllRead(this.#worldId));
+    const result = await this.#api.markAllRead(this.#worldId);
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -362,7 +345,7 @@ export class NotificationInboxStore {
       unreadCount:
         target.readAt === null ? Math.max(0, this.#state.unreadCount - 1) : this.#state.unreadCount,
     });
-    const result = await this.#optimistic(() => this.#api.archive(this.#worldId, notificationId));
+    const result = await this.#api.archive(this.#worldId, notificationId);
     if (!this.#current(generation)) return;
     if (!result.ok) {
       this.#fail(result, generation);
@@ -417,13 +400,6 @@ export class NotificationInboxStore {
     }
     this.#set({ preferences: result.data, preferencesError: null });
     return { ok: true };
-  }
-
-  cancelPendingReads(): void {
-    if (this.#pendingWrites) this.#needsRefresh = true;
-    this.#generation++;
-    this.#preferencesGeneration++;
-    this.#set({ loading: false, loadingMore: false, refreshing: false, preferencesLoading: false });
   }
 
   dispose(): void {

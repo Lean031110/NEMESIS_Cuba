@@ -6,7 +6,6 @@ export type MigrationReadiness =
   'ready' | 'missing' | 'pending' | 'unknown' | 'incoherent' | 'unreadable';
 
 export interface ReadinessInspection {
-  readonly metabolism?: 'ok' | 'unavailable';
   readonly database: 'ok' | 'unavailable';
   readonly migrations: MigrationReadiness;
   readonly applied: number;
@@ -36,7 +35,6 @@ export async function inspectReadiness(
   pool: Pool,
   expected: readonly MigrationIdentity[],
   kernel?: { snapshot(): KernelSnapshot },
-  checkMetabolismPolicy?: () => Promise<void>,
 ): Promise<ReadinessInspection> {
   const kernelView =
     kernel === undefined
@@ -121,18 +119,8 @@ export async function inspectReadiness(
     const row = appliedByVersion.get(migration.version);
     return row === undefined || row.name !== migration.name || row.checksum !== migration.checksum;
   });
-  let metabolism: ReadinessInspection['metabolism'];
-  if (checkMetabolismPolicy && !incoherent) {
-    try {
-      await checkMetabolismPolicy();
-      metabolism = 'ok';
-    } catch {
-      metabolism = 'unavailable';
-    }
-  }
   return {
     database: 'ok',
-    ...(metabolism && { metabolism }),
     migrations: incoherent ? 'incoherent' : 'ready',
     applied: applied.length,
     expected: expected.length,

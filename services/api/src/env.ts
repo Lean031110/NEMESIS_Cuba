@@ -1,5 +1,3 @@
-import { readMetabolismSettings } from '@nemesis/runtime';
-
 export type NodeEnv = 'development' | 'test' | 'staging' | 'production';
 export type MailTransportKind = 'capture' | 'smtp' | 'brevo_api' | 'disabled';
 
@@ -18,8 +16,6 @@ export interface ApiEnv {
   kernelRetryMaxDelayMs: number;
   kernelRecoveryIntervalMs: number;
   /** Chat: interruptores de producto, límites y moderación. */
-  tickMs: number;
-  lifeRates: { energyDecayPerHour: number; satietyDecayPerHour: number };
   chatEnabled: boolean;
   chatPrivateEnabled: boolean;
   notificationsEnabled: boolean;
@@ -58,7 +54,6 @@ export interface EnvIssue {
     | 'NODE_ENV'
     | 'WORLD_ID'
     | 'PORT'
-    | 'TICK_MS'
     | 'DATABASE_URL'
     | 'DB_POOL_MAX'
     | 'SHUTDOWN_TIMEOUT_MS'
@@ -66,9 +61,6 @@ export interface EnvIssue {
     | 'KERNEL_RETRY_DELAY_MS'
     | 'KERNEL_RETRY_MAX_DELAY_MS'
     | 'KERNEL_RECOVERY_INTERVAL_MS'
-    | 'METABOLISM_ENERGY_DECAY_PER_HOUR'
-    | 'METABOLISM_SATIETY_DECAY_PER_HOUR'
-    | 'METABOLISM_HUNGER_GAIN_PER_HOUR'
     | 'CHAT_ENABLED'
     | 'CHAT_PRIVATE_ENABLED'
     | 'NOTIFICATIONS_ENABLED'
@@ -247,7 +239,6 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
     }
     return value === 'true';
   };
-  const { tickMs, lifeRates } = readMetabolismSettings(source, (issue) => issues.push(issue));
   const chatEnabled = parseBool('CHAT_ENABLED', source['CHAT_ENABLED'], !isProductionLike);
   const notificationsEnabled = parseBool(
     'NOTIFICATIONS_ENABLED',
@@ -571,8 +562,6 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnvR
       kernelRetryDelayMs,
       kernelRetryMaxDelayMs,
       kernelRecoveryIntervalMs,
-      tickMs,
-      lifeRates,
       chatEnabled,
       notificationsEnabled,
       chatPrivateEnabled,

@@ -1,4 +1,3 @@
-import { Meter } from '../ui';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
@@ -135,7 +134,7 @@ export function GameView({
     });
     clientRef.current = client;
     void client.sync().then((synced) => {
-      if (clientRef.current === client && synced === null) {
+      if (synced === null) {
         confirmedRef.current(null);
         setStatus((current) =>
           current.startsWith('conectado') || current.startsWith('sin conexión')
@@ -203,7 +202,7 @@ export function GameView({
       clientRef.current = null;
     };
     // La escena se monta una vez; los NPC llegan por `setNpcs`.
-  }, [api, acceptState]);
+  }, [api]);
 
   useEffect(() => {
     sceneRef.current?.setNpcs(npcs);
@@ -231,14 +230,7 @@ export function GameView({
           <span data-testid="hud-havana">🇨🇺 {havana}</span>
           <span data-testid="hud-world-clock">{worldClockLabel(clockMs)}</span>
           <span data-testid="hud-location">{locationName}</span>
-          <span
-            data-testid="hud-life"
-            className={
-              (energy !== null && energy <= 25) || (hunger !== null && hunger <= 25)
-                ? 'is-low'
-                : undefined
-            }
-          >
+          <span data-testid="hud-life">
             ⚡ {energy === null ? '—' : Math.round(energy)} · 🍽{' '}
             {hunger === null ? '—' : Math.round(hunger)}
           </span>
@@ -254,19 +246,13 @@ export function GameView({
       </div>
       <div ref={hostRef} className="game-canvas" role="img" aria-label="Barrio Primer Encuentro" />
       <div className="hud-vitals" aria-hidden="true">
-        <div className={energy !== null && energy <= 25 ? 'is-low' : undefined}>
-          {energy === null ? (
-            <span>Energía: —</span>
-          ) : (
-            <Meter label="Energía" value={energy} tone={energy <= 25 ? 'danger' : 'energy'} />
-          )}
+        <div>
+          <span>Energía</span>
+          <progress max={100} value={energy ?? 0} />
         </div>
-        <div className={hunger !== null && hunger <= 25 ? 'is-low' : undefined}>
-          {hunger === null ? (
-            <span>Saciedad: —</span>
-          ) : (
-            <Meter label="Saciedad" value={hunger} tone={hunger <= 25 ? 'danger' : 'energy'} />
-          )}
+        <div>
+          <span>Saciedad</span>
+          <progress max={100} value={hunger ?? 0} />
         </div>
       </div>
       {selectedNpc !== null && (

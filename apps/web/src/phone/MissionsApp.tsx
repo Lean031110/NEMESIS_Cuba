@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
+import { useCallback, useEffect, useState, type JSX } from 'react';
 import { errorLabel } from '../api/client';
 import type { PhoneApi } from '../api/phoneApi';
 import type { MissionProgressView } from '../api/types';
@@ -6,11 +6,9 @@ import { formatMinor } from './format';
 
 export function MissionsApp({
   api,
-  sessionSignal,
   onChanged,
 }: {
   readonly api: PhoneApi;
-  readonly sessionSignal?: AbortSignal | undefined;
   readonly onChanged: () => void;
 }): JSX.Element {
   const [missions, setMissions] = useState<MissionProgressView[]>([]);
@@ -18,27 +16,17 @@ export function MissionsApp({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const generation = useRef(0);
   const load = useCallback(async (): Promise<void> => {
-    if (sessionSignal?.aborted) return;
-    const id = ++generation.current;
-    const current = () => !sessionSignal?.aborted && id === generation.current;
     try {
       const response = await api.missions();
-      if (current()) {
-        setError(null);
-        setMissions(response.items);
-      }
+      setMissions(response.items);
     } catch (caught) {
-      if (current()) setError(errorLabel(caught));
+      setError(errorLabel(caught));
     }
-  }, [api, sessionSignal]);
+  }, [api]);
 
   useEffect(() => {
     void load();
-    return () => {
-      generation.current++;
-    };
   }, [load]);
 
   async function claim(mission: MissionProgressView): Promise<void> {

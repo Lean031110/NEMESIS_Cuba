@@ -10,7 +10,6 @@ import { relativeTime } from './format';
 import { useChatSocket, type ChatSocketStatus } from './useChatSocket';
 
 export interface ChatAppProps {
-  readonly sessionSignal?: AbortSignal | undefined;
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly targetId: string | null;
@@ -54,7 +53,6 @@ function isUnauthorized(error: unknown): boolean {
 }
 
 export function ChatApp({
-  sessionSignal,
   api,
   session,
   targetId,
@@ -234,13 +232,13 @@ export function ChatApp({
   }, [loadConversations]);
 
   useEffect(() => {
-    if (sessionSignal?.aborted || targetId === null) return;
+    if (targetId === null) return;
     const requestId = ++targetRequestRef.current;
     let cancelled = false;
     void api
       .openPrivateChat(targetId)
       .then((conversation) => {
-        if (sessionSignal?.aborted || cancelled || requestId !== targetRequestRef.current) return;
+        if (cancelled || requestId !== targetRequestRef.current) return;
         applyConversation(conversation);
         setActiveId(conversation.conversationId);
         // Una lista anterior al POST puede llegar tarde y borrar el privado
@@ -249,7 +247,7 @@ export function ChatApp({
         onTargetConsumed();
       })
       .catch((caught) => {
-        if (sessionSignal?.aborted || cancelled || requestId !== targetRequestRef.current) return;
+        if (cancelled || requestId !== targetRequestRef.current) return;
         if (isUnauthorized(caught)) onSessionRevoked();
         else setListError(errorLabel(caught));
       });
@@ -257,14 +255,14 @@ export function ChatApp({
       cancelled = true;
       targetRequestRef.current += 1;
     };
-  }, [api, applyConversation, onSessionRevoked, onTargetConsumed, targetId, sessionSignal]);
+  }, [api, applyConversation, onSessionRevoked, onTargetConsumed, targetId]);
 
   useEffect(() => {
-    if (sessionSignal?.aborted || conversationTarget === null) return;
+    if (conversationTarget === null) return;
     let active = true;
     void loadConversations()
       .then((items) => {
-        if (!active || sessionSignal?.aborted) return;
+        if (!active) return;
         if (!items.some((item) => item.conversationId === conversationTarget.conversationId)) {
           setListError('La conversación de origen ya no está disponible para este personaje.');
           onConversationConsumed();
@@ -274,12 +272,12 @@ export function ChatApp({
         onConversationConsumed();
       })
       .catch((caught) => {
-        if (active && !sessionSignal?.aborted) setListError(errorLabel(caught));
+        if (active) setListError(errorLabel(caught));
       });
     return () => {
       active = false;
     };
-  }, [conversationTarget, loadConversations, onConversationConsumed, sessionSignal]);
+  }, [conversationTarget, loadConversations, onConversationConsumed]);
 
   useEffect(() => {
     const timer = setInterval(() => void loadConversations().catch(() => undefined), 10_000);
@@ -306,8 +304,8 @@ export function ChatApp({
     if (activeId === null) return;
     const conversation = conversationsRef.current.find((item) => item.conversationId === activeId);
     if (conversation === undefined) return;
-    if (!sessionSignal?.aborted) void loadActive(conversation);
-  }, [activeId, loadActive, sessionSignal]);
+    void loadActive(conversation);
+  }, [activeId, loadActive]);
 
   useEffect(() => {
     if (activeId === null) return undefined;
@@ -607,6 +605,12 @@ export function ChatApp({
       <aside className="chat-list">
         <div className="chat-list__head">
           <h2>Mensajes</h2>
+          <span
+            className={`socket-dot socket-dot--${status}`}
+            title={status}
+            data-testid="chat-socket-status"
+            data-status={status}
+          />
         </div>
         {conversations.length === 0 && <p className="muted small">Aún no hay conversaciones.</p>}
         {conversations.map((conversation) => (
@@ -651,18 +655,6 @@ export function ChatApp({
                 <h3 data-testid="chat-thread-title">{conversationLabel(active)}</h3>
                 <small>
                   {active.status === 'read_only' ? 'canal de solo lectura' : 'privado con amistad'}
-                  {' · '}
-                  <span role="status" data-testid="chat-socket-status" data-status={status}>
-                    <span className={`socket-dot socket-dot--${status}`} aria-hidden="true" />{' '}
-                    {
-                      {
-                        live: 'En línea',
-                        connecting: 'Conectando',
-                        reconnecting: 'Reconectando',
-                        offline: 'Sin conexión',
-                      }[status]
-                    }
-                  </span>
                 </small>
               </div>
               {hasMore && (

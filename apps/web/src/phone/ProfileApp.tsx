@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type JSX } from 'react';
+import { useEffect, useState, type FormEvent, type JSX } from 'react';
 import {
   getPrivateProfile,
   updatePrivateProfile,
@@ -11,17 +11,11 @@ import type { ProfileView } from '../api/types';
 
 export interface ProfileAppProps {
   readonly api: PhoneApi;
-  readonly sessionSignal?: AbortSignal | undefined;
   readonly session: AuthSession;
   readonly onCopyId: (id: string) => void;
 }
 
-export function ProfileApp({
-  api,
-  sessionSignal,
-  session,
-  onCopyId,
-}: ProfileAppProps): JSX.Element {
+export function ProfileApp({ api, session, onCopyId }: ProfileAppProps): JSX.Element {
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [privateProfile, setPrivateProfile] = useState<PrivateProfile | null>(null);
   const [busy, setBusy] = useState(false);
@@ -31,63 +25,29 @@ export function ProfileApp({
   const [notice, setNotice] = useState<string | null>(null);
   const [privateNotice, setPrivateNotice] = useState<string | null>(null);
 
-  const [reloadKey, setReloadKey] = useState(0);
-  const draftVersion = useRef<number | null>(null);
-  const publicWrite = useRef(0);
-  const privateWrite = useRef(0);
   useEffect(() => {
-    const publicAt = publicWrite.current,
-      privateAt = privateWrite.current;
-    if (sessionSignal?.aborted) return;
     let active = true;
     void api
       .profile()
       .then((next) => {
-        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted) {
-          if (draftVersion.current === null) setProfile(next);
-          setError(null);
-        }
+        if (active) setProfile(next);
       })
       .catch((caught) => {
-        if (active && publicAt === publicWrite.current && !sessionSignal?.aborted)
-          setError(errorLabel(caught));
+        if (active) setError(errorLabel(caught));
       });
     void getPrivateProfile().then((result) => {
-      if (!active || privateAt !== privateWrite.current || sessionSignal?.aborted) return;
-      if (result.ok) {
-        setPrivateProfile(result.data);
-        setPrivateError(null);
-      } else setPrivateError(result.error);
+      if (!active) return;
+      if (result.ok) setPrivateProfile(result.data);
+      else setPrivateError(result.error);
     });
     return () => {
       active = false;
     };
-  }, [api, sessionSignal]);
-
-  async function discardDraft(): Promise<void> {
-    if (busy || sessionSignal?.aborted) return;
-    setBusy(true);
-    setNotice(null);
-    setError(null);
-    publicWrite.current++;
-    try {
-      const next = await api.profile();
-      if (sessionSignal?.aborted) return;
-      publicWrite.current++;
-      draftVersion.current = null;
-      setProfile(next);
-      setReloadKey((key) => key + 1);
-      setNotice('Perfil recargado desde el servidor.');
-    } catch (caught) {
-      setError(errorLabel(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
+  }, [api]);
 
   async function save(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (profile === null || busy || sessionSignal?.aborted) return;
+    if (profile === null) return;
     const data = new FormData(event.currentTarget);
     setBusy(true);
     setError(null);
@@ -102,10 +62,8 @@ export function ProfileApp({
         showCity: data.get('showCity') === 'on',
         showProvince: data.get('showProvince') === 'on',
         showOccupation: data.get('showOccupation') === 'on',
-        expectedVersion: draftVersion.current ?? profile.version,
+        expectedVersion: profile.version,
       });
-      publicWrite.current++;
-      draftVersion.current = null;
       setProfile(next);
       setNotice('Perfil guardado. La versión avanzó en el servidor.');
     } catch (caught) {
@@ -130,7 +88,6 @@ export function ProfileApp({
         setPrivateError(result.error);
         return;
       }
-      privateWrite.current++;
       setPrivateProfile(result.data);
       setPrivateNotice('Datos privados guardados.');
     } catch (caught) {
@@ -169,50 +126,27 @@ export function ProfileApp({
       {notice !== null && <p className="inline-notice">{notice}</p>}
 
       {profile !== null && (
-        <form
-          key={`${profile.version}:${reloadKey}`}
-          className="profile-form"
-          onChange={() => {
-            draftVersion.current ??= profile.version;
-          }}
-          onSubmit={(event) => void save(event)}
-        >
+        <form className="profile-form" onSubmit={(event) => void save(event)}>
           <label>
             Bio
-            <textarea
-              disabled={busy}
-              name="bio"
-              defaultValue={profile.bio ?? ''}
-              maxLength={280}
-              rows={3}
-            />
+            <textarea name="bio" defaultValue={profile.bio ?? ''} maxLength={280} rows={3} />
           </label>
           <div className="field-row">
             <label>
               Ciudad
-              <input disabled={busy} name="city" defaultValue={profile.city ?? ''} maxLength={80} />
+              <input name="city" defaultValue={profile.city ?? ''} maxLength={80} />
             </label>
             <label>
               Provincia
-              <input
-                disabled={busy}
-                name="province"
-                defaultValue={profile.province ?? ''}
-                maxLength={80}
-              />
+              <input name="province" defaultValue={profile.province ?? ''} maxLength={80} />
             </label>
           </div>
           <label>
             Ocupación
-            <input
-              disabled={busy}
-              name="occupation"
-              defaultValue={profile.occupation ?? ''}
-              maxLength={80}
-            />
+            <input name="occupation" defaultValue={profile.occupation ?? ''} maxLength={80} />
           </label>
 
-          <fieldset disabled={busy}>
+          <fieldset>
             <legend>Qué pueden ver otras personas</legend>
             <label className="check">
               <input type="checkbox" name="showBio" defaultChecked={profile.visibility.bio} /> Bio
@@ -241,9 +175,6 @@ export function ProfileApp({
 
           <button type="submit" className="primary" disabled={busy}>
             {busy ? 'Guardando…' : 'Guardar perfil'}
-          </button>
-          <button type="button" disabled={busy} onClick={() => void discardDraft()}>
-            Descartar cambios y recargar perfil
           </button>
           <p className="muted tiny">
             Versión actual: {profile.version}. Los cambios usan control optimista.

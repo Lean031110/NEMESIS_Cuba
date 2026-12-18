@@ -17,7 +17,6 @@ export interface HttpMovementApiOptions {
   readonly baseUrl?: string;
   readonly worldId: string;
   readonly fetchImpl?: typeof fetch;
-  readonly sessionSignal?: AbortSignal;
 }
 
 async function parseState(response: Response): Promise<AuthoritativeState | MoveApiResult> {
@@ -63,12 +62,10 @@ export class HttpMovementApi implements MovementApi {
   readonly #baseUrl: string;
   readonly #worldId: string;
   readonly #fetch: typeof fetch;
-  readonly #sessionSignal?: AbortSignal;
 
   constructor(options: HttpMovementApiOptions) {
     this.#baseUrl = (options.baseUrl ?? '').replace(/\/$/, '');
     this.#worldId = options.worldId;
-    this.#sessionSignal = options.sessionSignal;
     // `fetch` debe invocarse como función global: guardarlo y llamarlo como
     // método lanza «Illegal invocation» en el navegador.
     this.#fetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
@@ -90,9 +87,7 @@ export class HttpMovementApi implements MovementApi {
 
   async getState(): Promise<AuthoritativeState | MoveApiResult> {
     try {
-      this.#sessionSignal?.throwIfAborted();
       const response = await this.#fetch(this.#url('/players/me/position'), {
-        signal: this.#sessionSignal,
         headers: this.#headers(),
         credentials: 'same-origin',
       });
@@ -110,7 +105,6 @@ export class HttpMovementApi implements MovementApi {
     readonly signal: AbortSignal;
   }): Promise<MoveApiResult> {
     try {
-      this.#sessionSignal?.throwIfAborted();
       const response = await this.#fetch(this.#url('/players/me/movement'), {
         method: 'POST',
         headers: {
@@ -120,9 +114,7 @@ export class HttpMovementApi implements MovementApi {
           'idempotency-key': input.idempotencyKey,
         },
         credentials: 'same-origin',
-        signal: this.#sessionSignal
-          ? AbortSignal.any([this.#sessionSignal, input.signal])
-          : input.signal,
+        signal: input.signal,
         body: JSON.stringify({ direction: input.direction, sequence: input.sequence }),
       });
       const parsed = await parseState(response);
