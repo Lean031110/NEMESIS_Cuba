@@ -97,7 +97,7 @@ async function main() {
         try {
           await db.query('BEGIN');
           await db.query(
-            'LOCK runtime_world, runtime_jobs, runtime_events, runtime_outbox, economy_cycle_run, economy_payroll_run IN EXCLUSIVE MODE',
+            'LOCK runtime_world, runtime_jobs, runtime_events, runtime_outbox, economy_cycle_run, economy_indicator_snapshot, economy_payroll_run IN EXCLUSIVE MODE',
           );
           const id = 'handoff-lab';
           await db.query(
@@ -123,6 +123,8 @@ async function main() {
             `INSERT INTO economy_payroll_run(world_id,run_id,company_id,day,gross_minor,tax_minor,net_minor,status,idempotency_key)
               VALUES($1,gen_random_uuid(),'lab','1970-01-02',10,0,10,'paid','lab-payroll')`,
             `INSERT INTO economy_cycle_run(world_id,cycle_kind,cycle_no,status) VALUES($1,'production',1,'completed')`,
+            `INSERT INTO economy_indicator_snapshot(world_id,cycle_no,money_supply_minor,inflation_bp,production_units,consumption_units,unemployment_bp,avg_wage_minor,unsatisfied_units,imports_minor,exports_minor,treasury_cash_minor)
+              VALUES($1,1,0,0,0,0,0,0,0,0,0,0)`,
             `INSERT INTO runtime_outbox(world_id,id,topic,payload,dedupe_key,created_at_ms) VALUES($1,'message','economy.world.daily','{"cycle":1}','economy.world.daily:1:apply',1)`,
             `INSERT INTO runtime_events(world_id,sequence,id,type,version,producer,subject,tick,payload,idempotency_key,previous_hash,hash,recorded_at)
             VALUES($1,1,'event','daily',1,'worker','economy-world-daily-1',1440,'{}','event-1',repeat('0',64),repeat('1',64),now())`,
@@ -432,24 +434,29 @@ async function main() {
           );
           assert.deepEqual(await audit(), before);
           for (const sql of [
+            "UPDATE runtime_jobs SET payload=jsonb_set(payload,'{scheduledTick}','null') WHERE world_id=$1 AND id='economy-world-daily-1'",
+            "UPDATE runtime_outbox SET payload=payload || '{\"extra\":true}' WHERE world_id=$1 AND dedupe_key='economy.world.daily:1:apply'",
             "UPDATE runtime_events SET tick=1444 WHERE world_id=$1 AND subject='economy-world-daily-1'",
             "UPDATE runtime_outbox SET payload=jsonb_set(payload,'{tick}','1444') WHERE world_id=$1 AND dedupe_key='economy.world.daily:1:apply'",
             "UPDATE economy_cycle_run SET metrics=metrics-'dailyReceipt' WHERE world_id=$1 AND cycle_kind='indicators' AND cycle_no=1",
           ]) {
             await db.query('BEGIN');
-            await db.query(sql, [id]);
-            await assert.rejects(
-              verifyDailyCoverage(sqlClientFrom(db), id, {
-                epochMs: WORLD_EPOCH_MS,
-                tickMs: TICK_MS,
-                tick: 1445,
-              }),
-              /evidencia|recibo/,
-            );
-            await db.query('ROLLBACK');
+            try {
+              await db.query(sql, [id]);
+              await assert.rejects(
+                verifyDailyCoverage(sqlClientFrom(db), id, {
+                  epochMs: WORLD_EPOCH_MS,
+                  tickMs: TICK_MS,
+                  tick: 1445,
+                }),
+                /evidencia|recibo|calendario/,
+              );
+            } finally {
+              await db.query('ROLLBACK');
+            }
           }
         } finally {
-          db.release();
+          db.release(db.getTransactionStatus() !== 'I');
         }
       },
     );
@@ -1354,6 +1361,28 @@ async function main() {
         idempotencyKey: 'lab-foreign-tick-1',
       });
       assert.equal(order.arriveTick, 1000 + 6);
+      const trade = await pool.query(
+        'SELECT cycle_no FROM economy_foreign_trade_order WHERE world_id=$1 AND order_id=$2',
+        [WORLD, order.orderId],
+      );
+      assert.equal(Number(trade.rows[0].cycle_no), 1);
+      await pool.query('UPDATE runtime_world SET tick=4500, tick_ms=30000 WHERE id=$1', [WORLD]);
+      const manual = await world.createProductionOrder({
+        worldId: WORLD,
+        companyId: 'muebles_coop',
+        characterId: 'ana',
+        facilityId: 'carpinteria_coop',
+        recipeId: 'carpinteria',
+        plannedUnits: 1,
+        idempotencyKey: 'lab-production-utc',
+      });
+      const production = await pool.query(
+        'SELECT created_cycle FROM economy_production_order WHERE world_id=$1 AND order_id=$2',
+        [WORLD, manual.orderId],
+      );
+      assert.equal(Number(production.rows[0].created_cycle), 1);
+      const handoff = readFileSync(new URL('./check-order-handoff.sql', import.meta.url), 'utf8');
+      await assert.rejects(pool.query(handoff), /Conciliar órdenes históricas/);
       await pool.query(`DELETE FROM runtime_world WHERE id = $1`, [WORLD]);
     });
 

@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:cab7d67d013c827bee636f7dd6f29b89a343e8abaf0cb82f7d6295710e0eb4ce -->
+
 # 42 — Lista maestra de preparación para implementación
+
+**2026-12-18 · REQ-B-002 · BLOCKED en staging.** Diagnóstico de 0018/0019 y rechazo del linaje de portal reproducidos en PG17/18. No hay restauración de staging demostrada. [Procedimiento](/docs/operations/CLOUDFLARE_DEPLOYMENT.md#control-previo-de-postgresql).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Este checklist controla evidencia. No se marca “implementado” porque exista un documento, una idea o un commit que no se haya probado.
 

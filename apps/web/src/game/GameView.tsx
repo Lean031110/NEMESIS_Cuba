@@ -69,6 +69,7 @@ export function GameView({
   onConfirmedPosition = () => undefined,
   onOpenPhone = () => undefined,
 }: GameViewProps): JSX.Element {
+  const [following, setFollowing] = useState(true);
   const hostRef = useRef<HTMLDivElement | null>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const clientRef = useRef<AuthoritativeMovementClient | null>(null);
@@ -174,6 +175,7 @@ export function GameView({
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
+      input: { activePointers: 2 },
       parent: host,
       width: 960,
       height: 640,
@@ -212,6 +214,10 @@ export function GameView({
     sceneRef.current?.setPlaceSelection(selectedPlaceId, placeAvailable);
   }, [selectedPlaceId, placeAvailable]);
 
+  useEffect(() => {
+    sceneRef.current?.setFollowing(following);
+  }, [api, following]);
+
   const energy = life?.energy ?? null;
   const hunger = life?.hunger ?? null;
 
@@ -219,7 +225,7 @@ export function GameView({
     <Section className="game-shell">
       <div className="game-hud" data-testid="game-hud">
         <div className="hud-identity">
-          <Badge>HUD</Badge>
+          <Badge>TEST_ONLY</Badge>
           <strong data-testid="hud-player">{playerName}</strong>
           <small data-testid="hud-connection">{status}</small>
           <span className="hud-status" data-testid="movement-status">
@@ -245,6 +251,24 @@ export function GameView({
         </span>
       </div>
       <div ref={hostRef} className="game-canvas" role="img" aria-label="Barrio Primer Encuentro" />
+      <div className="hud-chips" role="group" aria-label="Cámara">
+        <Button
+          type="button"
+          variant="quiet"
+          aria-pressed={following}
+          onClick={() => {
+            setFollowing(!following);
+          }}
+        >
+          {following ? 'Cámara: seguimiento' : 'Cámara: libre'}
+        </Button>
+        <Button type="button" variant="quiet" onClick={() => sceneRef.current?.zoomBy(-0.25)}>
+          Alejar
+        </Button>
+        <Button type="button" variant="quiet" onClick={() => sceneRef.current?.zoomBy(0.25)}>
+          Acercar
+        </Button>
+      </div>
       <div className="hud-vitals" aria-hidden="true">
         <div>
           <span>Energía</span>

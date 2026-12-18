@@ -785,6 +785,23 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(stats.orange > 20, 'debe verse el personaje naranja de la escena');
     });
 
+    await step('camara-libre-y-seguimiento', async () => {
+      const camera = page.getByRole('group', { name: 'Cámara', exact: true });
+      const metrics = page.getByTestId('hud-metrics');
+      const before = await metrics.textContent();
+      const follow = camera.getByRole('button', { name: 'Cámara: seguimiento' });
+      await follow.click();
+      const free = camera.getByRole('button', { name: 'Cámara: libre' });
+      assert.equal(await free.getAttribute('aria-pressed'), 'false');
+      await camera.getByRole('button', { name: 'Acercar' }).click();
+      await free.click();
+      assert.equal(await follow.getAttribute('aria-pressed'), 'true');
+      for (let i = 0; i < 3; i++) await camera.getByRole('button', { name: 'Alejar' }).click();
+      assert.equal(await metrics.textContent(), before, 'la cámara no cambia el estado confirmado');
+      // Esperar el final de la interpolación antes del hit-test de los siete marcadores.
+      await sleep(1000);
+    });
+
     const neighborhood = await page.evaluate(async () => {
       const world = (await (await fetch('/auth/session')).json()).character.worldId;
       return (await fetch(`/worlds/${world}/neighborhood`)).json();

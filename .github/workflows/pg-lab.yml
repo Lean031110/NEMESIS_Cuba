@@ -60,6 +60,10 @@ jobs:
       - name: Dependencias del laboratorio
         run: npm ci --prefix tools/runtime-hardening-pg17
 
+      - name: Reproducir el historial del portal en PostgreSQL embebido
+        if: matrix.pg == '17'
+        run: node --test tools/migrations/inspect-history.test.mjs
+
       - name: Laboratorio completo contra PostgreSQL ${{ matrix.pg }}
         working-directory: tools/runtime-hardening-pg17
         run: |
