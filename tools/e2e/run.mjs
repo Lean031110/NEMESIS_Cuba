@@ -1170,6 +1170,58 @@ async function launchBrowser() {
   }
 }
 
+// La API registra eventos; solo el worker materializa los avisos del chat.
+async function withNotificationWorker(databaseUrl, run) {
+  const worker = spawn(process.execPath, ['services/worker/dist/main.js'], {
+    cwd: REPO_ROOT,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DATABASE_URL: databaseUrl,
+      WORLD_ID: 'nemesis-cuba',
+      WORKER_OWNER: 'e2e-worker',
+      NOTIFICATIONS_ENABLED: 'true',
+      WORKER_POLL_MS: '500',
+    },
+  });
+  const launched = new Promise((resolve, reject) => {
+    worker.once('spawn', resolve);
+    worker.once('error', reject);
+  });
+  const workerEnd = new Promise((resolve) =>
+    worker.once('close', (code, signal) => resolve({ code, signal })),
+  );
+  try {
+    await launched;
+    await run();
+  } finally {
+    if (worker.pid !== undefined && worker.exitCode === null && worker.signalCode === null) {
+      const ended = workerEnd;
+      worker.kill('SIGTERM');
+      let timer;
+      const timeout = new Promise((resolve) => {
+        timer = setTimeout(() => resolve('timeout'), 20000);
+      });
+      const outcome = await Promise.race([ended, timeout]);
+      if (outcome === 'timeout') {
+        process.exitCode = 1;
+        console.error('worker no terminó dentro del plazo');
+        worker.kill('SIGKILL');
+        await ended;
+      }
+      clearTimeout(timer);
+      if (outcome !== 'timeout' && (outcome.code !== 0 || outcome.signal !== null)) {
+        process.exitCode = 1;
+        console.error('Salida anormal del worker', outcome);
+      }
+    } else {
+      process.exitCode = 1;
+      console.error('El worker terminó antes de apagarlo', worker.exitCode, worker.signalCode);
+    }
+  }
+}
+
 async function main() {
   console.log(`E2E ${RUN_ID}`);
   mkdirSync(ARTIFACTS, { recursive: true });
@@ -1277,12 +1329,14 @@ async function main() {
 
     browser = await launchBrowser();
     if (process.argv.includes('--two-player')) {
-      await runTwoPlayer(browser, {
-        webOrigin: WEB_ORIGIN,
-        artifacts: ARTIFACTS,
-        restartApi,
-        password: PASSWORD,
-      });
+      await withNotificationWorker(databaseUrl, () =>
+        runTwoPlayer(browser, {
+          webOrigin: WEB_ORIGIN,
+          artifacts: ARTIFACTS,
+          restartApi,
+          password: PASSWORD,
+        }),
+      );
       console.log(`Artefactos: ${ARTIFACTS}`);
       return;
     }
