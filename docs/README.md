@@ -1,6 +1,6 @@
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-12 (America/Havana).  
+**Última revisión documental:** 2026-12-18 (America/Havana).  
 **Estado del repositorio comprobado en esta revisión:** `Lean031110/NEMESIS_Cuba` es público y su rama predeterminada es `main`. El HEAD de main inspeccionado como base de este lote documental fue `07ee5a38` (2026-12-12). Los estados de otras PR, CI y despliegues son dinámicos y deben comprobarse en GitHub; este índice no los declara como vigentes.  
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
@@ -301,6 +301,14 @@ La infraestructura de prueba PostgreSQL ya está creada en Neon: rama `testing`,
 
 Informe de publicación, equivalencia de árboles, resultados de GitHub Actions y estados reales:
 `docs/status/72_DELIVERY_REPORT_P1_P2.md`.
+
+## Documentos de administración (2026-12-18)
+
+| Documento | Contenido |
+|---|---|
+| `architecture/ADMINISTRATION.md` | autorización administrativa, MFA, CSRF y rutas del panel |
+| `architecture/ADMIN_OPERATIONS.md` | moderación de chat, canales, jugadores, seguridad, auditoría y funciones pendientes |
+| `architecture/CHAT.md` | chat, canales, moderación y auditoría desde `/admin` |
 
 ## Documentos de la entrega backend 2026-12-07
 
