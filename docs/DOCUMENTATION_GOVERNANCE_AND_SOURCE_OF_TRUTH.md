@@ -56,7 +56,7 @@ Usar estos estados de forma estricta:
 - **SPECIFIED:** requisitos aprobados/documentados; no significa que haya código.
 - **IN_PROGRESS:** ejecución iniciada y todavía incompleta.
 - **IMPLEMENTED:** código presente e integrado en la rama indicada.
-- **VERIFIED:** pruebas reproducibles ejecutadas sobre un SHA concreto, con evidencia enlazada.
+- **VERIFIED:** pruebas reproducibles con resultado **PASS** ejecutadas sobre un SHA concreto, con evidencia enlazada. Una ejecución fallida o sin SHA no es VERIFIED.
 - **APPROVED_FOR_RELEASE:** aceptación explícita de requisitos funcionales, seguridad, privacidad, licencia, legalidad y operación.
 - **BLOCKED:** existe un impedimento demostrado y descrito.
 - **DEFERRED:** el trabajo se pospuso expresamente.

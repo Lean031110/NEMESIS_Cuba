@@ -2,6 +2,9 @@
 
 > **HISTORICAL_SNAPSHOT — EVIDENCIA FECHADA.** Este documento conserva el estado, SHA, ramas, PR, pruebas y resultados del momento descrito en su contenido. No representa el estado actual de `main` ni autoriza a repetir acciones de integración/despliegue. Consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md) y la fuente normativa del dominio antes de actuar.
 
+**Atribución:** los resultados locales de este informe no registran un SHA de árbol probado verificable; se conservan como evidencia de su fecha y ambiente, no como PASS atribuible a un commit concreto.
+
+
 
 **Rama:** `integration/verified-backend-foundation`
 **Base:** `feature/economy-core` @ `4899ba4` (PR #21)

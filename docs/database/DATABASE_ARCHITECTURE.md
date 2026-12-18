@@ -144,7 +144,7 @@ prueban desde vacío, upgrade, reejecución y rollback.
 
 ## 7. Migraciones 0012–0013
 
-- `0012_character_time_offset.sql`: añade `time_offset_ms` y `siesta_world_start_ms` a `game_life`. Describe el diseño histórico de exclusión temporal personal; queda **supersedido** por NC-101/102 y no debe usarse como regla futura.
+- `0012_character_time_offset.sql`: añade `time_offset_ms` y `siesta_world_start_ms` a `game_character_life`. Describe el diseño histórico de exclusión temporal personal; queda **supersedido** por NC-101/102 y no debe usarse como regla futura.
 - `0013_policy_gate.sql`: añade `effective_to` a `game_policy` con ventana
   temporal válida y crea `game_policy_decision`, la traza durable de políticas
   aplicadas a operaciones económicas. La tabla guarda política, versión, ámbito,

@@ -5,7 +5,7 @@
 
 ## 1. Servicios implementados en la línea de código
 
-Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La cadena de migraciones de main alcanzó `0030` el 2026-12-14.
+Los recuentos de pruebas de esta tabla son resultados del corte 2026-12-08 y no se atribuyen automáticamente al HEAD actual. La fila de economía nacional viva incorpora pruebas posteriores (2026-12-13); no comparte el mismo corte que las demás. La cadena de migraciones de main alcanzó `0030` el 2026-12-14.
 
 | Servicio | Paquete / ruta | Persistencia | Pruebas |
 |---|---|---|---|

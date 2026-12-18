@@ -341,12 +341,13 @@ NC-068 ya seleccionó el motor. No implementar escenas duplicadas en Godot/Defol
 - sin fugas de memoria ni degradación continua durante 30 minutos;
 - sin duplicar transacciones al reconectar;
 - primera carga web y tamaño de descarga medidos con caché fría y caliente;
-- movimiento y UI usables con pantalla táctil;
-- misma escena y misma lógica de simulación en las tres opciones.
+- movimiento y UI usables con pantalla táctil.
 
 No establecer un límite de MB definitivo hasta tener la primera compilación y conocer la conectividad real de los jugadores.
 
 ## 8. Regla de decisión al terminar el benchmark
+
+> **HISTORICAL_SNAPSHOT.** Esta regla pertenece al corte anterior a NC-068. Godot, Phaser y Defold ya no son tres opciones abiertas: la decisión vigente está en `docs/DECISION_LOG.md` y el estado actual en `docs/status/CURRENT_STATUS.md`.
 
 Elegir Godot si:
 - el APK nativo cumple el objetivo de rendimiento;

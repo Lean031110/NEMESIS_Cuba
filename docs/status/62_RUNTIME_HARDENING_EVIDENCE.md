@@ -8,6 +8,8 @@
 **Base probada:** código del HEAD `ef698109866044e97b32db63d71e8b2b23cc1746` (`feature/foundation-phase1-runtime`), reconstruido con `npm run build`.
 **Laboratorio:** `tools/runtime-hardening-pg17/` (archivos nuevos; no modifica nada existente).
 
+**Atribución:** el SHA de la entrega 2 es la base desde la que se creó la rama, no el árbol exacto probado. El resultado 36/36 no registra un SHA verificable y se conserva como evidencia de fecha, no como PASS atribuible a un commit.
+
 **Entrega 2 (misma fecha):** rama `hardening/outbox-durable-lease-pg17`, desde `487928cd48862f875edff8948a42a3dfe59677ca`. Añade la migración `0002_outbox_durable_lease.sql`, el lease durable del outbox en `postgres.ts`/`worker.ts` y el módulo `i-outbox-lease`. El laboratorio pasa a **36 pruebas**. Ver §10.
 
 ---

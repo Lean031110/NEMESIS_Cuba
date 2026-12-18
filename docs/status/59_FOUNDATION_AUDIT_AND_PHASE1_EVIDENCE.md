@@ -9,6 +9,8 @@
 **PR:** #6 (Draft, base `feature/phase-a-foundation`)
 **Fecha de auditoría:** 2026-12-05
 
+**Discrepancia conocida:** el informe posterior `60_RUNTIME_HARDENING_BASELINE.md` documenta que `408b4d5a` contenía `PLACEHOLDER` en `engine.ts` y `events.ts`. El resultado de 60 pruebas se refiere al árbol ejecutado en esta auditoría, no necesariamente a ese SHA; no se atribuye a otro commit sin evidencia.
+
 ---
 
 ## 1. Resumen ejecutivo

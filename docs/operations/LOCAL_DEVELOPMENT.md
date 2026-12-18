@@ -24,7 +24,7 @@ npm run migrate
 ```
 
 Sin Docker, usa un PostgreSQL local y ajusta `DATABASE_URL`. El migrador lee
-`db/migrations/0001..0030` en el corte de `main` inspeccionado el 2026-12-17. La lista real está en `db/migrations/README.md`; registra checksums y falla si una migración cambió. No aplicar una versión candidata de una PR sin revisar su base y autorización.
+`db/migrations/0001..0030` en el corte de `main` inspeccionado el 2026-12-17. La lista real son los archivos `.sql` de `db/migrations/`; `README.md` describe convenciones. El migrador registra checksums y falla si una migración cambió. No aplicar una versión candidata de una PR sin revisar su base y autorización.
 
 Comprobación rápida:
 

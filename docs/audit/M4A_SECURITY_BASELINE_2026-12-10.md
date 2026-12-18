@@ -9,6 +9,8 @@
 
 > Registro histórico del 10 de diciembre. La política vigente está en `SECURITY.md`. Dependabot programado no acredita la activación de alertas, correcciones de seguridad, análisis de secretos ni protección de envíos; verificar esas funciones por separado en GitHub.
 
+**Atribución:** los resultados locales de este informe no registran un SHA de árbol probado verificable; se conservan como evidencia de su fecha y ambiente, no como PASS atribuible a un commit concreto.
+
 <!-- /coderabbit-ai-generated:v1 -->
 
 **Fecha:** 2026-12-10.

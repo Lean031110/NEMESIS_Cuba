@@ -6,6 +6,8 @@
 Este documento registra lo que se ejecutó y se observó. No contiene la
 contraseña de la base ni la clave de la API de Neon.
 
+**SHA de origen:** no registrado. La versión del Worker (`98ded529-…`) identifica un despliegue, no un commit del repositorio; la atribución al código queda sin verificar.
+
 ## 1. Recurso Neon
 
 | Campo | Valor |
