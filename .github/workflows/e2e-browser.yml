@@ -2,6 +2,9 @@ name: E2E — navegador real
 
 on:
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
   push:
     branches:
       - feature/frontend-progressive-development
