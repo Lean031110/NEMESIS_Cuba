@@ -338,6 +338,13 @@ export interface AdminEconomyOverview {
 }
 
 export interface WorldContext {
+  /** Identidad inmutable del evento diario que cerró los indicadores. */
+  readonly dailyReceipt?: {
+    readonly cycle: number;
+    readonly scheduledTick: number;
+    readonly tick: number;
+    readonly day: string;
+  };
   readonly nowMs: number;
   readonly tick: number;
 }

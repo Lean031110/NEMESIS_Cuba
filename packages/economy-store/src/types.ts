@@ -27,6 +27,7 @@ export interface CadecaRatePublic {
 }
 
 export interface CadecaQuoteView extends CadecaRatePublic {
+  readonly quoteId: string;
   readonly nemMinor: number;
   readonly grossCuprMinor: number;
   readonly feeCuprMinor: number;
@@ -154,6 +155,7 @@ export interface TransferRequest {
 }
 
 export interface CadecaConvertRequest {
+  readonly quoteId?: string;
   readonly worldId: string;
   readonly characterId: string;
   readonly nem: number;

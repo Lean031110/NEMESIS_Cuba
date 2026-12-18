@@ -28,7 +28,10 @@ export interface WorkerLoopLogger {
 }
 
 export interface WorkerLoopOptions {
-  readonly worker: DurableWorker;
+  readonly worker: Pick<
+    DurableWorker,
+    'advanceWorldToNow' | 'scheduleWorldTick' | 'runOnce' | 'drainOutboxLeased'
+  >;
   readonly publish: (message: OutboxMessage, signal: AbortSignal) => Promise<void>;
   readonly signal: AbortSignal;
   readonly pollMs: number;
@@ -44,6 +47,7 @@ export interface WorkerLoopOptions {
   /** Solo para pruebas: límite de iteraciones. */
   readonly maxIterations?: number;
   /** Se invoca en cada iteración con el tick confirmado (planificador durable). */
+  readonly onMetabolismTick?: () => Promise<void>;
   readonly onTick?: (tick: number) => Promise<void>;
 }
 
@@ -82,6 +86,29 @@ function requirePositiveInt(value: number, label: string, min: number): number {
 }
 
 export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerLoopReport> {
+  let metabolism: Promise<void> | undefined;
+  const startMetabolism = (): void => {
+    if (metabolism !== undefined || options.signal.aborted || !options.onMetabolismTick) return;
+    metabolism = Promise.resolve()
+      .then(options.onMetabolismTick)
+      .catch((error: unknown) => {
+        options.log?.error({ event: 'metabolism.batch_failed', error: String(error) });
+      })
+      .finally(() => {
+        metabolism = undefined;
+      });
+  };
+  try {
+    return await runLoop(options, startMetabolism);
+  } finally {
+    await metabolism;
+  }
+}
+
+async function runLoop(
+  options: WorkerLoopOptions,
+  startMetabolism: () => void,
+): Promise<WorkerLoopReport> {
   requirePositiveInt(options.pollMs, 'pollMs', 1);
   const maxCatchUpTicks = requirePositiveInt(
     options.maxCatchUpTicks ?? 1_440,
@@ -107,6 +134,19 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
     errors: 0,
   };
 
+  let pendingWindow: { tick: number; needsJob: boolean } | undefined;
+  // Conserva la fase fallida hasta su confirmación. El job tiene clave determinista:
+  // un false por duplicado también confirma la inserción tras perder la respuesta.
+  const flushWindow = async (retry = false): Promise<void> => {
+    if (!pendingWindow) return;
+    if (pendingWindow.needsJob) {
+      await options.worker.scheduleWorldTick(pendingWindow.tick);
+      pendingWindow.needsJob = false;
+    }
+    if (!retry) startMetabolism();
+    await options.onTick?.(pendingWindow.tick);
+    pendingWindow = undefined;
+  };
   let lastHeartbeat = now();
 
   while (!options.signal.aborted) {
@@ -117,14 +157,16 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
     let catchUpPending = false;
 
     try {
-      const sync = await options.worker.advanceWorldToNow(now(), { maxCatchUpTicks });
+      if (pendingWindow) await flushWindow(true);
+      const sync = await options.worker.advanceWorldToNow(now(), {
+        maxCatchUpTicks,
+        scheduleTick: true,
+      });
       if (options.signal.aborted) break;
+      pendingWindow = { tick: sync.tick, needsJob: sync.advanced > 0 && !sync.tickScheduled };
       report.clockAdvanced += sync.advanced;
       catchUpPending = sync.catchUpPending;
-      if (sync.advanced > 0) {
-        await options.worker.scheduleWorldTick(sync.tick);
-      }
-      await options.onTick?.(sync.tick);
+      await flushWindow();
 
       for (let slot = 0; slot < maxJobsPerIteration; slot += 1) {
         if (options.signal.aborted) break;

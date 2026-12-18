@@ -12,6 +12,8 @@ import {
   ECONOMY_WORLD_CYCLE_TICKS,
   createEconomyCycleHandlers,
   createEconomyOutboxPublisher,
+  economyCatchUpLimit,
+  verifyDailyCoverage,
   scheduleEconomyCycleJobs,
 } from './economy.js';
 
@@ -27,6 +29,22 @@ function fakeStore(): { jobs: ScheduledJob[]; scheduleJob(job: ScheduledJob): Pr
 }
 
 describe('worker — programación de ciclos económicos', () => {
+  it.each([3600000, 7000000, 86400000])(
+    'recupera todos los días tras 72 ticks de %i ms',
+    async (tickMs) => {
+      const clock = { epochMs: Date.UTC(2031, 3, 8, 22), tickMs };
+      const store = fakeStore();
+      const limit = economyCatchUpLimit(1440, clock);
+      expect(economyCatchUpLimit(1, clock)).toBe(1);
+      for (let tick = 0; tick < 72; tick += limit)
+        await scheduleEconomyCycleJobs(store, 'world', tick, clock);
+      await scheduleEconomyCycleJobs(store, 'world', 72, clock);
+      const keys = new Set(store.jobs.map((j) => j.dedupeKey));
+      const end = Math.floor((22 * 3600000 + 72 * tickMs) / 86400000);
+      for (let i = 0; i <= end + 1; i++) expect(keys.has(`economy.world.daily:${i}`)).toBe(true);
+    },
+  );
+
   it('programa la ventana actual y la siguiente de cada ciclo', async () => {
     const store = fakeStore();
     await scheduleEconomyCycleJobs(store, 'world', 0);
@@ -53,8 +71,8 @@ describe('worker — programación de ciclos económicos', () => {
       { cycle: 1 },
       { cycle: 0 },
       { cycle: 1 },
-      { cycle: 0 },
-      { cycle: 1 },
+      { cycle: 0, scheduledTick: 0 },
+      { cycle: 1, scheduledTick: 1440 },
     ]);
   });
 
@@ -88,8 +106,8 @@ describe('worker — programación de ciclos económicos', () => {
 
 describe('worker — reloj y ciclos atrasados', () => {
   it('el ciclo diario atrasado conserva la identidad y la fecha programadas', () => {
-    const epochMs = 1_700_000_000_000;
-    const tickMs = 120_000;
+    const epochMs = Date.UTC(2026, 0, 1);
+    const tickMs = 60_000;
     const job = createJob({
       id: 'economy-world-daily-1',
       subsystem: 'economy',
@@ -123,9 +141,10 @@ describe('worker — reloj y ciclos atrasados', () => {
 
 describe('worker — consumidor de la economía viva', () => {
   it('usa el tick programado para las etapas diarias y el actual para llegadas', async () => {
-    const epochMs = 1_700_000_000_000;
+    const epochMs = Date.UTC(2026, 0, 1);
     const tickMs = 60_000;
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
       advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
       runForeignTradeCycle: vi.fn(async () => ({ orders: 0, units: 0, paidMinor: 0 })),
@@ -152,7 +171,7 @@ describe('worker — consumidor de la economía viva', () => {
     await publish(
       {
         topic: 'economy.world.daily',
-        dedupeKey: 'economy.world.daily:1',
+        dedupeKey: 'economy.world.daily:1:apply',
         payload: { cycle: 1, tick: 2_880, scheduledTick: 1_440, day: '2026-01-02' },
       } as unknown as OutboxMessage,
       new AbortController().signal,
@@ -174,6 +193,7 @@ describe('worker — consumidor de la economía viva', () => {
   it('aplica el ciclo diario en orden y sin duplicar', async () => {
     const calls: string[] = [];
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(async () => {
         calls.push('foreign-arrive');
         return { arrived: 0, units: 0 };
@@ -221,9 +241,16 @@ describe('worker — consumidor de la economía viva', () => {
     });
     const message = {
       topic: 'economy.world.daily',
-      dedupeKey: 'economy.world.daily:1',
-      payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
+      dedupeKey: 'economy.world.daily:1:apply',
+      payload: { cycle: 1, scheduledTick: 1_440, tick: 1_440, day: '2026-01-02' },
     } as unknown as OutboxMessage;
+    await expect(
+      publish(
+        { ...message, payload: { cycle: 2, tick: 2880, day: '2026-01-03' } },
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow('Conciliar');
+    expect(calls).toEqual([]);
     await publish(message, new AbortController().signal);
     expect(calls).toEqual([
       'foreign-arrive',
@@ -241,6 +268,7 @@ describe('worker — consumidor de la economía viva', () => {
 
   it('no procesa ni publica si la señal ya está abortada', async () => {
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(),
       advanceLogistics: vi.fn(),
     } as unknown as EconomyWorldStore;
@@ -258,8 +286,8 @@ describe('worker — consumidor de la economía viva', () => {
       publish(
         {
           topic: 'economy.world.daily',
-          dedupeKey: 'economy.world.daily:1',
-          payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
+          dedupeKey: 'economy.world.daily:1:apply',
+          payload: { cycle: 1, scheduledTick: 1_440, tick: 1_440, day: '2026-01-02' },
         } as unknown as OutboxMessage,
         controller.signal,
       ),
@@ -272,6 +300,7 @@ describe('worker — consumidor de la economía viva', () => {
     const controller = new AbortController();
     const calls: string[] = [];
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(async () => {
         calls.push('foreign-arrive');
         controller.abort();
@@ -294,8 +323,8 @@ describe('worker — consumidor de la economía viva', () => {
       publish(
         {
           topic: 'economy.world.daily',
-          dedupeKey: 'economy.world.daily:1',
-          payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
+          dedupeKey: 'economy.world.daily:1:apply',
+          payload: { cycle: 1, scheduledTick: 1_440, tick: 1_440, day: '2026-01-02' },
         } as unknown as OutboxMessage,
         controller.signal,
       ),
@@ -308,6 +337,7 @@ describe('worker — consumidor de la economía viva', () => {
   it('no publica si la cancelación llega después de aplicar la última etapa', async () => {
     const controller = new AbortController();
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
       advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
       runForeignTradeCycle: vi.fn(async () => ({ orders: 0, units: 0, paidMinor: 0 })),
@@ -337,8 +367,8 @@ describe('worker — consumidor de la economía viva', () => {
       publish(
         {
           topic: 'economy.world.daily',
-          dedupeKey: 'economy.world.daily:1',
-          payload: { cycle: 1, tick: 1_440, day: '2026-01-02' },
+          dedupeKey: 'economy.world.daily:1:apply',
+          payload: { cycle: 1, scheduledTick: 1_440, tick: 1_440, day: '2026-01-02' },
         } as unknown as OutboxMessage,
         controller.signal,
       ),
@@ -422,11 +452,14 @@ describe('worker — consumidor de la economía viva', () => {
 
   it('el ciclo logístico solo mueve llegadas', async () => {
     const world = {
+      dailyClosed: vi.fn(async () => false),
       advanceForeignTrade: vi.fn(async () => ({ arrived: 0, units: 0 })),
       advanceLogistics: vi.fn(async () => ({ delivered: 0, lost: 0 })),
     } as unknown as EconomyWorldStore;
     const publish = createEconomyOutboxPublisher({
       store: {} as EconomyStore,
+      worldEpochMs: 10_000,
+      tickMs: 500,
       world,
       worldId: 'world',
       write: () => undefined,
@@ -439,7 +472,109 @@ describe('worker — consumidor de la economía viva', () => {
       } as unknown as OutboxMessage,
       new AbortController().signal,
     );
-    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
-    expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, expect.any(Object));
+    expect(world.advanceForeignTrade).toHaveBeenCalledWith('world', 1_440, {
+      tick: 1_440,
+      nowMs: 730_000,
+    });
+    expect(world.advanceLogistics).toHaveBeenCalledWith('world', 1_440, {
+      tick: 1_440,
+      nowMs: 730_000,
+    });
+  });
+});
+
+it.each([
+  [30000, 2880],
+  [60000, 1440],
+  [120000, 720],
+  [70000, 1235],
+] as const)(
+  'fecha la nómina del primer día después de reintentos con tick de %i ms',
+  async (tickMs, expectedTick) => {
+    const publish = vi.fn();
+    const clock = { epochMs: Date.UTC(2031, 3, 8), tickMs, tick: 5760 };
+    const store = fakeStore();
+    await scheduleEconomyCycleJobs(store, 'world', 0, clock);
+    const job = store.jobs.find((j) => j.id === 'economy-world-daily-1')!;
+    expect(job.runAtTick).toBe(expectedTick);
+    await createEconomyCycleHandlers()['economy.world.daily']!(
+      { ...job, runAtTick: expectedTick + 3 },
+      { clock, publish, emit: vi.fn() } as unknown as JobContext,
+    );
+    expect(publish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: { cycle: 1, scheduledTick: expectedTick, tick: clock.tick, day: '2031-04-09' },
+      }),
+    );
+  },
+);
+
+it.each(['economy.world.daily', 'economy.world.logistics'])(
+  'no confirma %s sin almacén nacional',
+  async (topic) => {
+    const write = vi.fn();
+    const publish = createEconomyOutboxPublisher({
+      store: {} as EconomyStore,
+      worldId: 'world',
+      write,
+    });
+    await expect(
+      publish(
+        { topic, payload: { tick: 1440 } } as unknown as OutboxMessage,
+        new AbortController().signal,
+      ),
+    ).rejects.toThrow(/OMEGA/);
+    expect(write).not.toHaveBeenCalled();
+  },
+);
+
+describe('relevo del calendario diario UTC', () => {
+  const clock = { epochMs: Date.UTC(2031, 0, 1), tickMs: 240000, tick: 1440 };
+  const job = (cycle: number) => ({
+    id: `economy-world-daily-${cycle}`,
+    cycle,
+    tick: cycle * 360,
+    attempts: 0,
+    key: `economy.world.daily:${cycle}`,
+    status: 'pending',
+    message: null,
+  });
+  const verify = (rows: unknown[], tick = clock.tick) =>
+    verifyDailyCoverage({ query: async () => ({ rows }) }, 'test', { ...clock, tick });
+  it('no confunde los ciclos 0 y 1 legados con cuatro días completos', async () => {
+    await expect(verify([job(0), job(1), job(4), job(5)])).rejects.toThrow('ciclo diario 2');
+    await expect(verify([job(0), job(1), job(2), job(3)])).rejects.toThrow('ciclo diario 4');
+    await expect(verify([0, 1, 2, 3, 4].map(job))).resolves.toBeUndefined();
+    await expect(verify([], 0)).resolves.toBeUndefined();
+    await expect(verify([], -1)).rejects.toThrow('fuera de rango');
+    await expect(verify([], Number.MAX_SAFE_INTEGER)).rejects.toThrow('fuera de rango');
+    await expect(verify([], 1)).rejects.toThrow('ciclo diario 0');
+  });
+  it('requiere un mensaje canónico para trabajos finalizados y rechaza mensajes huérfanos', async () => {
+    const done = { ...job(0), status: 'done', attempts: 1 };
+    await expect(verify([done], 1)).rejects.toThrow('sin evidencia');
+    const message = 'economy.world.daily:0:apply';
+    await expect(verify([{ message }], 1)).rejects.toThrow('Origen');
+    await expect(verify([{ ...job(0), message }], 1)).rejects.toThrow('sin trabajo');
+    await expect(
+      verify(
+        [{ ...done, message, payload: { cycle: 0, scheduledTick: 0, tick: 0, day: '2031-01-01' } }],
+        1,
+      ),
+    ).rejects.toThrow('sin evidencia');
+    const pair = {
+      ...done,
+      message,
+      subject: done.id,
+      executed: 0,
+      evidence: { cycle: 0, scheduledTick: 0, tick: 0, day: '2031-01-01' },
+      payload: { cycle: 0, scheduledTick: 0, tick: 0, day: '2031-01-01' },
+    };
+    await expect(verify([{ ...pair, dead: 12 }], 1)).rejects.toThrow('agotado');
+    await expect(verify([pair], 1)).resolves.toBeUndefined();
+    await expect(verify([pair, pair], 1)).rejects.toThrow('duplicado');
+    await expect(
+      verify([{ ...pair, payload: { ...pair.payload, day: '2031-01-02' } }], 1),
+    ).rejects.toThrow('Conciliar');
   });
 });

@@ -12,8 +12,10 @@
  * El ledger (EconomyStore) sigue siendo la única autoridad de saldos.
  */
 import {
+  PostgresRuntimeStore,
   WORLD_EPOCH_MS,
   createJob,
+  type SqlClient,
   type HandlerMap,
   type JobContext,
   type OutboxMessage,
@@ -34,6 +36,196 @@ export const ECONOMY_WORLD_CYCLE_TICKS = {
   logistics: 60, // cada hora de juego
   daily: 1_440, // un día de juego
 } as const;
+
+const DAY_MS = 86_400_000;
+type Calendar = { epochMs: number; tickMs: number };
+
+// At most one boundary per window, even for non-minute ticks and partial days.
+export function economyCatchUpLimit(configured: number, clock: Calendar): number {
+  dailyPeriod(clock, 0);
+  return Math.min(
+    configured,
+    Math.floor(DAY_MS / clock.tickMs),
+    ECONOMY_WORLD_CYCLE_TICKS.logistics,
+  );
+}
+
+// Cycle zero is the UTC date of genesis. Later cycles begin at the first tick
+// on or after midnight. A retry's mutable runAtTick never defines the period.
+export function dailyPeriod(clock: Calendar, cycle: number): Omit<WorldDailyPayload, 'tick'> {
+  if (
+    !Number.isSafeInteger(cycle) ||
+    cycle < 0 ||
+    !Number.isSafeInteger(clock.tickMs) ||
+    clock.tickMs < 1 ||
+    clock.tickMs > DAY_MS
+  )
+    throw new Error('Calendario diario inválido');
+  const midnight = (Math.floor(clock.epochMs / DAY_MS) + cycle) * DAY_MS;
+  const tick = Math.max(0, Math.ceil((midnight - clock.epochMs) / clock.tickMs));
+  return { cycle, scheduledTick: tick, day: new Date(midnight).toISOString().slice(0, 10) };
+}
+
+export function verifyDailyMessage(
+  clock: Calendar,
+  key: string,
+  payload: unknown,
+): WorldDailyPayload {
+  const match = /^economy\.world\.daily:(0|[1-9]\d*):apply$/.exec(key);
+  if (!match) throw new Error('Identidad diaria inválida');
+  const expected = dailyPeriod(clock, Number(match[1]));
+  const actual = payload as Partial<WorldDailyPayload> | null;
+  if (
+    actual?.cycle !== expected.cycle ||
+    actual.scheduledTick !== expected.scheduledTick ||
+    typeof actual.tick !== 'number' ||
+    !Number.isSafeInteger(actual.tick) ||
+    actual.tick < expected.scheduledTick ||
+    actual.day !== expected.day
+  )
+    throw new Error('Conciliar mensaje diario y recibos antes de continuar');
+  return { ...expected, tick: actual.tick };
+}
+
+/** Conexión dedicada, sin transacción exterior: el mundo y sus pruebas de
+ * entrega deben corresponder al mismo corte aunque otro worker avance. */
+export async function readDailySnapshot(client: SqlClient, worldId: string) {
+  await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  try {
+    const runtime = new PostgresRuntimeStore(client);
+    const world = await runtime.loadWorld(worldId);
+    if (!world) throw new Error('No se recuperó el calendario del mundo inicializado');
+    const clock = await runtime.loadClock(worldId);
+    if (
+      !clock ||
+      clock.tick !== world.state.clock.tick ||
+      clock.epochMs !== world.state.clock.epochMs ||
+      clock.tickMs !== world.state.clock.tickMs
+    )
+      throw new Error('Reloj persistido contradictorio');
+    // Un worker antiguo pudo usar la clave del tick B al completar A. Un
+    // trabajo aún vivo no debe tener efectos: el commit actual es atómico.
+    const occupied = await client.query(
+      `SELECT j.id FROM runtime_jobs j
+       WHERE j.world_id=$1 AND j.handler='world.tick' AND j.status IN ('pending','leased')
+       AND (EXISTS (SELECT 1 FROM runtime_events e WHERE e.world_id=j.world_id
+                    AND e.idempotency_key='world-tick:'||(j.payload->>'tick'))
+         OR EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=j.world_id
+                    AND o.dedupe_key='world-tick:'||(j.payload->>'tick')))
+       LIMIT 1`,
+      [worldId],
+    );
+    if (occupied.rows.length) throw new Error('Conciliar la clave de world.tick antes del relevo');
+    await verifyDailyCoverage(client, worldId, world.state.clock);
+    const unmatched = await client.query(
+      `SELECT 1 FROM economy_payroll_run p WHERE p.world_id=$1 AND (
+       p.idempotency_key <> 'payroll:'||p.world_id||':'||p.company_id||':'||to_char(p.day,'YYYY-MM-DD')
+       OR NOT EXISTS (SELECT 1 FROM runtime_outbox o WHERE o.world_id=p.world_id
+         AND o.topic='economy.world.daily' AND o.payload->>'day'=to_char(p.day,'YYYY-MM-DD'))
+       OR (p.paid_minor>0 AND NOT EXISTS (SELECT 1 FROM economy_journal j
+          WHERE j.world_id=p.world_id AND j.id=p.journal_id))
+       ) LIMIT 1`,
+      [worldId],
+    );
+    if (unmatched.rows.length) throw new Error('Conciliar evidencia de nómina antes del relevo');
+    await client.query('COMMIT');
+    return world.state;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  }
+}
+
+// Una sola fotografía de ambas colas. No crear trabajos retrospectivos: un
+// hueco puede ser una liquidación ya archivada o una pérdida de evidencia.
+export async function verifyDailyCoverage(
+  client: SqlClient,
+  worldId: string,
+  clock: Calendar & { tick: number },
+): Promise<void> {
+  dailyPeriod(clock, 0);
+  if (
+    !Number.isSafeInteger(clock.tick) ||
+    clock.tick < 0 ||
+    !Number.isSafeInteger(clock.epochMs) ||
+    clock.epochMs < 0 ||
+    !Number.isSafeInteger(clock.epochMs + clock.tick * clock.tickMs)
+  )
+    throw new Error('Calendario diario fuera de rango');
+  const elapsed = (clock.epochMs % DAY_MS) + clock.tick * clock.tickMs;
+  if (!Number.isSafeInteger(elapsed) || elapsed < 0)
+    throw new Error('Calendario diario fuera de rango');
+  const current = Math.floor(elapsed / DAY_MS);
+  const result = await client.query(
+    `
+    SELECT (j.handler<>'economy.world.daily' OR j.subsystem<>'economy'
+          OR o.topic<>'economy.world.daily' OR e.type<>'economy.world.daily.scheduled' OR e.version<>1) AS occupied,
+           j.id, j.payload->'cycle' AS cycle, j.payload->'scheduledTick' AS planned,
+           o.published_at_ms AS published, r.cycle_no AS closed,
+           (r.status='completed' AND r.metrics->'dailyReceipt'=o.payload AND i.cycle_no IS NOT NULL) AS matched,
+           i.cycle_no AS snapshot, j.run_at_tick AS tick, j.attempts,
+           j.dedupe_key AS key, j.status, o.dedupe_key AS message, o.payload, o.dead_lettered_at_ms AS dead, e.tick AS executed, e.payload AS evidence, e.subject AS subject
+    FROM (SELECT * FROM runtime_jobs WHERE world_id=$1 AND (handler='economy.world.daily' OR dedupe_key LIKE 'economy.world.daily:%' OR id LIKE 'economy-world-daily-%')) j
+    FULL JOIN (SELECT * FROM runtime_outbox WHERE world_id=$1 AND (topic='economy.world.daily' OR dedupe_key LIKE 'economy.world.daily:%')) o
+      ON o.dedupe_key=j.dedupe_key||':apply'
+    FULL JOIN (SELECT * FROM runtime_events WHERE world_id=$1 AND (type='economy.world.daily.scheduled' OR idempotency_key LIKE 'economy.world.daily:%')) e
+      ON e.idempotency_key=j.dedupe_key||':event'
+    FULL JOIN (SELECT * FROM economy_cycle_run WHERE world_id=$1 AND cycle_kind='indicators') r
+      ON to_jsonb(r.cycle_no)=j.payload->'cycle'
+    FULL JOIN (SELECT cycle_no FROM economy_indicator_snapshot WHERE world_id=$1) i
+      ON i.cycle_no=r.cycle_no`,
+    [worldId],
+  );
+  if (clock.tick === 0 && result.rows.length === 0) return; // génesis, antes del primer calendario
+  const seen = new Set<number>();
+  for (const row of result.rows as Record<string, unknown>[]) {
+    const cycle = row['cycle'];
+    if (typeof cycle !== 'number' || seen.has(cycle))
+      throw new Error('Origen diario ausente o duplicado');
+    const period = dailyPeriod(clock, cycle);
+    if (
+      row['occupied'] === true ||
+      row['id'] !== `economy-world-daily-${cycle}` ||
+      row['key'] !== `economy.world.daily:${cycle}` ||
+      (row['planned'] !== undefined &&
+        row['planned'] !== null &&
+        row['planned'] !== period.scheduledTick) ||
+      Number(row['tick']) < period.scheduledTick ||
+      (row['attempts'] === 0 && Number(row['tick']) !== period.scheduledTick)
+    )
+      throw new Error('Conciliar calendario de trabajos diarios antes del relevo');
+    if (row['status'] === 'dead' || row['dead'] != null)
+      throw new Error('Ciclo diario agotado: conciliar antes de reanudar');
+    if (row['status'] === 'done') {
+      if (
+        typeof row['message'] !== 'string' ||
+        cycle > current ||
+        row['subject'] !== row['id'] ||
+        !row['evidence'] ||
+        verifyDailyMessage(clock, row['message'], row['evidence']).tick !==
+          Number(row['executed']) ||
+        Number(row['executed']) > clock.tick ||
+        Number(row['executed']) < Number(row['tick']) ||
+        verifyDailyMessage(clock, row['message'], row['payload']).tick !==
+          Number(row['executed']) ||
+        verifyDailyMessage(clock, row['message'], row['payload']).cycle !== cycle
+      )
+        throw new Error('Trabajo diario sin evidencia de entrega compatible');
+    } else if (row['message'] !== null || row['evidence'] != null) {
+      throw new Error('Mensaje diario sin trabajo confirmado');
+    }
+    if (
+      (row['published'] != null || row['closed'] != null || row['snapshot'] != null) &&
+      row['matched'] !== true
+    )
+      throw new Error('Conciliar recibo de cierre diario antes del relevo');
+    seen.add(cycle);
+  }
+  for (let cycle = 0; cycle <= current; cycle++) {
+    if (!seen.has(cycle))
+      throw new Error(`Falta evidencia del ciclo diario ${cycle}; detener el relevo`);
+  }
+}
 
 export interface RestockCyclePayload {
   readonly cycle: number;
@@ -115,15 +307,26 @@ export function createEconomyCycleHandlers(): HandlerMap {
       });
     },
     'economy.world.daily': (job: ScheduledJob, ctx: JobContext) => {
-      const scheduledTick = job.runAtTick;
-      const cycle = Math.floor(scheduledTick / ECONOMY_WORLD_CYCLE_TICKS.daily);
-      const worldMs = ctx.clock.epochMs + scheduledTick * ctx.clock.tickMs;
-      const payload: WorldDailyPayload = {
-        cycle,
-        tick: ctx.clock.tick,
-        scheduledTick,
-        day: new Date(worldMs).toISOString().slice(0, 10),
-      };
+      const cycle = (job.payload as Partial<WorldDailyPayload> | null)?.cycle;
+      if (cycle === undefined || job.dedupeKey !== `economy.world.daily:${cycle}`)
+        throw new Error('Identidad diaria inválida');
+      const payload = { ...dailyPeriod(ctx.clock, cycle), tick: ctx.clock.tick };
+      const planned = (job.payload as Partial<WorldDailyPayload>).scheduledTick;
+      if (
+        (planned !== undefined && planned !== payload.scheduledTick) ||
+        job.runAtTick < payload.scheduledTick ||
+        job.runAtTick > payload.tick
+      )
+        throw new Error('Trabajo diario reprogramado inválido');
+      if (!Number.isSafeInteger(payload.tick) || payload.tick < payload.scheduledTick)
+        throw new Error('Período diario aún no vencido');
+      ctx.emit({
+        type: 'economy.world.daily.scheduled',
+        version: 1,
+        subject: job.id,
+        key: `${job.dedupeKey}:event`,
+        payload: { ...payload },
+      });
       ctx.publish({
         topic: 'economy.world.daily',
         payload: payload as unknown as Parameters<JobContext['emit']>[0]['payload'],
@@ -157,6 +360,7 @@ export async function scheduleEconomyCycleJobs(
   },
   worldId: string,
   tick: number,
+  calendar: Calendar = { epochMs: WORLD_EPOCH_MS, tickMs: 60000 },
 ): Promise<void> {
   if (!Number.isSafeInteger(tick) || tick < 0) {
     return;
@@ -197,10 +401,13 @@ export async function scheduleEconomyCycleJobs(
   // PostgreSQL: si el worker cae, el siguiente ciclo sigue programado y se
   // ejecuta al reiniciar. La clave de deduplicación hace la operación única.
   for (const window of windows) {
-    const base = Math.floor(tick / window.period);
+    const daily = window.handler === 'economy.world.daily';
+    const base = daily
+      ? Math.floor(((calendar.epochMs % DAY_MS) + tick * calendar.tickMs) / DAY_MS)
+      : Math.floor(tick / window.period);
     for (const offset of [0, 1] as const) {
       const cycle = base + offset;
-      const runAtTick = window.period * cycle;
+      const runAtTick = daily ? dailyPeriod(calendar, cycle).scheduledTick : window.period * cycle;
       if (runAtTick < 0) {
         continue;
       }
@@ -210,7 +417,7 @@ export async function scheduleEconomyCycleJobs(
           subsystem: 'economy',
           handler: window.handler,
           runAtTick,
-          payload: { cycle },
+          payload: daily ? { cycle, scheduledTick: runAtTick } : { cycle },
           dedupeKey: `${window.dedupe}:${cycle}`,
           maxAttempts: 3,
         }),
@@ -272,7 +479,7 @@ export function createEconomyOutboxPublisher(options: {
         // Si un intento anterior ya aplicó el mensaje con otro cuerpo
         // calculado, el ledger responde con conflicto de idempotencia. El
         // efecto ya está comprometido: el reintento solo debe publicarlo.
-        if (!isIdempotencyConflict(caught)) throw caught;
+        if (message.topic === 'economy.world.daily' || !isIdempotencyConflict(caught)) throw caught;
       }
       // La transacción aplicada no se revierte; se evita publicar y se deja
       // que el reintento idempotente del scheduler cierre el mensaje.
@@ -343,7 +550,7 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.world.logistics': {
-      if (world === undefined) return;
+      if (world === undefined) throw new Error('OMEGA no disponible para aplicar el mensaje');
       const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
       throwIfAborted(signal);
@@ -353,13 +560,15 @@ async function applyEconomyMessage(
       return;
     }
     case 'economy.world.daily': {
-      if (world === undefined) return;
-      const tick = typeof payload['tick'] === 'number' ? payload['tick'] : 0;
-      const cycle = typeof payload['cycle'] === 'number' ? payload['cycle'] : 0;
-      const day = typeof payload['day'] === 'string' ? payload['day'] : '1970-01-01';
-      const scheduledTick =
-        typeof payload['scheduledTick'] === 'number' ? payload['scheduledTick'] : tick;
+      if (world === undefined) throw new Error('OMEGA no disponible para aplicar el mensaje');
+      const { tick, scheduledTick, cycle, day } = verifyDailyMessage(
+        { epochMs: calendar.worldEpochMs, tickMs: calendar.tickMs },
+        message.dedupeKey,
+        payload,
+      );
       const nowMs = calendar.worldEpochMs + tick * calendar.tickMs;
+      const dailyReceipt = { cycle, scheduledTick, tick, day };
+      if (await world.dailyClosed(worldId, dailyReceipt)) return;
       const scheduledMs = calendar.worldEpochMs + scheduledTick * calendar.tickMs;
       const context = { nowMs, tick };
       const scheduled = { nowMs: scheduledMs, tick: scheduledTick };
@@ -380,7 +589,7 @@ async function applyEconomyMessage(
       throwIfAborted(signal);
       await world.updatePrices(worldId, cycle, scheduled);
       throwIfAborted(signal);
-      await world.snapshotIndicators(worldId, cycle, scheduled);
+      await world.snapshotIndicators(worldId, cycle, { ...scheduled, dailyReceipt });
       return;
     }
     case 'economy.treasury.period': {
