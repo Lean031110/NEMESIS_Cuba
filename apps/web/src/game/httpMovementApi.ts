@@ -6,6 +6,7 @@
  * (por defecto, mismo origen).
  */
 import { readCsrfToken } from '../api/csrf';
+import { reportTransportOutcome } from '../api/transportEvents';
 import type {
   AuthoritativeState,
   MoveApiResult,
@@ -24,6 +25,7 @@ async function parseState(response: Response): Promise<AuthoritativeState | Move
   try {
     body = await response.json();
   } catch {
+    reportTransportOutcome({ kind: 'invalid_response', status: response.status });
     return { kind: 'transport', message: `respuesta no JSON (${response.status})` };
   }
 
@@ -91,8 +93,10 @@ export class HttpMovementApi implements MovementApi {
         headers: this.#headers(),
         credentials: 'same-origin',
       });
+      reportTransportOutcome({ kind: 'response', status: response.status });
       return await parseState(response);
     } catch (error) {
+      reportTransportOutcome({ kind: 'transport' });
       return { kind: 'transport', message: String(error) };
     }
   }
@@ -117,6 +121,7 @@ export class HttpMovementApi implements MovementApi {
         signal: input.signal,
         body: JSON.stringify({ direction: input.direction, sequence: input.sequence }),
       });
+      reportTransportOutcome({ kind: 'response', status: response.status });
       const parsed = await parseState(response);
       if ('playerId' in parsed) {
         return {
@@ -127,6 +132,7 @@ export class HttpMovementApi implements MovementApi {
       }
       return parsed;
     } catch (error) {
+      reportTransportOutcome(input.signal.aborted ? { kind: 'cancelled' } : { kind: 'transport' });
       return { kind: 'transport', message: String(error) };
     }
   }
