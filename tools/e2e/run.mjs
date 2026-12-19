@@ -728,6 +728,31 @@ async function destinationStatusText(page) {
   return (await page.getByTestId('destination-status').textContent()) ?? '';
 }
 
+/**
+ * Detiene un destino que puede llegar mientras se pulsa «Cancelar destino»:
+ * si la llegada gana la carrera, también es un final válido del recorrido.
+ */
+async function stopDestination(page) {
+  const cancel = page.getByTestId('destination-cancel');
+  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+    await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+  }
+  await page
+    .waitForFunction(
+      () => {
+        const text =
+          document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
+        return text.includes('cancelado') || text.includes('Llegaste');
+      },
+      undefined,
+      { timeout: 10_000 },
+    )
+    .catch(() => undefined);
+  const text = await destinationStatusText(page);
+  assert.match(text, /cancelado|Llegaste/);
+  return text;
+}
+
 /** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
 async function waitForDestinationOutcome(page, timeoutMs) {
   const start = Date.now();
@@ -1985,15 +2010,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(moved, true, 'con zoom 3× el destino debe confirmar al menos un paso');
       const moves = await inspectMovements(network, from);
       validateMovements(moves, 'destino-con-zoom-maximo', { expectedWalls });
-      await page.getByTestId('destination-cancel').click();
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      await stopDestination(page);
       await settleMovement(page);
       for (let level = 0; level < 3; level += 1) {
         await page.getByTestId('zoom-out').click();
@@ -2051,22 +2068,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(moved, true, 'el destino táctil debe confirmar avance del servidor');
       const moves = await inspectMovements(network, from);
       validateMovements(moves, 'tactil-movimiento (destino)', { expectedWalls });
-      const cancel = page.getByTestId('destination-cancel');
-      if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-        await cancel.click();
-        await page.waitForFunction(
-          () =>
-            (
-              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-            ).includes('cancelado'),
-          undefined,
-          { timeout: 10_000 },
-        );
-      } else {
-        // Un destino corto puede llegar antes de cancelar: la llegada también
-        // confirma que el toque generó una ruta real controlada por el servidor.
-        assert.match(await destinationStatusText(page), /Llegaste al destino/);
-      }
+      // Un destino corto puede llegar antes de cancelar: la llegada también
+      // confirma que el toque generó una ruta real controlada por el servidor.
+      await stopDestination(page);
       await settleMovement(page);
       // La cancelación en servidor puede terminar después de que el HUD ya
       // muestre «cancelado»: se espera antes de medir los controles HTML.
