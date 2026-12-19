@@ -1543,7 +1543,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           .catch(() => undefined);
       }
       // Un vecino seleccionado no debe borrar el lugar elegido.
-      const firstNpc = page.locator('[data-testid^="npc-"]').first();
+      // `npc-selection` y `npc-detail` comparten prefijo con las filas: se
+      // apunta al botón de la lista, no al panel de selección.
+      const npcRows = page.locator('ul.npc-list button[data-testid^="npc-"]');
+      assert.ok((await npcRows.count()) > 0, 'la lista de vecinos debe tener filas');
+      const firstNpc = npcRows.first();
       await firstNpc.click();
       await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
