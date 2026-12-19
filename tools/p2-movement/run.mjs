@@ -795,47 +795,48 @@ async function main() {
         });
       });
 
-      await suite.test('consultar la posición durante el recorrido no escribe ni versiona', async () => {
-        await withApp(async ({ app, pool, advance }) => {
-          const first = await app.inject(
-            destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
-          );
-          assert.equal(first.statusCode, 200);
-          advance(1_000);
-          const before = await pool.query(
-            `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
-          );
-          const events = await pool.query(
-            `SELECT count(*)::int AS n FROM player_movement_event`,
-          );
-          const read = await app.inject({
-            method: 'GET',
-            url: `/worlds/${WORLD}/players/me/position`,
-            headers: { authorization: 'Bearer p2-token' },
+      await suite.test(
+        'consultar la posición durante el recorrido no escribe ni versiona',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+            );
+            assert.equal(first.statusCode, 200);
+            advance(1_000);
+            const before = await pool.query(
+              `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
+            );
+            const events = await pool.query(`SELECT count(*)::int AS n FROM player_movement_event`);
+            const read = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.equal(read.statusCode, 200);
+            assert.equal(read.json().version, before.rows[0].version);
+            assert.ok(read.json().route.travelled > 0, 'la lectura deriva el avance');
+            const after = await pool.query(
+              `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
+            );
+            assert.deepEqual(after.rows[0], before.rows[0], 'la lectura no escribe el estado');
+            const eventsAfter = await pool.query(
+              `SELECT count(*)::int AS n FROM player_movement_event`,
+            );
+            assert.equal(eventsAfter.rows[0].n, events.rows[0].n, 'la lectura no crea eventos');
+            // Una respuesta repetida devuelve la misma posición: sin efectos.
+            const again = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.deepEqual(
+              { x: again.json().x, y: again.json().y, travelled: again.json().route.travelled },
+              { x: read.json().x, y: read.json().y, travelled: read.json().route.travelled },
+            );
           });
-          assert.equal(read.statusCode, 200);
-          assert.equal(read.json().version, before.rows[0].version);
-          assert.ok(read.json().route.travelled > 0, 'la lectura deriva el avance');
-          const after = await pool.query(
-            `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
-          );
-          assert.deepEqual(after.rows[0], before.rows[0], 'la lectura no escribe el estado');
-          const eventsAfter = await pool.query(
-            `SELECT count(*)::int AS n FROM player_movement_event`,
-          );
-          assert.equal(eventsAfter.rows[0].n, events.rows[0].n, 'la lectura no crea eventos');
-          // Una respuesta repetida devuelve la misma posición: sin efectos.
-          const again = await app.inject({
-            method: 'GET',
-            url: `/worlds/${WORLD}/players/me/position`,
-            headers: { authorization: 'Bearer p2-token' },
-          });
-          assert.deepEqual(
-            { x: again.json().x, y: again.json().y, travelled: again.json().route.travelled },
-            { x: read.json().x, y: read.json().y, travelled: read.json().route.travelled },
-          );
-        });
-      });
+        },
+      );
 
       await suite.test(
         'un paso cardinal a mitad de ruta parte de la posición derivada',

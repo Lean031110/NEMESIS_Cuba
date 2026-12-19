@@ -377,13 +377,7 @@ export class PlayerStateStore implements MovementService {
       const arrived = length === 0;
       const nextVersion = current.version + 1;
       // La ruta sustituida conserva el progreso real que tenía al reemplazarse.
-      await this.#endActiveRoute(
-        client,
-        current,
-        request.nowMs,
-        'replaced',
-        before.travelled,
-      );
+      await this.#endActiveRoute(client, current, request.nowMs, 'replaced', before.travelled);
       const next: PlayerStateView = {
         worldId: current.worldId,
         playerId: current.playerId,
@@ -830,11 +824,7 @@ export class PlayerStateStore implements MovementService {
   }
 
   /** Lectura con bloqueo de fila; la usan las mutaciones y el cierre de llegada. */
-  async #lockState(
-    client: PoolClient,
-    worldId: string,
-    playerId: string,
-  ): Promise<PlayerRow> {
+  async #lockState(client: PoolClient, worldId: string, playerId: string): Promise<PlayerRow> {
     const result = await client.query<PlayerRow>(
       `SELECT world_id, player_id, x_milli, y_milli, facing, version,
               last_sequence, last_move_at_ms

@@ -82,9 +82,7 @@ describe('cámara del barrio', () => {
   it('un arrastre nunca es un toque, tampoco en modo seguimiento', () => {
     const start = { x: 100, y: 100 };
     // El clasificador no mira el modo de cámara: la distancia decide.
-    expect(classifyPointerGesture({ pointers: 1, start, current: { x: 103, y: 102 } })).toBe(
-      'tap',
-    );
+    expect(classifyPointerGesture({ pointers: 1, start, current: { x: 103, y: 102 } })).toBe('tap');
     expect(classifyPointerGesture({ pointers: 1, start, current: { x: 160, y: 100 } })).toBe(
       'drag',
     );

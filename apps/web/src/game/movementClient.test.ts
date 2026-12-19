@@ -494,6 +494,18 @@ describe('web — cliente de movimiento autoritativo', () => {
     const stale = await subject.refresh();
     expect(stale?.x).toBe(2_300);
     expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una lectura calculada antes del cierre no reabre la ruta cerrada.
+    api.state = state({
+      x: 2_600,
+      updatedAtMs: 1_120,
+      route: { ...route(600, 1_120), status: 'cancelled' },
+    });
+    expect((await subject.refresh())?.route?.status).toBe('cancelled');
+    api.state = state({ x: 2_400, updatedAtMs: 1_150, route: route(400, 1_150) });
+    const afterCancel = await subject.refresh();
+    expect(afterCancel?.route?.status).toBe('cancelled');
+    expect(afterCancel?.x).toBe(2_600);
   });
 
   it('cancelTravel reintenta un conflicto con una clave nueva', async () => {

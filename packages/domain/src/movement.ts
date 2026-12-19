@@ -435,9 +435,7 @@ export function findPath(
     walkable(cell.x, cell.y) && bridge(zone, from, pointOf(cell.x, cell.y)) !== null;
   const usableGoal = (cell: Cell): boolean =>
     walkable(cell.x, cell.y) && bridge(zone, pointOf(cell.x, cell.y), to) !== null;
-  const origins = usableOrigin(start)
-    ? [start]
-    : cellsAround(start, from).filter(usableOrigin);
+  const origins = usableOrigin(start) ? [start] : cellsAround(start, from).filter(usableOrigin);
   const goals = usableGoal(goal) ? [goal] : cellsAround(goal, to).filter(usableGoal);
   if (origins.length === 0 || goals.length === 0) return null;
   const goalKeys = new Set(goals.map((cell) => key(cell.x, cell.y)));
@@ -479,9 +477,7 @@ export function findPath(
         if (!walkable(neighbour.x, neighbour.y)) continue;
         // Un obstáculo más fino que la cuadrícula puede cruzar el tramo entre
         // dos celdas libres: se comprueba cada arista, no solo sus extremos.
-        if (
-          !pathIsClear(zone, pointOf(current.x, current.y), pointOf(neighbour.x, neighbour.y))
-        ) {
+        if (!pathIsClear(zone, pointOf(current.x, current.y), pointOf(neighbour.x, neighbour.y))) {
           continue;
         }
         const neighbourKey = key(neighbour.x, neighbour.y);

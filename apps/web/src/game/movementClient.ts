@@ -126,6 +126,10 @@ export interface MovementClientOptions {
  * progreso de la ruta (`travelled`) y, si no cambia, la posición confirmada.
  * Así una respuesta vieja no hace retroceder al personaje y una posición igual
  * no genera avisos repetidos.
+ *
+ * Una ruta terminada (`arrived`, `cancelled`, `replaced`) no puede volver a
+ * `active` con la misma versión: sería una lectura calculada antes del cierre y
+ * entregada después, y dejaría el HUD «caminando» sobre una ruta ya cerrada.
  */
 export function isNewerState(next: AuthoritativeState, previous: AuthoritativeState): boolean {
   if (next.version !== previous.version) {
@@ -133,6 +137,13 @@ export function isNewerState(next: AuthoritativeState, previous: AuthoritativeSt
   }
   if (next.sequence !== previous.sequence) {
     return next.sequence > previous.sequence;
+  }
+  const previousFinished =
+    previous.route !== undefined && previous.route !== null && previous.route.status !== 'active';
+  const nextFinished =
+    next.route !== undefined && next.route !== null && next.route.status !== 'active';
+  if (previousFinished && !nextFinished) {
+    return false;
   }
   const nextTravelled = next.route?.travelled ?? -1;
   const previousTravelled = previous.route?.travelled ?? -1;

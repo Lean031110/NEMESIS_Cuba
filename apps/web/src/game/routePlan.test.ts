@@ -105,9 +105,9 @@ describe('planificación de ruta por destino', () => {
     expect(route.path[0]).toEqual(from);
     expect(route.path.at(-1)).toEqual({ x: 10_400, y: 13_801 });
     for (let index = 1; index < route.path.length; index += 1) {
-      expect(
-        pathIsClear(FIRST_NEIGHBORHOOD, route.path[index - 1]!, route.path[index]!),
-      ).toBe(true);
+      expect(pathIsClear(FIRST_NEIGHBORHOOD, route.path[index - 1]!, route.path[index]!)).toBe(
+        true,
+      );
     }
   });
 
