@@ -459,3 +459,43 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   pruebas posteriores al merge: PASS.
 - Pendiente: aprobar parámetros `TEST_ONLY`, pantallas de proveedores y
   precios, y conexión con mapas/territorios jugables.
+
+## 8. Conectividad global y experiencia offline (2026-12-19)
+
+- Rama: `feat/global-connectivity-offline-ux`, creada desde `main`
+  (`092ff9b07ff0521f3ed957e8cce8c44132d99872`). PR abierta hacia `main`, sin
+  fusionar.
+- Implementado `apps/web/src/connectivity/`: máquina de estados pura
+  (`checking`, `online`, `offline`, `server_unavailable`, `reconnecting`),
+  sonda real `GET /ready` con timeout y cancelación, monitor con eventos
+  `online`/`offline`, visibilidad, backoff exponencial acotado (1 s → 16 s) y
+  limpieza; proveedor global en la raíz de `App` (sin depender de sesión) y
+  aviso accesible con `StatusBanner`/`Button` del sistema de diseño.
+- Integración pasiva con el cliente HTTP existente mediante
+  `api/transportEvents.ts` (ApiClient, notificaciones y movimiento); los
+  401/403/404/409/429 y las respuestas inválidas no se interpretan como
+  desconexión. No hay segunda infraestructura HTTP ni dependencias circulares.
+- Funcionamiento degradado seguro: se conserva la interfaz y los datos ya
+  cargados en memoria; no se confirman compras, transferencias, pagos,
+  recompensas, movimientos ni posiciones sin respuesta del servidor; no se
+  modifican saldos localmente ni se reproduce automáticamente ninguna escritura.
+  `lastServerResponseAt` se distingue de la sincronización de cada módulo.
+- Pruebas nuevas: 6 archivos y 51 casos en `apps/web/src/connectivity/`
+  (máquina, clasificación, sonda, monitor, integración HTTP y proveedor React).
+  E2E ampliado en `tools/e2e/run.mjs` con portal público offline, inicio
+  normal, economía offline sin confirmación, navegación degradada sin recarga,
+  servidor no disponible con navegador online, reintentos y recuperación,
+  sesión caducada durante la interrupción y ruta protegida sin sesión.
+- Pruebas ejecutadas sobre el árbol de trabajo antes de publicar:
+  `npm run typecheck` PASS; `npm run lint` PASS; `npm run build` PASS;
+  `npm run design:check` PASS; `npm run test:design-system` 4/4 PASS;
+  `npm test` 787/787 PASS en 98 archivos (web: 350/350 en 44 archivos, con los
+  51 casos nuevos); `npm run test:portal` 18/18 PASS; `npm run test:admin`
+  65/65 PASS; `npm run test:e2e` PASS en los 5 viewports (360×640, 390×844,
+  768×1024, 1280×720, 1366×768); `prettier --check` y escaneo de secretos PASS.
+- Alcance: la PWA (service worker, Cache API, IndexedDB, instalación,
+  actualización y sincronización en segundo plano) queda explícitamente fuera de
+  esta etapa. Sin caché persistente, una recarga completa sin red no puede
+  servir la aplicación; la navegación degradada cubre lo ya cargado en memoria.
+- Detalle: `docs/frontend/CONNECTIVITY_AND_OFFLINE_UX.md`. Pendiente de revisión
+  y merge de la PR; no se modificó `main` ni otras ramas o PR.

@@ -33,6 +33,8 @@ Los componentes disponibles son:
   el contraste AA (3.7:1).
 - `Badge`: indicador compacto.
 - `Field`: etiqueta y agrupación de control de formulario.
+- `StatusBanner`: aviso de estado; `ConnectivityBanner` lo reutiliza con los
+  tonos `warning`, `info` y `success` en lugar de crear uno propio.
 
 Antes de crear uno nuevo, busca en el paquete. Si falta una capacidad, extiende este paquete, actualiza sus pruebas y documenta su API. No copies y pegues componentes en las aplicaciones.
 
