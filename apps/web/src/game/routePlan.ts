@@ -71,9 +71,15 @@ export function planRoute(
   if (from === null) {
     return { ok: false, reason: 'not_synchronized' };
   }
-  if (!isInsideZone(zone, to) || !isInsideZone(zone, from)) {
+  // La escena convierte pantalla → mundo con una división, así que el punto
+  // puede llegar con decimales. El contrato y el servidor usan enteros.
+  const origin = { x: Math.round(from.x), y: Math.round(from.y) };
+  const destination = { x: Math.round(to.x), y: Math.round(to.y) };
+  if (!isInsideZone(zone, destination) || !isInsideZone(zone, origin)) {
     return { ok: false, reason: 'out_of_bounds' };
   }
+  from = origin;
+  to = destination;
   let path = findPath(zone, from, to, ROUTE_GRID_STEP);
   if (path === null) {
     // La posición confirmada puede estar libre pero redondear a una celda
@@ -182,6 +188,23 @@ export function nextRouteDirection(
   );
   if (candidates.length === 0) {
     return null;
+  }
+  // Tramo final: con menos de dos pasos de ruta por delante, la forma de la
+  // polilínea ya no decide. Se elige la dirección segura que más acerca al
+  // destino; sin esto, un paso largo puede oscilar alrededor del último
+  // vértice sin entrar nunca en el margen de llegada.
+  if (baseRemaining <= 2 * Math.max(referenceStep, 1)) {
+    const target = path[path.length - 1]!;
+    let closestDirection = candidates[0]!;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    for (const direction of candidates) {
+      const distance = distanceBetween(step(from, direction, referenceStep), target);
+      if (distance < closestDistance - 0.5) {
+        closestDirection = direction;
+        closestDistance = distance;
+      }
+    }
+    return closestDirection;
   }
   // Primero la dirección segura que más avanza sobre la ruta planificada.
   let best = candidates[0]!;

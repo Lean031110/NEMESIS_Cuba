@@ -103,8 +103,82 @@ describe('movement — zona de prueba', () => {
     expect(route!.at(-1)).toEqual(to);
   });
 
+  it('redondea extremos decimales en vez de rechazarlos', () => {
+    // La escena calcula el punto con una división (pantalla → mundo).
+    const route = findPath(TEST_ZONE, { x: 2_000.4, y: 2_000.6 }, { x: 5_000.5, y: 2_000.5 }, 400);
+    expect(route).not.toBeNull();
+    expect(route![0]).toEqual({ x: 2_000, y: 2_001 });
+    expect(route!.at(-1)).toEqual({ x: 5_001, y: 2_001 });
+  });
+
   it('no inventa una ruta fuera del mapa', () => {
     expect(findPath(TEST_ZONE, spawn, { x: -400, y: 2_000 }, 400)).toBeNull();
+  });
+
+  it('no devuelve diagonales: el servidor interpola sobre cada tramo', () => {
+    // Obstáculo no alineado con la cuadrícula. La diagonal entre los dos puntos
+    // libres cruza su esquina, así que la ruta debe rodearla en «L» o rechazarse.
+    const zone = {
+      ...TEST_ZONE,
+      width: 8_000,
+      height: 8_000,
+      obstacles: [{ x: 3_900, y: 3_950, width: 800, height: 800 }],
+    };
+    const from = { x: 3_800, y: 4_100 };
+    const to = { x: 4_100, y: 3_800 };
+    const route = findPath(zone, from, to, 400);
+    expect(route).not.toBeNull();
+    expect(route![0]).toEqual(from);
+    expect(route!.at(-1)).toEqual(to);
+    for (let index = 1; index < route!.length; index += 1) {
+      const previous = route![index - 1]!;
+      const current = route![index]!;
+      expect(
+        previous.x === current.x || previous.y === current.y,
+        `tramo diagonal ${JSON.stringify(previous)} → ${JSON.stringify(current)}`,
+      ).toBe(true);
+      expect(pathIsClear(zone, previous, current)).toBe(true);
+    }
+  });
+
+  it('todos los tramos de una ruta son ortogonales y libres desde puntos reales', () => {
+    const zone = {
+      ...TEST_ZONE,
+      width: 20_000,
+      height: 20_000,
+      obstacles: [
+        { x: 4_000, y: 4_000, width: 2_200, height: 1_700 },
+        { x: 9_100, y: 9_500, width: 3_300, height: 1_100 },
+      ],
+    };
+    const points = [
+      { x: 3_800, y: 4_500 },
+      { x: 4_500, y: 3_800 },
+      { x: 6_600, y: 4_100 },
+      { x: 5_000, y: 5_703 },
+      { x: 12_999, y: 10_001 },
+      { x: 1_234, y: 17_777 },
+    ];
+    let found = 0;
+    for (const from of points) {
+      for (const to of points) {
+        const route = findPath(zone, from, to, 400);
+        if (route === null) continue;
+        found += 1;
+        expect(route[0]).toEqual(from);
+        expect(route.at(-1)).toEqual(to);
+        for (let index = 1; index < route.length; index += 1) {
+          const previous = route[index - 1]!;
+          const current = route[index]!;
+          expect(
+            previous.x === current.x || previous.y === current.y,
+            `tramo diagonal ${JSON.stringify(previous)} → ${JSON.stringify(current)}`,
+          ).toBe(true);
+          expect(pathIsClear(zone, previous, current)).toBe(true);
+        }
+      }
+    }
+    expect(found).toBeGreaterThan(0);
   });
 
   it('positionAlongRoute avanza por la polilínea, respeta el recorte y confirma llegada', () => {

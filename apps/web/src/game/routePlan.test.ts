@@ -94,6 +94,23 @@ describe('planificación de ruta por destino', () => {
     );
   });
 
+  it('planifica un toque con coordenadas decimales', () => {
+    // Un toque real divide por la escala y llega con decimales; el servidor y
+    // el contrato usan miliunidades enteras.
+    const from = { x: 5_376, y: 8_572 };
+    const to = { x: 10_400.4, y: 13_800.6 };
+    const route = planRoute(FIRST_NEIGHBORHOOD, from, to);
+    expect(route.ok).toBe(true);
+    if (!route.ok) return;
+    expect(route.path[0]).toEqual(from);
+    expect(route.path.at(-1)).toEqual({ x: 10_400, y: 13_801 });
+    for (let index = 1; index < route.path.length; index += 1) {
+      expect(
+        pathIsClear(FIRST_NEIGHBORHOOD, route.path[index - 1]!, route.path[index]!),
+      ).toBe(true);
+    }
+  });
+
   it('no propone ninguna dirección al llegar', () => {
     const from = { x: 5_500, y: 5_700 };
     const route = planRoute(FIRST_NEIGHBORHOOD, from, { x: 5_500, y: 5_700 });

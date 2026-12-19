@@ -13,9 +13,13 @@ CREATE TABLE IF NOT EXISTS player_movement_route (
   status                text        NOT NULL CHECK (status IN ('active', 'arrived', 'cancelled', 'replaced')),
   destination_x_milli   bigint      NOT NULL CHECK (destination_x_milli >= 0),
   destination_y_milli   bigint      NOT NULL CHECK (destination_y_milli >= 0),
-  path                  jsonb       NOT NULL,
+  path                  jsonb       NOT NULL CHECK (jsonb_typeof(path) = 'array'),
   route_length_milli    bigint      NOT NULL CHECK (route_length_milli >= 0),
-  travelled_milli       bigint      NOT NULL CHECK (travelled_milli >= 0),
+  -- El progreso nunca puede pasar de la longitud: la posición se deriva de
+  -- estas dos columnas y un valor imposible dejaría la ruta en un estado
+  -- inconsistente.
+  travelled_milli       bigint      NOT NULL CHECK (travelled_milli >= 0
+                                    AND travelled_milli <= route_length_milli),
   started_at_ms         bigint      NOT NULL CHECK (started_at_ms >= 0),
   last_advanced_at_ms   bigint      NOT NULL CHECK (last_advanced_at_ms >= 0),
   arrived_at_ms         bigint,

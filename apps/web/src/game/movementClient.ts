@@ -120,12 +120,27 @@ export interface MovementClientOptions {
  * Estado autoritativo más nuevo. La versión manda; la secuencia desempata
  * dentro de la misma versión. Una respuesta con versión o secuencia anterior
  * es una repetición fuera de orden y no debe reemplazar la posición mostrada.
+ *
+ * Durante una ruta, consultar la posición **no** cambia la versión: el avance
+ * se deriva del reloj del servidor. Con la misma versión y secuencia, manda el
+ * progreso de la ruta (`travelled`) y, si no cambia, la posición confirmada.
+ * Así una respuesta vieja no hace retroceder al personaje y una posición igual
+ * no genera avisos repetidos.
  */
 export function isNewerState(next: AuthoritativeState, previous: AuthoritativeState): boolean {
   if (next.version !== previous.version) {
     return next.version > previous.version;
   }
-  return next.sequence > previous.sequence;
+  if (next.sequence !== previous.sequence) {
+    return next.sequence > previous.sequence;
+  }
+  const nextTravelled = next.route?.travelled ?? -1;
+  const previousTravelled = previous.route?.travelled ?? -1;
+  if (nextTravelled !== previousTravelled) {
+    return nextTravelled > previousTravelled;
+  }
+  const moved = next.x !== previous.x || next.y !== previous.y;
+  return moved && next.updatedAtMs > previous.updatedAtMs;
 }
 
 function delay(ms: number): Promise<void> {

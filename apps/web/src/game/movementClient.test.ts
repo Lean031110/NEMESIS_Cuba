@@ -463,6 +463,39 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.state?.route?.destination).toEqual({ x: 2_500, y: 2_000 });
   });
 
+  it('refresh acepta el avance derivado aunque la versión no cambie y no retrocede', async () => {
+    const route = (travelled: number, updatedAtMs: number) => ({
+      routeId: '11111111-1111-4111-8111-111111111111',
+      status: 'active' as const,
+      destination: { x: 2_600, y: 2_000 },
+      path: [
+        { x: 2_000, y: 2_000 },
+        { x: 2_600, y: 2_000 },
+      ],
+      routeLength: 600,
+      travelled,
+      remaining: 600 - travelled,
+      startedAtMs: 1_000,
+      updatedAtMs,
+      arrivedAtMs: null,
+    });
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    // Consultar la posición no consume versión: solo avanza el progreso.
+    api.state = state({ x: 2_300, updatedAtMs: 1_100, route: route(300, 1_100) });
+    const advanced = await subject.refresh();
+    expect(advanced?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una respuesta retrasada con menos progreso no hace retroceder al personaje.
+    api.state = state({ x: 2_100, updatedAtMs: 1_050, route: route(100, 1_050) });
+    const stale = await subject.refresh();
+    expect(stale?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+  });
+
   it('cancelTravel reintenta un conflicto con una clave nueva', async () => {
     const api = new SimServer();
     const keys: string[] = [];

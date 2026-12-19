@@ -339,3 +339,13 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 | NC-103/impl | El movimiento por destino usa un contrato aditivo versionado con `POST /worlds/:worldId/players/me/movement/destination` y `/destination/cancel`, y la migración `0031_player_destination_route.sql`. | El servidor valida y persiste la ruta canónica, el avance y la llegada con su reloj; una sola ruta activa por personaje; sustitución atómica; el cliente solo previsualiza y consulta a ritmo acotado. El contrato cardinal sigue disponible para WASD/flechas y se conserva la idempotencia, secuencia y versión. No está integrado en `main`; base de la rama `092ff9b`. |
 | NC-105/impl | Cámara con seguimiento predeterminado, modo libre por arrastre, vuelta a seguimiento y zoom gradual (rueda, pellizco, botones). | Los gestos distinguen toque, arrastre y pellizco; el arrastre no fija destino ni mueve al personaje; el zoom solo cambia presentación y se acota al mapa. Verificación física en dispositivo táctil modesto pendiente. |
 
+## 2026-12-19 — Auditoría técnica de NC-103/NC-105 (PR Draft #110)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| AUD-01 | `GET /players/me/position` escribía y subía `version` y `sequence` en cada consulta. | La lectura deriva posición y progreso del reloj del servidor y de la ruta persistida, sin escribir ni versionar. La única escritura de una lectura es el cierre de llegada, una vez por ruta, con `UPDATE … WHERE status = 'active'` y bloqueos en orden jugador → ruta. Una lectura no consume secuencia del cliente. |
+| AUD-02 | Un paso cardinal a mitad de ruta partía de la fila persistida y podía retroceder el recorrido; la ruta cancelada o reemplazada no guardaba su progreso. | Toda mutación parte de la posición derivada y persiste `travelled_milli` real de la ruta que termina. |
+| AUD-03 | `findPath()` podía devolver diagonales al unir la posición real con la cuadrícula y rechazar destinos libres cuya celda redondeada caía en un edificio. | La ruta es siempre ortogonal, cada tramo pasa `pathIsClear` y los extremos bloqueados o no unibles se resuelven con celdas vecinas o se rechazan. |
+| AUD-04 | Arrastrar en modo seguimiento se interpretaba como toque: movía al personaje. Además el arrastre detenía el seguimiento sin actualizar el modo del HUD. | El gesto se clasifica por distancia y número de punteros, sin mirar el modo; arrastrar o pellizcar pasa a cámara libre y el HUD lo refleja. La zona muerta de los vecinos usa 44 px CSS divididos por el zoom. |
+| AUD-05 | La rueda y el pellizco no se recordaban al reabrir el teléfono, contra lo documentado. | El zoom continuo guarda el nivel discreto más cercano. |
+

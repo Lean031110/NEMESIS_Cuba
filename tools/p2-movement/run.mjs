@@ -20,7 +20,12 @@ import {
   runMigrations,
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
-import { FIRST_NEIGHBORHOOD, TEST_ZONE } from '../../packages/domain/dist/index.js';
+import {
+  FIRST_NEIGHBORHOOD,
+  TEST_ZONE,
+  pathIsClear,
+  positionAlongRoute,
+} from '../../packages/domain/dist/index.js';
 import { buildApp } from '../../services/api/dist/app.js';
 import { createStaticTokenPrincipalResolver } from '../../services/api/dist/identity.js';
 import { PlayerStateStore } from '../../services/api/dist/player-store.js';
@@ -580,11 +585,16 @@ async function main() {
               headers: { authorization: 'Bearer p2-token' },
             });
             assert.equal(moving.statusCode, 200);
-            assert.ok(moving.json().version > first.version);
+            // Consultar no versiona ni escribe: el avance se deriva del reloj.
+            assert.equal(moving.json().version, first.version);
             assert.ok(moving.json().route.travelled > 0);
             assert.ok(
               moving.json().x !== first.x || moving.json().y !== first.y,
-              'el avance se deriva del tiempo del servidor',
+              `el avance se deriva del tiempo del servidor: ${JSON.stringify({
+                start: { x: first.x, y: first.y },
+                later: { x: moving.json().x, y: moving.json().y },
+                travelled: moving.json().route.travelled,
+              })}`,
             );
             // La posición confirmada queda fuera de la huella de obstáculos.
             const inside = FIRST_NEIGHBORHOOD.obstacles.some(
@@ -782,6 +792,199 @@ async function main() {
             [first.json().route.routeId],
           );
           assert.equal(rows.rows[0].status, 'cancelled');
+        });
+      });
+
+      await suite.test('consultar la posición durante el recorrido no escribe ni versiona', async () => {
+        await withApp(async ({ app, pool, advance }) => {
+          const first = await app.inject(
+            destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+          );
+          assert.equal(first.statusCode, 200);
+          advance(1_000);
+          const before = await pool.query(
+            `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
+          );
+          const events = await pool.query(
+            `SELECT count(*)::int AS n FROM player_movement_event`,
+          );
+          const read = await app.inject({
+            method: 'GET',
+            url: `/worlds/${WORLD}/players/me/position`,
+            headers: { authorization: 'Bearer p2-token' },
+          });
+          assert.equal(read.statusCode, 200);
+          assert.equal(read.json().version, before.rows[0].version);
+          assert.ok(read.json().route.travelled > 0, 'la lectura deriva el avance');
+          const after = await pool.query(
+            `SELECT version::int AS version, last_move_at_ms::bigint AS last FROM world_player_state`,
+          );
+          assert.deepEqual(after.rows[0], before.rows[0], 'la lectura no escribe el estado');
+          const eventsAfter = await pool.query(
+            `SELECT count(*)::int AS n FROM player_movement_event`,
+          );
+          assert.equal(eventsAfter.rows[0].n, events.rows[0].n, 'la lectura no crea eventos');
+          // Una respuesta repetida devuelve la misma posición: sin efectos.
+          const again = await app.inject({
+            method: 'GET',
+            url: `/worlds/${WORLD}/players/me/position`,
+            headers: { authorization: 'Bearer p2-token' },
+          });
+          assert.deepEqual(
+            { x: again.json().x, y: again.json().y, travelled: again.json().route.travelled },
+            { x: read.json().x, y: read.json().y, travelled: read.json().route.travelled },
+          );
+        });
+      });
+
+      await suite.test(
+        'un paso cardinal a mitad de ruta parte de la posición derivada',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+            );
+            assert.equal(first.statusCode, 200);
+            advance(2_000);
+            const derived = positionAlongRoute(first.json().route.path, 6_000);
+            const manual = await app.inject(
+              moveRequest({
+                direction: 'east',
+                version: first.json().version,
+                sequence: 2,
+                key: idempotencyKey('manual-mid-route'),
+              }),
+            );
+            assert.equal(manual.statusCode, 200, manual.body);
+            assert.equal(manual.json().y, derived.position.y, 'sin salto en el eje vertical');
+            assert.equal(
+              manual.json().x,
+              derived.position.x + 3_000,
+              'el paso cardinal parte de la posición derivada, no del origen de la ruta',
+            );
+            const rows = await pool.query(
+              `SELECT status, travelled_milli::int AS travelled
+                 FROM player_movement_route WHERE route_id = $1`,
+              [first.json().route.routeId],
+            );
+            assert.equal(rows.rows[0].status, 'cancelled');
+            assert.equal(rows.rows[0].travelled, 6_000, 'la ruta cancelada conserva su progreso');
+          });
+        },
+      );
+
+      await suite.test('la ruta reemplazada conserva el progreso real', async () => {
+        await withApp(async ({ app, pool, advance }) => {
+          const first = await app.inject(
+            destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+          );
+          assert.equal(first.statusCode, 200);
+          advance(1_000);
+          const second = await app.inject(
+            destinationRequest({
+              destination: { x: 4_000, y: 1_000 },
+              version: first.json().version,
+              sequence: 2,
+              key: idempotencyKey('replace-progress'),
+            }),
+          );
+          assert.equal(second.statusCode, 200, second.body);
+          const rows = await pool.query(
+            `SELECT status, travelled_milli::int AS travelled
+               FROM player_movement_route WHERE route_id = $1`,
+            [first.json().route.routeId],
+          );
+          assert.equal(rows.rows[0].status, 'replaced');
+          assert.equal(rows.rows[0].travelled, 3_000, 'la ruta anterior no pierde el progreso');
+          const derived = positionAlongRoute(first.json().route.path, 3_000);
+          assert.deepEqual(
+            [second.json().x, second.json().y],
+            [derived.position.x, derived.position.y],
+            'la ruta nueva parte de la posición derivada',
+          );
+        });
+      });
+
+      await suite.test('dos consultas simultáneas cierran la llegada una sola vez', async () => {
+        await withApp(async ({ app, pool, advance }) => {
+          const first = await app.inject(
+            destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+          );
+          assert.equal(first.statusCode, 200);
+          advance(120_000);
+          const read = () =>
+            app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+          const [a, b] = await Promise.all([read(), read()]);
+          assert.equal(a.statusCode, 200, a.body);
+          assert.equal(b.statusCode, 200, b.body);
+          assert.equal(a.json().route.status, 'arrived');
+          assert.equal(b.json().route.status, 'arrived');
+          assert.equal(a.json().version, first.json().version + 1, 'un solo cierre');
+          assert.equal(b.json().version, first.json().version + 1);
+          assert.deepEqual([a.json().x, a.json().y], [10_000, 1_000]);
+          const state = await pool.query(
+            `SELECT version::int AS version, last_sequence::int AS seq FROM world_player_state`,
+          );
+          assert.deepEqual(state.rows[0], { version: first.json().version + 1, seq: 1 });
+          const routes = await pool.query(
+            `SELECT status, count(*)::int AS n FROM player_movement_route GROUP BY status`,
+          );
+          assert.deepEqual(routes.rows, [{ status: 'arrived', n: 1 }]);
+          // El último destino sigue siendo posible con la secuencia del cliente.
+          const next = await app.inject(
+            destinationRequest({
+              destination: { x: 4_000, y: 1_000 },
+              version: first.json().version + 1,
+              sequence: 2,
+              key: idempotencyKey('after-arrival'),
+            }),
+          );
+          assert.equal(next.statusCode, 200, next.body);
+        });
+      });
+
+      await suite.test('la ruta persistida no tiene diagonales ni cruza edificios', async () => {
+        await withApp(async ({ app }) => {
+          const points = [
+            { x: 10_000, y: 13_400 },
+            { x: 10_000, y: 1_000 },
+            { x: 23_000, y: 15_500 },
+            { x: 500, y: 15_500 },
+          ];
+          let version = 1;
+          let sequence = 0;
+          for (const destination of points) {
+            sequence += 1;
+            const response = await app.inject(
+              destinationRequest({ destination, version, sequence }),
+            );
+            assert.equal(response.statusCode, 200, response.body);
+            version = response.json().version;
+            const route = response.json().route;
+            assert.deepEqual(route.path[0], { x: response.json().x, y: response.json().y });
+            assert.deepEqual(route.path.at(-1), destination);
+            for (let index = 1; index < route.path.length; index += 1) {
+              const from = route.path[index - 1];
+              const to = route.path[index];
+              assert.ok(
+                from.x === to.x || from.y === to.y,
+                `tramo diagonal ${JSON.stringify(from)} → ${JSON.stringify(to)}`,
+              );
+              assert.equal(
+                pathIsClear(FIRST_NEIGHBORHOOD, from, to),
+                true,
+                `tramo sobre un edificio ${JSON.stringify(from)} → ${JSON.stringify(to)}`,
+              );
+            }
+            sequence += 1;
+            const cancelled = await app.inject(cancelRequest({ version, sequence }));
+            assert.equal(cancelled.statusCode, 200, cancelled.body);
+            version = cancelled.json().version;
+          }
         });
       });
 

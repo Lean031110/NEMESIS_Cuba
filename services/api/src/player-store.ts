@@ -188,14 +188,22 @@ export class PlayerStateStore implements MovementService {
     return this.#zone;
   }
 
+  /**
+   * Posición confirmada. Consultar **no** avanza ni versiona el estado: el
+   * avance de una ruta se deriva del reloj del servidor y de la ruta persistida,
+   * de modo que reintentos, cachés y varias instancias de la API leen el mismo
+   * resultado. La única escritura de una lectura es el cierre de la llegada,
+   * que ocurre una sola vez (condicionado por `status = 'active'`) y con el
+   * mismo orden de bloqueo que las mutaciones.
+   */
   async getState(worldId: string, playerId: string, nowMs: number): Promise<PlayerStateView> {
     const client = await this.#pool.connect();
     try {
       await client.query('BEGIN');
-      const row = await this.#ensureState(client, worldId, playerId, nowMs);
-      const advanced = await this.#advanceRoute(client, row, nowMs);
+      const row = await this.#readState(client, worldId, playerId, nowMs);
+      const derived = await this.#deriveState(client, worldId, playerId, viewOf(row), nowMs);
       await client.query('COMMIT');
-      return advanced;
+      return derived;
     } catch (error) {
       await client.query('ROLLBACK').catch(() => undefined);
       throw error;
@@ -242,15 +250,20 @@ export class PlayerStateStore implements MovementService {
         return { kind: 'sequence_conflict', state: await this.#lastRouteView(client, current) };
       }
 
-      // Un paso cardinal manual sustituye cualquier recorrido automático.
-      const cancelled = await this.#cancelActiveRoute(client, current, request.nowMs, 'cancelled');
-      const elapsedMs = Math.max(0, request.nowMs - current.updatedAtMs);
-      const result = moveWithinZone(
-        this.#zone,
-        { x: current.x, y: current.y },
-        request.direction,
-        elapsedMs,
+      // Un paso cardinal manual sustituye cualquier recorrido automático. El
+      // paso parte de la posición **derivada** de la ruta en este instante: si
+      // partiera de la fila persistida, el personaje retrocedería todo lo
+      // recorrido desde la última escritura.
+      const before = await this.#routePositionAt(client, current, request.nowMs);
+      const cancelled = await this.#cancelActiveRoute(
+        client,
+        current,
+        request.nowMs,
+        'cancelled',
+        before.travelled,
       );
+      const elapsedMs = Math.max(0, request.nowMs - current.updatedAtMs);
+      const result = moveWithinZone(this.#zone, before.position, request.direction, elapsedMs);
       if (!result.ok) {
         await client.query('ROLLBACK');
         return { kind: 'invalid', reason: result.reason };
@@ -280,8 +293,8 @@ export class PlayerStateStore implements MovementService {
           request.sequence,
           nextVersion,
           request.direction,
-          current.x,
-          current.y,
+          before.position.x,
+          before.position.y,
           next.x,
           next.y,
           result.distance,
@@ -363,7 +376,14 @@ export class PlayerStateStore implements MovementService {
       const routeId = randomUUID();
       const arrived = length === 0;
       const nextVersion = current.version + 1;
-      await this.#endActiveRoute(client, current, request.nowMs, 'replaced');
+      // La ruta sustituida conserva el progreso real que tenía al reemplazarse.
+      await this.#endActiveRoute(
+        client,
+        current,
+        request.nowMs,
+        'replaced',
+        before.travelled,
+      );
       const next: PlayerStateView = {
         worldId: current.worldId,
         playerId: current.playerId,
@@ -554,11 +574,14 @@ export class PlayerStateStore implements MovementService {
     );
   }
 
-  async #activeRouteRow(client: PoolClient, current: PlayerStateView): Promise<RouteRow | null> {
+  async #activeRouteRow(
+    client: PoolClient,
+    current: PlayerStateView,
+    lock = true,
+  ): Promise<RouteRow | null> {
     const result = await client.query<RouteRow>(
       `SELECT ${ROUTE_COLUMNS} FROM player_movement_route
-        WHERE world_id = $1 AND player_id = $2 AND status = 'active'
-        FOR UPDATE`,
+        WHERE world_id = $1 AND player_id = $2 AND status = 'active'${lock ? '\n        FOR UPDATE' : ''}`,
       [current.worldId, current.playerId],
     );
     return result.rows[0] ?? null;
@@ -571,7 +594,7 @@ export class PlayerStateStore implements MovementService {
     const result = await client.query<RouteRow>(
       `SELECT ${ROUTE_COLUMNS} FROM player_movement_route
         WHERE world_id = $1 AND player_id = $2
-        ORDER BY created_at DESC, route_id DESC LIMIT 1`,
+        ORDER BY started_at_ms DESC, created_at DESC, route_id DESC LIMIT 1`,
       [current.worldId, current.playerId],
     );
     return result.rows[0] === undefined ? null : routeViewOf(result.rows[0]);
@@ -585,12 +608,13 @@ export class PlayerStateStore implements MovementService {
     client: PoolClient,
     current: PlayerStateView,
     nowMs: number,
-    status: 'cancelled' | 'replaced',
+    status: 'cancelled' | 'replaced' | 'arrived',
     travelled?: number,
   ): Promise<void> {
     await client.query(
       `UPDATE player_movement_route
           SET status = $3, ended_at_ms = $4, last_advanced_at_ms = $4,
+              arrived_at_ms = CASE WHEN $3 = 'arrived' THEN $4 ELSE arrived_at_ms END,
               travelled_milli = COALESCE($5, travelled_milli), updated_at = now()
         WHERE world_id = $1 AND player_id = $2 AND status = 'active'`,
       [current.worldId, current.playerId, status, nowMs, travelled ?? null],
@@ -602,10 +626,11 @@ export class PlayerStateStore implements MovementService {
     current: PlayerStateView,
     nowMs: number,
     status: 'cancelled',
+    travelled?: number,
   ): Promise<DestinationRouteView | null> {
     const active = await this.#activeRouteRow(client, current);
     if (active === null) return await this.#latestRouteView(client, current);
-    await this.#endActiveRoute(client, current, nowMs, status);
+    await this.#endActiveRoute(client, current, nowMs, status, travelled);
     return await this.#latestRouteView(client, current);
   }
 
@@ -633,104 +658,146 @@ export class PlayerStateStore implements MovementService {
       };
     }
     const view = routeViewOf(row);
+    const progress = this.#progressAt(view, nowMs);
+    return {
+      position: progress.position,
+      facing: progress.facing,
+      travelled: progress.travelled,
+      from: { x: current.x, y: current.y },
+    };
+  }
+
+  /**
+   * Progreso de una ruta en un instante. Depende solo del reloj del servidor y
+   * de la ruta persistida: no escribe, no usa el reloj del cliente y nunca
+   * retrocede (`Math.max` con el progreso ya guardado).
+   */
+  #progressAt(
+    view: DestinationRouteView,
+    nowMs: number,
+  ): {
+    readonly travelled: number;
+    readonly remaining: number;
+    readonly arrived: boolean;
+    readonly position: PlayerPosition;
+    readonly facing: MovementDirection;
+  } {
     const elapsed = Math.max(0, nowMs - view.startedAtMs);
     const computed = Math.floor((this.#zone.speedPerSecond * elapsed) / 1_000);
     const travelled = Math.max(view.travelled, Math.min(view.routeLength, computed));
     const at = positionAlongRoute(view.path, travelled);
     return {
+      travelled,
+      remaining: Math.max(0, view.routeLength - travelled),
+      arrived: travelled >= view.routeLength,
       position: at.position,
       facing: at.facing,
-      travelled,
-      from: { x: current.x, y: current.y },
     };
   }
 
-  async #advanceRoute(client: PoolClient, row: PlayerRow, nowMs: number): Promise<PlayerStateView> {
-    const current = viewOf(row);
-    const active = await this.#activeRouteRow(client, current);
+  /**
+   * Estado derivado de una lectura: sin bloqueos ni versiones. Solo escribe si
+   * la ruta ya llegó, para cerrarla una vez.
+   */
+  async #deriveState(
+    client: PoolClient,
+    worldId: string,
+    playerId: string,
+    current: PlayerStateView,
+    nowMs: number,
+  ): Promise<PlayerStateView> {
+    const active = await this.#activeRouteRow(client, current, false);
     if (active === null) {
-      const latest = await this.#latestRouteView(client, current);
-      return { ...current, route: latest && latest.status === 'active' ? latest : latest };
+      return { ...current, route: await this.#latestRouteView(client, current) };
     }
     const view = routeViewOf(active);
-    const elapsed = Math.max(0, nowMs - view.startedAtMs);
-    const computed = Math.floor((this.#zone.speedPerSecond * elapsed) / 1_000);
-    const travelled = Math.max(view.travelled, Math.min(view.routeLength, computed));
-    const arrived = travelled >= view.routeLength;
-    const at = positionAlongRoute(view.path, travelled);
-    const moved = at.position.x !== current.x || at.position.y !== current.y;
-    const statusChanged = arrived && view.status !== 'arrived';
-    if (!moved && !statusChanged && travelled === view.travelled) {
-      return { ...current, route: view };
-    }
-    const nextVersion = current.version + 1;
-    const nextSequence = current.sequence + 1;
-    const next: PlayerStateView = {
-      worldId: current.worldId,
-      playerId: current.playerId,
-      x: at.position.x,
-      y: at.position.y,
-      facing: at.facing,
-      version: nextVersion,
-      sequence: nextSequence,
-      updatedAtMs: nowMs,
-      route: {
-        ...view,
-        status: arrived ? 'arrived' : 'active',
-        travelled,
-        remaining: Math.max(0, view.routeLength - travelled),
+    const progress = this.#progressAt(view, nowMs);
+    if (!progress.arrived) {
+      return {
+        ...current,
+        // La posición que se devuelve es la derivada del reloj del servidor;
+        // `version` y `sequence` siguen siendo las confirmadas.
+        x: progress.position.x,
+        y: progress.position.y,
+        facing: progress.facing,
         updatedAtMs: nowMs,
-        arrivedAtMs: arrived ? nowMs : null,
-      },
-    };
-    await this.#persistState(client, next);
-    await client.query(
-      `UPDATE player_movement_route
-          SET status = $3, travelled_milli = $4, last_advanced_at_ms = $5,
-              arrived_at_ms = $6, ended_at_ms = $7, updated_at = now()
-        WHERE world_id = $1 AND player_id = $2 AND route_id = $8`,
-      [
-        current.worldId,
-        current.playerId,
-        arrived ? 'arrived' : 'active',
-        travelled,
-        nowMs,
-        arrived ? nowMs : null,
-        arrived ? nowMs : null,
-        view.routeId,
-      ],
-    );
-    await client.query(
-      `INSERT INTO player_movement_event
-         (world_id, player_id, sequence, state_version, direction,
-          from_x_milli, from_y_milli, to_x_milli, to_y_milli,
-          distance_milli, elapsed_ms, route_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-       ON CONFLICT (world_id, player_id, sequence) DO NOTHING`,
-      [
-        current.worldId,
-        current.playerId,
-        nextSequence,
-        nextVersion,
-        at.facing,
-        current.x,
-        current.y,
-        next.x,
-        next.y,
-        Math.abs(next.x - current.x) + Math.abs(next.y - current.y),
-        Math.max(0, nowMs - view.updatedAtMs),
-        view.routeId,
-      ],
-    );
-    return next;
+        route: {
+          ...view,
+          travelled: progress.travelled,
+          remaining: progress.remaining,
+          updatedAtMs: nowMs,
+        },
+      };
+    }
+    return await this.#settleArrival(client, worldId, playerId, nowMs);
   }
 
-  async #ensureState(
+  /**
+   * Cierra una ruta que ya llegó. El bloqueo se toma en el mismo orden que las
+   * mutaciones (jugador y después ruta), se revalida con la fila bloqueada y el
+   * `UPDATE ... WHERE status = 'active'` garantiza un solo cierre aunque dos
+   * instancias de la API consulten a la vez.
+   */
+  async #settleArrival(
     client: PoolClient,
     worldId: string,
     playerId: string,
     nowMs: number,
-  ): Promise<PlayerRow> {
+  ): Promise<PlayerStateView> {
+    const current = viewOf(await this.#lockState(client, worldId, playerId));
+    const active = await this.#activeRouteRow(client, current, true);
+    if (active === null) {
+      return { ...current, route: await this.#latestRouteView(client, current) };
+    }
+    const view = routeViewOf(active);
+    const progress = this.#progressAt(view, nowMs);
+    if (!progress.arrived) {
+      return {
+        ...current,
+        x: progress.position.x,
+        y: progress.position.y,
+        facing: progress.facing,
+        updatedAtMs: nowMs,
+        route: {
+          ...view,
+          travelled: progress.travelled,
+          remaining: progress.remaining,
+          updatedAtMs: nowMs,
+        },
+      };
+    }
+    const next: PlayerStateView = {
+      worldId: current.worldId,
+      playerId: current.playerId,
+      x: progress.position.x,
+      y: progress.position.y,
+      facing: progress.facing,
+      version: current.version + 1,
+      // La secuencia es del cliente: una lectura no consume ni reordena
+      // intenciones, y el siguiente comando sigue siendo `sequence + 1`.
+      sequence: current.sequence,
+      updatedAtMs: nowMs,
+      route: {
+        ...view,
+        status: 'arrived',
+        travelled: progress.travelled,
+        remaining: 0,
+        updatedAtMs: nowMs,
+        arrivedAtMs: nowMs,
+      },
+    };
+    await this.#endActiveRoute(client, current, nowMs, 'arrived', progress.travelled);
+    await this.#persistState(client, next);
+    return next;
+  }
+
+  /** Aparición idempotente: no reabre ni mueve un estado existente. */
+  async #ensureSpawn(
+    client: PoolClient,
+    worldId: string,
+    playerId: string,
+    nowMs: number,
+  ): Promise<void> {
     await client.query(
       `INSERT INTO world_player_state
          (world_id, player_id, x_milli, y_milli, facing, version, last_sequence, last_move_at_ms)
@@ -738,6 +805,36 @@ export class PlayerStateStore implements MovementService {
        ON CONFLICT (world_id, player_id) DO NOTHING`,
       [worldId, playerId, this.#zone.spawn.x, this.#zone.spawn.y, nowMs],
     );
+  }
+
+  /** Lectura sin bloqueo de la fila del jugador. */
+  async #readState(
+    client: PoolClient,
+    worldId: string,
+    playerId: string,
+    nowMs: number,
+  ): Promise<PlayerRow> {
+    await this.#ensureSpawn(client, worldId, playerId, nowMs);
+    const result = await client.query<PlayerRow>(
+      `SELECT world_id, player_id, x_milli, y_milli, facing, version,
+              last_sequence, last_move_at_ms
+         FROM world_player_state
+        WHERE world_id = $1 AND player_id = $2`,
+      [worldId, playerId],
+    );
+    const row = result.rows[0];
+    if (row === undefined) {
+      throw new Error('no se pudo leer el estado del jugador');
+    }
+    return row;
+  }
+
+  /** Lectura con bloqueo de fila; la usan las mutaciones y el cierre de llegada. */
+  async #lockState(
+    client: PoolClient,
+    worldId: string,
+    playerId: string,
+  ): Promise<PlayerRow> {
     const result = await client.query<PlayerRow>(
       `SELECT world_id, player_id, x_milli, y_milli, facing, version,
               last_sequence, last_move_at_ms
@@ -748,8 +845,18 @@ export class PlayerStateStore implements MovementService {
     );
     const row = result.rows[0];
     if (row === undefined) {
-      throw new Error('no se pudo crear ni leer el estado del jugador');
+      throw new Error('no se pudo leer el estado del jugador');
     }
     return row;
+  }
+
+  async #ensureState(
+    client: PoolClient,
+    worldId: string,
+    playerId: string,
+    nowMs: number,
+  ): Promise<PlayerRow> {
+    await this.#ensureSpawn(client, worldId, playerId, nowMs);
+    return await this.#lockState(client, worldId, playerId);
   }
 }

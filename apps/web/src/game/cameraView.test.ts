@@ -3,6 +3,7 @@ import {
   CAMERA_ZOOM_LEVELS,
   clampCameraScroll,
   clampZoomFactor,
+  classifyPointerGesture,
   isDragGesture,
   nearestZoomIndex,
   zoomByPinch,
@@ -76,6 +77,20 @@ describe('cámara del barrio', () => {
     expect(clampCameraScroll(-50, 320, 2, 960)).toBe(0);
     expect(clampCameraScroll(9999, 320, 2, 960)).toBe(800);
     expect(clampCameraScroll(100, 320, 1, 960)).toBe(100);
+  });
+
+  it('un arrastre nunca es un toque, tampoco en modo seguimiento', () => {
+    const start = { x: 100, y: 100 };
+    // El clasificador no mira el modo de cámara: la distancia decide.
+    expect(classifyPointerGesture({ pointers: 1, start, current: { x: 103, y: 102 } })).toBe(
+      'tap',
+    );
+    expect(classifyPointerGesture({ pointers: 1, start, current: { x: 160, y: 100 } })).toBe(
+      'drag',
+    );
+    expect(classifyPointerGesture({ pointers: 2, start, current: { x: 101, y: 101 } })).toBe(
+      'pinch',
+    );
   });
 
   it('conserva el zoom al abrir y cerrar el teléfono', () => {

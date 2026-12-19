@@ -55,6 +55,23 @@ export function isDragGesture(
   return Math.hypot(current.x - start.x, current.y - start.y) > threshold;
 }
 
+export type PointerGesture = 'tap' | 'drag' | 'pinch';
+
+/**
+ * Qué gesto terminó en el puntero, sin mirar el modo de cámara. Un arrastre
+ * siempre es arrastre: en seguimiento también desplaza la cámara y nunca fija
+ * un destino ni mueve al personaje.
+ */
+export function classifyPointerGesture(input: {
+  readonly pointers: number;
+  readonly start: { readonly x: number; readonly y: number };
+  readonly current: { readonly x: number; readonly y: number };
+  readonly threshold?: number;
+}): PointerGesture {
+  if (input.pointers >= 2) return 'pinch';
+  return isDragGesture(input.start, input.current, input.threshold) ? 'drag' : 'tap';
+}
+
 /** Etiqueta de zoom continuo con coma decimal y hasta dos cifras. */
 export function zoomFactorLabel(factor: number): string {
   const rounded = clampZoomFactor(factor);

@@ -1899,6 +1899,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         await sleep(250);
       }
       assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+
+      // NC-105: arrastrar en modo seguimiento tampoco mueve al personaje ni
+      // fija un destino. El gesto pasa a cámara libre y el HUD lo refleja.
+      assert.match((await page.getByTestId('camera-mode').textContent()) ?? '', /Cámara libre/);
+      const followBefore = await settleMovement(page);
+      const followFrom = network.length;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 30, {
+        steps: 5,
+      });
+      await page.mouse.up();
+      await sleep(400);
+      assert.deepEqual(
+        await settleMovement(page),
+        followBefore,
+        'arrastrar en modo seguimiento no mueve al personaje',
+      );
+      assert.equal(
+        (await inspectMovements(network, followFrom)).length,
+        0,
+        'arrastrar en modo seguimiento no genera destino ni movimiento',
+      );
+      await page.getByTestId('camera-follow').waitFor({ timeout: 5_000 });
+      await page.getByTestId('camera-follow').click();
     });
 
     await step('lugar-lista-accesible', async () => {

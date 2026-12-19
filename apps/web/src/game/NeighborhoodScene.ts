@@ -30,8 +30,8 @@ import { planRoute } from './routePlan';
 import {
   clampCameraScroll,
   clampZoomFactor,
+  classifyPointerGesture,
   followLerp,
-  isDragGesture,
   nearestZoomIndex,
   recalledZoomIndex,
   rememberZoomIndex,
@@ -252,10 +252,12 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#handlePointerMove(pointer);
     });
     this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      this.#handlePointerUp(pointer);
+      this.#handlePointerUp(pointer, true);
     });
+    // Un puntero que termina fuera del lienzo no es un toque en el terreno:
+    // sus coordenadas de mundo pueden ser (0, 0) y fijarían un destino falso.
     this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => {
-      this.#handlePointerUp(pointer);
+      this.#handlePointerUp(pointer, false);
     });
     this.input.on(
       'wheel',
@@ -360,6 +362,9 @@ export class NeighborhoodScene extends Phaser.Scene {
         this.#pinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
         this.#pinchStartZoom = this.#zoomTarget;
         this.#pinchActive = true;
+        // Un pellizco es un gesto de cámara: no mueve al personaje ni fija
+        // destino, y deja la cámara en modo libre coherente con el HUD.
+        this.setCameraMode('free');
       }
     }
   }
@@ -382,16 +387,19 @@ export class NeighborhoodScene extends Phaser.Scene {
       }
       return;
     }
-    if (this.#cameraMode !== 'free') return;
-    if (
-      !tracked.dragging &&
-      isDragGesture({ x: tracked.startX, y: tracked.startY }, { x: pointer.x, y: pointer.y })
-    ) {
+    if (!tracked.dragging) {
+      const gesture = classifyPointerGesture({
+        pointers: this.#pointers.size,
+        start: { x: tracked.startX, y: tracked.startY },
+        current: { x: pointer.x, y: pointer.y },
+      });
+      if (gesture !== 'drag') return;
       tracked.dragging = true;
+      // Arrastrar siempre pasa a cámara libre y actualiza el HUD: el modo y el
+      // seguimiento real no pueden contradecirse.
+      this.setCameraMode('free');
     }
-    if (!tracked.dragging) return;
     const camera = this.cameras.main;
-    camera.stopFollow();
     const zoom = camera.zoom > 0 ? camera.zoom : 1;
     const worldWidth = FIRST_NEIGHBORHOOD.width * SCALE;
     const worldHeight = FIRST_NEIGHBORHOOD.height * SCALE;
@@ -411,17 +419,24 @@ export class NeighborhoodScene extends Phaser.Scene {
     );
   }
 
-  #handlePointerUp(pointer: Phaser.Input.Pointer): void {
+  #handlePointerUp(pointer: Phaser.Input.Pointer, insideCanvas: boolean): void {
     const tracked = this.#pointers.get(pointer.id);
     if (tracked === undefined) return;
     this.#pointers.delete(pointer.id);
     if (this.#pointers.size < 2) this.#pinchStartDistance = null;
-    if (this.#pointers.size === 0) {
-      const wasPinch = this.#pinchActive;
-      this.#pinchActive = false;
-      if (tracked.dragging || wasPinch) return;
-      this.#handleTap(pointer);
-    }
+    if (this.#pointers.size > 0) return;
+    const wasPinch = this.#pinchActive;
+    this.#pinchActive = false;
+    if (!insideCanvas) return;
+    // La decisión no depende del modo de cámara ni de que el arrastre se haya
+    // procesado: un puntero que se desplazó nunca fija destino.
+    const gesture = classifyPointerGesture({
+      pointers: 1,
+      start: { x: tracked.startX, y: tracked.startY },
+      current: { x: pointer.x, y: pointer.y },
+    });
+    if (tracked.dragging || wasPinch || gesture !== 'tap') return;
+    this.#handleTap(pointer);
   }
 
   #handleTap(pointer: Phaser.Input.Pointer): void {
@@ -444,9 +459,16 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.setDestination(point);
   }
 
+  /**
+   * Zona muerta alrededor de un vecino, en píxeles de escena. Es pequeña a
+   * propósito: el toque en el propio vecino ya lo selecciona por su área
+   * interactiva, y una zona grande impedía fijar destinos de calle cercanos.
+   */
   #npcNear(point: PlayerPosition): boolean {
+    const zoom = this.cameras.main.zoom > 0 ? this.cameras.main.zoom : 1;
+    const radius = 24 / zoom;
     for (const [, sprite] of this.#npcSprites) {
-      if (Math.hypot(sprite.container.x - point.x, sprite.container.y - point.y) < 24) {
+      if (Math.hypot(sprite.container.x - point.x, sprite.container.y - point.y) < radius) {
         return true;
       }
     }
@@ -565,7 +587,8 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   #applyContinuousZoom(factor: number): void {
     this.#zoomTarget = clampZoomFactor(factor);
-    this.#zoomIndex = nearestZoomIndex(this.#zoomTarget);
+    // La rueda y el pellizco también se recuerdan al reabrir el teléfono.
+    this.#zoomIndex = rememberZoomIndex(nearestZoomIndex(this.#zoomTarget));
     if (prefersReducedMotion()) {
       this.cameras.main.setZoom(this.#zoomTarget);
       this.#clampFreeCamera();
@@ -854,7 +877,11 @@ export class NeighborhoodScene extends Phaser.Scene {
       }
       return;
     }
-    if (route.status === 'replaced') return;
+    if (route.status === 'replaced') {
+      // Otra sesión sustituyó la ruta: no se puede seguir mostrando la anterior.
+      this.#clearDestination('cancelled', route.destination);
+      return;
+    }
     if (route.routeId !== this.#shownRouteId) {
       if (route.status !== 'active') return;
       this.#shownRouteId = route.routeId;

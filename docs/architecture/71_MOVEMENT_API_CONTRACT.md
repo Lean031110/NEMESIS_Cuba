@@ -1,6 +1,6 @@
 # 71 — Contrato de API de movimiento autoritativo (P2)
 
-**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, aún pendiente de implementación versionada. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
+**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, implementado y auditado en la rama `feat/movement-destination-camera-v2` (PR #110, Draft); no verificado en `main`. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
 
 Este documento conserva el contrato HTTP cardinal que acepta la implementación actual y es referencia de compatibilidad/migración. No debe usarse como especificación para una nueva interfaz de movimiento. Fuente objetivo: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`.
 
@@ -141,12 +141,25 @@ El movimiento principal usa un contrato aditivo, con migración
     `412` versión, `400`/`428` cabeceras.
 - `POST /worlds/:worldId/players/me/movement/destination/cancel` con
   `{sequence}` y las mismas cabeceras; congela y marca `cancelled`.
-- `GET /worlds/:worldId/players/me/position` avanza la ruta activa con el reloj
-  del servidor y devuelve `route`; dos consultas en el mismo instante no
-  duplican avance.
-- La fila del jugador se bloquea con `FOR UPDATE` y un índice único parcial
-  garantiza una sola ruta `active`; un destino nuevo marca la anterior como
-  `replaced` en la misma transacción.
+- `GET /worlds/:worldId/players/me/position` es una **lectura derivada**: la
+  posición, `travelled` y `remaining` se calculan con el reloj del servidor y la
+  ruta persistida, sin escribir ni cambiar `version` ni `sequence`. Reintentos,
+  cachés (`Cache-Control: no-store`) y varias instancias de la API obtienen el
+  mismo resultado, porque no hay estado en memoria ni escritura por consulta.
+  La única escritura de una lectura es el **cierre de la llegada**, una vez por
+  ruta, con `UPDATE … WHERE status = 'active'` y los bloqueos en el orden
+  jugador → ruta. Dos consultas simultáneas devuelven la misma versión.
+- Un paso cardinal manual a mitad de una ruta parte de la posición **derivada**
+  (no de la fila persistida), cancela la ruta y guarda su `travelled` real: el
+  personaje nunca retrocede lo ya recorrido. Un destino nuevo hace lo mismo y
+  marca la ruta anterior como `replaced` con su progreso.
+- `findPath()` devuelve solo tramos horizontales o verticales y cada tramo pasa
+  `pathIsClear`, incluidos los que unen la posición real con la cuadrícula: el
+  servidor interpola sobre la polilínea y una diagonal podía recortar la esquina
+  de un edificio.
+- Las mutaciones bloquean la fila del jugador (`FOR UPDATE`) y un índice único
+  parcial garantiza una sola ruta `active`; un destino nuevo marca la anterior
+  como `replaced` en la misma transacción.
 - El cliente consulta el avance a un ritmo acotado (~2 veces/s), nunca por
   frame ni por píxel, y muestra la ruta como previsualización hasta que el
   servidor confirma la ruta canónica y la posición.
