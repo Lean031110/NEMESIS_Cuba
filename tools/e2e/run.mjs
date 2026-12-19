@@ -14,7 +14,7 @@
  */
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-/* global document */
+/* global document, navigator, window */
 import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
@@ -210,6 +210,23 @@ async function seedInventory(databaseUrl, worldId, characterId) {
        ON CONFLICT (world_id, owner_kind, owner_id, product_id)
        DO UPDATE SET units = EXCLUDED.units, version = economy_inventory.version + 1`,
       [worldId, characterId],
+    );
+  } finally {
+    await pool.end();
+  }
+}
+
+// El mundo de pruebas (test-zone-01) no existía cuando 0028 sembró el catálogo
+// estatal. Se añade un producto para poder intentar una compra real offline.
+async function seedStateProduct(databaseUrl, worldId) {
+  const pool = createPgPool({ connectionString: databaseUrl, maxConnections: 1 });
+  try {
+    await pool.query(
+      `INSERT INTO economy_state_product
+         (world_id, product_id, display_name, category, unit, price_minor, stock_units, restock_units, max_per_buyer)
+       VALUES ($1, 'pan', 'Pan (unidad)', 'alimentos', 'u', 100, 500, 100, 5)
+       ON CONFLICT (world_id, product_id) DO NOTHING`,
+      [worldId],
     );
   } finally {
     await pool.end();
@@ -453,6 +470,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   mkdirSync(dir, { recursive: true });
   const network = [];
   const consoleErrors = [];
+  // Durante las interrupciones simuladas, el navegador registra errores de red
+  // esperados; fuera de esa ventana cualquier error de consola es un fallo.
+  let outageConsoleWindow = false;
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -485,9 +505,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     }
   });
   page.on('console', (message) => {
-    if (message.type() === 'error') {
-      consoleErrors.push(message.text());
+    if (message.type() !== 'error') return;
+    const text = message.text();
+    if (
+      outageConsoleWindow &&
+      /net::ERR_(INTERNET_DISCONNECTED|NETWORK|FAILED|ABORTED|CONNECTION_)/.test(text)
+    ) {
+      return;
     }
+    consoleErrors.push(text);
   });
   page.on('pageerror', (error) => consoleErrors.push(String(error)));
 
@@ -596,6 +622,80 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('conectividad-portal-publico', async () => {
+      const openSiteMenu = async () => {
+        const menu = page.getByRole('button', { name: 'Menú' });
+        if (!(await menu.isVisible())) return;
+        // El menú móvil se cierra en un efecto al cambiar de ruta; espera a que
+        // termine antes de decidir si hay que abrirlo.
+        await page.waitForFunction(
+          () => {
+            const button = [...document.querySelectorAll('button')].find(
+              (candidate) => candidate.textContent?.trim() === 'Menú',
+            );
+            return button === undefined || button.getAttribute('aria-expanded') === 'false';
+          },
+          undefined,
+          { timeout: 5_000 },
+        );
+        await menu.click();
+        await page.waitForFunction(
+          () =>
+            [...document.querySelectorAll('button')].some(
+              (candidate) =>
+                candidate.textContent?.trim() === 'Menú' &&
+                candidate.getAttribute('aria-expanded') === 'true',
+            ),
+          undefined,
+          { timeout: 5_000 },
+        );
+      };
+      const goPublic = async (name) => {
+        await openSiteMenu();
+        await page.locator('#site-nav').getByRole('link', { name, exact: true }).click();
+        await page.locator('main h1').first().waitFor({ timeout: 20_000 });
+      };
+      await page.goto('/');
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      // Precarga en memoria los chunks que se navegarán sin red. El servidor
+      // estático de E2E responde `no-store`, así que hay que volver al inicio
+      // con navegación interna (sin recargar el documento).
+      for (const name of ['El juego', 'Mundo', 'Novedades']) {
+        await goPublic(name);
+      }
+      await page.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }).first().click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      assert.equal(await page.evaluate(() => navigator.onLine), false);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'portal-sin-conexion');
+
+      await goPublic('Mundo');
+      assert.match(new URL(page.url()).pathname, /\/mundo/);
+      await goPublic('El juego');
+      assert.match(new URL(page.url()).pathname, /\/el-juego/);
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await page.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }).first().click();
+      await page.getByText('Tu vida. Tu barrio. Tu historia.').waitFor({ timeout: 20_000 });
+
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      outageConsoleWindow = false;
+    });
+
     await step('registro', async () => {
       await page.goto('/registro');
       await page.getByTestId('username').fill(username);
@@ -690,6 +790,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return session.character;
       });
       await seedInventory(databaseUrl, identity.worldId, identity.characterId);
+      await seedStateProduct(databaseUrl, identity.worldId);
     });
 
     await step('estado-del-jugador', async () => {
@@ -1091,6 +1192,122 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('nav-home').click();
     });
 
+    await step('conectividad-inicio', async () => {
+      const readyResponse = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/ready',
+        { timeout: 20_000 },
+      );
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      assert.equal((await readyResponse).status(), 200);
+      assert.equal(await page.evaluate(() => navigator.onLine), true);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-keepalive').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
+        { timeout: 20_000 },
+      );
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+    });
+
+    await step('conectividad-economia-offline', async () => {
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 20_000 });
+      await page.getByRole('tab', { name: 'bodega' }).click();
+      await page.getByRole('button', { name: 'Comprar' }).first().waitFor({ timeout: 20_000 });
+      const walletBefore = await page.locator('.wallet-hero h2').textContent();
+      await page.evaluate(() => {
+        window.__nemesisConnectivityMarker = 'alive';
+      });
+
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByText(/Última respuesta real del servidor/).waitFor({ timeout: 10_000 });
+      assert.equal(await page.locator('.wallet-hero h2').textContent(), walletBefore);
+
+      await page.getByRole('button', { name: 'Comprar' }).first().click();
+      await page.getByText('No se pudo contactar con el servidor.').waitFor({ timeout: 10_000 });
+      assert.equal(await page.locator('.inline-notice').count(), 0);
+      assert.equal(await page.locator('.wallet-hero h2').textContent(), walletBefore);
+    });
+
+    await step('conectividad-navegacion-degradada', async () => {
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.locator('.game-canvas canvas').waitFor({ state: 'visible', timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
+      await page.getByText('Sin conexión a Internet').waitFor({ timeout: 10_000 });
+      await page.getByTestId('nav-home').click();
+
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      assert.equal(await page.getByText('Conexión recuperada').count(), 1);
+      assert.equal(await page.evaluate(() => window.__nemesisConnectivityMarker), 'alive');
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      await sleep(400);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      outageConsoleWindow = false;
+    });
+
+    await step('conectividad-servidor-no-disponible', async () => {
+      let readyAttempts = 0;
+      const abortReady = (route) => {
+        readyAttempts += 1;
+        return route.abort('failed');
+      };
+      await page.route('**/ready', abortReady);
+      outageConsoleWindow = true;
+      // El navegador sigue conectado; la API no responde.
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'server_unavailable',
+        undefined,
+        { timeout: 10_000 },
+      );
+      assert.equal(await page.evaluate(() => navigator.onLine), true);
+      await page.getByText('Servicios de NÉMESIS CUBA no disponibles').waitFor({ timeout: 10_000 });
+      await page.getByText(/El problema está en los servicios/).waitFor({ timeout: 10_000 });
+      await auditAccessibility(page, 'servidor-no-disponible');
+
+      // Varios intentos con backoff, sin ráfaga de sondeos.
+      await sleep(3_600);
+      assert.ok(
+        readyAttempts >= 3 && readyAttempts <= 5,
+        `se esperaban entre 3 y 5 intentos de /ready, hubo ${readyAttempts}`,
+      );
+
+      await page.unroute('**/ready', abortReady);
+      await page.getByRole('button', { name: 'Reintentar' }).click();
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      assert.equal(await page.getByText('Conexión recuperada').count(), 1);
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+      await sleep(400);
+      assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      assert.equal(await page.evaluate(() => window.__nemesisConnectivityMarker), 'alive');
+      outageConsoleWindow = false;
+    });
+
     await step('logout', async () => {
       await page.getByTestId('logout-button').click();
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
@@ -1116,8 +1333,43 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('password').fill(NEW_PASSWORD);
       await page.getByTestId('login-submit').click();
       await page.waitForURL(/\/juego/, { timeout: 20_000 });
-      await page.getByTestId('logout-button').click();
+    });
+
+    await step('conectividad-sesion-caducida', async () => {
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-home').waitFor({ timeout: 20_000 });
+      await page.evaluate(() => {
+        window.__nemesisSessionMarker = 'alive';
+      });
+      outageConsoleWindow = true;
+      await context.setOffline(true);
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="connectivity-banner"]')
+            ?.getAttribute('data-status') === 'offline',
+        undefined,
+        { timeout: 10_000 },
+      );
+      // La sesión caduca mientras no hay conexión: se elimina solo la cookie de sesión.
+      const cookies = await context.cookies();
+      assert.ok(
+        cookies.some((cookie) => cookie.name === '__Host-nemesis_session'),
+        'la cookie de sesión debe existir antes de caducar',
+      );
+      await context.clearCookies({ name: '__Host-nemesis_session' });
+      await context.setOffline(false);
+      await page.getByText('Conexión recuperada').waitFor({ timeout: 20_000 });
+      await page.getByRole('button', { name: 'Entendido' }).click();
+      await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
+
+      // Al recuperar la red, el teléfono sincroniza su bandeja: la sesión ya no
+      // existe, la API responde 401 y el flujo de autenticación existente pide
+      // entrar sin recargar la aplicación.
       await page.getByTestId('identifier').waitFor({ timeout: 20_000 });
+      assert.ok(new URL(page.url()).pathname.startsWith('/entrar'));
+      assert.equal(await page.evaluate(() => window.__nemesisSessionMarker), 'alive');
+      outageConsoleWindow = false;
     });
 
     await step('ruta-protegida-sin-sesion', async () => {
