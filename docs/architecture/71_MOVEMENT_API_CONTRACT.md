@@ -124,6 +124,33 @@ que el servidor confirmó se resuelve con la respuesta guardada.
 - Un fallo de transporte se reintenta con el mismo comando; si se agota, se sincroniza y solo se
 da por aplicado si el servidor ya avanzó la secuencia.
 
+## 5.1 Contrato versionado de destino (NC-103, rama de la PR #110)
+
+La API cardinal anterior se conserva para compatibilidad y para WASD/flechas.
+El movimiento principal usa un contrato aditivo, con migración
+`0031_player_destination_route.sql`:
+
+- `POST /worlds/:worldId/players/me/movement/destination`
+  - Cabeceras: `Authorization`, `If-Match: "<versión>"` e `Idempotency-Key`.
+  - Cuerpo: `{destination:{x,y}, sequence}`; solo enteros >= 0.
+  - El servidor valida destino, calcula `findPath()` y persiste la ruta.
+  - Respuesta `200`: estado confirmado + `route` (`routeId` estable, `status`,
+    `destination`, `path`, `routeLength`, `travelled`, `remaining`,
+    `startedAtMs`, `updatedAtMs`, `arrivedAtMs`).
+  - `422 invalid_move` (`blocked`/`out_of_bounds`), `409` secuencia/idempotencia,
+    `412` versión, `400`/`428` cabeceras.
+- `POST /worlds/:worldId/players/me/movement/destination/cancel` con
+  `{sequence}` y las mismas cabeceras; congela y marca `cancelled`.
+- `GET /worlds/:worldId/players/me/position` avanza la ruta activa con el reloj
+  del servidor y devuelve `route`; dos consultas en el mismo instante no
+  duplican avance.
+- La fila del jugador se bloquea con `FOR UPDATE` y un índice único parcial
+  garantiza una sola ruta `active`; un destino nuevo marca la anterior como
+  `replaced` en la misma transacción.
+- El cliente consulta el avance a un ritmo acotado (~2 veces/s), nunca por
+  frame ni por píxel, y muestra la ruta como previsualización hasta que el
+  servidor confirma la ruta canónica y la posición.
+
 ## 6. Flujo
 
 1. Fastify resuelve el principal.

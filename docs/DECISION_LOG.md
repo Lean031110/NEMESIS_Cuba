@@ -332,3 +332,10 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | NC-106 | El estado de staging con `0018_public_portal.sql` y `0019_admin_presence_editorial.sql` se reconcilia hacia delante con un comando explícito y manifiesto de checksums. | No se editan migraciones aplicadas ni checksums; las filas legadas se archivan completas en `schema_migration_legacy`; `character_origin.province_id` se migra a `character.origin_territory_id` antes de aplicar 0025; toda la operación es una transacción con advisory lock y requiere copia recuperable previa. |
 
+## 2026-12-18 — Implementación en rama de NC-103/NC-105 (PR Draft #110)
+
+| ID | Decisión de implementación | Regla |
+|---|---|---|
+| NC-103/impl | El movimiento por destino usa un contrato aditivo versionado con `POST /worlds/:worldId/players/me/movement/destination` y `/destination/cancel`, y la migración `0031_player_destination_route.sql`. | El servidor valida y persiste la ruta canónica, el avance y la llegada con su reloj; una sola ruta activa por personaje; sustitución atómica; el cliente solo previsualiza y consulta a ritmo acotado. El contrato cardinal sigue disponible para WASD/flechas y se conserva la idempotencia, secuencia y versión. No está integrado en `main`; base de la rama `092ff9b`. |
+| NC-105/impl | Cámara con seguimiento predeterminado, modo libre por arrastre, vuelta a seguimiento y zoom gradual (rueda, pellizco, botones). | Los gestos distinguen toque, arrastre y pellizco; el arrastre no fija destino ni mueve al personaje; el zoom solo cambia presentación y se acota al mapa. Verificación física en dispositivo táctil modesto pendiente. |
+

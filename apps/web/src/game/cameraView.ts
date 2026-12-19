@@ -10,6 +10,71 @@
 export const CAMERA_ZOOM_LEVELS = Object.freeze([1, 1.5, 2, 3]);
 
 const MAX_INDEX = CAMERA_ZOOM_LEVELS.length - 1;
+export const MIN_ZOOM = 1;
+export const MAX_ZOOM = 3;
+/** Píxeles CSS que debe recorrer un puntero para ser arrastre y no toque. */
+export const DRAG_THRESHOLD_CSS_PX = 8;
+
+/** Zoom gradual acotado a los límites publicados (rueda y pellizco). */
+export function clampZoomFactor(factor: number): number {
+  if (!Number.isFinite(factor)) return MIN_ZOOM;
+  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round(factor * 100) / 100));
+}
+
+/** Rueda del ratón: pasos suaves y proporcionales. */
+export function zoomByWheel(current: number, deltaY: number): number {
+  if (!Number.isFinite(deltaY) || deltaY === 0) return clampZoomFactor(current);
+  return clampZoomFactor(current * Math.exp(-Math.max(-240, Math.min(240, deltaY)) * 0.0015));
+}
+
+/** Pellizco táctil: relación entre la distancia actual y la inicial. */
+export function zoomByPinch(startZoom: number, startDistance: number, distance: number): number {
+  if (!(startDistance > 0) || !Number.isFinite(distance)) return clampZoomFactor(startZoom);
+  return clampZoomFactor(startZoom * (distance / startDistance));
+}
+
+/** Desplazamiento de cámara libre en mundo, acotado a los límites del mapa. */
+export function clampCameraScroll(
+  scroll: number,
+  viewportSize: number,
+  zoom: number,
+  worldSize: number,
+): number {
+  const visible = viewportSize / Math.max(MIN_ZOOM, zoom);
+  const max = Math.max(0, worldSize - visible);
+  if (!Number.isFinite(scroll)) return 0;
+  return Math.min(max, Math.max(0, scroll));
+}
+
+/** `true` si el puntero superó el umbral y por tanto es arrastre, no toque. */
+export function isDragGesture(
+  start: { x: number; y: number },
+  current: { x: number; y: number },
+  threshold = DRAG_THRESHOLD_CSS_PX,
+): boolean {
+  return Math.hypot(current.x - start.x, current.y - start.y) > threshold;
+}
+
+/** Etiqueta de zoom continuo con coma decimal y hasta dos cifras. */
+export function zoomFactorLabel(factor: number): string {
+  const rounded = clampZoomFactor(factor);
+  const text = Number.isInteger(rounded) ? String(rounded) : String(rounded).replace('.', ',');
+  return `${text}×`;
+}
+
+/** Índice discreto más cercano para los botones −/+ tras rueda o pellizco. */
+export function nearestZoomIndex(factor: number): number {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < CAMERA_ZOOM_LEVELS.length; index += 1) {
+    const distance = Math.abs((CAMERA_ZOOM_LEVELS[index] ?? 1) - factor);
+    if (distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
 
 /** Nivel válido más cercano. Un índice inválido cae al nivel 1×. */
 export function clampZoomIndex(index: number): number {

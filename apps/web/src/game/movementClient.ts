@@ -22,6 +22,21 @@
 
 export type MovementDirection = 'north' | 'south' | 'east' | 'west';
 
+export type DestinationRouteStatus = 'active' | 'arrived' | 'cancelled' | 'replaced';
+
+export interface DestinationRoute {
+  readonly routeId: string;
+  readonly status: DestinationRouteStatus;
+  readonly destination: { readonly x: number; readonly y: number };
+  readonly path: readonly { readonly x: number; readonly y: number }[];
+  readonly routeLength: number;
+  readonly travelled: number;
+  readonly remaining: number;
+  readonly startedAtMs: number;
+  readonly updatedAtMs: number;
+  readonly arrivedAtMs: number | null;
+}
+
 export interface AuthoritativeState {
   readonly worldId: string;
   readonly playerId: string;
@@ -31,6 +46,7 @@ export interface AuthoritativeState {
   readonly version: number;
   readonly sequence: number;
   readonly updatedAtMs: number;
+  readonly route?: DestinationRoute | null;
 }
 
 export type MoveApiResult =
@@ -50,6 +66,19 @@ export interface MovementApi {
   getState(): Promise<AuthoritativeState | MoveApiResult>;
   move(input: {
     readonly direction: MovementDirection;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  setDestination?(input: {
+    readonly destination: { readonly x: number; readonly y: number };
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  cancelDestination?(input: {
     readonly sequence: number;
     readonly expectedVersion: number;
     readonly idempotencyKey: string;
@@ -125,6 +154,13 @@ export class AuthoritativeMovementClient {
   #controller: AbortController | null = null;
   #disposed = false;
   #ordinal = 0;
+  #destinationRequest: { x: number; y: number; key: string; ordinal: number } | null = null;
+  #destinationRunning: Promise<void> | null = null;
+  #destinationCounter = 0;
+  /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
+  #refreshPromise: Promise<AuthoritativeState | null> | null = null;
+  /** Cancelación en curso; un destino nuevo espera antes de usar la versión. */
+  #cancelRunning: Promise<void> | null = null;
 
   constructor(options: MovementClientOptions) {
     this.#api = options.api;
@@ -187,7 +223,138 @@ export class AuthoritativeMovementClient {
       idempotencyKey: this.#keyFactory(this.#ordinal),
       conflictRetries: 0,
     });
-    return this.#pump();
+    // El control manual descarta una intención de destino pendiente y espera
+    // a la petición en curso: así no compite por la misma versión.
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    const pendingRefresh = this.#refreshPromise;
+    const pendingDestination = this.#destinationRunning;
+    const pendingCancel = this.#cancelRunning;
+    if (pendingRefresh === null && pendingDestination === null && pendingCancel === null) {
+      return this.#pump();
+    }
+    const wait = Promise.all([
+      pendingRefresh?.catch(() => undefined),
+      pendingDestination?.catch(() => undefined),
+      pendingCancel?.catch(() => undefined),
+    ]);
+    return wait.then(() => this.#pump());
+  }
+
+  /**
+   * Envía una intención de destino al servidor. Sustituye cualquier destino
+   * anterior: si llegan dos toques seguidos, solo se envía el más reciente.
+   * El servidor calcula la ruta, la persiste y controla el avance.
+   */
+  travelTo(destination: { x: number; y: number }): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#state === null) {
+      this.#onRejected?.('not_synchronized');
+      return Promise.resolve();
+    }
+    this.#destinationCounter += 1;
+    const ordinal = this.#destinationCounter;
+    this.#ordinal += 1;
+    this.#destinationRequest = {
+      x: Math.round(destination.x),
+      y: Math.round(destination.y),
+      key: this.#keyFactory(this.#ordinal),
+      ordinal,
+    };
+    // El destino reemplaza cualquier intención cardinal pendiente.
+    this.#queue = [];
+    // Un GET de avance o una cancelación anterior pueden cambiar la versión
+    // en el servidor: se espera antes de enviar el destino para no chocar.
+    const pendingRefresh = this.#refreshPromise;
+    const pendingCancel = this.#cancelRunning;
+    const start = (): Promise<void> => this.#pumpDestination();
+    if (pendingRefresh === null && pendingCancel === null) return start();
+    return Promise.all([
+      pendingRefresh?.catch(() => undefined),
+      pendingCancel?.catch(() => undefined),
+    ]).then(start);
+  }
+
+  /** Cancela la ruta activa en el servidor. */
+  cancelTravel(): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#state === null) return Promise.resolve();
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    const ordinal = this.#destinationCounter;
+    this.#ordinal += 1;
+    // Cada reintento tras un conflicto usa una clave nueva: la misma clave
+    // con secuencia distinta es un conflicto de idempotencia en el servidor.
+    const pendingRefresh = this.#refreshPromise;
+    const pendingDestination = this.#destinationRunning;
+    const pendingCancel = this.#cancelRunning;
+    const keyForRetry = (): string => {
+      this.#ordinal += 1;
+      return this.#keyFactory(this.#ordinal);
+    };
+    const run = async (): Promise<void> => {
+      if (pendingRefresh !== null) await pendingRefresh.catch(() => undefined);
+      if (pendingDestination !== null) await pendingDestination.catch(() => undefined);
+      if (pendingCancel !== null) await pendingCancel.catch(() => undefined);
+      // Un toque o una tecla posterior invalida esta cancelación.
+      if (this.#destinationCounter !== ordinal) return;
+      let retries = 0;
+      while (!this.#disposed && retries <= 3 && this.#state !== null) {
+        if (this.#destinationCounter !== ordinal) return;
+        const state = this.#state;
+        if (routeAlreadyCancelled(state)) return;
+        const result = await this.#callDestination(() =>
+          this.#api.cancelDestination
+            ? this.#api.cancelDestination({
+                sequence: state.sequence + 1,
+                expectedVersion: state.version,
+                idempotencyKey: keyForRetry(),
+                signal: new AbortController().signal,
+              })
+            : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+        );
+        if (result.kind === 'ok') {
+          this.#accept(result.state);
+          return;
+        }
+        if (result.kind === 'conflict') {
+          this.#accept(result.state);
+          retries += 1;
+          await this.#syncQuiet();
+          continue;
+        }
+        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        return;
+      }
+      void ordinal;
+    };
+    const tracked = run().finally(() => {
+      if (this.#cancelRunning === tracked) this.#cancelRunning = null;
+    });
+    this.#cancelRunning = tracked;
+    return tracked;
+  }
+
+  /**
+   * Vuelve a consultar el estado confirmado para avanzar la ruta activa. Nunca
+   * se solapa con una mutación en curso ni con otro GET de avance.
+   */
+  refresh(): Promise<AuthoritativeState | null> {
+    if (this.#disposed) return Promise.resolve(null);
+    if (this.#refreshPromise !== null) return this.#refreshPromise;
+    if (
+      this.#destinationRunning !== null ||
+      this.#running !== null ||
+      this.#destinationRequest !== null ||
+      this.#cancelRunning !== null
+    ) {
+      return Promise.resolve(this.#state);
+    }
+    const run = this.#syncQuiet().finally(() => {
+      if (this.#refreshPromise === run) this.#refreshPromise = null;
+    });
+    this.#refreshPromise = run;
+    return run;
   }
 
   /** Cancela peticiones, vacía la cola y deja de notificar. */
@@ -195,8 +362,89 @@ export class AuthoritativeMovementClient {
     this.#disposed = true;
     this.#queue = [];
     this.#command = null;
+    this.#destinationRequest = null;
     this.#controller?.abort();
     this.#controller = null;
+  }
+
+  async #callDestination(call: () => Promise<MoveApiResult>): Promise<MoveApiResult> {
+    try {
+      return await call();
+    } catch (error) {
+      return { kind: 'transport', message: String(error) };
+    }
+  }
+
+  #pumpDestination(): Promise<void> {
+    if (this.#destinationRunning !== null) return this.#destinationRunning;
+    const run = async (): Promise<void> => {
+      try {
+        while (!this.#disposed && this.#destinationRequest !== null) {
+          const request = this.#destinationRequest;
+          if (this.#api.setDestination === undefined) {
+            this.#destinationRequest = null;
+            this.#onRejected?.('unavailable');
+            break;
+          }
+          const state = this.#state;
+          if (state === null) {
+            this.#destinationRequest = null;
+            this.#onRejected?.('not_synchronized');
+            break;
+          }
+          let retries = 0;
+          let done = false;
+          while (!done && !this.#disposed && retries <= 3) {
+            if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
+              // Un toque más reciente sustituye a este: no se envía el antiguo.
+              done = true;
+              break;
+            }
+            const current = this.#state;
+            if (current === null) {
+              done = true;
+              break;
+            }
+            const result = await this.#callDestination(() =>
+              this.#api.setDestination!({
+                destination: { x: request.x, y: request.y },
+                sequence: current.sequence + 1,
+                expectedVersion: current.version,
+                idempotencyKey: request.key,
+                signal: new AbortController().signal,
+              }),
+            );
+            if (this.#disposed) return;
+            if (result.kind === 'ok') {
+              this.#accept(result.state);
+              done = true;
+            } else if (result.kind === 'conflict') {
+              this.#accept(result.state);
+              retries += 1;
+              await this.#syncQuiet();
+            } else if (result.kind === 'transport') {
+              this.#onTransportError?.(result.message);
+              retries += 1;
+              await delay(this.#retryDelayMs);
+              await this.#syncQuiet();
+            } else if (result.kind === 'invalid') {
+              this.#onRejected?.(result.reason);
+              done = true;
+            } else {
+              this.#onRejected?.(result.kind);
+              done = true;
+            }
+          }
+          if (this.#destinationRequest?.key === request.key) {
+            this.#destinationRequest = null;
+          }
+        }
+      } finally {
+        this.#destinationRunning = null;
+      }
+    };
+    this.#destinationRunning = run();
+    return this.#destinationRunning;
   }
 
   #pump(): Promise<void> {
@@ -369,6 +617,10 @@ export class AuthoritativeMovementClient {
     this.#onState?.(state);
     return state;
   }
+}
+
+function routeAlreadyCancelled(state: AuthoritativeState): boolean {
+  return state.route !== undefined && state.route !== null && state.route.status === 'cancelled';
 }
 
 function isState(value: AuthoritativeState | MoveApiResult): value is AuthoritativeState {

@@ -264,10 +264,13 @@ export const ROUTE_PROGRESS_MIN = 1;
  * identifica la ruta para no confundir un plan nuevo con un atasco.
  */
 export interface RouteProgress {
+  /** Identidad estable del destino; no cambia al recalcular la ruta. */
+  readonly identity: string;
   readonly signature: string;
   readonly index: number;
   readonly remaining: number;
   readonly stalls: number;
+  readonly bestRemaining: number;
 }
 
 export type RouteProgressOutcome = 'progress' | 'stalled' | 'blocked';
@@ -285,30 +288,58 @@ function routeSignature(path: readonly PlayerPosition[]): string {
  * Punto de la ruta más cercano a la posición confirmada. En un empate gana el
  * índice mayor: en la esquina de dos tramos se avanza, nunca se retrocede.
  */
-export function routeProgressIndex(path: readonly PlayerPosition[], from: PlayerPosition): number {
-  let closest = 0;
-  let closestDistance = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < path.length; index += 1) {
-    const distance = distanceBetween(from, path[index]!);
-    if (distance <= closestDistance) {
-      closestDistance = distance;
-      closest = index;
-    }
+/**
+ * Proyección de la posición confirmada sobre la polilínea de la ruta. Devuelve
+ * el tramo, la distancia recorrida sobre la ruta y lo que falta hasta el final.
+ * Medir sobre el segmento (y no solo sobre vértices) evita que un paso corto
+ * parezca retroceso cuando los vértices están lejos.
+ */
+export function routeProjection(
+  path: readonly PlayerPosition[],
+  from: PlayerPosition,
+): { readonly index: number; readonly remaining: number } {
+  if (path.length === 0) return { index: 0, remaining: 0 };
+  if (path.length === 1) {
+    return { index: 0, remaining: distanceBetween(from, path[0]!) };
   }
-  return closest;
+  let total = 0;
+  for (let index = 0; index < path.length - 1; index += 1) {
+    total += distanceBetween(path[index]!, path[index + 1]!);
+  }
+  let bestIndex = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  let bestRemaining = total;
+  let before = 0;
+  for (let index = 0; index < path.length - 1; index += 1) {
+    const a = path[index]!;
+    const b = path[index + 1]!;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lengthSquared = dx * dx + dy * dy;
+    const segmentLength = Math.sqrt(lengthSquared);
+    const t =
+      lengthSquared === 0
+        ? 0
+        : Math.max(0, Math.min(1, ((from.x - a.x) * dx + (from.y - a.y) * dy) / lengthSquared));
+    const projection = { x: a.x + dx * t, y: a.y + dy * t };
+    const distance = distanceBetween(from, projection);
+    if (distance <= bestDistance) {
+      bestDistance = distance;
+      bestIndex = index;
+      bestRemaining = total - (before + segmentLength * t) + distance;
+    }
+    before += segmentLength;
+  }
+  return { index: bestIndex, remaining: Math.max(0, bestRemaining) };
+}
+
+export function routeProgressIndex(path: readonly PlayerPosition[], from: PlayerPosition): number {
+  return routeProjection(path, from).index;
 }
 
 /** Distancia que falta por recorrer siguiendo la ruta planificada. */
 export function routeRemaining(path: readonly PlayerPosition[], from: PlayerPosition): number {
-  if (path.length === 0) {
-    return 0;
-  }
-  const index = routeProgressIndex(path, from);
-  let remaining = distanceBetween(from, path[index]!);
-  for (let cursor = index; cursor < path.length - 1; cursor += 1) {
-    remaining += distanceBetween(path[cursor]!, path[cursor + 1]!);
-  }
-  return remaining;
+  return routeProjection(path, from).remaining;
 }
 
 /**
@@ -324,19 +355,54 @@ export function trackRouteProgress(
   previous: RouteProgress | null,
   path: readonly PlayerPosition[],
   from: PlayerPosition,
+  identity?: string,
 ): { readonly progress: RouteProgress; readonly outcome: RouteProgressOutcome } {
   const signature = routeSignature(path);
   const index = routeProgressIndex(path, from);
   const remaining = routeRemaining(path, from);
-  if (previous === null || previous.signature !== signature) {
-    return { progress: { signature, index, remaining, stalls: 0 }, outcome: 'progress' };
+  const last = path[path.length - 1];
+  const routeIdentity = identity ?? (last === undefined ? 'empty' : `${last.x},${last.y}`);
+  if (previous === null || previous.identity !== routeIdentity) {
+    return {
+      progress: {
+        identity: routeIdentity,
+        signature,
+        index,
+        remaining,
+        stalls: 0,
+        bestRemaining: remaining,
+      },
+      outcome: 'progress',
+    };
   }
-  if (remaining < previous.remaining - ROUTE_PROGRESS_MIN) {
-    return { progress: { signature, index, remaining, stalls: 0 }, outcome: 'progress' };
+  // Avance real: mejora el mejor resto visto, aunque la ruta se haya
+  // recalculado desde la nueva posición (la firma cambie no importa).
+  if (remaining < previous.bestRemaining - ROUTE_PROGRESS_MIN) {
+    return {
+      progress: {
+        identity: routeIdentity,
+        signature,
+        index,
+        remaining,
+        stalls: 0,
+        bestRemaining: remaining,
+      },
+      outcome: 'progress',
+    };
   }
   const stalls = previous.stalls + 1;
+  const routeChanged = signature !== previous.signature;
   return {
-    progress: { signature, index, remaining, stalls },
+    progress: {
+      identity: routeIdentity,
+      signature,
+      index,
+      remaining,
+      stalls,
+      // Un replan legítimo (obstáculo) fija una referencia nueva; si la ruta
+      // es la misma, se conserva el mejor resto para detectar oscilaciones.
+      bestRemaining: routeChanged ? remaining : previous.bestRemaining,
+    },
     outcome: stalls >= ROUTE_STALL_LIMIT ? 'blocked' : 'stalled',
   };
 }
@@ -401,17 +467,11 @@ export function destinationTick(input: DestinationTickInput): DestinationAction 
   if (tracked.outcome === 'blocked') {
     return { kind: 'unreachable', point: destination };
   }
-  // El servidor puede avanzar según el tiempo transcurrido desde el último
-  // movimiento. Durante el recorrido continuo la intención previa es reciente;
-  // tras una pausa larga se usa el paso máximo completo. Se añade un margen
-  // corto para latencia y para no quedar por debajo del paso real.
-  const elapsedSinceIntent =
-    input.lastIntentAt > 0
-      ? Math.min(input.zone.maxStepMs, Math.max(0, input.now - input.lastIntentAt) + 60)
-      : input.zone.maxStepMs;
-  const stepLimit = Math.floor(
-    (input.zone.speedPerSecond * Math.max(0, elapsedSinceIntent)) / 1_000,
-  );
+  // El reloj del navegador no decide cuánto puede avanzar el servidor: la
+  // previsualización usa el paso continuo nominal (200 ms), sin mirar
+  // `now - lastIntentAt`. El servidor valida cada paso y, en NC-103, calcula y
+  // avanza la ruta autoritativa.
+  const stepLimit = Math.min(maxStepDistance(input.zone), 600);
   const direction = nextRouteDirection(input.zone, plan.path, state, stepLimit);
   if (direction === null) {
     return { kind: 'unreachable', point: destination };

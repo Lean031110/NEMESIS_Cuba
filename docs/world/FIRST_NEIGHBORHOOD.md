@@ -1,257 +1,151 @@
 # Primer barrio jugable — Barrio Primer Encuentro
 
-**Estado:** IMPLEMENTED en `main`; selección e interacción de lugares verificadas en
-la rama `feature/first-playable-place-interactions` (PR Draft).
+**Estado:** contenido `TEST_ONLY` en `main`; el movimiento por destino y la cámara
+libre de la PR Draft #110 están **IN_PROGRESS / IMPLEMENTED en la rama**, no
+integrados en `main`.
 **Naturaleza:** barrio ficticio de La Habana para el vertical slice. No es un
-mapa real, no usa geometrías oficiales y no representa producción.
+mapa real, no usa geometrías oficiales y no representa producción. `GEO-001`
+sigue pendiente y el barrio no se convierte en mapa productivo.
 
 ## Qué incluye
 
-- Geometría autoritativa en `packages/domain/src/neighborhood.ts`:
-  dimensiones, aparición, obstáculos y velocidad.
-- Siete lugares con identidad, descripción y destino dentro del teléfono:
-  bodega, consultorio, escuela, parque, mercado, casa de barrio y delegación.
-- Colisiones y movimiento siguen calculándose en el servidor con
-  `moveWithinZone`; el cliente solo dibuja y envía intenciones.
+- Geometría autoritativa en `packages/domain/src/neighborhood.ts`: dimensiones,
+  aparición, obstáculos, velocidad `TEST_ONLY` y siete lugares con identidad,
+  radio y app de destino.
 - Escena Phaser `apps/web/src/game/NeighborhoodScene.ts` con calles, edificios,
-  marcadores, etiquetas y seis NPC `TEST_ONLY` con nombre y actividad visible.
-- HUD con barrio, hora local, energía/hambre y posición autoritativa.
-- La app Mundo lista los lugares y abre la app correspondiente sin crear tablas
-  de instituciones ni canales artificiales.
-- Los siete marcadores de la escena son interactivos y llevan a la app de su
-  lugar solo cuando la posición confirmada está dentro del radio.
+  marcadores y seis NPC `TEST_ONLY`.
+- HUD con barrio, hora local, energía/saciedad, posición autoritativa, estado del
+  destino y controles de cámara.
+- El teléfono conserva la lista accesible de lugares, «Elegir» y «Caminar hasta
+  aquí»; las apps y botones HTML no generan órdenes de movimiento.
 
-## API
+## Contratos de movimiento
 
-`GET /worlds/:worldId/neighborhood`
+El contrato cardinal P2 sigue disponible para compatibilidad y para WASD/flechas
+como alternativa accesible. El mecanismo principal es el destino (NC-103),
+versionado en la migración aditiva `0031_player_destination_route.sql` (no está
+en `main`; vive en la rama de la PR #110).
 
-- Exige sesión válida y mundo autorizado.
-- Devuelve `id`, `name`, `municipality`, `testOnly`, dimensiones, aparición,
-  obstáculos y lugares.
-- `Cache-Control: private, max-age=60`.
-- No acepta coordenadas del cliente.
+### `GET /worlds/:worldId/players/me/position`
 
-`GET /worlds/:worldId/npcs` devuelve solo la proyección pública de los NPC
-activos y visibles: nombre, lugar, posición, actividad y rutina. No expone
-estado interno, memoria, objetivos ni percepciones.
+- Crea el estado en el aparición si falta.
+- Si hay una ruta activa, **avanza la ruta según el reloj del servidor** y
+  devuelve la posición confirmada con `route` (o `null`).
+- Cabeceras `ETag`, `Cache-Control: no-store`.
 
-## Destinos de los lugares
+### `POST /worlds/:worldId/players/me/movement/destination`
 
-| Lugar | App | Motivo |
-|---|---|---|
-| Bodega La Esquina | Economía | Compras y canasta |
-| Consultorio 28 | Perfil | Estado del personaje |
-| Escuela República | Misiones | Tareas de la comunidad |
-| Parque Central | Gente | Encuentro social |
-| Mercado Agropecuario | Economía | Mercado estatal |
-| Casa de Barrio | Chat | Conversaciones |
-| Delegación Municipal | Perfil | Avisos y trámites (sin publicación oficial todavía) |
+- Cabeceras obligatorias: `Authorization`, `If-Match: "<versión>"` e
+  `Idempotency-Key` (8–128 caracteres seguros).
+- Cuerpo: `{ "destination": { "x": entero, "y": entero }, "sequence": n }`.
+  No acepta velocidad, tiempo, ruta ni posición final del cliente.
+- El servidor valida mundo, principal, versión, secuencia, idempotencia, que el
+  destino esté dentro del mapa y fuera de edificios, y calcula la ruta canónica
+  con `findPath()` del dominio.
+- Responde `200` con la posición confirmada y `route`:
+  `routeId` UUID estable, `status` (`active`, `arrived`, `cancelled`,
+  `replaced`), `destination`, `path`, `routeLength`, `travelled`, `remaining`,
+  `startedAtMs`, `updatedAtMs`, `arrivedAtMs`.
+- Un destino nuevo marca la ruta anterior como `replaced` y crea la nueva en la
+  misma transacción bajo `FOR UPDATE`; el índice único parcial impide dos rutas
+  activas por personaje.
+- Errores: `400` cuerpo/cabeceras inválidas, `401/403`, `409` secuencia o
+  idempotencia, `412` versión obsoleta, `422 invalid_move` con `blocked` o
+  `out_of_bounds`.
 
-## Selección e interacción con lugares
+### `POST /worlds/:worldId/players/me/movement` (cardinal heredado)
 
-El jugador puede seleccionar cualquiera de los siete lugares desde la escena
-Phaser o desde la lista del teléfono. La selección no cambia la posición ni
-abre nada por sí sola.
+- Cuerpo `{ "direction": north|south|east|west, "sequence": n }`.
+- Cancela atómicamente una ruta activa y calcula el paso con `moveWithinZone`
+  y el tiempo del servidor. Se conserva la idempotencia y el control de versión
+  y secuencia del contrato P2.
 
-- **Marcadores interactivos.** `NeighborhoodScene` dibuja un marcador por cada
-  lugar de `FIRST_NEIGHBORHOOD.places` (mismo id, mismas coordenadas y mismo
-  radio que valida el servidor) y un único manejador de puntero resuelve el
-  toque: primero un marcador, después un vecino y si no, un destino de calle.
-  `pilotNeighborhoodScene()` falla si el contenido de la escena deja de coincidir
-  con el dominio, así que no existe un segundo catálogo de coordenadas. El
-  marcador seleccionado se resalta y, cuando el jugador está dentro del radio,
-  cambia al color de disponible.
-- **Proximidad autoritativa.** `apps/web/src/game/placeInteraction.ts` calcula
-  la distancia al lugar y el lugar actual con la última posición **confirmada**
-  por el servidor. El borde exacto del radio cuenta como dentro. Si dos lugares
-  se solapan gana el más cercano y un empate se resuelve por id.
-- **Una sola fuente de posición.** `WorldApp` guarda la posición confirmada en
-  un único estado: el resumen del teléfono, el HUD, el lugar actual y la
-  proximidad leen de ahí. Ya no existe un segundo estado con la posición de la
-  carga inicial. La lectura de `/players/me/position` y cada movimiento pasan
-  por `acceptConfirmedPosition`, que descarta respuestas con versión o secuencia
-  anterior.
-- **Conflictos en orden.** `AuthoritativeMovementClient` acepta el estado que
-  devuelve el servidor antes de notificar un conflicto, así que `onConflict`
-  entrega la posición vigente, nunca una respuesta reordenada más antigua.
-  `GameView` aplica la misma regla con `isNewerState` antes de actualizar el HUD
-  o avisar al padre. Hay una prueba de regresión para este caso en
-  `movementClient.test.ts`.
-- **Destino visible.** El panel muestra «Te lleva a …» con la app canónica del
-  lugar, además de la etiqueta de acción, para que el jugador sepa qué abre la
-  acción antes de habilitarla.
-- **Navegación contextual.** Fuera del radio se muestra el lugar seleccionado,
-  el aviso de que hay que acercarse y la acción deshabilitada. Dentro del radio
-  se muestra la etiqueta real del lugar y la acción se habilita. La acción llama
-  a `WorldApp.onNavigate` con el `app` canónico del lugar; no hay aplicaciones
-  duplicadas.
-- **Nada de teletransporte.** El cliente solo envía intenciones de movimiento.
-  Ni la selección ni la interfaz modifican la posición.
+### `POST /worlds/:worldId/players/me/movement/destination/cancel`
 
-| Lugar | `app` de destino |
-|---|---|
-| Bodega La Esquina | `economy` |
-| Consultorio 28 | `profile` |
-| Escuela República | `missions` |
-| Parque Central | `social` |
-| Mercado Agropecuario | `economy` |
-| Casa de Barrio | `chat` |
-| Delegación Municipal | `profile` |
+- Cuerpo `{ "sequence": n }`; mismas cabeceras. Congela la ruta en el instante
+  del servidor y la marca `cancelled`. No mueve al personaje después.
 
-## Movimiento por destino
+## Separación de estados y autoridad
 
-El contrato del movimiento (docs 16 §1 y 71) no cambia: el servidor mueve, el
-cliente pide. Tocar la calle solo elige un destino.
+- **Ruta previsualizada por el cliente:** `routePlan.ts` puede dibujar una
+  propuesta con `findPath`; no confirma posición ni llegada.
+- **Intención de movimiento enviada:** `movementClient.ts` / `httpMovementApi.ts`
+  envían destino o dirección con versión, secuencia y clave; nunca una
+  coordenada de posición final, velocidad ni tiempo.
+- **Paso validado por el servidor:** en cardinal, `moveWithinZone`; en destino,
+  el servidor calcula la ruta completa canónica y su avance.
+- **Posición confirmada:** solo la respuesta del servidor (`x`, `y`, `version`,
+  `sequence`, `updatedAtMs`) actualiza la escena y el HUD.
+- **Ruta autoritativa y persistente:** `player_movement_route` guarda ruta,
+  destino, estado, distancia recorrida y tiempos. Sobrevive recarga, reconexión
+  y reinicio del proceso. Su avance se deriva de `startedAtMs` y del reloj del
+  servidor; consultar dos veces el mismo instante no duplica avance.
+- **Llegada confirmada:** el servidor marca `arrived` cuando `travelled` alcanza
+  `routeLength`; el cliente solo muestra «Llegaste al destino».
 
-- **Destino, no posición.** `apps/web/src/game/routePlan.ts` planifica una ruta
-  ortogonal con `findPath` del dominio, la misma que usa la simulación de NPC. No
-  hay un segundo motor ni una segunda geometría.
-- **Una intención cardinal por paso.** Cada tramo se envía como
-  `{direction, sequence}` con `If-Match`; el servidor valida ruta completa,
-  obstáculos, límites y tiempo antes de confirmar. La siguiente dirección se
-  calcula con la posición **confirmada**, una intención a la vez.
-- **Sin teletransporte.** Un destino dentro de un edificio o fuera del mapa se
-  rechaza en el cliente (`blocked`, `out_of_bounds`) y no se envía nada. Un
-  destino inalcanzable en el servidor devuelve 422 y no mueve al personaje.
-- **Llegada.** Se da por alcanzado el destino dentro de 300 miliunidades o
-  cuando el segmento del paso confirmado cruza el punto; así un paso largo no
-  produce oscilación y una ruta que rodea un edificio no se confunde con la
-  llegada.
-- **Progreso real durante los rodeos.** El avance se mide con
-  `trackRouteProgress` sobre la **ruta planificada** (`routeRemaining`), no con
-  la distancia en línea recta al destino. Un recorrido que se aleja para rodear
-  un edificio sigue contando como avance. Solo un plan nuevo o menos distancia
-  restante reinician el contador; repetir la misma distancia restante
-  (posición inmóvil o paso rechazado) suma un estancamiento y a los
-  `ROUTE_STALL_LIMIT` (3) intentos el destino se corta como inalcanzable.
-- **Cancelación.** Un control direccional (teclado o táctil) cancela el destino
-  automático. El botón «Cancelar destino» y el de la lista de lugares hacen lo
-  mismo. La decisión vive en `destinationTick()`, una función pura que la escena
-  solo aplica.
-- **Feedback.** La escena dibuja el aro del destino y la ruta pendiente; el HUD
-  muestra «Caminando al destino», «Llegaste al destino», «Destino cancelado» o
-  «No se puede caminar hasta ahí».
+No se afirma que el contrato cardinal valide una ruta completa de forma atómica:
+la ruta completa se valida y persiste en el nuevo contrato de destino. El
+cliente consulta el avance aproximadamente dos veces por segundo mientras hay
+una ruta activa (no por frame ni por píxel).
 
-**Ampliación pendiente del contrato:** validar una ruta completa de forma
-atómica (varios tramos en una sola operación) necesitaría una ampliación
-independiente del contrato de `POST /movement`. No se simula: hoy cada paso se
-valida por separado.
+## Progreso y atascos
 
-## Cámara
+`routePlan.ts` conserva la identidad estable del destino (`identity`). Un
+recálculo desde otra posición cambia la firma de la ruta, pero **no reinicia**
+el contador de estancamientos ni el mejor resto conocido. `routeRemaining`
+proyecta la posición sobre el segmento de ruta; una ruta que rodea un edificio
+sigue contando como avance y una oscilación sin reducir el resto real termina
+bloqueada. `destinationTick()` ya no estima el paso con la hora del navegador:
+la previsualización usa el paso continuo nominal y el servidor es la autoridad
+sobre el desplazamiento permitido. En el contrato de destino, el servidor
+calcula la posición con su propio reloj, incluso tras latencia, pestaña
+suspendida o reinicio.
 
-- **Seguimiento suave** con `startFollow` y amortiguación 0,14. A 1× el barrio
-  completo (960 × 640 px) cabe en la escena, así que el encuadre es fijo; con
-  zoom, la cámara acompaña al personaje.
-- **Movimiento reducido.** Con `prefers-reduced-motion: reduce` el seguimiento
-  usa amortiguación 1 (encuadre inmediato) y el zoom se aplica sin transición
-  (`zoomTweenMs` = 0). La cámara sigue al personaje: no se desactiva.
-- **Límites de escena.** `setBounds(0, 0, 960, 640)` impide mostrar terreno
-  fuera del mapa con cualquier zoom.
-- **Zoom por pasos discretos** (1×, 1,5×, 2×, 3×) con los botones − y + del HUD.
-  No hay zoom continuo ni valores arbitrarios.
-- **Contexto conservado.** El nivel se guarda en `cameraView.ts` y se restaura
-  al volver de una app del teléfono, que desmonta y vuelve a montar la escena.
-- **Selección sin saltos.** Elegir un lugar o un vecino no mueve la cámara.
+## Cámara (NC-105)
 
-## Objetivos táctiles y alternativa sin canvas
+- **Seguimiento predeterminado** con `startFollow` y amortiguación 0,14; con
+  movimiento reducido el encuadre es inmediato.
+- **Modo libre:** botón «Cámara libre»; detiene el seguimiento y un arrastre
+  (un dedo en táctil o ratón en escritorio) desplaza la cámara sin mover al
+  personaje. «Seguir personaje» / «Volver al seguimiento» recentra.
+- **Zoom gradual** con rueda del ratón, pellizco de dos dedos y botones −/+;
+  límites 1×–3×. El zoom solo cambia presentación; no altera velocidad,
+  colisiones, radios ni autoridad del servidor.
+- **Gestos:** toque/clic breve fija destino; un arrastre que supera 8 px CSS o
+  un pellizco nunca fija destino. Los controles HTML no llegan a Phaser.
+- **Límites:** la cámara libre se acota al tamaño del mapa con el zoom actual.
+- **Coordenadas:** Phaser convierte pantalla → mundo con zoom y scroll vigentes;
+  el radio táctil de marcadores se divide por el zoom efectivo.
+- El nivel/zoom se recuerda al abrir y cerrar el teléfono; el modo de cámara es
+  preferencia local del dispositivo.
 
-- Los controles de movimiento miden 60 × 60 CSS px en móvil (< 640 px) y al
-  menos 44 px en el resto; los botones de la lista de lugares miden al menos
-  44 px de alto.
-- El acierto de un marcador de lugar se calcula en **píxeles CSS** (44 px de
-  diámetro) y se convierte a unidades de mundo con `touchRadiusInWorld`: píxel
-  CSS → píxel de escena → miliunidad, **dividido por el zoom efectivo**. Al
-  ampliar, un píxel de pantalla cubre menos mundo; sin esa división el acierto
-  mediría el doble o el triple y elegiría marcadores vecinos por error. El
-  mismo objetivo mide 44 px CSS a 1×, 1,5×, 2× y 3×.
-- La lista del teléfono conserva la selección con teclado («Elegir») y ofrece
-  «Caminar hasta aquí» como alternativa sin canvas; la selección del lugar y el
-  contexto del teléfono se conservan al abrir y cerrar apps.
+## Objetivos táctiles y accesibilidad
 
-## Qué es autoritativo y qué no
-
-- **Autoritativo (servidor):** posición, colisiones, energía, tiempo del mundo,
-  catálogo de lugares (id, nombre, coordenadas, radio, `app` y etiqueta de
-  acción).
-- **Derivado en el cliente:** qué lugar está seleccionado, cuál es el lugar
-  actual según la última posición confirmada y si la acción está habilitada.
-  Son proyecciones de estado del servidor, no decisiones de dominio.
-
-## Límites explícitos
-
-- No hay interiores, compra desde el mapa ni mapa nacional.
-- Los NPC son simulados por el servidor; no hay economía, combate ni diálogo
-  libre con ellos todavía.
-- La delegación no publica avisos oficiales: falta el publicador administrativo
-  y el modelo de membresías/instituciones.
-- Los lugares son contenido ficticio y `testOnly`; los parámetros geográficos
-  productivos siguen pendientes (`GEO-001`).
-- No se crean canales de chat por cada lugar. La Casa de Barrio abre el chat
-  existente; los demás lugares usan la app ya implementada.
+- No existe cruceta ni joystick permanente (`.touch-controls` retirado).
+- Los marcadores tienen acierto de 44 px CSS convertido a mundo según zoom.
+- Botones de cámara y lista de lugares cumplen el mínimo de 44 px; en móvil los
+  controles de cámara usan el token de objetivo táctil grande.
+- WASD y flechas siguen disponibles como alternativa de teclado sobre el mismo
+  controlador. La lista accesible conserva selección y «Caminar hasta aquí».
 
 ## Pruebas
 
-- `packages/domain/src/neighborhood.test.ts`: aparición libre, lugares fuera de
-  edificios y rutas peatonales.
-- `services/api/src/app.test.ts`: sesión obligatoria y contrato del barrio.
-- `tools/npc-lab/run.mjs`: seis NPC, rutinas, idempotencia, dos workers,
-  reinicio, aislamiento de mundos y dead-letter.
-- `apps/web/src/game/placeInteraction.test.ts`: resolución del lugar por
-  posición confirmada, fuera del radio, borde exacto, dos lugares próximos,
-  selección determinista, posición nula, respuestas antiguas descartadas,
-  selección/limpieza del lugar y objetivo táctil de 44 px CSS a 1×, 1,5×, 2× y
-  3× sobre 360, 390 y 1 280 px de ancho (Consultorio 28 frente a Parque
-  Central).
-- `apps/web/src/game/routePlan.test.ts`: destino dentro de un edificio, fuera
-  del mapa y sin posición confirmada; ruta transitable; dirección cardinal por
-  tramo; llegada por margen y por paso que cruza el punto; rodeo que se aleja del
-  destino sin cortarse; pared que rechaza el paso; posición que no cambia;
-  cancelación manual; replanificación y espera con intención pendiente; paso
-  máximo tras una pausa sin cruzar esquinas, rodeo del mercado, llegada desde
-  la escuela y replanificación cuando la celda redondeada cae dentro de un
-  edificio.
-- `apps/web/src/game/cameraView.test.ts`: niveles discretos, límites, etiqueta
-  del nivel, memoria del zoom entre aperturas del teléfono y ausencia de
-  transición con movimiento reducido.
-- `apps/web/src/game/movementClient.test.ts`: una respuesta de movimiento
-  anterior no reemplaza la posición confirmada más nueva; un conflicto con una
-  posición antigua tampoco reemplaza la confirmada y `onConflict` recibe la
-  vigente.
-- `tools/e2e/run.mjs` con navegador real, sin simular coordenadas:
-  - en los cinco tamaños (360×640, 390×844, 768×1024, 1280×720 y 1366×768) se
-    pulsa el marcador de los **siete** lugares en la escena Phaser y se
-    comprueban su nombre, la app de destino y que fuera del radio la acción
-    está deshabilitada;
-  - con la bodega seleccionada se camina por la calle con las teclas, se
-    comprueba «Puedes interactuar», el lugar actual y el HUD, se aleja y se
-    comprueba que vuelve a deshabilitarse, y se abre Economía con la acción;
-  - en los tamaños de móvil hay toque real sobre el marcador; seleccionar un
-    vecino no borra el lugar elegido y el control táctil sigue confirmando el
-    movimiento con el servidor;
-  - la caminata al lugar avanza un paso por posición confirmada y deja una
-    traza con posición inicial y final, distancia, radio, estado de la acción,
-    HTTP de cada paso y confirmaciones posteriores a soltar la tecla;
-  - el destino genérico (`destino-toque`) toca la calle, comprueba que el
-    primer paso no supera 3 000 unidades, que se confirma paso a paso y que
-    termina junto al destino; un control direccional cancela otro destino;
-  - el rodeo del mercado (`ruta-obstaculo`) es independiente: prepara al
-    personaje al norte del mercado, fija un destino al sur y comprueba con la
-    trayectoria confirmada que pasó por fuera de la huella del edificio, sin
-    entrar en él;
-  - cada respuesta de movimiento del recorrido debe ser 200; un 422 solo se
-    admite como `invalid_move` documentado de pared en las sondas manuales y
-    nunca se oculta un fallo con un destino genérico;
-  - los botones de zoom recorren 1×, 1,5×, 2× y 3×, se abre y se cierra el
-    teléfono y el nivel se conserva; con zoom 3× el destino desde la lista
-    sigue confirmando pasos;
-  - «Elegir» y «Caminar hasta aquí» de la lista se usan con el teclado, sin
-    tocar el canvas; se miden los objetivos táctiles (60 px en móvil, al menos
-    44 px en el resto);
-  - con movimiento reducido el zoom se aplica sin transición, el personaje se
-    ve y el movimiento manual se confirma con el servidor;
-  - la auditoría axe (WCAG 2.1/2.2 AA) corre también con el jugador dentro del
-    radio del lugar.
+- `packages/domain/src/movement.test.ts`: movimiento cardinal y zona.
+- `apps/web/src/game/routePlan.test.ts`: identidad estable, recálculo sin
+  reinicio, oscilación, replan tras obstáculo, rechazo, rodeo legítimo, cambio
+  de destino con intención pendiente y paso seguro independiente del reloj.
+- `apps/web/src/game/cameraView.test.ts`: zoom gradual, rueda, pellizco,
+  límites de cámara, umbral de arrastre y memoria.
+- `tools/p2-movement/run.mjs`: PostgreSQL 17/18 reales; migración `0031`,
+  destino, ruta persistente, llegada, idempotencia, concurrencia, sustitución
+  atómica, cancelación, paso manual y recuperación en proceso nuevo.
+- `tools/e2e/run.mjs`: cinco viewports con Chromium y PostgreSQL 17 reales,
+  toque real en móvil, ausencia de cruceta, controles HTML sin movimiento,
+  destino por toque/clic, rodeo del mercado, cámara libre/rueda/arrastre, zoom
+  máximo, movimiento reducido y auditoría axe.
+- **Pendiente de verificación física:** prueba manual en dispositivo táctil
+  real de prestaciones modestas (Chromium no la sustituye).
 
-**Estado:** IMPLEMENTED y verificado en esta rama con PostgreSQL 17 y Chromium
-reales en los cinco tamaños; consulta la PR para los artefactos de la última
-ejecución.
+**Limitación:** la prueba manual en hardware real y la aprobación de parámetros
+`TEST_ONLY` (velocidad, celda, radios, límites) siguen pendientes. La
+transferencia al mapa productivo depende de `GEO-001` y del registro 44.

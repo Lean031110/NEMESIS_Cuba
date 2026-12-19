@@ -8,9 +8,8 @@ import {
   isNewerState,
   type AuthoritativeState,
   type MovementApi,
-  type MovementDirection,
 } from './movementClient';
-import { NeighborhoodScene, type DestinationStatus } from './NeighborhoodScene';
+import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from './NeighborhoodScene';
 import { recalledZoomIndex, zoomLabel } from './cameraView';
 
 export interface GameViewProps {
@@ -41,13 +40,6 @@ export interface GameViewProps {
   readonly onConfirmedPosition?: (state: AuthoritativeState | null) => void;
   readonly onOpenPhone?: () => void;
 }
-
-const CONTROLS: readonly { direction: MovementDirection; label: string; name: string }[] = [
-  { direction: 'north', label: '▲', name: 'mover al norte' },
-  { direction: 'west', label: '◀', name: 'mover al oeste' },
-  { direction: 'south', label: '▼', name: 'mover al sur' },
-  { direction: 'east', label: '▶', name: 'mover al este' },
-];
 
 const DESTINATION_LABELS: Readonly<Record<DestinationStatus, string>> = {
   none: 'Sin destino',
@@ -103,7 +95,15 @@ export function GameView({
     status: DestinationStatus;
     point: { x: number; y: number } | null;
   }>({ status: 'none', point: null });
-  const [zoomIndex, setZoomIndex] = useState(() => recalledZoomIndex());
+  const initialZoomIndex = recalledZoomIndex();
+  const [camera, setCamera] = useState<CameraUiState>(() => ({
+    mode: 'follow',
+    zoom: [1, 1.5, 2, 3][initialZoomIndex] ?? 1,
+    zoomIndex: initialZoomIndex,
+    zoomLabel: zoomLabel(initialZoomIndex),
+    canZoomIn: initialZoomIndex < 3,
+    canZoomOut: initialZoomIndex > 0,
+  }));
 
   /**
    * Única puerta de entrada de posiciones del servidor. Una respuesta más
@@ -151,6 +151,7 @@ export function GameView({
           return;
         }
         setStatus(`movimiento rechazado: ${reason}`);
+        sceneRef.current?.notifyDestinationRejected(reason);
       },
       onTransportError: (message) => setStatus(`sin conexión con la API: ${message}`),
     });
@@ -193,9 +194,9 @@ export function GameView({
       npcs,
       (placeId) => selectPlaceRef.current(placeId),
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
+      (cameraState) => setCamera(cameraState),
     );
     sceneRef.current = scene;
-    setZoomIndex(scene.zoomIndexValue);
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: host,
@@ -278,7 +279,7 @@ export function GameView({
         ref={hostRef}
         className="game-canvas"
         role="img"
-        aria-label="Barrio Primer Encuentro: toca la calle para caminar a un destino, toca un marcador para elegir un lugar. También puedes usar los controles de abajo."
+        aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
       />
       <div className="hud-vitals" aria-hidden="true">
         <div>
@@ -307,38 +308,57 @@ export function GameView({
         >
           Cancelar destino
         </Button>
-        <span className="zoom-controls">
+        <span className="camera-controls">
           <Button
             type="button"
             variant="quiet"
             className="small"
-            aria-label="Alejar la cámara"
-            data-testid="zoom-out"
-            disabled={zoomIndex === 0}
+            data-testid="camera-mode"
+            aria-pressed={camera.mode === 'free'}
             onClick={() => {
-              const next = sceneRef.current?.zoomOut();
-              if (next !== undefined) setZoomIndex(next);
+              sceneRef.current?.toggleCameraMode();
             }}
           >
-            −
+            {camera.mode === 'free' ? 'Seguir personaje' : 'Cámara libre'}
           </Button>
-          <span className="zoom-level" data-testid="zoom-level" aria-live="polite">
-            {zoomLabel(zoomIndex)}
+          {camera.mode === 'free' && (
+            <Button
+              type="button"
+              variant="quiet"
+              className="small"
+              data-testid="camera-follow"
+              onClick={() => sceneRef.current?.returnToFollow()}
+            >
+              Volver al seguimiento
+            </Button>
+          )}
+          <span className="zoom-controls">
+            <Button
+              type="button"
+              variant="quiet"
+              className="small"
+              aria-label="Alejar la cámara"
+              data-testid="zoom-out"
+              disabled={!camera.canZoomOut}
+              onClick={() => sceneRef.current?.zoomOut()}
+            >
+              −
+            </Button>
+            <span className="zoom-level" data-testid="zoom-level" aria-live="polite">
+              {camera.zoomLabel}
+            </span>
+            <Button
+              type="button"
+              variant="quiet"
+              className="small"
+              aria-label="Acercar la cámara"
+              data-testid="zoom-in"
+              disabled={!camera.canZoomIn}
+              onClick={() => sceneRef.current?.zoomIn()}
+            >
+              +
+            </Button>
           </span>
-          <Button
-            type="button"
-            variant="quiet"
-            className="small"
-            aria-label="Acercar la cámara"
-            data-testid="zoom-in"
-            disabled={zoomIndex === 3}
-            onClick={() => {
-              const next = sceneRef.current?.zoomIn();
-              if (next !== undefined) setZoomIndex(next);
-            }}
-          >
-            +
-          </Button>
         </span>
       </div>
       {selectedNpc !== null && (
@@ -350,23 +370,6 @@ export function GameView({
           </Button>
         </div>
       )}
-      <div className="touch-controls" role="group" aria-label="Controles táctiles">
-        {CONTROLS.map(({ direction, label, name }) => (
-          <Button
-            key={direction}
-            type="button"
-            aria-label={name}
-            data-testid={`touch-${direction}`}
-            onClick={() => {
-              const scene = sceneRef.current;
-              if (scene !== null) scene.manualStep(direction);
-              else void clientRef.current?.intend(direction);
-            }}
-          >
-            {label}
-          </Button>
-        ))}
-      </div>
     </Section>
   );
 }

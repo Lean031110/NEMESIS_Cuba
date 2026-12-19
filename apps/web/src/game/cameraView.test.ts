@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMERA_ZOOM_LEVELS,
+  clampCameraScroll,
+  clampZoomFactor,
+  isDragGesture,
+  nearestZoomIndex,
+  zoomByPinch,
+  zoomByWheel,
+  zoomFactorLabel,
   clampZoomIndex,
   followLerp,
   forgetZoomIndex,
@@ -48,6 +55,27 @@ describe('cámara del barrio', () => {
     expect(followLerp(false)).toBeLessThan(1);
     // Con movimiento reducido la cámara sigue al personaje, sin suavizado.
     expect(followLerp(true)).toBe(1);
+  });
+
+  it('rueda y pellizco cambian el zoom de forma gradual y acotada', () => {
+    expect(clampZoomFactor(0.2)).toBe(1);
+    expect(clampZoomFactor(9)).toBe(3);
+    expect(zoomByWheel(1, -100)).toBeGreaterThan(1);
+    expect(zoomByWheel(1, -100)).toBeLessThan(1.5);
+    expect(zoomByWheel(3, -500)).toBe(3);
+    expect(zoomByWheel(1, 500)).toBe(1);
+    expect(zoomByPinch(1.5, 100, 150)).toBeCloseTo(2.25, 2);
+    expect(zoomByPinch(3, 100, 500)).toBe(3);
+    expect(zoomFactorLabel(1.5)).toBe('1,5×');
+    expect(nearestZoomIndex(1.6)).toBe(1);
+  });
+
+  it('el arrastre no es un toque y la cámara respeta los límites del mapa', () => {
+    expect(isDragGesture({ x: 10, y: 10 }, { x: 12, y: 12 })).toBe(false);
+    expect(isDragGesture({ x: 10, y: 10 }, { x: 40, y: 10 })).toBe(true);
+    expect(clampCameraScroll(-50, 320, 2, 960)).toBe(0);
+    expect(clampCameraScroll(9999, 320, 2, 960)).toBe(800);
+    expect(clampCameraScroll(100, 320, 1, 960)).toBe(100);
   });
 
   it('conserva el zoom al abrir y cerrar el teléfono', () => {

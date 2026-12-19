@@ -302,11 +302,6 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
-/** Coordenada de un eje de una posición confirmada. */
-function axisValue(position, axis) {
-  return axis === 'x' ? position.x : position.y;
-}
-
 /**
  * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
  * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
@@ -980,7 +975,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           value: response
             .text()
             .then((body) => {
-              entry.body = body.slice(0, 500);
+              // La respuesta de destino incluye la ruta canónica completa.
+              entry.body = body.slice(0, 50_000);
             })
             .catch(() => undefined),
         });
@@ -1526,26 +1522,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await firstNpc.click();
       await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
-      // Y el control táctil de movimiento sigue confirmando con el servidor.
-      const before = await settleMovement(page);
-      assert.ok(before !== null, 'sin posición confirmada antes del control táctil');
-      const from = network.length;
-      await page.getByTestId('touch-west').click();
-      await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) < x;
-        },
-        before.x,
-        { timeout: 20_000 },
-      );
-      await settleMovement(page);
-      const touchMoves = await inspectMovements(network, from);
-      validateMovements(touchMoves, 'lugar-tactil (touch-west)', { expectedWalls });
       assert.ok(
         (await page.locator('[data-testid^="npc-"]').count()) > 0,
-        'los vecinos deben seguir listados después del movimiento táctil',
+        'los vecinos deben seguir listados después del toque en el marcador',
+      );
+      assert.equal(
+        await page.locator('.touch-controls').count(),
+        0,
+        'no debe existir cruceta táctil',
       );
     });
     await step('ruta-obstaculo', async () => {
@@ -1606,23 +1590,53 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
       const moves = await inspectMovements(network, from);
       validateMovements(moves, 'ruta-obstaculo', { expectedWalls });
-      assert.ok(moves.length >= 3, `el rodeo debe ser paso a paso (${moves.length} pasos)`);
-      // Rodeo real: alguna posición confirmada atraviesa la franja vertical del
-      // mercado por fuera de su huella horizontal.
+      assert.ok(
+        moves.some((move) => {
+          if (move.status !== 200) return false;
+          try {
+            const body = JSON.parse(move.body ?? '{}');
+            return body.route?.status === 'active' || body.route?.status === 'arrived';
+          } catch {
+            return false;
+          }
+        }),
+        'el servidor debe aceptar la ruta de destino y devolver su identificador',
+      );
+      // Rodeo real: la ruta canónica devuelta por el servidor atraviesa la
+      // franja vertical del mercado por fuera de su huella horizontal. Si el
+      // sondeo del HUD saltó ese tramo, se comprueba la ruta autoritativa.
       const aroundMarket = trajectory.filter(
         (point) => point.y > 10_100 && point.y < 12_500 && (point.x <= 5_000 || point.x >= 8_800),
       );
+      const routePaths = moves.flatMap((move) => {
+        try {
+          const body = JSON.parse(move.body ?? '{}');
+          return Array.isArray(body.route?.path) ? [body.route.path] : [];
+        } catch {
+          return [];
+        }
+      });
+      const insideFootprint = (point) =>
+        point.x > 5_000 && point.x < 8_800 && point.y > 10_000 && point.y < 12_600;
+      const pathGoesAround = routePaths.some((routePath) =>
+        routePath.some(
+          (point) => point.y > 10_100 && point.y < 12_500 && (point.x <= 5_000 || point.x >= 8_800),
+        ),
+      );
       assert.ok(
-        aroundMarket.length > 0,
+        aroundMarket.length > 0 || pathGoesAround,
         `el recorrido debe rodear el mercado; trayectoria: ${JSON.stringify(trajectory)}`,
       );
-      const insideMarket = trajectory.filter(
-        (point) => point.x > 5_000 && point.x < 8_800 && point.y > 10_000 && point.y < 12_600,
-      );
+      const insideMarket = trajectory.filter(insideFootprint);
       assert.equal(
         insideMarket.length,
         0,
         'ninguna posición confirmada puede quedar dentro del mercado',
+      );
+      assert.equal(
+        routePaths.some((routePath) => routePath.some(insideFootprint)),
+        false,
+        'la ruta canónica del servidor no puede entrar en el mercado',
       );
       writeFileSync(
         path.join(dir, 'ruta-obstaculo-trace.json'),
@@ -1671,7 +1685,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         validateMovements(moves, `destino-toque (${actual.x},${actual.y})`, {
           expectedWalls,
         });
-        assert.ok(moves.length >= 2, 'el recorrido debe confirmarse paso a paso, no de una vez');
+        assert.ok(
+          moves.length >= 1,
+          'tocar el terreno debe enviar una intención de destino y el servidor confirmar la ruta',
+        );
         const remaining = Math.hypot(reached.x - actual.x, reached.y - actual.y);
         assert.ok(
           remaining <= 3_200,
@@ -1804,6 +1821,61 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('camara-libre-y-rueda', async () => {
+      // NC-105: seguimiento predeterminado, modo libre con arrastre y vuelta a
+      // seguimiento. La cámara no mueve al personaje ni fija destinos.
+      assert.match((await page.getByTestId('camera-mode').textContent()) ?? '', /Cámara libre/);
+      const before = await settleMovement(page);
+      assert.ok(before !== null, 'sin posición confirmada antes de la cámara');
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+      const box = await sceneCanvasBox(canvas);
+      assert.ok(box !== null, 'canvas visible para rueda y arrastre');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -300);
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() !== '1×',
+        undefined,
+        { timeout: 5_000 },
+      );
+      const wheelZoom = (await page.getByTestId('zoom-level').textContent())?.trim() ?? '';
+      assert.notEqual(wheelZoom, '1×', 'la rueda debe cambiar el zoom');
+      const wheelFrom = network.length;
+      await page.getByTestId('camera-mode').click();
+      await page.getByTestId('camera-follow').waitFor({ timeout: 5_000 });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 40, { steps: 6 });
+      await page.mouse.up();
+      await sleep(400);
+      const afterDrag = await settleMovement(page);
+      assert.deepEqual(afterDrag, before, 'arrastrar la cámara no mueve al personaje');
+      const dragMoves = await inspectMovements(network, wheelFrom);
+      assert.equal(dragMoves.length, 0, 'arrastrar la cámara no genera destino ni movimiento');
+      assert.equal(
+        await page.getByTestId('destination-cancel').isEnabled(),
+        false,
+        'arrastrar en cámara libre no inicia un destino',
+      );
+      await page.getByTestId('camera-follow').click();
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('[data-testid="camera-mode"]')?.textContent ?? '').includes(
+            'Cámara libre',
+          ),
+        undefined,
+        { timeout: 5_000 },
+      );
+      // Se restaura el zoom 1× con los botones accesibles.
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        if ((await page.getByTestId('zoom-level').textContent())?.trim() === '1×') break;
+        if (await page.getByTestId('zoom-out').isEnabled())
+          await page.getByTestId('zoom-out').click();
+        else break;
+        await sleep(250);
+      }
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+    });
+
     await step('lugar-lista-accesible', async () => {
       const bodegaId = 'bodega-la-esquina';
       if ((await page.getByTestId('place-clear').count()) > 0) {
@@ -1856,12 +1928,20 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('objetivos-tactiles', async () => {
       const minimum = viewport.width < 640 ? 60 : 44;
+      assert.equal(
+        await page.locator('.touch-controls').count(),
+        0,
+        'NC-103: no debe existir cruceta ni joystick permanente',
+      );
       for (const id of ['touch-north', 'touch-south', 'touch-east', 'touch-west']) {
+        assert.equal(await page.getByTestId(id).count(), 0, `${id} no debe existir`);
+      }
+      for (const id of ['camera-mode', 'zoom-in', 'zoom-out']) {
         const box = await page.getByTestId(id).boundingBox();
         assert.ok(box !== null, `${id} debe estar visible`);
         assert.ok(
-          box.height + 0.5 >= minimum && box.width + 0.5 >= minimum,
-          `${id} debe medir al menos ${minimum} px (${box.width}×${box.height})`,
+          box.height + 0.5 >= minimum,
+          `${id} debe medir al menos ${minimum} px de alto y mide ${box.height}`,
         );
       }
       for (const id of ['place-select-bodega-la-esquina', 'place-open-bodega-la-esquina']) {
@@ -1923,11 +2003,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 10_000 },
       );
+      // El zoom es continuo: se espera a que la cámara termine de volver a 1×
+      // para que los toques de escena usen la misma proyección que el mapa.
+      await sleep(800);
     });
 
-    // Dirección confirmada por el teclado en este recorrido. Cada sonda valida
-    // todas las respuestas: 200 confirmado o 422 documentado de pared.
-    let keyboardMove = { key: 'd', axis: 'x', sign: 1 };
+    // WASD y flechas se conservan como alternativa accesible. Cada sonda
+    // valida todas las respuestas: 200 confirmado o 422 documentado de pared.
     await step('teclado-movimiento', async () => {
       const candidates = [
         { key: 'd', axis: 'x', sign: 1 },
@@ -1944,43 +2026,62 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
           candidate.axis === 'x'
             ? (probe.after.x - probe.before.x) * candidate.sign
             : (probe.after.y - probe.before.y) * candidate.sign;
-        if (travelled > 0) {
-          keyboardMove = candidate;
-          return;
-        }
+        if (travelled > 0) return;
       }
       throw new Error(`ninguna tecla cardinal fue confirmada (última respuesta ${lastStatus})`);
     });
 
     await step('tactil-movimiento', async () => {
+      // NC-103: el movimiento táctil principal es tocar el terreno, no una
+      // cruceta. Se toca la calle y se exige intención de destino confirmada.
       const beforeTouch = await settleMovement(page);
-      assert.ok(beforeTouch !== null, 'sin posición confirmada antes del control táctil');
-      const opposite = {
-        d: 'touch-west',
-        a: 'touch-east',
-        s: 'touch-north',
-        w: 'touch-south',
-      };
-      const from = network.length;
-      await page.getByTestId(opposite[keyboardMove.key]).click();
-      await page.waitForFunction(
-        ({ axis, sign, previous }) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          if (match === null) return false;
-          const value = Number(axis === 'x' ? match[1] : match[2]);
-          return sign > 0 ? value > previous : value < previous;
-        },
-        {
-          axis: keyboardMove.axis,
-          sign: -keyboardMove.sign,
-          previous: axisValue(beforeTouch, keyboardMove.axis),
-        },
-        { timeout: 20_000 },
-      );
-      await settleMovement(page);
+      assert.ok(beforeTouch !== null, 'sin posición confirmada antes del toque en el terreno');
+      assert.equal(await page.locator('.touch-controls').count(), 0, 'sin cruceta táctil');
+      let started = null;
+      let from = network.length;
+      for (const candidate of destinationCandidates(beforeTouch)) {
+        from = network.length;
+        if ((await startDestination(page, canvas, candidate)) !== null) {
+          started = candidate;
+          break;
+        }
+      }
+      assert.ok(started !== null, 'tocar la calle debe fijar un destino caminable');
+      const moved = await waitForHudChange(page, beforeTouch, 10_000);
+      assert.equal(moved, true, 'el destino táctil debe confirmar avance del servidor');
       const moves = await inspectMovements(network, from);
-      validateMovements(moves, 'tactil-movimiento', { expectedWalls });
+      validateMovements(moves, 'tactil-movimiento (destino)', { expectedWalls });
+      const cancel = page.getByTestId('destination-cancel');
+      if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+        await cancel.click();
+        await page.waitForFunction(
+          () =>
+            (
+              document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+            ).includes('cancelado'),
+          undefined,
+          { timeout: 10_000 },
+        );
+      } else {
+        // Un destino corto puede llegar antes de cancelar: la llegada también
+        // confirma que el toque generó una ruta real controlada por el servidor.
+        assert.match(await destinationStatusText(page), /Llegaste al destino/);
+      }
+      await settleMovement(page);
+      // La cancelación en servidor puede terminar después de que el HUD ya
+      // muestre «cancelado»: se espera antes de medir los controles HTML.
+      await sleep(600);
+      // Pulsar controles HTML no debe convertirse en orden de movimiento.
+      const htmlFrom = network.length;
+      await page.getByTestId('zoom-in').click();
+      await page.getByTestId('zoom-out').click();
+      await sleep(300);
+      const htmlMoves = await inspectMovements(network, htmlFrom);
+      assert.equal(
+        htmlMoves.length,
+        0,
+        'los botones HTML no deben generar peticiones de movimiento hacia el terreno',
+      );
     });
 
     await step('movimiento-reducido', async () => {

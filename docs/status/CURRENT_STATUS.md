@@ -34,9 +34,9 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 
 ## Estado operativo actual — corte 2026-12-18
 
-**HEAD integrado de `main`:** `3be488298a741c822e0211d69f204cf3be9c0ee1` (2026-12-18).  
+**HEAD integrado de `main`:** `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-18).  
 **Repositorio:** público; rama predeterminada `main`.  
-**Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
+**Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado en `main`). La PR Draft #110 (`feat/movement-destination-camera-v2`) añade la migración aditiva `0031_player_destination_route.sql` como candidata, no integrada.  
 **Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
 **Índice:** [docs/README.md](../README.md).
 
@@ -47,8 +47,8 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 ### Decisiones aprobadas todavía no completadas
 
 - **NC-101/NC-102:** reloj global 1:1 sin pausa y siesta como actividad de 30 segundos, sin congelación ni compensación de hora individual. Estado: **SPECIFIED; implementación heredada incompatible en main**. El dominio, store, reloj y UI aún contienen `pausedAtMs`, `timeOffsetMs`/campos equivalentes y textos antiguos.
-- **NC-103:** movimiento por destino mediante toque/clic. Estado: **SPECIFIED; P2 cardinal sigue siendo el contrato implementado en la zona TEST_ONLY**.
-- **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado: **SPECIFIED; verificar cada subcapacidad en la implementación antes de marcarla IMPLEMENTED/VERIFIED**.
+- **NC-103:** movimiento por destino mediante toque/clic. Estado en `main`: **SPECIFIED; P2 cardinal sigue siendo el contrato implementado en la zona TEST_ONLY**. En la rama de la PR Draft #110 está **IMPLEMENTED (no VERIFIED en `main`)**: contrato de destino versionado, ruta persistente `player_movement_route` (0031), sustitución atómica, cancelación, controles táctiles direccionales retirados y E2E adaptado; falta evidencia física en dispositivo real.
+- **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado en `main`: **SPECIFIED**. En la PR Draft #110, NC-105 está **IMPLEMENTED** en la escena/HUD (modo libre, arrastre, rueda, pellizco, límites, seguimiento) con pruebas unitarias y E2E; la verificación física táctil y el LOD/benchmark en hardware modesto siguen pendientes. NC-104 mantiene la proximidad existente, pendiente de servidor y puertas/NPC completos.
 - **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
 
 ### PR abiertas relevantes (corte de consulta 2026-12-18)

@@ -26,18 +26,26 @@ import type { AuthoritativeMovementClient, MovementDirection } from './movementC
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
 import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
-import { destinationTick, planRoute, type RouteProgress } from './routePlan';
+import { planRoute } from './routePlan';
 import {
+  clampCameraScroll,
+  clampZoomFactor,
   followLerp,
+  isDragGesture,
+  nearestZoomIndex,
   recalledZoomIndex,
   rememberZoomIndex,
   stepZoomIndex,
+  zoomByPinch,
+  zoomByWheel,
   zoomFactor,
-  zoomTweenMs,
+  zoomFactorLabel,
 } from './cameraView';
 
 const SCALE = PILOT_PIXELS_PER_UNIT;
 const INTENT_INTERVAL_MS = 180;
+/** El servidor avanza la ruta; se consulta como máximo ~2 veces/s, no por frame. */
+const ROUTE_REFRESH_MS = 550;
 /** Aro visible de cada marcador de lugar. */
 const PLACE_RING_PX = 15;
 /**
@@ -54,6 +62,25 @@ const ROUTE_COLOR = 0x7dd3fc;
 /** Resultado visible de un destino pedido por el jugador. */
 export type DestinationStatus =
   'none' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
+
+export type CameraMode = 'follow' | 'free';
+
+export interface CameraUiState {
+  readonly mode: CameraMode;
+  readonly zoom: number;
+  readonly zoomIndex: number;
+  readonly zoomLabel: string;
+  readonly canZoomIn: boolean;
+  readonly canZoomOut: boolean;
+}
+
+interface PointerTrack {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  dragging: boolean;
+}
 
 interface PlaceMarker {
   readonly ring: Phaser.GameObjects.Arc;
@@ -86,6 +113,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   readonly #onSelect: (npc: NpcView | null) => void;
   readonly #onSelectPlace: (placeId: string | null) => void;
   readonly #onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void;
+  readonly #onCameraChange: (state: CameraUiState) => void;
   #player?: Phaser.GameObjects.Container;
   #playerHalo?: Phaser.GameObjects.Ellipse;
   #status?: Phaser.GameObjects.Text;
@@ -99,14 +127,19 @@ export class NeighborhoodScene extends Phaser.Scene {
   #placeAvailable = false;
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
-  /** Avance sobre la ruta planificada; no la distancia en línea recta. */
-  #progress: RouteProgress | null = null;
-  /** Última posición confirmada, para saber si un paso cruzó el destino. */
-  #previousPosition: PlayerPosition | null = null;
+  #shownRouteId: string | null = null;
   #routeGraphics?: Phaser.GameObjects.Graphics;
   #destinationMarker?: Phaser.GameObjects.Arc;
   #destinationLabel?: Phaser.GameObjects.Text;
   #zoomIndex = recalledZoomIndex();
+  #zoomTarget = zoomFactor(recalledZoomIndex());
+  #cameraMode: CameraMode = 'follow';
+  #pointers = new Map<number, PointerTrack>();
+  #pinchStartDistance: number | null = null;
+  #pinchStartZoom = 1;
+  #pinchActive = false;
+  #lastRefresh = 0;
+  #refreshing = false;
 
   constructor(
     client: AuthoritativeMovementClient,
@@ -116,6 +149,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     onSelectPlace: (placeId: string | null) => void = () => undefined,
     onDestinationChange: (status: DestinationStatus, point: PlayerPosition | null) => void = () =>
       undefined,
+    onCameraChange: (state: CameraUiState) => void = () => undefined,
   ) {
     super('Neighborhood');
     this.#client = client;
@@ -124,6 +158,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#npcs = npcs;
     this.#onSelectPlace = onSelectPlace;
     this.#onDestinationChange = onDestinationChange;
+    this.#onCameraChange = onCameraChange;
   }
 
   create(): void {
@@ -134,7 +169,8 @@ export class NeighborhoodScene extends Phaser.Scene {
     // La cámara nunca muestra terreno fuera de la escena, con cualquier zoom.
     camera.setBounds(0, 0, width, height);
     this.#zoomIndex = recalledZoomIndex();
-    camera.setZoom(zoomFactor(this.#zoomIndex));
+    this.#zoomTarget = zoomFactor(this.#zoomIndex);
+    camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
     drawTerritoryScene(this, pilotNeighborhoodScene());
@@ -201,16 +237,32 @@ export class NeighborhoodScene extends Phaser.Scene {
     // Con movimiento reducido el encuadre se actualiza sin suavizado.
     const lerp = followLerp(prefersReducedMotion());
     camera.startFollow(this.#player, true, lerp, lerp);
+    this.#emitCamera();
 
     for (const npc of this.#npcs) this.#upsertNpc(npc);
     this.#createPlaceMarkers();
     this.setPlaceSelection(this.#selectedPlaceId, this.#placeAvailable);
 
-    // Un solo manejador resuelve el toque de la escena: primero un marcador de
-    // lugar, después un vecino (que tiene su propia zona) y si no, un destino.
+    // Toque/clic, arrastre y pellizco se distinguen por puntero. Un arrastre o
+    // pellizco nunca fija destino; los controles HTML no llegan a Phaser.
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       this.#handlePointerDown(pointer);
     });
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      this.#handlePointerMove(pointer);
+    });
+    this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      this.#handlePointerUp(pointer);
+    });
+    this.input.on('pointerupoutside', (pointer: Phaser.Input.Pointer) => {
+      this.#handlePointerUp(pointer);
+    });
+    this.input.on(
+      'wheel',
+      (_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number) => {
+        this.#applyContinuousZoom(zoomByWheel(this.#zoomTarget, dy));
+      },
+    );
 
     const keyboard = this.input.keyboard;
     if (keyboard === null) return;
@@ -295,14 +347,92 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   #handlePointerDown(pointer: Phaser.Input.Pointer): void {
-    // Phaser entrega píxeles de escena; el dominio trabaja en miliunidades.
-    // Convertir aquí evita comparar dos espacios de coordenadas distintos.
+    this.#pointers.set(pointer.id, {
+      x: pointer.x,
+      y: pointer.y,
+      startX: pointer.x,
+      startY: pointer.y,
+      dragging: false,
+    });
+    if (this.#pointers.size >= 2) {
+      const [first, second] = [...this.#pointers.values()];
+      if (first !== undefined && second !== undefined) {
+        this.#pinchStartDistance = Math.hypot(second.x - first.x, second.y - first.y);
+        this.#pinchStartZoom = this.#zoomTarget;
+        this.#pinchActive = true;
+      }
+    }
+  }
+
+  #handlePointerMove(pointer: Phaser.Input.Pointer): void {
+    const tracked = this.#pointers.get(pointer.id);
+    if (tracked === undefined) return;
+    const previousX = tracked.x;
+    const previousY = tracked.y;
+    tracked.x = pointer.x;
+    tracked.y = pointer.y;
+    if (this.#pointers.size >= 2) {
+      const [first, second] = [...this.#pointers.values()];
+      if (first !== undefined && second !== undefined && this.#pinchStartDistance !== null) {
+        const distance = Math.hypot(second.x - first.x, second.y - first.y);
+        this.#applyContinuousZoom(
+          zoomByPinch(this.#pinchStartZoom, this.#pinchStartDistance, distance),
+        );
+        for (const item of this.#pointers.values()) item.dragging = true;
+      }
+      return;
+    }
+    if (this.#cameraMode !== 'free') return;
+    if (
+      !tracked.dragging &&
+      isDragGesture({ x: tracked.startX, y: tracked.startY }, { x: pointer.x, y: pointer.y })
+    ) {
+      tracked.dragging = true;
+    }
+    if (!tracked.dragging) return;
+    const camera = this.cameras.main;
+    camera.stopFollow();
+    const zoom = camera.zoom > 0 ? camera.zoom : 1;
+    const worldWidth = FIRST_NEIGHBORHOOD.width * SCALE;
+    const worldHeight = FIRST_NEIGHBORHOOD.height * SCALE;
+    camera.setScroll(
+      clampCameraScroll(
+        camera.scrollX - (pointer.x - previousX) / zoom,
+        camera.width,
+        zoom,
+        worldWidth,
+      ),
+      clampCameraScroll(
+        camera.scrollY - (pointer.y - previousY) / zoom,
+        camera.height,
+        zoom,
+        worldHeight,
+      ),
+    );
+  }
+
+  #handlePointerUp(pointer: Phaser.Input.Pointer): void {
+    const tracked = this.#pointers.get(pointer.id);
+    if (tracked === undefined) return;
+    this.#pointers.delete(pointer.id);
+    if (this.#pointers.size < 2) this.#pinchStartDistance = null;
+    if (this.#pointers.size === 0) {
+      const wasPinch = this.#pinchActive;
+      this.#pinchActive = false;
+      if (tracked.dragging || wasPinch) return;
+      this.#handleTap(pointer);
+    }
+  }
+
+  #handleTap(pointer: Phaser.Input.Pointer): void {
+    // Phaser ya convierte pantalla → mundo con zoom y scroll de la cámara.
     const scenePoint = { x: pointer.worldX, y: pointer.worldY };
     const point = { x: scenePoint.x / SCALE, y: scenePoint.y / SCALE };
     const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
         this.#clearDestination('cancelled');
+        void this.#client.cancelTravel();
       }
       this.#selectedPlaceId = hit.id;
       this.#onSelectPlace(hit.id);
@@ -365,24 +495,36 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   setDestination(point: PlayerPosition | null): void {
     if (point === null) {
+      const hadDestination = this.#destination !== null;
       this.#clearDestination('cancelled');
+      if (hadDestination) void this.#client.cancelTravel();
       return;
     }
     const state = this.#client.state;
-    const plan = planRoute(FIRST_NEIGHBORHOOD, state, point);
-    if (!plan.ok) {
+    // La ruta del cliente es solo previsualización. El servidor calcula la
+    // ruta canónica al recibir la intención de destino.
+    const preview = planRoute(FIRST_NEIGHBORHOOD, state, point);
+    if (!preview.ok) {
       this.#clearDestination(
-        plan.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
+        preview.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
         point,
       );
       return;
     }
     this.#destination = { x: Math.round(point.x), y: Math.round(point.y) };
-    this.#route = plan.path;
-    this.#progress = null;
-    this.#previousPosition = state === null ? null : { x: state.x, y: state.y };
+    this.#route = preview.path;
+    this.#shownRouteId = null;
     this.#drawDestination(state === null ? null : { x: state.x, y: state.y });
     this.#onDestinationChange('walking', this.#destination);
+    void this.#client.travelTo(this.#destination);
+  }
+
+  /** El servidor rechazó el destino (pared, borde o falta de sincronía). */
+  notifyDestinationRejected(reason: string): void {
+    if (this.#destination === null) return;
+    const status: DestinationStatus =
+      reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable';
+    this.#clearDestination(status, this.#destination);
   }
 
   /** `true` mientras hay un destino activo. */
@@ -393,6 +535,10 @@ export class NeighborhoodScene extends Phaser.Scene {
   /** Nivel de zoom actual (índice de la lista publicada). */
   get zoomIndexValue(): number {
     return this.#zoomIndex;
+  }
+
+  get cameraModeValue(): CameraMode {
+    return this.#cameraMode;
   }
 
   /** Sube un nivel de zoom y lo recuerda para la próxima apertura. */
@@ -407,22 +553,75 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   #applyZoom(index: number): number {
     this.#zoomIndex = rememberZoomIndex(index);
-    const factor = zoomFactor(this.#zoomIndex);
-    const ms = zoomTweenMs(prefersReducedMotion());
-    if (ms === 0) {
-      // Movimiento reducido: el nivel se aplica de inmediato, sin transición.
-      this.cameras.main.setZoom(factor);
-    } else {
-      this.cameras.main.zoomTo(factor, ms, 'Sine.easeInOut');
+    this.#zoomTarget = zoomFactor(this.#zoomIndex);
+    const camera = this.cameras.main;
+    if (prefersReducedMotion()) {
+      camera.setZoom(this.#zoomTarget);
+      this.#clampFreeCamera();
     }
+    this.#emitCamera();
     return this.#zoomIndex;
+  }
+
+  #applyContinuousZoom(factor: number): void {
+    this.#zoomTarget = clampZoomFactor(factor);
+    this.#zoomIndex = nearestZoomIndex(this.#zoomTarget);
+    if (prefersReducedMotion()) {
+      this.cameras.main.setZoom(this.#zoomTarget);
+      this.#clampFreeCamera();
+    }
+    this.#emitCamera();
+  }
+
+  #emitCamera(): void {
+    this.#onCameraChange({
+      mode: this.#cameraMode,
+      zoom: this.#zoomTarget,
+      zoomIndex: this.#zoomIndex,
+      zoomLabel: zoomFactorLabel(this.#zoomTarget),
+      canZoomIn: this.#zoomTarget < 3,
+      canZoomOut: this.#zoomTarget > 1,
+    });
+  }
+
+  /** Cambia entre seguimiento y cámara libre sin tocar la posición del jugador. */
+  setCameraMode(mode: CameraMode): void {
+    if (this.#cameraMode === mode) return;
+    this.#cameraMode = mode;
+    const camera = this.cameras.main;
+    if (mode === 'free') {
+      camera.stopFollow();
+      this.#clampFreeCamera();
+    } else if (this.#player !== undefined) {
+      const lerp = followLerp(prefersReducedMotion());
+      camera.startFollow(this.#player, true, lerp, lerp);
+    }
+    this.#emitCamera();
+  }
+
+  toggleCameraMode(): CameraMode {
+    this.setCameraMode(this.#cameraMode === 'follow' ? 'free' : 'follow');
+    return this.#cameraMode;
+  }
+
+  returnToFollow(): void {
+    this.setCameraMode('follow');
+  }
+
+  #clampFreeCamera(): void {
+    if (this.#cameraMode !== 'free') return;
+    const camera = this.cameras.main;
+    const zoom = camera.zoom > 0 ? camera.zoom : 1;
+    camera.setScroll(
+      clampCameraScroll(camera.scrollX, camera.width, zoom, FIRST_NEIGHBORHOOD.width * SCALE),
+      clampCameraScroll(camera.scrollY, camera.height, zoom, FIRST_NEIGHBORHOOD.height * SCALE),
+    );
   }
 
   #clearDestination(status: DestinationStatus, point: PlayerPosition | null = null): void {
     this.#destination = null;
     this.#route = [];
-    this.#progress = null;
-    this.#previousPosition = null;
+    this.#shownRouteId = null;
     this.#routeGraphics?.clear();
     this.#destinationMarker?.setVisible(false);
     this.#destinationLabel?.setVisible(false);
@@ -581,6 +780,15 @@ export class NeighborhoodScene extends Phaser.Scene {
   }
 
   override update(time: number): void {
+    const camera = this.cameras.main;
+    const zoomDelta = this.#zoomTarget - camera.zoom;
+    if (Math.abs(zoomDelta) > 0.001) {
+      camera.setZoom(prefersReducedMotion() ? this.#zoomTarget : camera.zoom + zoomDelta * 0.22);
+    } else if (camera.zoom !== this.#zoomTarget) {
+      camera.setZoom(this.#zoomTarget);
+    }
+    this.#clampFreeCamera();
+
     const state = this.#client.state;
     if (state !== null && this.#player !== undefined) {
       const x = Phaser.Math.Linear(this.#player.x, state.x * SCALE, 0.2);
@@ -594,7 +802,12 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (!this.#isActive() || state === null) {
       return;
     }
-    // El control manual siempre manda: cancela el destino automático.
+    // La ruta autoritativa viene del servidor; el cliente solo la dibuja y
+    // consulta su avance a un ritmo acotado, nunca por frame.
+    this.#syncServerRoute(state);
+
+    // El control manual de teclado siempre manda: el servidor cancela la ruta
+    // activa al recibir la intención cardinal.
     const pressed = this.#pressedDirection();
     if (pressed !== null) {
       if (this.#destination !== null) {
@@ -607,54 +820,55 @@ export class NeighborhoodScene extends Phaser.Scene {
       void this.#client.intend(pressed);
       return;
     }
-    if (this.#destination !== null) {
-      this.#advanceTowardsDestination(time, state);
+    if (this.#destination !== null && time - this.#lastRefresh >= ROUTE_REFRESH_MS) {
+      this.#lastRefresh = time;
+      if (!this.#refreshing) {
+        this.#refreshing = true;
+        void this.#client.refresh().finally(() => {
+          this.#refreshing = false;
+        });
+      }
     }
   }
 
-  /**
-   * Aplica la decisión del planificador: una intención cardinal por vez, la
-   * siguiente calculada con la posición ya confirmada por el servidor.
-   */
-  #advanceTowardsDestination(time: number, state: { x: number; y: number }): void {
-    const destination = this.#destination;
-    if (destination === null) {
+  #syncServerRoute(state: {
+    readonly x: number;
+    readonly y: number;
+    readonly route?: {
+      readonly routeId: string;
+      readonly status: 'active' | 'arrived' | 'cancelled' | 'replaced';
+      readonly destination: { readonly x: number; readonly y: number };
+      readonly path: readonly PlayerPosition[];
+    } | null;
+  }): void {
+    const route = state.route;
+    if (route === undefined || route === null) return;
+    if (this.#destination === null) {
+      if (route.status === 'active') {
+        // Recarga o reconexión: se retoma la ruta persistida del servidor.
+        this.#destination = { x: route.destination.x, y: route.destination.y };
+        this.#route = route.path;
+        this.#shownRouteId = route.routeId;
+        this.#drawDestination({ x: state.x, y: state.y });
+        this.#onDestinationChange('walking', this.#destination);
+      }
       return;
     }
-    const action = destinationTick({
-      zone: FIRST_NEIGHBORHOOD,
-      state,
-      destination,
-      previous: this.#previousPosition,
-      progress: this.#progress,
-      manualDirection: null,
-      pending: this.#client.pending,
-      now: time,
-      lastIntentAt: this.#lastIntent,
-      intervalMs: INTENT_INTERVAL_MS,
-    });
-    switch (action.kind) {
-      case 'wait':
-        return;
-      case 'cancelled':
-        this.#clearDestination('cancelled');
-        return;
-      case 'not_synchronized':
-        this.#clearDestination('not_synchronized', action.point);
-        return;
-      case 'arrived':
-        this.#clearDestination('arrived', action.point);
-        return;
-      case 'unreachable':
-        this.#clearDestination('unreachable', action.point);
-        return;
-      case 'walk':
-        this.#previousPosition = { x: state.x, y: state.y };
-        this.#progress = action.progress;
-        this.#route = action.route;
-        this.#drawDestination({ x: state.x, y: state.y });
-        this.#lastIntent = time;
-        void this.#client.intend(action.direction);
+    if (route.status === 'replaced') return;
+    if (route.routeId !== this.#shownRouteId) {
+      if (route.status !== 'active') return;
+      this.#shownRouteId = route.routeId;
+      this.#route = route.path;
+      this.#destination = { x: route.destination.x, y: route.destination.y };
+      this.#onDestinationChange('walking', this.#destination);
+    }
+    if (route.status === 'active') {
+      this.#route = route.path;
+      this.#drawDestination({ x: state.x, y: state.y });
+    } else if (route.status === 'arrived') {
+      this.#clearDestination('arrived', route.destination);
+    } else if (route.status === 'cancelled') {
+      this.#clearDestination('cancelled', route.destination);
     }
   }
 }

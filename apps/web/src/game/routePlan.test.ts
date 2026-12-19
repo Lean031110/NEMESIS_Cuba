@@ -338,6 +338,142 @@ describe('llegada al destino', () => {
   });
 });
 
+describe('regresiones de progreso e identidad del destino (NC-103)', () => {
+  const destination = { x: 1_000, y: 1_000 };
+  const routeA = [{ x: 0, y: 0 }, { x: 1_000, y: 0 }, destination];
+  const routeB = [{ x: 400, y: 0 }, { x: 1_000, y: 0 }, destination];
+
+  it('recalcular la ruta desde otra posición no reinicia los estancamientos', () => {
+    let tracked = trackRouteProgress(null, routeA, { x: 0, y: 0 }, 'destino-1');
+    expect(tracked.outcome).toBe('progress');
+    // Cada llamada reconstruye la ruta con otro primer punto/firma.
+    const paths = [routeB, routeA, routeB, routeA];
+    const outcomes: string[] = [];
+    for (const path of paths) {
+      tracked = trackRouteProgress(tracked.progress, path, { x: 0, y: 0 }, 'destino-1');
+      outcomes.push(tracked.outcome);
+    }
+    expect(tracked.progress.identity).toBe('destino-1');
+    expect(outcomes).toEqual(['stalled', 'stalled', 'blocked', 'blocked']);
+  });
+
+  it('una posición que oscila sin reducir el avance real termina bloqueada', () => {
+    let tracked = trackRouteProgress(null, routeA, { x: 0, y: 0 }, 'destino-2');
+    const positions = [
+      { x: 0, y: 100 },
+      { x: 0, y: 0 },
+      { x: 0, y: 100 },
+      { x: 0, y: 0 },
+    ];
+    for (const position of positions) {
+      tracked = trackRouteProgress(tracked.progress, routeA, position, 'destino-2');
+    }
+    expect(tracked.outcome).toBe('blocked');
+  });
+
+  it('recalcular tras un obstáculo y luego avanzar por la nueva ruta es progreso', () => {
+    const obstacleRoute = [
+      { x: 0, y: 0 },
+      { x: 0, y: 600 },
+      { x: 0, y: 1_200 },
+      { x: 0, y: 1_600 },
+      { x: 600, y: 1_600 },
+      { x: 1_000, y: 1_600 },
+      destination,
+    ];
+    let tracked = trackRouteProgress(null, routeA, { x: 0, y: 0 }, 'destino-3');
+    // El obstáculo obliga a una ruta más larga: un estancamiento por el cambio.
+    tracked = trackRouteProgress(tracked.progress, obstacleRoute, { x: 0, y: 0 }, 'destino-3');
+    expect(tracked.outcome).toBe('stalled');
+    // Al moverse por la ruta nueva, la distancia restante baja y se recupera.
+    tracked = trackRouteProgress(tracked.progress, obstacleRoute, { x: 0, y: 600 }, 'destino-3');
+    expect(tracked.outcome).toBe('progress');
+    expect(tracked.progress.stalls).toBe(0);
+  });
+
+  it('un rechazo repetido del servidor corta el destino sin reiniciar el contador', () => {
+    let tracked = trackRouteProgress(null, routeA, { x: 0, y: 0 }, 'destino-4');
+    for (let attempt = 0; attempt < ROUTE_STALL_LIMIT; attempt += 1) {
+      tracked = trackRouteProgress(tracked.progress, routeA, { x: 0, y: 0 }, 'destino-4');
+    }
+    expect(tracked.outcome).toBe('blocked');
+    expect(tracked.progress.stalls).toBe(ROUTE_STALL_LIMIT);
+  });
+
+  it('un rodeo legítimo con identidad estable cuenta como progreso continuo', () => {
+    let tracked = trackRouteProgress(null, obstacleRouteForProgress(), { x: 0, y: 0 }, 'destino-5');
+    for (const point of obstacleRouteForProgress().slice(1)) {
+      tracked = trackRouteProgress(
+        tracked.progress,
+        obstacleRouteForProgress(),
+        point,
+        'destino-5',
+      );
+      expect(tracked.outcome).toBe('progress');
+    }
+    expect(tracked.progress.remaining).toBe(0);
+  });
+
+  it('cambiar de destino reinicia la identidad; una intención pendiente espera', () => {
+    const previous = trackRouteProgress(null, routeA, { x: 0, y: 0 }, 'destino-viejo').progress;
+    const waiting = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: { x: 0, y: 0 },
+      destination,
+      previous: null,
+      progress: previous,
+      manualDirection: null,
+      pending: 1,
+      now: 10_000,
+      lastIntentAt: 0,
+    });
+    expect(waiting.kind).toBe('wait');
+    const changed = destinationTick({
+      zone: FIRST_NEIGHBORHOOD,
+      state: { x: 2_000, y: 2_000 },
+      destination: { x: 10_000, y: 6_000 },
+      previous: null,
+      progress: { ...previous, stalls: ROUTE_STALL_LIMIT - 1 },
+      manualDirection: null,
+      pending: 0,
+      now: 10_000,
+      lastIntentAt: 0,
+    });
+    expect(changed.kind).toBe('walk');
+    if (changed.kind !== 'walk') return;
+    expect(changed.progress.stalls).toBe(0);
+    expect(changed.progress.identity).not.toBe('destino-viejo');
+  });
+
+  it('el paso seguro no depende del reloj del navegador', () => {
+    const base = {
+      zone: FIRST_NEIGHBORHOOD,
+      state: { x: 2_000, y: 2_000 },
+      destination: { x: 10_000, y: 6_000 },
+      previous: null,
+      progress: null,
+      manualDirection: null,
+      pending: 0,
+      lastIntentAt: 0,
+    };
+    const paused = destinationTick({ ...base, now: 10_000 });
+    const longPause = destinationTick({ ...base, now: 9_000_000, lastIntentAt: 10_000 });
+    expect(paused.kind).toBe('walk');
+    expect(longPause.kind).toBe('walk');
+    if (paused.kind !== 'walk' || longPause.kind !== 'walk') return;
+    // Misma decisión de dirección segura aunque el reloj local esté desfasado.
+    expect(longPause.direction).toBe(paused.direction);
+  });
+});
+
+function obstacleRouteForProgress(): readonly { x: number; y: number }[] {
+  return [
+    { x: 0, y: 0 },
+    { x: 0, y: 1_600 },
+    { x: 1_600, y: 1_600 },
+  ];
+}
+
 /** Simula el servidor: primer paso tras pausa con `maxStepMs`, luego pasos cortos. */
 function walkWithServer(
   from: { x: number; y: number },
