@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { TEST_ZONE, findPath, moveWithinZone, pathIsClear } from './movement.js';
+import {
+  TEST_ZONE,
+  findPath,
+  moveWithinZone,
+  pathIsClear,
+  positionAlongRoute,
+  routeLength,
+} from './movement.js';
 
 const spawn = TEST_ZONE.spawn;
 
@@ -98,6 +105,48 @@ describe('movement — zona de prueba', () => {
 
   it('no inventa una ruta fuera del mapa', () => {
     expect(findPath(TEST_ZONE, spawn, { x: -400, y: 2_000 }, 400)).toBeNull();
+  });
+
+  it('positionAlongRoute avanza por la polilínea, respeta el recorte y confirma llegada', () => {
+    const path = [
+      { x: 0, y: 0 },
+      { x: 1_000, y: 0 },
+      { x: 1_000, y: 500 },
+    ];
+    expect(routeLength(path)).toBe(1_500);
+    expect(routeLength([])).toBe(0);
+    expect(positionAlongRoute(path, -50)).toMatchObject({
+      position: { x: 0, y: 0 },
+      facing: 'east',
+      travelled: 0,
+      remaining: 1_500,
+      arrived: false,
+    });
+    expect(positionAlongRoute(path, 400)).toMatchObject({
+      position: { x: 400, y: 0 },
+      facing: 'east',
+      travelled: 400,
+      remaining: 1_100,
+      arrived: false,
+    });
+    expect(positionAlongRoute(path, 1_200)).toMatchObject({
+      position: { x: 1_000, y: 200 },
+      facing: 'south',
+      travelled: 1_200,
+      remaining: 300,
+      arrived: false,
+    });
+    expect(positionAlongRoute(path, 9_999)).toMatchObject({
+      position: { x: 1_000, y: 500 },
+      travelled: 1_500,
+      remaining: 0,
+      arrived: true,
+    });
+    expect(positionAlongRoute([], 100)).toMatchObject({
+      travelled: 0,
+      remaining: 0,
+      arrived: true,
+    });
   });
 
   it('varios movimientos acumulan la posición persistida', () => {

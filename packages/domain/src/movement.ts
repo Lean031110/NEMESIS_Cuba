@@ -213,6 +213,91 @@ export function moveWithinZone(
  * atravesar edificios; el jugador sigue usando movimiento autoritativo por
  * intención.
  */
+/** Longitud acumulada de una ruta poligonal, en miliunidades. */
+export function routeLength(path: readonly PlayerPosition[]): number {
+  let total = 0;
+  for (let index = 0; index < path.length - 1; index += 1) {
+    const from = path[index]!;
+    const to = path[index + 1]!;
+    total += Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
+  }
+  return total;
+}
+
+export interface RoutePosition {
+  readonly position: PlayerPosition;
+  readonly facing: MovementDirection;
+  readonly travelled: number;
+  readonly remaining: number;
+  readonly arrived: boolean;
+}
+
+/**
+ * Posición determinista a una distancia recorrida sobre una ruta canónica.
+ * La distancia se recorta a `[0, longitud]`; nunca usa reloj ni azar.
+ */
+export function positionAlongRoute(
+  path: readonly PlayerPosition[],
+  distance: number,
+): RoutePosition {
+  if (path.length === 0) {
+    return {
+      position: { x: 0, y: 0 },
+      facing: 'south',
+      travelled: 0,
+      remaining: 0,
+      arrived: true,
+    };
+  }
+  const total = routeLength(path);
+  const travelled = Math.max(0, Math.min(total, Math.floor(distance)));
+  if (path.length === 1 || total === 0) {
+    return {
+      position: path[0]!,
+      facing: 'south',
+      travelled,
+      remaining: Math.max(0, total - travelled),
+      arrived: true,
+    };
+  }
+  let remainingDistance = travelled;
+  for (let index = 0; index < path.length - 1; index += 1) {
+    const from = path[index]!;
+    const to = path[index + 1]!;
+    const segment = Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
+    if (segment === 0) continue;
+    const facing: MovementDirection =
+      Math.abs(to.x - from.x) >= Math.abs(to.y - from.y)
+        ? to.x >= from.x
+          ? 'east'
+          : 'west'
+        : to.y >= from.y
+          ? 'south'
+          : 'north';
+    if (remainingDistance <= segment) {
+      const ratio = remainingDistance / segment;
+      return {
+        position: {
+          x: Math.round(from.x + (to.x - from.x) * ratio),
+          y: Math.round(from.y + (to.y - from.y) * ratio),
+        },
+        facing,
+        travelled,
+        remaining: total - travelled,
+        arrived: travelled >= total,
+      };
+    }
+    remainingDistance -= segment;
+  }
+  return {
+    position: path[path.length - 1]!,
+    facing: 'south',
+    travelled: total,
+    remaining: 0,
+    arrived: true,
+  };
+}
+
 export function findPath(
   zone: MovementZone,
   from: PlayerPosition,

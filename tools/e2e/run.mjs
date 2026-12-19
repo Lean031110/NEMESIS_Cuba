@@ -29,6 +29,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { startPostgres } from '../runtime-hardening-pg17/lib/pg.mjs';
+import { FIRST_NEIGHBORHOOD, moveWithinZone } from '../../packages/domain/dist/index.js';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
@@ -320,44 +321,466 @@ async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
   return reached;
 }
 
-const HUD_BELOW = (limit) => {
-  const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-  return match !== null && Number(match[2]) >= limit;
-};
-
-// Phaser sondea el teclado por fotograma. Una pulsación de duración fija puede
-// desaparecer entre dos sondeos; soltar en cuanto llegue la confirmación.
-async function stepKey(page, key) {
-  const before = await page.getByTestId('hud-metrics').textContent();
-  await holdKey(
-    page,
-    key,
-    (previous) => document.querySelector('[data-testid="hud-metrics"]')?.textContent !== previous,
-    before,
-    2_000,
-  );
+/** Posición confirmada actual del HUD. */
+async function readConfirmedPosition(page) {
+  return hudPosition(await page.getByTestId('hud-metrics').textContent());
 }
 
-async function walkToPlace(page, target) {
-  const tolerance = 250;
-  if (!(await page.evaluate(HUD_BELOW, target.y - 600))) {
-    await holdKey(page, 's', HUD_BELOW, target.y - 600, 20_000);
-  }
-  for (let attempt = 0; attempt < 90; attempt += 1) {
-    if (await page.getByTestId('place-action').isEnabled()) return;
+/**
+ * Espera a que la cola de movimiento se vacíe: el estado debe estar conectado
+ * y la posición confirmada no debe cambiar durante `stableMs`. Así cada paso
+ * del arnés parte de una posición que el servidor ya confirmó y ninguna
+ * confirmación pendiente se confunde con el paso siguiente.
+ */
+async function settleMovement(page, stableMs = 25, maxMs = 12_000) {
+  const start = Date.now();
+  let last = null;
+  let since = start;
+  while (Date.now() - start < maxMs) {
     const position = hudPosition(await page.getByTestId('hud-metrics').textContent());
-    if (position === null) throw new Error('sin posición confirmada al acercarse al lugar');
-    // Primero la altura; después el avance lateral hacia el lugar.
-    if (Math.abs(position.y - target.y) > tolerance) {
-      await stepKey(page, position.y < target.y ? 's' : 'w');
+    const status = (await page.getByTestId('movement-status').textContent()) ?? '';
+    const now = Date.now();
+    if (position !== null) {
+      if (last === null || position.x !== last.x || position.y !== last.y) {
+        last = position;
+        since = now;
+      } else if (now - since >= stableMs && status.includes('conectado')) {
+        return position;
+      }
+    }
+    await sleep(10);
+  }
+  return hudPosition(await page.getByTestId('hud-metrics').textContent());
+}
+
+function movementEntries(network, fromIndex) {
+  return network
+    .slice(fromIndex)
+    .filter((entry) => entry.url.includes('/movement') && entry.method === 'POST');
+}
+
+/** Espera el cuerpo de cada respuesta de movimiento y las devuelve en orden. */
+async function inspectMovements(network, fromIndex) {
+  const moves = movementEntries(network, fromIndex);
+  await Promise.all(moves.map((entry) => entry.ready ?? Promise.resolve()));
+  return moves;
+}
+
+/** Un 422 solo es válido como rechazo documentado (pared o borde). */
+function wallRejection(entry) {
+  if (entry.status !== 422) return null;
+  try {
+    const body = JSON.parse(entry.body ?? '{}');
+    if (
+      body.error === 'invalid_move' &&
+      (body.reason === 'blocked' || body.reason === 'out_of_bounds')
+    ) {
+      return body.reason;
+    }
+  } catch {
+    // cuerpo no JSON: se rechaza abajo
+  }
+  return null;
+}
+
+/**
+ * Valida **cada** respuesta de movimiento de un lote. Todas deben ser 200;
+ * un único 422 solo se admite cuando el arnés lo declaró como rechazo
+ * esperado de una sonda contra una pared.
+ */
+function validateMovements(moves, label, { allowWall = false, expectedWalls = null } = {}) {
+  assert.ok(moves.length > 0, `${label}: debe haber al menos una respuesta de movimiento`);
+  for (const move of moves) {
+    if (move.status === 200) continue;
+    if (move.status === 422) {
+      assert.notEqual(
+        wallRejection(move),
+        null,
+        `${label}: 422 solo admisible como invalid_move documentado (${move.body ?? 'sin cuerpo'})`,
+      );
       continue;
     }
-    await stepKey(page, position.x < target.x ? 'd' : 'a');
+    throw new Error(
+      `${label}: respuesta de movimiento inesperada ${move.status} ${move.body ?? ''}`,
+    );
   }
-  throw new Error(
-    `la acción contextual no se habilitó: objetivo ${target.x},${target.y}; HUD ${await page.getByTestId('hud-metrics').textContent()}`,
+  const walls = moves.filter((move) => move.status === 422);
+  if (walls.length > 0) {
+    assert.ok(
+      allowWall,
+      `${label}: un 422 no esperado no puede acompañar al recorrido (${moves.map((m) => m.status).join(',')})`,
+    );
+    if (expectedWalls !== null) {
+      for (const wall of walls) expectedWalls.add(wall);
+    }
+  }
+  return {
+    confirmed: moves.filter((move) => move.status === 200).length,
+    walls: walls.length,
+  };
+}
+
+/**
+ * Sonda manual de una tecla dirección: un 422 es un choque contra una pared
+ * documentado por el servidor y la posición no debe cambiar. Cualquier otra
+ * respuesta se valida y la confirmación 200 debe mover al personaje.
+ */
+async function probeKey(page, key, network, expectedWalls) {
+  const before = await settleMovement(page);
+  assert.ok(before !== null, `sin posición confirmada antes de la tecla ${key}`);
+  const from = network.length;
+  await page.keyboard.down(key);
+  try {
+    await waitForMovement(network, from, 5_000);
+    await sleep(40);
+  } finally {
+    await page.keyboard.up(key);
+  }
+  const after = await settleMovement(page);
+  assert.ok(after !== null, `sin posición confirmada después de la tecla ${key}`);
+  const moves = await inspectMovements(network, from);
+  assert.ok(moves.length > 0, `la tecla ${key} no generó ninguna petición de movimiento`);
+  const wall = moves.some((move) => move.status === 422);
+  if (wall) {
+    validateMovements(moves, `sonda de tecla ${key} (pared esperada)`, {
+      allowWall: true,
+      expectedWalls,
+    });
+    assert.ok(
+      before.x === after.x && before.y === after.y,
+      `un rechazo de pared no debe mover al personaje (${JSON.stringify(
+        moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+      )})`,
+    );
+    return { status: 422, before, after, moves };
+  }
+  validateMovements(moves, `sonda de tecla ${key}`, { expectedWalls });
+  assert.ok(
+    after.x !== before.x || after.y !== before.y,
+    `una confirmación 200 debe mover al personaje (${key})`,
   );
+  return { status: 200, before, after, moves };
+}
+
+/**
+ * Pulsa una tecla hasta recibir la primera confirmación del servidor, la
+ * suelta y espera a que la cola se vacíe. Cada llamada produce un paso basado
+ * en la posición confirmada, nunca en una coordenada escrita por el arnés.
+ */
+async function pressConfirmedStep(page, key, network, trace, context, expectedWalls) {
+  const before = await settleMovement(page);
+  assert.ok(before !== null, `${context.label}: sin posición confirmada antes del paso`);
+  const from = network.length;
+  await page.keyboard.down(key);
+  let changed = true;
+  try {
+    await page.waitForFunction(
+      (previous) => {
+        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+        const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+        return (
+          match !== null && (Number(match[1]) !== previous.x || Number(match[2]) !== previous.y)
+        );
+      },
+      before,
+      { timeout: 8_000, polling: 10 },
+    );
+  } catch {
+    changed = false;
+  } finally {
+    await page.keyboard.up(key);
+  }
+  const releasedAt = Date.now();
+  const after = await settleMovement(page);
+  const moves = await inspectMovements(network, from);
+  validateMovements(moves, `${context.label} (${key})`, { expectedWalls });
+  assert.ok(
+    changed && after !== null && (after.x !== before.x || after.y !== before.y),
+    `${context.label}: la tecla ${key} no produjo una posición confirmada nueva (${JSON.stringify(
+      moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+    )})`,
+  );
+  const record = {
+    key,
+    from: before,
+    to: after,
+    distanceToTarget:
+      context.target === undefined
+        ? null
+        : Math.round(Math.hypot(after.x - context.target.x, after.y - context.target.y)),
+    interactionRadius: context.radius ?? null,
+    actionEnabled:
+      context.actionTestId === undefined
+        ? null
+        : await page.getByTestId(context.actionTestId).isEnabled(),
+    http: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+    confirmationsAfterRelease: moves.filter((move) => move.at > releasedAt).length,
+  };
+  trace.push(record);
+  process.stdout.write(`    paso ${context.label}: ${JSON.stringify(record)}\n`);
+  return { before, after, moves };
+}
+
+/**
+ * Camina hasta un lugar con controles existentes, paso a paso confirmado.
+ * Si un paso sobrepasa el objetivo, la vuelta siguiente corrige la dirección
+ * con la nueva posición del servidor. No se escribe ninguna coordenada.
+ */
+async function walkToPlace(page, place, network, tracePath, expectedWalls) {
+  const target = { x: place.x, y: place.y };
+  const trace = [];
+  const writeTrace = () =>
+    writeFileSync(
+      tracePath,
+      JSON.stringify({ target, radius: place.radius, steps: trace }, null, 2),
+    );
+  const initial = await settleMovement(page);
+  assert.ok(initial !== null, 'sin posición confirmada antes de caminar al lugar');
+  const initialRecord = {
+    event: 'inicio',
+    confirmed: initial,
+    target,
+    distance: Math.round(Math.hypot(initial.x - target.x, initial.y - target.y)),
+    interactionRadius: place.radius,
+    actionEnabled: await page.getByTestId('place-action').isEnabled(),
+  };
+  trace.push(initialRecord);
+  process.stdout.write(`    lugar-caminata inicio: ${JSON.stringify(initialRecord)}\n`);
+  writeTrace();
+  let previous = initial;
+  let unchanged = 0;
+  try {
+    for (let attempt = 0; attempt < 80; attempt += 1) {
+      if (await page.getByTestId('place-action').isEnabled()) {
+        const stable = await settleMovement(page);
+        if (await page.getByTestId('place-action').isEnabled()) {
+          const finalRecord = {
+            event: 'fin',
+            confirmed: stable,
+            target,
+            distance: Math.round(Math.hypot(stable.x - target.x, stable.y - target.y)),
+            interactionRadius: place.radius,
+            actionEnabled: true,
+          };
+          trace.push(finalRecord);
+          process.stdout.write(`    lugar-caminata fin: ${JSON.stringify(finalRecord)}\n`);
+          writeTrace();
+          return trace;
+        }
+      }
+      const position = await readConfirmedPosition(page);
+      assert.ok(position !== null, 'sin posición confirmada al acercarse al lugar');
+      let key;
+      // La banda vertical queda por debajo del borde sur del edificio; la
+      // calle lateral está libre a esa altura. Cerca del objetivo se corrige
+      // la altura antes de entrar en el radio.
+      if (position.y < target.y - 250) {
+        key = 's';
+      } else if (position.y > target.y + 700) {
+        key = 'w';
+      } else if (position.x < target.x - 100) {
+        key = 'd';
+      } else if (position.x > target.x + 100) {
+        key = 'a';
+      } else {
+        key = position.y < target.y ? 's' : 'w';
+      }
+      // Tras una pausa el servidor puede avanzar hasta `maxStepMs` en una sola
+      // intención. Si la tecla preferida cruzaría un edificio con ese paso
+      // largo (p. ej. subir hacia la bodega desde el sur), se elige primero una
+      // tecla segura que acerque al lugar; el siguiente paso ya es corto.
+      const directionByKey = { w: 'north', s: 'south', a: 'west', d: 'east' };
+      const endpointForKey = (candidate) => {
+        const result = moveWithinZone(
+          FIRST_NEIGHBORHOOD,
+          position,
+          directionByKey[candidate],
+          FIRST_NEIGHBORHOOD.maxStepMs,
+        );
+        return result.ok ? result.position : null;
+      };
+      if (endpointForKey(key) === null) {
+        let bestKey = null;
+        let bestDistance = Number.POSITIVE_INFINITY;
+        for (const candidate of ['w', 'a', 's', 'd']) {
+          const endpoint = endpointForKey(candidate);
+          if (endpoint === null) continue;
+          const distance = Math.hypot(endpoint.x - target.x, endpoint.y - target.y);
+          if (distance < bestDistance) {
+            bestDistance = distance;
+            bestKey = candidate;
+          }
+        }
+        assert.ok(bestKey !== null, `sin tecla segura desde (${position.x}, ${position.y})`);
+        key = bestKey;
+      }
+      const step = await pressConfirmedStep(
+        page,
+        key,
+        network,
+        trace,
+        { label: 'lugar-caminata', target, radius: place.radius, actionTestId: 'place-action' },
+        expectedWalls,
+      );
+      if (step.after.x === previous.x && step.after.y === previous.y) unchanged += 1;
+      else unchanged = 0;
+      previous = step.after;
+      assert.ok(
+        unchanged < 4,
+        `el personaje no avanza hacia el lugar: (${previous.x}, ${previous.y}) → (${target.x}, ${target.y})`,
+      );
+    }
+  } catch (error) {
+    writeTrace();
+    throw error;
+  }
+  writeTrace();
+  throw new Error(`la acción contextual no se habilitó cerca de (${previous.x}, ${previous.y})`);
+}
+
+/**
+ * Lleva al personaje a un punto confirmado al norte del mercado agropecuario
+ * (dentro de su franja horizontal) para que el destino al sur exija rodearlo
+ * de verdad. Camina paso a paso confirmado y solo acepta respuestas 200.
+ */
+async function stageNorthOfMarket(page, network, tracePath, expectedWalls) {
+  const trace = [];
+  const writeTrace = () =>
+    writeFileSync(tracePath, JSON.stringify({ stage: 'north-of-market', steps: trace }, null, 2));
+  const initial = await settleMovement(page);
+  assert.ok(initial !== null, 'sin posición confirmada antes de preparar el rodeo');
+  const initialRecord = { event: 'inicio', confirmed: initial };
+  trace.push(initialRecord);
+  process.stdout.write(`    ruta-obstaculo preparación: ${JSON.stringify(initialRecord)}\n`);
+  writeTrace();
+  let previous = initial;
+  let unchanged = 0;
+  try {
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      const position = await readConfirmedPosition(page);
+      assert.ok(position !== null, 'sin posición confirmada durante la preparación del rodeo');
+      if (
+        position.y >= 7_500 &&
+        position.y <= 9_900 &&
+        position.x >= 5_200 &&
+        position.x <= 8_600
+      ) {
+        const finalRecord = { event: 'norte-del-mercado', confirmed: position };
+        trace.push(finalRecord);
+        process.stdout.write(`    ruta-obstaculo norte: ${JSON.stringify(finalRecord)}\n`);
+        writeTrace();
+        return { initial, position, trace };
+      }
+      let key;
+      if (position.y < 7_500) key = 's';
+      else if (position.y > 9_900) key = 'w';
+      else if (position.x < 5_200) key = 'd';
+      else key = 'a';
+      const step = await pressConfirmedStep(
+        page,
+        key,
+        network,
+        trace,
+        { label: 'ruta-obstaculo-preparacion', target: { x: 6_900, y: 8_800 } },
+        expectedWalls,
+      );
+      if (step.after.x === previous.x && step.after.y === previous.y) unchanged += 1;
+      else unchanged = 0;
+      previous = step.after;
+      assert.ok(unchanged < 4, 'el personaje no avanza a la posición de partida del rodeo');
+    }
+  } catch (error) {
+    writeTrace();
+    throw error;
+  }
+  writeTrace();
+  throw new Error(`no se alcanzó el norte del mercado: (${previous.x}, ${previous.y})`);
+}
+
+/** Registra en el navegador cada posición confirmada que pasa por el HUD. */
+async function startHudTrajectory(page) {
+  await page.evaluate(() => {
+    const read = () => {
+      const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+      const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+      if (match === null) return;
+      const point = { x: Number(match[1]), y: Number(match[2]) };
+      const list = Array.isArray(globalThis.__hudTrajectory) ? globalThis.__hudTrajectory : [];
+      const last = list[list.length - 1];
+      if (last === undefined || last.x !== point.x || last.y !== point.y) list.push(point);
+      globalThis.__hudTrajectory = list;
+    };
+    globalThis.__hudTrajectory = [];
+    read();
+    globalThis.__hudTrajectoryTimer = setInterval(read, 25);
+  });
+}
+
+async function stopHudTrajectory(page) {
+  return page.evaluate(() => {
+    clearInterval(globalThis.__hudTrajectoryTimer);
+    return Array.isArray(globalThis.__hudTrajectory) ? globalThis.__hudTrajectory : [];
+  });
+}
+
+/** Lee el texto visible del estado del destino. */
+async function destinationStatusText(page) {
+  return (await page.getByTestId('destination-status').textContent()) ?? '';
+}
+
+/**
+ * Detiene un destino que puede llegar mientras se pulsa «Cancelar destino»:
+ * si la llegada gana la carrera, también es un final válido del recorrido.
+ */
+async function stopDestination(page) {
+  const cancel = page.getByTestId('destination-cancel');
+  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+    await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+  }
+  await page
+    .waitForFunction(
+      () => {
+        const text =
+          document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
+        return text.includes('cancelado') || text.includes('Llegaste');
+      },
+      undefined,
+      { timeout: 10_000 },
+    )
+    .catch(() => undefined);
+  const text = await destinationStatusText(page);
+  assert.match(text, /cancelado|Llegaste/);
+  return text;
+}
+
+/** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
+async function waitForDestinationOutcome(page, timeoutMs) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const text = await destinationStatusText(page);
+    if (text.includes('Llegaste')) return { outcome: 'arrived', text };
+    if (text.includes('No se puede caminar')) return { outcome: 'unreachable', text };
+    await sleep(100);
+  }
+  return { outcome: 'timeout', text: await destinationStatusText(page) };
+}
+
+/** Espera a que el HUD muestre una posición distinta de la anterior. */
+async function waitForHudChange(page, previous, timeoutMs = 8_000) {
+  try {
+    await page.waitForFunction(
+      (prev) => {
+        const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
+        const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+        return match !== null && (Number(match[1]) !== prev.x || Number(match[2]) !== prev.y);
+      },
+      previous,
+      { timeout: timeoutMs, polling: 25 },
+    );
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -390,12 +813,12 @@ async function sceneCanvasBox(canvas) {
 }
 
 function scenePointOffset(box, point) {
-  const sceneWidth = 960;
-  const sceneHeight = 640;
-  const pixelsPerUnit = 0.04;
+  // El canvas se estira al tamaño real del elemento (960 × 640 de escena):
+  // cada eje se escala por su propio ancho o alto. Suponer franjas FIT
+  // desplazaba el toque en móvil y el destino caía lejos del punto pedido.
   return {
-    x: ((point.x * pixelsPerUnit) / sceneWidth) * box.width,
-    y: ((point.y * pixelsPerUnit) / sceneHeight) * box.height,
+    x: (point.x * 0.04 * box.width) / 960,
+    y: (point.y * 0.04 * box.height) / 640,
   };
 }
 
@@ -406,30 +829,128 @@ async function clickScenePoint(page, canvas, point) {
 }
 
 /** Igual que `clickScenePoint`, pero con un toque real de pantalla táctil. */
-async function tapScenePoint(canvas, point) {
+async function tapScenePoint(page, canvas, point) {
   const box = await sceneCanvasBox(canvas);
   assert.ok(box !== null, 'el canvas de la escena debe tener caja visible');
-  // `tap` del localizador usa coordenadas relativas al elemento y desplaza la
-  // página si hace falta; el toque absoluto no lo hace.
-  await canvas.tap({ position: scenePointOffset(box, point) });
+  const offset = scenePointOffset(box, point);
+  // Toque absoluto con la caja ya visible: `locator.tap` puede volver a
+  // desplazar la página y el evento llega a la escena en (0, 0).
+  await page.touchscreen.tap(box.x + offset.x, box.y + offset.y);
 }
 
 /** Pulsa el marcador hasta que la selección muestra el lugar esperado. */
 async function selectPlaceInScene(page, canvas, place) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     await clickScenePoint(page, canvas, place);
-    const selected = await page
-      .waitForFunction(
-        (name) =>
-          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
-        place.name,
-        { timeout: 4_000 },
-      )
-      .then(() => true)
-      .catch(() => false);
-    if (selected) return;
+    // Un clic que no cae en el marcador fija un destino de calle. Se cancela
+    // al instante para que el personaje no se aleje mientras se reintenta.
+    for (let poll = 0; poll < 40; poll += 1) {
+      const state = await page.evaluate((name) => {
+        const selected =
+          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
+        const cancel = document.querySelector('[data-testid="destination-cancel"]');
+        if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
+          cancel.click();
+          return { selected: false, canceled: true };
+        }
+        return { selected, canceled: false };
+      }, place.name);
+      if (state.selected) return;
+      if (state.canceled) break;
+      await sleep(10);
+    }
+    await sleep(80);
   }
   throw new Error(`no se pudo seleccionar ${place.name} en la escena`);
+}
+
+/** Pulsa un punto de la escena con toque real en móvil y con clic en escritorio. */
+async function pressScenePoint(page, canvas, point) {
+  if ((page.viewportSize()?.width ?? 1024) < 768) {
+    await tapScenePoint(page, canvas, point);
+    return;
+  }
+  await clickScenePoint(page, canvas, point);
+}
+
+/**
+ * Puntos de calle candidatos alrededor de una posición confirmada. Un destino
+ * dentro de un edificio se rechaza; probar varios evita depender del mapa.
+ */
+function destinationCandidates(position, extra = []) {
+  // Lejos suficiente para que el recorrido use varias intenciones: un punto a
+  // 2 500 unidades puede llegar en un solo paso del servidor.
+  const offsets = [
+    [6_000, 0],
+    [-6_000, 0],
+    [0, 6_000],
+    [0, -6_000],
+    [7_000, 7_000],
+    [-7_000, -7_000],
+    [7_000, -7_000],
+    [-7_000, 7_000],
+  ];
+  const clamp = (value, max) => Math.min(max - 800, Math.max(800, value));
+  const around =
+    position === null
+      ? []
+      : offsets.map(([dx, dy]) => ({
+          x: clamp(position.x + dx, 24_000),
+          y: clamp(position.y + dy, 16_000),
+        }));
+  return [...around, ...extra];
+}
+
+/**
+ * Inicia un destino real desde la escena. Cancela antes cualquier recorrido
+ * activo y confirma que la barra muestra **ese** punto: así una respuesta
+ * anterior no se confunde con el destino nuevo.
+ */
+async function startDestination(page, canvas, point) {
+  const cancel = page.getByTestId('destination-cancel');
+  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+    await cancel.click();
+    await page
+      .waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('cancelado'),
+        undefined,
+        { timeout: 5_000 },
+      )
+      .catch(() => undefined);
+  }
+  await pressScenePoint(page, canvas, point);
+  const started = await page
+    .waitForFunction(
+      () =>
+        (document.querySelector('[data-testid="destination-status"]')?.textContent ?? '').includes(
+          'Caminando',
+        ),
+      undefined,
+      { timeout: 6_000 },
+    )
+    .then(() => true)
+    .catch(() => false);
+  if (!started) {
+    const status =
+      (await page
+        .getByTestId('destination-status')
+        .textContent()
+        .catch(() => '?')) ?? '?';
+    process.stdout.write(
+      `    aviso: destino (${Math.round(point.x)}, ${Math.round(point.y)}) no inició (estado="${status}")\n`,
+    );
+    return null;
+  }
+  const text = await destinationStatusText(page);
+  const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
+  if (match === null) {
+    process.stdout.write(`    aviso: el destino no muestra coordenadas ("${text}")\n`);
+    return null;
+  }
+  return { x: Number(match[1]), y: Number(match[2]), text };
 }
 
 async function waitForMovement(network, fromIndex, timeoutMs = 20_000) {
@@ -453,6 +974,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   mkdirSync(dir, { recursive: true });
   const network = [];
   const consoleErrors = [];
+  /** 422 concretos que el arnés aceptó como pared o borde esperado. */
+  const expectedWalls = new Set();
   const context = await browser.newContext({
     viewport: { width: viewport.width, height: viewport.height },
     baseURL: WEB_ORIGIN,
@@ -463,15 +986,25 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
   page.on('response', (response) => {
     const url = response.url();
     if (url.includes('/auth/') || url.includes('/worlds/') || url.includes('/public/')) {
-      const entry = { method: response.request().method(), url, status: response.status() };
+      const entry = {
+        method: response.request().method(),
+        url,
+        status: response.status(),
+        at: Date.now(),
+      };
       network.push(entry);
-      if (response.status() >= 400 && url.includes('/movement')) {
-        void response
-          .text()
-          .then((body) => {
-            entry.body = body.slice(0, 500);
-          })
-          .catch(() => undefined);
+      if (url.includes('/movement')) {
+        // Cada movimiento tiene su cuerpo disponible antes de validar el lote.
+        Object.defineProperty(entry, 'ready', {
+          enumerable: false,
+          value: response
+            .text()
+            .then((body) => {
+              // La respuesta de destino incluye la ruta canónica completa.
+              entry.body = body.slice(0, 50_000);
+            })
+            .catch(() => undefined),
+        });
       }
     }
   });
@@ -885,7 +1418,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(bodega !== null, 'la bodega debe haberse resuelto antes de caminar');
       // Ruta real por la calle con los controles existentes. No se escribe
       // ninguna coordenada del jugador.
-      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      await walkToPlace(
+        page,
+        bodega,
+        network,
+        path.join(dir, 'lugar-caminata-en-alcance-trace.json'),
+        expectedWalls,
+      );
       assert.equal(
         await page.getByTestId('place-action').isEnabled(),
         true,
@@ -934,7 +1473,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
 
     await step('lugar-abre-app', async () => {
       assert.ok(bodega !== null, 'la bodega debe estar resuelta');
-      await walkToPlace(page, { x: bodega.x, y: bodega.y });
+      await walkToPlace(
+        page,
+        bodega,
+        network,
+        path.join(dir, 'lugar-caminata-abre-app-trace.json'),
+        expectedWalls,
+      );
       await page.getByTestId('place-action').click();
       await page.getByTestId('economy-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page
@@ -954,67 +1499,603 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('place-clear').click();
       await page.getByTestId('place-hint').waitFor({ timeout: 5_000 });
       let touched = false;
-      for (let attempt = 0; attempt < 4 && !touched; attempt += 1) {
-        await tapScenePoint(canvas, bodega);
-        touched = await page
-          .waitForFunction(
-            (name) =>
-              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name,
-            bodega.name,
-            { timeout: 4_000 },
-          )
-          .then(() => true)
-          .catch(() => false);
+      for (let attempt = 0; attempt < 6 && !touched; attempt += 1) {
+        await tapScenePoint(page, canvas, bodega);
+        // Se sondea cada 10 ms: si el toque no cae en el marcador fija un
+        // destino de calle y se cancela en el mismo instante, antes de que la
+        // escena envíe un paso y aleje al personaje del lugar.
+        for (let poll = 0; poll < 40 && !touched; poll += 1) {
+          const state = await page.evaluate((name) => {
+            const selected =
+              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
+            const cancel = document.querySelector('[data-testid="destination-cancel"]');
+            if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
+              cancel.click();
+              return { selected: false, canceled: true };
+            }
+            return { selected, canceled: false };
+          }, bodega.name);
+          if (state.selected) {
+            touched = true;
+            break;
+          }
+          if (state.canceled) break;
+          await sleep(10);
+        }
+        if (!touched) await sleep(80);
       }
       assert.equal(touched, true, 'el toque en el marcador debe seleccionar el lugar');
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
+      // Si quedó un destino de un toque anterior, se cancela antes de probar
+      // el control táctil para medir solo su paso.
+      const cancelBeforeTouch = page.getByTestId('destination-cancel');
+      if (await cancelBeforeTouch.isEnabled()) {
+        await cancelBeforeTouch.click();
+        await page
+          .waitForFunction(
+            () =>
+              (
+                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+              ).includes('cancelado'),
+            undefined,
+            { timeout: 2_000 },
+          )
+          .catch(() => undefined);
+      }
       // Un vecino seleccionado no debe borrar el lugar elegido.
       const firstNpc = page.locator('[data-testid^="npc-"]').first();
       await firstNpc.click();
       await page.getByTestId('npc-detail').waitFor({ timeout: 10_000 });
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
-      // Y el control táctil de movimiento sigue confirmando con el servidor.
-      const before = hudPosition(await page.getByTestId('hud-metrics').textContent());
-      const from = network.length;
-      await page.getByTestId('touch-west').click();
-      const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200, 'el control táctil debe confirmar el movimiento');
-      await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) < x;
-        },
-        before?.x ?? 0,
-        { timeout: 20_000 },
-      );
       assert.ok(
         (await page.locator('[data-testid^="npc-"]').count()) > 0,
-        'los vecinos deben seguir listados después del movimiento táctil',
+        'los vecinos deben seguir listados después del toque en el marcador',
+      );
+      assert.equal(
+        await page.locator('.touch-controls').count(),
+        0,
+        'no debe existir cruceta táctil',
       );
     });
-    const beforeKeyboard = hudPosition(await page.getByTestId('hud-metrics').textContent());
-    await step('teclado-movimiento', async () => {
+    await step('ruta-obstaculo', async () => {
+      // Escenario independiente del destino genérico: prepara al personaje al
+      // norte del mercado agropecuario (x 5 000–8 800, y 10 000–12 600) y fija
+      // un destino al sur. Como la salida está dentro de la franja horizontal
+      // del edificio, la única ruta posible rodea el mercado por un costado.
+      const staged = await stageNorthOfMarket(
+        page,
+        network,
+        path.join(dir, 'ruta-obstaculo-preparacion-trace.json'),
+        expectedWalls,
+      );
+      assert.ok(
+        staged.position.y < 10_000 && staged.position.x > 5_000 && staged.position.x < 8_800,
+        `la salida del rodeo debe estar al norte del mercado: (${staged.position.x}, ${staged.position.y})`,
+      );
+      const start = await readConfirmedPosition(page);
+      // Un punto de calle al sureste: lejos del marcador táctil del mercado
+      // (6 900, 13 100) para que el toque fije un destino y no elija el lugar.
+      await startHudTrajectory(page);
       const from = network.length;
-      await page.keyboard.down('d');
-      const response = await waitForMovement(network, from);
-      await page.keyboard.up('d');
-      assert.equal(response.status, 200, 'el movimiento debe confirmarse con 200');
+      // Varios puntos de calle al sur del mercado: un toque puede caer junto a
+      // un vecino (la escena entonces no fija destino) o fuera de la vista.
+      let chosen = null;
+      for (const point of [
+        { x: 10_000, y: 13_400 },
+        { x: 10_400, y: 13_800 },
+        { x: 4_200, y: 13_400 },
+        { x: 11_600, y: 13_400 },
+        { x: 9_500, y: 12_900 },
+      ]) {
+        const candidate = await startDestination(page, canvas, point);
+        if (candidate !== null && candidate.y > 12_600) {
+          chosen = candidate;
+          break;
+        }
+      }
+      assert.ok(chosen !== null, 'el destino al sur del mercado debe aceptar el recorrido');
+      const target = { x: chosen.x, y: chosen.y };
+      assert.ok(
+        target.y > 12_600,
+        `el destino debe quedar al sur del mercado: (${target.x}, ${target.y})`,
+      );
+      const outcome = await waitForDestinationOutcome(page, 120_000);
+      const trajectory = await stopHudTrajectory(page);
+      assert.equal(
+        outcome.outcome,
+        'arrived',
+        `el rodeo alrededor del mercado debe llegar (estado: ${outcome.text})`,
+      );
+      const end = await settleMovement(page);
+      assert.ok(end !== null, 'debe existir posición confirmada al final del rodeo');
+      const remaining = Math.hypot(end.x - target.x, end.y - target.y);
+      assert.ok(
+        remaining <= 3_200,
+        `el rodeo debe terminar junto al destino (quedan ${Math.round(remaining)})`,
+      );
+      const moves = await inspectMovements(network, from);
+      validateMovements(moves, 'ruta-obstaculo', { expectedWalls });
+      assert.ok(
+        moves.some((move) => {
+          if (move.status !== 200) return false;
+          try {
+            const body = JSON.parse(move.body ?? '{}');
+            return body.route?.status === 'active' || body.route?.status === 'arrived';
+          } catch {
+            return false;
+          }
+        }),
+        'el servidor debe aceptar la ruta de destino y devolver su identificador',
+      );
+      // Rodeo real: la ruta canónica devuelta por el servidor atraviesa la
+      // franja vertical del mercado por fuera de su huella horizontal. Si el
+      // sondeo del HUD saltó ese tramo, se comprueba la ruta autoritativa.
+      const aroundMarket = trajectory.filter(
+        (point) => point.y > 10_100 && point.y < 12_500 && (point.x <= 5_000 || point.x >= 8_800),
+      );
+      const routePaths = moves.flatMap((move) => {
+        try {
+          const body = JSON.parse(move.body ?? '{}');
+          return Array.isArray(body.route?.path) ? [body.route.path] : [];
+        } catch {
+          return [];
+        }
+      });
+      const insideFootprint = (point) =>
+        point.x > 5_000 && point.x < 8_800 && point.y > 10_000 && point.y < 12_600;
+      const pathGoesAround = routePaths.some((routePath) =>
+        routePath.some(
+          (point) => point.y > 10_100 && point.y < 12_500 && (point.x <= 5_000 || point.x >= 8_800),
+        ),
+      );
+      assert.ok(
+        aroundMarket.length > 0 || pathGoesAround,
+        `el recorrido debe rodear el mercado; trayectoria: ${JSON.stringify(trajectory)}`,
+      );
+      const insideMarket = trajectory.filter(insideFootprint);
+      assert.equal(
+        insideMarket.length,
+        0,
+        'ninguna posición confirmada puede quedar dentro del mercado',
+      );
+      assert.equal(
+        routePaths.some((routePath) => routePath.some(insideFootprint)),
+        false,
+        'la ruta canónica del servidor no puede entrar en el mercado',
+      );
+      writeFileSync(
+        path.join(dir, 'ruta-obstaculo-trace.json'),
+        JSON.stringify(
+          {
+            start,
+            target,
+            end,
+            remaining: Math.round(remaining),
+            moves: moves.map((move) => ({ status: move.status, body: move.body ?? null })),
+            trajectory,
+          },
+          null,
+          2,
+        ),
+      );
+      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'ruta-obstaculo.png') });
+    });
+
+    await step('destino-toque', async () => {
+      // Prueba independiente del rodeo: tocar la calle fija un destino que no
+      // está bloqueado y el servidor confirma cada paso hasta llegar.
+      const start = await settleMovement(page);
+      assert.ok(start !== null, 'debe existir posición confirmada antes del destino');
+      const candidates = destinationCandidates(start);
+      let target = null;
+      let afterFirst = null;
+      let end = null;
+      let chosenMoves = null;
+      for (const candidate of candidates) {
+        const from = network.length;
+        const actual = await startDestination(page, canvas, candidate);
+        if (actual === null) continue;
+        const moved = await waitForHudChange(page, start, 8_000);
+        assert.equal(moved, true, 'el destino debe confirmar al menos un paso');
+        const first = await readConfirmedPosition(page);
+        const outcome = await waitForDestinationOutcome(page, 45_000);
+        assert.equal(
+          outcome.outcome,
+          'arrived',
+          `el destino elegido (${actual.x}, ${actual.y}) debe llegar (estado: ${outcome.text})`,
+        );
+        const reached = await settleMovement(page);
+        assert.ok(reached !== null, 'debe existir posición confirmada al llegar');
+        const moves = await inspectMovements(network, from);
+        validateMovements(moves, `destino-toque (${actual.x},${actual.y})`, {
+          expectedWalls,
+        });
+        assert.ok(
+          moves.length >= 1,
+          'tocar el terreno debe enviar una intención de destino y el servidor confirmar la ruta',
+        );
+        const remaining = Math.hypot(reached.x - actual.x, reached.y - actual.y);
+        assert.ok(
+          remaining <= 3_200,
+          `el personaje debe terminar junto al destino (quedan ${Math.round(remaining)})`,
+        );
+        target = { x: actual.x, y: actual.y };
+        afterFirst = first;
+        end = reached;
+        chosenMoves = moves;
+        break;
+      }
+      assert.ok(
+        target !== null && afterFirst !== null && end !== null && chosenMoves !== null,
+        'al menos un destino de la calle debe llegar de verdad',
+      );
+      // Tocar fija un destino, no teletransporta: el primer paso confirmado no
+      // supera el salto máximo del servidor (3 000).
+      assert.ok(
+        Math.abs(afterFirst.x - start.x) + Math.abs(afterFirst.y - start.y) <= 3_000,
+        'tocar la calle no debe teletransportar al personaje',
+      );
+      writeFileSync(
+        path.join(dir, 'destino-toque-trace.json'),
+        JSON.stringify(
+          {
+            start,
+            target,
+            afterFirst,
+            end,
+            moves: chosenMoves.map((move) => ({ status: move.status, body: move.body ?? null })),
+          },
+          null,
+          2,
+        ),
+      );
+      await page.locator('.game-panel').screenshot({ path: path.join(dir, 'destino-llegada.png') });
+    });
+
+    await step('destino-cancelado', async () => {
+      const current = await settleMovement(page);
+      const candidates = destinationCandidates(current, [
+        { x: 8_600, y: 7_600 },
+        { x: 12_500, y: 6_500 },
+        { x: 3_500, y: 9_500 },
+        { x: 14_500, y: 12_000 },
+      ]);
+      let walking = false;
+      let from = network.length;
+      for (const candidate of candidates) {
+        from = network.length;
+        if ((await startDestination(page, canvas, candidate)) !== null) {
+          walking = true;
+          break;
+        }
+      }
+      assert.equal(walking, true, 'un destino caminable debe iniciar el recorrido');
+      const moved = await waitForHudChange(page, current, 8_000);
+      assert.equal(moved, true, 'el destino debe confirmar al menos un paso antes de cancelar');
+      const destinationMoves = await inspectMovements(network, from);
+      validateMovements(destinationMoves, 'destino-cancelado (tramo automático)', {
+        expectedWalls,
+      });
+      const cancelFrom = network.length;
+      // Un control manual cancela el desplazamiento automático.
+      await page.keyboard.down('ArrowRight');
+      await sleep(120);
+      await page.keyboard.up('ArrowRight');
       await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),/.exec(text);
-          return match !== null && Number(match[1]) > x;
-        },
-        beforeKeyboard?.x ?? 0,
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('cancelado'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
+      await settleMovement(page);
+      const manualMoves = await inspectMovements(network, cancelFrom);
+      if (manualMoves.length > 0) {
+        // El paso manual puede chocar con una pared: ese 422 documentado es
+        // admisible y no debe mover al personaje.
+        validateMovements(manualMoves, 'destino-cancelado (control manual)', {
+          allowWall: true,
+          expectedWalls,
+        });
+      }
+    });
+
+    await step('camara-zoom', async () => {
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+      assert.equal(await page.getByTestId('zoom-out').isEnabled(), false);
+      const levels = ['1,5×', '2×', '3×'];
+      for (const level of levels) {
+        await page.getByTestId('zoom-in').click();
+        await page.waitForFunction(
+          (expected) =>
+            document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === expected,
+          level,
+          { timeout: 10_000 },
+        );
+        // La cámara sigue al personaje en cada nivel: el naranja del personaje
+        // queda visible y la escena se redibuja con el nuevo encuadre.
+        await sleep(250);
+        const stats = pixels(await canvas.screenshot());
+        assert.ok(stats.colors > 5, `el canvas debe verse a ${level} (${stats.colors} colores)`);
+        assert.ok(stats.orange > 20, `el personaje debe seguir visible a ${level}`);
+        await page.locator('.game-panel').screenshot({
+          path: path.join(dir, `camara-zoom-${level.replace(',', '_').replace('×', '')}.png`),
+        });
+      }
+      assert.equal(await page.getByTestId('zoom-in').isEnabled(), false);
+      // Abrir el teléfono y volver conserva el nivel y el encuadre del mundo.
+      await page.getByTestId('hud-phone').click();
+      await page.getByTestId('nav-world').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('zoom-level').waitFor({ timeout: 20_000 });
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '3×',
+        undefined,
         { timeout: 20_000 },
+      );
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-out').click();
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
       );
     });
 
-    const beforeTouch = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    await step('camara-libre-y-rueda', async () => {
+      // NC-105: seguimiento predeterminado, modo libre con arrastre y vuelta a
+      // seguimiento. La cámara no mueve al personaje ni fija destinos.
+      assert.match((await page.getByTestId('camera-mode').textContent()) ?? '', /Cámara libre/);
+      const before = await settleMovement(page);
+      assert.ok(before !== null, 'sin posición confirmada antes de la cámara');
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+      const box = await sceneCanvasBox(canvas);
+      assert.ok(box !== null, 'canvas visible para rueda y arrastre');
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -300);
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() !== '1×',
+        undefined,
+        { timeout: 5_000 },
+      );
+      const wheelZoom = (await page.getByTestId('zoom-level').textContent())?.trim() ?? '';
+      assert.notEqual(wheelZoom, '1×', 'la rueda debe cambiar el zoom');
+      const wheelFrom = network.length;
+      await page.getByTestId('camera-mode').click();
+      await page.getByTestId('camera-follow').waitFor({ timeout: 5_000 });
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 90, box.y + box.height / 2 + 40, { steps: 6 });
+      await page.mouse.up();
+      await sleep(400);
+      const afterDrag = await settleMovement(page);
+      assert.deepEqual(afterDrag, before, 'arrastrar la cámara no mueve al personaje');
+      const dragMoves = await inspectMovements(network, wheelFrom);
+      assert.equal(dragMoves.length, 0, 'arrastrar la cámara no genera destino ni movimiento');
+      assert.equal(
+        await page.getByTestId('destination-cancel').isEnabled(),
+        false,
+        'arrastrar en cámara libre no inicia un destino',
+      );
+      await page.getByTestId('camera-follow').click();
+      await page.waitForFunction(
+        () =>
+          (document.querySelector('[data-testid="camera-mode"]')?.textContent ?? '').includes(
+            'Cámara libre',
+          ),
+        undefined,
+        { timeout: 5_000 },
+      );
+      // Se restaura el zoom 1× con los botones accesibles.
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        if ((await page.getByTestId('zoom-level').textContent())?.trim() === '1×') break;
+        if (await page.getByTestId('zoom-out').isEnabled())
+          await page.getByTestId('zoom-out').click();
+        else break;
+        await sleep(250);
+      }
+      assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
+    });
+
+    await step('lugar-lista-accesible', async () => {
+      const bodegaId = 'bodega-la-esquina';
+      if ((await page.getByTestId('place-clear').count()) > 0) {
+        await page.getByTestId('place-clear').click();
+      }
+      const select = page.getByTestId(`place-select-${bodegaId}`);
+      // Alternativa DOM al canvas: se elige el lugar con el teclado.
+      await select.focus();
+      await page.keyboard.press('Enter');
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByTestId('place-selected-name').textContent(),
+        'Bodega La Esquina',
+      );
+      assert.equal(await select.getAttribute('aria-pressed'), 'true');
+      const walk = page.getByTestId('place-walk');
+      assert.ok(
+        (await walk.count()) > 0,
+        'debe existir la alternativa accesible Caminar hasta aquí',
+      );
+      const current = await settleMovement(page);
+      const from = network.length;
+      await walk.click();
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('Caminando'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      const moved = await waitForHudChange(page, current, 8_000);
+      assert.equal(moved, true, 'caminar desde la lista debe confirmar al menos un paso');
+      const moves = await inspectMovements(network, from);
+      validateMovements(moves, 'lugar-lista-accesible (caminar)', { expectedWalls });
+      await page.getByTestId('destination-cancel').click();
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('cancelado'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      await settleMovement(page);
+      await page
+        .getByTestId('place-panel')
+        .screenshot({ path: path.join(dir, 'lugar-lista-accesible.png') });
+    });
+
+    await step('objetivos-tactiles', async () => {
+      const minimum = viewport.width < 640 ? 60 : 44;
+      assert.equal(
+        await page.locator('.touch-controls').count(),
+        0,
+        'NC-103: no debe existir cruceta ni joystick permanente',
+      );
+      for (const id of ['touch-north', 'touch-south', 'touch-east', 'touch-west']) {
+        assert.equal(await page.getByTestId(id).count(), 0, `${id} no debe existir`);
+      }
+      for (const id of ['camera-mode', 'zoom-in', 'zoom-out']) {
+        const box = await page.getByTestId(id).boundingBox();
+        assert.ok(box !== null, `${id} debe estar visible`);
+        assert.ok(
+          box.height + 0.5 >= minimum,
+          `${id} debe medir al menos ${minimum} px de alto y mide ${box.height}`,
+        );
+      }
+      for (const id of ['place-select-bodega-la-esquina', 'place-open-bodega-la-esquina']) {
+        const box = await page.getByTestId(id).boundingBox();
+        assert.ok(box !== null, `${id} debe estar visible`);
+        assert.ok(
+          box.height + 0.5 >= 44,
+          `${id} debe medir al menos 44 px de alto y mide ${box.height}`,
+        );
+      }
+    });
+
+    await step('destino-con-zoom-maximo', async () => {
+      // Con el zoom al máximo, el destino desde la lista accesible sigue siendo
+      // una intención cardinal confirmada y el objetivo táctil no se deforma.
+      const bodegaId = 'bodega-la-esquina';
+      await page.getByTestId(`place-select-${bodegaId}`).click();
+      await page.getByTestId('place-selected-name').waitFor({ timeout: 10_000 });
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-in').click();
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '3×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      const walk = page.getByTestId('place-walk');
+      assert.ok((await walk.count()) > 0, 'desde lejos debe ofrecerse caminar hasta el lugar');
+      const current = await settleMovement(page);
+      const from = network.length;
+      await walk.click();
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).includes('Caminando'),
+        undefined,
+        { timeout: 10_000 },
+      );
+      const moved = await waitForHudChange(page, current, 8_000);
+      assert.equal(moved, true, 'con zoom 3× el destino debe confirmar al menos un paso');
+      const moves = await inspectMovements(network, from);
+      validateMovements(moves, 'destino-con-zoom-maximo', { expectedWalls });
+      await stopDestination(page);
+      await settleMovement(page);
+      for (let level = 0; level < 3; level += 1) {
+        await page.getByTestId('zoom-out').click();
+      }
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      // El zoom es continuo: se espera a que la cámara termine de volver a 1×
+      // para que los toques de escena usen la misma proyección que el mapa.
+      await sleep(800);
+    });
+
+    // WASD y flechas se conservan como alternativa accesible. Cada sonda
+    // valida todas las respuestas: 200 confirmado o 422 documentado de pared.
+    await step('teclado-movimiento', async () => {
+      const candidates = [
+        { key: 'd', axis: 'x', sign: 1 },
+        { key: 'a', axis: 'x', sign: -1 },
+        { key: 's', axis: 'y', sign: 1 },
+        { key: 'w', axis: 'y', sign: -1 },
+      ];
+      let lastStatus = null;
+      for (const candidate of candidates) {
+        const probe = await probeKey(page, candidate.key, network, expectedWalls);
+        lastStatus = probe.status;
+        if (probe.status !== 200) continue;
+        const travelled =
+          candidate.axis === 'x'
+            ? (probe.after.x - probe.before.x) * candidate.sign
+            : (probe.after.y - probe.before.y) * candidate.sign;
+        if (travelled > 0) return;
+      }
+      throw new Error(`ninguna tecla cardinal fue confirmada (última respuesta ${lastStatus})`);
+    });
+
     await step('tactil-movimiento', async () => {
-      await sleep(350);
-      // El HUD debe haber terminado de drenar la cola del teclado.
+      // NC-103: el movimiento táctil principal es tocar el terreno, no una
+      // cruceta. Se toca la calle y se exige intención de destino confirmada.
+      const beforeTouch = await settleMovement(page);
+      assert.ok(beforeTouch !== null, 'sin posición confirmada antes del toque en el terreno');
+      assert.equal(await page.locator('.touch-controls').count(), 0, 'sin cruceta táctil');
+      let started = null;
+      let from = network.length;
+      for (const candidate of destinationCandidates(beforeTouch)) {
+        from = network.length;
+        if ((await startDestination(page, canvas, candidate)) !== null) {
+          started = candidate;
+          break;
+        }
+      }
+      assert.ok(started !== null, 'tocar la calle debe fijar un destino caminable');
+      const moved = await waitForHudChange(page, beforeTouch, 10_000);
+      assert.equal(moved, true, 'el destino táctil debe confirmar avance del servidor');
+      const moves = await inspectMovements(network, from);
+      validateMovements(moves, 'tactil-movimiento (destino)', { expectedWalls });
+      // Un destino corto puede llegar antes de cancelar: la llegada también
+      // confirma que el toque generó una ruta real controlada por el servidor.
+      await stopDestination(page);
+      await settleMovement(page);
+      // La cancelación en servidor puede terminar después de que el HUD ya
+      // muestre «cancelado»: se espera antes de medir los controles HTML.
+      await sleep(600);
+      // Pulsar controles HTML no debe convertirse en orden de movimiento.
+      const htmlFrom = network.length;
+      await page.getByTestId('zoom-in').click();
+      await page.getByTestId('zoom-out').click();
+      await sleep(300);
+      const htmlMoves = await inspectMovements(network, htmlFrom);
+      assert.equal(
+        htmlMoves.length,
+        0,
+        'los botones HTML no deben generar peticiones de movimiento hacia el terreno',
+      );
+    });
+
+    await step('movimiento-reducido', async () => {
+      // El sistema pide menos animación: el mundo sigue y la cámara sigue al
+      // personaje, pero sin transiciones añadidas.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.getByTestId('world-app').waitFor({ state: 'visible', timeout: 20_000 });
       await page.waitForFunction(
         () =>
           document
@@ -1023,24 +2104,57 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         undefined,
         { timeout: 20_000 },
       );
-      // El teclado acaba de avanzar hacia el este: volver al oeste recorre
-      // una casilla ya confirmada y no genera respuestas 422 esperadas.
-      const from = network.length;
-      await page.getByTestId('touch-west').click();
-      const response = await waitForMovement(network, from);
-      assert.equal(response.status, 200);
+      const before = await settleMovement(page);
+      assert.ok(before !== null, 'sin posición confirmada con movimiento reducido');
+      const beforeShot = pixels(await canvas.screenshot());
+      assert.ok(beforeShot.orange > 20, 'el personaje debe verse con movimiento reducido');
+      // El zoom se aplica de inmediato y sigue funcionando.
+      await page.getByTestId('zoom-in').click();
       await page.waitForFunction(
-        (x) => {
-          const text = document.querySelector('[data-testid="hud-metrics"]')?.textContent ?? '';
-          const match = /\((-?\d+),\s*(-?\d+)\)/.exec(text);
-          return match !== null && Number(match[1]) < x;
-        },
-        beforeTouch?.x ?? 0,
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1,5×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      await page.getByTestId('zoom-out').click();
+      await page.waitForFunction(
+        () => document.querySelector('[data-testid="zoom-level"]')?.textContent?.trim() === '1×',
+        undefined,
+        { timeout: 10_000 },
+      );
+      // El movimiento manual sigue confirmándose con el servidor. Un 422 es una
+      // pared documentada: se prueban las cuatro direcciones hasta confirmar.
+      let confirmed = null;
+      for (const key of ['d', 'a', 's', 'w']) {
+        const probe = await probeKey(page, key, network, expectedWalls);
+        if (probe.status === 200) {
+          confirmed = probe.after;
+          break;
+        }
+      }
+      assert.ok(confirmed !== null, 'el movimiento debe confirmarse con movimiento reducido');
+      assert.ok(
+        confirmed.x !== before.x || confirmed.y !== before.y,
+        'el personaje debe moverse con movimiento reducido',
+      );
+      await page
+        .locator('.game-panel')
+        .screenshot({ path: path.join(dir, 'movimiento-reducido.png') });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.reload();
+      await page.getByTestId('session-user').waitFor({ timeout: 20_000 });
+      await page.getByTestId('nav-world').click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="movement-status"]')
+            ?.textContent?.includes('conectado'),
+        undefined,
         { timeout: 20_000 },
       );
     });
 
-    const beforeReload = hudPosition(await page.getByTestId('hud-metrics').textContent());
+    const beforeReload = await settleMovement(page);
+    assert.ok(beforeReload !== null, 'sin posición confirmada antes de la recarga');
 
     await step('recarga-y-persistencia', async () => {
       await page.reload();
@@ -1061,7 +2175,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         return { status: response.status, body: await response.json() };
       });
       assert.equal(authoritative.status, 200);
-      const hud = hudPosition(await page.getByTestId('hud-metrics').textContent());
+      const hud = await settleMovement(page);
       assert.deepEqual(hud, { x: authoritative.body.x, y: authoritative.body.y });
       assert.deepEqual(hud, beforeReload, 'la posición confirmada sobrevive a la recarga');
     });
@@ -1126,13 +2240,47 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(new URL(page.url()).pathname.startsWith('/entrar'));
     });
 
+    // Auditoría final de red: cada POST de movimiento es 200 o un 422 de pared
+    // documentado. Ningún otro estado es admisible.
+    const movementPosts = network.filter(
+      (entry) => entry.url.includes('/movement') && entry.method === 'POST',
+    );
+    for (const move of movementPosts) {
+      if (move.status === 422) {
+        assert.notEqual(
+          wallRejection(move),
+          null,
+          `422 no documentado como pared: ${move.body ?? 'sin cuerpo'}`,
+        );
+        assert.ok(
+          expectedWalls.has(move),
+          `422 no declarado por el escenario que lo provocó: ${move.body ?? ''}`,
+        );
+      } else {
+        assert.equal(
+          move.status,
+          200,
+          `respuesta de movimiento inesperada ${move.status}: ${move.body ?? ''}`,
+        );
+      }
+    }
     writeFileSync(
       path.join(dir, 'network.json'),
       JSON.stringify({ viewport, username, network, consoleErrors }, null, 2),
     );
     // Los 401 de `GET /auth/session` antes de entrar y tras el cierre son
-    // esperados; cualquier otro error de consola es un fallo real.
-    const unexpected = consoleErrors.filter((message) => !/status of 401/.test(message));
+    // esperados. También lo es un 422 de movimiento ya validado como rechazo
+    // de pared. Cualquier otro error de consola es un fallo real.
+    const blockedMoves = movementPosts.filter((move) => move.status === 422).length;
+    let blockedConsoleErrors = 0;
+    const unexpected = consoleErrors.filter((message) => {
+      if (/status of 401/.test(message)) return false;
+      if (blockedConsoleErrors < blockedMoves && /status of 422/.test(message)) {
+        blockedConsoleErrors += 1;
+        return false;
+      }
+      return true;
+    });
     assert.equal(unexpected.length, 0, `errores de consola: ${unexpected.join(' | ')}`);
     await context.close();
     return network;
