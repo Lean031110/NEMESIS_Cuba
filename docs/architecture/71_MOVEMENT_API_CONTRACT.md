@@ -123,6 +123,11 @@ que el servidor confirmó se resuelve con la respuesta guardada.
 `current` devuelto; la intención se reintenta con la versión nueva (número acotado).
 - Un fallo de transporte se reintenta con el mismo comando; si se agota, se sincroniza y solo se
 da por aplicado si el servidor ya avanzó la secuencia.
+- **Una sola cadena de mutaciones (AUD-07).** Las órdenes cardinales, los destinos y las
+cancelaciones se ejecutan en serie, en el orden en que el jugador las pidió: ninguna petición se
+solapa con otra ni compite por la misma versión. Una orden cardinal enviada antes de un destino o
+de una cancelación queda sustituida por la intención más reciente y no se reencola después de ella.
+Las lecturas (`refresh`) no entran en la cadena y se omiten mientras hay una mutación en curso.
 
 ## 5.1 Contrato versionado de destino (NC-103, rama de la PR #110)
 
@@ -153,6 +158,13 @@ El movimiento principal usa un contrato aditivo, con migración
   (no de la fila persistida), cancela la ruta y guarda su `travelled` real: el
   personaje nunca retrocede lo ya recorrido. Un destino nuevo hace lo mismo y
   marca la ruta anterior como `replaced` con su progreso.
+- **Sin doble cómputo del tiempo (AUD-06).** Si había una ruta activa, el
+  intervalo `started_at_ms → ahora` ya produjo el avance automático. El primer
+  paso cardinal parte de la posición derivada y no recibe crédito retroactivo
+  (no se reutiliza `last_move_at_ms`, que sigue siendo el inicio de la ruta).
+  Ese paso actualiza `last_move_at_ms`, de modo que los pasos cardinales
+  posteriores vuelven a usar su intervalo normal, una sola vez. La velocidad, los
+  límites y las colisiones no cambian.
 - `findPath()` devuelve solo tramos horizontales o verticales y cada tramo pasa
   `pathIsClear`, incluidos los que unen la posición real con la cuadrícula: el
   servidor interpola sobre la polilínea y una diagonal podía recortar la esquina

@@ -349,3 +349,10 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 | AUD-04 | Arrastrar en modo seguimiento se interpretaba como toque: movía al personaje. Además el arrastre detenía el seguimiento sin actualizar el modo del HUD. | El gesto se clasifica por distancia y número de punteros, sin mirar el modo; arrastrar o pellizcar pasa a cámara libre y el HUD lo refleja. La zona muerta de los vecinos usa 44 px CSS divididos por el zoom. |
 | AUD-05 | La rueda y el pellizco no se recordaban al reabrir el teléfono, contra lo documentado. | El zoom continuo guarda el nivel discreto más cercano. |
 
+## 2026-12-20 — Corrección de la revisión del propietario (PR Draft #110)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| AUD-06 | Al interrumpir una ruta con un paso cardinal, el servidor derivaba la posición hasta `nowMs` y después volvía a aplicar `nowMs - last_move_at_ms` (el inicio de la ruta). El mismo intervalo se concedía dos veces: 6.000 de ruta + 3.000 de paso en 2 s. | Si había una ruta activa, el paso cardinal parte de la posición derivada sin crédito retroactivo (`elapsed = 0`); el paso actualiza `last_move_at_ms`, así que los pasos posteriores usan su intervalo normal una sola vez. Velocidad, límites y colisiones no cambian. La prueba P2 fija una sola aplicación del tiempo y falla con la implementación anterior. |
+| AUD-07 | `travelTo()` no esperaba a la bomba de movimiento cardinal (`#running`): un destino podía pedir la misma versión que una orden en vuelo y el reintento de la orden antigua se aplicaba después del destino, cancelándolo. | Todas las mutaciones (cardinal, destino, cancelación) pasan por una sola cadena serial; una orden cardinal con época manual anterior a un destino o a una cancelación no se reencola ni se reintenta. Las lecturas no entran en la cadena y se omiten mientras hay una mutación. |
+
