@@ -1,4 +1,14 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4f064cd068f5c9ab58c06a107a9d98a348db8d572021089fe379caa9a405ab37 -->
+
 # Registro de decisiones — NÉMESIS CUBA
+
+### Aplicación de NC-059 y NC-101–105 · candidato v0.1
+
+La siesta no modifica la hora. Las llamadas heredadas de pausa y reanudación devuelven el reloj continuo sin detenerlo. Se preservan 0001–0030. Se reservan 0031 para ruta y 0032 para ventanas. Un 4xx acredita contacto HTTP, pero solo una respuesta válida de /ready confirma recuperación. Sin esa confirmación se ocultan cartera e inventario y se desmontan las acciones económicas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 

@@ -83,7 +83,9 @@ export function registerMissionRoutes(app: FastifyInstance, options: MissionRout
         const status =
           code === 'mission_not_found'
             ? 404
-            : code === 'mission_not_completed'
+            : code === 'mission_not_completed' ||
+                code === 'mission_not_available' ||
+                code === 'mission_expired'
               ? 409
               : code === 'reward_unavailable'
                 ? 503
@@ -125,6 +127,22 @@ export function registerMissionRoutes(app: FastifyInstance, options: MissionRout
       if (reward !== undefined && (!Number.isSafeInteger(reward) || (reward as number) < 0)) {
         return reply.code(400).send({ error: 'invalid_request' });
       }
+      const startsAtMs = body?.['startsAtMs'];
+      const expiresAtMs = body?.['expiresAtMs'];
+      const invalidTimestamp = (value: unknown): boolean =>
+        value !== undefined &&
+        value !== null &&
+        (!Number.isSafeInteger(value) || (value as number) < 0);
+      if (invalidTimestamp(startsAtMs) || invalidTimestamp(expiresAtMs)) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      if (
+        typeof startsAtMs === 'number' &&
+        typeof expiresAtMs === 'number' &&
+        expiresAtMs <= startsAtMs
+      ) {
+        return reply.code(400).send({ error: 'invalid_window' });
+      }
       try {
         const mission = await options.service.upsertMission({
           worldId,
@@ -136,6 +154,12 @@ export function registerMissionRoutes(app: FastifyInstance, options: MissionRout
           condition: condition as MissionCondition,
           ...(typeof reward === 'number' ? { rewardCupMinor: reward } : {}),
           ...(typeof body?.['active'] === 'boolean' ? { active: body['active'] } : {}),
+          ...(startsAtMs === null || typeof startsAtMs === 'number'
+            ? { startsAtMs: startsAtMs as number | null }
+            : {}),
+          ...(expiresAtMs === null || typeof expiresAtMs === 'number'
+            ? { expiresAtMs: expiresAtMs as number | null }
+            : {}),
         });
         await options.audit?.appendAudit({
           worldId,

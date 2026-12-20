@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0f8f1180723f9a6ed9607339c228882fb3bab6b3745f62afcab255e86b76ec7e -->
+
 # Fuentes cubanas reales y su efecto en el modelo
+
+**v0.1:** el barrio inicial es sintético. El motor de #79 amplía tools/world-content con proyección, grafo, partición, hashes y procedencia; geo-registry empieza vacío. Se aplaza conectar esos paquetes a Fastify y Phaser. Ninguno de los 168 municipios queda certificado por este rescate. No distribuir el piloto ODbL de #75 hasta revisar sus condiciones.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fecha de consulta de todas las fuentes: **2026-12-08**. Este documento separa lo
 que está verificado en una fuente oficial cubana, lo que es secundario y lo que

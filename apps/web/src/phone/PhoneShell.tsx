@@ -1,7 +1,9 @@
+import { ConnectivityContext } from '../connectivity/ConnectivityContext';
 import {
   Suspense,
   lazy,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -92,6 +94,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
       }),
     [onSignOut, session.character.characterId, session.character.worldId],
   );
+  const online = useContext(ConnectivityContext)?.isOnline ?? true;
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
   appRef.current = app;
@@ -376,6 +379,8 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
           <div className="phone__screen">
             {app === 'home' && (
               <HomeApp
+                key={String(online)}
+                online={online}
                 api={api}
                 session={session}
                 summary={summary}
@@ -421,9 +426,21 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
                 <TerritoryExplorer />
               </Suspense>
             )}
-            {app === 'economy' && <EconomyApp api={api} onChanged={() => void refreshSummary()} />}
-            {app === 'inventory' && <InventoryApp api={api} />}
-            {app === 'missions' && (
+            {!online && ['economy', 'inventory', 'missions'].includes(app) && (
+              <section role="status" data-testid={app + '-app'}>
+                {app === 'economy' && (
+                  <div className="wallet-hero">
+                    <h2>—</h2>
+                  </div>
+                )}
+                <p>Datos y operaciones no disponibles hasta confirmar la conexión.</p>
+              </section>
+            )}
+            {online && app === 'economy' && (
+              <EconomyApp api={api} onChanged={() => void refreshSummary()} />
+            )}
+            {online && app === 'inventory' && <InventoryApp api={api} />}
+            {online && app === 'missions' && (
               <MissionsApp api={api} onChanged={() => void refreshSummary()} />
             )}
             {app === 'profile' && <ProfileApp api={api} session={session} onCopyId={copyId} />}

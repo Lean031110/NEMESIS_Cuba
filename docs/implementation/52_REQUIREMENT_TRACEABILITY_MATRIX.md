@@ -1,4 +1,21 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d0e4686c9b44e2f412214f14492a9ed56f914358120b1401e025cc1dfb5d1235 -->
+
 # 52 — Matriz de trazabilidad de requisitos (RTM)
+
+### Candidato v0.1 (estado de rama)
+
+| Requisito | Código | Evidencia a exigir | Estado |
+|---|---|---|---|
+| NC-059 | ConnectivityProvider, PhoneShell | E2E corte, 4xx y retorno | IMPLEMENTED |
+| NC-101/102 | game-store clock y life | test:game, concurrencia y pool nuevo | IMPLEMENTED |
+| NC-103/105 | player-store, NeighborhoodScene, 0031 | test:pg-p2 y gestos en dispositivo físico | IMPLEMENTED; físico BLOCKED |
+| NC-104 | WorldApp | radio y apertura de bodega; control de proximidad en compras por API pendiente | SPECIFIED para autorización espacial |
+| Tutorial | mission, 0032 | recibo de comida, ventanas, replay del asiento | IMPLEMENTED |
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** VIGENTE y canónica para el inventario de requisitos.
 **Regla de gobierno:** ninguna historia se implementa sin un ID de requisito existente aquí (o añadido aquí primero). Cada fila se actualiza al cambiar su implementación o su prueba.

@@ -16,17 +16,18 @@ describe('vida y siesta', () => {
     expect(second.state.hunger).toBeLessThan(first.state.hunger);
   });
 
-  it('no consume vida durante la siesta', () => {
+  it('consume vida durante la siesta', () => {
     const siesta = { startedAtMs: 0, endsAtMs: 30_000 };
     const result = advanceLife({ energy: 40, hunger: 50 }, siesta, 0, 20_000);
-    expect(result.state).toEqual({ energy: 40, hunger: 50 });
+    expect(result.state.energy).toBeLessThan(40);
+    expect(result.state.hunger).toBeLessThan(50);
     expect(result.siesta).toEqual(siesta);
   });
 
   it('recupera 25 de energía al completar los 30 s', () => {
     const siesta = { startedAtMs: 0, endsAtMs: 30_000 };
     const result = advanceLife({ energy: 40, hunger: 50 }, siesta, 0, 30_000);
-    expect(result.state.energy).toBe(65);
+    expect(result.state.energy).toBeCloseTo(64.975, 6);
     expect(result.siesta).toBeNull();
   });
 
@@ -34,6 +35,6 @@ describe('vida y siesta', () => {
     const siesta = { startedAtMs: 0, endsAtMs: 30_000 };
     const first = advanceLife({ energy: 40, hunger: 50 }, siesta, 0, 30_000);
     const second = advanceLife(first.state, first.siesta, first.lastAppliedMs, 31_000);
-    expect(second.state.energy).toBeCloseTo(65 - 3 / 3600, 3);
+    expect(second.state.energy).toBeCloseTo(64.975 - 3 / 3600, 3);
   });
 });

@@ -189,15 +189,15 @@ async function main() {
         assert.equal(later.tick, 1);
       });
 
-      await test('la pausa congela el reloj y la reanudación lo continúa', async () => {
+      await test('las llamadas antiguas no pausan el reloj', async () => {
         const paused = await game.pauseClock(WORLD, 61_000, 'evento de prueba');
-        assert.equal(paused.paused, true);
+        assert.equal(paused.paused, false);
         const frozen = await game.getClock(WORLD, 121_000);
-        assert.equal(frozen.worldTimeMs, 61_000);
+        assert.equal(frozen.worldTimeMs, 121_000);
         const resumed = await game.resumeClock(WORLD, 121_000);
         assert.equal(resumed.paused, false);
         const after = await game.getClock(WORLD, 181_000);
-        assert.equal(after.worldTimeMs, 121_000);
+        assert.equal(after.worldTimeMs, 181_000);
       });
     });
 
@@ -210,13 +210,13 @@ async function main() {
         assert.equal(later.hunger, 96);
       });
 
-      await test('la siesta dura 30 s y no consume vida', async () => {
+      await test('la siesta dura 30 s y consume vida', async () => {
         const start = await game.startSiesta(WORLD, characterId, 4_000_000);
         assert.equal(start.siesta.endsAtMs - start.siesta.startedAtMs, 30_000);
         const during = await game.getLife(WORLD, characterId, 4_020_000);
-        assert.equal(during.energy, start.energy);
+        assert.ok(during.energy < start.energy);
         assert.equal(during.siesta.startedAtMs, start.siesta.startedAtMs);
-        assert.equal(during.worldTimeMs, start.worldTimeMs);
+        assert.equal(during.worldTimeMs, start.worldTimeMs + 20_000);
       });
 
       await test('al completar recupera 25 puntos una sola vez', async () => {
@@ -224,7 +224,7 @@ async function main() {
         assert.equal(completed.siesta, null);
         assert.equal(completed.energy, Math.min(100, 97 + 25));
         const repeated = await game.getLife(WORLD, characterId, 4_030_001);
-        assert.equal(repeated.energy, completed.energy);
+        assert.ok(Math.abs(repeated.energy - completed.energy + 3 / 3600000) < 1e-9);
       });
 
       await test('dos inicios concurrentes no duplican la siesta', async () => {
@@ -342,6 +342,135 @@ async function main() {
         assert.equal(second.replayed, true);
         const after = await economy.getWallet(WORLD, characterId);
         assert.equal(after.balances.CUP, before.balances.CUP + 100);
+      });
+
+      await test('las ventanas programadas y caducadas no permiten reclamar', async () => {
+        let nowMs = 1_000_000;
+        const wired = createGameStore({ pool, economy, now: () => nowMs });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'ventana-programada',
+          title: 'Ventana programada',
+          condition: { type: 'purchase_count', min: 1 },
+          startsAtMs: 1_100_000,
+          expiresAtMs: 1_900_000,
+        });
+        await wired.upsertMission({
+          worldId: WORLD,
+          missionId: 'ventana-caducada',
+          title: 'Ventana caducada',
+          condition: { type: 'purchase_count', min: 1 },
+          expiresAtMs: 900_000,
+        });
+        const scheduled = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          scheduled.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'scheduled',
+        );
+        await assert.rejects(
+          () => wired.claimMission(WORLD, characterId, 'ventana-programada'),
+          /aún no está disponible/,
+        );
+        await assert.rejects(
+          () => wired.claimMission(WORLD, characterId, 'ventana-caducada'),
+          /ha caducado/,
+        );
+        nowMs = 1_500_000;
+        const available = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          available.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'available',
+        );
+        const paid = await wired.claimMission(WORLD, characterId, 'ventana-programada');
+        assert.equal(paid.status, 'paid');
+        nowMs = 2_000_000;
+        const expired = await wired.listMissions(WORLD, characterId);
+        assert.equal(
+          expired.find((item) => item.missionId === 'ventana-programada')?.availability,
+          'expired',
+        );
+        const replay = await wired.claimMission(WORLD, characterId, 'ventana-programada');
+        assert.equal(replay.replayed, true);
+        assert.equal(replay.journalId, paid.journalId);
+      });
+
+      await test('rechaza una ventana invertida sin escribir la definición', async () => {
+        await assert.rejects(
+          () =>
+            game.upsertMission({
+              worldId: WORLD,
+              missionId: 'ventana-invertida',
+              title: 'Ventana invertida',
+              condition: { type: 'purchase_count', min: 1 },
+              startsAtMs: 200,
+              expiresAtMs: 100,
+            }),
+          /expiresAtMs debe ser posterior/,
+        );
+        const rows = await pool.query(
+          `SELECT 1 FROM game_mission WHERE world_id = $1 AND mission_id = 'ventana-invertida'`,
+          [WORLD],
+        );
+        assert.equal(rows.rowCount, 0);
+      });
+
+      await test('siembra el catálogo tutorial sin duplicar ni versionar al reiniciar', async () => {
+        const wired = createGameStore({ pool, economy });
+        const first = await wired.ensureTutorialMissions(WORLD);
+        const second = await wired.ensureTutorialMissions(WORLD);
+        const firstVersions = new Map(first.map((mission) => [mission.missionId, mission.version]));
+        const tutorialIds = [
+          'primera-comida',
+          'primera-compra',
+          'primera-interaccion',
+          'primera-siesta',
+          'primer-paseo',
+        ];
+        const tutorial = second.filter((mission) => tutorialIds.includes(mission.missionId));
+        assert.equal(tutorial.length, 5);
+        for (const mission of tutorial) {
+          assert.equal(mission.version, firstVersions.get(mission.missionId));
+          assert.equal(mission.active, true);
+          assert.equal(mission.rewardCupMinor, 0);
+        }
+        assert.deepEqual(tutorial.map((mission) => mission.missionId).sort(), [
+          'primer-paseo',
+          'primera-comida',
+          'primera-compra',
+          'primera-interaccion',
+          'primera-siesta',
+        ]);
+      });
+
+      await test('la condición de comida avanza con un consumo real', async () => {
+        const foodUser = await identity.register(
+          {
+            username: 'mission_food_user',
+            email: 'mission_food_user@example.invalid',
+            password: await hashPassword('Game-Password-2026!'),
+            worldId: WORLD,
+          },
+          NOW,
+        );
+        assert.equal(foodUser.ok, true);
+        const foodCharacterId = foodUser.character.characterId;
+        await game.ensureFoodCatalog(WORLD);
+        await pool.query(
+          `INSERT INTO economy_inventory (world_id, owner_kind, owner_id, product_id, units)
+           VALUES ($1, 'character', $2, 'pan', 1)
+           ON CONFLICT (world_id, owner_kind, owner_id, product_id)
+           DO UPDATE SET units = 1`,
+          [WORLD, foodCharacterId],
+        );
+        await game.getLife(WORLD, foodCharacterId, 50_000_000);
+        const consume = () =>
+          game.eat(WORLD, foodCharacterId, { productId: 'pan' }, 'mission-food-eat', 50_000_000);
+        const meals = await Promise.all([consume(), consume()]);
+        assert.equal(meals.filter((m) => m.consumed.replayed).length, 1);
+        const missions = await game.listMissions(WORLD, foodCharacterId);
+        const foodMission = missions.find((mission) => mission.missionId === 'primera-comida');
+        assert.equal(foodMission?.current, 1);
+        assert.equal(foodMission?.completed, true);
       });
 
       await test('el cableado del servidor usa el ledger real para recompensas', async () => {
@@ -806,6 +935,10 @@ async function main() {
         const repeated = await game.visitProfile(WORLD, characterId, targetCharacterId, 5_000_001);
         assert.equal(repeated.visited, false);
         assert.equal(repeated.visitsReceived, 1);
+        const visitMission = (await game.listMissions(WORLD, characterId)).find(
+          (m) => m.missionId === 'primera-interaccion',
+        );
+        assert.equal(visitMission?.current, 1);
         const summary = await game.socialSummary(WORLD, targetCharacterId, 5_000_000);
         assert.equal(summary.friendCount, 1);
         assert.equal(summary.visitsReceived30d, 1);
@@ -1783,7 +1916,7 @@ async function main() {
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
       });
 
-      await test('la siesta conserva el desplazamiento al completarse y tras reiniciar', async () => {
+      await test('la siesta mantiene la hora mundial al completarse y tras reiniciar', async () => {
         const start = 5_100_000;
         const base = (await game.getLife(WORLD, characterId, start)).timeOffsetMs;
         const during = await game.getLife(WORLD, characterId, start + 20_000);
@@ -1791,13 +1924,13 @@ async function main() {
         assert.equal(during.timeOffsetMs, base);
         const completed = await game.getLife(WORLD, characterId, start + 30_000);
         assert.equal(completed.siesta, null);
-        assert.equal(completed.timeOffsetMs, base + 30_000);
+        assert.equal(completed.timeOffsetMs, base);
         const clockAt30 = await game.getClock(WORLD, start + 30_000);
-        assert.equal(completed.worldTimeMs, clockAt30.worldTimeMs - base - 30_000);
+        assert.equal(completed.worldTimeMs, clockAt30.worldTimeMs);
         const later = await game.getLife(WORLD, characterId, start + 300_000);
         const clockLater = await game.getClock(WORLD, start + 300_000);
-        assert.equal(later.timeOffsetMs, base + 30_000);
-        assert.equal(later.worldTimeMs, clockLater.worldTimeMs - base - 30_000);
+        assert.equal(later.timeOffsetMs, base);
+        assert.equal(later.worldTimeMs, clockLater.worldTimeMs);
         const repeated = await game.getLife(WORLD, characterId, start + 300_000);
         assert.equal(repeated.worldTimeMs, later.worldTimeMs);
         const restartedPool = createPgPool({
@@ -1807,8 +1940,10 @@ async function main() {
         });
         try {
           const restarted = new GameStore({ pool: restartedPool });
+          const behind = await restarted.getClock(WORLD, start);
+          assert.equal(behind.worldTimeMs, later.worldTimeMs);
           const persisted = await restarted.getLife(WORLD, characterId, start + 300_000);
-          assert.equal(persisted.timeOffsetMs, base + 30_000);
+          assert.equal(persisted.timeOffsetMs, base);
           assert.equal(persisted.worldTimeMs, later.worldTimeMs);
         } finally {
           await restartedPool.end();
@@ -1823,11 +1958,11 @@ async function main() {
         assert.ok(before.siesta);
         const at30 = await game.getLife(WORLD, characterId, start + 30_000);
         assert.equal(at30.siesta, null);
-        assert.equal(at30.timeOffsetMs, base + 30_000);
+        assert.equal(at30.timeOffsetMs, base);
         const at31 = await game.getLife(WORLD, characterId, start + 31_000);
-        assert.equal(at31.timeOffsetMs, base + 30_000);
+        assert.equal(at31.timeOffsetMs, base);
         const clock = await game.getClock(WORLD, start + 31_000);
-        assert.equal(at31.worldTimeMs, clock.worldTimeMs - base - 30_000);
+        assert.equal(at31.worldTimeMs, clock.worldTimeMs);
 
         const concurrentStart = 7_000_000;
         const baseConcurrent = (await game.getLife(WORLD, characterId, concurrentStart))
@@ -1839,13 +1974,9 @@ async function main() {
           ),
         );
         assert.ok(reads.every((read) => read.siesta === null));
-        assert.ok(reads.every((read) => read.timeOffsetMs === baseConcurrent + 30_000));
+        assert.ok(reads.every((read) => read.timeOffsetMs === baseConcurrent));
         const clockConcurrent = await game.getClock(WORLD, concurrentStart + 31_000);
-        assert.ok(
-          reads.every(
-            (read) => read.worldTimeMs === clockConcurrent.worldTimeMs - baseConcurrent - 30_000,
-          ),
-        );
+        assert.ok(reads.every((read) => read.worldTimeMs === clockConcurrent.worldTimeMs));
       });
 
       await test('la API de NPC crea, lista y decide', async () => {
@@ -1926,6 +2057,69 @@ async function main() {
         assert.ok(claimed.json().journalId);
         const after = await economy.getWallet(WORLD, characterId);
         assert.equal(after.balances.CUP, before.balances.CUP + 31);
+      });
+
+      await test('la API de misiones rechaza ventanas inválidas, futuras y caducadas', async () => {
+        const invalid = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-invalid`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana inválida',
+            condition: { type: 'purchase_count', min: 1 },
+            startsAtMs: 200,
+            expiresAtMs: 100,
+          },
+        });
+        assert.equal(invalid.statusCode, 400);
+        assert.equal(invalid.json().error, 'invalid_window');
+
+        const scheduled = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-future`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana futura',
+            condition: { type: 'purchase_count', min: 1 },
+            startsAtMs: Date.now() + 3_600_000,
+          },
+        });
+        assert.equal(scheduled.statusCode, 200);
+        const listed = await app.inject({
+          method: 'GET',
+          url: `/worlds/${WORLD}/players/me/missions`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(
+          listed.json().items.find((item) => item.missionId === 'api-window-future')?.availability,
+          'scheduled',
+        );
+        const early = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/missions/api-window-future/claim`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(early.statusCode, 409);
+        assert.equal(early.json().error, 'mission_not_available');
+
+        const expired = await app.inject({
+          method: 'PUT',
+          url: `/worlds/${WORLD}/admin/missions/api-window-expired`,
+          headers: { authorization: 'Bearer admin-token' },
+          payload: {
+            title: 'Ventana caducada',
+            condition: { type: 'purchase_count', min: 1 },
+            expiresAtMs: Date.now() - 1_000,
+          },
+        });
+        assert.equal(expired.statusCode, 200);
+        const late = await app.inject({
+          method: 'POST',
+          url: `/worlds/${WORLD}/players/me/missions/api-window-expired/claim`,
+          headers: { authorization: 'Bearer token-game' },
+        });
+        assert.equal(late.statusCode, 409);
+        assert.equal(late.json().error, 'mission_expired');
       });
 
       await test('la API de eventos responde autenticada', async () => {

@@ -5,6 +5,7 @@ import type { ClockView, EconomyWalletView, LifeSnapshot, SocialSummary } from '
 import { formatMinor, formatNumber, havanaTime, shortId } from './format';
 
 export interface HomeAppProps {
+  readonly online?: boolean;
   readonly api: PhoneApi;
   readonly session: AuthSession;
   readonly summary: SocialSummary | null;
@@ -15,6 +16,7 @@ export interface HomeAppProps {
 }
 
 export function HomeApp({
+  online = true,
   api,
   session,
   summary,
@@ -79,7 +81,7 @@ export function HomeApp({
         </article>
         <article className="vital vital--cup">
           <span>Cartera CUP</span>
-          <strong>{wallet === null ? '—' : formatMinor(wallet.balances.CUP)}</strong>
+          <strong>{!online || wallet === null ? '—' : formatMinor(wallet.balances.CUP)}</strong>
           <button type="button" className="text-action" onClick={() => onNavigate('economy')}>
             ir a la bodega
           </button>
@@ -145,8 +147,8 @@ export function HomeApp({
           <span className="live-dot">en vivo</span>
         </div>
         <p className="muted small">
-          El reloj del servidor sigue aunque cierres la pestaña. La siesta detiene tu tiempo de
-          personaje, no el del mundo.
+          El reloj del servidor sigue aunque cierres la pestaña. La siesta dura 30 segundos sin
+          detener el mundo.
         </p>
         <dl className="stat-row">
           <div>

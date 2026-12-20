@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -76,6 +76,16 @@ export function WorldApp({
   const [npcs, setNpcs] = useState<NpcView[]>([]);
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
+  /**
+   * Petición de caminata hecha desde la lista de lugares (alternativa DOM al
+   * toque en el canvas). `id` distingue dos peticiones al mismo punto.
+   */
+  const [walkRequest, setWalkRequest] = useState<{
+    x: number;
+    y: number;
+    id: number;
+  } | null>(null);
+  const walkIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -148,6 +158,11 @@ export function WorldApp({
     const timer = setInterval(() => void load(), 1000);
     return () => clearInterval(timer);
   }, [siestaActive, load]);
+
+  function walkToPlace(place: NeighborhoodPlaceView): void {
+    walkIdRef.current += 1;
+    setWalkRequest({ x: place.x, y: place.y, id: walkIdRef.current });
+  }
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -229,7 +244,7 @@ export function WorldApp({
           <strong>Tomar una siesta</strong>
           <p className="muted small">
             {siestaSeconds === null
-              ? '30 segundos. Recupera energía parcial y detiene tu tiempo de personaje.'
+              ? '30 segundos. Recupera energía parcial sin detener el reloj ni las necesidades.'
               : `Descansando… quedan ${siestaSeconds} s.`}
           </p>
         </div>
@@ -260,9 +275,27 @@ export function WorldApp({
                   <strong>{place.name}</strong>
                   <small>{place.description}</small>
                 </div>
-                <button type="button" className="ghost small" onClick={() => onNavigate(place.app)}>
-                  {place.actionLabel}
-                </button>
+                {/* Alternativa DOM al canvas: elegir es equivalente a tocar el
+                    marcador; abrir la app sigue siendo un acceso directo. */}
+                <div className="neighborhood-place-actions">
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-pressed={placeSelection.selectedPlaceId === place.id}
+                    data-testid={`place-select-${place.id}`}
+                    onClick={() => setPlaceSelection((current) => selectPlace(current, place.id))}
+                  >
+                    {placeSelection.selectedPlaceId === place.id ? 'Elegido' : 'Elegir'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-testid={`place-open-${place.id}`}
+                    onClick={() => onNavigate(place.app)}
+                  >
+                    {place.actionLabel}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -313,6 +346,16 @@ export function WorldApp({
                 </p>
               )}
               <div className="place-interaction__actions">
+                {!canInteract && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="place-walk"
+                    onClick={() => walkToPlace(selectedPlace)}
+                  >
+                    Caminar hasta aquí
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="primary"
@@ -354,6 +397,7 @@ export function WorldApp({
             onSelectPlace={(placeId) =>
               setPlaceSelection((current) => selectPlace(current, placeId))
             }
+            walkRequest={walkRequest}
             onConfirmedPosition={acceptConfirmed}
             onOpenPhone={() => onNavigate('home')}
           />

@@ -40,6 +40,8 @@ class SimServer implements MovementApi {
   failures = 0;
   failAfterApply = false;
   gate: Promise<void> | null = null;
+  setDestination?: MovementApi['setDestination'];
+  cancelDestination?: MovementApi['cancelDestination'];
 
   async getState(): Promise<AuthoritativeState> {
     return this.state;
@@ -414,6 +416,125 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0]).toBe(confirmed);
     expect(conflicts[0]?.version).toBe(2);
+  });
+
+  it('travelTo envía el destino con la versión vigente y sustituye intenciones pendientes', async () => {
+    const api = new SimServer();
+    const sent: { x: number; y: number; sequence: number; expectedVersion: number }[] = [];
+    api.setDestination = async (input) => {
+      sent.push({
+        x: input.destination.x,
+        y: input.destination.y,
+        sequence: input.sequence,
+        expectedVersion: input.expectedVersion,
+      });
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({
+          x: input.destination.x,
+          y: input.destination.y,
+          version: input.expectedVersion + 1,
+          sequence: input.sequence,
+          route: {
+            routeId: '11111111-1111-4111-8111-111111111111',
+            status: 'active',
+            destination: input.destination,
+            path: [
+              { x: 2_000, y: 2_000 },
+              { x: input.destination.x, y: input.destination.y },
+            ],
+            routeLength: 500,
+            travelled: 0,
+            remaining: 500,
+            startedAtMs: 1_000,
+            updatedAtMs: 1_000,
+            arrivedAtMs: null,
+          },
+        }),
+      };
+    };
+    const subject = client(api);
+    await subject.sync();
+    await subject.travelTo({ x: 2_500, y: 2_000 });
+
+    expect(sent).toEqual([{ x: 2_500, y: 2_000, sequence: 1, expectedVersion: 1 }]);
+    expect(subject.state?.route?.status).toBe('active');
+    expect(subject.state?.route?.destination).toEqual({ x: 2_500, y: 2_000 });
+  });
+
+  it('refresh acepta el avance derivado aunque la versión no cambie y no retrocede', async () => {
+    const route = (travelled: number, updatedAtMs: number) => ({
+      routeId: '11111111-1111-4111-8111-111111111111',
+      status: 'active' as const,
+      destination: { x: 2_600, y: 2_000 },
+      path: [
+        { x: 2_000, y: 2_000 },
+        { x: 2_600, y: 2_000 },
+      ],
+      routeLength: 600,
+      travelled,
+      remaining: 600 - travelled,
+      startedAtMs: 1_000,
+      updatedAtMs,
+      arrivedAtMs: null,
+    });
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    // Consultar la posición no consume versión: solo avanza el progreso.
+    api.state = state({ x: 2_300, updatedAtMs: 1_100, route: route(300, 1_100) });
+    const advanced = await subject.refresh();
+    expect(advanced?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una respuesta retrasada con menos progreso no hace retroceder al personaje.
+    api.state = state({ x: 2_100, updatedAtMs: 1_050, route: route(100, 1_050) });
+    const stale = await subject.refresh();
+    expect(stale?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una lectura calculada antes del cierre no reabre la ruta cerrada.
+    api.state = state({
+      x: 2_600,
+      updatedAtMs: 1_120,
+      route: { ...route(600, 1_120), status: 'cancelled' },
+    });
+    expect((await subject.refresh())?.route?.status).toBe('cancelled');
+    api.state = state({ x: 2_400, updatedAtMs: 1_150, route: route(400, 1_150) });
+    const afterCancel = await subject.refresh();
+    expect(afterCancel?.route?.status).toBe('cancelled');
+    expect(afterCancel?.x).toBe(2_600);
+  });
+
+  it('cancelTravel reintenta un conflicto con una clave nueva', async () => {
+    const api = new SimServer();
+    const keys: string[] = [];
+    let attempt = 0;
+    api.cancelDestination = async (input) => {
+      keys.push(input.idempotencyKey);
+      attempt += 1;
+      if (attempt === 1) {
+        return {
+          kind: 'conflict',
+          reason: 'version',
+          state: state({ version: 2, sequence: 1, x: 2_100 }),
+        };
+      }
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({ version: 3, sequence: 2, x: 2_100 }),
+      };
+    };
+    const subject = client(api);
+    await subject.sync();
+    await subject.cancelTravel();
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(subject.state?.version).toBe(3);
   });
 
   it('dispose cancela y deja de procesar la cola', async () => {

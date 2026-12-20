@@ -1,19 +1,32 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type {
-  AppendAuditInput,
-  AuditEntry,
-  ClockView,
-  InventoryItem,
-  LifeSnapshot,
+import type { FastifyInstance } from 'fastify';
+import {
+  MetabolismError,
+  MAX_EAT_UNITS,
+  type AppendAuditInput,
+  type AuditEntry,
+  type ClockView,
+  type EatInput,
+  type EatResult,
+  type InventoryItem,
+  type LifeSnapshot,
 } from '@nemesis/game-store';
 import type { PlayerPrincipalResolver } from './identity.js';
 import type { AdminResolver } from './admin.js';
+import { WORLD_ID_PATTERN, authorizePlayer } from './authorize.js';
+import { parseIdempotencyKey } from './idempotency.js';
 
 export interface GameService {
   getClock(worldId: string, nowMs: number): Promise<ClockView>;
   getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot>;
   startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot>;
   listInventory(worldId: string, characterId: string): Promise<InventoryItem[]>;
+  eat(
+    worldId: string,
+    characterId: string,
+    input: EatInput,
+    idempotencyKey: string,
+    nowMs: number,
+  ): Promise<EatResult>;
   listAudit(
     worldId: string,
     options: { limit?: number; offset?: number },
@@ -30,23 +43,7 @@ export interface GameRouteOptions {
   readonly now?: () => number;
 }
 
-export const GAME_WORLD_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
-
-type AuthOk = { ok: true; playerId: string };
-type AuthFail = { ok: false; status: 401 | 403 };
-
-async function authorizePlayer(
-  request: FastifyRequest,
-  principals: PlayerPrincipalResolver,
-  worldId: string,
-): Promise<AuthOk | AuthFail> {
-  const principal = await principals.resolve(request);
-  if (principal === null) return { ok: false, status: 401 };
-  if (principal.worldIds !== undefined && !principal.worldIds.includes(worldId)) {
-    return { ok: false, status: 403 };
-  }
-  return { ok: true, playerId: principal.playerId };
-}
+export const GAME_WORLD_ID_PATTERN = WORLD_ID_PATTERN;
 
 function parseLimit(value: unknown): number | null {
   if (value === undefined) return 50;
@@ -60,6 +57,38 @@ function parseOffset(value: unknown): number | null {
   if (typeof value !== 'string' || !/^\d{1,5}$/.test(value)) return null;
   const parsed = Number(value);
   return parsed <= 10_000 ? parsed : null;
+}
+
+const PRODUCT_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{1,63}$/;
+
+export function parseEatIdempotencyKey(value: string | string[] | undefined): string | null {
+  return parseIdempotencyKey(value);
+}
+
+/**
+ * Acepta **solo** `productId` y `units`. Cualquier otro campo (incluido
+ * `characterId`, cantidades de recuperación, tasas o saldos) se rechaza: el
+ * servidor deriva el personaje de la sesión y el efecto del catálogo.
+ */
+export function parseEatBody(body: unknown): EatInput | null {
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  for (const key of Object.keys(record)) {
+    if (key !== 'productId' && key !== 'units') return null;
+  }
+  const productId = record['productId'];
+  if (typeof productId !== 'string' || !PRODUCT_ID_PATTERN.test(productId)) return null;
+  const rawUnits = record['units'];
+  if (rawUnits === undefined) return { productId };
+  if (
+    typeof rawUnits !== 'number' ||
+    !Number.isInteger(rawUnits) ||
+    rawUnits < 1 ||
+    rawUnits > MAX_EAT_UNITS
+  ) {
+    return null;
+  }
+  return { productId, units: rawUnits };
 }
 
 export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptions): void {
@@ -134,6 +163,38 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
       }
       const items = await options.service.listInventory(worldId, auth.playerId);
       return { worldId, characterId: auth.playerId, items };
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/eat',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!GAME_WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorizePlayer(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      const idempotencyKey = parseEatIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_idempotency_key' });
+      }
+      const input = parseEatBody(request.body);
+      if (input === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      try {
+        return await options.service.eat(worldId, auth.playerId, input, idempotencyKey, now());
+      } catch (error) {
+        if (error instanceof MetabolismError) {
+          return reply.code(error.status).send({ error: error.code });
+        }
+        throw error;
+      }
     },
   );
 

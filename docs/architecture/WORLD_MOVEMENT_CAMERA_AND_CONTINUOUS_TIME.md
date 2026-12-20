@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6e5a359a2da7854e65d4a8cb6538b9b5ddd50d5c193b7643483fbe83fd9671dc -->
+
 # Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara
+
+**Aplicación en el candidato v0.1.** La descripción de pendientes al cierre del documento corresponde a la base. El servidor calcula y guarda rutas, proyecta posiciones y serializa llegadas; la cámara no escribe posición. El reloj guarda el máximo en el par epoch_ms / last_real_ms; ambos avanzan juntos. La vida conserva precisión de 0027 y liquida el descanso bajo bloqueo de fila. Las columnas históricas de compensación no determinan la hora. La validación de gestos físicos sigue pendiente.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** CANÓNICO · DECISIONES APROBADAS · IMPLEMENTACIÓN PENDIENTE  
 **Aprobación:** propietario, 2026-12-12  
