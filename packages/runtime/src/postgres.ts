@@ -33,6 +33,8 @@ export class PersistenceError extends Error {
   override readonly name: string = 'PersistenceError';
 }
 
+export class TickConflictError extends PersistenceError {}
+
 export class OptimisticConcurrencyError extends PersistenceError {
   override readonly name: string = 'OptimisticConcurrencyError';
 }
@@ -292,6 +294,7 @@ export class PostgresRuntimeStore {
     worldId: string,
     targetTick: number,
     maxAdvanceTicks: number,
+    jobForTick?: (tick: number) => ScheduledJob,
   ): Promise<ClockAdvanceReport> {
     requireSafeInt(targetTick, 'targetTick', 0);
     requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
@@ -335,6 +338,15 @@ export class PostgresRuntimeStore {
         [worldId, tick, JSON.stringify(nextState), stateHash],
       );
 
+      // La publicación del cursor y su trabajo son una sola decisión durable.
+      // Una clave ya ocupada para un tick futuro exige conciliación, no replay.
+      if (
+        advanced > 0 &&
+        jobForTick &&
+        !(await this.insertJobIfAbsent(worldId, jobForTick(tick)))
+      ) {
+        throw new TickConflictError(`conflicto al programar world.tick ${worldId}/${tick}`);
+      }
       return { previousTick, tick, advanced, targetTick };
     });
   }

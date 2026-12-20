@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import net from 'node:net';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -673,6 +673,72 @@ async function main() {
             client.release();
           }
         });
+
+        await suite.test(
+          'world.tick: caída antes de insertar, respuesta perdida y replay',
+          async () => {
+            const client = await pool.connect();
+            try {
+              const store = new PostgresRuntimeStore(sqlClientFrom(client));
+              const worldId = 'atomic-clock';
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'recovery',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('recovery', 0, 60000);
+              for (const mode of ['before', 'after']) {
+                const child = spawnSync(
+                  process.execPath,
+                  [path.join(import.meta.dirname, 'interrupt-tick.mjs'), mode],
+                  {
+                    env: { ...process.env, NEMESIS_CLOCK_TEST_URL: clockDatabase.url },
+                    timeout: 15000,
+                    encoding: 'utf8',
+                  },
+                );
+                assert.equal(child.signal, 'SIGKILL', child.stderr);
+                assert.equal((await store.loadClock(worldId)).tick, mode === 'before' ? 0 : 1);
+                assert.equal(
+                  (await store.loadJob(worldId, 'world-tick-1')) !== null,
+                  mode === 'after',
+                );
+              }
+              assert.equal(
+                (await worker.advanceWorldToNow(60000, { scheduleTick: true })).advanced,
+                0,
+              );
+              await worker.advanceWorldToNow(120000, { scheduleTick: true });
+              assert.equal(await worker.runOnce(120000), 'executed');
+              assert.equal(await worker.runOnce(120000), 'executed');
+              assert.equal(await worker.runOnce(120000), 'idle');
+              assert.deepEqual(
+                (await store.loadEvents(worldId))
+                  .filter((e) => e.type === 'world.ticked')
+                  .map((e) => e.payload.tick),
+                [1, 2],
+              );
+              const occupied = createJob({
+                id: 'legacy',
+                subsystem: 'audit',
+                handler: 'audit.echo',
+                runAtTick: 3,
+                payload: {},
+                dedupeKey: 'world.tick:3',
+              });
+              await store.insertJobIfAbsent(worldId, occupied);
+              await assert.rejects(
+                () => worker.advanceWorldToNow(180000, { scheduleTick: true }),
+                /conflicto/,
+              );
+              assert.equal((await store.loadClock(worldId)).tick, 2);
+              assert.equal((await store.loadJob(worldId, 'legacy')).handler, 'audit.echo');
+            } finally {
+              client.release();
+            }
+          },
+        );
 
         await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
           const client = await pool.connect();

@@ -90,7 +90,21 @@ export interface OutboxLeaseDrainReport {
   readonly leasesLost: number;
 }
 
+function worldTickJob(tick: number): ScheduledJob {
+  return createJob({
+    id: `world-tick-${tick}`,
+    subsystem: 'world',
+    handler: 'world.tick',
+    runAtTick: tick,
+    payload: { tick },
+    dedupeKey: `world.tick:${tick}`,
+    maxAttempts: 1,
+  });
+}
+
 export interface ClockSyncOptions {
+  /** Reserva el trabajo del tick alcanzado en la transacción del reloj. */
+  readonly scheduleTick?: boolean;
   /**
    * Ticks máximos aplicados en **una** llamada. Si el mundo quedó atrás, el
    * llamador repite sin dormir: el límite evita transacciones enormes, no
@@ -207,7 +221,12 @@ export class DurableWorker {
 
     const elapsedMs = nowMs - clock.epochMs;
     const targetTick = Math.floor(elapsedMs / clock.tickMs);
-    const report = await this.#store.advanceWorldClock(this.#worldId, targetTick, maxCatchUpTicks);
+    const report = await this.#store.advanceWorldClock(
+      this.#worldId,
+      targetTick,
+      maxCatchUpTicks,
+      options.scheduleTick ? worldTickJob : undefined,
+    );
     return { ...report, catchUpPending: report.tick < report.targetTick };
   }
 
@@ -231,18 +250,7 @@ export class DurableWorker {
     if (!Number.isSafeInteger(tick) || tick < 0) {
       throw new PersistenceError(`tick inválido: ${String(tick)}`);
     }
-    return this.#store.insertJobIfAbsent(
-      this.#worldId,
-      createJob({
-        id: `world-tick-${tick}`,
-        subsystem: 'world',
-        handler: 'world.tick',
-        runAtTick: tick,
-        payload: { tick },
-        dedupeKey: `world.tick:${tick}`,
-        maxAttempts: 1,
-      }),
-    );
+    return this.#store.insertJobIfAbsent(this.#worldId, worldTickJob(tick));
   }
 
   /**
