@@ -23,10 +23,7 @@ const PACKAGE_ROOT = path.resolve(HERE, '..');
 const REPO_ROOT = path.resolve(PACKAGE_ROOT, '..', '..');
 
 export const SOURCE_PATH = path.join(PACKAGE_ROOT, 'content/playable-scenes/scenes.json');
-export const DEFAULT_OUT = path.join(
-  REPO_ROOT,
-  'apps/web/src/game/territory/data/playable-scenes.json',
-);
+export const DEFAULT_OUT = path.join(REPO_ROOT, 'packages/domain/data/playable-scenes.json');
 export const CLIENT_TERRITORY_PATH = path.join(
   REPO_ROOT,
   'apps/web/src/territory/data/cuba-territories.json',

@@ -8,11 +8,30 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
   FIRST_NEIGHBORHOOD,
+  verifyPilot,
+  computeSceneContentHash,
   isMovementDirection,
   type MovementDirection,
   type PlayerPosition,
 } from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+
+import { readFileSync } from 'node:fs';
+const pilot = verifyPilot(
+  JSON.parse(
+    readFileSync(
+      new URL('../../../packages/domain/data/playable-scenes.json', import.meta.url),
+      'utf8',
+    ),
+  ),
+);
+const scenes = [pilot.scene];
+const sceneBundle = {
+  format: pilot.bundle.format,
+  contentVersion: pilot.bundle.contentVersion,
+  scenes,
+  contentHash: computeSceneContentHash(pilot.bundle.contentVersion, scenes),
+};
 
 export type DestinationRouteStatus = 'active' | 'arrived' | 'cancelled' | 'replaced';
 
@@ -315,6 +334,7 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
         spawn: FIRST_NEIGHBORHOOD.spawn,
         obstacles: FIRST_NEIGHBORHOOD.obstacles,
         places: FIRST_NEIGHBORHOOD.places,
+        sceneBundle,
       });
     },
   );

@@ -24,7 +24,7 @@ import { FIRST_NEIGHBORHOOD, type PlayerPosition } from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
-import { PILOT_PIXELS_PER_UNIT, pilotNeighborhoodScene } from './territory/pilotScene';
+import { PILOT_PIXELS_PER_UNIT, type TerritorySceneConfig } from '@nemesis/domain';
 import { findPlaceAtPoint, touchRadiusInWorld } from './placeInteraction';
 import { planRoute } from './routePlan';
 import {
@@ -142,6 +142,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #refreshing = false;
 
   constructor(
+    private readonly pilotConfig: TerritorySceneConfig,
     client: AuthoritativeMovementClient,
     isActive: () => boolean = () => true,
     onSelect: (npc: NpcView | null) => void = () => undefined,
@@ -173,7 +174,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     camera.setZoom(this.#zoomTarget);
 
     // Capas y elementos vienen del config de la escena, no de este archivo.
-    drawTerritoryScene(this, pilotNeighborhoodScene());
+    drawTerritoryScene(this, this.pilotConfig);
 
     this.add
       .text(8, 8, 'BARRIO PRIMER ENCUENTRO · FICTICIO · TEST_ONLY', {
@@ -293,7 +294,7 @@ export class NeighborhoodScene extends Phaser.Scene {
    *
    * Se dibujan con `FIRST_NEIGHBORHOOD.places` (el mismo catálogo que valida el
    * servidor y que la escena ya pinta). No hay una segunda tabla de
-   * coordenadas: `pilotNeighborhoodScene()` comprueba que cada punto de
+   * coordenadas: `verifyPilot()` comprueba que cada punto de
    * interacción coincide con el dominio antes de dibujar.
    */
   #createPlaceMarkers(): void {

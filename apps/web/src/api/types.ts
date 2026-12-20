@@ -325,6 +325,7 @@ export interface NeighborhoodPlaceView {
 }
 
 export interface NeighborhoodView {
+  readonly sceneBundle: unknown;
   readonly id: string;
   readonly name: string;
   readonly municipality: string;

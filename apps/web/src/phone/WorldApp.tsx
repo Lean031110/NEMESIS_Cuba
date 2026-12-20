@@ -1,3 +1,4 @@
+import { verifyPilot, type TerritorySceneConfig } from '@nemesis/domain';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
@@ -71,6 +72,7 @@ export function WorldApp({
    * `acceptConfirmedPosition`, que descarta respuestas más antiguas.
    */
   const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
+  const [scene, setScene] = useState<{ hash: string; config: TerritorySceneConfig } | null>(null);
   const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
   const [npcs, setNpcs] = useState<NpcView[]>([]);
@@ -110,6 +112,12 @@ export function WorldApp({
           api.events(12),
           api.npcs(),
         ]);
+      const verified = verifyPilot(nextNeighborhood.sceneBundle);
+      setScene((old) =>
+        old?.hash === verified.bundle.contentHash
+          ? old
+          : { hash: verified.bundle.contentHash, config: verified.scene },
+      );
       setClock(nextClock);
       setLife(nextLife);
       // La lectura inicial también es una posición del servidor; se guarda con
@@ -381,26 +389,29 @@ export function WorldApp({
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
-          <GameView
-            api={movement}
-            active={active}
-            onUnauthorized={onUnauthorized}
-            npcs={npcs}
-            playerName={session.character.name}
-            clockMs={clock?.worldTimeMs ?? null}
-            locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
-            life={life}
-            selectedNpc={selectedNpc}
-            onSelectNpc={setSelectedNpc}
-            selectedPlaceId={placeSelection.selectedPlaceId}
-            placeAvailable={canInteract}
-            onSelectPlace={(placeId) =>
-              setPlaceSelection((current) => selectPlace(current, placeId))
-            }
-            walkRequest={walkRequest}
-            onConfirmedPosition={acceptConfirmed}
-            onOpenPhone={() => onNavigate('home')}
-          />
+          {scene !== null && (
+            <GameView
+              config={scene.config}
+              api={movement}
+              active={active}
+              onUnauthorized={onUnauthorized}
+              npcs={npcs}
+              playerName={session.character.name}
+              clockMs={clock?.worldTimeMs ?? null}
+              locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
+              life={life}
+              selectedNpc={selectedNpc}
+              onSelectNpc={setSelectedNpc}
+              selectedPlaceId={placeSelection.selectedPlaceId}
+              placeAvailable={canInteract}
+              onSelectPlace={(placeId) =>
+                setPlaceSelection((current) => selectPlace(current, placeId))
+              }
+              walkRequest={walkRequest}
+              onConfirmedPosition={acceptConfirmed}
+              onOpenPhone={() => onNavigate('home')}
+            />
+          )}
         </Suspense>
       </section>
 

@@ -1,3 +1,4 @@
+import type { TerritorySceneConfig } from '@nemesis/domain';
 import { useCallback, useEffect, useRef, useState, type JSX } from 'react';
 import Phaser from 'phaser';
 import { Badge, Button, Section } from '../../../../packages/design-system';
@@ -13,6 +14,7 @@ import { NeighborhoodScene, type CameraUiState, type DestinationStatus } from '.
 import { recalledZoomIndex, zoomLabel } from './cameraView';
 
 export interface GameViewProps {
+  readonly config: TerritorySceneConfig;
   readonly api: MovementApi;
   readonly active?: boolean;
   readonly onUnauthorized?: () => void;
@@ -60,6 +62,7 @@ function worldClockLabel(clockMs: number | null | undefined): string {
 }
 
 export function GameView({
+  config,
   api,
   active = true,
   onUnauthorized,
@@ -188,6 +191,7 @@ export function GameView({
     }
 
     const scene = new NeighborhoodScene(
+      config,
       client,
       () => activeRef.current,
       (npc) => onSelectNpc(npc),
@@ -227,7 +231,7 @@ export function GameView({
       clientRef.current = null;
     };
     // La escena se monta una vez; los NPC llegan por `setNpcs`.
-  }, [api]);
+  }, [api, config]);
 
   useEffect(() => {
     sceneRef.current?.setNpcs(npcs);

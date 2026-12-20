@@ -1,3 +1,4 @@
+import { verifyPilot } from '@nemesis/domain';
 import type { Pool } from 'pg';
 import { describe, expect, it } from 'vitest';
 import type { MigrationIdentity } from '@nemesis/runtime';
@@ -449,6 +450,11 @@ describe('services/api — identidad y contrato de movimiento', () => {
       name: 'Barrio Primer Encuentro',
       testOnly: true,
     });
+    const bundle = response.json().sceneBundle;
+    expect(verifyPilot(bundle).scene.sceneId).toBe(response.json().id);
+    expect(bundle.scenes).toHaveLength(1);
+    bundle.scenes[0].buildings[0].x++;
+    expect(() => verifyPilot(bundle)).toThrow();
     expect(response.json().places.length).toBeGreaterThanOrEqual(5);
     expect(response.json().places[0]).toMatchObject({ kind: 'bodega', app: 'economy' });
   });
