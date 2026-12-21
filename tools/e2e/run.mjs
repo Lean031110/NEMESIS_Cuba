@@ -1955,7 +1955,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // puntero. No usa locator.evaluate()/element.click(): si una capa tapa
       // el botón o el hit-target es incorrecto, esta prueba debe fallar.
       const current = await settleMovement(page);
-      assert.ok(current !== null, 'se requiere una posición confirmada antes de la prueba de puntero');
+      assert.ok(
+        current !== null,
+        'se requiere una posición confirmada antes de la prueba de puntero',
+      );
       const candidates = destinationCandidates(current, [
         { x: 14_500, y: 12_000 },
         { x: 12_500, y: 6_500 },
@@ -1987,7 +1990,10 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
       const bounds = await cancel.boundingBox();
       assert.ok(bounds !== null, 'el botón de cancelar debe tener un área visible');
-      assert.ok(bounds.width >= 32 && bounds.height >= 24, 'el objetivo de puntero debe tener tamaño usable');
+      assert.ok(
+        bounds.width >= 32 && bounds.height >= 24,
+        'el objetivo de puntero debe tener tamaño usable',
+      );
 
       const cancelFrom = network.length;
       const pointerX = bounds.x + bounds.width / 2;
@@ -2002,11 +2008,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         () =>
           (
             document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).toLowerCase().includes('cancelado'),
+          )
+            .toLowerCase()
+            .includes('cancelado'),
         undefined,
         { timeout: 5_000 },
       );
-      assert.equal(await cancel.isEnabled(), false, 'tras el clic real el control debe quedar deshabilitado');
+      assert.equal(
+        await cancel.isEnabled(),
+        false,
+        'tras el clic real el control debe quedar deshabilitado',
+      );
       const cancelRequests = network.slice(cancelFrom).filter((entry) => {
         const method = String(entry.method ?? '').toUpperCase();
         const url = String(entry.url ?? '');
