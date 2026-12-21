@@ -1,7 +1,7 @@
 /**
- * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0032 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
- * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
+ * NPC existentes, la llegada de 0025/0026/0030–0032 sobre ese historial y la
  * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -67,6 +67,11 @@ async function main() {
   const playerInstitutions = files.filter((file) => file.version === '0029');
   const economyWorld = files.filter((file) => file.version === '0030');
   const playerDestinationRoute = files.filter((file) => file.version === '0031');
+  assert.equal(
+    files.filter((file) => file.version === '0032').length,
+    1,
+    'debe existir una única 0032',
+  );
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -609,6 +614,13 @@ async function main() {
     );
     assert.ok(routeTables.rows[0].route !== null, '0031 debe crear player_movement_route');
     assert.ok(routeTables.rows[0].event !== null, '0031 conserva player_movement_event');
+
+    const missionWindows = await client.query(
+      `SELECT conname FROM pg_constraint WHERE conrelid = 'game_mission'::regclass
+        AND convalidated AND conname IN ('game_mission_starts_at_ms_check',
+        'game_mission_expires_at_ms_check', 'game_mission_window_order_check')`,
+    );
+    assert.equal(missionWindows.rowCount, 3, '0032 valida límites y orden de la ventana');
 
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
