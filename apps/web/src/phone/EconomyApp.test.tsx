@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { PhoneApi } from '../api/phoneApi';
+import { ConnectivityTestProvider } from '../connectivity/testing';
 import { EconomyApp } from './EconomyApp';
 
 const company = {
@@ -168,13 +169,21 @@ describe('EconomyApp — negocios', () => {
         throw new Error('vacantes no disponibles');
       },
     });
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     expect(await screen.findByText(/50\.00 CUP/)).toBeTruthy();
     expect(await screen.findByText('vacantes no disponibles')).toBeTruthy();
   });
 
   it('muestra empresas administradas y su tablero de producción', async () => {
-    render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={fakeApi()} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     expect(await screen.findByText('Cooperativa Muebles del Pueblo')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }));
@@ -219,7 +228,11 @@ describe('EconomyApp — negocios', () => {
       },
       economySupplierOrders: async () => [],
     });
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     fireEvent.click((await screen.findAllByRole('button', { name: 'Abrir' }))[0] as HTMLElement);
     expect(await screen.findByText('Taller de muebles')).toBeTruthy();
@@ -232,7 +245,11 @@ describe('EconomyApp — negocios', () => {
 
   it('programa una orden una sola vez sin llamar al endpoint redundante', async () => {
     const api = fakeApi();
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir' }));
     await screen.findByText('Taller de muebles');
@@ -244,7 +261,11 @@ describe('EconomyApp — negocios', () => {
 
   it('crea una orden a proveedor desde el tablero', async () => {
     const api = fakeApi();
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir' }));
     await screen.findAllByText(/Forestal Nacional/);
@@ -262,18 +283,42 @@ describe('EconomyApp — negocios', () => {
 
   it('recibe un envío desde el tablero', async () => {
     const api = fakeApi();
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'negocios' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir' }));
     await screen.findByText('madera');
     fireEvent.click(screen.getByRole('button', { name: 'Recibir' }));
     await waitFor(() => expect(screen.getByText('Envío recibido.')).toBeTruthy());
   });
+
+  it('sin servidor no muestra un saldo cacheado ni deja iniciar una compra', async () => {
+    render(
+      <ConnectivityTestProvider online={false}>
+        <EconomyApp api={fakeApi()} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
+    expect(await screen.findByTestId('wallet-unconfirmed')).toBeTruthy();
+    expect(screen.getByText('—')).toBeTruthy();
+    expect(screen.queryByText(/50\.00 CUP/)).toBeNull();
+    for (const button of screen.queryAllByRole('button')) {
+      if (['Comprar', 'Comprar 1', 'Solicitar'].includes(button.textContent?.trim() ?? '')) {
+        expect(button).toHaveProperty('disabled', true);
+      }
+    }
+  });
 });
 
 describe('EconomyApp — precios y empleo', () => {
   it('muestra precios actuales con su variación y ciclo', async () => {
-    render(<EconomyApp api={fakeApi()} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={fakeApi()} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'precios' }));
     expect(await screen.findByText('Pan')).toBeTruthy();
     expect(screen.getByText(/actual/)).toBeTruthy();
@@ -283,7 +328,11 @@ describe('EconomyApp — precios y empleo', () => {
 
   it('un jugador sin empresa consulta vacantes y solicita empleo', async () => {
     const api = fakeApi({ economyCompanies: async () => [] });
-    render(<EconomyApp api={api} onChanged={() => undefined} />);
+    render(
+      <ConnectivityTestProvider>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>,
+    );
     fireEvent.click(await screen.findByRole('tab', { name: 'empleo' }));
     expect(await screen.findByText('Dependiente')).toBeTruthy();
     expect(screen.getByText(/Comercio Nacional/)).toBeTruthy();

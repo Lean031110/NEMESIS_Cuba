@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ConnectivityTestProvider } from '../connectivity/testing';
 import { NotificationProvider } from '../notifications/NotificationCenter';
 import { PhoneShell } from './PhoneShell';
 
@@ -116,9 +117,11 @@ describe('PhoneShell', () => {
 
   it('muestra el badge de no leídas y abre la bandeja persistente', async () => {
     render(
-      <NotificationProvider>
-        <PhoneShell session={session} onSignOut={() => undefined} />
-      </NotificationProvider>,
+      <ConnectivityTestProvider>
+        <NotificationProvider>
+          <PhoneShell session={session} onSignOut={() => undefined} />
+        </NotificationProvider>
+      </ConnectivityTestProvider>,
     );
 
     await waitFor(() => expect(screen.getByTestId('notification-badge').textContent).toBe('1'));
@@ -129,9 +132,11 @@ describe('PhoneShell', () => {
 
   it('marca todas como leídas y elimina el badge', async () => {
     render(
-      <NotificationProvider>
-        <PhoneShell session={session} onSignOut={() => undefined} />
-      </NotificationProvider>,
+      <ConnectivityTestProvider>
+        <NotificationProvider>
+          <PhoneShell session={session} onSignOut={() => undefined} />
+        </NotificationProvider>
+      </ConnectivityTestProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));
     fireEvent.click(screen.getByTestId('phone-bell'));
@@ -141,9 +146,11 @@ describe('PhoneShell', () => {
 
   it('abre el detalle y enlaza con el origen', async () => {
     render(
-      <NotificationProvider>
-        <PhoneShell session={session} onSignOut={() => undefined} />
-      </NotificationProvider>,
+      <ConnectivityTestProvider>
+        <NotificationProvider>
+          <PhoneShell session={session} onSignOut={() => undefined} />
+        </NotificationProvider>
+      </ConnectivityTestProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));
     fireEvent.click(screen.getByTestId('phone-bell'));
@@ -155,9 +162,11 @@ describe('PhoneShell', () => {
 
   it('las preferencias obligatorias no se pueden desactivar', async () => {
     render(
-      <NotificationProvider>
-        <PhoneShell session={session} onSignOut={() => undefined} />
-      </NotificationProvider>,
+      <ConnectivityTestProvider>
+        <NotificationProvider>
+          <PhoneShell session={session} onSignOut={() => undefined} />
+        </NotificationProvider>
+      </ConnectivityTestProvider>,
     );
     await waitFor(() => screen.getByTestId('notification-badge'));
     fireEvent.click(screen.getByTestId('phone-bell'));

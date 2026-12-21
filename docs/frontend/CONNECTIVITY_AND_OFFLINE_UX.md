@@ -197,7 +197,17 @@ npm run test:e2e
 El E2E usa `apps/web/dist`; ejecutar `npm run build` antes. En entornos sin
 `libpq.so.5` usar `LD_LIBRARY_PATH=$PWD/tools/runtime-hardening-pg17/node_modules/@embedded-postgres/linux-x64/native/lib`.
 
-## 7. Límites conocidos y siguientes pasos
+## 7. Economía sin confirmación
+
+Cuando el estado no es `online`, la cartera y el Inicio muestran `—` en lugar de
+un saldo cacheado. Las acciones económicas (comprar, emplearse, producir,
+reservar, pedidos) quedan desactivadas y la cartera indica que el saldo no está
+confirmado. Al volver `online`, el módulo vuelve a leer el saldo del servidor y
+solo entonces lo muestra. Un fallo de transporte nunca se presenta como una
+compra confirmada. Esto se cubre en `EconomyApp.test.tsx` y en el paso E2E
+`conectividad-economia-offline`.
+
+## 8. Límites conocidos y siguientes pasos
 
 - Sin service worker ni caché offline persistente: si se recarga el documento
   completo sin red, el navegador no puede servir la aplicación. La navegación
@@ -205,4 +215,5 @@ El E2E usa `apps/web/dist`; ejecutar `npm run build` antes. En entornos sin
 - La reconexión no recarga la página ni repite operaciones; cada módulo
   actualiza sus datos con sus propios botones y sondeos existentes.
 - La PWA, las colas persistentes y la sincronización en segundo plano quedan
-  para una etapa posterior.
+  para una etapa posterior. **No existe una PWA offline**: no hay service
+  worker, Cache API ni IndexedDB, y el producto no debe anunciarlo como tal.

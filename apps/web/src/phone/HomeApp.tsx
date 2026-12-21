@@ -2,6 +2,7 @@ import { useEffect, useState, type JSX } from 'react';
 import type { AuthSession } from '../auth/authApi';
 import type { PhoneApi } from '../api/phoneApi';
 import type { ClockView, EconomyWalletView, LifeSnapshot, SocialSummary } from '../api/types';
+import { useConnectivity } from '../connectivity';
 import { formatMinor, formatNumber, havanaTime, shortId } from './format';
 
 export interface HomeAppProps {
@@ -25,6 +26,9 @@ export function HomeApp({
   const [life, setLife] = useState<LifeSnapshot | null>(null);
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Un saldo cacheado no se presenta como confirmado cuando no hay servidor.
+  const connectivity = useConnectivity();
+  const confirmed = connectivity.isOnline;
 
   useEffect(() => {
     let active = true;
@@ -79,7 +83,7 @@ export function HomeApp({
         </article>
         <article className="vital vital--cup">
           <span>Cartera CUP</span>
-          <strong>{wallet === null ? '—' : formatMinor(wallet.balances.CUP)}</strong>
+          <strong>{wallet === null || !confirmed ? '—' : formatMinor(wallet.balances.CUP)}</strong>
           <button type="button" className="text-action" onClick={() => onNavigate('economy')}>
             ir a la bodega
           </button>

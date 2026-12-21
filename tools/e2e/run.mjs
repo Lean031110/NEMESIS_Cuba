@@ -2363,7 +2363,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('economy-app').waitFor({ timeout: 20_000 });
       await page.getByRole('tab', { name: 'bodega' }).click();
       await page.getByRole('button', { name: 'Comprar' }).first().waitFor({ timeout: 20_000 });
-      const walletBefore = await page.locator('.wallet-hero h2').textContent();
       await page.evaluate(() => {
         window.__nemesisConnectivityMarker = 'alive';
       });
@@ -2379,12 +2378,15 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         { timeout: 10_000 },
       );
       await page.getByText(/Última respuesta real del servidor/).waitFor({ timeout: 10_000 });
-      assert.equal(await page.locator('.wallet-hero h2').textContent(), walletBefore);
-
-      await page.getByRole('button', { name: 'Comprar' }).first().click();
-      await page.getByText('No se pudo contactar con el servidor.').waitFor({ timeout: 10_000 });
+      // Sin servidor, un saldo cacheado no aparenta estar confirmado.
+      assert.equal(await page.locator('.wallet-hero h2').textContent(), '—');
+      await page.getByTestId('wallet-unconfirmed').waitFor({ timeout: 10_000 });
+      assert.equal(
+        await page.getByRole('button', { name: 'Comprar' }).first().isDisabled(),
+        true,
+        'sin conexión no se puede iniciar una compra',
+      );
       assert.equal(await page.locator('.inline-notice').count(), 0);
-      assert.equal(await page.locator('.wallet-hero h2').textContent(), walletBefore);
     });
 
     await step('conectividad-navegacion-degradada', async () => {
@@ -2406,6 +2408,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('connectivity-banner').waitFor({ state: 'detached' });
       await sleep(400);
       assert.equal(await page.getByTestId('connectivity-banner').count(), 0);
+      // El saldo vuelve a mostrarse solo cuando el servidor lo confirma.
+      await page.getByTestId('nav-economy').click();
+      await page.getByTestId('economy-app').waitFor({ timeout: 10_000 });
+      await page.waitForFunction(
+        () => {
+          const text = document.querySelector('.wallet-hero h2')?.textContent?.trim() ?? '';
+          return text !== '' && text !== '—';
+        },
+        undefined,
+        { timeout: 20_000 },
+      );
       outageConsoleWindow = false;
     });
 

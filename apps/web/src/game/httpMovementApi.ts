@@ -135,7 +135,9 @@ export class HttpMovementApi implements MovementApi {
       }
       return parsed;
     } catch (error) {
-      reportTransportOutcome(input.signal.aborted ? { kind: 'cancelled' } : { kind: 'transport' });
+      reportTransportOutcome(
+        input.signal?.aborted === true ? { kind: 'cancelled' } : { kind: 'transport' },
+      );
       return { kind: 'transport', message: String(error) };
     }
   }
