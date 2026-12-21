@@ -1,5 +1,11 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
-import type { AppendAuditInput, AuditEntry, ClockView, InventoryItem, LifeSnapshot } from '@nemesis/game-store';
+import type {
+  AppendAuditInput,
+  AuditEntry,
+  ClockView,
+  InventoryItem,
+  LifeSnapshot,
+} from '@nemesis/game-store';
 import type { PlayerPrincipalResolver } from './identity.js';
 import type { AdminResolver } from './admin.js';
 

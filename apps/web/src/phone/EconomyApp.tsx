@@ -203,9 +203,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
           </span>
           <span>
             CUP-R{' '}
-            {wallet === null || !confirmed
-              ? '—'
-              : formatMinor(wallet.balances['CUP-R'], 'CUP-R')}
+            {wallet === null || !confirmed ? '—' : formatMinor(wallet.balances['CUP-R'], 'CUP-R')}
           </span>
         </div>
         <p className="muted small" data-testid="wallet-unconfirmed">
@@ -734,7 +732,9 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     <button
                       type="button"
                       className="primary"
-                      disabled={busy || !confirmed || supplierCompanyId === '' || supplierGoodId === ''}
+                      disabled={
+                        busy || !confirmed || supplierCompanyId === '' || supplierGoodId === ''
+                      }
                       onClick={() =>
                         void action(async () => {
                           const order = await api.economyCreateSupplierOrder(

@@ -21,7 +21,13 @@ describe('reloj del mundo', () => {
 
   it('no expone estado de pausa en el reloj ni en el personaje', () => {
     const row: ClockRow = ROW;
-    expect(Object.keys(row).sort()).toEqual(['epochMs', 'lastRealMs', 'tickMs', 'version', 'worldId']);
+    expect(Object.keys(row).sort()).toEqual([
+      'epochMs',
+      'lastRealMs',
+      'tickMs',
+      'version',
+      'worldId',
+    ]);
     // El único reloj es el mundial: no hay una segunda hora por personaje.
     expect(worldTimeAt(row, 20_000)).toBe(11_000);
   });
