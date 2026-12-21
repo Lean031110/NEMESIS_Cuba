@@ -1882,18 +1882,29 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         expectedWalls,
       });
       const cancelFrom = network.length;
-      // Un control manual cancela el desplazamiento automático.
-      await page.keyboard.down('ArrowRight');
-      await sleep(120);
-      await page.keyboard.up('ArrowRight');
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      // Un control manual cancela el desplazamiento automático. Se prueban
+      // varias direcciones porque una pared a la derecha hace que el paso
+      // manual se rechace y el destino siga caminando: el criterio es que el
+      // control manual cancele, no que una dirección concreta esté libre.
+      let cancelled = false;
+      for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+        await page.keyboard.down(key);
+        await sleep(120);
+        await page.keyboard.up(key);
+        cancelled = await page
+          .waitForFunction(
+            () =>
+              (
+                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+              ).includes('cancelado'),
+            undefined,
+            { timeout: 3_000 },
+          )
+          .then(() => true)
+          .catch(() => false);
+        if (cancelled) break;
+      }
+      assert.equal(cancelled, true, 'un control manual debe cancelar el destino');
       assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
       await settleMovement(page);
       const manualMoves = await inspectMovements(network, cancelFrom);
