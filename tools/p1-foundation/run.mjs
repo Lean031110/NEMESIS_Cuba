@@ -789,6 +789,24 @@ async function main() {
               );
               assert.deepEqual(values('economy.cadeca.rate-review', 'cycle'), [0, 1]);
               assert.deepEqual(values('economy.treasury.period', 'cycle'), [0]);
+              // Una clave ajena en una ventana futura aborta también el cursor y el aviso.
+              await worker.scheduleJob(
+                createJob({
+                  id: 'legacy-logistics',
+                  subsystem: 'economy',
+                  handler: 'audit.echo',
+                  runAtTick: 11640,
+                  payload: {},
+                  dedupeKey: 'economy.world.logistics:194',
+                }),
+              );
+              await assert.rejects(
+                () => worker.advanceWorldToNow(now + 3600000, options),
+                /conflicto de ciclo/,
+              );
+              assert.equal((await store.loadClock(worldId)).tick, 11520);
+              assert.equal(await store.loadJob(worldId, 'world-tick-11580'), null);
+              assert.ok(await store.loadJob(worldId, 'legacy-logistics'));
               const absent = await store.loadJob(worldId, 'economy-world-daily-4');
               await client.query('DELETE FROM runtime_jobs WHERE world_id = $1 AND id = $2', [
                 worldId,
