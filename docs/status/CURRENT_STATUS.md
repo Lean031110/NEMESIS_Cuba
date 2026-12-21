@@ -2,7 +2,15 @@
 
 <!-- coderabbit-ai-generated-section:v1:b50578f3eb0c867cdeb4e22c5599bffe3453c63e334cd2f1f8c20222119689dc -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ea338587682ae2ed1b0ffff7667eaa3b5bde67448f0572ef24fb92245d16521 -->
+
 # Estado actual de NÉMESIS CUBA
+
+**2026-12-21 UTC.** main confirmado en 092ff9b07ff0521f3ed957e8cce8c44132d99872 (0030). [Corte actualizado](CONSOLIDACION_V01.md). En la rama de #113, 0032 es el máximo de migraciones y de los jobs de actualización. VERIFIED: 6f6354b, P2 33/33 en PostgreSQL 17 y 18, 872 pruebas unitarias. IMPLEMENTED en rama: catch-up por ventanas económicas. BLOCKED: integración protegida y prueba táctil física. Los cortes inferiores son históricos.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Consulta 2026-12-20:** main `092ff9b07ff0521f3ed957e8cce8c44132d99872`, migraciones hasta 0030. [Inventario](CONSOLIDACION_V01.md). El corte de 2026-12-19 y los anteriores se conservan como historia.
 

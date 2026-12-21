@@ -1,6 +1,20 @@
 <!-- coderabbit-ai-generated:v1 -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b13741500d7f30546e5f7dcd0013f5eb4ed9cefade6e057bddb7b7fd775c4a4b -->
+
 # Consolidación v0.1 · 2026-12-20
+
+## Actualización 2026-12-21 UTC · antes de publicar los cambios de #113
+
+[Matriz completa de referencias y checks](inventario.json). El corte inicial de 59 ramas se conserva abajo. Ahora son 60 (incluida main) y 46 PR abiertas. La referencia añadida es #113; cambió #110. En el JSON, originalSha conserva el SHA del primer corte, sha el del segundo y candidate identifica el árbol de comparación. Las coincidencias son de contenido, no una autorización de cierre. integrationPR indica rescate parcial o propuesto, no fusión. #40 cerrada sin merge conserva la base de #41.
+
+GitHub: [#110](https://github.com/Lean031110/NEMESIS_Cuba/pull/110) 50258ab, [P2](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/50677918424) y [E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/50677918379) satisfactorios. [#113](https://github.com/Lean031110/NEMESIS_Cuba/pull/113) 1d948ba: [CI](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/50678107685), [runtime](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/50678107635) y [E2E](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/50678107598) satisfactorios. Esas ejecuciones no acreditan commits posteriores. Ambas en borrador. Sin merge. No considerar resueltos los hilos sin consultar su estado.
+
+Orden: resolver #110 antes de reconciliar #113. #74 es base de #95, #96, #98, #100, #101 y #102; #105 de #107. No importar sus catálogos divergentes en 0032. La tabla original conserva sus dictámenes y cifras históricas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Base GitHub 092ff9b07ff0521f3ed957e8cce8c44132d99872. 59 ramas, 45 PR abiertas, sin decisión de revisión agregada en la consulta. La base sin PR es main como referencia. No cerrar una base con dependientes: #74 sostiene seis PR, #105 sostiene #107 y metabolismo sostiene #41. #104, #108 y #109 constan en el historial.
 

@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9be96698e4345281c2f823aff6ab4289add9c4127bb6966676dbce7685c50f6c -->
+
 # Índice y organización documental — NÉMESIS CUBA
+
+[Estado del 21 de diciembre de 2026](status/CURRENT_STATUS.md) · [Inventario JSON de consolidación](status/inventario.json) · [Pruebas del barrio](testing/V01.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Última revisión documental:** 2026-12-19 (America/Havana).
 **Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-19). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
