@@ -839,7 +839,7 @@ async function main() {
       );
 
       await suite.test(
-        'un paso cardinal a mitad de ruta parte de la posición derivada',
+        'un paso cardinal a mitad de ruta no vuelve a consumir el tiempo de la ruta',
         async () => {
           await withApp(async ({ app, pool, advance }) => {
             const first = await app.inject(
@@ -847,6 +847,7 @@ async function main() {
             );
             assert.equal(first.statusCode, 200);
             advance(2_000);
+            // La ruta ya recorrió 6.000 en esos 2.000 ms (3.000 por segundo).
             const derived = positionAlongRoute(first.json().route.path, 6_000);
             const manual = await app.inject(
               moveRequest({
@@ -857,11 +858,10 @@ async function main() {
               }),
             );
             assert.equal(manual.statusCode, 200, manual.body);
-            assert.equal(manual.json().y, derived.position.y, 'sin salto en el eje vertical');
-            assert.equal(
-              manual.json().x,
-              derived.position.x + 3_000,
-              'el paso cardinal parte de la posición derivada, no del origen de la ruta',
+            assert.deepEqual(
+              [manual.json().x, manual.json().y],
+              [derived.position.x, derived.position.y],
+              'el primer paso cardinal parte de la posición derivada sin crédito retroactivo',
             );
             const rows = await pool.query(
               `SELECT status, travelled_milli::int AS travelled
@@ -870,9 +870,63 @@ async function main() {
             );
             assert.equal(rows.rows[0].status, 'cancelled');
             assert.equal(rows.rows[0].travelled, 6_000, 'la ruta cancelada conserva su progreso');
+
+            // El paso posterior sí usa su propio intervalo, una sola vez.
+            advance(1_000);
+            const next = await app.inject(
+              moveRequest({
+                direction: 'east',
+                version: manual.json().version,
+                sequence: 3,
+                key: idempotencyKey('manual-after-route'),
+              }),
+            );
+            assert.equal(next.statusCode, 200, next.body);
+            assert.equal(
+              next.json().x,
+              manual.json().x + 3_000,
+              'el movimiento cardinal posterior avanza el intervalo normal una sola vez',
+            );
+            assert.equal(next.json().y, manual.json().y);
           });
         },
       );
+
+      await suite.test('dos cancelaciones simultáneas cierran la ruta una sola vez', async () => {
+        await withApp(async ({ app, pool, advance }) => {
+          const first = await app.inject(
+            destinationRequest({ destination: { x: 10_000, y: 13_400 } }),
+          );
+          assert.equal(first.statusCode, 200);
+          advance(500);
+          const [a, b] = await Promise.all([
+            app.inject(
+              cancelRequest({
+                version: first.json().version,
+                sequence: 2,
+                key: idempotencyKey('cancel-a'),
+              }),
+            ),
+            app.inject(
+              cancelRequest({
+                version: first.json().version,
+                sequence: 2,
+                key: idempotencyKey('cancel-b'),
+              }),
+            ),
+          ]);
+          assert.deepEqual([a.statusCode, b.statusCode].sort(), [200, 412]);
+          const rows = await pool.query(
+            `SELECT status, travelled_milli::int AS travelled
+               FROM player_movement_route WHERE route_id = $1`,
+            [first.json().route.routeId],
+          );
+          assert.equal(rows.rows[0].status, 'cancelled');
+          assert.equal(rows.rows[0].travelled, 1_500, 'el progreso real se conserva una sola vez');
+          const state = await pool.query(`SELECT version::int AS version FROM world_player_state`);
+          assert.equal(state.rows[0].version, first.json().version + 1, 'un solo cierre');
+        });
+      });
 
       await suite.test('la ruta reemplazada conserva el progreso real', async () => {
         await withApp(async ({ app, pool, advance }) => {

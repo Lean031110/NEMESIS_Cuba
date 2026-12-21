@@ -262,7 +262,14 @@ export class PlayerStateStore implements MovementService {
         'cancelled',
         before.travelled,
       );
-      const elapsedMs = Math.max(0, request.nowMs - current.updatedAtMs);
+      // AUD-06: si había una ruta activa, `#routePositionAt` ya aplicó el
+      // intervalo `started_at_ms → nowMs` para derivar la posición. Ese tiempo
+      // está consumido por el avance automático y no se vuelve a conceder:
+      // `current.updatedAtMs` sigue siendo el inicio de la ruta, así que usarlo
+      // movería dos veces el mismo tramo. El primer paso manual parte de la
+      // posición derivada sin crédito retroactivo; los pasos posteriores usan
+      // el intervalo normal porque esta orden actualiza `last_move_at_ms`.
+      const elapsedMs = before.active ? 0 : Math.max(0, request.nowMs - current.updatedAtMs);
       const result = moveWithinZone(this.#zone, before.position, request.direction, elapsedMs);
       if (!result.ok) {
         await client.query('ROLLBACK');
@@ -641,6 +648,8 @@ export class PlayerStateStore implements MovementService {
     readonly facing: MovementDirection;
     readonly travelled: number;
     readonly from: PlayerPosition;
+    /** `true` si hay una ruta activa: su avance ya consumió este intervalo. */
+    readonly active: boolean;
   }> {
     const row = await this.#activeRouteRow(client, current);
     if (row === null) {
@@ -649,6 +658,7 @@ export class PlayerStateStore implements MovementService {
         facing: current.facing,
         travelled: 0,
         from: { x: current.x, y: current.y },
+        active: false,
       };
     }
     const view = routeViewOf(row);
@@ -658,6 +668,7 @@ export class PlayerStateStore implements MovementService {
       facing: progress.facing,
       travelled: progress.travelled,
       from: { x: current.x, y: current.y },
+      active: true,
     };
   }
 

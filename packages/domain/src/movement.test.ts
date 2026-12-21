@@ -141,6 +141,55 @@ describe('movement — zona de prueba', () => {
     }
   });
 
+  it('acepta un destino libre pegado al borde de un obstáculo sin tocarlo', () => {
+    const obstacle = TEST_ZONE.obstacles[0]!;
+    const target = { x: obstacle.x - 400, y: obstacle.y + 1_000 };
+    expect(pathIsClear(TEST_ZONE, target, target)).toBe(true);
+    const route = findPath(TEST_ZONE, spawn, target, 400);
+    expect(route).not.toBeNull();
+    expect(route![0]).toEqual(spawn);
+    expect(route!.at(-1)).toEqual(target);
+    for (let index = 1; index < route!.length; index += 1) {
+      const previous = route![index - 1]!;
+      const current = route![index]!;
+      expect(previous.x === current.x || previous.y === current.y).toBe(true);
+      expect(
+        pathIsClear(TEST_ZONE, previous, current),
+        `tramo sobre el edificio ${JSON.stringify(previous)} → ${JSON.stringify(current)}`,
+      ).toBe(true);
+    }
+  });
+
+  it('un destino igual al origen produce una ruta de longitud cero', () => {
+    const route = findPath(TEST_ZONE, spawn, spawn, 400);
+    expect(route).not.toBeNull();
+    expect(routeLength(route!)).toBe(0);
+    const at = positionAlongRoute(route!, 0);
+    expect(at.travelled).toBe(0);
+    expect(at.remaining).toBe(0);
+    expect(at.arrived).toBe(true);
+    expect(at.position).toEqual(spawn);
+  });
+
+  it('la llegada no genera bucles: el progreso se recorta al final de la ruta', () => {
+    const route = findPath(TEST_ZONE, spawn, { x: 5_000, y: 2_000 }, 400);
+    expect(route).not.toBeNull();
+    const length = routeLength(route!);
+    const end = route!.at(-1)!;
+    const exact = positionAlongRoute(route!, length);
+    const beyond = positionAlongRoute(route!, length + 10_000);
+    expect(exact.arrived).toBe(true);
+    expect(exact.travelled).toBe(length);
+    expect(exact.position).toEqual(end);
+    expect(beyond.position).toEqual(end);
+    expect(beyond.travelled).toBe(length);
+    expect(beyond.remaining).toBe(0);
+    // Segmentos consecutivos nunca vuelven sobre sí mismos.
+    for (let index = 1; index < route!.length; index += 1) {
+      expect(route![index]).not.toEqual(route![index - 1]);
+    }
+  });
+
   it('todos los tramos de una ruta son ortogonales y libres desde puntos reales', () => {
     const zone = {
       ...TEST_ZONE,
