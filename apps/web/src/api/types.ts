@@ -39,6 +39,25 @@ export interface InventoryItem {
   readonly unit: string;
   readonly units: number;
   readonly version: number;
+  /** `true` solo si el producto tiene un efecto alimenticio definido. */
+  readonly edible: boolean;
+  readonly satietyPerUnit: number | null;
+  readonly energyPerUnit: number | null;
+}
+
+export interface EatConsumed {
+  readonly productId: string;
+  readonly units: number;
+  readonly satietyDelta: number;
+  readonly energyDelta: number;
+  readonly replayed: boolean;
+}
+
+export interface EatResult {
+  readonly life: LifeSnapshot;
+  readonly worldTimeMs: number;
+  readonly inventory: InventoryItem[];
+  readonly consumed: EatConsumed;
 }
 
 export interface ProfileView {
@@ -233,16 +252,26 @@ export interface MissionProgressView {
   readonly title: string;
   readonly description: string;
   readonly condition: {
-    readonly type: 'purchase_count' | 'siesta_count' | 'movement_count' | 'inventory_units';
+    readonly type:
+      | 'purchase_count'
+      | 'siesta_count'
+      | 'visit_count'
+      | 'movement_count'
+      | 'inventory_units'
+      | 'food_consumption_count';
     readonly min: number;
     readonly productId?: string;
   };
   readonly rewardCupMinor: number;
   readonly active: boolean;
   readonly version: number;
+  readonly startsAtMs: number | null;
+  readonly expiresAtMs: number | null;
   readonly current: number;
   readonly target: number;
   readonly completed: boolean;
+  readonly availability: 'scheduled' | 'available' | 'expired';
+  readonly available: boolean;
   readonly claimStatus: 'none' | 'pending' | 'paid';
   readonly journalId: string | null;
 }
@@ -296,6 +325,7 @@ export interface NeighborhoodPlaceView {
 }
 
 export interface NeighborhoodView {
+  readonly sceneBundle: unknown;
   readonly id: string;
   readonly name: string;
   readonly municipality: string;

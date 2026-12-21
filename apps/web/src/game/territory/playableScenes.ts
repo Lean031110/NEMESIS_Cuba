@@ -10,7 +10,7 @@
  * contenido recibido, ids únicos y configuración válida. Un archivo manipulado
  * se rechaza en carga y no llega al motor.
  */
-import raw from './data/playable-scenes.json';
+import raw from '../../../../../packages/domain/data/playable-scenes.json';
 import {
   verifyPlayableSceneBundle,
   type PlayableSceneBundle,

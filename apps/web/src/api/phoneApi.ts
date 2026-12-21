@@ -1,3 +1,4 @@
+import type { EatResult } from './types';
 import { ApiError, apiRequest, newIdempotencyKey } from './client';
 import type {
   EconomyCompanyDashboard,
@@ -90,6 +91,13 @@ export class PhoneApi {
     return this.#call(world(this.worldId, '/players/me/position'));
   }
 
+  eat(productId: string, units = 1, idempotencyKey = newIdempotencyKey()): Promise<EatResult> {
+    return this.#call(
+      world(this.worldId, '/players/me/eat'),
+      { method: 'POST', body: JSON.stringify({ productId, units }) },
+      idempotencyKey,
+    );
+  }
   inventory(): Promise<{ items: InventoryItem[] }> {
     return this.#call(world(this.worldId, '/players/me/inventory'));
   }

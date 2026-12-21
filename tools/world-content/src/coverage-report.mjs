@@ -17,10 +17,7 @@ export const TERRITORY_PATH = path.join(
   REPO_ROOT,
   'apps/web/src/territory/data/cuba-territories.json',
 );
-export const SCENES_PATH = path.join(
-  REPO_ROOT,
-  'apps/web/src/game/territory/data/playable-scenes.json',
-);
+export const SCENES_PATH = path.join(REPO_ROOT, 'packages/domain/data/playable-scenes.json');
 export const DEFAULT_OUT = path.join(REPO_ROOT, 'docs/status/89_NATIONAL_COVERAGE_REPORT.md');
 
 export const CONTENT_STATES = Object.freeze([

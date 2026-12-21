@@ -1,4 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type JSX } from 'react';
+import { verifyPilot, type TerritorySceneConfig } from '@nemesis/domain';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type JSX } from 'react';
 import { Badge, Button, Card } from '../../../../packages/design-system';
 import type { AuthSession } from '../auth/authApi';
 import { errorLabel } from '../api/client';
@@ -71,11 +72,22 @@ export function WorldApp({
    * `acceptConfirmedPosition`, que descarta respuestas más antiguas.
    */
   const [confirmedPosition, setConfirmedPosition] = useState<ConfirmedPosition | null>(null);
+  const [scene, setScene] = useState<{ hash: string; config: TerritorySceneConfig } | null>(null);
   const [neighborhood, setNeighborhood] = useState<NeighborhoodView | null>(null);
   const [events, setEvents] = useState<WorldEventView[]>([]);
   const [npcs, setNpcs] = useState<NpcView[]>([]);
   const [selectedNpc, setSelectedNpc] = useState<NpcView | null>(null);
   const [placeSelection, setPlaceSelection] = useState<PlaceSelection>(NO_PLACE_SELECTION);
+  /**
+   * Petición de caminata hecha desde la lista de lugares (alternativa DOM al
+   * toque en el canvas). `id` distingue dos peticiones al mismo punto.
+   */
+  const [walkRequest, setWalkRequest] = useState<{
+    x: number;
+    y: number;
+    id: number;
+  } | null>(null);
+  const walkIdRef = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,6 +112,12 @@ export function WorldApp({
           api.events(12),
           api.npcs(),
         ]);
+      const verified = verifyPilot(nextNeighborhood.sceneBundle);
+      setScene((old) =>
+        old?.hash === verified.bundle.contentHash
+          ? old
+          : { hash: verified.bundle.contentHash, config: verified.scene },
+      );
       setClock(nextClock);
       setLife(nextLife);
       // La lectura inicial también es una posición del servidor; se guarda con
@@ -148,6 +166,11 @@ export function WorldApp({
     const timer = setInterval(() => void load(), 1000);
     return () => clearInterval(timer);
   }, [siestaActive, load]);
+
+  function walkToPlace(place: NeighborhoodPlaceView): void {
+    walkIdRef.current += 1;
+    setWalkRequest({ x: place.x, y: place.y, id: walkIdRef.current });
+  }
 
   async function rest(): Promise<void> {
     setBusy(true);
@@ -229,7 +252,7 @@ export function WorldApp({
           <strong>Tomar una siesta</strong>
           <p className="muted small">
             {siestaSeconds === null
-              ? '30 segundos. Recupera energía parcial y detiene tu tiempo de personaje.'
+              ? '30 segundos. Recupera energía parcial sin detener el reloj ni las necesidades.'
               : `Descansando… quedan ${siestaSeconds} s.`}
           </p>
         </div>
@@ -260,9 +283,27 @@ export function WorldApp({
                   <strong>{place.name}</strong>
                   <small>{place.description}</small>
                 </div>
-                <button type="button" className="ghost small" onClick={() => onNavigate(place.app)}>
-                  {place.actionLabel}
-                </button>
+                {/* Alternativa DOM al canvas: elegir es equivalente a tocar el
+                    marcador; abrir la app sigue siendo un acceso directo. */}
+                <div className="neighborhood-place-actions">
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-pressed={placeSelection.selectedPlaceId === place.id}
+                    data-testid={`place-select-${place.id}`}
+                    onClick={() => setPlaceSelection((current) => selectPlace(current, place.id))}
+                  >
+                    {placeSelection.selectedPlaceId === place.id ? 'Elegido' : 'Elegir'}
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    data-testid={`place-open-${place.id}`}
+                    onClick={() => onNavigate(place.app)}
+                  >
+                    {place.actionLabel}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
@@ -313,6 +354,16 @@ export function WorldApp({
                 </p>
               )}
               <div className="place-interaction__actions">
+                {!canInteract && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    data-testid="place-walk"
+                    onClick={() => walkToPlace(selectedPlace)}
+                  >
+                    Caminar hasta aquí
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="primary"
@@ -338,25 +389,29 @@ export function WorldApp({
 
       <section className="game-panel">
         <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
-          <GameView
-            api={movement}
-            active={active}
-            onUnauthorized={onUnauthorized}
-            npcs={npcs}
-            playerName={session.character.name}
-            clockMs={clock?.worldTimeMs ?? null}
-            locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
-            life={life}
-            selectedNpc={selectedNpc}
-            onSelectNpc={setSelectedNpc}
-            selectedPlaceId={placeSelection.selectedPlaceId}
-            placeAvailable={canInteract}
-            onSelectPlace={(placeId) =>
-              setPlaceSelection((current) => selectPlace(current, placeId))
-            }
-            onConfirmedPosition={acceptConfirmed}
-            onOpenPhone={() => onNavigate('home')}
-          />
+          {scene !== null && (
+            <GameView
+              config={scene.config}
+              api={movement}
+              active={active}
+              onUnauthorized={onUnauthorized}
+              npcs={npcs}
+              playerName={session.character.name}
+              clockMs={clock?.worldTimeMs ?? null}
+              locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
+              life={life}
+              selectedNpc={selectedNpc}
+              onSelectNpc={setSelectedNpc}
+              selectedPlaceId={placeSelection.selectedPlaceId}
+              placeAvailable={canInteract}
+              onSelectPlace={(placeId) =>
+                setPlaceSelection((current) => selectPlace(current, placeId))
+              }
+              walkRequest={walkRequest}
+              onConfirmedPosition={acceptConfirmed}
+              onOpenPhone={() => onNavigate('home')}
+            />
+          )}
         </Suspense>
       </section>
 

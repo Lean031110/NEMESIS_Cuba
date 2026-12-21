@@ -21,7 +21,14 @@ import {
 } from './policy.js';
 import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
-import { LifeStore, type LifeView } from './life.js';
+import {
+  LifeStore,
+  type EatInput,
+  type EatResult,
+  type LifeView,
+  type MetabolismOptions,
+  type MetabolismReport,
+} from './life.js';
 import {
   NpcStore,
   type NpcAgentView,
@@ -87,7 +94,8 @@ export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './cl
 export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
-export { LifeStore, advanceLife } from './life.js';
+export type { EatInput, EatResult, MetabolismOptions, MetabolismReport } from './life.js';
+export { LifeStore, advanceLife, MetabolismError, MAX_EAT_UNITS } from './life.js';
 export { NpcStore } from './npc.js';
 export { NpcAutonomyStore } from './npc-autonomy.js';
 export { NpcEconomyStore } from './npc-economy.js';
@@ -97,7 +105,7 @@ export type {
   NpcWageView,
   NpcWalletView,
 } from './npc-economy.js';
-export { MissionStore, MissionError } from './mission.js';
+export { MissionStore, MissionError, TUTORIAL_MISSION_CATALOG } from './mission.js';
 export type {
   MissionClaimView,
   MissionCondition,
@@ -135,6 +143,8 @@ export interface GameStoreOptions {
   readonly policies?: PolicyStore;
   /** Puerto durable de notificaciones compartido por chat, social y misiones. */
   readonly notifications?: NotificationEventPort;
+  /** Reloj autoritativo inyectable para pruebas; por defecto Date.now(). */
+  readonly now?: () => number;
 }
 
 /** Fachada de los servicios lúdicos; cada dominio conserva su propio store. */
@@ -170,6 +180,7 @@ export class GameStore {
       pool: options.pool,
       ...(options.rewards === undefined ? {} : { rewards: options.rewards }),
       ...(options.notifications === undefined ? {} : { notifications: options.notifications }),
+      ...(options.now === undefined ? {} : { now: options.now }),
     });
   }
 
@@ -191,6 +202,32 @@ export class GameStore {
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
     return this.inventory.listCharacter(worldId, characterId);
+  }
+
+  async eat(
+    worldId: string,
+    characterId: string,
+    input: EatInput,
+    idempotencyKey: string,
+    nowMs: number,
+  ): Promise<EatResult> {
+    return this.life.eat(worldId, characterId, input, idempotencyKey, nowMs);
+  }
+
+  async processMetabolism(
+    worldId: string,
+    nowMs: number,
+    options: MetabolismOptions = {},
+  ): Promise<MetabolismReport> {
+    return this.life.processMetabolism(worldId, nowMs, options);
+  }
+
+  async ensureFoodCatalog(worldId: string): Promise<number> {
+    return this.life.ensureFoodCatalog(worldId);
+  }
+
+  async ensureLifeRows(worldId: string, nowMs: number): Promise<number> {
+    return this.life.ensureLifeRows(worldId, nowMs);
   }
 
   async getProfile(worldId: string, characterId: string) {
@@ -551,6 +588,10 @@ export class GameStore {
 
   async upsertMission(input: MissionUpsertInput): Promise<MissionDefinition> {
     return this.missions.upsert(input);
+  }
+
+  async ensureTutorialMissions(worldId: string): Promise<MissionDefinition[]> {
+    return this.missions.ensureTutorialMissions(worldId);
   }
 
   async listMissions(worldId: string, characterId: string): Promise<MissionProgressView[]> {

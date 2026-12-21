@@ -41,11 +41,11 @@ describe('regla de siesta (producto)', () => {
     expect(capped.recoveredEnergy).toBe(10);
   });
 
-  it('no avanza el reloj del mundo durante la siesta', () => {
+  it('avanza el reloj del mundo durante la siesta', () => {
     const siesta = startSiesta(5_000);
-    expect(worldTimeAfter(1_000, 5_000, 35_000, [siesta])).toBe(1_000);
+    expect(worldTimeAfter(1_000, 5_000, 35_000, [siesta])).toBe(31_000);
     expect(activeElapsedMs(5_000, 35_000, [siesta])).toBe(0);
-    expect(worldTimeAfter(1_000, 0, 40_000, [siesta])).toBe(1_000 + 10_000);
+    expect(worldTimeAfter(1_000, 0, 40_000, [siesta])).toBe(1_000 + 40_000);
   });
 
   it('excluye siestas solapadas parcialmente', () => {

@@ -11,7 +11,7 @@
  */
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import net from 'node:net';
 import { startPostgres, REPO_ROOT } from '../runtime-hardening-pg17/lib/pg.mjs';
@@ -30,6 +30,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { buildApp } from '../../services/api/dist/app.js';
+import { economyWindows } from '../../services/worker/dist/economy.js';
 import { createHandlers, createJsonlPublisher } from '../../services/worker/dist/handlers.js';
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
@@ -673,6 +674,154 @@ async function main() {
             client.release();
           }
         });
+
+        await suite.test(
+          'world.tick: caída antes de insertar, respuesta perdida y replay',
+          async () => {
+            const client = await pool.connect();
+            try {
+              const store = new PostgresRuntimeStore(sqlClientFrom(client));
+              const worldId = 'atomic-clock';
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'recovery',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('recovery', 0, 60000);
+              for (const mode of ['before', 'after']) {
+                const child = spawnSync(
+                  process.execPath,
+                  [path.join(import.meta.dirname, 'interrupt-tick.mjs'), mode],
+                  {
+                    env: { ...process.env, NEMESIS_CLOCK_TEST_URL: clockDatabase.url },
+                    timeout: 15000,
+                    encoding: 'utf8',
+                  },
+                );
+                assert.equal(child.signal, 'SIGKILL', child.stderr);
+                assert.equal((await store.loadClock(worldId)).tick, mode === 'before' ? 0 : 1);
+                assert.equal(
+                  (await store.loadJob(worldId, 'world-tick-1')) !== null,
+                  mode === 'after',
+                );
+              }
+              assert.equal(
+                (await worker.advanceWorldToNow(60000, { scheduleTick: true })).advanced,
+                0,
+              );
+              await worker.advanceWorldToNow(120000, { scheduleTick: true });
+              assert.equal(await worker.runOnce(120000), 'executed');
+              assert.equal(await worker.runOnce(120000), 'executed');
+              assert.equal(await worker.runOnce(120000), 'idle');
+              assert.deepEqual(
+                (await store.loadEvents(worldId))
+                  .filter((e) => e.type === 'world.ticked')
+                  .map((e) => e.payload.tick),
+                [1, 2],
+              );
+              const occupied = createJob({
+                id: 'legacy',
+                subsystem: 'audit',
+                handler: 'audit.echo',
+                runAtTick: 3,
+                payload: {},
+                dedupeKey: 'world.tick:3',
+              });
+              await store.insertJobIfAbsent(worldId, occupied);
+              await assert.rejects(
+                () => worker.advanceWorldToNow(180000, { scheduleTick: true }),
+                /conflicto/,
+              );
+              assert.equal((await store.loadClock(worldId)).tick, 2);
+              assert.equal((await store.loadJob(worldId, 'legacy')).handler, 'audit.echo');
+            } finally {
+              client.release();
+            }
+          },
+        );
+
+        await suite.test(
+          'pausa de ocho días: cada ciclo conserva su identidad al reanudar',
+          async () => {
+            const client = await pool.connect();
+            try {
+              const store = new PostgresRuntimeStore(sqlClientFrom(client));
+              const worldId = 'catchup-week';
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'catchup',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('catchup', Date.UTC(2026, 0, 1), 60000);
+              const now = Date.UTC(2026, 0, 9);
+              const options = {
+                scheduleTick: true,
+                periodicJobs: economyWindows,
+                maxCatchUpTicks: 5000,
+              };
+              for (const tick of [5000, 10000, 11520]) {
+                assert.equal((await worker.advanceWorldToNow(now, options)).tick, tick);
+              }
+              assert.equal((await worker.advanceWorldToNow(now, options)).advanced, 0);
+              // 193 horas, 9 días x 2, 2 semanas, 1 período de tesorería, 3 avisos.
+              for (let i = 0; i < 217; i++) assert.equal(await worker.runOnce(now), 'executed');
+              assert.equal(await worker.runOnce(now), 'idle');
+              const messages = await store.loadOutbox(worldId);
+              const values = (topic, key) =>
+                messages
+                  .filter((m) => m.topic === topic)
+                  .map((m) => m.payload[key])
+                  .sort((a, b) => a - b);
+              assert.deepEqual(values('world.tick', 'tick'), [5000, 10000, 11520]);
+              assert.deepEqual(
+                values('economy.world.logistics', 'tick'),
+                Array.from({ length: 193 }, (_, i) => 60 * i),
+              );
+              assert.deepEqual(
+                values('economy.world.daily', 'day').sort(),
+                Array.from({ length: 9 }, (_, i) => '2026-01-0' + (i + 1)),
+              );
+              assert.deepEqual(
+                values('economy.state-market.restock', 'cycle'),
+                [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              );
+              assert.deepEqual(values('economy.cadeca.rate-review', 'cycle'), [0, 1]);
+              assert.deepEqual(values('economy.treasury.period', 'cycle'), [0]);
+              // Una clave ajena en una ventana futura aborta también el cursor y el aviso.
+              await worker.scheduleJob(
+                createJob({
+                  id: 'legacy-logistics',
+                  subsystem: 'economy',
+                  handler: 'audit.echo',
+                  runAtTick: 11640,
+                  payload: {},
+                  dedupeKey: 'economy.world.logistics:194',
+                }),
+              );
+              await assert.rejects(
+                () => worker.advanceWorldToNow(now + 3600000, options),
+                /conflicto de ciclo/,
+              );
+              assert.equal((await store.loadClock(worldId)).tick, 11520);
+              assert.equal(await store.loadJob(worldId, 'world-tick-11580'), null);
+              assert.ok(await store.loadJob(worldId, 'legacy-logistics'));
+              const absent = await store.loadJob(worldId, 'economy-world-daily-4');
+              await client.query('DELETE FROM runtime_jobs WHERE world_id = $1 AND id = $2', [
+                worldId,
+                absent.id,
+              ]);
+              await assert.rejects(
+                () => store.requirePeriodicJob(worldId, absent),
+                /conflicto de ciclo/,
+              );
+              assert.equal(await store.loadJob(worldId, absent.id), null);
+            } finally {
+              client.release();
+            }
+          },
+        );
 
         await suite.test('world.tick se ejecuta una sola vez por tick programado', async () => {
           const client = await pool.connect();

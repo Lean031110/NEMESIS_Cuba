@@ -197,6 +197,7 @@ kernel.register({
     await databaseProbe();
     await economyStore.bootstrap(env.worldId);
     await npcAutonomy.ensureFirstNeighborhood(env.worldId);
+    await gameStore.ensureTutorialMissions(env.worldId);
   },
   health: databaseHealth,
 });

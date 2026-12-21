@@ -1,7 +1,15 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9be96698e4345281c2f823aff6ab4289add9c4127bb6966676dbce7685c50f6c -->
+
 # Índice y organización documental — NÉMESIS CUBA
 
-**Última revisión documental:** 2026-12-18 (America/Havana).
-**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` (2026-12-18). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
+[Estado del 21 de diciembre de 2026](status/CURRENT_STATUS.md) · [Inventario JSON de consolidación](status/inventario.json) · [Pruebas del barrio](testing/V01.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+**Última revisión documental:** 2026-12-19 (America/Havana).
+**Corte inspeccionado:** `Lean031110/NEMESIS_Cuba` es público; rama predeterminada `main`; HEAD `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-19). El estado actual se mantiene en [CURRENT_STATUS](status/CURRENT_STATUS.md); los estados de PR, CI, staging y despliegue siempre se consultan en GitHub y no se infieren de snapshots antiguos.
 **Decisión visual incorporada:** `VIS-001` quedó registrada en `main` el 2026-12-09. La especificación canónica es [Sistema visual compartido del mundo y niveles residenciales](architecture/WORLD_ASSET_AND_HOUSING_VISUAL_RULES.md).
 
 Este índice es la puerta de entrada. Indica qué documento manda en cada dominio, en qué estado está cada pieza y cómo leer el corpus sin contradicciones.
@@ -202,7 +210,15 @@ Los informes `status/50`, `CONSISTENCY_REPORT_2026-12-03`, los informes de ramas
 - **VERIFIED:** pruebas reproducibles PASS con evidencia enlazada.
 - **APPROVED_FOR_RELEASE:** seguridad, privacidad, licencia, legalidad y operación aceptadas.
 
-El estado de `main` no se determina por este índice. Al corte 2026-12-18, `main` tiene HEAD `a3e5bfd620990c62e1eed821e628b66f948f8b6e` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5f3dd06a45aad740fc3fbf6183d1001e07cd8b8151f51473854cc98abb385818 -->
+
+El estado de `main` no se determina por este índice. Al corte 2026-12-20, `main` tiene HEAD `092ff9b07ff0521f3ed957e8cce8c44132d99872` y migraciones SQL `0001`–`0030`; véase [CURRENT_STATUS](status/CURRENT_STATUS.md). El repositorio contiene componentes y vertical slices integrados (portal, identidad, teléfono, chat, notificaciones, territorio, NPC, misiones y economía), pero no debe describirse como juego nacional completo ni como release de producción. NC-101–NC-105 están SPECIFIED; el reloj/siesta continuos y el movimiento por destino no están implementados en main. `PR #74` y `0031` siguen candidatos no integrados. Los pagos reales y parámetros TEST_ONLY permanecen bloqueados por sus gates.
+
+[Inventario de consolidación v0.1](status/CONSOLIDACION_V01.md) · [Recorrido y pruebas](testing/V01.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 6. Árbol de carpetas
 

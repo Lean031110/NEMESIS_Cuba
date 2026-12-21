@@ -1,7 +1,7 @@
 /**
- * Verifica las migraciones 0017 a 0030 sobre una base que ya contiene 0001–0016
+ * Verifica las migraciones 0017 a 0032 sobre una base que ya contiene 0001–0016
  * y datos de chat, además de comprobar la actualización desde 0021 con datos
- * NPC existentes, la llegada de 0025/0026/0030 sobre ese historial y la
+ * NPC existentes, la llegada de 0025/0026/0030–0032 sobre ese historial y la
  * reejecución/checksum del historial.
  * PostgreSQL real; sin mocks.
  */
@@ -66,6 +66,12 @@ async function main() {
   const foodCatalogBase = files.filter((file) => file.version === '0028');
   const playerInstitutions = files.filter((file) => file.version === '0029');
   const economyWorld = files.filter((file) => file.version === '0030');
+  const playerDestinationRoute = files.filter((file) => file.version === '0031');
+  assert.equal(
+    files.filter((file) => file.version === '0032').length,
+    1,
+    'debe existir una única 0032',
+  );
   assert.equal(before.length, 16, 'deben existir 0001–0016');
   assert.equal(upgrade.length, 1, 'debe existir 0017');
   assert.equal(notifications.length, 1, 'debe existir 0018');
@@ -81,6 +87,7 @@ async function main() {
   assert.equal(foodCatalogBase.length, 1, 'debe existir 0028');
   assert.equal(playerInstitutions.length, 1, 'debe existir 0029');
   assert.equal(economyWorld.length, 1, 'debe existir 0030');
+  assert.equal(playerDestinationRoute.length, 1, 'debe existir 0031');
   assert.equal(
     files.filter((file) => file.version === '0018').length,
     1,
@@ -175,6 +182,8 @@ async function main() {
       '0028',
       '0029',
       '0030',
+      '0031',
+      '0032',
     ]);
     await runMigrations(
       sqlClientFrom(client),
@@ -599,6 +608,19 @@ async function main() {
     for (const [key, value] of Object.entries(economyTables.rows[0])) {
       assert.ok(value !== null, `0030 debe crear la tabla ${key}`);
     }
+    const routeTables = await client.query(
+      `SELECT to_regclass('public.player_movement_route') AS route,
+              to_regclass('public.player_movement_event') AS event`,
+    );
+    assert.ok(routeTables.rows[0].route !== null, '0031 debe crear player_movement_route');
+    assert.ok(routeTables.rows[0].event !== null, '0031 conserva player_movement_event');
+
+    const missionWindows = await client.query(
+      `SELECT conname FROM pg_constraint WHERE conrelid = 'game_mission'::regclass
+        AND convalidated AND conname IN ('game_mission_starts_at_ms_check',
+        'game_mission_expires_at_ms_check', 'game_mission_window_order_check')`,
+    );
+    assert.equal(missionWindows.rowCount, 3, '0032 valida límites y orden de la ventana');
 
     const history = await client.query(`SELECT version FROM schema_migrations ORDER BY version`);
     assert.equal(history.rows.length, files.length, 'el historial queda completo y sin duplicados');
@@ -607,7 +629,7 @@ async function main() {
     );
     assert.equal(editorial.rows[0].total, 1, 'la segunda ejecución no duplica el contenido');
     console.log(
-      'RESULTADO: MIGRACIONES OK — 0016 → 0030, origen cerrado por FK, portal sobre 0024, economía viva y actualización desde 0021 con datos preservados',
+      'RESULTADO: MIGRACIONES OK — 0016 → 0032, origen cerrado por FK, portal sobre 0024, economía viva, ruta de destino persistente y actualización desde 0021 con datos preservados',
     );
   } finally {
     client.release();
@@ -875,7 +897,7 @@ async function legacyPortalScenario(files) {
       '0019:0019_admin_presence_editorial.sql',
     ]);
     assert.equal(report.applied[0], '0018_notifications.sql');
-    assert.equal(report.applied.at(-1), '0030_economy_production.sql');
+    assert.equal(report.applied.at(-1), '0032_mission_windows.sql');
 
     const history = await client.query(
       'SELECT version, name, checksum FROM schema_migrations ORDER BY version',
@@ -982,7 +1004,7 @@ async function legacyPortalScenario(files) {
     assert.equal(normal.pending.length, 0, 'el migrador normal queda al día tras reconciliar');
     assert.equal(normal.alreadyApplied.length, files.length);
     console.log(
-      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0030 sin reescribir archivos',
+      'RESULTADO: RECONCILIACIÓN LEGADO OK — 0018/0019 legados archivados, portal 0025 reparado, historial 0001 → 0032 sin reescribir archivos',
     );
   } finally {
     client.release();

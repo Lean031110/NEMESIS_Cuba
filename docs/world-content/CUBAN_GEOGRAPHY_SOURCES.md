@@ -1,4 +1,18 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0f8f1180723f9a6ed9607339c228882fb3bab6b3745f62afcab255e86b76ec7e -->
+
 # Fuentes cubanas reales y su efecto en el modelo
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1e64f1c8cf48176fd8736bb8cf4df08a57940dd6c29355e7858b438492ef26b6 -->
+
+**v0.1:** el barrio inicial es sintético. El motor de #79 amplía tools/world-content con proyección, grafo, partición, hashes y procedencia; geo-registry empieza vacío. El registro exporta a packages/domain/data/playable-scenes.json. Fastify verifica el paquete y sirve exclusivamente Barrio Primer Encuentro en GET /worlds/:worldId/neighborhood. El cliente valida el hash y la paridad geométrica antes de dibujar con Phaser. La conversión de cartografía real a escenas jugables sigue pendiente. Ninguno de los 168 municipios queda certificado por este rescate. No distribuir el piloto ODbL de #75 hasta revisar sus condiciones.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Fecha de consulta de todas las fuentes: **2026-12-08**. Este documento separa lo
 que está verificado en una fuente oficial cubana, lo que es secundario y lo que

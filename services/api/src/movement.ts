@@ -6,8 +6,48 @@
  * tiempo transcurrido y la colisión los decide el servidor.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { FIRST_NEIGHBORHOOD, isMovementDirection, type MovementDirection } from '@nemesis/domain';
+import {
+  FIRST_NEIGHBORHOOD,
+  verifyPilot,
+  computeSceneContentHash,
+  isMovementDirection,
+  type MovementDirection,
+  type PlayerPosition,
+} from '@nemesis/domain';
 import type { PlayerPrincipal, PlayerPrincipalResolver } from './identity.js';
+
+import { readFileSync } from 'node:fs';
+const pilot = verifyPilot(
+  JSON.parse(
+    readFileSync(
+      new URL('../../../packages/domain/data/playable-scenes.json', import.meta.url),
+      'utf8',
+    ),
+  ),
+);
+const scenes = [pilot.scene];
+const sceneBundle = {
+  format: pilot.bundle.format,
+  contentVersion: pilot.bundle.contentVersion,
+  scenes,
+  contentHash: computeSceneContentHash(pilot.bundle.contentVersion, scenes),
+};
+
+export type DestinationRouteStatus = 'active' | 'arrived' | 'cancelled' | 'replaced';
+
+/** Ruta canónica que calcula, persiste y avanza el servidor. */
+export interface DestinationRouteView {
+  readonly routeId: string;
+  readonly status: DestinationRouteStatus;
+  readonly destination: PlayerPosition;
+  readonly path: readonly PlayerPosition[];
+  readonly routeLength: number;
+  readonly travelled: number;
+  readonly remaining: number;
+  readonly startedAtMs: number;
+  readonly updatedAtMs: number;
+  readonly arrivedAtMs: number | null;
+}
 
 export interface PlayerStateView {
   readonly worldId: string;
@@ -18,6 +58,8 @@ export interface PlayerStateView {
   readonly version: number;
   readonly sequence: number;
   readonly updatedAtMs: number;
+  /** Ruta activa o última ruta conocida. Ausente en servicios heredados. */
+  readonly route?: DestinationRouteView | null;
 }
 
 export interface MovementRequest {
@@ -39,10 +81,40 @@ export type MoveOutcome =
   | { readonly kind: 'idempotency_conflict' }
   | { readonly kind: 'invalid'; readonly reason: string };
 
+export interface DestinationRequest {
+  readonly worldId: string;
+  readonly principal: PlayerPrincipal;
+  readonly destination: PlayerPosition;
+  readonly sequence: number;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly nowMs: number;
+}
+
+export interface CancelDestinationRequest {
+  readonly worldId: string;
+  readonly principal: PlayerPrincipal;
+  readonly sequence: number;
+  readonly expectedVersion: number;
+  readonly idempotencyKey: string;
+  readonly nowMs: number;
+}
+
+export type DestinationOutcome =
+  | { readonly kind: 'ok'; readonly state: PlayerStateView; readonly replayed: boolean }
+  | { readonly kind: 'version_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'sequence_conflict'; readonly state: PlayerStateView }
+  | { readonly kind: 'idempotency_conflict' }
+  | { readonly kind: 'invalid'; readonly reason: string };
+
 export interface MovementService {
   /** Crea el estado inicial en el punto de aparición si aún no existe. */
   getState(worldId: string, playerId: string, nowMs: number): Promise<PlayerStateView>;
   move(request: MovementRequest): Promise<MoveOutcome>;
+  /** Crea o sustituye atómicamente la ruta activa (NC-103). */
+  setDestination?(request: DestinationRequest): Promise<DestinationOutcome>;
+  /** Cancela la ruta activa sin mover al personaje. */
+  cancelDestination?(request: CancelDestinationRequest): Promise<DestinationOutcome>;
 }
 
 export interface MovementRouteOptions {
@@ -96,6 +168,52 @@ export function parseIdempotencyKey(value: string | string[] | undefined): strin
   return IDEMPOTENCY_KEY_PATTERN.test(trimmed) ? trimmed : null;
 }
 
+export function parseDestinationBody(body: unknown): {
+  destination: PlayerPosition;
+  sequence: number;
+} | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record).sort();
+  if (keys.length !== 2 || keys[0] !== 'destination' || keys[1] !== 'sequence') return null;
+  const destination = record['destination'];
+  const sequence = record['sequence'];
+  if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1) {
+    return null;
+  }
+  if (typeof destination !== 'object' || destination === null || Array.isArray(destination)) {
+    return null;
+  }
+  const point = destination as Record<string, unknown>;
+  const pointKeys = Object.keys(point).sort();
+  if (pointKeys.length !== 2 || pointKeys[0] !== 'x' || pointKeys[1] !== 'y') return null;
+  const x = point['x'];
+  const y = point['y'];
+  if (
+    typeof x !== 'number' ||
+    typeof y !== 'number' ||
+    !Number.isSafeInteger(x) ||
+    !Number.isSafeInteger(y) ||
+    x < 0 ||
+    y < 0
+  ) {
+    return null;
+  }
+  return { destination: { x, y }, sequence };
+}
+
+export function parseCancelBody(body: unknown): { sequence: number } | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const record = body as Record<string, unknown>;
+  const keys = Object.keys(record);
+  if (keys.length !== 1 || keys[0] !== 'sequence') return null;
+  const sequence = record['sequence'];
+  if (typeof sequence !== 'number' || !Number.isSafeInteger(sequence) || sequence < 1) {
+    return null;
+  }
+  return { sequence };
+}
+
 export function parseMoveBody(body: unknown): {
   direction: MovementDirection;
   sequence: number;
@@ -137,7 +255,32 @@ function sendState(reply: FastifyReply, state: PlayerStateView, replayed: boolea
       version: state.version,
       sequence: state.sequence,
       updatedAtMs: state.updatedAtMs,
+      ...(state.route === undefined ? {} : { route: state.route }),
     });
+}
+
+function sendOutcome(reply: FastifyReply, outcome: MoveOutcome | DestinationOutcome): FastifyReply {
+  switch (outcome.kind) {
+    case 'moved':
+    case 'ok':
+      return sendState(reply, outcome.state, outcome.replayed);
+    case 'version_conflict':
+      // RFC 9110 §15.5.13: precondición no satisfecha → 412.
+      return reply
+        .code(412)
+        .header('ETag', etag(outcome.state.version))
+        .header('Cache-Control', 'no-store')
+        .send({ error: 'version_conflict', current: outcome.state });
+    case 'sequence_conflict':
+      return reply
+        .code(409)
+        .header('ETag', etag(outcome.state.version))
+        .send({ error: 'sequence_conflict', current: outcome.state });
+    case 'idempotency_conflict':
+      return reply.code(409).send({ error: 'idempotency_conflict' });
+    case 'invalid':
+      return reply.code(422).send({ error: 'invalid_move', reason: outcome.reason });
+  }
 }
 
 async function authorize(
@@ -191,6 +334,7 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
         spawn: FIRST_NEIGHBORHOOD.spawn,
         obstacles: FIRST_NEIGHBORHOOD.obstacles,
         places: FIRST_NEIGHBORHOOD.places,
+        sceneBundle,
       });
     },
   );
@@ -270,26 +414,97 @@ export function registerMovementRoutes(app: FastifyInstance, options: MovementRo
         nowMs: readNow(),
       });
 
-      switch (outcome.kind) {
-        case 'moved':
-          return sendState(reply, outcome.state, outcome.replayed);
-        case 'version_conflict':
-          // RFC 9110 §15.5.13: precondición no satisfecha → 412.
-          return reply
-            .code(412)
-            .header('ETag', etag(outcome.state.version))
-            .header('Cache-Control', 'no-store')
-            .send({ error: 'version_conflict', current: outcome.state });
-        case 'sequence_conflict':
-          return reply
-            .code(409)
-            .header('ETag', etag(outcome.state.version))
-            .send({ error: 'sequence_conflict', current: outcome.state });
-        case 'idempotency_conflict':
-          return reply.code(409).send({ error: 'idempotency_conflict' });
-        case 'invalid':
-          return reply.code(422).send({ error: 'invalid_move', reason: outcome.reason });
+      return sendOutcome(reply, outcome);
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/movement/destination',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
       }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.service.setDestination === undefined) {
+        return reply.code(503).send({ error: 'movement_destination_unavailable' });
+      }
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({ error: 'precondition_required' });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const body = parseDestinationBody(request.body);
+      if (body === null) {
+        return reply.code(400).send({
+          error: 'invalid_request',
+          reason: 'se esperaba {destination:{x,y}, sequence} con enteros >= 0',
+        });
+      }
+      const outcome = await options.service.setDestination({
+        worldId,
+        principal: auth.principal,
+        destination: body.destination,
+        sequence: body.sequence,
+        expectedVersion: ifMatch.version,
+        idempotencyKey,
+        nowMs: readNow(),
+      });
+      return sendOutcome(reply, outcome);
+    },
+  );
+
+  app.post<{ Params: { worldId: string }; Body: unknown }>(
+    '/worlds/:worldId/players/me/movement/destination/cancel',
+    async (request, reply) => {
+      const worldId = request.params.worldId;
+      if (!WORLD_ID_PATTERN.test(worldId)) {
+        return reply.code(404).send({ error: 'world_not_found' });
+      }
+      const auth = await authorize(request, options.principals, worldId);
+      if (!auth.ok) {
+        return reply
+          .code(auth.status)
+          .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
+      }
+      if (options.service.cancelDestination === undefined) {
+        return reply.code(503).send({ error: 'movement_destination_unavailable' });
+      }
+      const ifMatch = parseIfMatch(request.headers['if-match']);
+      if (ifMatch.kind === 'missing') {
+        return reply.code(428).send({ error: 'precondition_required' });
+      }
+      if (ifMatch.kind === 'invalid') {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const idempotencyKey = parseIdempotencyKey(request.headers['idempotency-key']);
+      if (idempotencyKey === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const body = parseCancelBody(request.body);
+      if (body === null) {
+        return reply.code(400).send({ error: 'invalid_request' });
+      }
+      const outcome = await options.service.cancelDestination({
+        worldId,
+        principal: auth.principal,
+        sequence: body.sequence,
+        expectedVersion: ifMatch.version,
+        idempotencyKey,
+        nowMs: readNow(),
+      });
+      return sendOutcome(reply, outcome);
     },
   );
 }

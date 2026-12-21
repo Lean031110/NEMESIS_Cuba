@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react';
+import { ConnectivityContext } from '../connectivity/ConnectivityContext';
+import { useContext, useEffect, useRef, useState, type JSX, type KeyboardEvent } from 'react';
 import type { CharacterAppearance } from '@nemesis/domain';
 import { Badge, Icon } from '../ui';
 import type { InventoryApi, ProfileApi } from './characterApi';
@@ -28,6 +29,7 @@ export function CharacterPage({
   onUnauthorized,
 }: CharacterPageProps): JSX.Element {
   const [tab, setTab] = useState<Tab>('profile');
+  const online = useContext(ConnectivityContext)?.isOnline ?? true;
   const [inventoryVisited, setInventoryVisited] = useState(false);
   const [appearance, setAppearance] = useState<CharacterAppearance | null>(null);
 
@@ -141,7 +143,8 @@ export function CharacterPage({
         tabIndex={0}
         hidden={tab !== 'inventory'}
       >
-        {inventoryVisited && (
+        {!online && <p role="status">Inventario sin confirmar.</p>}
+        {online && inventoryVisited && (
           <InventoryPanel api={inventoryApi} worldId={worldId} onUnauthorized={onUnauthorized} />
         )}
       </div>

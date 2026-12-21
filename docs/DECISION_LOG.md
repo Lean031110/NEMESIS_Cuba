@@ -1,4 +1,26 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4f064cd068f5c9ab58c06a107a9d98a348db8d572021089fe379caa9a405ab37 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f32a72af5a2accaf31331e2ceef842ad0e9889178124f9fb1ca65e5b57cb1347 -->
+
 # Registro de decisiones — NÉMESIS CUBA
+
+### 2026-12-21 · Interrupciones y recuperación
+
+AUD-06: la primera orden cardinal que interrumpe una ruta usa el punto derivado sin volver a cobrar el intervalo de ruta. AUD-07: una cola serializa paso, destino y cancelación; una intención sustituida no se reencola. Véase [contrato](architecture/71_MOVEMENT_API_CONTRACT.md).
+
+world.tick es un aviso agregado del extremo de cada bloque, no un disparador de pagos por minuto. El worker reserva en la misma transacción las fronteras económicas desde el cursor anterior hasta el nuevo y la siguiente de cada serie. La identidad del período procede del ciclo, no del instante de reintento. Al arrancar con cursor positivo un período vencido sin trabajo válido requiere conciliación. No se rellenan huecos. El contrato actual de tesorería sigue siendo 43 200 ticks: no acredita equivalencia con meses civiles UTC.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+### Aplicación de NC-059 y NC-101–105 · candidato v0.1
+
+La siesta no modifica la hora. Las llamadas heredadas de pausa y reanudación devuelven el reloj continuo sin detenerlo. Se preservan 0001–0030. Se reservan 0031 para ruta y 0032 para ventanas. Un 4xx acredita contacto HTTP, pero solo una respuesta válida de /ready confirma recuperación. Sin esa confirmación se ocultan cartera e inventario y se desmontan las acciones económicas.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Las decisiones provisionales no se convierten en definitivas hasta que exista evidencia y aprobación cuando corresponda.
 

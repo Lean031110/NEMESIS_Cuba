@@ -1,4 +1,22 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b50578f3eb0c867cdeb4e22c5599bffe3453c63e334cd2f1f8c20222119689dc -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:4ea338587682ae2ed1b0ffff7667eaa3b5bde67448f0572ef24fb92245d16521 -->
+
 # Estado actual de NÉMESIS CUBA
+
+**2026-12-21 UTC.** main confirmado en 092ff9b07ff0521f3ed957e8cce8c44132d99872 (0030). [Corte actualizado](CONSOLIDACION_V01.md). En la rama de #113, 0032 es el máximo de migraciones y de los jobs de actualización. VERIFIED: 6f6354b, P2 33/33 en PostgreSQL 17 y 18, 872 pruebas unitarias. IMPLEMENTED en rama: catch-up por ventanas económicas. BLOCKED: integración protegida y prueba táctil física. Los cortes inferiores son históricos.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+**Consulta 2026-12-20:** main `092ff9b07ff0521f3ed957e8cce8c44132d99872`, migraciones hasta 0030. [Inventario](CONSOLIDACION_V01.md). El corte de 2026-12-19 y los anteriores se conservan como historia.
+
+**Candidato local, sin merge:** IMPLEMENTED en esta rama: ruta 0031, cámara, monitor, reloj continuo, consumo y tutoriales 0032. BLOCKED: certificación física y distribución de geometría real. DEFERRED: continuidad OMEGA, instituciones y actualizaciones de herramientas pendientes de validación. No hay certificación de versión jugable ni de producción.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
@@ -32,9 +50,9 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## Estado operativo actual — corte 2026-12-18
+## Estado operativo actual — corte 2026-12-19
 
-**HEAD integrado de `main`:** `3be488298a741c822e0211d69f204cf3be9c0ee1` (2026-12-18).  
+**HEAD integrado de `main`:** `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-19).
 **Repositorio:** público; rama predeterminada `main`.  
 **Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado).  
 **Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
@@ -51,18 +69,18 @@ El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, a
 - **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado: **SPECIFIED; verificar cada subcapacidad en la implementación antes de marcarla IMPLEMENTED/VERIFIED**.
 - **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
 
-### PR abiertas relevantes (corte de consulta 2026-12-18)
+### PR abiertas relevantes (corte de consulta 2026-12-19)
 
-- **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
-- **#75:** trabajo de geografía nacional abierto, no integrado.
-- **#104:** cambios documentales de referencia UI y gobernanza; su integración se verifica en GitHub y no se infiere de este documento.
-- Otras PR abiertas permanecen fuera de este corte. Sus ramas, SHA, checks y estados deben consultarse en GitHub antes de cualquier integración.
+- **#110 — movimiento por destino y cámara:** Draft, base `main` @ `092ff9b`; head `feat/movement-destination-camera-v2` @ `ee591ed154639ba1f00670614bc3f463d400a345`; 7 commits, 26 archivos. Los seis workflows de PR consultados terminaron `success`, incluido E2E. NC-103/105 permanecen en rama y no están integradas.
+- **#112 — conectividad y experiencia degradada:** abierta, no Draft, base `main` @ `092ff9b`; head `feat/global-connectivity-offline-ux` @ `9acb8cae9e1ca73f0f06878ce92b90996ec32132`; 1 commit, 29 archivos. Cinco jobs pasaron y `Chromium headless · 5 viewports` falló en `conectividad-economia-offline`: `Expected values to be strictly equal: '50.00 CUP' !== '—'`. No declarar esta PR verde hasta corregir y repetir E2E.
+- **#111 — reconciliación del índice:** Draft, base `main` @ `092ff9b`; head `docs/reconcile-main-head-2026-12-18` @ `ff8acf7b0af0a9de0cd7296aca6a5e3754bf5d2c`; 1 commit, solo `docs/README.md`. Esta revisión extiende el mismo cambio documental a `README.md` y `CURRENT_STATUS.md`, sin modificar `main`.
+- **#74 y #75** siguen abiertas como trabajo histórico/funcional relevante; no se usan como estado integrado ni se fusionan por esta auditoría. Las ramas y PR adicionales deben revisarse antes de cualquier trabajo solapado.
 
 ### Verificación y límites
 
-El árbol contiene 424 archivos Markdown: 225 documentos activos y 199 copias de archivo histórico bajo `docs/archive/`. De los activos, 184 están dentro de `docs/`. La consulta de estado combinado para el HEAD de main no devolvió un conjunto de status checks utilizable en esta auditoría; por eso **no se declara CI PASS para el HEAD actual**. Los resultados 19/19 de OMEGA II y 738/738 + 28/28 posteriores al merge se refieren a los SHA documentados en la evidencia OMEGA, no se extrapolan al HEAD actual.
+El árbol contiene 424 archivos Markdown: 225 documentos activos y 199 copias de archivo histórico bajo `docs/archive/`. De los activos, 184 están dentro de `docs/`. Para el HEAD `092ff9b` se observaron seis workflows de push completados con `success` (CI, E2E, P1, P2, runtime PostgreSQL 17/18 y laboratorios de economía); el workflow de staging también terminó, pero su job de despliegue/smoke quedó `skipped`. El endpoint de status combinado devolvió una lista vacía, por lo que la evidencia positiva procede de GitHub Actions, no de status contexts. En PR #112 el E2E falló como se detalla arriba; en PR #110 los seis workflows consultados terminaron `success`.
 
-No se declara despliegue productivo ni ejecución de migración 0031. Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
+No se declara despliegue productivo, Worker Preview verificable ni ejecución de migración 0031. El workflow de staging consultado no desplegó: el job `Esperar checks, desplegar y hacer smoke` fue omitido (`skipped`). Los informes fechados de staging, CI, browser, PostgreSQL y ramas son snapshots con su SHA y fecha originales; para pruebas actuales, consultar el workflow correspondiente en GitHub.
 
 ---
 

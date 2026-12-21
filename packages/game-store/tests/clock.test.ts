@@ -17,23 +17,23 @@ describe('reloj del mundo', () => {
     expect(tickAt(61_000, 60_000)).toBe(1);
   });
 
-  it('no avanza mientras está pausado', () => {
-    expect(worldTimeAt({ ...ROW, pausedAtMs: 20_000, pauseReason: 'evento' }, 90_000)).toBe(1_000);
+  it('ignora la pausa histórica', () => {
+    expect(worldTimeAt({ ...ROW, pausedAtMs: 20_000, pauseReason: 'evento' }, 90_000)).toBe(81_000);
   });
 
-  it('congela el tiempo del personaje durante la siesta', () => {
+  it('avanza el tiempo del personaje durante la siesta', () => {
     const state = {
       siesta: { startedAtMs: 10_000, endsAtMs: 40_000 },
       timeOffsetMs: 0,
       siestaWorldStartMs: 1_000,
     };
-    expect(characterWorldTimeAt(ROW, 40_000, state)).toBe(1_000);
+    expect(characterWorldTimeAt(ROW, 40_000, state)).toBe(31_000);
   });
 
-  it('conserva el descuento después de completar la siesta', () => {
+  it('ignora el descuento después de completar la siesta', () => {
     const state = { siesta: null, timeOffsetMs: 30_000, siestaWorldStartMs: null };
-    expect(characterWorldTimeAt(ROW, 50_000, state)).toBe(11_000);
-    expect(characterWorldTimeAt(ROW, 350_000, state)).toBe(311_000);
+    expect(characterWorldTimeAt(ROW, 50_000, state)).toBe(41_000);
+    expect(characterWorldTimeAt(ROW, 350_000, state)).toBe(341_000);
   });
 
   it('no permite que un reloj atrasado reste tiempo', () => {
@@ -44,6 +44,6 @@ describe('reloj del mundo', () => {
         timeOffsetMs: 60_000,
         siestaWorldStartMs: null,
       }),
-    ).toBe(0);
+    ).toBe(1_000);
   });
 });

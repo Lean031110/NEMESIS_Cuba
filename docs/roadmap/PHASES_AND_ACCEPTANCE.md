@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:6633591360441f094b910781614bb0c1715860a1d539102c02c0f57344078041 -->
+
 # Fases, dependencias y criterios de aceptación
+
+**Prioridad v0.1:** [recorrido de aceptación](../testing/V01.md) en un barrio sintético. Antes de ampliar cobertura: persistencia con dos jugadores, validación física, autorización por proximidad, pruebas de caída del worker y de períodos UTC ausentes. Detener el relevo si falta evidencia; no fabricar pagos ni ticks.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 > **HISTORICAL_SNAPSHOT — estado de las fases al corte 2026-12-07.** Los criterios de aceptación siguen siendo útiles, pero la tabla de estados, números de migraciones, ramas y PR no refleja el `main` actual. Para estado integrado consulta [CURRENT_STATUS](../status/CURRENT_STATUS.md); para precedencia de requisitos consulta `docs/DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md`.
 

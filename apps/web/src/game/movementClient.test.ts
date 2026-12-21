@@ -40,6 +40,17 @@ class SimServer implements MovementApi {
   failures = 0;
   failAfterApply = false;
   gate: Promise<void> | null = null;
+  destGate: Promise<void> | null = null;
+  cancelGate: Promise<void> | null = null;
+  destCalls: {
+    x: number;
+    y: number;
+    sequence: number;
+    expectedVersion: number;
+    key: string;
+  }[] = [];
+  cancelCalls: { sequence: number; expectedVersion: number; key: string }[] = [];
+  routeCounter = 0;
 
   async getState(): Promise<AuthoritativeState> {
     return this.state;
@@ -109,6 +120,96 @@ class SimServer implements MovementApi {
       this.failAfterApply = false;
       return { kind: 'transport', message: 'la respuesta se perdió' };
     }
+    return { kind: 'ok', state: next, replayed: false };
+  }
+
+  /** Mismo contrato que el servidor: versión, secuencia y ruta persistida. */
+  async setDestination(input: {
+    destination: { x: number; y: number };
+    sequence: number;
+    expectedVersion: number;
+    idempotencyKey: string;
+    signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    this.destCalls.push({
+      x: input.destination.x,
+      y: input.destination.y,
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      key: input.idempotencyKey,
+    });
+    if (this.destGate !== null) {
+      await this.destGate;
+    }
+    if (this.failures > 0) {
+      this.failures -= 1;
+      return { kind: 'transport', message: 'timeout de red' };
+    }
+    if (input.expectedVersion !== this.state.version) {
+      return { kind: 'conflict', reason: 'version', state: this.state };
+    }
+    if (input.sequence !== this.state.sequence + 1) {
+      return { kind: 'conflict', reason: 'sequence', state: this.state };
+    }
+    this.routeCounter += 1;
+    const length =
+      Math.abs(input.destination.x - this.state.x) + Math.abs(input.destination.y - this.state.y);
+    const next: AuthoritativeState = {
+      ...this.state,
+      version: this.state.version + 1,
+      sequence: input.sequence,
+      route: {
+        routeId: `route-${this.routeCounter}`,
+        status: 'active',
+        destination: input.destination,
+        path: [{ x: this.state.x, y: this.state.y }, input.destination],
+        routeLength: length,
+        travelled: 0,
+        remaining: length,
+        startedAtMs: this.state.updatedAtMs,
+        updatedAtMs: this.state.updatedAtMs,
+        arrivedAtMs: null,
+      },
+    };
+    this.state = next;
+    return { kind: 'ok', state: next, replayed: false };
+  }
+
+  async cancelDestination(input: {
+    sequence: number;
+    expectedVersion: number;
+    idempotencyKey: string;
+    signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    this.cancelCalls.push({
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      key: input.idempotencyKey,
+    });
+    if (this.cancelGate !== null) {
+      await this.cancelGate;
+    }
+    if (this.failures > 0) {
+      this.failures -= 1;
+      return { kind: 'transport', message: 'timeout de red' };
+    }
+    if (input.expectedVersion !== this.state.version) {
+      return { kind: 'conflict', reason: 'version', state: this.state };
+    }
+    if (input.sequence !== this.state.sequence + 1) {
+      return { kind: 'conflict', reason: 'sequence', state: this.state };
+    }
+    const route = this.state.route;
+    if (route === undefined || route === null) {
+      return { kind: 'ok', state: this.state, replayed: false };
+    }
+    const next: AuthoritativeState = {
+      ...this.state,
+      version: this.state.version + 1,
+      sequence: input.sequence,
+      route: { ...route, status: 'cancelled' },
+    };
+    this.state = next;
     return { kind: 'ok', state: next, replayed: false };
   }
 }
@@ -416,6 +517,125 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(conflicts[0]?.version).toBe(2);
   });
 
+  it('travelTo envía el destino con la versión vigente y sustituye intenciones pendientes', async () => {
+    const api = new SimServer();
+    const sent: { x: number; y: number; sequence: number; expectedVersion: number }[] = [];
+    api.setDestination = async (input) => {
+      sent.push({
+        x: input.destination.x,
+        y: input.destination.y,
+        sequence: input.sequence,
+        expectedVersion: input.expectedVersion,
+      });
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({
+          x: input.destination.x,
+          y: input.destination.y,
+          version: input.expectedVersion + 1,
+          sequence: input.sequence,
+          route: {
+            routeId: '11111111-1111-4111-8111-111111111111',
+            status: 'active',
+            destination: input.destination,
+            path: [
+              { x: 2_000, y: 2_000 },
+              { x: input.destination.x, y: input.destination.y },
+            ],
+            routeLength: 500,
+            travelled: 0,
+            remaining: 500,
+            startedAtMs: 1_000,
+            updatedAtMs: 1_000,
+            arrivedAtMs: null,
+          },
+        }),
+      };
+    };
+    const subject = client(api);
+    await subject.sync();
+    await subject.travelTo({ x: 2_500, y: 2_000 });
+
+    expect(sent).toEqual([{ x: 2_500, y: 2_000, sequence: 1, expectedVersion: 1 }]);
+    expect(subject.state?.route?.status).toBe('active');
+    expect(subject.state?.route?.destination).toEqual({ x: 2_500, y: 2_000 });
+  });
+
+  it('refresh acepta el avance derivado aunque la versión no cambie y no retrocede', async () => {
+    const route = (travelled: number, updatedAtMs: number) => ({
+      routeId: '11111111-1111-4111-8111-111111111111',
+      status: 'active' as const,
+      destination: { x: 2_600, y: 2_000 },
+      path: [
+        { x: 2_000, y: 2_000 },
+        { x: 2_600, y: 2_000 },
+      ],
+      routeLength: 600,
+      travelled,
+      remaining: 600 - travelled,
+      startedAtMs: 1_000,
+      updatedAtMs,
+      arrivedAtMs: null,
+    });
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    // Consultar la posición no consume versión: solo avanza el progreso.
+    api.state = state({ x: 2_300, updatedAtMs: 1_100, route: route(300, 1_100) });
+    const advanced = await subject.refresh();
+    expect(advanced?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una respuesta retrasada con menos progreso no hace retroceder al personaje.
+    api.state = state({ x: 2_100, updatedAtMs: 1_050, route: route(100, 1_050) });
+    const stale = await subject.refresh();
+    expect(stale?.x).toBe(2_300);
+    expect(subject.state?.route?.travelled).toBe(300);
+
+    // Una lectura calculada antes del cierre no reabre la ruta cerrada.
+    api.state = state({
+      x: 2_600,
+      updatedAtMs: 1_120,
+      route: { ...route(600, 1_120), status: 'cancelled' },
+    });
+    expect((await subject.refresh())?.route?.status).toBe('cancelled');
+    api.state = state({ x: 2_400, updatedAtMs: 1_150, route: route(400, 1_150) });
+    const afterCancel = await subject.refresh();
+    expect(afterCancel?.route?.status).toBe('cancelled');
+    expect(afterCancel?.x).toBe(2_600);
+  });
+
+  it('cancelTravel reintenta un conflicto con una clave nueva', async () => {
+    const api = new SimServer();
+    const keys: string[] = [];
+    let attempt = 0;
+    api.cancelDestination = async (input) => {
+      keys.push(input.idempotencyKey);
+      attempt += 1;
+      if (attempt === 1) {
+        return {
+          kind: 'conflict',
+          reason: 'version',
+          state: state({ version: 2, sequence: 1, x: 2_100 }),
+        };
+      }
+      return {
+        kind: 'ok',
+        replayed: false,
+        state: state({ version: 3, sequence: 2, x: 2_100 }),
+      };
+    };
+    const subject = client(api);
+    await subject.sync();
+    await subject.cancelTravel();
+
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).not.toBe(keys[1]);
+    expect(subject.state?.version).toBe(3);
+  });
+
   it('dispose cancela y deja de procesar la cola', async () => {
     const api = new SimServer();
     const subject = client(api);
@@ -427,5 +647,208 @@ describe('web — cliente de movimiento autoritativo', () => {
 
     expect(api.calls).toHaveLength(0);
     expect(subject.state?.version).toBe(1);
+  });
+
+  const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('un destino espera a la orden cardinal en vuelo y usa la versión que esta deja', async () => {
+    const api = new SimServer();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const subject = client(api);
+    await subject.sync();
+
+    const cardinal = subject.intend('east');
+    await settle();
+    const destination = subject.travelTo({ x: 3_000, y: 2_000 });
+    await settle();
+
+    // Dos mutaciones no compiten por la misma versión: el destino espera.
+    expect(api.calls).toHaveLength(1);
+    expect(api.destCalls).toHaveLength(0);
+
+    release();
+    await Promise.all([cardinal, destination]);
+
+    expect(api.calls).toHaveLength(1);
+    expect(api.destCalls).toHaveLength(1);
+    expect(api.destCalls[0]).toMatchObject({ sequence: 2, expectedVersion: 2 });
+    expect(subject.state?.version).toBe(3);
+    expect(subject.state?.route?.status).toBe('active');
+    expect(subject.state?.route?.destination).toEqual({ x: 3_000, y: 2_000 });
+    expect(api.state.route?.destination).toEqual({ x: 3_000, y: 2_000 });
+  });
+
+  it('un conflicto de la orden cardinal anterior no cancela el destino más reciente', async () => {
+    const api = new SimServer();
+    let release!: () => void;
+    api.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const subject = client(api);
+    await subject.sync();
+
+    const cardinal = subject.intend('east');
+    await settle();
+    const destination = subject.travelTo({ x: 3_000, y: 2_000 });
+    await settle();
+    // Otra sesión gana la versión mientras la orden cardinal está en vuelo.
+    api.advanceElsewhere();
+    release();
+    await Promise.all([cardinal, destination]);
+
+    // La intención anterior no se reintenta después del destino.
+    expect(api.calls).toHaveLength(1);
+    expect(api.destCalls).toHaveLength(1);
+    expect(api.destCalls[0]).toMatchObject({ sequence: 2, expectedVersion: 2 });
+    expect(api.state.route?.status).toBe('active');
+    expect(api.state.route?.destination).toEqual({ x: 3_000, y: 2_000 });
+    expect(api.state.sequence).toBe(2);
+    expect(subject.state?.route?.destination).toEqual({ x: 3_000, y: 2_000 });
+  });
+
+  it('la cancelación espera al destino en vuelo y prevalece sobre él', async () => {
+    const api = new SimServer();
+    let release!: () => void;
+    api.destGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const subject = client(api);
+    await subject.sync();
+
+    const destination = subject.travelTo({ x: 3_000, y: 2_000 });
+    await settle();
+    expect(api.destCalls).toHaveLength(1);
+    const cancelled = subject.cancelTravel();
+
+    expect(api.cancelCalls).toHaveLength(0);
+    release();
+    await Promise.all([destination, cancelled]);
+
+    expect(api.cancelCalls).toHaveLength(1);
+    expect(api.cancelCalls[0]).toMatchObject({ sequence: 2, expectedVersion: 2 });
+    expect(subject.state?.route?.status).toBe('cancelled');
+    expect(api.state.route?.status).toBe('cancelled');
+  });
+
+  it('un destino nuevo después de una cancelación en vuelo prevalece', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    let release!: () => void;
+    api.cancelGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const cancelled = subject.cancelTravel();
+    await settle();
+    expect(api.cancelCalls).toHaveLength(1);
+
+    // El destino llega mientras la cancelación sigue en vuelo.
+    const destination = subject.travelTo({ x: 4_000, y: 2_000 });
+    release();
+    await Promise.all([cancelled, destination]);
+
+    expect(api.cancelCalls).toHaveLength(1);
+    expect(api.destCalls).toHaveLength(2);
+    expect(api.destCalls[1]).toMatchObject({ expectedVersion: 3, sequence: 3 });
+    expect(api.state.route?.status).toBe('active');
+    expect(api.state.route?.destination).toEqual({ x: 4_000, y: 2_000 });
+  });
+
+  it('dos destinos seguidos sin respuesta solo envían el último', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+
+    const first = subject.travelTo({ x: 3_000, y: 2_000 });
+    const second = subject.travelTo({ x: 4_000, y: 2_000 });
+    await Promise.all([first, second]);
+
+    expect(api.destCalls).toHaveLength(1);
+    expect(api.destCalls[0]).toMatchObject({ x: 4_000, y: 2_000 });
+    expect(subject.state?.route?.destination).toEqual({ x: 4_000, y: 2_000 });
+  });
+
+  it('dos destinos con el primero en vuelo se envían en orden y gana el último', async () => {
+    const api = new SimServer();
+    let release!: () => void;
+    api.destGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const subject = client(api);
+    await subject.sync();
+
+    const first = subject.travelTo({ x: 3_000, y: 2_000 });
+    await settle();
+    expect(api.destCalls).toHaveLength(1);
+    const second = subject.travelTo({ x: 4_000, y: 2_000 });
+    release();
+    await Promise.all([first, second]);
+
+    expect(api.destCalls.map((call) => call.x)).toEqual([3_000, 4_000]);
+    expect(api.destCalls[1]).toMatchObject({ expectedVersion: 2, sequence: 2 });
+    expect(api.state.route?.destination).toEqual({ x: 4_000, y: 2_000 });
+  });
+
+  it('un error de transporte del destino se reintenta con la misma clave', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    api.failures = 1;
+
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    expect(api.destCalls).toHaveLength(2);
+    expect(api.destCalls[0]?.key).toBe(api.destCalls[1]?.key);
+    expect(api.destCalls[1]).toMatchObject({ expectedVersion: 1, sequence: 1 });
+    expect(subject.state?.route?.status).toBe('active');
+    expect(api.state.route?.destination).toEqual({ x: 3_000, y: 2_000 });
+  });
+
+  it('se recupera de una desconexión y el destino siguiente vuelve a enviarse', async () => {
+    const api = new SimServer();
+    const events: string[] = [];
+    const subject = client(api, events);
+    await subject.sync();
+    api.failures = 50;
+
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    // Sin respuesta no se inventa estado ni se avanza la versión mostrada.
+    expect(subject.state?.version).toBe(1);
+    expect(subject.state?.route ?? null).toBeNull();
+    expect(events.some((event) => event.startsWith('transport:'))).toBe(true);
+
+    api.failures = 0;
+    const recovered = await subject.sync();
+    expect(recovered?.version).toBe(1);
+    await subject.travelTo({ x: 4_000, y: 2_000 });
+
+    expect(subject.state?.route?.status).toBe('active');
+    expect(subject.state?.route?.destination).toEqual({ x: 4_000, y: 2_000 });
+    expect(api.state.route?.destination).toEqual({ x: 4_000, y: 2_000 });
+  });
+
+  it('una respuesta de destino fuera de orden no reabre ni retrocede la ruta', async () => {
+    const api = new SimServer();
+    const subject = client(api);
+    await subject.sync();
+    await subject.travelTo({ x: 3_000, y: 2_000 });
+
+    // Una lectura calculada antes del cierre llega después de la cancelación.
+    const snapshot = { ...api.state };
+    await subject.cancelTravel();
+    expect(subject.state?.route?.status).toBe('cancelled');
+    const confirmed = subject.state?.version;
+    api.getState = async () => snapshot;
+
+    const after = await subject.refresh();
+
+    expect(after?.route?.status).toBe('cancelled');
+    expect(subject.state?.version).toBe(confirmed);
   });
 });

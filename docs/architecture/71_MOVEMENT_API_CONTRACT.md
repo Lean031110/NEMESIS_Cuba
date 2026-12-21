@@ -1,6 +1,6 @@
 # 71 — Contrato de API de movimiento autoritativo (P2)
 
-**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, aún pendiente de implementación versionada. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
+**Estado:** contrato P2 cardinal heredado presente en `main` para la zona `TEST_ONLY`; no es la UX objetivo de producción. **NC-103 (CANÓNICO):** movimiento por destino mediante toque/clic, implementado y auditado en la rama `feat/movement-destination-camera-v2` (PR #110, Draft); no verificado en `main`. La autoridad sigue siendo el servidor: el cliente envía intención, nunca resultado.
 
 Este documento conserva el contrato HTTP cardinal que acepta la implementación actual y es referencia de compatibilidad/migración. No debe usarse como especificación para una nueva interfaz de movimiento. Fuente objetivo: `docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md`.
 
@@ -123,6 +123,58 @@ que el servidor confirmó se resuelve con la respuesta guardada.
 `current` devuelto; la intención se reintenta con la versión nueva (número acotado).
 - Un fallo de transporte se reintenta con el mismo comando; si se agota, se sincroniza y solo se
 da por aplicado si el servidor ya avanzó la secuencia.
+- **Una sola cadena de mutaciones (AUD-07).** Las órdenes cardinales, los destinos y las
+cancelaciones se ejecutan en serie, en el orden en que el jugador las pidió: ninguna petición se
+solapa con otra ni compite por la misma versión. Una orden cardinal enviada antes de un destino o
+de una cancelación queda sustituida por la intención más reciente y no se reencola después de ella.
+Las lecturas (`refresh`) no entran en la cadena y se omiten mientras hay una mutación en curso.
+
+## 5.1 Contrato versionado de destino (NC-103, rama de la PR #110)
+
+La API cardinal anterior se conserva para compatibilidad y para WASD/flechas.
+El movimiento principal usa un contrato aditivo, con migración
+`0031_player_destination_route.sql`:
+
+- `POST /worlds/:worldId/players/me/movement/destination`
+  - Cabeceras: `Authorization`, `If-Match: "<versión>"` e `Idempotency-Key`.
+  - Cuerpo: `{destination:{x,y}, sequence}`; solo enteros >= 0.
+  - El servidor valida destino, calcula `findPath()` y persiste la ruta.
+  - Respuesta `200`: estado confirmado + `route` (`routeId` estable, `status`,
+    `destination`, `path`, `routeLength`, `travelled`, `remaining`,
+    `startedAtMs`, `updatedAtMs`, `arrivedAtMs`).
+  - `422 invalid_move` (`blocked`/`out_of_bounds`), `409` secuencia/idempotencia,
+    `412` versión, `400`/`428` cabeceras.
+- `POST /worlds/:worldId/players/me/movement/destination/cancel` con
+  `{sequence}` y las mismas cabeceras; congela y marca `cancelled`.
+- `GET /worlds/:worldId/players/me/position` es una **lectura derivada**: la
+  posición, `travelled` y `remaining` se calculan con el reloj del servidor y la
+  ruta persistida, sin escribir ni cambiar `version` ni `sequence`. Reintentos,
+  cachés (`Cache-Control: no-store`) y varias instancias de la API obtienen el
+  mismo resultado, porque no hay estado en memoria ni escritura por consulta.
+  La única escritura de una lectura es el **cierre de la llegada**, una vez por
+  ruta, con `UPDATE … WHERE status = 'active'` y los bloqueos en el orden
+  jugador → ruta. Dos consultas simultáneas devuelven la misma versión.
+- Un paso cardinal manual a mitad de una ruta parte de la posición **derivada**
+  (no de la fila persistida), cancela la ruta y guarda su `travelled` real: el
+  personaje nunca retrocede lo ya recorrido. Un destino nuevo hace lo mismo y
+  marca la ruta anterior como `replaced` con su progreso.
+- **Sin doble cómputo del tiempo (AUD-06).** Si había una ruta activa, el
+  intervalo `started_at_ms → ahora` ya produjo el avance automático. El primer
+  paso cardinal parte de la posición derivada y no recibe crédito retroactivo
+  (no se reutiliza `last_move_at_ms`, que sigue siendo el inicio de la ruta).
+  Ese paso actualiza `last_move_at_ms`, de modo que los pasos cardinales
+  posteriores vuelven a usar su intervalo normal, una sola vez. La velocidad, los
+  límites y las colisiones no cambian.
+- `findPath()` devuelve solo tramos horizontales o verticales y cada tramo pasa
+  `pathIsClear`, incluidos los que unen la posición real con la cuadrícula: el
+  servidor interpola sobre la polilínea y una diagonal podía recortar la esquina
+  de un edificio.
+- Las mutaciones bloquean la fila del jugador (`FOR UPDATE`) y un índice único
+  parcial garantiza una sola ruta `active`; un destino nuevo marca la anterior
+  como `replaced` en la misma transacción.
+- El cliente consulta el avance a un ritmo acotado (~2 veces/s), nunca por
+  frame ni por píxel, y muestra la ruta como previsualización hasta que el
+  servidor confirma la ruta canónica y la posición.
 
 ## 6. Flujo
 
