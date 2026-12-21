@@ -310,6 +310,50 @@ describe('EconomyApp — negocios', () => {
       }
     }
   });
+  it('ignora una respuesta de saldo tardía iniciada antes de perder conexión', async () => {
+    type Wallet = Awaited<ReturnType<PhoneApi['wallet']>>;
+    let resolveStale!: (wallet: Wallet) => void;
+    const staleWallet = new Promise<Wallet>((resolve) => {
+      resolveStale = resolve;
+    });
+    const wallet = vi
+      .fn<PhoneApi['wallet']>()
+      .mockReturnValueOnce(staleWallet)
+      .mockResolvedValueOnce({
+        worldId: 'world',
+        characterId: 'character-1',
+        balances: { CUP: 7_000, NEM: 0, 'CUP-R': 0 },
+      });
+    const api = fakeApi({ wallet });
+    const app = (online: boolean) => (
+      <ConnectivityTestProvider online={online}>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>
+    );
+    const view = render(app(true));
+    await waitFor(() => expect(wallet).toHaveBeenCalledTimes(1));
+
+    view.rerender(app(false));
+    await waitFor(() =>
+      expect(view.container.querySelector('.wallet-hero h2')?.textContent).toBe('—'),
+    );
+    view.rerender(app(true));
+    await waitFor(() => expect(wallet).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(view.container.querySelector('.wallet-hero h2')?.textContent).toMatch(/70\.00 CUP/),
+    );
+
+    resolveStale({
+      worldId: 'world',
+      characterId: 'character-1',
+      balances: { CUP: 5_000, NEM: 0, 'CUP-R': 0 },
+    });
+    await Promise.resolve();
+    await waitFor(() =>
+      expect(view.container.querySelector('.wallet-hero h2')?.textContent).toMatch(/70\.00 CUP/),
+    );
+  });
+
   it('invalida y vuelve a consultar el saldo al recuperar la conectividad', async () => {
     const wallet = vi
       .fn()
