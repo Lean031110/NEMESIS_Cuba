@@ -1990,11 +1990,14 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.ok(bounds.width >= 32 && bounds.height >= 24, 'el objetivo de puntero debe tener tamaño usable');
 
       const cancelFrom = network.length;
-      await page.mouse.click(
-        bounds.x + bounds.width / 2,
-        bounds.y + bounds.height / 2,
-        { delay: 40 },
-      );
+      const pointerX = bounds.x + bounds.width / 2;
+      const pointerY = bounds.y + bounds.height / 2;
+      if (viewport.width < 768) {
+        // Los viewports móviles usan un contexto hasTouch real de Playwright.
+        await page.touchscreen.tap(pointerX, pointerY);
+      } else {
+        await page.mouse.click(pointerX, pointerY, { delay: 40 });
+      }
       await page.waitForFunction(
         () =>
           (
