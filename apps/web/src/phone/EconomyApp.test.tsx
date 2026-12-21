@@ -310,6 +310,43 @@ describe('EconomyApp — negocios', () => {
       }
     }
   });
+  it('invalida y vuelve a consultar el saldo al recuperar la conectividad', async () => {
+    const wallet = vi
+      .fn()
+      .mockResolvedValueOnce({
+        worldId: 'world',
+        characterId: 'character-1',
+        balances: { CUP: 5_000, NEM: 0, 'CUP-R': 0 },
+      })
+      .mockResolvedValueOnce({
+        worldId: 'world',
+        characterId: 'character-1',
+        balances: { CUP: 7_000, NEM: 0, 'CUP-R': 0 },
+      });
+    const api = fakeApi({ wallet });
+    const app = (online: boolean) => (
+      <ConnectivityTestProvider online={online}>
+        <EconomyApp api={api} onChanged={() => undefined} />
+      </ConnectivityTestProvider>
+    );
+    const view = render(app(false));
+    const balance = () => view.container.querySelector('.wallet-hero h2')?.textContent;
+
+    await screen.findByTestId('wallet-unconfirmed');
+    expect(balance()).toBe('—');
+    expect(wallet).not.toHaveBeenCalled();
+
+    view.rerender(app(true));
+    await waitFor(() => expect(balance()).toMatch(/50\.00 CUP/));
+    expect(wallet).toHaveBeenCalledTimes(1);
+
+    view.rerender(app(false));
+    await waitFor(() => expect(balance()).toBe('—'));
+
+    view.rerender(app(true));
+    await waitFor(() => expect(balance()).toMatch(/70\.00 CUP/));
+    expect(wallet).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('EconomyApp — precios y empleo', () => {
