@@ -2466,9 +2466,9 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('conectividad-servidor-no-disponible', async () => {
-      let readyAttempts = 0;
+      const readyTimes = [];
       const abortReady = (route) => {
-        readyAttempts += 1;
+        readyTimes.push(Date.now());
         return route.abort('failed');
       };
       await page.route('**/ready', abortReady);
@@ -2488,11 +2488,19 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByText(/El problema está en los servicios/).waitFor({ timeout: 10_000 });
       await auditAccessibility(page, 'servidor-no-disponible');
 
-      // Varios intentos con backoff, sin ráfaga de sondeos.
-      await sleep(3_600);
+      // Varios intentos con backoff, sin ráfaga de sondeos. Se espera a que
+      // existan al menos tres intentos en vez de fijar una ventana: el
+      // calendario exacto del backoff puede variar con la carga del runner.
+      const deadline = Date.now() + 15_000;
+      while (readyTimes.length < 3 && Date.now() < deadline) await sleep(100);
       assert.ok(
-        readyAttempts >= 3 && readyAttempts <= 5,
-        `se esperaban entre 3 y 5 intentos de /ready, hubo ${readyAttempts}`,
+        readyTimes.length >= 3 && readyTimes.length <= 6,
+        `se esperaban entre 3 y 6 intentos de /ready, hubo ${readyTimes.length}`,
+      );
+      const gaps = readyTimes.slice(1).map((at, index) => at - readyTimes[index]);
+      assert.ok(
+        gaps.every((gap) => gap >= 400),
+        `los sondeos no deben ir en ráfaga (intervalos: ${gaps.join(', ')})`,
       );
 
       await page.unroute('**/ready', abortReady);
