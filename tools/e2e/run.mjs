@@ -1950,6 +1950,72 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       }
     });
 
+    await step('destino-cancelado-puntero-real', async () => {
+      // Prueba independiente de la cancelación mediante un evento real de
+      // puntero. No usa locator.evaluate()/element.click(): si una capa tapa
+      // el botón o el hit-target es incorrecto, esta prueba debe fallar.
+      const current = await settleMovement(page);
+      assert.ok(current !== null, 'se requiere una posición confirmada antes de la prueba de puntero');
+      const candidates = destinationCandidates(current, [
+        { x: 14_500, y: 12_000 },
+        { x: 12_500, y: 6_500 },
+        { x: 8_600, y: 7_600 },
+        { x: 3_500, y: 9_500 },
+      ]);
+      let started = false;
+      for (const candidate of candidates) {
+        if ((await startDestination(page, canvas, candidate)) !== null) {
+          started = true;
+          break;
+        }
+      }
+      assert.equal(started, true, 'debe existir un destino caminable para probar el botón');
+      assert.equal(
+        await waitForHudChange(page, current, 8_000),
+        true,
+        'el servidor debe confirmar movimiento antes de pulsar cancelar',
+      );
+
+      const cancel = page.getByTestId('destination-cancel');
+      await page.waitForFunction(
+        () => {
+          const button = document.querySelector('[data-testid="destination-cancel"]');
+          return button instanceof HTMLButtonElement && !button.disabled;
+        },
+        undefined,
+        { timeout: 5_000 },
+      );
+      const bounds = await cancel.boundingBox();
+      assert.ok(bounds !== null, 'el botón de cancelar debe tener un área visible');
+      assert.ok(bounds.width >= 32 && bounds.height >= 24, 'el objetivo de puntero debe tener tamaño usable');
+
+      const cancelFrom = network.length;
+      await page.mouse.click(
+        bounds.x + bounds.width / 2,
+        bounds.y + bounds.height / 2,
+        { delay: 40 },
+      );
+      await page.waitForFunction(
+        () =>
+          (
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
+          ).toLowerCase().includes('cancelado'),
+        undefined,
+        { timeout: 5_000 },
+      );
+      assert.equal(await cancel.isEnabled(), false, 'tras el clic real el control debe quedar deshabilitado');
+      const cancelRequests = network.slice(cancelFrom).filter((entry) => {
+        const method = String(entry.method ?? '').toUpperCase();
+        const url = String(entry.url ?? '');
+        return method === 'POST' && /destination\/cancel|movement\/cancel/.test(url);
+      });
+      assert.ok(
+        cancelRequests.length > 0,
+        'el puntero debe alcanzar el control y emitir la mutación de cancelación al servidor',
+      );
+      await settleMovement(page);
+    });
+
     await step('camara-zoom', async () => {
       assert.equal((await page.getByTestId('zoom-level').textContent())?.trim(), '1×');
       assert.equal(await page.getByTestId('zoom-out').isEnabled(), false);
