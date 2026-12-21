@@ -98,8 +98,13 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   }, [api]);
 
   useEffect(() => {
+    if (!confirmed) {
+      // Nunca presentar un saldo anterior como recién confirmado tras una caída.
+      setWallet(null);
+      return;
+    }
     void load();
-  }, [load]);
+  }, [confirmed, load]);
 
   async function action(run: () => Promise<string>): Promise<void> {
     setBusy(true);
