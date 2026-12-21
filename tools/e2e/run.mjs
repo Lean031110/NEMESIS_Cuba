@@ -765,11 +765,23 @@ async function stopDestination(page) {
       .then(() => true)
       .catch(() => false);
   let stopped = false;
+  let attempts = 0;
+  const why = [];
   for (let attempt = 0; attempt < 3 && !stopped; attempt += 1) {
     if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+      attempts += 1;
+      // El clic normal puede quedar interceptado por una capa de la escena
+      // en zooms altos; el segundo intento dispara el mismo manejador desde
+      // el DOM para no confundir un problema del test con uno del producto.
       await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+      stopped = await terminal(1_500);
+      if (!stopped) {
+        await cancel.evaluate((element) => element.click()).catch(() => undefined);
+      }
+    } else {
+      why.push(`botón ausente o deshabilitado (count=${await cancel.count()})`);
     }
-    stopped = await terminal(3_500);
+    stopped = stopped || (await terminal(3_500));
   }
   if (!stopped) {
     // Último recurso: un control manual cancela el destino igual que el botón.
@@ -782,7 +794,11 @@ async function stopDestination(page) {
     }
   }
   const text = await destinationStatusText(page);
-  assert.match(text, /cancelado|Llegaste/);
+  assert.match(
+    text,
+    /cancelado|Llegaste/,
+    `no se pudo detener el destino (clics=${attempts}, ${why.join('; ') || 'botón habilitado'})`,
+  );
   return text;
 }
 
