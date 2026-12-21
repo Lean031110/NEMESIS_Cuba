@@ -26,6 +26,8 @@ import {
   type RunOutcome,
 } from '@nemesis/runtime';
 
+import { economyWindows } from './economy.js';
+
 export interface WorkerLoopLogger {
   info(fields: Record<string, unknown>): void;
   warn(fields: Record<string, unknown>): void;
@@ -125,6 +127,7 @@ export async function runWorkerLoop(options: WorkerLoopOptions): Promise<WorkerL
       const sync = await options.worker.advanceWorldToNow(now(), {
         maxCatchUpTicks,
         scheduleTick: true,
+        periodicJobs: economyWindows,
       });
       if (options.signal.aborted) break;
       report.clockAdvanced += sync.advanced;

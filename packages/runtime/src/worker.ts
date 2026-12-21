@@ -105,6 +105,7 @@ function worldTickJob(tick: number): ScheduledJob {
 export interface ClockSyncOptions {
   /** Reserva el trabajo del tick alcanzado en la transacción del reloj. */
   readonly scheduleTick?: boolean;
+  readonly periodicJobs?: (previous: number, tick: number) => Iterable<ScheduledJob>;
   /**
    * Ticks máximos aplicados en **una** llamada. Si el mundo quedó atrás, el
    * llamador repite sin dormir: el límite evita transacciones enormes, no
@@ -226,6 +227,7 @@ export class DurableWorker {
       targetTick,
       maxCatchUpTicks,
       options.scheduleTick ? worldTickJob : undefined,
+      options.periodicJobs,
     );
     return { ...report, catchUpPending: report.tick < report.targetTick };
   }

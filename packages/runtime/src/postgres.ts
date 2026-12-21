@@ -295,6 +295,7 @@ export class PostgresRuntimeStore {
     targetTick: number,
     maxAdvanceTicks: number,
     jobForTick?: (tick: number) => ScheduledJob,
+    periodicJobs?: (previous: number, tick: number) => Iterable<ScheduledJob>,
   ): Promise<ClockAdvanceReport> {
     requireSafeInt(targetTick, 'targetTick', 0);
     requireSafeInt(maxAdvanceTicks, 'maxAdvanceTicks', 0);
@@ -347,8 +348,33 @@ export class PostgresRuntimeStore {
       ) {
         throw new TickConflictError(`conflicto al programar world.tick ${worldId}/${tick}`);
       }
+      // La ventana siguiente puede estar reservada desde el arranque.
+      // Nunca sustituir una identidad ajena ni revivir un trabajo terminal.
+      for (const job of periodicJobs?.(previousTick, tick) ?? []) {
+        if (job.runAtTick > previousTick || previousTick === 0) {
+          if (await this.insertJobIfAbsent(worldId, job)) continue;
+        }
+        await this.requirePeriodicJob(worldId, job);
+      }
       return { previousTick, tick, advanced, targetTick };
     });
+  }
+
+  /** Un hueco anterior al cursor no autoriza recrear efectos históricos. */
+  async requirePeriodicJob(worldId: string, job: ScheduledJob): Promise<void> {
+    const existing = await this.loadJob(worldId, job.id);
+    if (
+      !existing ||
+      existing.status === 'dead' ||
+      existing.handler !== job.handler ||
+      existing.subsystem !== job.subsystem ||
+      existing.dedupeKey !== job.dedupeKey ||
+      existing.runAtTick < job.runAtTick ||
+      (existing.attempts === 0 && existing.runAtTick !== job.runAtTick) ||
+      canonicalJson(existing.payload) !== canonicalJson(job.payload)
+    ) {
+      throw new TickConflictError(`conflicto de ciclo ${worldId}/${job.id}`);
+    }
   }
 
   /** Inserta eventos con la secuencia del mundo; las claves ya vistas se ignoran. */

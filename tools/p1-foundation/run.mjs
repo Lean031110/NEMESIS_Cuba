@@ -30,6 +30,7 @@ import {
   sqlClientFrom,
 } from '../../packages/runtime/dist/index.js';
 import { buildApp } from '../../services/api/dist/app.js';
+import { economyWindows } from '../../services/worker/dist/economy.js';
 import { createHandlers, createJsonlPublisher } from '../../services/worker/dist/handlers.js';
 
 const MIGRATIONS_DIR = path.join(REPO_ROOT, 'db', 'migrations');
@@ -734,6 +735,70 @@ async function main() {
               );
               assert.equal((await store.loadClock(worldId)).tick, 2);
               assert.equal((await store.loadJob(worldId, 'legacy')).handler, 'audit.echo');
+            } finally {
+              client.release();
+            }
+          },
+        );
+
+        await suite.test(
+          'pausa de ocho días: cada ciclo conserva su identidad al reanudar',
+          async () => {
+            const client = await pool.connect();
+            try {
+              const store = new PostgresRuntimeStore(sqlClientFrom(client));
+              const worldId = 'catchup-week';
+              const worker = new DurableWorker({
+                store,
+                worldId,
+                owner: 'catchup',
+                handlers: createHandlers(),
+              });
+              await worker.ensureWorld('catchup', Date.UTC(2026, 0, 1), 60000);
+              const now = Date.UTC(2026, 0, 9);
+              const options = {
+                scheduleTick: true,
+                periodicJobs: economyWindows,
+                maxCatchUpTicks: 5000,
+              };
+              for (const tick of [5000, 10000, 11520]) {
+                assert.equal((await worker.advanceWorldToNow(now, options)).tick, tick);
+              }
+              assert.equal((await worker.advanceWorldToNow(now, options)).advanced, 0);
+              // 193 horas, 9 días x 2, 2 semanas, 1 período de tesorería, 3 avisos.
+              for (let i = 0; i < 217; i++) assert.equal(await worker.runOnce(now), 'executed');
+              assert.equal(await worker.runOnce(now), 'idle');
+              const messages = await store.loadOutbox(worldId);
+              const values = (topic, key) =>
+                messages
+                  .filter((m) => m.topic === topic)
+                  .map((m) => m.payload[key])
+                  .sort((a, b) => a - b);
+              assert.deepEqual(values('world.tick', 'tick'), [5000, 10000, 11520]);
+              assert.deepEqual(
+                values('economy.world.logistics', 'tick'),
+                Array.from({ length: 193 }, (_, i) => 60 * i),
+              );
+              assert.deepEqual(
+                values('economy.world.daily', 'day').sort(),
+                Array.from({ length: 9 }, (_, i) => '2026-01-0' + (i + 1)),
+              );
+              assert.deepEqual(
+                values('economy.state-market.restock', 'cycle'),
+                [0, 1, 2, 3, 4, 5, 6, 7, 8],
+              );
+              assert.deepEqual(values('economy.cadeca.rate-review', 'cycle'), [0, 1]);
+              assert.deepEqual(values('economy.treasury.period', 'cycle'), [0]);
+              const absent = await store.loadJob(worldId, 'economy-world-daily-4');
+              await client.query('DELETE FROM runtime_jobs WHERE world_id = $1 AND id = $2', [
+                worldId,
+                absent.id,
+              ]);
+              await assert.rejects(
+                () => store.requirePeriodicJob(worldId, absent),
+                /conflicto de ciclo/,
+              );
+              assert.equal(await store.loadJob(worldId, absent.id), null);
             } finally {
               client.release();
             }
