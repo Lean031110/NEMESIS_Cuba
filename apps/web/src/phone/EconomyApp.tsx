@@ -69,12 +69,20 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const companyRequest = useRef(0);
+  const walletRequest = useRef(0);
 
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     const failures: unknown[] = [];
+    const walletRequestId = ++walletRequest.current;
     await Promise.all([
-      settle(api.wallet(), setWallet, failures),
+      settle(
+        api.wallet(),
+        (value) => {
+          if (confirmed && walletRequestId === walletRequest.current) setWallet(value);
+        },
+        failures,
+      ),
       settle(api.cadecaRate(), setRate, failures),
       settle(api.products(), setProducts, failures),
       settle(
@@ -95,11 +103,12 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       ),
     ]);
     if (failures.length > 0) setError(errorLabel(failures[0]));
-  }, [api]);
+  }, [api, confirmed]);
 
   useEffect(() => {
     if (!confirmed) {
-      // Nunca presentar un saldo anterior como recién confirmado tras una caída.
+      // Invalida también las lecturas que comenzaron antes de perder conexión.
+      walletRequest.current += 1;
       setWallet(null);
       return;
     }
