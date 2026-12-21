@@ -1002,6 +1002,210 @@ async function main() {
         });
       });
 
+      await suite.test(
+        'un paso manual tras la llegada registra la ruta como llegada, no como cancelada',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+            );
+            assert.equal(first.statusCode, 200, first.body);
+            // El reloj supera la duración de la ruta sin ninguna lectura previa.
+            advance(120_000);
+            const key = idempotencyKey('move-after-arrival');
+            const manual = await app.inject(
+              moveRequest({
+                direction: 'east',
+                version: first.json().version,
+                sequence: 2,
+                key,
+              }),
+            );
+            assert.equal(manual.statusCode, 200, manual.body);
+            const route = await pool.query(
+              `SELECT status, travelled_milli::int AS travelled,
+                      route_length_milli::int AS total, arrived_at_ms, ended_at_ms
+                 FROM player_movement_route WHERE route_id = $1`,
+              [first.json().route.routeId],
+            );
+            assert.equal(route.rows[0].status, 'arrived', 'la ruta terminada no se cancela');
+            assert.equal(route.rows[0].travelled, route.rows[0].total);
+            assert.notEqual(route.rows[0].arrived_at_ms, null);
+            assert.notEqual(route.rows[0].ended_at_ms, null);
+            assert.equal(manual.json().route.status, 'arrived');
+            assert.deepEqual([manual.json().x, manual.json().y], [10_000, 1_000]);
+            const state = await pool.query(
+              `SELECT x_milli::int AS x, y_milli::int AS y,
+                      version::int AS version, last_sequence::int AS seq
+                 FROM world_player_state`,
+            );
+            assert.deepEqual(state.rows[0], {
+              x: 10_000,
+              y: 1_000,
+              version: first.json().version + 1,
+              seq: 2,
+            });
+            const events = await pool.query(
+              `SELECT sequence::int AS sequence, distance_milli::int AS distance
+                 FROM player_movement_event ORDER BY sequence`,
+            );
+            assert.deepEqual(
+              events.rows,
+              [
+                { sequence: 1, distance: 0 },
+                { sequence: 2, distance: 0 },
+              ],
+              'no se duplica ni se pierde movimiento: la ruta y el paso desde el destino',
+            );
+            const later = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.equal(later.statusCode, 200);
+            assert.equal(later.json().route.status, 'arrived');
+            assert.equal(later.json().version, first.json().version + 1, 'un solo cierre');
+            assert.deepEqual([later.json().x, later.json().y], [10_000, 1_000]);
+            const replay = await app.inject(
+              moveRequest({
+                direction: 'east',
+                version: first.json().version,
+                sequence: 2,
+                key,
+              }),
+            );
+            assert.equal(replay.statusCode, 200);
+            assert.deepEqual(replay.json(), manual.json(), 'la repetición es idempotente');
+          });
+        },
+      );
+
+      await suite.test(
+        'un destino nuevo tras la llegada no registra la ruta como sustituida',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+            );
+            assert.equal(first.statusCode, 200, first.body);
+            advance(120_000);
+            const second = await app.inject(
+              destinationRequest({
+                destination: { x: 4_000, y: 1_000 },
+                version: first.json().version,
+                sequence: 2,
+                key: idempotencyKey('dest-after-arrival'),
+              }),
+            );
+            assert.equal(second.statusCode, 200, second.body);
+            const previous = await pool.query(
+              `SELECT status, travelled_milli::int AS travelled,
+                      route_length_milli::int AS total
+                 FROM player_movement_route WHERE route_id = $1`,
+              [first.json().route.routeId],
+            );
+            assert.equal(previous.rows[0].status, 'arrived');
+            assert.equal(previous.rows[0].travelled, previous.rows[0].total);
+            assert.equal(second.json().route.status, 'active');
+            assert.deepEqual([second.json().x, second.json().y], [10_000, 1_000]);
+            const state = await pool.query(
+              `SELECT x_milli::int AS x, y_milli::int AS y,
+                      version::int AS version, last_sequence::int AS seq
+                 FROM world_player_state`,
+            );
+            assert.deepEqual(state.rows[0], {
+              x: 10_000,
+              y: 1_000,
+              version: first.json().version + 1,
+              seq: 2,
+            });
+            const events = await pool.query(
+              `SELECT sequence::int AS sequence, from_x_milli::int AS from_x,
+                      from_y_milli::int AS from_y, to_x_milli::int AS to_x,
+                      to_y_milli::int AS to_y
+                 FROM player_movement_event ORDER BY sequence`,
+            );
+            assert.deepEqual(
+              events.rows.map(({ sequence: _sequence, ...rest }) => rest),
+              [
+                { from_x: 2_000, from_y: 2_000, to_x: 2_000, to_y: 2_000 },
+                { from_x: 10_000, from_y: 1_000, to_x: 10_000, to_y: 1_000 },
+              ],
+              'la ruta nueva parte de la posición de llegada sin repetir el trayecto',
+            );
+            const read = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.equal(read.json().version, first.json().version + 1);
+            assert.equal(read.json().route.status, 'active');
+            const routes = await pool.query(
+              `SELECT status, count(*)::int AS n FROM player_movement_route GROUP BY status`,
+            );
+            assert.deepEqual(
+              routes.rows.sort((a, b) => a.status.localeCompare(b.status)),
+              [
+                { status: 'active', n: 1 },
+                { status: 'arrived', n: 1 },
+              ],
+            );
+          });
+        },
+      );
+
+      await suite.test(
+        'una cancelación tras la llegada registra la ruta como llegada, no como cancelada',
+        async () => {
+          await withApp(async ({ app, pool, advance }) => {
+            const first = await app.inject(
+              destinationRequest({ destination: { x: 10_000, y: 1_000 } }),
+            );
+            assert.equal(first.statusCode, 200, first.body);
+            advance(120_000);
+            const key = idempotencyKey('cancel-after-arrival');
+            const cancelled = await app.inject(
+              cancelRequest({ version: first.json().version, sequence: 2, key }),
+            );
+            assert.equal(cancelled.statusCode, 200, cancelled.body);
+            const route = await pool.query(
+              `SELECT status, travelled_milli::int AS travelled,
+                      route_length_milli::int AS total, arrived_at_ms
+                 FROM player_movement_route WHERE route_id = $1`,
+              [first.json().route.routeId],
+            );
+            assert.equal(route.rows[0].status, 'arrived');
+            assert.equal(route.rows[0].travelled, route.rows[0].total);
+            assert.notEqual(route.rows[0].arrived_at_ms, null);
+            assert.equal(cancelled.json().route.status, 'arrived');
+            assert.deepEqual([cancelled.json().x, cancelled.json().y], [10_000, 1_000]);
+            const state = await pool.query(
+              `SELECT x_milli::int AS x, y_milli::int AS y,
+                      version::int AS version, last_sequence::int AS seq
+                 FROM world_player_state`,
+            );
+            assert.deepEqual(state.rows[0], {
+              x: 10_000,
+              y: 1_000,
+              version: first.json().version + 1,
+              seq: 2,
+            });
+            const later = await app.inject({
+              method: 'GET',
+              url: `/worlds/${WORLD}/players/me/position`,
+              headers: { authorization: 'Bearer p2-token' },
+            });
+            assert.equal(later.json().version, first.json().version + 1, 'un solo cierre');
+            assert.equal(later.json().route.status, 'arrived');
+            const replay = await app.inject(
+              cancelRequest({ version: first.json().version, sequence: 2, key }),
+            );
+            assert.equal(replay.statusCode, 200);
+            assert.deepEqual(replay.json(), cancelled.json(), 'la repetición es idempotente');
+          });
+        },
+      );
+
       await suite.test('la ruta persistida no tiene diagonales ni cruza edificios', async () => {
         await withApp(async ({ app }) => {
           const points = [

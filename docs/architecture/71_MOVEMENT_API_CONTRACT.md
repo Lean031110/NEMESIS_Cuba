@@ -158,6 +158,14 @@ El movimiento principal usa un contrato aditivo, con migración
   (no de la fila persistida), cancela la ruta y guarda su `travelled` real: el
   personaje nunca retrocede lo ya recorrido. Un destino nuevo hace lo mismo y
   marca la ruta anterior como `replaced` con su progreso.
+- **Una ruta que ya llegó no se cancela (AUD-08).** Antes de cerrar la ruta
+  activa, `move()`, `setDestination()` y `cancelDestination()` derivan el
+  progreso en el reloj del servidor. Si alcanzó la longitud completa, la ruta
+  queda `arrived` con su `arrived_at_ms` y el progreso completo, aunque ninguna
+  lectura la haya cerrado todavía; solo una ruta que sigue avanzando se registra
+  como `cancelled` o `replaced`. La operación continúa con normalidad: el paso
+  cardinal no vuelve a mover, el destino nuevo parte del destino alcanzado y la
+  cancelación devuelve la posición final.
 - **Sin doble cómputo del tiempo (AUD-06).** Si había una ruta activa, el
   intervalo `started_at_ms → ahora` ya produjo el avance automático. El primer
   paso cardinal parte de la posición derivada y no recibe crédito retroactivo

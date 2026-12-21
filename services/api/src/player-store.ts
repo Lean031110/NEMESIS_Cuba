@@ -255,12 +255,12 @@ export class PlayerStateStore implements MovementService {
       // partiera de la fila persistida, el personaje retrocedería todo lo
       // recorrido desde la última escritura.
       const before = await this.#routePositionAt(client, current, request.nowMs);
-      const cancelled = await this.#cancelActiveRoute(
+      const cancelled = await this.#closeActiveRoute(
         client,
         current,
         request.nowMs,
+        before,
         'cancelled',
-        before.travelled,
       );
       // AUD-06: si había una ruta activa, `#routePositionAt` ya aplicó el
       // intervalo `started_at_ms → nowMs` para derivar la posición. Ese tiempo
@@ -384,7 +384,8 @@ export class PlayerStateStore implements MovementService {
       const arrived = length === 0;
       const nextVersion = current.version + 1;
       // La ruta sustituida conserva el progreso real que tenía al reemplazarse.
-      await this.#endActiveRoute(client, current, request.nowMs, 'replaced', before.travelled);
+      // Si el reloj del servidor ya la completó, se cierra como `arrived`.
+      await this.#closeActiveRoute(client, current, request.nowMs, before, 'replaced');
       const next: PlayerStateView = {
         worldId: current.worldId,
         playerId: current.playerId,
@@ -439,8 +440,8 @@ export class PlayerStateStore implements MovementService {
           request.sequence,
           nextVersion,
           next.facing,
-          before.from.x,
-          before.from.y,
+          from.x,
+          from.y,
           from.x,
           from.y,
           routeId,
@@ -496,8 +497,14 @@ export class PlayerStateStore implements MovementService {
         return { kind: 'ok', state: unchanged, replayed: false };
       }
       const before = await this.#routePositionAt(client, current, request.nowMs);
-      await this.#endActiveRoute(client, current, request.nowMs, 'cancelled', before.travelled);
-      const cancelledRoute = await this.#latestRouteView(client, current);
+      // Una ruta que ya llegó no se registra como cancelada.
+      const cancelledRoute = await this.#closeActiveRoute(
+        client,
+        current,
+        request.nowMs,
+        before,
+        'cancelled',
+      );
       const next: PlayerStateView = {
         worldId: current.worldId,
         playerId: current.playerId,
@@ -622,16 +629,22 @@ export class PlayerStateStore implements MovementService {
     );
   }
 
-  async #cancelActiveRoute(
+  /**
+   * Cierra la ruta activa antes de aplicar otra operación. Si el progreso
+   * derivado ya alcanzó la longitud completa, la ruta queda registrada como
+   * `arrived` aunque todavía no se haya ejecutado ninguna lectura; `fallback`
+   * solo se aplica cuando la ruta sigue avanzando.
+   */
+  async #closeActiveRoute(
     client: PoolClient,
     current: PlayerStateView,
     nowMs: number,
-    status: 'cancelled',
-    travelled?: number,
+    progress: { readonly active: boolean; readonly arrived: boolean; readonly travelled: number },
+    fallback: 'cancelled' | 'replaced',
   ): Promise<DestinationRouteView | null> {
-    const active = await this.#activeRouteRow(client, current);
-    if (active === null) return await this.#latestRouteView(client, current);
-    await this.#endActiveRoute(client, current, nowMs, status, travelled);
+    if (!progress.active) return await this.#latestRouteView(client, current);
+    const status = progress.arrived ? 'arrived' : fallback;
+    await this.#endActiveRoute(client, current, nowMs, status, progress.travelled);
     return await this.#latestRouteView(client, current);
   }
 
@@ -647,9 +660,10 @@ export class PlayerStateStore implements MovementService {
     readonly position: PlayerPosition;
     readonly facing: MovementDirection;
     readonly travelled: number;
-    readonly from: PlayerPosition;
     /** `true` si hay una ruta activa: su avance ya consumió este intervalo. */
     readonly active: boolean;
+    /** `true` si el reloj del servidor ya completó la ruta activa. */
+    readonly arrived: boolean;
   }> {
     const row = await this.#activeRouteRow(client, current);
     if (row === null) {
@@ -657,8 +671,8 @@ export class PlayerStateStore implements MovementService {
         position: { x: current.x, y: current.y },
         facing: current.facing,
         travelled: 0,
-        from: { x: current.x, y: current.y },
         active: false,
+        arrived: false,
       };
     }
     const view = routeViewOf(row);
@@ -667,8 +681,8 @@ export class PlayerStateStore implements MovementService {
       position: progress.position,
       facing: progress.facing,
       travelled: progress.travelled,
-      from: { x: current.x, y: current.y },
       active: true,
+      arrived: progress.arrived,
     };
   }
 
