@@ -148,6 +148,20 @@ describe('connectivity — monitor', () => {
     monitor.stop();
   });
 
+  it('con jitter máximo el tercer sondeo ocurre a los 3750 ms, sin ráfagas', async () => {
+    const probe = vi.fn(async (): Promise<ProbeOutcome> => 'unreachable');
+    const { monitor } = setup(probe, { jitter: () => 0.99999 });
+    monitor.start();
+    await flush();
+    await vi.advanceTimersByTimeAsync(1249);
+    expect(probe).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(probe).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(probe).toHaveBeenCalledTimes(3);
+    monitor.stop();
+  });
+
   it('reintenta con backoff exponencial, respeta el límite y se recupera después', async () => {
     const outcomes: ProbeOutcome[] = [
       'online', // comprobación inicial

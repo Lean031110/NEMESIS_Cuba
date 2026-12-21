@@ -2435,8 +2435,11 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByText(/El problema está en los servicios/).waitFor({ timeout: 10_000 });
       await auditAccessibility(page, 'servidor-no-disponible');
 
-      // Varios intentos con backoff, sin ráfaga de sondeos.
+      // Con jitter del 25 %, los dos intervalos pueden sumar 1 250 + 2 500 ms.
+      // Conservar la ventana anti-ráfaga y esperar el tercer intento solo si falta.
+      const deadline = performance.now() + 5_000;
       await sleep(3_600);
+      while (readyAttempts < 3 && performance.now() < deadline) await sleep(50);
       assert.ok(
         readyAttempts >= 3 && readyAttempts <= 5,
         `se esperaban entre 3 y 5 intentos de /ready, hubo ${readyAttempts}`,
