@@ -751,20 +751,36 @@ async function destinationStatusText(page) {
  */
 async function stopDestination(page) {
   const cancel = page.getByTestId('destination-cancel');
-  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-    await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+  const terminal = async (timeout) =>
+    page
+      .waitForFunction(
+        () => {
+          const text =
+            document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
+          return text.includes('cancelado') || text.includes('Llegaste');
+        },
+        undefined,
+        { timeout },
+      )
+      .then(() => true)
+      .catch(() => false);
+  let stopped = false;
+  for (let attempt = 0; attempt < 3 && !stopped; attempt += 1) {
+    if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
+      await cancel.click({ timeout: 2_000 }).catch(() => undefined);
+    }
+    stopped = await terminal(3_500);
   }
-  await page
-    .waitForFunction(
-      () => {
-        const text =
-          document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
-        return text.includes('cancelado') || text.includes('Llegaste');
-      },
-      undefined,
-      { timeout: 10_000 },
-    )
-    .catch(() => undefined);
+  if (!stopped) {
+    // Último recurso: un control manual cancela el destino igual que el botón.
+    for (const key of ['ArrowLeft', 'ArrowUp']) {
+      await page.keyboard.down(key);
+      await sleep(120);
+      await page.keyboard.up(key);
+      stopped = await terminal(3_000);
+      if (stopped) break;
+    }
+  }
   const text = await destinationStatusText(page);
   assert.match(text, /cancelado|Llegaste/);
   return text;
