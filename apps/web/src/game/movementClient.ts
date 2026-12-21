@@ -18,9 +18,30 @@
  * - Un conflicto reconcilia el estado con el servidor y vuelve a intentar la
  *   misma intención con la versión nueva (número acotado); no se descarta una
  *   intención válida en silencio.
+ * - Todas las mutaciones (cardinal, destino y cancelación) pasan por una sola
+ *   cadena serial: ninguna se solapa con otra, así que ninguna pide dos veces
+ *   la misma versión. Una orden enviada antes de un destino o de una
+ *   cancelación queda sustituida y no se reencola: la última intención del
+ *   jugador es la que llega al servidor. Las lecturas no entran en la cadena y
+ *   se omiten mientras hay una mutación.
  */
 
 export type MovementDirection = 'north' | 'south' | 'east' | 'west';
+
+export type DestinationRouteStatus = 'active' | 'arrived' | 'cancelled' | 'replaced';
+
+export interface DestinationRoute {
+  readonly routeId: string;
+  readonly status: DestinationRouteStatus;
+  readonly destination: { readonly x: number; readonly y: number };
+  readonly path: readonly { readonly x: number; readonly y: number }[];
+  readonly routeLength: number;
+  readonly travelled: number;
+  readonly remaining: number;
+  readonly startedAtMs: number;
+  readonly updatedAtMs: number;
+  readonly arrivedAtMs: number | null;
+}
 
 export interface AuthoritativeState {
   readonly worldId: string;
@@ -31,6 +52,7 @@ export interface AuthoritativeState {
   readonly version: number;
   readonly sequence: number;
   readonly updatedAtMs: number;
+  readonly route?: DestinationRoute | null;
 }
 
 export type MoveApiResult =
@@ -55,6 +77,19 @@ export interface MovementApi {
     readonly idempotencyKey: string;
     readonly signal: AbortSignal;
   }): Promise<MoveApiResult>;
+  setDestination?(input: {
+    readonly destination: { readonly x: number; readonly y: number };
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
+  cancelDestination?(input: {
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult>;
 }
 
 /** Intención pendiente: dirección y clave estable; sin secuencia todavía. */
@@ -67,6 +102,12 @@ export interface PendingIntent {
 interface Command extends PendingIntent {
   readonly sequence: number;
   readonly expectedVersion: number;
+  /**
+   * Época manual vigente cuando se envió el comando. Si cambia, el jugador
+   * eligió un destino o una cancelación después: esta orden es anterior y no
+   * debe reencolarse ni imponerse sobre la intención más reciente.
+   */
+  readonly manualEpoch: number;
   attempt: number;
 }
 
@@ -91,12 +132,38 @@ export interface MovementClientOptions {
  * Estado autoritativo más nuevo. La versión manda; la secuencia desempata
  * dentro de la misma versión. Una respuesta con versión o secuencia anterior
  * es una repetición fuera de orden y no debe reemplazar la posición mostrada.
+ *
+ * Durante una ruta, consultar la posición **no** cambia la versión: el avance
+ * se deriva del reloj del servidor. Con la misma versión y secuencia, manda el
+ * progreso de la ruta (`travelled`) y, si no cambia, la posición confirmada.
+ * Así una respuesta vieja no hace retroceder al personaje y una posición igual
+ * no genera avisos repetidos.
+ *
+ * Una ruta terminada (`arrived`, `cancelled`, `replaced`) no puede volver a
+ * `active` con la misma versión: sería una lectura calculada antes del cierre y
+ * entregada después, y dejaría el HUD «caminando» sobre una ruta ya cerrada.
  */
 export function isNewerState(next: AuthoritativeState, previous: AuthoritativeState): boolean {
   if (next.version !== previous.version) {
     return next.version > previous.version;
   }
-  return next.sequence > previous.sequence;
+  if (next.sequence !== previous.sequence) {
+    return next.sequence > previous.sequence;
+  }
+  const previousFinished =
+    previous.route !== undefined && previous.route !== null && previous.route.status !== 'active';
+  const nextFinished =
+    next.route !== undefined && next.route !== null && next.route.status !== 'active';
+  if (previousFinished && !nextFinished) {
+    return false;
+  }
+  const nextTravelled = next.route?.travelled ?? -1;
+  const previousTravelled = previous.route?.travelled ?? -1;
+  if (nextTravelled !== previousTravelled) {
+    return nextTravelled > previousTravelled;
+  }
+  const moved = next.x !== previous.x || next.y !== previous.y;
+  return moved && next.updatedAtMs > previous.updatedAtMs;
 }
 
 function delay(ms: number): Promise<void> {
@@ -125,6 +192,27 @@ export class AuthoritativeMovementClient {
   #controller: AbortController | null = null;
   #disposed = false;
   #ordinal = 0;
+  #destinationRequest: { x: number; y: number; key: string; ordinal: number } | null = null;
+  #destinationRunning: Promise<void> | null = null;
+  #destinationCounter = 0;
+  /** GET de avance en curso; las mutaciones esperan para no chocar con su versión. */
+  #refreshPromise: Promise<AuthoritativeState | null> | null = null;
+  /**
+   * Cadena única de mutaciones. Un movimiento cardinal, un destino y una
+   * cancelación nunca se solapan: cada tarea empieza cuando la anterior
+   * terminó, en el orden en que el jugador las pidió. Toda petición toma su
+   * versión después de aceptar el resultado de la anterior, así que dos
+   * mutaciones no compiten por la misma versión.
+   */
+  #mutationChain: Promise<void> = Promise.resolve();
+  /** Mutaciones ejecutándose (o esperando a una lectura) en este instante. */
+  #mutating = 0;
+  /**
+   * Época de intención manual. Cada destino o cancelación la incrementa: un
+   * comando cardinal enviado con una época anterior queda sustituido y no se
+   * reencola después de la intención más reciente.
+   */
+  #manualEpoch = 0;
 
   constructor(options: MovementClientOptions) {
     this.#api = options.api;
@@ -187,7 +275,139 @@ export class AuthoritativeMovementClient {
       idempotencyKey: this.#keyFactory(this.#ordinal),
       conflictRetries: 0,
     });
-    return this.#pump();
+    // El control manual descarta una intención de destino pendiente; la
+    // cadena espera a la petición en curso, así que tampoco compite con ella
+    // por la misma versión.
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    return this.#serialize(() => this.#pump());
+  }
+
+  /**
+   * Envía una intención de destino al servidor. Sustituye cualquier destino
+   * anterior: si llegan dos toques seguidos, solo se envía el más reciente.
+   * El servidor calcula la ruta, la persiste y controla el avance.
+   */
+  travelTo(destination: { x: number; y: number }): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#state === null) {
+      this.#onRejected?.('not_synchronized');
+      return Promise.resolve();
+    }
+    this.#destinationCounter += 1;
+    const ordinal = this.#destinationCounter;
+    this.#ordinal += 1;
+    this.#manualEpoch += 1;
+    this.#destinationRequest = {
+      x: Math.round(destination.x),
+      y: Math.round(destination.y),
+      key: this.#keyFactory(this.#ordinal),
+      ordinal,
+    };
+    // El destino reemplaza cualquier intención cardinal pendiente.
+    this.#queue = [];
+    // La cadena espera a la orden cardinal en vuelo, al destino anterior y a
+    // la lectura en curso: el destino se calcula sobre la versión que dejó la
+    // última confirmación y no sobre una anterior.
+    return this.#serialize(() => this.#pumpDestination());
+  }
+
+  /** Cancela la ruta activa en el servidor. */
+  cancelTravel(): Promise<void> {
+    if (this.#disposed) return Promise.resolve();
+    if (this.#state === null) return Promise.resolve();
+    this.#destinationRequest = null;
+    this.#destinationCounter += 1;
+    const ordinal = this.#destinationCounter;
+    this.#manualEpoch += 1;
+    const epoch = this.#manualEpoch;
+    this.#ordinal += 1;
+    // Cada reintento tras un conflicto usa una clave nueva: la misma clave
+    // con secuencia distinta es un conflicto de idempotencia en el servidor.
+    const keyForRetry = (): string => {
+      this.#ordinal += 1;
+      return this.#keyFactory(this.#ordinal);
+    };
+    const run = async (): Promise<void> => {
+      // La cadena ya esperó al destino anterior, a la orden cardinal en vuelo
+      // y a la lectura en curso. Un toque o una tecla posterior invalida esta
+      // cancelación antes de enviarla.
+      if (!this.#isCurrentIntent(ordinal, epoch)) return;
+      let retries = 0;
+      while (!this.#disposed && retries <= 3 && this.#state !== null) {
+        if (!this.#isCurrentIntent(ordinal, epoch)) return;
+        const state = this.#state;
+        if (routeAlreadyCancelled(state)) return;
+        const result = await this.#callDestination(() =>
+          this.#api.cancelDestination
+            ? this.#api.cancelDestination({
+                sequence: state.sequence + 1,
+                expectedVersion: state.version,
+                idempotencyKey: keyForRetry(),
+                signal: new AbortController().signal,
+              })
+            : Promise.resolve({ kind: 'invalid' as const, reason: 'unavailable' }),
+        );
+        if (result.kind === 'ok') {
+          this.#accept(result.state);
+          return;
+        }
+        if (result.kind === 'conflict') {
+          this.#accept(result.state);
+          retries += 1;
+          await this.#syncQuiet();
+          continue;
+        }
+        this.#onRejected?.(result.kind === 'invalid' ? result.reason : result.kind);
+        return;
+      }
+    };
+    return this.#serialize(run);
+  }
+
+  /** `true` si ninguna intención manual posterior sustituyó a esta. */
+  #isCurrentIntent(ordinal: number, epoch: number): boolean {
+    return this.#destinationCounter === ordinal && this.#manualEpoch === epoch;
+  }
+
+  /**
+   * Encola una mutación en la cadena única. Ninguna mutación se solapa con
+   * otra ni con la lectura en curso; las lecturas se omiten mientras hay una
+   * mutación, de modo que el cliente siempre parte de la última confirmación.
+   */
+  #serialize<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#mutationChain.then(async () => {
+      const pendingRefresh = this.#refreshPromise;
+      if (pendingRefresh !== null) await pendingRefresh.catch(() => undefined);
+      this.#mutating += 1;
+      try {
+        return await task();
+      } finally {
+        this.#mutating -= 1;
+      }
+    });
+    this.#mutationChain = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  /**
+   * Vuelve a consultar el estado confirmado para avanzar la ruta activa. Nunca
+   * se solapa con una mutación en curso ni con otro GET de avance.
+   */
+  refresh(): Promise<AuthoritativeState | null> {
+    if (this.#disposed) return Promise.resolve(null);
+    if (this.#refreshPromise !== null) return this.#refreshPromise;
+    if (this.#mutating > 0 || this.#destinationRequest !== null) {
+      return Promise.resolve(this.#state);
+    }
+    const run = this.#syncQuiet().finally(() => {
+      if (this.#refreshPromise === run) this.#refreshPromise = null;
+    });
+    this.#refreshPromise = run;
+    return run;
   }
 
   /** Cancela peticiones, vacía la cola y deja de notificar. */
@@ -195,17 +415,104 @@ export class AuthoritativeMovementClient {
     this.#disposed = true;
     this.#queue = [];
     this.#command = null;
+    this.#destinationRequest = null;
     this.#controller?.abort();
     this.#controller = null;
+  }
+
+  async #callDestination(call: () => Promise<MoveApiResult>): Promise<MoveApiResult> {
+    try {
+      return await call();
+    } catch (error) {
+      return { kind: 'transport', message: String(error) };
+    }
+  }
+
+  #pumpDestination(): Promise<void> {
+    if (this.#destinationRunning !== null) return this.#destinationRunning;
+    const run = async (): Promise<void> => {
+      try {
+        while (!this.#disposed && this.#destinationRequest !== null) {
+          const request = this.#destinationRequest;
+          if (this.#api.setDestination === undefined) {
+            this.#destinationRequest = null;
+            this.#onRejected?.('unavailable');
+            break;
+          }
+          const state = this.#state;
+          if (state === null) {
+            this.#destinationRequest = null;
+            this.#onRejected?.('not_synchronized');
+            break;
+          }
+          let retries = 0;
+          let done = false;
+          while (!done && !this.#disposed && retries <= 3) {
+            if (this.#destinationRequest === null || this.#destinationRequest.key !== request.key) {
+              // Un toque más reciente sustituye a este: no se envía el antiguo.
+              done = true;
+              break;
+            }
+            const current = this.#state;
+            if (current === null) {
+              done = true;
+              break;
+            }
+            const result = await this.#callDestination(() =>
+              this.#api.setDestination!({
+                destination: { x: request.x, y: request.y },
+                sequence: current.sequence + 1,
+                expectedVersion: current.version,
+                idempotencyKey: request.key,
+                signal: new AbortController().signal,
+              }),
+            );
+            if (this.#disposed) return;
+            if (result.kind === 'ok') {
+              this.#accept(result.state);
+              done = true;
+            } else if (result.kind === 'conflict') {
+              this.#accept(result.state);
+              retries += 1;
+              await this.#syncQuiet();
+            } else if (result.kind === 'transport') {
+              this.#onTransportError?.(result.message);
+              retries += 1;
+              await delay(this.#retryDelayMs);
+              await this.#syncQuiet();
+            } else if (result.kind === 'invalid') {
+              this.#onRejected?.(result.reason);
+              done = true;
+            } else {
+              this.#onRejected?.(result.kind);
+              done = true;
+            }
+          }
+          if (this.#destinationRequest?.key === request.key) {
+            this.#destinationRequest = null;
+          }
+        }
+      } finally {
+        this.#destinationRunning = null;
+      }
+    };
+    this.#destinationRunning = run();
+    return this.#destinationRunning;
   }
 
   #pump(): Promise<void> {
     if (this.#running !== null) {
       return this.#running;
     }
+    const epoch = this.#manualEpoch;
     const run = async (): Promise<void> => {
       try {
         while (!this.#disposed) {
+          // Un destino o una cancelación más recientes sustituyen a la cola
+          // cardinal: este bombeo no debe imponer una orden anterior.
+          if (this.#manualEpoch !== epoch) {
+            break;
+          }
           if (this.#command === null) {
             const next = this.#queue.shift();
             if (next === undefined) {
@@ -222,6 +529,7 @@ export class AuthoritativeMovementClient {
               // Secuencia y versión se determinan al procesar, no al encolar.
               sequence: this.#state.sequence + 1,
               expectedVersion: this.#state.version,
+              manualEpoch: this.#manualEpoch,
               attempt: 0,
             };
           }
@@ -273,6 +581,13 @@ export class AuthoritativeMovementClient {
         // reconciliación recibe la posición vigente, nunca la obsoleta.
         const authoritative = this.#accept(result.state);
         this.#onConflict?.(result.reason, authoritative);
+        if (command.manualEpoch !== this.#manualEpoch) {
+          // Una intención más reciente (destino o cancelación) sustituyó a esta
+          // orden: no se reencola, porque aplicarla ahora cancelaría el destino
+          // que el jugador acaba de elegir.
+          await this.#syncQuiet();
+          return false;
+        }
         if (intent.conflictRetries < this.#maxConflictRetries) {
           // La misma intención, con la clave intacta, vuelve al frente; al
           // procesarse tomará la secuencia y la versión reconciliadas.
@@ -309,6 +624,12 @@ export class AuthoritativeMovementClient {
       case 'transport':
         this.#onTransportError?.(result.message);
         command.attempt += 1;
+        if (command.manualEpoch !== this.#manualEpoch) {
+          // Una intención más reciente sustituye a este comando: reintentarlo
+          // lo aplicaría después del destino o de la cancelación elegidos.
+          this.#command = null;
+          return false;
+        }
         if (command.attempt <= this.#retryLimit) {
           // Mismo comando, misma clave y misma secuencia: si el servidor ya lo
           // había confirmado, la repetición devuelve la respuesta guardada.
@@ -369,6 +690,10 @@ export class AuthoritativeMovementClient {
     this.#onState?.(state);
     return state;
   }
+}
+
+function routeAlreadyCancelled(state: AuthoritativeState): boolean {
+  return state.route !== undefined && state.route !== null && state.route.status === 'cancelled';
 }
 
 function isState(value: AuthoritativeState | MoveApiResult): value is AuthoritativeState {

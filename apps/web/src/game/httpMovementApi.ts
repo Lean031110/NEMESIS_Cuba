@@ -97,15 +97,18 @@ export class HttpMovementApi implements MovementApi {
     }
   }
 
-  async move(input: {
-    readonly direction: MovementDirection;
-    readonly sequence: number;
-    readonly expectedVersion: number;
-    readonly idempotencyKey: string;
-    readonly signal: AbortSignal;
-  }): Promise<MoveApiResult> {
+  async #post(
+    path: string,
+    input: {
+      readonly body: unknown;
+      readonly sequence: number;
+      readonly expectedVersion: number;
+      readonly idempotencyKey: string;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<MoveApiResult> {
     try {
-      const response = await this.#fetch(this.#url('/players/me/movement'), {
+      const response = await this.#fetch(this.#url(path), {
         method: 'POST',
         headers: {
           ...this.#headers(),
@@ -114,8 +117,8 @@ export class HttpMovementApi implements MovementApi {
           'idempotency-key': input.idempotencyKey,
         },
         credentials: 'same-origin',
-        signal: input.signal,
-        body: JSON.stringify({ direction: input.direction, sequence: input.sequence }),
+        ...(input.signal === undefined ? {} : { signal: input.signal }),
+        body: JSON.stringify(input.body),
       });
       const parsed = await parseState(response);
       if ('playerId' in parsed) {
@@ -129,5 +132,52 @@ export class HttpMovementApi implements MovementApi {
     } catch (error) {
       return { kind: 'transport', message: String(error) };
     }
+  }
+
+  async move(input: {
+    readonly direction: MovementDirection;
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/movement', {
+      body: { direction: input.direction, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
+
+  async setDestination(input: {
+    readonly destination: { readonly x: number; readonly y: number };
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/movement/destination', {
+      body: { destination: input.destination, sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
+  }
+
+  async cancelDestination(input: {
+    readonly sequence: number;
+    readonly expectedVersion: number;
+    readonly idempotencyKey: string;
+    readonly signal?: AbortSignal;
+  }): Promise<MoveApiResult> {
+    return this.#post('/players/me/movement/destination/cancel', {
+      body: { sequence: input.sequence },
+      sequence: input.sequence,
+      expectedVersion: input.expectedVersion,
+      idempotencyKey: input.idempotencyKey,
+      signal: input.signal,
+    });
   }
 }
