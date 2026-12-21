@@ -145,8 +145,8 @@ export function HomeApp({
           <span className="live-dot">en vivo</span>
         </div>
         <p className="muted small">
-          El reloj del servidor sigue aunque cierres la pestaña. La siesta detiene tu tiempo de
-          personaje, no el del mundo.
+          El reloj del servidor sigue aunque cierres la pestaña. La siesta es una actividad de 30
+          segundos: no detiene el mundo ni tu tiempo de personaje.
         </p>
         <dl className="stat-row">
           <div>

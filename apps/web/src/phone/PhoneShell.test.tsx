@@ -75,8 +75,6 @@ function installFetch(): void {
           hunger: 100,
           mood: 'neutral',
           siesta: null,
-          timeOffsetMs: 0,
-          siestaWorldStartMs: null,
           version: 1,
           updatedAtMs: Date.now(),
           worldTimeMs: Date.now(),
