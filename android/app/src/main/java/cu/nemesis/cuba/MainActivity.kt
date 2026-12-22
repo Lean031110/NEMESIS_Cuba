@@ -107,6 +107,11 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onPause() {
+        CookieManager.getInstance().flush()
+        super.onPause()
+    }
+
     override fun onDestroy() {
         if (this::webView.isInitialized) {
             webView.stopLoading()
