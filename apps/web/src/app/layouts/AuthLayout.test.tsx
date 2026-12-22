@@ -59,9 +59,7 @@ describe('AuthLayout', () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Saltar al contenido' }));
     await user.tab();
-    expect(document.activeElement).toBe(
-      screen.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }),
-    );
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'NÉMESIS CUBA, inicio' }));
     await user.tab();
     const back = screen.getByRole('button', { name: 'Volver al portal' });
     expect(document.activeElement).toBe(back);
