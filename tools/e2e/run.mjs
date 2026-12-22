@@ -1743,29 +1743,27 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         expectedWalls,
       });
       const cancelFrom = network.length;
-      // Un control manual cancela el desplazamiento automático.
-      await page.keyboard.down('ArrowRight');
-      await sleep(120);
-      await page.keyboard.up('ArrowRight');
-      await page.waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 10_000 },
-      );
+      // La pulsación puede quedar entre frames: debe alcanzar el servidor
+      // aunque el navegador ya haya entregado keyup al pintar el siguiente.
+      await page.keyboard.press('ArrowRight', { delay: 120 });
+      const command = await waitForMovement(network, cancelFrom, 5000);
+      await command.ready;
+      assert.equal(command.status, 200);
+      assert.equal(JSON.parse(command.body).route.status, 'cancelled');
+      await page
+        .getByTestId('destination-status')
+        .filter({ hasText: 'cancelado' })
+        .waitFor({ timeout: 5000 });
       assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
       await settleMovement(page);
-      const manualMoves = await inspectMovements(network, cancelFrom);
-      if (manualMoves.length > 0) {
-        // El paso manual puede chocar con una pared: ese 422 documentado es
-        // admisible y no debe mover al personaje.
-        validateMovements(manualMoves, 'destino-cancelado (control manual)', {
+      validateMovements(
+        await inspectMovements(network, cancelFrom),
+        'destino-cancelado (control manual)',
+        {
           allowWall: true,
           expectedWalls,
-        });
-      }
+        },
+      );
     });
 
     await step('destino-cancelado-puntero-real', async () => {
