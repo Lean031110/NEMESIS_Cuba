@@ -303,22 +303,25 @@ function hudPosition(text) {
 }
 
 /**
- * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
- * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
- * un paso largo puede sobrepasar el objetivo y la vuelta siguiente lo corrige.
- */
-async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
-  await page.keyboard.down(key);
-  let reached = false;
+/** Mantiene la tecla hasta salir del radio y exige confirmación del servidor. */
+async function leavePlace(page, network, expectedWalls) {
+  const action = page.getByTestId('place-action');
+  const from = network.length;
+  const deadline = Date.now() + 15_000;
   try {
-    await page.waitForFunction(predicate, arg, { timeout: maxMs, polling: 100 });
-    reached = true;
-  } catch {
-    reached = false;
+    // Una tecla mantenida en Playwright no genera repetición del sistema.
+    // Repetir keydown con la tecla aún pulsada conserva KeyboardEvent.repeat.
+    do {
+      await page.keyboard.down('a');
+      await sleep(100);
+    } while ((await action.isEnabled()) && Date.now() < deadline);
   } finally {
-    await page.keyboard.up(key);
+    await page.keyboard.up('a');
   }
-  return reached;
+  await settleMovement(page);
+  const moves = await inspectMovements(network, from);
+  const { confirmed } = validateMovements(moves, 'lugar-al-alejarse', { expectedWalls });
+  assert.ok(confirmed > 0, 'alejarse requiere un movimiento confirmado por el servidor');
 }
 
 /** Posición confirmada actual del HUD. */
@@ -1435,14 +1438,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('lugar-al-alejarse', async () => {
-      const left = await holdKey(
-        page,
-        'a',
-        () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
-        undefined,
-        15_000,
-      );
-      assert.equal(left, true, 'al caminar debe salir del radio del lugar');
+      await leavePlace(page, network, expectedWalls);
       assert.equal(
         await page.getByTestId('place-action').isEnabled(),
         false,
