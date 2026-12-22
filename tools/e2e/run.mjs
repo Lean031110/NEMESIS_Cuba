@@ -1983,7 +1983,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.waitForFunction(
         () => {
           const button = document.querySelector('[data-testid="destination-cancel"]');
-          return button instanceof HTMLButtonElement && !button.disabled;
+          return button instanceof window.HTMLButtonElement && !button.disabled;
         },
         undefined,
         { timeout: 5_000 },
