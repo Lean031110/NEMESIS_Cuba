@@ -16,6 +16,7 @@ import type {
   RevolicoListingView,
   StateProductView,
 } from '../api/types';
+import { useConnectivity } from '../connectivity';
 import { formatMinor } from './format';
 
 export interface EconomyAppProps {
@@ -38,6 +39,10 @@ async function settle<T>(
 type Tab = 'cartera' | 'bodega' | 'precios' | 'empleo' | 'revolico' | 'negocios';
 
 export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
+  // Sin confirmación del servidor no se muestra un saldo antiguo como si fuera
+  // actual: la cartera pasa a «—» y las operaciones quedan desactivadas.
+  const connectivity = useConnectivity();
+  const confirmed = connectivity.isOnline;
   const [tab, setTab] = useState<Tab>('cartera');
   const [wallet, setWallet] = useState<EconomyWalletView | null>(null);
   const [rate, setRate] = useState<CadecaRatePublic | null>(null);
@@ -64,12 +69,20 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const companyRequest = useRef(0);
+  const walletRequest = useRef(0);
 
   const load = useCallback(async (): Promise<void> => {
     setError(null);
     const failures: unknown[] = [];
+    const walletRequestId = ++walletRequest.current;
     await Promise.all([
-      settle(api.wallet(), setWallet, failures),
+      settle(
+        api.wallet(),
+        (value) => {
+          if (confirmed && walletRequestId === walletRequest.current) setWallet(value);
+        },
+        failures,
+      ),
       settle(api.cadecaRate(), setRate, failures),
       settle(api.products(), setProducts, failures),
       settle(
@@ -90,11 +103,17 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
       ),
     ]);
     if (failures.length > 0) setError(errorLabel(failures[0]));
-  }, [api]);
+  }, [api, confirmed]);
 
   useEffect(() => {
+    if (!confirmed) {
+      // Invalida también las lecturas que comenzaron antes de perder conexión.
+      walletRequest.current += 1;
+      setWallet(null);
+      return;
+    }
     void load();
-  }, [load]);
+  }, [confirmed, load]);
 
   async function action(run: () => Promise<string>): Promise<void> {
     setBusy(true);
@@ -191,16 +210,20 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
     <div className="app-scroll economy-app" data-testid="economy-app">
       <section className="wallet-hero">
         <p className="eyebrow">Cartera del personaje</p>
-        <h2>{wallet === null ? '—' : formatMinor(wallet.balances.CUP)}</h2>
+        <h2>{wallet === null || !confirmed ? '—' : formatMinor(wallet.balances.CUP)}</h2>
         <div className="wallet-sub">
-          <span>NEM {wallet === null ? '—' : formatMinor(wallet.balances.NEM, 'NEM')}</span>
           <span>
-            CUP-R {wallet === null ? '—' : formatMinor(wallet.balances['CUP-R'], 'CUP-R')}
+            NEM {wallet === null || !confirmed ? '—' : formatMinor(wallet.balances.NEM, 'NEM')}
+          </span>
+          <span>
+            CUP-R{' '}
+            {wallet === null || !confirmed ? '—' : formatMinor(wallet.balances['CUP-R'], 'CUP-R')}
           </span>
         </div>
-        <p className="muted small">
-          La compra y la conversión las confirma el servidor; el saldo de la vista es una proyección
-          del libro contable.
+        <p className="muted small" data-testid="wallet-unconfirmed">
+          {confirmed
+            ? 'La compra y la conversión las confirma el servidor; el saldo de la vista es una proyección del libro contable.'
+            : 'Sin confirmación del servidor: el saldo no está disponible y no se pueden completar operaciones.'}
         </p>
       </section>
 
@@ -252,7 +275,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   type="button"
                   className="ghost"
                   onClick={() => void quoteNem()}
-                  disabled={busy}
+                  disabled={busy || !confirmed}
                 >
                   Cotizar
                 </button>
@@ -267,7 +290,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   <button
                     type="button"
                     className="primary"
-                    disabled={busy}
+                    disabled={busy || !confirmed}
                     onClick={() =>
                       void action(async () => {
                         const result = await api.convertCadeca(quote.nemMinor);
@@ -319,7 +342,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                   <button
                     type="button"
                     className="primary small"
-                    disabled={busy || product.stockUnits < 1}
+                    disabled={busy || !confirmed || product.stockUnits < 1}
                     onClick={() =>
                       void action(async () => {
                         const result = await api.buyProduct(product.productId, quantity);
@@ -385,7 +408,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
               <button
                 type="button"
                 className="primary small"
-                disabled={busy || vacancy.filled >= vacancy.positions}
+                disabled={busy || !confirmed || vacancy.filled >= vacancy.positions}
                 onClick={() =>
                   void action(async () => {
                     const employment = await api.economyApplyForJob(vacancy.jobId);
@@ -418,7 +441,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
               <button
                 type="button"
                 className="primary small"
-                disabled={busy}
+                disabled={busy || !confirmed}
                 onClick={() =>
                   void action(async () => {
                     const result = await api.buyRevolico(listing.listingId, 1);
@@ -456,7 +479,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                 <button
                   type="button"
                   className="ghost small"
-                  disabled={busy}
+                  disabled={busy || !confirmed}
                   onClick={() => void openCompany(company.companyId)}
                 >
                   Abrir
@@ -523,7 +546,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                 <button
                   type="button"
                   className="primary"
-                  disabled={busy || facilityId === '' || recipeId === ''}
+                  disabled={busy || !confirmed || facilityId === '' || recipeId === ''}
                   onClick={() =>
                     void action(async () => {
                       const order = await api.economyCreateProductionOrder(
@@ -575,7 +598,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     <button
                       type="button"
                       className="ghost small"
-                      disabled={busy || available < 1}
+                      disabled={busy || !confirmed || available < 1}
                       onClick={() =>
                         void action(async () => {
                           await api.economyReserveInventory(
@@ -623,7 +646,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                 <button
                   type="button"
                   className="primary"
-                  disabled={busy || reserveGoodId === ''}
+                  disabled={busy || !confirmed || reserveGoodId === ''}
                   onClick={() =>
                     void action(async () => {
                       await api.economyReserveInventory(
@@ -654,7 +677,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     <button
                       type="button"
                       className="ghost small"
-                      disabled={busy}
+                      disabled={busy || !confirmed}
                       onClick={() =>
                         void action(async () => {
                           await api.economyReleaseReservation(reservation.reservationId);
@@ -723,7 +746,9 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                     <button
                       type="button"
                       className="primary"
-                      disabled={busy || supplierCompanyId === '' || supplierGoodId === ''}
+                      disabled={
+                        busy || !confirmed || supplierCompanyId === '' || supplierGoodId === ''
+                      }
                       onClick={() =>
                         void action(async () => {
                           const order = await api.economyCreateSupplierOrder(
@@ -782,7 +807,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                       <button
                         type="button"
                         className="primary small"
-                        disabled={busy}
+                        disabled={busy || !confirmed}
                         onClick={() =>
                           void action(async () => {
                             await api.economyReceiveShipment(shipment.shipmentId, true);
@@ -796,7 +821,7 @@ export function EconomyApp({ api, onChanged }: EconomyAppProps): JSX.Element {
                       <button
                         type="button"
                         className="ghost small"
-                        disabled={busy}
+                        disabled={busy || !confirmed}
                         onClick={() =>
                           void action(async () => {
                             await api.economyReceiveShipment(shipment.shipmentId, false);

@@ -45,6 +45,7 @@ const DESTINATION_LABELS: Readonly<Record<DestinationStatus, string>> = {
   none: 'Sin destino',
   walking: 'Caminando al destino',
   arrived: 'Llegaste al destino',
+  cancelling: 'Cancelando destino…',
   cancelled: 'Destino cancelado',
   unreachable: 'No se puede caminar hasta ahí',
   not_synchronized: 'Esperando la posición del servidor',

@@ -61,7 +61,7 @@ const DESTINATION_COLOR = 0xf97316;
 const ROUTE_COLOR = 0x7dd3fc;
 /** Resultado visible de un destino pedido por el jugador. */
 export type DestinationStatus =
-  'none' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
+  'none' | 'cancelling' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
 
 export type CameraMode = 'follow' | 'free';
 
@@ -127,6 +127,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #placeAvailable = false;
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
+  #pendingCancel: Promise<void> | null = null;
   #shownRouteId: string | null = null;
   #routeGraphics?: Phaser.GameObjects.Graphics;
   #destinationMarker?: Phaser.GameObjects.Arc;
@@ -286,6 +287,17 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
+    // Una pulsación breve puede empezar y terminar entre dos frames. Capturar
+    // el inicio para interrumpir la ruta; update gestiona la tecla mantenida.
+    for (const direction of ['north', 'south', 'east', 'west'] as const) {
+      for (const key of this.#keys[direction]) {
+        key.on('down', () => {
+          if (!this.#isActive() || this.#destination === null) return;
+          this.#lastIntent = this.time.now;
+          this.manualStep(direction);
+        });
+      }
+    }
   }
 
   /**
@@ -446,8 +458,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-        void this.#client.cancelTravel();
+        this.setDestination(null);
       }
       this.#selectedPlaceId = hit.id;
       this.#onSelectPlace(hit.id);
@@ -509,19 +520,39 @@ export class NeighborhoodScene extends Phaser.Scene {
    * cualquier recorrido automático antes de enviar la intención.
    */
   manualStep(direction: MovementDirection): void {
-    if (this.#destination !== null) {
-      this.#clearDestination('cancelled');
-    }
-    void this.#client.intend(direction);
+    const command = this.#client.intend(direction);
+    if (this.#destination !== null) this.#awaitCancellation(command);
+  }
+
+  #awaitCancellation(pending: Promise<void>): void {
+    this.#clearDestination('cancelling');
+    this.#pendingCancel = pending;
+    void pending.then(() => {
+      // Otro destino puede haber sustituido esta intención durante la espera.
+      if (this.#pendingCancel !== pending) return;
+      this.#pendingCancel = null;
+      const state = this.#client.state;
+      const route = state?.route;
+      if (state && route?.status === 'active') {
+        this.#syncServerRoute(state);
+      } else if (route) {
+        this.#clearDestination(
+          route.status === 'arrived' ? 'arrived' : 'cancelled',
+          route.destination,
+        );
+      } else {
+        this.#clearDestination('not_synchronized');
+      }
+    });
   }
 
   setDestination(point: PlayerPosition | null): void {
     if (point === null) {
-      const hadDestination = this.#destination !== null;
-      this.#clearDestination('cancelled');
-      if (hadDestination) void this.#client.cancelTravel();
+      if (this.#destination === null || this.#pendingCancel !== null) return;
+      this.#awaitCancellation(this.#client.cancelTravel());
       return;
     }
+    this.#pendingCancel = null;
     const state = this.#client.state;
     // La ruta del cliente es solo previsualización. El servidor calcula la
     // ruta canónica al recibir la intención de destino.
@@ -827,20 +858,17 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
     // La ruta autoritativa viene del servidor; el cliente solo la dibuja y
     // consulta su avance a un ritmo acotado, nunca por frame.
-    this.#syncServerRoute(state);
+    if (!this.#pendingCancel) this.#syncServerRoute(state);
 
     // El control manual de teclado siempre manda: el servidor cancela la ruta
     // activa al recibir la intención cardinal.
     const pressed = this.#pressedDirection();
     if (pressed !== null) {
-      if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-      }
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
         return;
       }
       this.#lastIntent = time;
-      void this.#client.intend(pressed);
+      this.manualStep(pressed);
       return;
     }
     if (this.#destination !== null && time - this.#lastRefresh >= ROUTE_REFRESH_MS) {

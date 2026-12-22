@@ -189,15 +189,17 @@ async function main() {
         assert.equal(later.tick, 1);
       });
 
-      await test('la pausa congela el reloj y la reanudación lo continúa', async () => {
-        const paused = await game.pauseClock(WORLD, 61_000, 'evento de prueba');
-        assert.equal(paused.paused, true);
-        const frozen = await game.getClock(WORLD, 121_000);
-        assert.equal(frozen.worldTimeMs, 61_000);
-        const resumed = await game.resumeClock(WORLD, 121_000);
-        assert.equal(resumed.paused, false);
+      await test('el reloj no se puede pausar y cuenta la desconexión completa', async () => {
+        assert.equal(typeof game.pauseClock, 'undefined');
+        assert.equal(typeof game.resumeClock, 'undefined');
         const after = await game.getClock(WORLD, 181_000);
-        assert.equal(after.worldTimeMs, 121_000);
+        assert.equal(after.worldTimeMs, 181_000);
+        assert.equal(after.paused, undefined);
+        // Ningún escritor puede congelar el reloj: la base lo rechaza.
+        await assert.rejects(
+          pool.query('UPDATE game_world_clock SET paused_at_ms = 61000'),
+          /game_world_clock/,
+        );
       });
     });
 
@@ -210,21 +212,26 @@ async function main() {
         assert.equal(later.hunger, 96);
       });
 
-      await test('la siesta dura 30 s y no consume vida', async () => {
+      await test('la siesta dura 30 s reales y el tiempo no se detiene', async () => {
         const start = await game.startSiesta(WORLD, characterId, 4_000_000);
         assert.equal(start.siesta.endsAtMs - start.siesta.startedAtMs, 30_000);
         const during = await game.getLife(WORLD, characterId, 4_020_000);
-        assert.equal(during.energy, start.energy);
+        assert.ok(during.energy < start.energy, 'las necesidades avanzan durante la siesta');
+        assert.ok(during.hunger < start.hunger);
         assert.equal(during.siesta.startedAtMs, start.siesta.startedAtMs);
-        assert.equal(during.worldTimeMs, start.worldTimeMs);
+        assert.equal(during.worldTimeMs, 4_020_000);
+        const clockDuring = await game.getClock(WORLD, 4_020_000);
+        assert.equal(during.worldTimeMs, clockDuring.worldTimeMs);
       });
 
-      await test('al completar recupera 25 puntos una sola vez', async () => {
+      await test('al completar recupera energía una sola vez', async () => {
+        const before = await game.getLife(WORLD, characterId, 4_029_999);
         const completed = await game.getLife(WORLD, characterId, 4_030_000);
         assert.equal(completed.siesta, null);
-        assert.equal(completed.energy, Math.min(100, 97 + 25));
-        const repeated = await game.getLife(WORLD, characterId, 4_030_001);
-        assert.equal(repeated.energy, completed.energy);
+        assert.ok(completed.energy > before.energy, 'la recuperación se aplica al completar');
+        const repeated = await game.getLife(WORLD, characterId, 4_031_000);
+        assert.ok(repeated.hunger < completed.hunger, 'el mundo no se congela tras la siesta');
+        assert.equal(repeated.worldTimeMs, 4_031_000);
       });
 
       await test('dos inicios concurrentes no duplican la siesta', async () => {
@@ -1783,22 +1790,27 @@ async function main() {
         assert.equal(rest.json().siesta.endsAtMs - rest.json().siesta.startedAtMs, 30_000);
       });
 
-      await test('la siesta conserva el desplazamiento al completarse y tras reiniciar', async () => {
-        const start = 5_100_000;
-        const base = (await game.getLife(WORLD, characterId, start)).timeOffsetMs;
+      await test('la siesta no congela el reloj y sobrevive al reinicio', async () => {
+        // Se parte después de cualquier siesta abierta por el endpoint HTTP.
+        const start = 5_160_000;
+        const before = await game.getLife(WORLD, characterId, start);
+        const started = await game.startSiesta(WORLD, characterId, start);
+        assert.equal(started.siesta.startedAtMs, start);
         const during = await game.getLife(WORLD, characterId, start + 20_000);
         assert.ok(during.siesta);
-        assert.equal(during.timeOffsetMs, base);
+        assert.equal(during.worldTimeMs, start + 20_000, 'el reloj del personaje es el mundial');
+        assert.ok(during.hunger < before.hunger, 'las necesidades siguen avanzando');
         const completed = await game.getLife(WORLD, characterId, start + 30_000);
         assert.equal(completed.siesta, null);
-        assert.equal(completed.timeOffsetMs, base + 30_000);
         const clockAt30 = await game.getClock(WORLD, start + 30_000);
-        assert.equal(completed.worldTimeMs, clockAt30.worldTimeMs - base - 30_000);
+        assert.equal(completed.worldTimeMs, clockAt30.worldTimeMs);
+        assert.ok(completed.energy > during.energy, 'la recuperación se aplica al completar');
         const later = await game.getLife(WORLD, characterId, start + 300_000);
         const clockLater = await game.getClock(WORLD, start + 300_000);
-        assert.equal(later.timeOffsetMs, base + 30_000);
-        assert.equal(later.worldTimeMs, clockLater.worldTimeMs - base - 30_000);
+        assert.equal(later.worldTimeMs, clockLater.worldTimeMs);
+        assert.ok(later.energy < completed.energy, 'la recuperación no se repite');
         const repeated = await game.getLife(WORLD, characterId, start + 300_000);
+        assert.equal(repeated.energy, later.energy);
         assert.equal(repeated.worldTimeMs, later.worldTimeMs);
         const restartedPool = createPgPool({
           connectionString: pool.options.connectionString,
@@ -1808,7 +1820,8 @@ async function main() {
         try {
           const restarted = new GameStore({ pool: restartedPool });
           const persisted = await restarted.getLife(WORLD, characterId, start + 300_000);
-          assert.equal(persisted.timeOffsetMs, base + 30_000);
+          assert.equal(persisted.siesta, null);
+          assert.equal(persisted.energy, later.energy);
           assert.equal(persisted.worldTimeMs, later.worldTimeMs);
         } finally {
           await restartedPool.end();
@@ -1817,21 +1830,20 @@ async function main() {
 
       await test('los límites 29 999 / 30 000 / 31 000 ms y las lecturas concurrentes son idempotentes', async () => {
         const start = 6_000_000;
-        const base = (await game.getLife(WORLD, characterId, start)).timeOffsetMs;
+        await game.getLife(WORLD, characterId, start);
         await game.startSiesta(WORLD, characterId, start);
         const before = await game.getLife(WORLD, characterId, start + 29_999);
         assert.ok(before.siesta);
         const at30 = await game.getLife(WORLD, characterId, start + 30_000);
         assert.equal(at30.siesta, null);
-        assert.equal(at30.timeOffsetMs, base + 30_000);
+        assert.ok(at30.energy > before.energy, 'la recuperación llega una sola vez');
         const at31 = await game.getLife(WORLD, characterId, start + 31_000);
-        assert.equal(at31.timeOffsetMs, base + 30_000);
+        assert.ok(at31.energy < at30.energy, 'no se repite la recuperación');
+        assert.ok(Math.abs(at31.energy - (at30.energy - 3 / 3600)) < 0.01);
         const clock = await game.getClock(WORLD, start + 31_000);
-        assert.equal(at31.worldTimeMs, clock.worldTimeMs - base - 30_000);
+        assert.equal(at31.worldTimeMs, clock.worldTimeMs);
 
         const concurrentStart = 7_000_000;
-        const baseConcurrent = (await game.getLife(WORLD, characterId, concurrentStart))
-          .timeOffsetMs;
         await game.startSiesta(WORLD, characterId, concurrentStart);
         const reads = await Promise.all(
           Array.from({ length: 10 }, () =>
@@ -1839,13 +1851,10 @@ async function main() {
           ),
         );
         assert.ok(reads.every((read) => read.siesta === null));
-        assert.ok(reads.every((read) => read.timeOffsetMs === baseConcurrent + 30_000));
+        assert.ok(reads.every((read) => read.energy === reads[0].energy));
+        assert.ok(reads.every((read) => read.hunger === reads[0].hunger));
         const clockConcurrent = await game.getClock(WORLD, concurrentStart + 31_000);
-        assert.ok(
-          reads.every(
-            (read) => read.worldTimeMs === clockConcurrent.worldTimeMs - baseConcurrent - 30_000,
-          ),
-        );
+        assert.ok(reads.every((read) => read.worldTimeMs === clockConcurrent.worldTimeMs));
       });
 
       await test('la API de NPC crea, lista y decide', async () => {

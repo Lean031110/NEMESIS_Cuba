@@ -19,7 +19,7 @@ import {
   type PolicyStatus,
   type PolicyView,
 } from './policy.js';
-import { WorldClockStore, characterWorldTimeAt, type ClockView } from './clock.js';
+import { WorldClockStore, worldTimeAt, type ClockView } from './clock.js';
 import { InventoryStore, type InventoryItem } from './inventory.js';
 import { LifeStore, type LifeView } from './life.js';
 import {
@@ -83,7 +83,7 @@ export type {
 } from './social.js';
 export type { WorldEventView } from './events.js';
 export type { AppendAuditInput, AuditActorKind, AuditEntry } from './audit.js';
-export { WorldClockStore, characterWorldTimeAt, tickAt, worldTimeAt } from './clock.js';
+export { WorldClockStore, tickAt, worldTimeAt } from './clock.js';
 export type { ClockRow, ClockView } from './clock.js';
 export { InventoryStore } from './inventory.js';
 export type { InventoryItem } from './inventory.js';
@@ -179,14 +179,15 @@ export class GameStore {
 
   async getLife(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
     const clock = await this.clock.row(worldId, nowMs);
-    const life = await this.life.get(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    const life = await this.life.get(worldId, characterId, nowMs);
+    // Todos los personajes observan el mismo reloj mundial, sin compensaciones.
+    return { ...life, worldTimeMs: worldTimeAt(clock, nowMs) };
   }
 
   async startSiesta(worldId: string, characterId: string, nowMs: number): Promise<LifeSnapshot> {
     const clock = await this.clock.row(worldId, nowMs);
-    const life = await this.life.startSiesta(worldId, characterId, nowMs, clock);
-    return { ...life, worldTimeMs: characterWorldTimeAt(clock, nowMs, life) };
+    const life = await this.life.startSiesta(worldId, characterId, nowMs);
+    return { ...life, worldTimeMs: worldTimeAt(clock, nowMs) };
   }
 
   async listInventory(worldId: string, characterId: string): Promise<InventoryItem[]> {
@@ -498,14 +499,6 @@ export class GameStore {
     options: { limit?: number; offset?: number } = {},
   ): Promise<{ items: AuditEntry[]; total: number }> {
     return this.audit.list(worldId, options);
-  }
-
-  async pauseClock(worldId: string, nowMs: number, reason: string): Promise<ClockView> {
-    return this.clock.pause(worldId, nowMs, reason);
-  }
-
-  async resumeClock(worldId: string, nowMs: number): Promise<ClockView> {
-    return this.clock.resume(worldId, nowMs);
   }
 
   async listNpcs(worldId: string): Promise<NpcAgentView[]> {
