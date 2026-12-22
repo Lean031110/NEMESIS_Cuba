@@ -23,6 +23,24 @@ Ningún dictamen técnico autoriza la distribución. Los cuatro glifos UI-MISC-0
 - El stub incluye `provenanceGate` y `provenanceEvidence` por recurso. Revisar la integración de #64 en `docs/art/ASSET_INTEGRATION_REVIEW_2026-12-22.md`: no se integraron binarios.
 - `provenance.py --check` también falla si un recurso rompe la compuerta de distribución.
 
+### Expediente de derechos por recurso
+
+`rights_dossier.py` genera un expediente solo de metadatos por cada uno de los
+844 recursos: titular, fuente original, licencia, permiso de redistribución,
+atribución, hash, firma del titular, estado de aprobación y lista de faltantes.
+No lee, copia ni publica binarios; usa solo el manifiesto. El estado de
+aprobación queda en `PENDING_SOURCE_VALIDATION` o `EXCLUIDO_TECNICO` mientras
+falten datos, y el export CSV neutraliza fórmulas de hoja de cálculo.
+
+```sh
+python3 tools/asset-audit/rights_dossier.py
+python3 tools/asset-audit/rights_dossier.py --check
+python3 -m unittest tools/asset-audit/test_rights_dossier.py -v
+```
+
+Salidas: `docs/art/rights-dossier-2026-12-22.json` (expediente por recurso) y
+`docs/art/rights-dossier-2026-12-22.missing.csv` (informe de faltantes).
+
 ## Requisitos
 
 <!-- /coderabbit-ai-generated:v1 -->

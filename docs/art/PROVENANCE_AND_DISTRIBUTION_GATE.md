@@ -48,6 +48,12 @@ expediente.
   `distribution_ready` distinto de `false`.
 - `tools/asset-audit/provenance.py --check`: falla si el manifiesto rompe la
   compuerta de distribución.
+- `tools/asset-audit/rights_dossier.py`: genera el expediente de derechos por
+  recurso desde el manifiesto, sin leer binarios. Salidas:
+  `docs/art/rights-dossier-2026-12-22.json` (titular, fuente original,
+  licencia, permiso de redistribución, atribución, hash, firma, estado y
+  faltantes) y `docs/art/rights-dossier-2026-12-22.missing.csv` (informe de
+  faltantes con celdas seguras frente a fórmulas).
 - `docs/art/provenance-review.csv`: lista de revisión por recurso con columnas
   de titular, licencia, permiso de redistribución y atribución en «Sin
   acreditar». No es una licencia.
