@@ -287,6 +287,17 @@ export class NeighborhoodScene extends Phaser.Scene {
         keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.LEFT),
       ],
     };
+    // Una pulsación breve puede empezar y terminar entre dos frames. Capturar
+    // el inicio para interrumpir la ruta; update gestiona la tecla mantenida.
+    for (const direction of ['north', 'south', 'east', 'west'] as const) {
+      for (const key of this.#keys[direction]) {
+        key.on('down', () => {
+          if (!this.#isActive() || this.#destination === null) return;
+          this.#lastIntent = this.time.now;
+          this.manualStep(direction);
+        });
+      }
+    }
   }
 
   /**
@@ -509,35 +520,36 @@ export class NeighborhoodScene extends Phaser.Scene {
    * cualquier recorrido automático antes de enviar la intención.
    */
   manualStep(direction: MovementDirection): void {
-    if (this.#destination !== null) {
-      this.#clearDestination('cancelled');
-    }
-    void this.#client.intend(direction);
+    const command = this.#client.intend(direction);
+    if (this.#destination !== null) this.#awaitCancellation(command);
+  }
+
+  #awaitCancellation(pending: Promise<void>): void {
+    this.#clearDestination('cancelling');
+    this.#pendingCancel = pending;
+    void pending.then(() => {
+      // Otro destino puede haber sustituido esta intención durante la espera.
+      if (this.#pendingCancel !== pending) return;
+      this.#pendingCancel = null;
+      const state = this.#client.state;
+      const route = state?.route;
+      if (state && route?.status === 'active') {
+        this.#syncServerRoute(state);
+      } else if (route) {
+        this.#clearDestination(
+          route.status === 'arrived' ? 'arrived' : 'cancelled',
+          route.destination,
+        );
+      } else {
+        this.#clearDestination('not_synchronized');
+      }
+    });
   }
 
   setDestination(point: PlayerPosition | null): void {
     if (point === null) {
       if (this.#destination === null || this.#pendingCancel !== null) return;
-      this.#clearDestination('cancelling');
-      const pending = this.#client.cancelTravel();
-      this.#pendingCancel = pending;
-      void pending.then(() => {
-        // Otro destino puede haber sustituido esta intención durante la espera.
-        if (this.#pendingCancel !== pending) return;
-        this.#pendingCancel = null;
-        const state = this.#client.state;
-        const route = state?.route;
-        if (state && route?.status === 'active') {
-          this.#syncServerRoute(state);
-        } else if (route) {
-          this.#clearDestination(
-            route.status === 'arrived' ? 'arrived' : 'cancelled',
-            route.destination,
-          );
-        } else {
-          this.#clearDestination('not_synchronized');
-        }
-      });
+      this.#awaitCancellation(this.#client.cancelTravel());
       return;
     }
     this.#pendingCancel = null;
@@ -852,14 +864,11 @@ export class NeighborhoodScene extends Phaser.Scene {
     // activa al recibir la intención cardinal.
     const pressed = this.#pressedDirection();
     if (pressed !== null) {
-      if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-      }
       if (time - this.#lastIntent < INTENT_INTERVAL_MS) {
         return;
       }
       this.#lastIntent = time;
-      void this.#client.intend(pressed);
+      this.manualStep(pressed);
       return;
     }
     if (this.#destination !== null && time - this.#lastRefresh >= ROUTE_REFRESH_MS) {

@@ -319,23 +319,25 @@ function hudPosition(text) {
   return match === null ? null : { x: Number(match[1]), y: Number(match[2]) };
 }
 
-/**
- * Mantiene una tecla de movimiento hasta que el HUD confirmado cumpla una
- * condición o se agote el tiempo acotado. Devuelve si la condición se cumplió:
- * un paso largo puede sobrepasar el objetivo y la vuelta siguiente lo corrige.
- */
-async function holdKey(page, key, predicate, arg, maxMs = 8_000) {
-  await page.keyboard.down(key);
-  let reached = false;
+/** Mantiene la tecla hasta salir del radio y exige confirmación del servidor. */
+async function leavePlace(page, network, expectedWalls) {
+  const action = page.getByTestId('place-action');
+  const from = network.length;
+  const deadline = Date.now() + 15_000;
   try {
-    await page.waitForFunction(predicate, arg, { timeout: maxMs, polling: 100 });
-    reached = true;
-  } catch {
-    reached = false;
+    // Una tecla mantenida en Playwright no genera repetición del sistema.
+    // Repetir keydown con la tecla aún pulsada conserva KeyboardEvent.repeat.
+    do {
+      await page.keyboard.down('a');
+      await sleep(100);
+    } while ((await action.isEnabled()) && Date.now() < deadline);
   } finally {
-    await page.keyboard.up(key);
+    await page.keyboard.up('a');
   }
-  return reached;
+  await settleMovement(page);
+  const moves = await inspectMovements(network, from);
+  const { confirmed } = validateMovements(moves, 'lugar-al-alejarse', { expectedWalls });
+  assert.ok(confirmed > 0, 'alejarse requiere un movimiento confirmado por el servidor');
 }
 
 /** Posición confirmada actual del HUD. */
@@ -1536,14 +1538,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('lugar-al-alejarse', async () => {
-      const left = await holdKey(
-        page,
-        'a',
-        () => document.querySelector('[data-testid="place-action"]')?.disabled === true,
-        undefined,
-        15_000,
-      );
-      assert.equal(left, true, 'al caminar debe salir del radio del lugar');
+      await leavePlace(page, network, expectedWalls);
       assert.equal(
         await page.getByTestId('place-action').isEnabled(),
         false,
@@ -1848,40 +1843,27 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         expectedWalls,
       });
       const cancelFrom = network.length;
-      // Un control manual cancela el desplazamiento automático. Se prueban
-      // varias direcciones porque una pared a la derecha hace que el paso
-      // manual se rechace y el destino siga caminando: el criterio es que el
-      // control manual cancele, no que una dirección concreta esté libre.
-      let cancelled = false;
-      for (const key of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
-        await page.keyboard.down(key);
-        await sleep(120);
-        await page.keyboard.up(key);
-        cancelled = await page
-          .waitForFunction(
-            () =>
-              (
-                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-              ).includes('cancelado'),
-            undefined,
-            { timeout: 3_000 },
-          )
-          .then(() => true)
-          .catch(() => false);
-        if (cancelled) break;
-      }
-      assert.equal(cancelled, true, 'un control manual debe cancelar el destino');
+      // La pulsación puede quedar entre frames: debe alcanzar el servidor
+      // aunque el navegador ya haya entregado keyup al pintar el siguiente.
+      await page.keyboard.press('ArrowRight', { delay: 120 });
+      const command = await waitForMovement(network, cancelFrom, 5000);
+      await command.ready;
+      assert.equal(command.status, 200);
+      assert.equal(JSON.parse(command.body).route.status, 'cancelled');
+      await page
+        .getByTestId('destination-status')
+        .filter({ hasText: 'cancelado' })
+        .waitFor({ timeout: 5000 });
       assert.equal(await page.getByTestId('destination-cancel').isEnabled(), false);
       await settleMovement(page);
-      const manualMoves = await inspectMovements(network, cancelFrom);
-      if (manualMoves.length > 0) {
-        // El paso manual puede chocar con una pared: ese 422 documentado es
-        // admisible y no debe mover al personaje.
-        validateMovements(manualMoves, 'destino-cancelado (control manual)', {
+      validateMovements(
+        await inspectMovements(network, cancelFrom),
+        'destino-cancelado (control manual)',
+        {
           allowWall: true,
           expectedWalls,
-        });
-      }
+        },
+      );
     });
 
     await step('destino-cancelado-puntero-real', async () => {
