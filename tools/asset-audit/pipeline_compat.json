@@ -1,0 +1,278 @@
+{
+  "schema": "nemesis.pipeline-compat/1",
+  "audit_date": "2026-12-11",
+  "references": {
+    "main": {
+      "sha": "ffb133182dff1106b03e816789fd5e1c05a79174",
+      "historical_audit_base": "d93bb5a0e27cca015977f7b5478de839dc830225",
+      "observation": "NeighborhoodScene delega en drawTerritoryScene; el territorio, las carreteras, los parques y los edificios siguen dibujandose con Phaser Graphics. No se referencia ningun PNG/JSON del paquete de arte de la PR #2."
+    },
+    "pr_37": {
+      "branch": "feature/world-content-registry",
+      "sha": "e2b5ee83e041ddd338877d871ed035c8d404459c",
+      "contract": "docs/world-content/CONTRACTS.md (2.0.0)",
+      "observation": "getContentRefs() devuelve referencias; el demo camaguey-demo/assets.json usa marcadores sinteticos y declara que ningun binario proviene de la PR #2."
+    },
+    "pr_43": {
+      "branch": "feature/national-territory-frontend",
+      "sha": "0c730a39a97c5bf84bee54c576bd2e5678bb7cc8",
+      "merged_in_main": "ffb133182dff1106b03e816789fd5e1c05a79174",
+      "registry": "tools/world-content/content/assets/registry.json",
+      "format": "nemesis.asset-registry/1",
+      "observation": "Integrada en main. El registro mantiene 20 entradas, todas kind=code-drawn-placeholder, file=null, sha256=null, status=draft, licencia LicenseRef-Nemesis-Proprietary."
+    }
+  },
+  "registry_contract": {
+    "format": "nemesis.asset-registry/1",
+    "version": "1.0.0",
+    "assets_field": "assets",
+    "asset_kinds": ["image", "sprite-sheet"],
+    "asset_id_pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+    "statuses": ["draft", "review", "approved", "rejected"],
+    "required_fields": [
+      "assetId",
+      "kind",
+      "author",
+      "originUrl",
+      "license",
+      "file",
+      "sha256",
+      "status",
+      "note"
+    ],
+    "metadata_outside_assets": true,
+    "rule": "Solo se exportan imagenes visuales aprobadas. Guias, tokens, metadatos de componentes y sidecars de atlas van en un arreglo metadata separado; nunca se inventan kinds nuevos."
+  },
+  "first_neighborhood": {
+    "source": "packages/domain/src/neighborhood.ts y packages/npc/src/first-neighborhood.ts",
+    "places": [
+      {
+        "placeId": "bodega-la-esquina",
+        "kind": "bodega",
+        "icons": [
+          "assets/ui/icons/apps/icon-bodega-*.png",
+          "assets/ui/icons/edificios/edificio-bodega-edificio-*.png"
+        ],
+        "building_prefab": "GAP: no hay prefab de bodega; solo kit generico de fachadas y la muestra de arquitectura por epocas.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "consultorio-28",
+        "kind": "consultorio",
+        "icons": [
+          "assets/ui/icons/apps/icon-salud-*.png",
+          "assets/ui/icons/edificios/edificio-policlinico-*.png"
+        ],
+        "building_prefab": "GAP: no hay prefab de consultorio; el icono de policlinico puede representar el destino.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "escuela-republica",
+        "kind": "escuela",
+        "icons": [
+          "assets/ui/icons/apps/icon-educacion-*.png",
+          "assets/ui/icons/edificios/edificio-escuela-*.png"
+        ],
+        "building_prefab": "GAP: no hay prefab de escuela.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "parque-central",
+        "kind": "parque",
+        "icons": ["assets/ui/icons/edificios/edificio-parque-*.png"],
+        "building_prefab": "GAP: no hay prefab de parque; props (palma, farola, banco, arbusto) si estan aprobados.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "mercado-agro",
+        "kind": "mercado",
+        "icons": [
+          "assets/ui/icons/apps/icon-mercado-*.png",
+          "assets/ui/icons/edificios/edificio-mercado-edificio-*.png"
+        ],
+        "building_prefab": "GAP: no hay prefab de mercado.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "casa-de-barrio",
+        "kind": "casa",
+        "icons": ["assets/ui/icons/apps/icon-vivienda-*.png"],
+        "building_prefab": "GAP: no hay icono de edificio 'casa' ni fachadas de los 5 niveles VIS-001.",
+        "state": "CORREGIR"
+      },
+      {
+        "placeId": "delegacion-municipal",
+        "kind": "delegacion",
+        "icons": ["assets/ui/icons/edificios/edificio-oficina-*.png"],
+        "building_prefab": "GAP: no hay prefab de delegacion.",
+        "state": "CORREGIR"
+      }
+    ],
+    "npcs": {
+      "seeds": [
+        {
+          "displayName": "Marta",
+          "workPlaceId": "bodega-la-esquina",
+          "best_pr2_match": "npc-vendedor",
+          "fit": "parcial"
+        },
+        {
+          "displayName": "Ernesto",
+          "workPlaceId": "escuela-republica",
+          "best_pr2_match": null,
+          "fit": "sin coincidencia"
+        },
+        {
+          "displayName": "Yolanda",
+          "workPlaceId": "consultorio-28",
+          "best_pr2_match": "npc-medico",
+          "fit": "parcial"
+        },
+        {
+          "displayName": "Nena",
+          "workPlaceId": "parque-central",
+          "best_pr2_match": null,
+          "fit": "sin coincidencia"
+        },
+        {
+          "displayName": "Pablo",
+          "workPlaceId": "casa-de-barrio",
+          "best_pr2_match": null,
+          "fit": "sin coincidencia"
+        },
+        {
+          "displayName": "Lucia",
+          "workPlaceId": "escuela-republica",
+          "best_pr2_match": "npc-estudiante",
+          "fit": "parcial"
+        }
+      ],
+      "problem": "Los 5 NPC de produccion comparten la misma silueta; ademas faltan maestro, vecina y musico. Las muestras de personajes tienen siluetas distintas y ciclos completos, pero no cubren los 6 seeds."
+    }
+  },
+  "housing_tiers_vis001": {
+    "required": ["ECONOMY", "STANDARD", "FAMILY", "UPPER", "LUXURY"],
+    "covered_by_pr2": [],
+    "observation": "No hay fachadas ni prefabs por nivel economico. El kit de muestras usa epocas (colonial, cincuentas, contemporanea), no niveles VIS-001."
+  },
+  "scene_asset_needs": {
+    "ground": {
+      "pr2_candidates": ["tilesets/terrain", "tilesets/autotiles"],
+      "state": "CORREGIR"
+    },
+    "roads_and_sidewalks": {
+      "pr2_candidates": [
+        "tilesets/terrain/tile-asfalto-16.png",
+        "tilesets/terrain/tile-acera-16.png",
+        "tilesets/terrain/tile-adoquin-16.png"
+      ],
+      "state": "CORREGIR"
+    },
+    "decorations": {
+      "pr2_candidates": ["tilesets/props"],
+      "state": "APPROVED"
+    },
+    "weather": {
+      "pr2_candidates": ["clima/ciclo-horario", "clima/lluvia", "clima/niebla", "clima/viento"],
+      "state": "CORREGIR"
+    },
+    "vehicles": {
+      "pr2_candidates": ["sprites/vehiculos", "samples/vehiculos"],
+      "state": "RECREAR"
+    },
+    "missing_decorations": ["clothesline", "crates", "cart", "domino table"]
+  },
+  "adapter_rules": [
+    "No copiar binarios a services/api ni al servidor; el cliente los carga como estaticos versionados.",
+    "Una entrada por archivo fisico; el alias favicon.svg se excluye del stub y se conserva en el manifiesto.",
+    "file debe ser la ruta relativa desde la raiz; sha256 debe coincidir con el manifiesto.",
+    "status inicial siempre review; nunca approved automatico.",
+    "Usar solo kind=image o kind=sprite-sheet para recursos visuales. Los metadatos van en metadata[], fuera de assets[].",
+    "Los recursos PENDIENTE, RECREAR y RECHAZADO no se exportan al registro.",
+    "Los samples y previews no se exportan como assets de runtime; se conservan como referencia.",
+    "El perfil INLAND/COASTAL y los niveles VIS-001 se resuelven por datos de escena, no por variantes provinciales."
+  ],
+  "known_gaps": [
+    "0/844 recursos consumidos hoy por el codigo de main.",
+    "20/20 entradas del registro de PR #43 siguen siendo placeholders dibujados por codigo.",
+    "Faltan prefabs de los 7 lugares del primer barrio y las 5 categorias de vivienda VIS-001.",
+    "Faltan 3 NPC del primer barrio (maestro, vecina, musico) y los 5 NPC de produccion son recolores.",
+    "El kit de fachadas de produccion no tiene profundidad 3/4 ni reglas de ensamblaje; el test de calle muestra piezas flotantes.",
+    "Los sprites de vehiculos de produccion son de perfil y no siguen la camara 3/4 de la direccion de arte.",
+    "Los ICO declaran mas resoluciones de las que contienen.",
+    "216 recursos no declaran dimensions en el catalogo (muestras, GIF y algunos SVG)."
+  ],
+  "registry_kind_by_category": {
+    "brand/emblem": "image",
+    "brand/emblem-master": "image",
+    "brand/logo": "image",
+    "brand/logo-master": "image",
+    "brand/logo-legacy": "excluded",
+    "brand/material": "image",
+    "brand/paleta": "metadata",
+    "clima/ciclo-horario": "image",
+    "clima/guia": "metadata",
+    "clima/lluvia": "sprite-sheet",
+    "clima/niebla": "image",
+    "clima/preview": "image",
+    "clima/viento": "sprite-sheet",
+    "metadata/atlas": "metadata",
+    "samples/arquitectura": "image",
+    "samples/clima": "image",
+    "samples/escenas": "image",
+    "samples/hojas-contacto": "image",
+    "samples/identidad": "excluded",
+    "samples/personajes": "image",
+    "samples/ui": "image",
+    "samples/vehiculos": "image",
+    "sprites/emotes": "sprite-sheet",
+    "sprites/npc": "sprite-sheet",
+    "sprites/player": "sprite-sheet",
+    "sprites/player-layers": "sprite-sheet",
+    "sprites/preview": "image",
+    "sprites/vehiculos": "sprite-sheet",
+    "tilesets/autotiles": "image",
+    "tilesets/fachadas": "image",
+    "tilesets/interiores": "image",
+    "tilesets/preview": "image",
+    "tilesets/props": "image",
+    "tilesets/terrain": "image",
+    "ui/component": "image",
+    "ui/component-meta": "metadata",
+    "ui/icon-app": "image",
+    "ui/icon-edificio": "image",
+    "ui/icon-estado": "image",
+    "ui/icon-hud": "image",
+    "ui/icon-master": "metadata",
+    "ui/mockup": "image",
+    "ui/phone": "image",
+    "ui/preview": "image"
+  },
+  "registry_sprite_sheet_suffixes": ["-sheet.png", "sheet.png", "-master.png"],
+  "registry_metadata_categories": [
+    "brand/paleta",
+    "clima/guia",
+    "ui/component-meta",
+    "metadata/atlas",
+    "ui/icon-master"
+  ],
+  "registry_license_policy": {
+    "id": "LicenseRef-Nemesis-Proprietary",
+    "version": "1.0",
+    "commercialUse": false,
+    "modification": false,
+    "redistribution": false,
+    "attribution": false,
+    "file": "LICENSE",
+    "distribution_ready": false,
+    "publication_blocker": "license_distribution_pending_F0-003",
+    "discrepancy": "El registro existente de main declara commercialUse=true y modification=true. LICENSE no concede una licencia general de uso, copia, modificacion o distribucion; el stub usa false/false para no ampliar derechos. La decision legal sigue pendiente del titular (F0-003)."
+  },
+  "addendum_2026-12-11": {
+    "main_after_pr43": "ffb133182dff1106b03e816789fd5e1c05a79174",
+    "historical_audit_base": "d93bb5a0e27cca015977f7b5478de839dc830225",
+    "registry": "20 entradas code-drawn-placeholder, file=null, sha256=null, status=draft.",
+    "scene": "NeighborhoodScene -> drawTerritoryScene; sigue usando Phaser Graphics para terreno, carreteras, parques y edificios.",
+    "conclusion": "La PR #2 no esta integrada como arte real; la referencia de compatibilidad se actualiza al main posterior a #43 sin reescribir la base historica de la auditoria."
+  }
+}
