@@ -29,7 +29,7 @@ abrir el acceso directo **Configurar servidor** manteniendo pulsado el icono.
 - Para pruebas manuales:
 
 ```bash
-adb shell am start -n cu.nemesis.cuba.debug/cu.nemesis.cuba.MainActivity \
+adb shell am start -n cu.nemesis.cuba/cu.nemesis.cuba.MainActivity \
   --es serverUrl http://10.0.2.2:4173/
 ```
 

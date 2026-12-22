@@ -30,7 +30,6 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
             isMinifyEnabled = false
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
