@@ -84,7 +84,9 @@ test('los datos sintéticos son TEST_ONLY y se rechazan en producción', () => {
 });
 
 test('una fuente comunitaria sin contraste queda PENDING_SOURCE_VALIDATION', () => {
-  const findings = validateSources([source({ kind: 'community', checkedAgainstOfficialSource: false })]);
+  const findings = validateSources([
+    source({ kind: 'community', checkedAgainstOfficialSource: false }),
+  ]);
   const notChecked = findings.find((entry) => entry.code === 'SOURCE_NOT_CHECKED');
   assert.ok(notChecked);
   assert.match(notChecked.message, /PENDING_SOURCE_VALIDATION/);
