@@ -746,60 +746,30 @@ async function destinationStatusText(page) {
 }
 
 /**
- * Detiene un destino que puede llegar mientras se pulsa «Cancelar destino»:
- * si la llegada gana la carrera, también es un final válido del recorrido.
+ * Pulsa el botón con toque o ratón, sin forzar el gesto.
  */
+async function pressCancel(page) {
+  const button = page.getByTestId('destination-cancel');
+  // Playwright comprueba visibilidad, estabilidad y recepción del puntero.
+  if (page.viewportSize().width < 768) await button.tap({ timeout: 3000 });
+  else await button.click({ timeout: 3000 });
+}
+
 async function stopDestination(page) {
   const cancel = page.getByTestId('destination-cancel');
-  const terminal = async (timeout) =>
-    page
-      .waitForFunction(
-        () => {
-          const text =
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? '';
-          return text.includes('cancelado') || text.includes('Llegaste');
-        },
-        undefined,
-        { timeout },
-      )
-      .then(() => true)
-      .catch(() => false);
-  let stopped = false;
-  let attempts = 0;
-  const why = [];
-  for (let attempt = 0; attempt < 3 && !stopped; attempt += 1) {
-    if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-      attempts += 1;
-      // El clic normal puede quedar interceptado por una capa de la escena
-      // en zooms altos; el segundo intento dispara el mismo manejador desde
-      // el DOM para no confundir un problema del test con uno del producto.
-      await cancel.click({ timeout: 2_000 }).catch(() => undefined);
-      stopped = await terminal(1_500);
-      if (!stopped) {
-        await cancel.evaluate((element) => element.click()).catch(() => undefined);
-      }
-    } else {
-      why.push(`botón ausente o deshabilitado (count=${await cancel.count()})`);
-    }
-    stopped = stopped || (await terminal(3_500));
-  }
-  if (!stopped) {
-    // Último recurso: un control manual cancela el destino igual que el botón.
-    for (const key of ['ArrowLeft', 'ArrowUp']) {
-      await page.keyboard.down(key);
-      await sleep(120);
-      await page.keyboard.up(key);
-      stopped = await terminal(3_000);
-      if (stopped) break;
+  if (await cancel.isEnabled()) {
+    try {
+      await pressCancel(page);
+    } catch (error) {
+      if (!(await destinationStatusText(page)).includes('Llegaste')) throw error;
     }
   }
-  const text = await destinationStatusText(page);
-  assert.match(
-    text,
-    /cancelado|Llegaste/,
-    `no se pudo detener el destino (clics=${attempts}, ${why.join('; ') || 'botón habilitado'})`,
-  );
-  return text;
+  await page
+    .getByTestId('destination-status')
+    .filter({ hasText: /cancelado|Llegaste/ })
+    .waitFor({ timeout: 10000 });
+  assert.equal(await cancel.isEnabled(), false);
+  return destinationStatusText(page);
 }
 
 /** Espera un final de destino real: llegada, bloqueo o tiempo agotado. */
@@ -894,18 +864,13 @@ async function selectPlaceInScene(page, canvas, place) {
     // Un clic que no cae en el marcador fija un destino de calle. Se cancela
     // al instante para que el personaje no se aleje mientras se reintenta.
     for (let poll = 0; poll < 40; poll += 1) {
-      const state = await page.evaluate((name) => {
-        const selected =
-          document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
-        const cancel = document.querySelector('[data-testid="destination-cancel"]');
-        if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
-          cancel.click();
-          return { selected: false, canceled: true };
-        }
-        return { selected, canceled: false };
-      }, place.name);
+      const selected = await page.getByTestId('place-selected-name').allTextContents();
+      const state = { selected: selected.includes(place.name) };
       if (state.selected) return;
-      if (state.canceled) break;
+      if (await page.getByTestId('destination-cancel').isEnabled()) {
+        await stopDestination(page);
+        break;
+      }
       await sleep(10);
     }
     await sleep(80);
@@ -956,20 +921,7 @@ function destinationCandidates(position, extra = []) {
  * anterior no se confunde con el destino nuevo.
  */
 async function startDestination(page, canvas, point) {
-  const cancel = page.getByTestId('destination-cancel');
-  if ((await cancel.count()) > 0 && (await cancel.isEnabled())) {
-    await cancel.click();
-    await page
-      .waitForFunction(
-        () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          ).includes('cancelado'),
-        undefined,
-        { timeout: 5_000 },
-      )
-      .catch(() => undefined);
-  }
+  if (await page.getByTestId('destination-cancel').isEnabled()) await stopDestination(page);
   await pressScenePoint(page, canvas, point);
   const started = await page
     .waitForFunction(
@@ -1638,21 +1590,16 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         // destino de calle y se cancela en el mismo instante, antes de que la
         // escena envíe un paso y aleje al personaje del lugar.
         for (let poll = 0; poll < 40 && !touched; poll += 1) {
-          const state = await page.evaluate((name) => {
-            const selected =
-              document.querySelector('[data-testid="place-selected-name"]')?.textContent === name;
-            const cancel = document.querySelector('[data-testid="destination-cancel"]');
-            if (!selected && cancel !== null && cancel.disabled === false && cancel.click) {
-              cancel.click();
-              return { selected: false, canceled: true };
-            }
-            return { selected, canceled: false };
-          }, bodega.name);
+          const selected = await page.getByTestId('place-selected-name').allTextContents();
+          const state = { selected: selected.includes(bodega.name) };
           if (state.selected) {
             touched = true;
             break;
           }
-          if (state.canceled) break;
+          if (await page.getByTestId('destination-cancel').isEnabled()) {
+            await stopDestination(page);
+            break;
+          }
           await sleep(10);
         }
         if (!touched) await sleep(80);
@@ -1661,20 +1608,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(await page.getByTestId('place-selected-name').textContent(), bodega.name);
       // Si quedó un destino de un toque anterior, se cancela antes de probar
       // el control táctil para medir solo su paso.
-      const cancelBeforeTouch = page.getByTestId('destination-cancel');
-      if (await cancelBeforeTouch.isEnabled()) {
-        await cancelBeforeTouch.click();
-        await page
-          .waitForFunction(
-            () =>
-              (
-                document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-              ).includes('cancelado'),
-            undefined,
-            { timeout: 2_000 },
-          )
-          .catch(() => undefined);
-      }
+      if (await page.getByTestId('destination-cancel').isEnabled()) await stopDestination(page);
       // Un vecino seleccionado no debe borrar el lugar elegido.
       // `npc-selection` y `npc-detail` comparten prefijo con las filas: se
       // apunta al botón de la lista, no al panel de selección.
@@ -1951,9 +1885,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
     });
 
     await step('destino-cancelado-puntero-real', async () => {
-      // Prueba independiente de la cancelación mediante un evento real de
-      // puntero. No usa locator.evaluate()/element.click(): si una capa tapa
-      // el botón o el hit-target es incorrecto, esta prueba debe fallar.
+      // El gesto debe alcanzar el control y cerrar la ruta en el servidor.
       const current = await settleMovement(page);
       assert.ok(
         current !== null,
@@ -1995,10 +1927,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         'el objetivo de puntero debe tener tamaño usable',
       );
 
-      const pointerX = bounds.x + bounds.width / 2;
-      const pointerY = bounds.y + bounds.height / 2;
-      // Phaser limpia el destino antes de que termine la mutación serializada.
-      // Observar la respuesta desde antes del gesto evita validar solo el HUD.
       const [response] = await Promise.all([
         page.waitForResponse(
           (res) =>
@@ -2007,9 +1935,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
             res.status() === 200,
           { timeout: 5_000 },
         ),
-        viewport.width < 768
-          ? page.touchscreen.tap(pointerX, pointerY)
-          : page.mouse.click(pointerX, pointerY, { delay: 40 }),
+        pressCancel(page),
       ]);
       assert.equal((await response.json()).route.status, 'cancelled');
       await page.waitForFunction(
@@ -2187,7 +2113,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       assert.equal(moved, true, 'caminar desde la lista debe confirmar al menos un paso');
       const moves = await inspectMovements(network, from);
       validateMovements(moves, 'lugar-lista-accesible (caminar)', { expectedWalls });
-      await page.getByTestId('destination-cancel').click();
+      await pressCancel(page);
       await page.waitForFunction(
         () =>
           (
@@ -2323,9 +2249,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       // confirma que el toque generó una ruta real controlada por el servidor.
       await stopDestination(page);
       await settleMovement(page);
-      // La cancelación en servidor puede terminar después de que el HUD ya
-      // muestre «cancelado»: se espera antes de medir los controles HTML.
-      await sleep(600);
       // Pulsar controles HTML no debe convertirse en orden de movimiento.
       const htmlFrom = network.length;
       await page.getByTestId('zoom-in').click();
@@ -2443,9 +2366,7 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const missions = page.getByRole('region', { name: 'Misiones', exact: true });
       await missions.waitFor({ timeout: 10_000 });
       await missions.focus();
-      assert.ok(
-        await missions.evaluate((el) => el === document.activeElement && el.tabIndex === 0),
-      );
+      assert.equal(await missions.and(page.locator(':focus[tabindex="0"]')).count(), 1);
       await auditAccessibility(page, 'misiones');
       await page.getByTestId('nav-home').click();
       await page.getByTestId('quick-chat').click();

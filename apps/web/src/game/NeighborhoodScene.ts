@@ -61,7 +61,7 @@ const DESTINATION_COLOR = 0xf97316;
 const ROUTE_COLOR = 0x7dd3fc;
 /** Resultado visible de un destino pedido por el jugador. */
 export type DestinationStatus =
-  'none' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
+  'none' | 'cancelling' | 'walking' | 'arrived' | 'cancelled' | 'unreachable' | 'not_synchronized';
 
 export type CameraMode = 'follow' | 'free';
 
@@ -127,6 +127,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   #placeAvailable = false;
   #destination: PlayerPosition | null = null;
   #route: readonly PlayerPosition[] = [];
+  #pendingCancel: Promise<void> | null = null;
   #shownRouteId: string | null = null;
   #routeGraphics?: Phaser.GameObjects.Graphics;
   #destinationMarker?: Phaser.GameObjects.Arc;
@@ -446,8 +447,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const hit = findPlaceAtPoint(FIRST_NEIGHBORHOOD.places, point, this.#placeTouchRadius());
     if (hit !== null) {
       if (this.#destination !== null) {
-        this.#clearDestination('cancelled');
-        void this.#client.cancelTravel();
+        this.setDestination(null);
       }
       this.#selectedPlaceId = hit.id;
       this.#onSelectPlace(hit.id);
@@ -517,11 +517,30 @@ export class NeighborhoodScene extends Phaser.Scene {
 
   setDestination(point: PlayerPosition | null): void {
     if (point === null) {
-      const hadDestination = this.#destination !== null;
-      this.#clearDestination('cancelled');
-      if (hadDestination) void this.#client.cancelTravel();
+      if (this.#destination === null || this.#pendingCancel !== null) return;
+      this.#clearDestination('cancelling');
+      const pending = this.#client.cancelTravel();
+      this.#pendingCancel = pending;
+      void pending.then(() => {
+        // Otro destino puede haber sustituido esta intención durante la espera.
+        if (this.#pendingCancel !== pending) return;
+        this.#pendingCancel = null;
+        const state = this.#client.state;
+        const route = state?.route;
+        if (state && route?.status === 'active') {
+          this.#syncServerRoute(state);
+        } else if (route) {
+          this.#clearDestination(
+            route.status === 'arrived' ? 'arrived' : 'cancelled',
+            route.destination,
+          );
+        } else {
+          this.#clearDestination('not_synchronized');
+        }
+      });
       return;
     }
+    this.#pendingCancel = null;
     const state = this.#client.state;
     // La ruta del cliente es solo previsualización. El servidor calcula la
     // ruta canónica al recibir la intención de destino.
@@ -827,7 +846,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     }
     // La ruta autoritativa viene del servidor; el cliente solo la dibuja y
     // consulta su avance a un ritmo acotado, nunca por frame.
-    this.#syncServerRoute(state);
+    if (!this.#pendingCancel) this.#syncServerRoute(state);
 
     // El control manual de teclado siempre manda: el servidor cancela la ruta
     // activa al recibir la intención cardinal.
