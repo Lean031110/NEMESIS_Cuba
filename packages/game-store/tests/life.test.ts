@@ -39,3 +39,17 @@ describe('vida y siesta', () => {
     expect(second.state.energy).toBeCloseTo(first.state.energy - 3 / 3600, 3);
   });
 });
+
+it('consultar cada 100 ms no congela las necesidades ni cambia el resultado de una siesta', () => {
+  const start = 1_790_000_000_000;
+  const initial = { energy: 45, hunger: 80 };
+  const nap = { startedAtMs: start, endsAtMs: start + 30_000 };
+  const offline = advanceLife(initial, nap, start, start + 60_000);
+  let online = advanceLife(initial, nap, start, start);
+  for (let t = 100; t <= 60_000; t += 100) {
+    online = advanceLife(online.state, online.siesta, online.lastAppliedMs, start + t);
+  }
+  expect(online.state).toEqual(offline.state);
+  expect(online.state.energy).toBe(69.95);
+  expect(online.state.hunger).toBeLessThan(80);
+});

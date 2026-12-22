@@ -110,6 +110,26 @@ export function applyPassiveDecay(
   };
 }
 
+/**
+ * Para registros con tres decimales se restan los contadores acumulados en
+ * milésimas. Redondear cada intervalo perdería desgaste en consultas rápidas.
+ * Los intervalos contiguos comparten exactamente la misma frontera.
+ */
+export function applyPassiveDecayBetween(
+  state: LifeState,
+  fromMs: number,
+  toMs: number,
+): LifeState {
+  assertNonNegative(fromMs, 'fromMs');
+  assertNonNegative(toMs - fromMs, 'elapsedMs');
+  const loss = (rate: number) =>
+    (Math.round((toMs * rate) / 3600) - Math.round((fromMs * rate) / 3600)) / 1000;
+  return {
+    energy: clampStat(state.energy - loss(DEFAULT_ENERGY_DECAY_PER_HOUR)),
+    hunger: clampStat(state.hunger - loss(DEFAULT_SATIETY_DECAY_PER_HOUR)),
+  };
+}
+
 export interface SiestaCompletion {
   completed: boolean;
   state: LifeState;

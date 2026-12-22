@@ -2,7 +2,7 @@ import type { Pool, PoolClient } from 'pg';
 import {
   MAX_STAT,
   SIESTA_DURATION_MS,
-  applyPassiveDecay,
+  applyPassiveDecayBetween,
   clampStat,
   completeSiesta,
   createLifeState,
@@ -86,7 +86,7 @@ export function advanceLife(
   if (nextSiesta !== null) {
     const upToEnd = Math.min(nowMs, nextSiesta.endsAtMs);
     if (upToEnd > last) {
-      current = applyPassiveDecay(current, upToEnd - last);
+      current = applyPassiveDecayBetween(current, last, upToEnd);
       last = upToEnd;
       changed = true;
     }
@@ -98,7 +98,7 @@ export function advanceLife(
   }
 
   if (nowMs > last) {
-    current = applyPassiveDecay(current, nowMs - last);
+    current = applyPassiveDecayBetween(current, last, nowMs);
     last = nowMs;
     changed = true;
   }
@@ -195,11 +195,11 @@ export class LifeStore {
           version: advanced.changed ? String(Number(row.version) + 1) : row.version,
         });
       }
-      const siesta = createSiesta(nowMs);
+      const siesta = createSiesta(advanced.lastAppliedMs);
       const next: AdvancedLife = {
         state: advanced.state,
         siesta,
-        lastAppliedMs: nowMs,
+        lastAppliedMs: advanced.lastAppliedMs,
         changed: true,
       };
       await this.#write(client, worldId, characterId, next, row.version);
@@ -211,7 +211,7 @@ export class LifeStore {
         mood: moodFor(advanced.state),
         siesta_started_ms: String(siesta.startedAtMs),
         siesta_ends_ms: String(siesta.endsAtMs),
-        last_applied_ms: String(nowMs),
+        last_applied_ms: String(advanced.lastAppliedMs),
         version: String(Number(row.version) + 1),
       });
     } catch (error) {
