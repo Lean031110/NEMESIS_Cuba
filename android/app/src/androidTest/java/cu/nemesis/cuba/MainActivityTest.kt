@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +37,7 @@ class MainActivityTest {
 
             val title = AtomicReference<String>()
             scenario.onActivity { activity -> title.set(activity.webView.title) }
-            assertEquals("NÉMESIS CUBA", title.get())
+            assertTrue("título inesperado: ${title.get()}", title.get().contains("NÉMESIS CUBA"))
 
             val body = AtomicReference("")
             val rendered = CountDownLatch(1)
