@@ -1995,20 +1995,26 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         'el objetivo de puntero debe tener tamaño usable',
       );
 
-      const cancelFrom = network.length;
       const pointerX = bounds.x + bounds.width / 2;
       const pointerY = bounds.y + bounds.height / 2;
-      if (viewport.width < 768) {
-        // Los viewports móviles usan un contexto hasTouch real de Playwright.
-        await page.touchscreen.tap(pointerX, pointerY);
-      } else {
-        await page.mouse.click(pointerX, pointerY, { delay: 40 });
-      }
+      // Phaser limpia el destino antes de que termine la mutación serializada.
+      // Observar la respuesta desde antes del gesto evita validar solo el HUD.
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.request().method() === 'POST' &&
+            new URL(res.url()).pathname.endsWith('/players/me/movement/destination/cancel') &&
+            res.status() === 200,
+          { timeout: 5_000 },
+        ),
+        viewport.width < 768
+          ? page.touchscreen.tap(pointerX, pointerY)
+          : page.mouse.click(pointerX, pointerY, { delay: 40 }),
+      ]);
+      assert.equal((await response.json()).route.status, 'cancelled');
       await page.waitForFunction(
         () =>
-          (
-            document.querySelector('[data-testid="destination-status"]')?.textContent ?? ''
-          )
+          (document.querySelector('[data-testid="destination-status"]')?.textContent ?? '')
             .toLowerCase()
             .includes('cancelado'),
         undefined,
@@ -2018,15 +2024,6 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         await cancel.isEnabled(),
         false,
         'tras el clic real el control debe quedar deshabilitado',
-      );
-      const cancelRequests = network.slice(cancelFrom).filter((entry) => {
-        const method = String(entry.method ?? '').toUpperCase();
-        const url = String(entry.url ?? '');
-        return method === 'POST' && /destination\/cancel|movement\/cancel/.test(url);
-      });
-      assert.ok(
-        cancelRequests.length > 0,
-        'el puntero debe alcanzar el control y emitir la mutación de cancelación al servidor',
       );
       await settleMovement(page);
     });
