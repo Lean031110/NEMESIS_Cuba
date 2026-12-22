@@ -6,7 +6,13 @@
 
 **Snapshot anterior — 2026-12-12, `959e93d`:** portal y territorio integrados; check de navegador `Chromium headless · 5 viewports`. Este corte se conserva como historia; no reemplaza el estado vigente que aparece a continuación.
 
-**Corte verificado: 2026-12-21, `main` en `30b8731`.** Portal y territorio integrados. El check de navegador y la puerta de staging se llaman `Chromium headless · 5 viewports`. Las referencias a ramas, gates y pruebas anteriores son instantáneas históricas. NC-101 a NC-105 definen el objetivo; la implementación heredada todavía admite pausas y compensación de siestas.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:e2720925ae0d577345374c9fea6b29d2605ce48dfeee286c3ba95514ad5dbf5b -->
+
+**Corte de integración: 2026-12-22.** La base verificada es `main@30b873128409d2e06f09e01f82d00d047e46337d`. El estado de las ramas se indica por separado. El bloque del 17 de diciembre es histórico.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## 0.0b. Actualización 2026-12-17 — consolidación y reconciliación de staging
 
@@ -24,35 +30,60 @@ Rama `integrate/engineering-close-2026-12-17` desde `main` `9676288`. Ver
 - `render.yaml` apunta a `main`; los checks obligatorios de
   `deploy-cloudflare.yml` reflejan la actualización 0001 → 0030.
 - Rescatados #99 completo y el commit accesible de #102.
-- NC-101–NC-105 siguen sin implementar en `main`. Staging no desplegado por
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c8bc6555246f2a55d8b14eab34b53e48a1eb518518bda1f3aba3f89d729351a4 -->
+
+- Al 17 de diciembre, NC-101–NC-105 no estaban implementadas en `main`. Staging no desplegado por
   falta de copia recuperable nueva, credenciales de Cloudflare y edición de rama
   en Render.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Historial hasta 2026-12-11
 
 <!-- /coderabbit-ai-generated:v1 -->
 
-## Estado operativo actual — corte 2026-12-18
+<!-- coderabbit-ai-generated:v1 -->
 
-**HEAD integrado de `main`:** `092ff9b07ff0521f3ed957e8cce8c44132d99872` (2026-12-18).  
-**Repositorio:** público; rama predeterminada `main`.  
-**Migraciones SQL en main:** `0001`–`0030` (30 archivos; no hay `0031` integrado en `main`). La PR Draft #110 (`feat/movement-destination-camera-v2`) añade la migración aditiva `0031_player_destination_route.sql` como candidata, no integrada.  
-**Fuente normativa de precedencia:** [Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md).  
-**Índice:** [docs/README.md](../README.md).
+<!-- coderabbit-ai-generated-section:v1:ee500ce976bed7eaa64b2184657494bbc59d9c17e7db4e8c91408af3aeba4ebc -->
+
+## Estado operativo al 2026-12-22, antes del merge de #114
+
+- **IMPLEMENTED en main:** #110 integrada en `30b8731`, incluida `0031_player_destination_route.sql`. Historial SQL: 0001–0031.
+- **VERIFIED en [#114](https://github.com/Lean031110/NEMESIS_Cuba/pull/114) exclusivamente:** `50d1e169503c1c35ae02c98a6d630b07d5c60bc9`, 17/17 checks, [42 escenarios por resolución](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51064548714). La rama aún no está integrada. La migración aditiva `0032_continuous_world_clock.sql` está probada en PostgreSQL 17/18 y pendiente de integración y aplicación fuera de pruebas.
+- **VERIFIED en [#115](https://github.com/Lean031110/NEMESIS_Cuba/pull/115) exclusivamente:** `5b3005d4f9526c430fd999d8e26f599b89bb0834`, 17/17 checks sobre la base anterior al reloj. Tras #114 hay que reconciliar GameView, NeighborhoodScene, su prueba y el recorrido E2E y volver a validar el scheduler con 0032.
+
+[Gobernanza documental](../DOCUMENTATION_GOVERNANCE_AND_SOURCE_OF_TRUTH.md) · [Índice](../README.md)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Integrado en main
 
 El HEAD inspeccionado contiene la base web/API y sus incrementos de identidad, administración, territorio y contenido, movimiento P2 de zona de prueba, teléfono, Gente/chat, notificaciones, NPC, misiones, economía/ledger y economía nacional viva. OMEGA II (#97) fue integrada como squash `d16260e`; el commit `9676288` registra después la evidencia de esa integración. La PR #106 se integró como squash `7332c8a` y añade moderación de chat, canales, jugadores, sesiones administrativas, seguridad MFA, estado del mundo y auditoría CSV. La PR #108 se integró como squash `a3e5bfd` con el archivo histórico de 98 ramas; sus copias viven bajo `docs/archive/` y no son documentación normativa. La PR #109 se integró como squash `3be4882`: endurece la reconciliación 0018/0019, corrige el laboratorio de migraciones en modo PostgreSQL externo y actualiza este corte documental. La PR #110 se integró como squash `30b8731`: movimiento por destino autoritativo (NC-103), cámara con zoom y gestos (NC-105) y las auditorías AUD-01 a AUD-08, con CI 18/18 sobre `ac60703`. La presencia de estos módulos no equivale a que el mundo nacional completo esté terminado ni a aprobación de producción.
 
-### Decisiones aprobadas todavía no completadas
+<!-- coderabbit-ai-generated:v1 -->
 
-- **NC-101/NC-102:** reloj global 1:1 sin pausa y siesta como actividad de 30 segundos, sin congelación ni compensación de hora individual. Estado en `main`: **SPECIFIED**. En la rama de la PR de v0.1 (`feat/v01-clock-offline`) está **IMPLEMENTED y VERIFIED localmente (no en main)**: el dominio, el reloj, la vida, la API y la UI retiraron pausa, `timeOffsetMs`, `siestaWorldStartMs` y `characterWorldTimeAt`; los endpoints administrativos de pausa responden 404; la migración aditiva `0032` normaliza pausas abiertas y fija las columnas históricas a cero; la siesta avanza necesidades y reloj y aplica la recuperación una sola vez, también tras reinicio y en lecturas concurrentes.
-- **NC-103:** movimiento por destino mediante toque/clic. Estado en `main`: **SPECIFIED; P2 cardinal sigue siendo el contrato implementado en la zona TEST_ONLY**. En la rama de la PR Draft #110 está **IMPLEMENTED y AUDITED (no VERIFIED en `main`)**: contrato de destino versionado, ruta persistente `player_movement_route` (0031), sustitución atómica, cancelación, controles táctiles direccionales retirados y E2E adaptado. La auditoría del 2026-12-19 separó lectura y escritura (`GET` deriva el avance sin versionar; solo la llegada escribe una vez), hizo que las mutaciones partan de la posición derivada y garantizó rutas ortogonales sin diagonales ni tramos sobre edificios (AUD-01 a AUD-03 del DECISION_LOG). La segunda revisión del propietario (2026-12-20) corrigió el doble cómputo del tiempo al interrumpir una ruta (AUD-06) y serializó todas las mutaciones del cliente en una sola cadena (AUD-07). El cierre de la revisión (2026-12-21) hizo que una ruta que ya llegó se registre como `arrived` aunque la cierre un paso cardinal, un destino nuevo o una cancelación sin lectura previa (AUD-08). Falta evidencia física en dispositivo real.
-- **NC-104/NC-105:** interacción por proximidad y cámara seguimiento/libre con zoom gradual. Estado en `main`: **SPECIFIED**. En la PR Draft #110, NC-105 está **IMPLEMENTED** en la escena/HUD (modo libre, arrastre, rueda, pellizco, límites, seguimiento) con pruebas unitarias y E2E; la verificación física táctil y el LOD/benchmark en hardware modesto siguen pendientes. NC-104 mantiene la proximidad existente, pendiente de servidor y puertas/NPC completos.
-- **Conectividad global (PR #112):** rescatada en la rama de v0.1. El módulo `apps/web/src/connectivity/` distingue `offline`, `server_unavailable` y `reconnecting` con sonda real `/ready` y aviso accesible. Sin confirmación del servidor, la cartera muestra `—` y las operaciones económicas quedan desactivadas. No hay PWA offline: sin service worker, Cache API ni IndexedDB. Estado: **IMPLEMENTED, con E2E en CI pendiente; no VERIFIED en main**.
+<!-- coderabbit-ai-generated-section:v1:f0d864c817f65c4eb3a8648d913e18446fa4af2b003387ad90da4df4445bd3a9 -->
+
+### Estado por decisión
+
+- **NC-101/NC-102:** reloj global 1:1 sin pausa y siesta como actividad de 30 segundos, sin congelación ni compensación de hora individual. Estado en `main`: **SPECIFIED**. En la rama de la PR de v0.1 (`feat/v01-clock-offline`) está **VERIFIED en #114 (no en main)**: el dominio, el reloj, la vida, la API y la UI retiraron pausa, `timeOffsetMs`, `siestaWorldStartMs` y `characterWorldTimeAt`; los endpoints administrativos de pausa responden 404; la migración aditiva `0032` normaliza pausas abiertas y fija las columnas históricas a cero; la siesta avanza necesidades y reloj y aplica la recuperación una sola vez, también tras reinicio y en lecturas concurrentes.
+- **NC-103:** movimiento por destino mediante toque/clic. Estado en `main`: **IMPLEMENTED por #110**: contrato de destino versionado, ruta persistente `player_movement_route` (0031), sustitución atómica, cancelación, controles táctiles direccionales retirados y E2E adaptado. La auditoría del 2026-12-19 separó lectura y escritura (`GET` deriva el avance sin versionar; solo la llegada escribe una vez), hizo que las mutaciones partan de la posición derivada y garantizó rutas ortogonales sin diagonales ni tramos sobre edificios (AUD-01 a AUD-03 del DECISION_LOG). La segunda revisión del propietario (2026-12-20) corrigió el doble cómputo del tiempo al interrumpir una ruta (AUD-06) y serializó todas las mutaciones del cliente en una sola cadena (AUD-07). El cierre de la revisión (2026-12-21) hizo que una ruta que ya llegó se registre como `arrived` aunque la cierre un paso cardinal, un destino nuevo o una cancelación sin lectura previa (AUD-08). Falta evidencia física en dispositivo real.
+- **NC-104:** SPECIFIED. Pendiente validar las interacciones por proximidad en el servidor.
+- **NC-105:** IMPLEMENTED en main por #110: seguimiento, cámara libre, arrastre, rueda, pellizco y límites. Pendientes las pruebas físicas y de rendimiento en hardware modesto.
+- **Conectividad global (PR #112):** rescatada en la rama de v0.1. El módulo `apps/web/src/connectivity/` distingue `offline`, `server_unavailable` y `reconnecting` con sonda real `/ready` y aviso accesible. Sin confirmación del servidor, la cartera muestra `—` y las operaciones económicas quedan desactivadas. No hay PWA offline: sin service worker, Cache API ni IndexedDB. Estado: **VERIFIED en #114, no integrado en main**.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - **Interfaz Cubita Life:** la composición de siesta, el Inicio del teléfono con dock fijo y la pantalla de entrada por etapas se documentaron en PR #104. Estado documental: **SPECIFIED / NOT VERIFIED**; no equivale a implementación.
 
-### PR abiertas relevantes (corte de consulta 2026-12-18)
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:c6ab60ce4300d81c84a32a9637e8d8083067112a8a2d9926375c2cf47689d8ac -->
+
+### Archivo de PR y verificaciones del 2026-12-18 (no vigente)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - **#74:** candidata técnica grande, abierta y no fusionada; mergeable=false en la consulta. Su propio expediente indica que NC-101/102 quedan fuera y que `0031` sigue candidata. No se debe tratar como main ni copiar su estado como implementación vigente.
 - **#75:** trabajo de geografía nacional abierto, no integrado.
