@@ -112,6 +112,12 @@ describe('worker — reloj y ciclos atrasados', () => {
     createEconomyCycleHandlers()['economy.world.daily']?.(job, ctx);
 
     expect(published).toHaveLength(1);
+    // El scheduler mueve runAtTick al reintentar, incluso a otro día.
+    createEconomyCycleHandlers()['economy.world.daily']?.(
+      { ...job, attempts: 2, runAtTick: 2_880 },
+      ctx,
+    );
+    expect(published[1]).toEqual(published[0]);
     expect(published[0]?.payload).toMatchObject({
       cycle: 1,
       tick: 2_880,
