@@ -332,3 +332,40 @@ Fuente canónica: docs/architecture/WORLD_MOVEMENT_CAMERA_AND_CONTINUOUS_TIME.md
 |---|---|---|
 | NC-106 | El estado de staging con `0018_public_portal.sql` y `0019_admin_presence_editorial.sql` se reconcilia hacia delante con un comando explícito y manifiesto de checksums. | No se editan migraciones aplicadas ni checksums; las filas legadas se archivan completas en `schema_migration_legacy`; `character_origin.province_id` se migra a `character.origin_territory_id` antes de aplicar 0025; toda la operación es una transacción con advisory lock y requiere copia recuperable previa. |
 
+## 2026-12-18 — Implementación en rama de NC-103/NC-105 (PR Draft #110)
+
+| ID | Decisión de implementación | Regla |
+|---|---|---|
+| NC-103/impl | El movimiento por destino usa un contrato aditivo versionado con `POST /worlds/:worldId/players/me/movement/destination` y `/destination/cancel`, y la migración `0031_player_destination_route.sql`. | El servidor valida y persiste la ruta canónica, el avance y la llegada con su reloj; una sola ruta activa por personaje; sustitución atómica; el cliente solo previsualiza y consulta a ritmo acotado. El contrato cardinal sigue disponible para WASD/flechas y se conserva la idempotencia, secuencia y versión. No está integrado en `main`; base de la rama `092ff9b`. |
+| NC-105/impl | Cámara con seguimiento predeterminado, modo libre por arrastre, vuelta a seguimiento y zoom gradual (rueda, pellizco, botones). | Los gestos distinguen toque, arrastre y pellizco; el arrastre no fija destino ni mueve al personaje; el zoom solo cambia presentación y se acota al mapa. Verificación física en dispositivo táctil modesto pendiente. |
+
+## 2026-12-19 — Auditoría técnica de NC-103/NC-105 (PR Draft #110)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| AUD-01 | `GET /players/me/position` escribía y subía `version` y `sequence` en cada consulta. | La lectura deriva posición y progreso del reloj del servidor y de la ruta persistida, sin escribir ni versionar. La única escritura de una lectura es el cierre de llegada, una vez por ruta, con `UPDATE … WHERE status = 'active'` y bloqueos en orden jugador → ruta. Una lectura no consume secuencia del cliente. |
+| AUD-02 | Un paso cardinal a mitad de ruta partía de la fila persistida y podía retroceder el recorrido; la ruta cancelada o reemplazada no guardaba su progreso. | Toda mutación parte de la posición derivada y persiste `travelled_milli` real de la ruta que termina. |
+| AUD-03 | `findPath()` podía devolver diagonales al unir la posición real con la cuadrícula y rechazar destinos libres cuya celda redondeada caía en un edificio. | La ruta es siempre ortogonal, cada tramo pasa `pathIsClear` y los extremos bloqueados o no unibles se resuelven con celdas vecinas o se rechazan. |
+| AUD-04 | Arrastrar en modo seguimiento se interpretaba como toque: movía al personaje. Además el arrastre detenía el seguimiento sin actualizar el modo del HUD. | El gesto se clasifica por distancia y número de punteros, sin mirar el modo; arrastrar o pellizcar pasa a cámara libre y el HUD lo refleja. La zona muerta de los vecinos usa 44 px CSS divididos por el zoom. |
+| AUD-05 | La rueda y el pellizco no se recordaban al reabrir el teléfono, contra lo documentado. | El zoom continuo guarda el nivel discreto más cercano. |
+
+## 2026-12-20 — Corrección de la revisión del propietario (PR Draft #110)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| AUD-06 | Al interrumpir una ruta con un paso cardinal, el servidor derivaba la posición hasta `nowMs` y después volvía a aplicar `nowMs - last_move_at_ms` (el inicio de la ruta). El mismo intervalo se concedía dos veces: 6.000 de ruta + 3.000 de paso en 2 s. | Si había una ruta activa, el paso cardinal parte de la posición derivada sin crédito retroactivo (`elapsed = 0`); el paso actualiza `last_move_at_ms`, así que los pasos posteriores usan su intervalo normal una sola vez. Velocidad, límites y colisiones no cambian. La prueba P2 fija una sola aplicación del tiempo y falla con la implementación anterior. |
+| AUD-07 | `travelTo()` no esperaba a la bomba de movimiento cardinal (`#running`): un destino podía pedir la misma versión que una orden en vuelo y el reintento de la orden antigua se aplicaba después del destino, cancelándolo. | Todas las mutaciones (cardinal, destino, cancelación) pasan por una sola cadena serial; una orden cardinal con época manual anterior a un destino o a una cancelación no se reencola ni se reintenta. Las lecturas no entran en la cadena y se omiten mientras hay una mutación. |
+
+## 2026-12-21 — Reloj continuo y siesta como actividad (NC-101/NC-102)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| NC-101 | El reloj admitía pausa y reanudación global (`paused_at_ms`), con endpoints administrativos y una vista `paused` que la UI mostraba como «Pausado». El tiempo del personaje se calculaba con una segunda hora (`characterWorldTimeAt`). | El reloj avanza 1:1 con el tiempo real del servidor y no se pausa. Se retiraron `pause()`/`resume()`, los endpoints `/admin/world-clock/pause` y `/resume` (404), los campos de pausa de la API y de la UI, y la segunda hora por personaje. La migración aditiva `0032` cierra una pausa abierta en `paused_at_ms` sin descontar el intervalo, limpia los marcadores y añade restricciones que impiden nuevas pausas y offsets. |
+| NC-102 | La siesta se trataba como una operación de reloj: congelaba el tiempo del personaje y acumulaba una compensación en `time_offset_ms`/`siesta_world_start_ms`. | La siesta dura 30 s reales y bloquea solo acciones incompatibles. Las necesidades siguen decayendo durante la siesta con el tiempo real y la recuperación se aplica una sola vez al completar, también tras reinicio y en lecturas concurrentes. Los tests de `tools/game-core/run.mjs` y de `packages/game-store` fijan reloj continuo, ausencia de pausa, rechazo de escrituras de pausa, límites 29 999/30 000/31 000 ms, reinicio y concurrencia. |
+
+## 2026-12-21 — Cierre de la revisión y llegada sin lectura previa (PR #110)
+
+| ID | Hallazgo y corrección | Regla que queda |
+|---|---|---|
+| AUD-08 | Cuando el reloj ya había completado una ruta pero ninguna lectura `GET` la había cerrado, la siguiente operación la cerraba con el estado de la operación: `move()` y `cancelDestination()` la marcaban `cancelled` y `setDestination()` la marcaba `replaced`. El historial registraba como interrumpida una ruta que llegó a su destino. | Antes de cerrar la ruta activa, las tres mutaciones comprueban el progreso derivado. Si `travelled` alcanzó la longitud completa, la ruta queda `arrived` con `arrived_at_ms`, `ended_at_ms` y el progreso completo; solo si sigue avanzando se aplica `cancelled` o `replaced`. La posición persistida es el destino, la versión sube una vez, la secuencia es la del comando y la repetición idempotente devuelve el mismo estado. El evento de la ruta nueva parte de la posición derivada, no de la fila atrasada. Velocidad y límites no cambian. |
+

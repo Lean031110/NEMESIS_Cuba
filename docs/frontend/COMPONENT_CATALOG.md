@@ -273,3 +273,17 @@ interface ProfilePanelProps {
 Se reutilizan `Button`, `Card`, `Field`, `Badge`, `StatusBanner`, `EmptyState`,
 `Spinner`, `Meter`, `Avatar`, `Toggle` y los tokens existentes. No se creó un
 segundo sistema visual.
+
+
+---
+
+## Componentes de conectividad
+
+| Componente | Archivo | Uso |
+|---|---|---|
+| `ConnectivityProvider` | `connectivity/ConnectivityProvider.tsx` | Estado global y aviso, montado en la raíz de `App` |
+| `useConnectivity` | `connectivity/ConnectivityContext.ts` | Estado (`status`, `isOnline`, `isDegraded`), `retry` y `dismissRecovery` |
+| `ConnectivityBanner` | `connectivity/ConnectivityBanner.tsx` | Avisos de offline, servidor no disponible, reconexión y recuperación |
+
+El aviso **no duplica** primitivas: compone `StatusBanner` y `Button` del paquete
+`packages/design-system` y usa solo tokens `--nc-*` en `connectivity.css`.
