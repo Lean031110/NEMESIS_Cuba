@@ -58,7 +58,9 @@
     "test:territory-parity": "node --test tools/territory-parity/parity.test.mjs",
     "test:content": "node --test tools/world-content/tests/scene-content.test.mjs",
     "test:economy-world": "node tools/economy-world/run.mjs",
-    "test:admin-ui": "node tools/admin-lab/ui.mjs"
+    "test:admin-ui": "node tools/admin-lab/ui.mjs",
+    "android:build": "cd android && ./gradlew --no-daemon :app:assembleDebug",
+    "android:test": "cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
