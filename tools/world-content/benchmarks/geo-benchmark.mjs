@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // Benchmark reproducible del motor geográfico con geometría sintética.
 //
-// Mide CRS, importador OSM/XML, validación de geometrías y topología, grafo
-// peatonal, particionado con portales y consumo de memoria. No usa datos de
-// Camagüey ni declara cobertura geográfica real.
+// Solo TEST_ONLY: no usa datos de Camagüey ni declara cobertura geográfica real.
 
+import { availableParallelism, cpus, release, totalmem } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,6 +11,7 @@ import { writeFile } from 'node:fs/promises';
 
 import {
   BENCHMARK_ORIGIN,
+  BENCHMARK_SOURCE,
   syntheticBundle,
   syntheticOsmXml,
   BENCHMARK_FRAME,
@@ -31,7 +31,7 @@ import {
   wgs84ToUtm,
 } from '../src/geo/index.mjs';
 
-export const GEO_BENCHMARK_SCHEMA = 'nemesis.geo-benchmark/1';
+export const GEO_BENCHMARK_SCHEMA = 'nemesis.geo-benchmark/2';
 
 export const GEO_INPUT_LIMITS = Object.freeze({
   maxOsmXmlBytes: 8 * 1024 * 1024,
@@ -54,19 +54,6 @@ function round(value, decimals = 3) {
   return Math.round(value * factor) / factor;
 }
 
-function measure(fn) {
-  const heapBefore = process.memoryUsage().heapUsed;
-  const start = performance.now();
-  const result = fn();
-  const ms = performance.now() - start;
-  const heapAfter = process.memoryUsage().heapUsed;
-  return {
-    result,
-    ms: round(ms),
-    heapDeltaBytes: Math.max(0, heapAfter - heapBefore),
-  };
-}
-
 /** Devuelve las infracciones de límites de entrada y recursos. */
 export function inputLimitViolations(stats, limits = GEO_INPUT_LIMITS) {
   const violations = [];
@@ -74,8 +61,9 @@ export function inputLimitViolations(stats, limits = GEO_INPUT_LIMITS) {
     ['osmXmlBytes', 'maxOsmXmlBytes', 'bytes de OSM/XML'],
     ['osmNodes', 'maxOsmNodes', 'nodos OSM'],
     ['osmWays', 'maxOsmWays', 'vías OSM'],
-    ['features', 'maxFeatures', 'elementos geográficos'],
-    ['sceneTiles', 'maxSceneTiles', 'teselas de escena'],
+    ['osmFeatures', 'maxFeatures', 'elementos importados de OSM'],
+    ['features', 'maxFeatures', 'elementos del paquete sintético'],
+    ['sceneTiles', 'maxSceneTiles', 'teselas planificadas'],
     ['rssBytes', 'maxRssBytes', 'memoria RSS'],
     ['maxStepMs', 'maxStepMs', 'duración de paso'],
   ];
@@ -101,16 +89,90 @@ export function assertInputLimits(stats, limits = GEO_INPUT_LIMITS) {
  */
 export function runGeoBenchmark(options = {}) {
   const scale = options.scale ?? 'medium';
+  if (!Object.hasOwn(SCALES, scale)) throw new RangeError(`escala desconocida: ${String(scale)}`);
   const config = SCALES[scale];
-  if (!config) throw new RangeError(`escala desconocida: ${String(scale)}`);
-  const limits = options.limits ?? GEO_INPUT_LIMITS;
+  const limits = { ...GEO_INPUT_LIMITS, ...options.limits };
+  for (const [key, value] of Object.entries(limits)) {
+    if (!Object.hasOwn(GEO_INPUT_LIMITS, key) || !Number.isFinite(value) || value < 0) {
+      throw new RangeError(`límite inválido: ${key}`);
+    }
+  }
   const tileSizeMeters = options.tileSizeMeters ?? 100;
   const steps = [];
+  const violations = [];
+  const inputs = {};
+  const initial = process.memoryUsage();
+  let maxStepMs = 0;
 
-  const crs = measure(() => {
+  function step(name, fn, details = (result) => result) {
+    const heapBefore = process.memoryUsage().heapUsed;
+    const start = performance.now();
+    const result = fn();
+    const ms = performance.now() - start;
+    const heapAfter = process.memoryUsage().heapUsed;
+    maxStepMs = Math.max(maxStepMs, ms);
+    steps.push({
+      name,
+      ms: round(ms),
+      heapDeltaBytes: heapAfter - heapBefore,
+      details: details(result),
+    });
+    return result;
+  }
+
+  function admit(stats) {
+    Object.assign(inputs, stats);
+    const exceeded = inputLimitViolations(stats, limits);
+    violations.push(...exceeded);
+    return exceeded.length === 0;
+  }
+
+  function finish() {
+    const memory = process.memoryUsage();
+    const peakRssBytes = process.resourceUsage().maxRSS * 1024;
+    admit({ rssBytes: peakRssBytes, maxStepMs });
+    inputs.maxStepMs = round(maxStepMs);
+    return {
+      schema: GEO_BENCHMARK_SCHEMA,
+      testOnly: true,
+      status: violations.length === 0 ? 'PASS' : 'FAIL',
+      scale,
+      config: { ...config, tileSizeMeters },
+      source: {
+        kind: BENCHMARK_SOURCE.kind,
+        origin: { ...BENCHMARK_ORIGIN },
+        note: 'fixtures sintéticas reproducibles; no contienen datos reales de Camagüey',
+      },
+      environment: {
+        node: process.version,
+        platform: process.platform,
+        kernel: release(),
+        arch: process.arch,
+        cpuModel: cpus()[0]?.model ?? null,
+        availableParallelism: availableParallelism(),
+        totalMemoryBytes: totalmem(),
+        constrainedMemoryBytes: process.constrainedMemory() || null,
+      },
+      limits,
+      inputs,
+      memory: {
+        initialHeapUsedBytes: initial.heapUsed,
+        initialRssBytes: initial.rss,
+        heapUsedBytes: memory.heapUsed,
+        rssBytes: memory.rss,
+        peakRssBytes,
+      },
+      steps,
+      violations,
+    };
+  }
+
+  const xml = syntheticOsmXml(config);
+  if (!admit({ osmXmlBytes: Buffer.byteLength(xml, 'utf8') })) return finish();
+
+  step('crs-transformations', () => {
     const iterations = Math.max(1_000, config.grid * config.grid * 20);
     let maxRoundTripMeters = 0;
-    let last = null;
     for (let index = 0; index < iterations; index += 1) {
       const x = (index % 100) * 10;
       const y = Math.floor(index / 100) * 10;
@@ -119,177 +181,126 @@ export function runGeoBenchmark(options = {}) {
       const back = utmToWgs84(utm.easting, utm.northing, utm.zone);
       const local = BENCHMARK_FRAME.toLocal({ longitude: back.longitude, latitude: back.latitude });
       maxRoundTripMeters = Math.max(maxRoundTripMeters, Math.hypot(local.x - x, local.y - y));
-      last = back;
     }
-    return { iterations, maxRoundTripMeters: round(maxRoundTripMeters, 6), last };
-  });
-  steps.push({
-    name: 'crs-transformations',
-    ms: crs.ms,
-    heapDeltaBytes: crs.heapDeltaBytes,
-    details: {
-      iterations: crs.result.iterations,
-      maxRoundTripErrorM: crs.result.maxRoundTripMeters,
-    },
+    if (!Number.isFinite(maxRoundTripMeters)) violations.push('error CRS no finito');
+    return { iterations, maxRoundTripErrorM: round(maxRoundTripMeters, 6) };
   });
 
-  const xml = syntheticOsmXml(config);
-  const xmlBytes = Buffer.byteLength(xml, 'utf8');
-  const osm = measure(() => {
-    const parsed = parseOsmXml(xml);
-    const features = osmToFeatures(parsed, {
-      sourceId: 'src-bench-synthetic',
-      territoryId: 'cu-camaguey-camaguey',
-      areaId: 'benchmark-synthetic',
-    });
-    return {
-      nodes: parsed.nodes.size,
-      ways: parsed.ways.length,
-      relations: parsed.relations.length,
-      features: features.length,
-    };
-  });
-  steps.push({
-    name: 'osm-xml-import',
-    ms: osm.ms,
-    heapDeltaBytes: osm.heapDeltaBytes,
-    details: { xmlBytes, ...osm.result },
-  });
+  const parsed = step(
+    'osm-xml-parse',
+    () => parseOsmXml(xml),
+    (osm) => ({
+      nodes: osm.nodes.size,
+      ways: osm.ways.length,
+      relations: osm.relations.length,
+    }),
+  );
+  if (!admit({ osmNodes: parsed.nodes.size, osmWays: parsed.ways.length })) return finish();
+
+  const { features: osmFeatures } = step('osm-feature-conversion', () => ({
+    features: osmToFeatures(parsed, { sourceId: BENCHMARK_SOURCE.id }).length,
+  }));
+  if (!admit({ osmFeatures })) return finish();
+  if (osmFeatures !== 2 * (config.grid + 1)) {
+    violations.push('la importación OSM no produjo todas las vías sintéticas');
+  }
 
   const bundle = syntheticBundle(config);
-  const geometry = measure(() => {
-    let geometryFindings = 0;
-    let topologyFindings = 0;
+  inputs.bundlePositions = bundle.stats.positionCount;
+  inputs.bundleContentHash = bundle.contentHash;
+  if (!admit({ features: bundle.features.length })) return finish();
+  const geometry = step('geometry-validation', () => {
+    let findings = 0;
     for (const feature of bundle.features) {
-      geometryFindings += validateGeometry(feature.geometry, { path: `$.${feature.id}` }).length;
-      if (feature.geometry.type === 'Polygon') {
-        topologyFindings += validateArealTopology(feature.geometry, `$.${feature.id}`).length;
-      }
+      findings += validateGeometry(feature.geometry, { path: `$.${feature.id}` }).length;
     }
+    return { features: bundle.features.length, findings };
+  });
+  const topology = step('areal-topology-validation', () => {
+    let polygons = 0;
+    let findings = 0;
+    for (const feature of bundle.features) {
+      if (feature.geometry.type !== 'Polygon' && feature.geometry.type !== 'MultiPolygon') continue;
+      polygons += 1;
+      findings += validateArealTopology(feature.geometry, `$.${feature.id}`).length;
+    }
+    return { polygons, findings };
+  });
+  const validation = step('bundle-validation', () => {
     const findings = validateGeoBundle(bundle);
-    const blocking = blockingFindings(findings);
-    if (blocking.length > 0) throw new Error(`bundle sintético inválido: ${blocking[0].message}`);
     return {
-      features: bundle.features.length,
-      geometryFindings,
-      topologyFindings,
-      bundleFindings: findings.length,
+      findings: findings.length,
+      blocking: blockingFindings(findings).length,
       summary: summarizeFindings(findings),
     };
   });
-  steps.push({
-    name: 'geometry-topology-validation',
-    ms: geometry.ms,
-    heapDeltaBytes: geometry.heapDeltaBytes,
-    details: geometry.result,
-  });
-
-  const graph = measure(() => {
-    const roadGraph = buildRoadGraph(bundle);
-    const stats = roadGraph.stats();
-    const start = `osm:bench-n-0-0`;
-    const end = `osm:bench-n-${config.grid}-${config.grid}`;
-    const route = roadGraph.route(start, end, { mode: 'pedestrian' });
-    if (!route.found) throw new Error('el grafo peatonal sintético no encontró ruta');
-    const nearest = roadGraph.nearestNode({ x: 0, y: 0 }, { mode: 'pedestrian' });
-    if (!nearest) throw new Error('nearestNode no encontró nodo sintético');
-    const snap = roadGraph.snapToEdge({ x: 10, y: 10 }, { mode: 'pedestrian' });
-    if (!snap) throw new Error('snapToEdge no encontró arista sintética');
-    return {
-      graph: roadGraph,
-      stats,
-      route: { distance: round(route.distance, 3), nodeIds: route.nodeIds.length },
-      nearestDistance: round(nearest.distance, 3),
-      snapped: Boolean(snap.edgeId),
-    };
-  });
-  steps.push({
-    name: 'pedestrian-graph-build',
-    ms: graph.ms,
-    heapDeltaBytes: graph.heapDeltaBytes,
-    details: {
-      nodes: graph.result.stats.nodes,
-      edges: graph.result.stats.edges,
-      intersections: graph.result.stats.intersections,
-      route: graph.result.route,
-      nearestDistance: graph.result.nearestDistance,
-      snapped: graph.result.snapped,
-    },
-  });
-
-  const partition = measure(() => {
-    const sceneSet = buildSceneSet(bundle, graph.result.graph, {
-      lod: 'neighborhood',
-      tileSizeMeters,
-    });
-    const problems = verifyPortalContinuity(sceneSet);
-    if (problems.length > 0) throw new Error(`portal discontinuo: ${problems[0].message}`);
-    return {
-      tiles: sceneSet.stats.sceneCount,
-      rows: sceneSet.rows,
-      columns: sceneSet.columns,
-      scenes: sceneSet.scenes.length,
-      portals: sceneSet.stats.portalCount,
-      sceneEdges: sceneSet.stats.edgeCount,
-      sceneFeatures: sceneSet.stats.featureCount,
-      contentHash: sceneSet.contentHash,
-      portalProblems: problems.length,
-    };
-  });
-  steps.push({
-    name: 'partition-portals',
-    ms: partition.ms,
-    heapDeltaBytes: partition.heapDeltaBytes,
-    details: partition.result,
-  });
-
-  const maxStepMs = Math.max(...steps.map((step) => step.ms));
-  const memory = process.memoryUsage();
-  const resource = process.resourceUsage();
-  const peakRssBytes = resource.maxRSS * 1024;
-  const stats = {
-    osmXmlBytes: xmlBytes,
-    osmNodes: osm.result.nodes,
-    osmWays: osm.result.ways,
-    features: bundle.features.length,
-    sceneTiles: partition.result.tiles,
-    rssBytes: peakRssBytes,
-    maxStepMs,
-  };
-  const violations = inputLimitViolations(stats, limits);
-  if (geometry.result.geometryFindings > 0 || geometry.result.topologyFindings > 0) {
+  if (geometry.findings || topology.findings || validation.blocking) {
     violations.push('la validación sintética produjo hallazgos inesperados');
+    return finish();
   }
-  return {
-    schema: GEO_BENCHMARK_SCHEMA,
-    testOnly: true,
-    status: violations.length === 0 ? 'PASS' : 'FAIL',
-    scale,
-    config,
-    source: {
-      kind: 'synthetic',
-      origin: { ...BENCHMARK_ORIGIN },
-      note: 'fixtures sintéticas reproducibles; no contienen datos reales de Camagüey',
-    },
-    limits,
-    inputs: stats,
-    memory: {
-      heapUsedBytes: memory.heapUsed,
-      rssBytes: memory.rss,
-      peakRssBytes,
-    },
-    steps,
-    violations,
-  };
+
+  const graph = step(
+    'pedestrian-graph-build',
+    () => buildRoadGraph(bundle),
+    (value) => value.stats(),
+  );
+  const mode = { mode: 'pedestrian' };
+  const route = step(
+    'pedestrian-route',
+    () => graph.route('osm:bench-n-0-0', `osm:bench-n-${config.grid}-${config.grid}`, mode),
+    (value) =>
+      value.found
+        ? { found: true, distanceM: round(value.distance), nodes: value.nodeIds.length }
+        : { found: false, reason: value.reason },
+  );
+  if (!route.found) violations.push('el grafo peatonal sintético no encontró ruta');
+
+  const spatial = step('pedestrian-spatial-lookups', () => {
+    const nearest = graph.nearestNode({ x: 0, y: 0 }, mode);
+    const snap = graph.snapToEdge({ x: 10, y: 10 }, mode);
+    return {
+      nearestDistanceM: nearest ? round(nearest.distance) : null,
+      snapped: Boolean(snap?.edgeId),
+    };
+  });
+  if (spatial.nearestDistanceM === null || !spatial.snapped) {
+    violations.push('la consulta espacial no encontró un nodo o arista');
+  }
+
+  const sceneSet = step(
+    'scene-partition',
+    () => buildSceneSet(bundle, graph, { lod: 'neighborhood', tileSizeMeters }),
+    (value) => ({
+      rows: value.rows,
+      columns: value.columns,
+      plannedTiles: value.rows * value.columns,
+      ...value.stats,
+      contentHash: value.contentHash,
+    }),
+  );
+  admit({ sceneTiles: sceneSet.rows * sceneSet.columns });
+  const portals = step('portal-continuity', () => {
+    const problems = verifyPortalContinuity(sceneSet);
+    return {
+      portalEntries: sceneSet.stats.portalCount,
+      problems: problems.length,
+      firstProblem: problems[0]?.message ?? null,
+    };
+  });
+  if (portals.problems) violations.push('se encontraron discontinuidades de portales');
+
+  return finish();
 }
 
 function parseArgs(argv) {
   const options = { scale: 'medium', out: null, pretty: true };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === '--scale') options.scale = argv[++index];
-    else if (arg === '--out') options.out = argv[++index];
-    else if (arg === '--compact') options.pretty = false;
+    if (arg === '--scale' || arg === '--out') {
+      const value = argv[++index];
+      if (!value || value.startsWith('--')) throw new Error(`falta un valor para ${arg}`);
+      options[arg.slice(2)] = value;
+    } else if (arg === '--compact') options.pretty = false;
     else throw new Error(`argumento no reconocido: ${arg}`);
   }
   return options;
