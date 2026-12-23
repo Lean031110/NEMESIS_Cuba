@@ -94,7 +94,6 @@ export function WorldApp({
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const movement = useMemo(
     () =>
@@ -120,7 +119,9 @@ export function WorldApp({
       if (id !== request.current) return;
       setLoadError(null);
       setClock(nextClock);
-      setLife(nextLife);
+      setLife((previous) =>
+        previous && previous.version > nextLife.version ? previous : nextLife,
+      );
       // La lectura inicial también es una posición del servidor; se guarda con
       // la misma regla de versiones que las actualizaciones de movimiento.
       setConfirmedPosition((current) => acceptConfirmedPosition(current, nextPosition));
@@ -168,14 +169,24 @@ export function WorldApp({
     return () => clearInterval(timer);
   }, [active, api]);
 
-  const siestaActive =
-    life?.siesta !== null && life?.siesta !== undefined && Date.now() < life.siesta.endsAtMs;
+  const gamePanel = useRef<HTMLElement>(null);
+  const siesta = life?.siesta;
+  const siestaActive = !!siesta;
 
   useEffect(() => {
-    if (!active || !life?.siesta) return;
-    const timer = setTimeout(() => void load(), Math.max(1000, life.siesta.endsAtMs - Date.now()));
-    return () => clearTimeout(timer);
-  }, [active, life?.siesta, load]);
+    if (!active || !siesta || !isOnline) return;
+    // El contador es visual. Hasta que el servidor liquide la ventana seguimos en reposo.
+    let stopped = false;
+    const confirm = async () => {
+      if (!document.hidden) await load();
+      if (!stopped) timer = setTimeout(confirm, 5000);
+    };
+    let timer = setTimeout(confirm, Math.max(0, Math.min(30000, siesta.endsAtMs - Date.now())));
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [active, siesta?.endsAtMs, isOnline, load]);
 
   function walkToPlace(place: NeighborhoodPlaceView): void {
     walkIdRef.current += 1;
@@ -185,11 +196,11 @@ export function WorldApp({
   async function rest(): Promise<void> {
     setBusy(true);
     setError(null);
-    setNotice(null);
+
     try {
       const next = await api.rest();
       setLife(next);
-      setNotice('Siesta iniciada: 30 segundos de recuperación parcial. El mundo sigue su reloj.');
+      gamePanel.current?.scrollIntoView({ block: 'center' });
     } catch (caught) {
       setError(errorLabel(caught));
     } finally {
@@ -212,14 +223,13 @@ export function WorldApp({
   const canInteract =
     selectedPlace !== null && canInteractWithPlace(selectedPlace, confirmedPosition);
 
-  const siestaSeconds =
-    siestaActive && life?.siesta !== null && life?.siesta !== undefined
-      ? Math.max(0, Math.ceil((life.siesta.endsAtMs - Date.now()) / 1000))
-      : null;
+  const siestaSeconds = siesta
+    ? Math.max(0, Math.ceil((siesta.endsAtMs - Date.now()) / 1000))
+    : null;
 
   return (
     <div className="app-scroll world-app" data-testid="world-app">
-      <section className="game-panel">
+      <section ref={gamePanel} className="game-panel">
         <ErrorBoundary title="No se pudo cargar el barrio">
           <Suspense fallback={<p className="muted small game-loading">Cargando el barrio…</p>}>
             <GameView
@@ -231,6 +241,7 @@ export function WorldApp({
               clockMs={clockMs}
               locationName={currentPlace?.name ?? neighborhood?.name ?? 'Barrio Primer Encuentro'}
               life={life}
+              restSeconds={siestaSeconds}
               selectedNpc={selectedNpc}
               onSelectNpc={setSelectedNpc}
               selectedPlaceId={placeSelection.selectedPlaceId}
@@ -257,7 +268,9 @@ export function WorldApp({
 
       {loadError && <p className="inline-error">{loadError}</p>}
       {error !== null && <p className="inline-error">{error}</p>}
-      {notice !== null && <p className="inline-notice">{notice}</p>}
+      <div role="status" className="nc-sr-only">
+        {siestaActive ? 'Siesta en curso' : life ? 'Personaje despierto' : ''}
+      </div>
 
       <section className="world-stats">
         <article>
@@ -399,6 +412,7 @@ export function WorldApp({
                     type="button"
                     variant="secondary"
                     data-testid="place-walk"
+                    disabled={siestaActive || busy}
                     onClick={() => walkToPlace(selectedPlace)}
                   >
                     Caminar hasta aquí

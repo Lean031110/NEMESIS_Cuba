@@ -66,3 +66,20 @@ it('un toque fuera del barrio no detiene el seguimiento de la ruta aceptada', ()
   expect(scene.hasDestination).toBe(true);
   expect(client.refresh).toHaveBeenCalledOnce();
 });
+
+it('durante el descanso no envía pasos ni destinos y al despertar admite otra orden', () => {
+  const client = {
+    state: { x: 2000, y: 2000 },
+    intend: vi.fn(),
+    travelTo: vi.fn(),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  scene.resting = true;
+  scene.manualStep('east');
+  scene.setDestination({ x: 3000, y: 2000 });
+  expect(client.intend).not.toHaveBeenCalled();
+  expect(client.travelTo).not.toHaveBeenCalled();
+  scene.resting = false;
+  scene.manualStep('east');
+  expect(client.intend).toHaveBeenCalledExactlyOnceWith('east');
+});

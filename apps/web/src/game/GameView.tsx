@@ -21,6 +21,7 @@ export interface GameViewProps {
   readonly playerName?: string;
   readonly clockMs?: number | null;
   readonly locationName?: string;
+  readonly restSeconds?: number | null;
   readonly life?: LifeSnapshot | null;
   readonly selectedNpc?: NpcView | null;
   readonly onSelectNpc?: (npc: NpcView | null) => void;
@@ -71,6 +72,7 @@ export function GameView({
   clockMs = null,
   locationName = 'Barrio Primer Encuentro',
   life = null,
+  restSeconds = null,
   selectedNpc = null,
   onSelectNpc = () => undefined,
   selectedPlaceId = null,
@@ -203,6 +205,7 @@ export function GameView({
       (nextStatus, point) => setDestination({ status: nextStatus, point }),
       (cameraState) => setCamera(cameraState),
     );
+    scene.resting = !!life?.siesta;
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -257,6 +260,10 @@ export function GameView({
   }, [active, isOnline]);
 
   useEffect(() => {
+    if (sceneRef.current) sceneRef.current.resting = !!life?.siesta;
+  }, [life]);
+
+  useEffect(() => {
     sceneRef.current?.setNpcs(npcs);
   }, [npcs]);
 
@@ -304,12 +311,33 @@ export function GameView({
             : `v${state.version} · seq ${state.sequence} · (${state.x}, ${state.y}) · ${state.facing}`}
         </span>
       </div>
-      <div
-        ref={hostRef}
-        className="game-canvas"
-        role="img"
-        aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
-      />
+      <div className="scene-frame">
+        {' '}
+        <div
+          ref={hostRef}
+          className="game-canvas"
+          role="img"
+          aria-label="Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado."
+        />
+        {life?.siesta && restSeconds !== null && (
+          <div className="scene-rest" data-testid="scene-rest">
+            <div>
+              <strong>
+                <span aria-hidden="true">☾</span> Echando una siesta
+              </strong>
+              <span>{restSeconds > 0 ? `${restSeconds} s` : 'Confirmando…'}</span>
+              <progress
+                aria-label="Progreso de la siesta"
+                max={life.siesta.endsAtMs - life.siesta.startedAtMs}
+                value={Math.max(
+                  0,
+                  life.siesta.endsAtMs - life.siesta.startedAtMs - restSeconds * 1000,
+                )}
+              />
+            </div>
+          </div>
+        )}
+      </div>
       <div className="hud-vitals" aria-hidden="true">
         <div>
           <span>Energía</span>

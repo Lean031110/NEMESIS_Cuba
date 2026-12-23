@@ -116,7 +116,34 @@ sobre el desplazamiento permitido. En el contrato de destino, el servidor
 calcula la posición con su propio reloj, incluso tras latencia, pestaña
 suspendida o reinicio.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0cfa010579d14aeb62bb48a65f1f934a03803976c40251796e302f7bb5b575b4 -->
+
+## Descanso y movimiento (NC-102)
+
+`LifeStore.startSiesta` y las dos órdenes de movimiento comparten un bloqueo
+de transacción PostgreSQL por mundo y jugador. Una ruta activa impide iniciar
+el descanso (`409 movement_active`): llegar y consultar la posición, o cancelar
+primero. Durante la ventana de descanso el servidor rechaza nuevas órdenes
+con `422 invalid_move`, motivo `resting`, sin consumir secuencia. La repetición
+de una orden ya aceptada conserva su respuesta idempotente. No cambia el esquema.
+
+La escena mantiene el mapa, consultas y reloj visibles bajo una tarjeta con
+progreso. El contador usa la ventana de la API y el reloj local solo como
+orientación; un desfase del dispositivo puede alterar la cuenta visible.
+Al agotarse, muestra «Confirmando…» hasta recibir la vida actualizada. Solo
+esa respuesta habilita el movimiento y actualiza la energía. Cambiar de
+aplicación sin red conserva la referencia monotónica de la hora mundial.
+
+Reproducir con `npm run test:game` y `npm run test:pg-p2` tras compilar.
+En Mundo, descansar, abrir Chat y regresar sin red. Probar teclado y toque,
+esperar el final y reconectar: la posición debe ser idéntica y debe
+desaparecer el panel al confirmar.
+
 ## Cámara (NC-105)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - **Seguimiento predeterminado** con `startFollow` y amortiguación 0,14; con
   movimiento reducido el encuadre es inmediato.

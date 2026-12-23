@@ -511,6 +511,7 @@ export class NeighborhoodScene extends Phaser.Scene {
    * cualquier recorrido automático antes de enviar la intención.
    */
   manualStep(direction: MovementDirection): void {
+    if (this.resting) return;
     const command = this.#client.intend(direction);
     if (this.#destination !== null) this.#awaitCancellation(command);
   }
@@ -537,7 +538,10 @@ export class NeighborhoodScene extends Phaser.Scene {
     });
   }
 
+  resting = false;
+
   setDestination(point: PlayerPosition | null): void {
+    if (this.resting && point) return;
     if (point === null) {
       if (this.#destination === null || this.#pendingCancel !== null) return;
       this.#awaitCancellation(this.#client.cancelTravel());
