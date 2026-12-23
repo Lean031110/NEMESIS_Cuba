@@ -12,7 +12,7 @@ projects:
             region: ohio
             branch: feature/frontend-progressive-development
             # Render solo despliega cuando los checks de GitHub del commit están verdes.
-            autoDeployTrigger: checksPass
+            autoDeployTrigger: 'off'
             healthCheckPath: /ready
             buildCommand: npm ci && npm run build
             startCommand: node packages/runtime/dist/migrate-cli.js && node services/api/dist/server.js
