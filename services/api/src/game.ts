@@ -1,3 +1,4 @@
+import { ActiveRouteError } from '@nemesis/game-store';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import type {
   AppendAuditInput,
@@ -104,7 +105,14 @@ export function registerGameRoutes(app: FastifyInstance, options: GameRouteOptio
           .code(auth.status)
           .send({ error: auth.status === 401 ? 'unauthenticated' : 'forbidden' });
       }
-      const life = await options.service.startSiesta(worldId, auth.playerId, now());
+      let life: LifeSnapshot;
+      try {
+        life = await options.service.startSiesta(worldId, auth.playerId, now());
+      } catch (error) {
+        if (error instanceof ActiveRouteError)
+          return reply.code(409).send({ error: 'movement_active' });
+        throw error;
+      }
       await options.service.appendAudit({
         worldId,
         actorId: auth.playerId,

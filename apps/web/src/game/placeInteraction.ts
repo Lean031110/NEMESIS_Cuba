@@ -15,17 +15,13 @@
  *   id para que el resultado no dependa del orden del servidor.
  * - Una respuesta de movimiento más antigua no reemplaza una más nueva.
  */
+import { isNewerState, type ConfirmedPosition } from './movementClient';
+export type { ConfirmedPosition } from './movementClient';
 import type { NeighborhoodPlaceView } from '../api/types';
 
 export interface PlacePoint {
   readonly x: number;
   readonly y: number;
-}
-
-export interface ConfirmedPosition extends PlacePoint {
-  readonly version: number;
-  readonly sequence: number;
-  readonly updatedAtMs: number;
 }
 
 export interface PlaceProximity {
@@ -57,19 +53,9 @@ export function isWithinPlaceRadius(
   return distanceToPlace(place, position) <= place.radius;
 }
 
-/**
- * Posición autoritativa más nueva. La versión manda; la secuencia solo
- * desempata dentro de la misma versión.
- */
-export function isNewerConfirmedPosition(
-  next: ConfirmedPosition,
-  previous: ConfirmedPosition,
-): boolean {
-  if (next.version !== previous.version) {
-    return next.version > previous.version;
-  }
-  return next.sequence > previous.sequence;
-}
+// Durante el recorrido no cambian versión ni secuencia: la distancia
+// confirmada ordena los snapshots igual que en la escena y el HUD.
+export const isNewerConfirmedPosition = isNewerState;
 
 /**
  * Conserva la posición confirmada más nueva. Sin posición previa acepta la

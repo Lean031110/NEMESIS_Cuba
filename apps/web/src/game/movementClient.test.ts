@@ -822,6 +822,7 @@ describe('web — cliente de movimiento autoritativo', () => {
     expect(subject.state?.version).toBe(1);
     expect(subject.state?.route ?? null).toBeNull();
     expect(events.some((event) => event.startsWith('transport:'))).toBe(true);
+    expect(events).toContain('rejected:not_synchronized');
 
     api.failures = 0;
     const recovered = await subject.sync();

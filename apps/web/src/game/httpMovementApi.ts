@@ -5,6 +5,7 @@
  * clave de idempotencia. La base de la API se configura con `VITE_API_URL`
  * (por defecto, mismo origen).
  */
+import { DEFAULT_TIMEOUT_MS } from '../api/client';
 import { readCsrfToken } from '../api/csrf';
 import { reportTransportOutcome } from '../api/transportEvents';
 import type {
@@ -90,6 +91,7 @@ export class HttpMovementApi implements MovementApi {
   async getState(): Promise<AuthoritativeState | MoveApiResult> {
     try {
       const response = await this.#fetch(this.#url('/players/me/position'), {
+        signal: AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         headers: this.#headers(),
         credentials: 'same-origin',
       });
@@ -121,7 +123,9 @@ export class HttpMovementApi implements MovementApi {
           'idempotency-key': input.idempotencyKey,
         },
         credentials: 'same-origin',
-        ...(input.signal === undefined ? {} : { signal: input.signal }),
+        signal: input.signal
+          ? AbortSignal.any([input.signal, AbortSignal.timeout(DEFAULT_TIMEOUT_MS)])
+          : AbortSignal.timeout(DEFAULT_TIMEOUT_MS),
         body: JSON.stringify(input.body),
       });
       reportTransportOutcome({ kind: 'response', status: response.status });

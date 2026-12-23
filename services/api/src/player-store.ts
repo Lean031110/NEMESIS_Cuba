@@ -9,6 +9,7 @@
  * - Toda operación bloquea la fila del jugador (`FOR UPDATE`). El índice único
  *   parcial impide más de una ruta activa por personaje.
  */
+import { lockActivity } from '@nemesis/game-store';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import {
@@ -33,6 +34,18 @@ import type {
   MovementService,
   PlayerStateView,
 } from './movement.js';
+
+async function isResting(client: PoolClient, state: PlayerStateView, nowMs: number) {
+  await lockActivity(client, state.worldId, state.playerId);
+  // Los principales de laboratorio pueden tener identificadores de texto.
+  const result = await client.query(
+    `SELECT 1 FROM game_character_life
+       WHERE world_id = $1 AND character_id = CASE WHEN $2::text ~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN $2::text::uuid END
+         AND siesta_ends_ms > $3`,
+    [state.worldId, state.playerId, nowMs],
+  );
+  return result.rows.length > 0;
+}
 
 interface PlayerRow {
   world_id: string;
@@ -254,6 +267,10 @@ export class PlayerStateStore implements MovementService {
       // paso parte de la posición **derivada** de la ruta en este instante: si
       // partiera de la fila persistida, el personaje retrocedería todo lo
       // recorrido desde la última escritura.
+      if (await isResting(client, current, request.nowMs)) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'resting' };
+      }
       const before = await this.#routePositionAt(client, current, request.nowMs);
       const cancelled = await this.#closeActiveRoute(
         client,
@@ -357,6 +374,10 @@ export class PlayerStateStore implements MovementService {
 
       // Avance del tramo anterior hasta este instante; el reemplazo ocurre en
       // la misma transacción y bajo el mismo bloqueo de fila.
+      if (await isResting(client, current, request.nowMs)) {
+        await client.query('ROLLBACK');
+        return { kind: 'invalid', reason: 'resting' };
+      }
       const before = await this.#routePositionAt(client, current, request.nowMs);
       const from = before.position;
       const target = request.destination;
