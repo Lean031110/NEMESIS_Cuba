@@ -543,18 +543,20 @@ export class NeighborhoodScene extends Phaser.Scene {
       this.#awaitCancellation(this.#client.cancelTravel());
       return;
     }
-    this.#pendingCancel = null;
     const state = this.#client.state;
     // La ruta del cliente es solo previsualización. El servidor calcula la
     // ruta canónica al recibir la intención de destino.
     const preview = planRoute(FIRST_NEIGHBORHOOD, state, point);
     if (!preview.ok) {
+      // El servidor aún conserva el recorrido anterior; no perder su sondeo.
+      if (this.#destination !== null || this.#pendingCancel !== null) return;
       this.#clearDestination(
         preview.reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable',
         point,
       );
       return;
     }
+    this.#pendingCancel = null;
     this.#destination = { x: Math.round(point.x), y: Math.round(point.y) };
     this.#route = preview.path;
     this.#shownRouteId = null;
@@ -569,6 +571,7 @@ export class NeighborhoodScene extends Phaser.Scene {
     const status: DestinationStatus =
       reason === 'not_synchronized' ? 'not_synchronized' : 'unreachable';
     this.#clearDestination(status, this.#destination);
+    this.#lastSnapshot = null;
   }
 
   /** `true` mientras hay un destino activo. */
@@ -732,7 +735,6 @@ export class NeighborhoodScene extends Phaser.Scene {
       existing.container.setPosition(x, y).setDepth(footDepth(y));
       existing.label.setText(npc.displayName);
       existing.activity.setText(npc.activityLabel);
-      existing.container.setData('activity', npc.activityLabel);
       existing.halo.setPosition(x, y - 8);
       return;
     }

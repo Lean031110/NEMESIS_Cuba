@@ -47,3 +47,22 @@ it.each(['cancelled', 'arrived', 'active'] as const)(
     expect(scene.hasDestination).toBe(status === 'active');
   },
 );
+
+it('un toque fuera del barrio no detiene el seguimiento de la ruta aceptada', () => {
+  const client = {
+    state: {
+      x: 1000,
+      y: 2000,
+      route: { routeId: 'r', status: 'active', destination: { x: 5000, y: 2000 }, path: [] },
+    },
+    refresh: vi.fn(async () => null),
+    travelTo: vi.fn(),
+  };
+  const scene = new NeighborhoodScene(client as unknown as AuthoritativeMovementClient);
+  scene.update(0);
+  scene.setDestination({ x: -100, y: 2000 });
+  scene.update(700);
+  expect(client.travelTo).not.toHaveBeenCalled();
+  expect(scene.hasDestination).toBe(true);
+  expect(client.refresh).toHaveBeenCalledOnce();
+});
