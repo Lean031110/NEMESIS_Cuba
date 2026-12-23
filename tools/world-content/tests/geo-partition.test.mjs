@@ -1,3 +1,4 @@
+import { resolveInteriorDoor } from '../src/geo/interior.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -395,4 +396,47 @@ test('los LOD desconocidos o reservados fallan de forma explícita', () => {
   const street = buildSceneSet(bundle, graph, { lod: 'street' });
   assert.equal(street.mode, 'tiled');
   assert.equal(street.tileSizeMeters, 256);
+});
+
+test('dos interiores explícitos por huella: caché, acceso peatonal y obstáculos P2', async () => {
+  const { bundle, graph } = sceneFixture();
+  const plan = {
+    id: 'sala',
+    sourceId: 'src-test-synthetic',
+    buildingId: 'b1',
+    entryNodeId: 'osm:grid-n-0-0',
+    width: 8000,
+    height: 6000,
+    spawn: { x: 400, y: 2800 },
+    service: { x: 7200, y: 2800 },
+    obstacles: [{ x: 3600, y: 0, width: 800, height: 4000 }],
+  };
+  const build = (...plans) => buildSceneSet(bundle, graph, { lod: 'interior', plans });
+  const { scenes } = build(plan, { ...plan, id: 'almacen' });
+  const cache = createSceneStore({
+    maxEntries: 1,
+    loadScene: async (id) => scenes.find((s) => s.sceneId === id),
+  });
+  for (const scene of scenes) {
+    const loaded = await cache.get(scene.sceneId);
+    assert.equal(loaded.interior.entry.nodeId, plan.entryNodeId);
+    const outside = { bundleId: bundle.bundleId, nodeId: plan.entryNodeId };
+    const access = { allowed: true, available: true };
+    assert.equal(resolveInteriorDoor(loaded, outside), null);
+    assert.equal(resolveInteriorDoor(loaded, { ...outside, nodeId: 'elsewhere' }, access), null);
+    const inside = resolveInteriorDoor(loaded, outside, access);
+    assert.deepEqual(inside, { sceneId: loaded.sceneId, ...plan.spawn });
+    assert.equal(resolveInteriorDoor(loaded, { ...inside, ...plan.service }, access), null);
+    assert.deepEqual(resolveInteriorDoor(loaded, inside, access), outside);
+    assert.equal(loaded.status, 'draft');
+    assert.equal(loaded.interior.zone.testOnly, true);
+    assert.equal(loaded.layers[0].features.length, 1);
+  }
+  assert.equal(cache.stats().evictions, 1);
+  assert.throws(() => build(plan, plan), /duplicado/);
+  assert.throws(() => build({ ...plan, entryNodeId: 'osm:grid-n-3-3' }), /alcance/);
+  assert.throws(
+    () => build({ ...plan, obstacles: [{ ...plan.obstacles[0], height: 6000 }] }),
+    /inaccesible/,
+  );
 });

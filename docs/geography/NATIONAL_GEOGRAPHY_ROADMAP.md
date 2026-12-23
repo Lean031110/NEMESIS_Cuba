@@ -88,11 +88,17 @@ LRU, precarga, reintentos y presupuesto de bytes.
 
 Pendiente:
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:72ab63b9a095330036a2c8f2a3af9001dd8527e1d3d49f45116d1b4a13074edd -->
+
 - escenas reales (no incluidas),
 - límites administrativos oficiales en las vistas generales,
-- interiores (`interior` queda reservado sin generador),
+- interiores (`interior` solo TEST_ONLY),
 - recorte de polígonos grandes,
 - compresión de transporte.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Fase 6 — Integración del juego
 
