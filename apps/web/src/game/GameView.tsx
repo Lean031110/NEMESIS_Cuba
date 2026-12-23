@@ -345,7 +345,7 @@ export function GameView({
           role="img"
           aria-label={
             indoor
-              ? 'Interior de la bodega. Salida al sur. Usa WASD, flechas o toca el piso.'
+              ? `Interior: ${zone.name}. Salida al sur. Usa WASD, flechas o toca el piso.`
               : 'Barrio Primer Encuentro: toca o haz clic en la calle para caminar a un destino, toca un marcador para elegir un lugar. WASD y flechas son alternativa de teclado.'
           }
         />

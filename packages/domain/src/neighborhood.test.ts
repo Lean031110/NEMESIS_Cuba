@@ -57,6 +57,7 @@ describe('primer barrio jugable', () => {
 it('cada puerta tiene un retorno, acceso local y destino transitables', () => {
   const zones = new Map(AUTHORITATIVE_NEIGHBORHOODS.map((z) => [z.id, z]));
   expect(zones.size).toBe(AUTHORITATIVE_NEIGHBORHOODS.length);
+  expect(new Set(DOORS.map((d) => d.id)).size).toBe(DOORS.length);
   for (const door of DOORS) {
     const reverse = DOORS.filter((d) => d.from === door.to && d.to === door.from);
     expect(reverse).toHaveLength(1);

@@ -1582,6 +1582,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         await page.locator('canvas').first().waitFor({ state: 'visible' });
         if (zone === 'interior-bodega-la-esquina') {
           await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
+          await page
+            .getByRole('img', {
+              name: 'Interior: Bodega La Esquina · salón. Salida al sur. Usa WASD, flechas o toca el piso.',
+              exact: true,
+            })
+            .waitFor();
+          await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
           await auditAccessibility(page, 'bodega-interior');
         }
       }
@@ -1613,6 +1620,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await page.getByTestId('nav-world').click();
       await page.getByText('Consultorio 28 · sala de espera', { exact: true }).first().waitFor();
       await page.locator('.game-canvas canvas').waitFor({ state: 'visible' });
+      await page
+        .getByRole('img', {
+          name: 'Interior: Consultorio 28 · sala de espera. Salida al sur. Usa WASD, flechas o toca el piso.',
+          exact: true,
+        })
+        .waitFor();
+      await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
       await auditAccessibility(page, 'consultorio');
       const back = await cross('Salir al barrio', 'barrio-primer-encuentro');
       assert.deepEqual([back.x, back.y], [10600, 5900]);
