@@ -2,17 +2,17 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAssetRegistry, blockingAssetFindings } from '../../tools/world-content/src/assets.mjs';
+import {
+  validateAssetRegistry,
+  blockingAssetFindings,
+} from '../../tools/world-content/src/assets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(
   readFileSync(resolve(root, 'tools/assets-gallery/manifest.json'), 'utf8'),
 );
 const registry = JSON.parse(
-  readFileSync(
-    resolve(root, 'tools/world-content/content/assets/registry.json'),
-    'utf8',
-  ),
+  readFileSync(resolve(root, 'tools/world-content/content/assets/registry.json'), 'utf8'),
 );
 const errors = [];
 const ids = new Set();
@@ -57,8 +57,7 @@ for (const asset of manifest.assets) {
 
   if (
     asset.status === 'approved' &&
-    (asset.licenseStatus !== 'redistribution-cleared' ||
-      asset.integrationStatus !== 'integrated')
+    (asset.licenseStatus !== 'redistribution-cleared' || asset.integrationStatus !== 'integrated')
   ) {
     errors.push('Premature approval: ' + asset.id);
   }

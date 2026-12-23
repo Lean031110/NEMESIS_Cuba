@@ -19,14 +19,8 @@ function getFilteredAssets() {
   return state.assets.filter((asset) => {
     const matchesCategory = !state.category || asset.category === state.category;
     const matchesStatus = !state.status || asset.status === state.status;
-    const matchesIntegration =
-      !state.pendingOnly || asset.integrationStatus !== 'integrated';
-    const searchableText = [
-      asset.name,
-      asset.id,
-      asset.description,
-      asset.category,
-    ]
+    const matchesIntegration = !state.pendingOnly || asset.integrationStatus !== 'integrated';
+    const searchableText = [asset.name, asset.id, asset.description, asset.category]
       .join(' ')
       .toLowerCase();
     const matchesQuery = !state.query || searchableText.includes(state.query);
@@ -129,8 +123,7 @@ function renderGallery() {
     grid.append(createAssetCard(asset));
   }
 
-  getElement('summary').textContent =
-    assets.length + ' / ' + state.assets.length + ' recursos';
+  getElement('summary').textContent = assets.length + ' / ' + state.assets.length + ' recursos';
   getElement('empty').hidden = assets.length > 0;
 }
 
