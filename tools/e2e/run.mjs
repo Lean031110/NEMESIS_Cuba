@@ -1407,6 +1407,31 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       );
     });
 
+    await step('atlas-camaguey', async () => {
+      await page.goto('/juego');
+      await page.getByTestId('nav-territory').click();
+      const country = page.getByTestId('territory-national');
+      await country.getByText('16 referencias · 1–16', { exact: true }).waitFor();
+      await assertNoHorizontalOverflow(page, 'atlas-nacional');
+      await country.getByTestId('province-cu-camaguey').click();
+      await page.getByText('1343 referencias · 1–16', { exact: true }).waitFor();
+      await page.getByTestId('municipality-cu-camaguey-camaguey').click();
+      const municipality = page.getByTestId('ficha-cu-camaguey-camaguey');
+      await municipality.getByLabel('Buscar en este mapa').fill('camaguey');
+      const city = municipality.getByRole('link', { name: 'Camagüey', exact: true });
+      await city.waitFor();
+      assert.equal(await city.getAttribute('href'), 'https://www.geonames.org/3566067/');
+      const markers = municipality.locator('svg g circle');
+      const left = await markers.nth(1).boundingBox();
+      const right = await markers.nth(2).boundingBox();
+      assert.ok(
+        left && right && right.x - left.x > 80,
+        'el mapa debe encuadrar los resultados locales',
+      );
+      await assertNoHorizontalOverflow(page, 'atlas-camaguey');
+      await auditAccessibility(page, 'atlas-camaguey');
+    });
+
     await step('volver-al-mundo', async () => {
       await page.goto('/juego');
       await page.getByTestId('nav-world').click();

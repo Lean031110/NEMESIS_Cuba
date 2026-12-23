@@ -31,6 +31,27 @@ export async function loadPoints(part: string, signal: AbortSignal): Promise<Poi
   return JSON.parse(new TextDecoder().decode(buffer)) as Point[];
 }
 
+// Encuadre local equirectangular para visualización, nunca para navegación P2.
+function frame(points: Point[]) {
+  const xs = points.map((p) => p.lon);
+  const ys = points.map((p) => p.lat);
+  const west = Math.min(...xs),
+    east = Math.max(...xs);
+  const south = Math.min(...ys),
+    north = Math.max(...ys);
+  const latitude = (north + south) / 2;
+  const correction = Math.cos((latitude * Math.PI) / 180);
+  const scale = Math.min(
+    450 / Math.max(0.001, (east - west) * correction),
+    200 / Math.max(0.001, north - south),
+  );
+  return points.map((point) => ({
+    ...point,
+    x: 260 + (point.lon - (west + east) / 2) * correction * scale,
+    y: 130 + (latitude - point.lat) * scale,
+  }));
+}
+
 export function SettlementAtlas({ code }: { code: string }) {
   const part = code === 'capitals' || code === '4001' ? code : code.slice(0, 2);
   const [data, setData] = useState<Point[] | null>(null);
@@ -101,15 +122,11 @@ export function SettlementAtlas({ code }: { code: string }) {
           role="img"
           aria-label="Posición en Cuba de las localidades listadas, de oeste a este"
         >
-          {shown.map((p, i) => (
-            <g
-              key={p.id}
-              transform={'translate(' + (p.lon + 85) * 50 + ' ' + (24 - p.lat) * 50 + ')'}
-              fill="currentColor"
-            >
+          {frame(shown).map((p, i) => (
+            <g key={p.id} transform={'translate(' + p.x + ' ' + p.y + ')'} fill="currentColor">
               <title>{p.name}</title>
-              <circle r="4" />
-              <text x="5" fontSize="12">
+              <circle r="7" />
+              <text x="10" fontSize="23">
                 {i + 1}
               </text>
             </g>
