@@ -1421,6 +1421,8 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const city = municipality.getByRole('link', { name: 'Camagüey', exact: true });
       await city.waitFor();
       assert.equal(await city.getAttribute('href'), 'https://www.geonames.org/3566067/');
+      await municipality.getByLabel('Referencia de destino').selectOption('3558771');
+      await municipality.getByText(/41\.4 km entre vértices/).waitFor();
       const markers = municipality.locator('svg g circle');
       const left = await markers.nth(1).boundingBox();
       const right = await markers.nth(2).boundingBox();
