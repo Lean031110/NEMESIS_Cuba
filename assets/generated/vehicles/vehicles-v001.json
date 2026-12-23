@@ -462,5 +462,10 @@
   "anchor": {
     "x": 16,
     "y": 28
+  },
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
   }
 }
