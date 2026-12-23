@@ -1,4 +1,18 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7526e72e9ad71a0eea6aa6454b6aa7484cb623f0e943335eb2bfeb2daeaf37be -->
+
 # Estado actual de NÉMESIS CUBA
+
+## Estado vigente al 2026-12-23 · después de #114
+
+- Base comprobada: `main@a5062de80777afbeaa0373caa6f3039f625c6565`. Integradas #110 y [#114](https://github.com/Lean031110/NEMESIS_Cuba/pull/114). Migraciones 0001–0032, incluidas 0031 de movimiento y `0032_continuous_world_clock.sql`. [Pruebas de actualización](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51084651586).
+- **IMPLEMENTED en main:** NC-101 (reloj continuo 1:1), NC-102 (siesta de 30 s sin congelar necesidades) y conectividad degradada. **VERIFIED:** [17/17 checks de #114](https://github.com/Lean031110/NEMESIS_Cuba/pull/114/checks) y [Chromium en main](https://github.com/Lean031110/NEMESIS_Cuba/actions/runs/51084651763). Pendiente la prueba táctil física. No existe PWA offline persistente.
+- [#115](https://github.com/Lean031110/NEMESIS_Cuba/pull/115) es un candidato separado, reconciliado con esta base y pendiente de validación de la composición e integración. El resultado de `5b3005d` solo corresponde a la rama anterior.
+
+## Archivo de cortes anteriores (no vigente)
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated:v1 -->
 
