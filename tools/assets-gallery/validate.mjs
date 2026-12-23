@@ -330,6 +330,18 @@ export function validateRepository(root = defaultRoot) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   const registry = JSON.parse(readFileSync(registryPath, 'utf8'));
 
+  if (manifest.policy?.licenseId !== 'LicenseRef-Nemesis-Cuba-Assets-1.0') {
+    errors.push('policy.licenseId debe ser LicenseRef-Nemesis-Cuba-Assets-1.0');
+  }
+  if (manifest.policy?.licenseFile !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md') {
+    errors.push('policy.licenseFile debe apuntar a la licencia canónica de assets');
+  }
+  if (manifest.policy?.distributionMode !== 'embedded-in-official-game-only') {
+    errors.push('policy.distributionMode debe limitar la distribución al juego oficial');
+  }
+  if (manifest.policy?.standaloneRedistributionAllowed !== false) {
+    errors.push('policy no puede permitir redistribución independiente');
+  }
   if (manifest.policy?.distributionReady !== false) {
     errors.push('policy.distributionReady debe permanecer false hasta el gate de derechos');
   }
@@ -349,6 +361,16 @@ export function validateRepository(root = defaultRoot) {
 
     if (paths.has(asset.path)) errors.push(`Archivo duplicado en galería: ${asset.path}`);
     paths.add(asset.path);
+
+    if (asset.licenseId !== 'LicenseRef-Nemesis-Cuba-Assets-1.0') {
+      errors.push(`Licencia incorrecta o ausente en el manifiesto: ${asset.id}`);
+    }
+    if (asset.licenseFile !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md') {
+      errors.push(`Archivo de licencia incorrecto o ausente: ${asset.id}`);
+    }
+    if (asset.redistributionAllowed !== false) {
+      errors.push(`Redistribución independiente no puede permitirse: ${asset.id}`);
+    }
 
     const file = resolve(root, asset.path);
     if (!existsSync(file)) {
@@ -419,6 +441,13 @@ export function validateRepository(root = defaultRoot) {
           if (metadata.image !== basename(asset.path)) {
             errors.push(`${asset.metadataPath}: image no coincide con el PNG`);
           }
+          if (
+            metadata.license?.id !== 'LicenseRef-Nemesis-Cuba-Assets-1.0' ||
+            metadata.license?.version !== '1.0' ||
+            metadata.license?.file !== 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md'
+          ) {
+            errors.push(`${asset.metadataPath}: licencia ausente o distinta de la licencia de assets`);
+          }
           let png = null;
           try {
             png = PNG.sync.read(bytes);
@@ -446,6 +475,19 @@ export function validateRepository(root = defaultRoot) {
       if (registered.sha256 !== digest) errors.push(`Hash del registro no coincide: ${asset.id}`);
       if (registered.status !== asset.status)
         errors.push(`Estado del registro no coincide: ${asset.id}`);
+      if (registered.license?.id !== asset.licenseId) {
+        errors.push(`Licencia del registro no coincide: ${asset.id}`);
+      }
+      if (registered.license?.file !== asset.licenseFile) {
+        errors.push(`Archivo de licencia del registro no coincide: ${asset.id}`);
+      }
+      if (
+        registered.license?.embeddedDistribution !== true ||
+        registered.license?.standaloneRedistribution !== false ||
+        registered.license?.scope !== 'nemesis-cuba-game-only'
+      ) {
+        errors.push(`Alcance de licencia incorrecto en el registro: ${asset.id}`);
+      }
       if (registered.status === 'approved' && registered.license?.redistribution !== true) {
         errors.push(`Registro aprobado sin redistribución: ${asset.id}`);
       }
