@@ -183,3 +183,311 @@ test('respeta comillas y comentarios del extracto y rechaza etiquetas truncadas'
     assert.throws(() => parseOsmXml(fragment), SyntaxError);
   }
 });
+
+// --- Endurecimiento del importador ---
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { DEFAULT_OSM_LIMITS, readOsmFile, validateGeometry } from '../src/geo/index.mjs';
+
+function osmDoc({ nodes = '', ways = '', relations = '', bounds = '' } = {}) {
+  return `<?xml version="1.0" encoding="UTF-8"?><osm version="0.6">${bounds}${nodes}${ways}${relations}</osm>`;
+}
+const NODE = (id, lat = 21.38, lon = -77.917, extra = '') =>
+  `<node id="${id}" lat="${lat}" lon="${lon}" version="1"${extra ? `>${extra}</node>` : '/>'}`;
+
+test('rechaza coordenadas no finitas, ausentes o fuera de rango', () => {
+  for (const node of [
+    '<node id="1" lat="NaN" lon="-77"/>',
+    '<node id="1" lat="Infinity" lon="-77"/>',
+    '<node id="1" lat="" lon="-77"/>',
+    '<node id="1" lat="21" lon=""/>',
+    '<node id="1" lat="91" lon="-77"/>',
+    '<node id="1" lat="-91" lon="-77"/>',
+    '<node id="1" lat="21" lon="181"/>',
+    '<node id="1" lat="21" lon="-181"/>',
+    '<node id="1" lon="-77"/>',
+    '<node id="1" lat="21"/>',
+  ]) {
+    assert.throws(() => parseOsmXml(osmDoc({ nodes: node })), SyntaxError, node);
+  }
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({ bounds: '<bounds minlat="21" minlon="-77" maxlat="20" maxlon="-76"/>' }),
+      ),
+    SyntaxError,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({ bounds: '<bounds minlat="NaN" minlon="-77" maxlat="22" maxlon="-76"/>' }),
+      ),
+    SyntaxError,
+  );
+});
+
+test('rechaza identificadores duplicados y referencias inexistentes', () => {
+  assert.throws(() => parseOsmXml(osmDoc({ nodes: NODE(1) + NODE(1) })), /duplicado/);
+  const way = (id, refs) =>
+    `<way id="${id}">${refs.map((ref) => `<nd ref="${ref}"/>`).join('')}</way>`;
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: NODE(1), ways: way(10, [1]) + way(10, [1]) })),
+    /duplicado/,
+  );
+  assert.throws(
+    () => parseOsmXml(osmDoc({ relations: '<relation id="5"/><relation id="5"/>' })),
+    /duplicado/,
+  );
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: NODE(1), ways: way(10, [1, 99]) })),
+    /nodo inexistente 99/,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({
+          relations: '<relation id="5"><member type="way" ref="99" role="outer"/></relation>',
+        }),
+      ),
+    /way inexistente 99/,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({ relations: '<relation id="5"><member type="node" ref="99" role=""/></relation>' }),
+      ),
+    /node inexistente 99/,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({
+          relations: '<relation id="5"><member type="relation" ref="99" role=""/></relation>',
+        }),
+      ),
+    /relation inexistente 99/,
+  );
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: NODE(1), ways: '<way id="10"><nd/></way>' })),
+    SyntaxError,
+  );
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: NODE(1, 21.38, -77.917, '<tag k="name"/>') })),
+    SyntaxError,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({
+          relations: '<relation id="5"><member type="banana" ref="1" role=""/></relation>',
+        }),
+      ),
+    SyntaxError,
+  );
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: '<node id="abc" lat="21" lon="-77"/>' })),
+    SyntaxError,
+  );
+});
+
+test('rechaza XML mal formado y estructuras incompletas', () => {
+  for (const xml of [
+    '',
+    '<osm/>extra',
+    '<osm><node id="1" lat="21" lon="-77"></way></osm>',
+    '<osm><node id="1" lat="21" lon="-77"></osm>',
+    '<osm><node id="1" lat="21" lon="-77"><way id="2"/></node></osm>',
+    '<osm><node id="1" lat="21" lon="-77"><tag k="a" v="b"/></node>',
+    '<osm><mystery/></osm>',
+    '<node id="1" lat="21" lon="-77"/>',
+    '<osm><bounds minlat="21" minlon="-77" maxlat="22" maxlon="-76"/></osm><osm/>',
+    '<osm><node id="1" lat="21" lon="-77"><tag k="a" v="b"/></node></osm><node id="2" lat="21" lon="-77"/>',
+  ]) {
+    assert.throws(() => parseOsmXml(xml), SyntaxError, xml);
+  }
+});
+
+test('aplica límites de nodos, vías, relaciones, etiquetas, nodos por vía y miembros', () => {
+  const twoNodes = NODE(1) + NODE(2);
+  assert.equal(parseOsmXml(osmDoc({ nodes: twoNodes }), { maxNodes: 2 }).nodes.size, 2);
+  assert.throws(() => parseOsmXml(osmDoc({ nodes: twoNodes }), { maxNodes: 1 }), RangeError);
+  assert.throws(() => parseOsmXml(osmDoc({ nodes: twoNodes }), { maxXmlChars: 10 }), RangeError);
+  assert.throws(() => parseOsmXml(osmDoc({ nodes: twoNodes }), { maxNodes: 0 }), RangeError);
+
+  const twoWays = '<way id="10"><nd ref="1"/><nd ref="2"/></way><way id="11"><nd ref="1"/></way>';
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: twoNodes, ways: twoWays }), { maxWays: 1 }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({
+          nodes: twoNodes,
+          ways: '<way id="10"><nd ref="1"/><nd ref="2"/><nd ref="1"/></way>',
+        }),
+        { maxWayNodes: 2 },
+      ),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      parseOsmXml(
+        osmDoc({ nodes: NODE(1, 21.38, -77.917, '<tag k="a" v="1"/><tag k="b" v="2"/>') }),
+        { maxTagsPerElement: 1 },
+      ),
+    RangeError,
+  );
+  const twoRelations = '<relation id="5"/><relation id="6"/>';
+  assert.throws(
+    () => parseOsmXml(osmDoc({ relations: twoRelations }), { maxRelations: 1 }),
+    RangeError,
+  );
+  const members =
+    '<relation id="5"><member type="node" ref="1"/><member type="node" ref="1"/></relation>';
+  assert.throws(
+    () => parseOsmXml(osmDoc({ nodes: NODE(1), relations: members }), { maxRelationMembers: 1 }),
+    RangeError,
+  );
+  assert.ok(DEFAULT_OSM_LIMITS.maxCompressedBytes > 0);
+  assert.ok(DEFAULT_OSM_LIMITS.maxUncompressedBytes > DEFAULT_OSM_LIMITS.maxCompressedBytes);
+});
+
+test('readOsmFile limita el archivo antes de leerlo y antes de descomprimir', async () => {
+  const directory = await mkdtemp(path.join(tmpdir(), 'nemesis-osm-'));
+  try {
+    const plain = path.join(directory, 'valid.osm');
+    const gz = path.join(directory, 'valid.osm.gz');
+    await writeFile(plain, XML);
+    await writeFile(gz, gzipSync(Buffer.from(XML)));
+    assert.equal((await readOsmFile(plain)).nodes.size, 14);
+    assert.equal((await readOsmFile(gz)).ways.length, 5);
+    await assert.rejects(() => readOsmFile(plain, { maxUncompressedBytes: 16 }), RangeError);
+    await assert.rejects(() => readOsmFile(gz, { maxCompressedBytes: 16 }), RangeError);
+
+    const bomb = path.join(directory, 'bomb.osm.gz');
+    await writeFile(bomb, gzipSync(Buffer.from('<osm/>'.repeat(500))));
+    await assert.rejects(
+      () => readOsmFile(bomb, { maxCompressedBytes: 64 * 1024, maxUncompressedBytes: 64 }),
+      RangeError,
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+function multipolygonOsm({
+  outerWays = [],
+  innerWays = [],
+  tags = { type: 'multipolygon', natural: 'water' },
+} = {}) {
+  let nextNode = 1;
+  const ids = new Map();
+  const nodes = [];
+  const ways = [];
+  const members = [];
+  const nodeId = ([lon, lat]) => {
+    const key = `${lon},${lat}`;
+    if (!ids.has(key)) {
+      const id = nextNode;
+      nextNode += 1;
+      ids.set(key, id);
+      nodes.push(`<node id="${id}" lat="${lat}" lon="${lon}" version="1"/>`);
+    }
+    return ids.get(key);
+  };
+  const addWay = (coords, role) => {
+    const wayId = 100 + ways.length;
+    const refs = coords.map(nodeId);
+    ways.push(
+      `<way id="${wayId}" version="1">${refs.map((ref) => `<nd ref="${ref}"/>`).join('')}</way>`,
+    );
+    members.push(`<member type="way" ref="${wayId}" role="${role}"/>`);
+  };
+  for (const coords of outerWays) addWay(coords, 'outer');
+  for (const coords of innerWays) addWay(coords, 'inner');
+  const tagXml = Object.entries(tags)
+    .map(([k, v]) => `<tag k="${k}" v="${v}"/>`)
+    .join('');
+  const relation = `<relation id="500" version="1">${members.join('')}${tagXml}</relation>`;
+  return osmDoc({ nodes: nodes.join(''), ways: ways.join(''), relations: relation });
+}
+
+const ring = (...points) => [...points, points[0]];
+const waterOf = (xml) =>
+  osmToFeatures(parseOsmXml(xml), { sourceId: 'src-osm-test' }).find(
+    (feature) => feature.id === 'osm-relation-500',
+  );
+
+test('huecos: la asignación usa contención real y no la caja delimitadora', () => {
+  const concave = ring([0, 0], [10, 0], [10, 3], [3, 3], [3, 10], [0, 10]);
+  const notchHole = ring([5, 5], [6, 5], [6, 6], [5, 6]);
+  assert.equal(
+    waterOf(multipolygonOsm({ outerWays: [concave], innerWays: [notchHole] })),
+    undefined,
+    'un hueco en el hueco cóncavo no puede asignarse por bbox',
+  );
+  const armHole = ring([1, 1], [2, 1], [2, 2], [1, 2]);
+  const valid = waterOf(multipolygonOsm({ outerWays: [concave], innerWays: [armHole] }));
+  assert.ok(valid);
+  assert.equal(valid.geometry.type, 'Polygon');
+  assert.equal(valid.geometry.coordinates.length, 2);
+  assert.deepEqual(valid.geometry.coordinates[1], armHole);
+});
+
+test('multipolígonos: varias superficies exteriores, huecos por concha y anillos invertidos', () => {
+  const outer1 = ring([0, 0], [4, 0], [4, 4], [0, 4]);
+  const outer2 = ring([10, 0], [14, 0], [14, 4], [10, 4]);
+  const hole1 = ring([1, 1], [2, 1], [2, 2], [1, 2]);
+  const hole2 = ring([11, 1], [12, 1], [12, 2], [11, 2]);
+  const feature = waterOf(
+    multipolygonOsm({ outerWays: [outer1, outer2], innerWays: [hole2, hole1] }),
+  );
+  assert.ok(feature);
+  assert.equal(feature.geometry.type, 'MultiPolygon');
+  assert.equal(feature.geometry.coordinates.length, 2);
+  assert.equal(feature.geometry.coordinates[0].length, 2);
+  assert.equal(feature.geometry.coordinates[1].length, 2);
+  assert.deepEqual(feature.geometry.coordinates[0][1], hole1);
+  assert.deepEqual(feature.geometry.coordinates[1][1], hole2);
+
+  const splitOuter = [
+    [
+      [0, 0],
+      [4, 0],
+      [4, 4],
+    ],
+    [
+      [0, 0],
+      [0, 4],
+      [4, 4],
+    ],
+  ];
+  const reversedHole = ring([1, 2], [2, 2], [2, 1], [1, 1]);
+  const inverted = waterOf(multipolygonOsm({ outerWays: splitOuter, innerWays: [reversedHole] }));
+  assert.ok(inverted);
+  assert.equal(inverted.geometry.type, 'Polygon');
+  assert.equal(inverted.geometry.coordinates.length, 2);
+  assert.equal(inverted.geometry.coordinates[1].length, 5);
+});
+
+test('geometrías inválidas: hueco fuera o que cruza la concha y anillo autointersectado', () => {
+  const shell = ring([0, 0], [4, 0], [4, 4], [0, 4]);
+  const outside = ring([6, 6], [7, 6], [7, 7], [6, 7]);
+  assert.equal(waterOf(multipolygonOsm({ outerWays: [shell], innerWays: [outside] })), undefined);
+  const crossing = ring([3, 1], [5, 1], [5, 2], [3, 2]);
+  assert.equal(waterOf(multipolygonOsm({ outerWays: [shell], innerWays: [crossing] })), undefined);
+  const sameAsShell = ring([0, 0], [4, 0], [4, 4], [0, 4]);
+  assert.equal(
+    waterOf(multipolygonOsm({ outerWays: [shell], innerWays: [sameAsShell] })),
+    undefined,
+  );
+
+  const bowtie = ring([0, 0], [4, 4], [4, 0], [0, 4]);
+  const feature = waterOf(multipolygonOsm({ outerWays: [bowtie] }));
+  assert.ok(feature);
+  const findings = validateGeometry(feature.geometry);
+  assert.ok(findings.some((entry) => entry.code === 'GEOMETRY_SELF_INTERSECTION'));
+});

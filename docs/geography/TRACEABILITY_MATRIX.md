@@ -21,12 +21,12 @@ consumo, su prueba y su estado real. Estados posibles: `diseñado`, `implementad
 | 6 | Geometrías Point/Line/Polygon | Modelo §3 | GeoJSON | `geometry.mjs` | `geo-geometry.test.mjs` | validado con datos sintéticos |
 | 6 | CRS y conversión | Modelo §4 | EPSG:4326 → UTM → ENU → 3857 | `crs.mjs` | `geo-crs.test.mjs` | validado |
 | 6 | Validación topológica | Modelo §7 | hallazgos y cuarentena | `validate.mjs` | `geo-*.test.mjs` | validado con datos sintéticos |
-| 7 | Flujo de datos | Master plan §5 | pipeline en memoria | `bundle.mjs`, `validate.mjs` | `geo-consolidacion.test.mjs` | implementado; **sin importador de OSM ni artefactos del piloto** |
+| 7 | Flujo de datos | Master plan §5 | pipeline en memoria | `bundle.mjs`, `validate.mjs`, `osm-import.mjs` | `geo-consolidacion.test.mjs`, `geo-osm-import.test.mjs` | implementado; importador endurecido con límites; **sin artefactos reales del piloto** |
 | 7 | Fuente de verdad | Master plan §6 | tabla de autoridades | arquitectura | revisión de diseño | diseñado |
 | 7 | PostgreSQL/PostGIS | Master plan §7 | — | — | — | **no evaluado en código** |
-| 8 | Partición y LOD | [Escenas](SCENE_PARTITIONING_AND_STREAMING.md) | `scene`, `grid`, `lod` | `partition.mjs` | `geo-partition.test.mjs` | validado con datos sintéticos |
+| 8 | Partición y LOD | [Escenas](SCENE_PARTITIONING_AND_STREAMING.md) | `scene`, `grid`, `lod` | `partition.mjs` | `geo-partition.test.mjs` | validado con datos sintéticos; incluye vistas administrativas, edificios y transiciones de zoom; `interior` reservado |
 | 8 | Streaming y caché | Escenas §5-6 | `SceneStore` | `scene-store.mjs` | `geo-partition.test.mjs` | validado; verifica `contentHash` |
-| 9 | Red de navegación | Rutas §2-3 | grafo | `road-graph.mjs` | `geo-road-graph.test.mjs` | validado |
+| 9 | Red de navegación | Rutas §2-3 | grafo | `road-graph.mjs` | `geo-road-graph.test.mjs` | validado; separa elevación, puentes y túneles |
 | 9 | Navegación peatonal | Rutas §3 | `accessibility.pedestrian` | `road-graph.mjs` | `geo-road-graph.test.mjs` | validado (`sourceNodeIds`) |
 | 9 | Navegación por destino | [Integración](GAME_GEOGRAPHY_INTEGRATION.md) §4 | `TravelIntent` | — | dispositivo de prueba sintético | diseñado; no en producción |
 | 10 | Conexiones y transporte | Rutas §7 | nodos de transporte | — | — | diseñado; no implementado |

@@ -28,7 +28,9 @@ Implementado en `tools/world-content/src/geo/`:
 - `crs.mjs`: WGS84 ↔ UTM ↔ ENU ↔ Web Mercator.
 - `geometry.mjs`: validación, bbox, área, longitud, intersección, recorte,
   solapamiento.
-- `osm-import.mjs`: parser OSM XML, clasificación, accesibilidad, multipolígonos.
+- `osm-import.mjs`: parser OSM XML endurecido con límites de tamaño, memoria y
+  proceso; clasificación, accesibilidad, multipolígonos con asignación de huecos
+  por contención real.
 - `bundle.mjs`: normalización, cuantización, `contentHash`, estadísticas.
 - `validate.mjs`: hallazgos, cuarentena, solapamientos, extensión.
 - `provenance.mjs`: fuentes, licencias, atribución, estados de evidencia.
@@ -80,13 +82,15 @@ Pendiente:
 ## Fase 5 — Escenas y streaming
 
 Contrato implementado y cubierto por `geo-partition.test.mjs` con datos
-sintéticos: teselas, LOD, portales recíprocos, `contentHash`, caché LRU,
-precarga, reintentos y presupuesto de bytes.
+sintéticos: teselas, LOD, vistas administrativas `country`, `province` y
+`municipality`, escenas por edificio, portales recíprocos, `contentHash`, caché
+LRU, precarga, reintentos y presupuesto de bytes.
 
 Pendiente:
 
 - escenas reales (no incluidas),
-- vistas `country`, `province` y `municipality`,
+- límites administrativos oficiales en las vistas generales,
+- interiores (`interior` queda reservado sin generador),
 - recorte de polígonos grandes,
 - compresión de transporte.
 

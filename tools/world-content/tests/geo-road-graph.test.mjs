@@ -160,3 +160,83 @@ test('una ruta puede prohibir aristas y nodos concretos', () => {
   assert.equal(detour.found, true);
   assert.ok(detour.distance > 200);
 });
+
+test('vías con el mismo nodo pero distinta elevación no se conectan', () => {
+  const features = [
+    roadFeature({
+      id: 'ground',
+      nodeIds: ['ground-a', 'shared'],
+      points: [
+        [0, 100],
+        [100, 100],
+      ],
+    }),
+    roadFeature({
+      id: 'bridge',
+      nodeIds: ['shared', 'bridge-b'],
+      points: [
+        [100, 100],
+        [100, 200],
+      ],
+      bridge: 'yes',
+      layer: 1,
+    }),
+  ];
+  const graph = buildRoadGraph(makeBundle(features));
+  assert.equal(graph.stats().components, 2);
+  assert.equal(graph.route('osm:ground-a', 'osm:bridge-b@1b').found, false);
+  assert.ok(graph.node('osm:ground-a'));
+  assert.ok(graph.node('osm:bridge-b@1b'));
+  assert.ok(graph.node('osm:shared'));
+  assert.equal(graph.node('osm:shared@1b') !== null, true);
+});
+
+test('un túnel con nodo compartido no conecta con la superficie', () => {
+  const features = [
+    roadFeature({
+      id: 'surface',
+      nodeIds: ['surface-a', 'shared'],
+      points: [
+        [0, 100],
+        [100, 100],
+      ],
+    }),
+    roadFeature({
+      id: 'tunnel',
+      nodeIds: ['shared', 'tunnel-b'],
+      points: [
+        [100, 100],
+        [100, 200],
+      ],
+      tunnel: 'yes',
+      layer: -1,
+    }),
+  ];
+  const graph = buildRoadGraph(makeBundle(features));
+  assert.equal(graph.stats().components, 2);
+  assert.equal(graph.route('osm:surface-a', 'osm:tunnel-b@-1t').found, false);
+});
+
+test('cruces con distinto layer numérico no se conectan; mismo nivel sí', () => {
+  const crossing = (layer, id) => [
+    roadFeature({
+      id: `${id}-a`,
+      nodeIds: [`${id}-a-node`, 'shared'],
+      points: [
+        [0, 100],
+        [100, 100],
+      ],
+    }),
+    roadFeature({
+      id: `${id}-b`,
+      nodeIds: ['shared', `${id}-b-node`],
+      points: [
+        [100, 100],
+        [100, 200],
+      ],
+      layer,
+    }),
+  ];
+  assert.equal(buildRoadGraph(makeBundle(crossing(2, 'high'))).stats().components, 2);
+  assert.equal(buildRoadGraph(makeBundle(crossing(0, 'flat'))).stats().components, 1);
+});

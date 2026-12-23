@@ -29,6 +29,7 @@ export {
   bboxIntersects,
   bboxOverlap,
   bboxUnion,
+  boundariesCross,
   clipGeometryToBox,
   clipLineToBox,
   clipSegment,
@@ -94,6 +95,7 @@ export {
 } from './provenance.mjs';
 
 export {
+  DEFAULT_OSM_LIMITS,
   ROAD_CLASSES,
   accessibilityOf,
   assembleRings,
