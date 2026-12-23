@@ -221,3 +221,19 @@ test('la caché rechaza respuestas de otra tesela, sin hash o de otra versión',
     assert.equal(cache.stats().bytes, 0);
   }
 });
+
+test('un paquete de prueba nunca autoriza viajes aunque se entregue una política permisiva', () => {
+  const validated = validateGeoBundleObject(makeBundle(gridFeatures()));
+  for (const contentHash of [validated.hash, 'otra-version']) {
+    const service = createGeoService(validated, {
+      travelPolicy: {
+        contentHash,
+        inspectEdge: () => ({ verified: true, open: true, loaded: true }),
+      },
+    });
+    assert.deepEqual(service.planTravel('osm:grid-n-0-0', 'osm:grid-n-3-3'), {
+      state: 'reference',
+      route: null,
+    });
+  }
+});

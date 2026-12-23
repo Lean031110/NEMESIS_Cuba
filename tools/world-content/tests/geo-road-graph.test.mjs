@@ -240,3 +240,29 @@ test('cruces con distinto layer numérico no se conectan; mismo nivel sí', () =
   assert.equal(buildRoadGraph(makeBundle(crossing(2, 'high'))).stats().components, 2);
   assert.equal(buildRoadGraph(makeBundle(crossing(0, 'flat'))).stats().components, 1);
 });
+
+test('una ruta disponible evita cierres y requiere todos los tramos cargados', () => {
+  const graph = gridGraph();
+  const start = 'osm:grid-n-0-0',
+    end = 'osm:grid-n-3-3';
+  const analytic = graph.planTravel(start, end);
+  assert.equal(analytic.state, 'analytical');
+  const first = analytic.route.edgeIds[0];
+  const plan = (inspectEdge) => graph.planTravel(start, end, { inspectEdge });
+  const ready = { verified: true, open: true, loaded: true };
+  const alternate = plan((id) => ({ ...ready, open: id !== first }));
+  assert.equal(alternate.state, 'available');
+  assert.ok(!alternate.route.edgeIds.includes(first));
+  assert.deepEqual(
+    plan(() => ({ ...ready, open: false })),
+    { state: 'blocked', route: null },
+  );
+  assert.deepEqual(
+    plan(() => ({ ...ready, loaded: false })),
+    { state: 'verified', route: null },
+  );
+  assert.deepEqual(
+    plan(() => undefined),
+    { state: 'unverified', route: null },
+  );
+});

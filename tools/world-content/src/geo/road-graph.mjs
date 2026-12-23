@@ -205,6 +205,29 @@ export class RoadGraph {
     }));
   }
 
+  // Filtro interno del planificador. Solo el servicio conoce la admisión
+  // del paquete y la evidencia de cada tramo para el modo solicitado.
+  planTravel(from, to, { mode = 'pedestrian', inspectEdge } = {}) {
+    if (!inspectEdge) return { state: 'analytical', route: this.route(from, to, { mode }) };
+    const unknown = new Set(),
+      blocked = new Set(),
+      unloaded = new Set();
+    for (const edge of this.passableEdges(mode)) {
+      const proof = inspectEdge(edge.id, mode, edge.featureId);
+      if (proof?.verified !== true) unknown.add(edge.id);
+      else if (proof.open !== true) blocked.add(edge.id);
+      else if (proof.loaded !== true) unloaded.add(edge.id);
+    }
+    if (from === to) return { state: 'stationary', route: null };
+    const find = (...sets) =>
+      this.route(from, to, { mode, bannedEdges: new Set(sets.flatMap((set) => [...set])) });
+    const active = find(unknown, blocked, unloaded);
+    if (active.found) return { state: 'available', route: active };
+    if (find(unknown, blocked).found) return { state: 'verified', route: null };
+    if (find(unknown).found) return { state: 'blocked', route: null };
+    return { state: 'unverified', route: null };
+  }
+
   /** Ruta más corta por distancia, con aristas prohibidas opcionales (Yen). */
   route(
     fromId,

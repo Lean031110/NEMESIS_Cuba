@@ -110,7 +110,17 @@ Diseño, no implementado:
 - La proximidad entre dos territorios no crea una conexión. Solo un nodo de
   transporte declarado conecta redes.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8fcda56ec3d87c276253958b4b0bb4aaea4b10cb09a19cf43bee9e02f14c0936 -->
+
 ## 8. Contrato con el servidor
+
+La consulta route sigue siendo analítica. Para planificar viajes usar createGeoService(validated, { travelPolicy }).planTravel(origen, destino, modo). La política procede del servidor, no de la petición. Requiere modo producción, hash de paquete coincidente con travelPolicy.contentHash y publicación tanto del paquete como de la vía. Sin admisión devuelve reference, sin recorrido. Natural Earth no se registra como paquete de viaje.
+
+inspectEdge(id, modo) consulta evidencia del tramo: verified, open y loaded deben ser booleanos verdaderos. El grafo busca alternativas antes de declarar verified (falta carga), blocked (cierre) o unverified (sin camino acreditado). Solo available incluye un camino candidato. Volver a verificar permisos y carga al ejecutarlo; la consulta nunca modifica la posición. Los accesos de última milla requieren geometría propia. No hay viajes intermunicipales habilitados.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 El servidor es la autoridad. Para un destino solicitado:
 

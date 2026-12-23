@@ -88,7 +88,7 @@ export function assertValidatedGeo(value) {
  * Servicio geográfico de solo lectura. Construye el grafo una vez y expone
  * consultas; no devuelve estructuras mutables.
  */
-export function createGeoService(validated) {
+export function createGeoService(validated, { travelPolicy } = {}) {
   assertValidatedGeo(validated);
   const { bundle, findings } = structuredClone(snapshots.get(validated));
   const graph = buildRoadGraph(bundle);
@@ -120,6 +120,26 @@ export function createGeoService(validated) {
         .filter((feature) => (klass ? feature.class === klass : true))
         .slice(0, limit)
         .map((feature) => structuredClone(feature)),
+    // No aceptar políticas ni identificadores de aristas aportados por el cliente.
+    planTravel(from, to, mode = 'pedestrian') {
+      if (
+        !validated.productionMode ||
+        findings.some((f) => f.severity === 'pending') ||
+        bundle.status !== 'published' ||
+        validated.hash !== bundle.contentHash ||
+        travelPolicy?.contentHash !== validated.hash ||
+        typeof travelPolicy.inspectEdge !== 'function'
+      ) {
+        return { state: 'reference', route: null };
+      }
+      return graph.planTravel(from, to, {
+        mode,
+        inspectEdge: (id, m, featureId) =>
+          featureById.get(featureId)?.status === 'published'
+            ? travelPolicy.inspectEdge(id, m)
+            : null,
+      });
+    },
     route: (from, to, options) => graph.route(from, to, options),
     alternatives: (from, to, options) => graph.alternatives(from, to, options),
     routeBetweenPoints: (from, to, options) => graph.routeBetweenPoints(from, to, options),
