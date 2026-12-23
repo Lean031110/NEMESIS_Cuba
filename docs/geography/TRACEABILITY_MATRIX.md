@@ -1,4 +1,12 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b8d94c3c1d8914931e9577d4feb430601fcd8f8e6b6e77e7c419aa58d81d9ebb -->
+
 # Matriz de trazabilidad
+
+[Corte de composición](README.md): la matriz DPA se comprueba en CI con settlements.mjs; los puntos provinciales no prueban cobertura municipal. check-camaguey.mjs requiere el objeto externo de #75 y no sustituye validación de campo. Puertas P2: test:pg-p2, test:migrations y test:e2e sobre el barrio TEST_ONLY. Ningún viaje intermunicipal habilitado.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Cada requisito se vincula con su documento, su modelo, su código, su superficie de
 consumo, su prueba y su estado real. Estados posibles: `diseñado`, `implementado`,

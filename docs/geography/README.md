@@ -5,7 +5,22 @@ habilitada. Esta entrega rescata el motor y los contratos geográficos, pero **n
 incluye geometrías reales**: ni extracciones OSM, ni `geo.json`, ni escenas
 generadas del piloto de Camagüey.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fdfa05deda01c54dc2bc982ae5f0b98501fb29c45a0ff6bd7d39a55ad3f2607b -->
+
+## Composición sobre main 387e84a
+
+El árbol de prueba f4b5b3b conserva la cola P2 común y el mobiliario opcional. Sobre él se sincronizaron #121 (3c601ba, cinco archivos), #124 (f305e4e), #125 (7bc5ef1), #126 (386488c) y #128 (ef49391) con #117 (1e412a2); #129 (332ebbb) incorpora #124. #130 (10758af) incorpora #127 (2578246) sobre main. Los padres del merge permiten recuperar cada árbol sin repetir cherry-picks. El generador de planos no autoriza puertas: P2 usa únicamente su registro y las migraciones 0033 y 0034 originales.
+
+- [Atlas](SETTLEMENTS.md): 168 municipios con referencias; 116 PPLA2 en 110 municipios. [Corredores](CORRIDOR.md): referencia regional, sin viajes.
+- [Piloto en cuarentena](PILOT_AUDIT.md) y [licencias](DATA_SOURCES_AND_LICENSES.md). GEO-001=PENDING_SOURCE_VALIDATION.
+- [Interiores](PLAYER_ZONES.md): identificador de sala con sufijo enter/exit, estado open y permiso authenticated; el servidor verifica además proximidad, actividad, versión y secuencia. La etiqueta accesible identifica la sala tras recargar.
+- [Localidades](LOCALITY.md) y [mediciones](GEO_BENCHMARKS.md). Chromium no certifica Android físico.
+
 ## Estados de evidencia
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 | Estado | Uso |
 |---|---|
