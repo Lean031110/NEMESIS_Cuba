@@ -1,23 +1,28 @@
-# Derechos y procedencia
+# Derechos y procedencia de assets
 
 Actualizado: 2026-12-23.
 
-Los ocho atlas PNG nuevos (`terrain-caribbean-v002`, `props-urban-v002`,
-`buildings-community-v002`, `characters-citizens-v002`, `vehicles-cuban-v001`,
-`interiors-furniture-v001`, `effects-ambient-v001`, `ui-icons-v001`) son
-composiciones originales creadas para NÉMESIS CUBA mediante formas y paletas
-propias en código determinista. No incorporan descargas, capturas, sprites ni
-iconos de otros juegos o productos.
+## Licencia aplicable
 
-Los cuatro SVG de la primera tanda (`generated-ground-tileset-v001`,
-`generated-urban-props-v001`, `generated-cuban-buildings-v001`,
-`generated-citizens-v001`) se conservan sin cambios y mantienen su ficha.
+Los assets originales de NÉMESIS CUBA identificados en el inventario canónico se rigen por **`LicenseRef-Nemesis-Cuba-Assets-1.0`**:
 
-Procedencia registrada: `procedural-png` para los PNG y `procedural-svg` para
-los SVG. Autor del proyecto: NÉMESIS CUBA. Licencia interna:
-`LicenseRef-Nemesis-Proprietary` con `redistribution=false`.
+- Texto completo: [`LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md`](../../LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md).
+- Resumen y reglas para autores/agentes: [`ASSET_LICENSE.md`](../../ASSET_LICENSE.md).
+- Registro canónico: `tools/world-content/content/assets/registry.json`.
+- Catálogo visual: `tools/assets-gallery/manifest.json`.
 
-La revisión del titular y el gate de distribución siguen pendientes. Ningún
-recurso está en estado `approved` y `distributionReady` permanece en `false`.
-El validador técnico comprueba integridad y coherencia, no derechos de autor ni
-calidad artística.
+La licencia permite modificar y distribuir comercialmente los recursos únicamente integrados en el videojuego oficial, sus clientes web/móviles/APK, actualizaciones, servicios y materiales promocionales oficiales. No permite publicar, vender, extraer o reutilizar los archivos de forma independiente ni en otros proyectos.
+
+El generador `tools/asset-production/produce.mjs` asigna automáticamente el identificador, versión y archivo de licencia a cada asset y a sus metadatos JSON. La validación rechaza discrepancias entre generador, atlas, manifiesto y registro.
+
+## Procedencia de la biblioteca actual
+
+Los ocho atlas PNG nuevos (`terrain-caribbean-v002`, `props-urban-v002`, `buildings-community-v002`, `characters-citizens-v002`, `vehicles-cuban-v001`, `interiors-furniture-v001`, `effects-ambient-v001`, `ui-icons-v001`) son composiciones creadas mediante código determinista del proyecto, sin incorporar descargas, capturas, sprites ni iconos de otros juegos o productos, según el registro de producción.
+
+Los cuatro SVG de la primera tanda (`generated-ground-tileset-v001`, `generated-urban-props-v001`, `generated-cuban-buildings-v001`, `generated-citizens-v001`) y los placeholders visuales registrados también apuntan a la nueva política de assets.
+
+## Gate de derechos
+
+Todos los recursos actuales conservan estado `draft`, `licenseStatus=owner-review-required` y `distributionReady=false`. Esto significa que la política de licencia del proyecto está definida, pero todavía se deben comprobar los derechos y la procedencia de cada recurso antes de aprobar su distribución. La validación técnica no sustituye revisión legal ni artística.
+
+Para futuros recursos creados con IA o proveedores externos debe guardarse la herramienta, fecha, términos aplicables, prompts/referencias permitidas y evidencia de que el proyecto tiene permisos suficientes. Si no se puede verificar, el recurso queda en `draft`. Los assets de terceros conservan su licencia original y no deben etiquetarse como propios.
