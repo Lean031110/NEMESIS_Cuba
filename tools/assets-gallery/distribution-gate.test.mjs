@@ -129,4 +129,3 @@ describe('gate de distribución de assets', () => {
     }
   });
 });
-

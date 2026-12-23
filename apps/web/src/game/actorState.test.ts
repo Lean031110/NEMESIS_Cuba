@@ -52,7 +52,10 @@ describe('máquina de estados visual del actor', () => {
   it('coincide con las columnas declaradas en el atlas characters-citizens-v002', () => {
     const metadata = JSON.parse(
       readFileSync(
-        new URL('../../../../assets/generated/characters/citizens-atlas-v002.json', import.meta.url),
+        new URL(
+          '../../../../assets/generated/characters/citizens-atlas-v002.json',
+          import.meta.url,
+        ),
         'utf8',
       ),
     );

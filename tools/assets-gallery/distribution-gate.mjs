@@ -68,7 +68,9 @@ export function evaluateDistributionGate(root = defaultRoot) {
       distributionReady: asset.distributionReady === true,
     });
     if (asset.status !== 'approved') {
-      errors.push(`BLOQUEADO: ${asset.id} sin aprobación del titular (status=${String(asset.status)})`);
+      errors.push(
+        `BLOQUEADO: ${asset.id} sin aprobación del titular (status=${String(asset.status)})`,
+      );
     }
     if (asset.licenseStatus !== 'redistribution-cleared') {
       errors.push(

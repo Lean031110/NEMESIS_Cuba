@@ -64,8 +64,7 @@ export const TERRAIN_PRIORITY: Readonly<Record<TerrainMaterial, number>> = Objec
 /** Orden estable de pintado por prioridad ascendente y, a igualdad, por nombre. */
 export const TERRAIN_DRAW_ORDER: readonly TerrainMaterial[] = Object.freeze(
   [...TERRAIN_MATERIALS].sort(
-    (left, right) =>
-      TERRAIN_PRIORITY[left] - TERRAIN_PRIORITY[right] || left.localeCompare(right),
+    (left, right) => TERRAIN_PRIORITY[left] - TERRAIN_PRIORITY[right] || left.localeCompare(right),
   ),
 );
 
@@ -101,11 +100,7 @@ export function createTerrainGrid(
   };
 }
 
-export function terrainAt(
-  grid: TerrainGrid,
-  column: number,
-  row: number,
-): TerrainMaterial | null {
+export function terrainAt(grid: TerrainGrid, column: number, row: number): TerrainMaterial | null {
   if (column < 0 || row < 0 || column >= grid.columns || row >= grid.rows) return null;
   return grid.cells[row * grid.columns + column] ?? null;
 }
@@ -238,7 +233,11 @@ export function buildTerrainGrid(
         // medía pocos píxeles.
         for (const row of [band.from - 1, band.to]) {
           if (row < 0 || row >= rows) continue;
-          paintTerrainRect(grid, { fromColumn: 0, toColumn: columns, fromRow: row, toRow: row + 1 }, 'sidewalk');
+          paintTerrainRect(
+            grid,
+            { fromColumn: 0, toColumn: columns, fromRow: row, toRow: row + 1 },
+            'sidewalk',
+          );
         }
       }
       paintTerrainRect(
