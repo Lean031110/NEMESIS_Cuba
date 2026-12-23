@@ -38,6 +38,11 @@ jobs:
       - name: Consistencia visual obligatoria
         run: npm run design:check
 
+      - name: Validación técnica de assets
+        run: |
+          node tools/assets-gallery/validate.mjs
+          node --test tools/assets-gallery/validate.test.mjs
+
       - name: Pruebas del verificador visual
         run: npm run test:design-system
 

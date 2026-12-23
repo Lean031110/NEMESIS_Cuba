@@ -19,8 +19,14 @@
  */
 import Phaser from 'phaser';
 import { createActor } from './actor';
+import { assetLoadFailures, loadedAssetCount, preloadGameAssets } from './sceneAssets';
 import { remainingPath, ConfirmedMotion, footDepth, smoothing } from './presentation';
-import { FIRST_NEIGHBORHOOD, type PlayerPosition } from '@nemesis/domain';
+import {
+  DEFAULT_APPEARANCE,
+  FIRST_NEIGHBORHOOD,
+  type CharacterAppearance,
+  type PlayerPosition,
+} from '@nemesis/domain';
 import type { NpcView } from '../api/types';
 import type { AuthoritativeMovementClient, MovementDirection } from './movementClient';
 import { drawTerritoryScene } from './territory/drawTerritoryScene';
@@ -99,6 +105,7 @@ interface NpcSprite {
   readonly label: Phaser.GameObjects.Text;
   readonly activity: Phaser.GameObjects.Text;
   readonly halo: Phaser.GameObjects.Arc;
+  readonly pose: ReturnType<typeof createActor>['pose'];
   npcId: string;
 }
 
@@ -123,6 +130,7 @@ export class NeighborhoodScene extends Phaser.Scene {
   readonly #onCameraChange: (state: CameraUiState) => void;
   #player?: Phaser.GameObjects.Container;
   #actor?: ReturnType<typeof createActor>;
+  #appearance: CharacterAppearance = DEFAULT_APPEARANCE;
   #motion = new ConfirmedMotion();
   #lastSnapshot: AuthoritativeMovementClient['state'] = null;
   #reduced = false;
@@ -175,6 +183,39 @@ export class NeighborhoodScene extends Phaser.Scene {
     this.#onCameraChange = onCameraChange;
   }
 
+  preload(): void {
+    preloadGameAssets(this);
+  }
+
+  /** Apariencia confirmada por el servidor para el personaje del jugador. */
+  setPlayerAppearance(appearance: CharacterAppearance): void {
+    if (
+      appearance.skin === this.#appearance.skin &&
+      appearance.hairStyle === this.#appearance.hairStyle &&
+      appearance.hairColor === this.#appearance.hairColor &&
+      appearance.outfit === this.#appearance.outfit &&
+      appearance.accessory === this.#appearance.accessory
+    ) {
+      return;
+    }
+    this.#appearance = appearance;
+    if (this.#actor === undefined || this.#player === undefined) return;
+    const x = this.#player.x;
+    const y = this.#player.y;
+    const visible = this.#player.visible;
+    this.#actor.container.destroy();
+    this.#actor = createActor(this, x, y, 0xf97316, 'Tú', 'Tu personaje', { appearance });
+    this.#actor.activity.setVisible(false);
+    this.#player = this.#actor.container
+      .setVisible(visible)
+      .setPosition(x, y)
+      .setDepth(footDepth(y));
+    if (this.#cameraMode === 'follow') {
+      const lerp = followLerp(this.#reduced);
+      this.cameras.main.startFollow(this.#player, true, lerp, lerp);
+    }
+  }
+
   create(): void {
     const width = FIRST_NEIGHBORHOOD.width * SCALE;
     const height = FIRST_NEIGHBORHOOD.height * SCALE;
@@ -224,8 +265,14 @@ export class NeighborhoodScene extends Phaser.Scene {
       0xf97316,
       'Tú',
       'Tu personaje',
+      { appearance: this.#appearance },
     );
     this.#actor.activity.setVisible(false);
+    const canvasData = this.game?.canvas?.dataset;
+    if (canvasData !== undefined) {
+      canvasData['assetsLoaded'] = String(loadedAssetCount(this));
+      canvasData['assetsFailed'] = assetLoadFailures(this).join(',') || 'none';
+    }
     this.#player = this.#actor.container.setVisible(false);
     this.#reduced = prefersReducedMotion();
     this.#playerHalo = this.add
@@ -751,17 +798,18 @@ export class NeighborhoodScene extends Phaser.Scene {
       .circle(x, y - 8, 12, 0xffe7bf, 1)
       .setDepth(3.5)
       .setAlpha(0);
-    const { container, label, activity } = createActor(
+    const { container, label, activity, pose } = createActor(
       this,
       x,
       y,
       colorForNpc(index),
       npc.displayName,
       npc.activityLabel,
+      { variantIndex: index },
     );
     activity.setVisible(this.#selectedNpcId === npc.npcId);
     label.setVisible(this.#selectedNpcId === npc.npcId);
-    this.#npcSprites.set(npc.npcId, { container, label, activity, halo, npcId: npc.npcId });
+    this.#npcSprites.set(npc.npcId, { container, label, activity, halo, pose, npcId: npc.npcId });
     if (this.#selectedNpcId === npc.npcId) halo.setAlpha(0.35).setPosition(x, y - 8);
   }
 
@@ -823,7 +871,13 @@ export class NeighborhoodScene extends Phaser.Scene {
           text.setVisible(!Phaser.Geom.Intersects.RectangleToRectangle(playerBounds, bounds));
         }
       }
-      this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time);
+      this.#actor?.pose(pose.facing, pose.walking && !this.#reduced, time, !this.#reduced);
+    }
+
+    // Los NPC no son estatuas: respiración idle ligera con movimiento reducido
+    // desactivado cuando el sistema lo pide.
+    for (const sprite of this.#npcSprites.values()) {
+      sprite.pose('south', false, time, !this.#reduced);
     }
 
     if (state === null) {

@@ -1,0 +1,340 @@
+{
+  "schema": "nemesis.asset-atlas/1",
+  "assetId": "buildings-community-v002",
+  "image": "community-prefabs-v002.png",
+  "cell": {
+    "width": 64,
+    "height": 64
+  },
+  "grid": {
+    "columns": 4,
+    "rows": 5
+  },
+  "origin": "bottom-center",
+  "frames": [
+    {
+      "id": "bodega",
+      "label": "Bodega",
+      "category": "service",
+      "frame": 0,
+      "archetype": "bodega",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "cadeca",
+      "label": "CADECA",
+      "category": "service",
+      "frame": 1,
+      "archetype": "cadeca",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "mercado",
+      "label": "Mercado",
+      "category": "service",
+      "frame": 2,
+      "archetype": "mercado",
+      "footprint": {
+        "width": 64,
+        "height": 48
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "escuela",
+      "label": "Escuela",
+      "category": "institution",
+      "frame": 3,
+      "archetype": "escuela",
+      "footprint": {
+        "width": 64,
+        "height": 48
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "consultorio",
+      "label": "Consultorio",
+      "category": "institution",
+      "frame": 4,
+      "archetype": "consultorio",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "hospital",
+      "label": "Hospital",
+      "category": "institution",
+      "frame": 5,
+      "archetype": "hospital",
+      "footprint": {
+        "width": 64,
+        "height": 52
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "farmacia",
+      "label": "Farmacia",
+      "category": "service",
+      "frame": 6,
+      "archetype": "farmacia",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "postal",
+      "label": "Oficina postal",
+      "category": "service",
+      "frame": 7,
+      "archetype": "postal",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "delegacion",
+      "label": "Delegación",
+      "category": "institution",
+      "frame": 8,
+      "archetype": "delegacion",
+      "footprint": {
+        "width": 64,
+        "height": 48
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "banco",
+      "label": "Banco",
+      "category": "service",
+      "frame": 9,
+      "archetype": "banco",
+      "footprint": {
+        "width": 64,
+        "height": 48
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "restaurante",
+      "label": "Restaurante",
+      "category": "service",
+      "frame": 10,
+      "archetype": "restaurante",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "cafeteria",
+      "label": "Cafetería",
+      "category": "service",
+      "frame": 11,
+      "archetype": "cafeteria",
+      "footprint": {
+        "width": 64,
+        "height": 42
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "transporte",
+      "label": "Transporte",
+      "category": "service",
+      "frame": 12,
+      "archetype": "transporte",
+      "footprint": {
+        "width": 64,
+        "height": 42
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "parque",
+      "label": "Parque",
+      "category": "environment",
+      "frame": 13,
+      "archetype": "parque",
+      "footprint": {
+        "width": 64,
+        "height": 44
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "casa",
+      "label": "Vivienda",
+      "category": "housing",
+      "frame": 14,
+      "archetype": "casa",
+      "footprint": {
+        "width": 64,
+        "height": 42
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "vivienda-economy",
+      "label": "Vivienda económica",
+      "category": "housing",
+      "frame": 15,
+      "archetype": "casa",
+      "footprint": {
+        "width": 56,
+        "height": 36
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "vivienda-standard",
+      "label": "Vivienda estándar",
+      "category": "housing",
+      "frame": 16,
+      "archetype": "casa",
+      "footprint": {
+        "width": 60,
+        "height": 38
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "vivienda-family",
+      "label": "Vivienda familiar",
+      "category": "housing",
+      "frame": 17,
+      "archetype": "casa",
+      "footprint": {
+        "width": 64,
+        "height": 42
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "vivienda-upper",
+      "label": "Vivienda alta",
+      "category": "housing",
+      "frame": 18,
+      "archetype": "casa",
+      "footprint": {
+        "width": 64,
+        "height": 46
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    },
+    {
+      "id": "vivienda-luxury",
+      "label": "Vivienda de lujo",
+      "category": "housing",
+      "frame": 19,
+      "archetype": "casa",
+      "footprint": {
+        "width": 64,
+        "height": 52
+      },
+      "anchor": {
+        "x": 32,
+        "y": 62
+      },
+      "origin": "bottom-center"
+    }
+  ],
+  "anchor": {
+    "x": 32,
+    "y": 62
+  }
+}

@@ -531,3 +531,35 @@ Informe completo: `docs/status/91_NATIONAL_TERRITORY_FINAL_READINESS.md`.
   servir la aplicación; la navegación degradada cubre lo ya cargado en memoria.
 - Detalle: `docs/frontend/CONNECTIVITY_AND_OFFLINE_UX.md`. Pendiente de revisión
   y merge de la PR; no se modificó `main` ni otras ramas o PR.
+
+## 9. Producción de assets 2D e integración Phaser (2026-12-23)
+
+- Rama: `feat/assets-gallery-generated-foundation` (PR #122), reconciliada con
+  `main` (`387e84ac`, #123) mediante merge sin reescritura de historia.
+- Producidos 8 atlas PNG originales con metadatos JSON y hashes en
+  `assets/generated/` mediante `tools/asset-production/produce.mjs` (Node +
+  `pngjs`, determinista, sin proveedores de IA ni recursos de terceros).
+- Integrados en Phaser con fallback geométrico: terreno, props, prefabs de
+  edificios y parques, ciudadanos animados (idle/caminar/interactuar/sentarse/
+  teléfono) y vehículos. El jugador usa la apariencia confirmada por el servidor
+  vía `composeAvatar`; los NPC usan el atlas PNG.
+- Preparados sin integrar: interiores, efectos ambientales e iconografía de
+  teléfono/HUD/economía.
+- Galería ampliada con diagnóstico, ficha técnica, reproducción de animación y
+  repetición 3×3 de tilesets.
+- Validador técnico: PNG real, alfa, cuadrícula, frames, animaciones, costuras
+  3×3, hashes, licencias/draft y recursos huérfanos. CI lo ejecuta.
+- Verificación de esta ronda: `validate.mjs` PASS (12 assets), `validate.test.mjs`
+  5/5, typecheck, lint, `design:check`, `format:check`, build y pruebas web PASS;
+  `visual-check.mjs` PASS en los cinco viewports (12/12 tarjetas, 0
+  desbordamiento, 0 imágenes rotas, 0 errores de consola; 3×3 y animación
+  comprobadas). En E2E, 360×640 completó la suite; en 1366×768 el paso
+  `escena-phaser` pasó con `assetsLoaded=5` y `assetsFailed=none`, pero la
+  ejecución falló después en una captura de `conectividad-servidor-no-disponible`
+  (timeout de `page.screenshot`). 390×844 falló en `destino-con-zoom-maximo`
+  porque un `<progress>` de `.hud-vitals` interceptó el toque de
+  `destination-cancel`. Son fallos de UI/entorno ajenos a los assets, no
+  corregidos en este corte. Evidencia en `docs/art/evidence/`.
+- Todos los recursos nuevos permanecen `draft`, con `redistribution=false`,
+  `owner-review-required` y `distributionReady=false`. La revisión legal y
+  artística sigue pendiente; este corte no declara terminado el mapa de Cuba.

@@ -12,6 +12,10 @@
   box-sizing: border-box;
 }
 
+html {
+  background-color: var(--bg);
+}
+
 body {
   margin: 0;
   background-color: var(--bg);
@@ -198,6 +202,66 @@ dt {
 dd {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.diagnostics {
+  margin: 18px 0 24px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--panel);
+}
+
+.diagnostics h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.diagnostics ul {
+  margin: 10px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.diagnostics .ok {
+  color: #9fd18b;
+}
+
+.warning {
+  color: #e5bd71;
+  font-size: 0.8rem;
+}
+
+.tag.ok {
+  border-color: #4f7a4a;
+  color: #9fd18b;
+}
+
+.previews {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.previews h3 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.player-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.animation-canvas {
+  image-rendering: pixelated;
+  border: 1px solid var(--line);
+  background-color: #172327;
 }
 
 @media (max-width: 600px) {

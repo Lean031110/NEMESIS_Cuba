@@ -457,6 +457,158 @@
       "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
       "status": "draft",
       "note": "Ocho poses idle frontales 16x32; sin ciclos de caminata. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+    },
+    {
+      "assetId": "terrain-caribbean-v002",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/tilesets/caribbean-terrain-v002.png",
+      "sha256": "d09002ecfd976c9d31a02a9c11bb918a807c413ddecf9888e74157bb4e17fab1",
+      "status": "draft",
+      "note": "15 materiales en celdas de 16x16: 4 centros sin costuras y 16 máscaras de borde/esquina por material. Perfil INLAND; agua/arena/orilla para COASTAL. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "props-urban-v002",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/props/urban-props-v002.png",
+      "sha256": "99108db81a3bc141327e37dbcb58fbb330d62b101f0fd5df3daa1429e2a56a20",
+      "status": "draft",
+      "note": "24 props originales de 32x48 como máximo, con punto de apoyo, huella y categoría (vegetación, mobiliario, objeto, naturaleza, ambiente). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "buildings-community-v002",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/buildings/community-prefabs-v002.png",
+      "sha256": "6abebf88d4c4aa5f903b2d00f004ae1d6cfb4bfd3e886dc5b01ce5cc765c6896",
+      "status": "draft",
+      "note": "20 prefabs originales de 64x64: 15 arquetipos compartidos y 5 categorías de vivienda (ECONOMY, STANDARD, FAMILY, UPPER, LUXURY). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "characters-citizens-v002",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/characters/citizens-atlas-v002.png",
+      "sha256": "962fdce30e1e80f1958379d93976beadc2a34a2a53705ce9349321fe9f95fa49",
+      "status": "draft",
+      "note": "8 ciudadanos diversos con apariencias del catálogo real (16x24 por celda), idle, caminar en 4 direcciones, interactuar, sentarse y teléfono. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "vehicles-cuban-v001",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/vehicles/vehicles-v001.png",
+      "sha256": "a4e85422af04e601d6bbb3c98d67226b9c5bc16c14f3b90164272f427fc4882d",
+      "status": "draft",
+      "note": "8 vehículos (almendrón, auto moderno, moto, bicicleta, triciclo, guagua, furgoneta, servicio) en 4 orientaciones, 32x32 por celda. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "interiors-furniture-v001",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/interiors/furniture-atlas-v001.png",
+      "sha256": "8c876a669051b1f4d4c8449e65c038078393fa473e2f9357e528738e15196008",
+      "status": "draft",
+      "note": "24 muebles originales 32x32 con huella, colisión y zona (hogar, comercio, institución). Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "effects-ambient-v001",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/effects/ambient-fx-v001.png",
+      "sha256": "63d2fb1c33e30466bf9fd0583826b183b1379ad64605021303111e2ffd707945",
+      "status": "draft",
+      "note": "16 efectos de 16x16: lluvia, charcos, ondas, hojas, humo, partículas, anillo de selección, recompensa y sombra suave. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
+    },
+    {
+      "assetId": "ui-icons-v001",
+      "kind": "sprite-sheet",
+      "author": "NÉMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/ui/icons-v001.png",
+      "sha256": "a587b217aca0178cd93fc301c2d5c547028512a571e35cb9b0632f71c6f47476",
+      "status": "draft",
+      "note": "32 iconos originales de 16x16: navegación del teléfono, HUD, estado, monedas CUP/NEM/CUP-R, banco, CADECA, transferencias, mercado e impuestos. Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
