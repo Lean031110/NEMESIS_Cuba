@@ -34,15 +34,20 @@ const root = resolve(here, '../..');
 const out = (relative) => resolve(root, relative);
 
 const PRODUCER = 'procedural-png';
-const LICENSE = {
-  id: 'LicenseRef-Nemesis-Proprietary',
+const LICENSE = Object.freeze({
+  id: 'LicenseRef-Nemesis-Cuba-Assets-1.0',
   version: '1.0',
   commercialUse: true,
   modification: true,
   redistribution: false,
   attribution: false,
-  file: 'LICENSE',
-};
+  file: 'LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md',
+  scope: 'nemesis-cuba-game-only',
+  embeddedDistribution: true,
+  standaloneRedistribution: false,
+  thirdPartyReuse: false,
+  aiTraining: false,
+});
 
 const PALETTE = {
   grass: ['#5d8a4a', '#4f7740', '#6f9b57', '#86ad66'],
@@ -1849,6 +1854,7 @@ function atlasMetadata({
   return {
     schema: 'nemesis.asset-atlas/1',
     assetId,
+    license: { id: LICENSE.id, version: LICENSE.version, file: LICENSE.file },
     image,
     cell: { width: cellWidth, height: cellHeight },
     grid: { columns, rows },
@@ -1900,6 +1906,9 @@ function writeAsset({
     integrationStatus,
     validationStatus: 'validated',
     licenseStatus,
+    licenseId: LICENSE.id,
+    licenseFile: LICENSE.file,
+    redistributionAllowed: false,
     provider: PRODUCER,
     provenance:
       'Arte original por código determinista (formas y paletas propias del proyecto). Sin descargas ni recursos de terceros.',
@@ -2161,11 +2170,21 @@ function mergeCatalog() {
   manifest.title = 'NEMESIS CUBA - Catálogo de producción';
   manifest.updatedAt = '2026-12-23';
   manifest.policy = {
+    licenseId: LICENSE.id,
+    licenseFile: LICENSE.file,
+    distributionMode: 'embedded-in-official-game-only',
+    standaloneRedistributionAllowed: false,
     distributionReady: false,
     requireOwnerReview: true,
     technicalValidationIsNotLegalApproval: true,
   };
-  manifest.assets = [...legacy, ...generated];
+  const legacyWithLicense = legacy.map((asset) => ({
+    ...asset,
+    licenseId: LICENSE.id,
+    licenseFile: LICENSE.file,
+    redistributionAllowed: false,
+  }));
+  manifest.assets = [...legacyWithLicense, ...generated];
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
   const registryPath = out('tools/world-content/content/assets/registry.json');
@@ -2184,7 +2203,15 @@ function mergeCatalog() {
     status: 'draft',
     note: `${asset.description} Arte original por código determinista. Estado draft: revisión del titular y gate de distribución pendientes.`,
   }));
-  registry.assets = [...preserved, ...newRecords];
+  const preservedWithLicense = preserved.map((asset) => ({
+    ...asset,
+    license: { ...LICENSE },
+  }));
+  registry.assets = [...preservedWithLicense, ...newRecords];
+  registry.notice =
+    'Los assets originales del proyecto se rigen por ' +
+    LICENSE.id +
+    '. Se permite su distribución integrada exclusivamente en el videojuego oficial; no se permite su redistribución independiente. Los assets de terceros conservan sus licencias originales.';
   writeFileSync(registryPath, JSON.stringify(registry, null, 2) + '\n');
 }
 
