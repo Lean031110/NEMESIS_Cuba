@@ -47,7 +47,13 @@ Una referencia identifica; importar exige fuente; validar exige integridad y geo
 
 worldTiles.mjs verifica el JSON original. El manifiesto contiene por zona id, padre (territorio o lugar), tipo, versión, fuente y hash del descriptor, geometría P2, accesos y configuración de sala. Las colisiones, suelos, calles, fachadas y palmas permanecen en la base. El detalle decorativo restante viaja en 12 archivos /world/<hash>.json de 6000 miliunidades por lado, recortados al borde. La continuidad de portales de calle se exige al compilar y los hashes fijan los bytes lógicos esperados en el cliente. No son portales de viaje.
 
-sectorStream sigue la posición confirmada y solicita la celda más los vecinos cardinales. Cada descarga tiene 8 s y 32 KiB de límite, hasta 32 detalles, verificación de versión, zona y hash canónico. scene-store comparte solicitudes y aplica LRU (6 entradas y 32 KiB serializados, no memoria total de GPU). Un fallo local se reintenta una vez; si persiste, se vuelve a intentar tras 5 s durante la actualización. Al alejarse se abortan peticiones y se destruyen gráficos aunque el JSON siga en caché. Al salir se invalida toda la caché de la escena. No se bloquea la geometría básica por falta de un vecino.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:27eba186331f1aaff9f8afb6d6e96700825cf4bc9318892cf36d00f3f0fe5c1b -->
+
+sectorStream sigue la posición confirmada y solicita la celda más los vecinos cardinales. Cada descarga tiene 8 s y 32 KiB de límite, hasta 32 detalles, verificación de versión, zona y hash canónico. scene-store comparte solicitudes y aplica LRU (6 entradas y 32 KiB serializados, no memoria total de GPU). Se hacen como máximo dos tandas de dos intentos por sector, separadas por 5 s. Tras agotar los intentos, solo se vuelve a solicitar al cambiar de celda, reabrir la escena o recuperar conexión. El E2E inyecta un cuerpo inválido al salir del consultorio y exige la recuperación de los cuatro sectores. Al alejarse se abortan peticiones y se destruyen gráficos aunque el JSON siga en caché. Al salir se invalida toda la caché de la escena. No se bloquea la geometría básica por falta de un vecino.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ### Matriz reproducible
 

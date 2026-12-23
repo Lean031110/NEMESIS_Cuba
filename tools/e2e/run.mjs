@@ -1678,8 +1678,17 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
         .waitFor();
       await page.getByRole('button', { name: 'Salir al barrio', exact: true }).waitFor();
       await auditAccessibility(page, 'consultorio');
+      // El primer vecino devuelve un cuerpo corrupto con HTTP 200.
+      // La escena básica debe activarse igual y recuperar la tesela sin otro POST.
+      await page.route('**/world/*.json', (route) => route.fulfill({ json: {} }), { times: 1 });
       const back = await cross('Salir al barrio', 'barrio-primer-encuentro');
       assert.deepEqual([back.x, back.y], [10600, 5900]);
+      await waitForSector([1]);
+      const recovered = await page
+        .locator('.game-canvas canvas')
+        .evaluate((c) => JSON.parse(c.dataset.sectors));
+      assert.equal(recovered.visible, 4);
+      assert.ok(recovered.retries >= 1, 'el paquete inválido debe rechazarse y recuperarse');
       await approach('bodega-la-esquina', 'Entrar a la bodega');
       await page.getByTestId('place-action').waitFor();
       await settleMovement(page);

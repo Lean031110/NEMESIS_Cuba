@@ -85,3 +85,33 @@ it('rechaza un vecino alterado y reintenta sin perder la tesela activa', async (
   await vi.waitFor(() => expect(stream.stats()).toMatchObject({ errors: 0, visible: 3 }));
   stream.destroy();
 });
+
+it('acota los intentos sin red, recupera al reconectar y no revive tras destruir', async () => {
+  let now = 0,
+    offline = true;
+  const load = vi.fn(async (hash: string) => {
+    if (offline) throw Error('Desconectado');
+    return find(hash);
+  });
+  const stream = sectorStream(
+    manifest,
+    () => () => {},
+    load,
+    () => now,
+  );
+  stream.follow(1, 1);
+  await vi.waitFor(() => expect(stream.stats().errors).toBe(3));
+  now = 6000;
+  stream.follow(1, 1);
+  await vi.waitFor(() => expect(stream.stats().pending).toBe(0));
+  expect(load).toHaveBeenCalledTimes(12);
+  now = 60000;
+  stream.follow(1, 1);
+  expect(stream.stats().pending).toBe(0);
+  offline = false;
+  stream.reconnect();
+  await vi.waitFor(() => expect(stream.stats()).toMatchObject({ visible: 3, errors: 0 }));
+  stream.destroy();
+  stream.reconnect();
+  expect(stream.stats().pending).toBe(0);
+});

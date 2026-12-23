@@ -46,6 +46,7 @@ export function sectorStream(
   manifest: Manifest,
   paint: (features: Decoration[]) => () => void,
   load = download,
+  now = () => performance.now(),
 ) {
   const index = new Map(manifest.tiles.map((t) => [t.sceneId, t.contentHash]));
   const pending = new Map<string, AbortController>();
@@ -88,7 +89,8 @@ export function sectorStream(
         failures.delete(id);
       })
       .catch(() => {
-        if (!controller.signal.aborted) failures.set(id, performance.now() + 5000);
+        if (!controller.signal.aborted)
+          failures.set(id, failures.has(id) ? Infinity : now() + 5000);
       })
       .finally(() => {
         if (pending.get(id) === controller) pending.delete(id);
@@ -122,10 +124,17 @@ export function sectorStream(
       failures.clear();
       desired.forEach(request);
     }
-    for (const [id, at] of failures) if (performance.now() >= at) request(id);
+    for (const [id, at] of failures) if (now() >= at) request(id);
   }
   return {
     follow,
+    reconnect() {
+      if (disposed) return;
+      for (const id of failures.keys()) {
+        failures.delete(id);
+        request(id);
+      }
+    },
     stats: () => ({
       ...store.stats(),
       current,

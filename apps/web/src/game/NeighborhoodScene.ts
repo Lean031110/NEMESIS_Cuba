@@ -251,10 +251,16 @@ export class NeighborhoodScene extends Phaser.Scene {
     if (this.zone.id === manifest.zoneId) {
       const stream = sectorStream(manifest, (features) => drawSector(this, features, SCALE));
       this.#stream = stream;
-      this.events.once('destroy', () => stream.destroy());
+      window.addEventListener('online', stream.reconnect);
+      const release = () => {
+        window.removeEventListener('online', stream.reconnect);
+        stream.destroy();
+      };
+      this.events.once('destroy', release);
+      this.events.once('shutdown', release);
     }
     this.events.once('shutdown', () => {
-      this.#stream?.destroy();
+      this.#stream = undefined;
       this.#pointers.clear();
       this.#npcSprites.clear();
       this.#placeMarkers.clear();
