@@ -61,7 +61,13 @@ mezclan sin conservar la procedencia por elemento (`sourceId` en cada feature).
 | Redistribución | `share-alike` |
 | Contraste oficial | **no** |
 
-Resultado del extracto:
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:98cce541d9633dfd22833d476ca3161100d5cefcc4d173996329ca5b8a8adc92 -->
+
+Resultado histórico de #75 (informe de `ed43bb9`, no usar como medición actual):
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - 16 150 nodos, 3 447 vías, 2 697 edificios, 112 vías con nombre.
 - El paquete final conserva 3 595 elementos: 371 vías, 2 821 edificios,
@@ -69,8 +75,13 @@ Resultado del extracto:
   8 lugares, 1 masa de agua, 2 cursos de agua, 12 direcciones y 4 barreras.
 - 2 elementos quedaron en cuarentena por geometría normalizada inválida. Se
   conservan, no se dibujan.
-- 1 787 pares de edificios se solapan. Es un defecto conocido de la fuente y se
-  informa como aviso, no como error.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:387df8bac47a2097894758f07c6c8d4a2463ba9fca2e368d0a77475430410fe5 -->
+
+- 1 787 candidatos históricos: el validador de `ed43bb9` dividía el área común de las cajas por el máximo entre 1 y el área de la huella menor y exigía una razón superior a 0,25 además de intersección. No mide área compartida real. Véase [reproducción y diferencias](PILOT_AUDIT.md).
+
+<!-- /coderabbit-ai-generated:v1 -->
 - La validación produce 0 errores, 3 avisos y 1 pendiente. El extracto incluye
   vías completas que sobresalen del bbox; por eso la huella de datos es mayor
   que el área solicitada. Las escenas cubren la huella real, no solo el bbox.
