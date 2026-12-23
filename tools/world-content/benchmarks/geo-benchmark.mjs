@@ -20,6 +20,7 @@ import {
   blockingFindings,
   buildRoadGraph,
   buildSceneSet,
+  createSceneStore,
   parseOsmXml,
   osmToFeatures,
   summarizeFindings,
@@ -289,7 +290,51 @@ export function runGeoBenchmark(options = {}) {
   });
   if (portals.problems) violations.push('se encontraron discontinuidades de portales');
 
+  options.onScenes?.(sceneSet.scenes);
   return finish();
+}
+
+// Conserva la API síncrona del laboratorio y mide la caché real en la CLI.
+export async function benchmarkWithCache(options = {}) {
+  let scenes;
+  const report = runGeoBenchmark({
+    ...options,
+    onScenes: (value) => {
+      scenes = value;
+    },
+  });
+  if (!scenes?.length || report.status !== 'PASS') return report;
+  const sample = scenes.slice(0, 12);
+  const byId = new Map(sample.map((scene) => [scene.sceneId, scene]));
+  const store = createSceneStore({
+    maxEntries: 4,
+    loadScene: async (id) => structuredClone(byId.get(id)),
+  });
+  for (const [name, items] of [
+    ['cold-load', sample],
+    ['cache-hit', sample.slice(-1)],
+  ]) {
+    const heap = process.memoryUsage().heapUsed;
+    const start = performance.now();
+    for (const scene of items) await store.get(scene.sceneId);
+    const ms = performance.now() - start;
+    report.steps.push({
+      name,
+      ms: round(ms),
+      heapDeltaBytes: process.memoryUsage().heapUsed - heap,
+      details: store.stats(),
+    });
+    report.inputs.maxStepMs = Math.max(report.inputs.maxStepMs, round(ms));
+  }
+  const stats = store.stats();
+  if (stats.hits !== 1 || stats.loads !== sample.length || stats.entries > 4)
+    report.violations.push('carga o retención de escena incoherente');
+  store.invalidateAll();
+  report.memory.peakRssBytes = process.resourceUsage().maxRSS * 1024;
+  report.inputs.rssBytes = report.memory.peakRssBytes;
+  report.violations.push(...inputLimitViolations(report.inputs, report.limits));
+  if (report.violations.length) report.status = 'FAIL';
+  return report;
 }
 
 function parseArgs(argv) {
@@ -308,7 +353,7 @@ function parseArgs(argv) {
 
 if (import.meta.url === pathToFileURL(resolve(process.argv[1] ?? '')).href) {
   const options = parseArgs(process.argv.slice(2));
-  const report = runGeoBenchmark({ scale: options.scale });
+  const report = await benchmarkWithCache({ scale: options.scale });
   const text = `${JSON.stringify(report, null, options.pretty ? 2 : 0)}\n`;
   if (options.out) await writeFile(options.out, text, 'utf8');
   else process.stdout.write(text);
