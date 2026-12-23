@@ -12,7 +12,10 @@ const manifest = JSON.parse(
   readFileSync(resolve(root, 'tools/assets-gallery/manifest.json'), 'utf8'),
 );
 const registry = JSON.parse(
-  readFileSync(resolve(root, 'tools/world-content/content/assets/registry.json'), 'utf8'),
+  readFileSync(
+    resolve(root, 'tools/world-content/content/assets/registry.json'),
+    'utf8',
+  ),
 );
 const errors = [];
 const ids = new Set();

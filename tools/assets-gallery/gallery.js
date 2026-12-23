@@ -31,19 +31,13 @@ function getFilteredAssets() {
       .toLowerCase();
     const matchesQuery = !state.query || searchableText.includes(state.query);
 
-    return (
-      matchesCategory &&
-      matchesStatus &&
-      matchesIntegration &&
-      matchesQuery
-    );
+    return matchesCategory && matchesStatus && matchesIntegration && matchesQuery;
   });
 }
 
 function showDetails(asset) {
   const content = getElement("detailContent");
   content.replaceChildren();
-
   content.append(createElement("h2", "", asset.name));
   content.append(createElement("p", "", asset.description));
 
@@ -58,15 +52,15 @@ function showDetails(asset) {
   const definitionList = createElement("dl");
   const details = [
     ["ID", asset.id],
-    ["Dimensiones", asset.width + " × " + asset.height + " px"],
+    ["Dimensiones", asset.width + " x " + asset.height + " px"],
     [
       "Cuadrícula",
       asset.grid.columns +
-        " × " +
+        " x " +
         asset.grid.rows +
         "; celda " +
         asset.grid.cellWidth +
-        " × " +
+        " x " +
         asset.grid.cellHeight,
     ],
     ["Estado", asset.status],
@@ -106,9 +100,7 @@ function createAssetCard(asset) {
   body.append(createElement("p", "", asset.description));
 
   const metadata = createElement("div", "tags");
-  metadata.append(
-    createElement("span", "tag", asset.width + " × " + asset.height + " px"),
-  );
+  metadata.append(createElement("span", "tag", asset.width + " x " + asset.height + " px"));
   metadata.append(createElement("span", "tag", asset.format));
   metadata.append(createElement("span", "tag", asset.frames + " celdas"));
   body.append(metadata);
@@ -152,10 +144,7 @@ async function main() {
     const manifest = await response.json();
     state.assets = manifest.assets ?? [];
 
-    const categories = [
-      ...new Set(state.assets.map((asset) => asset.category)),
-    ].sort();
-
+    const categories = [...new Set(state.assets.map((asset) => asset.category))].sort();
     for (const category of categories) {
       const option = createElement("option", "", category);
       option.value = category;
@@ -166,22 +155,18 @@ async function main() {
       state.query = event.target.value.trim().toLowerCase();
       renderGallery();
     });
-
     getElement("category").addEventListener("change", (event) => {
       state.category = event.target.value;
       renderGallery();
     });
-
     getElement("status").addEventListener("change", (event) => {
       state.status = event.target.value;
       renderGallery();
     });
-
     getElement("pending").addEventListener("change", (event) => {
       state.pendingOnly = event.target.checked;
       renderGallery();
     });
-
     getElement("close").addEventListener("click", () => {
       getElement("detail").close();
     });

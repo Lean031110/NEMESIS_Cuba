@@ -14,15 +14,17 @@
 
 body {
   margin: 0;
-  background: var(--bg);
+  background-color: var(--bg);
   color: var(--text);
-  font: 15px/1.5 system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
 }
 
 .shell {
   max-width: 1200px;
   margin: auto;
-  padding: clamp(16px, 4vw, 44px);
+  padding: 24px;
 }
 
 .eyebrow {
@@ -32,7 +34,7 @@ body {
 }
 
 h1 {
-  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-size: 3rem;
 }
 
 header p {
@@ -54,7 +56,7 @@ header p {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--panel);
+  background-color: var(--panel);
 }
 
 .toolbar label {
@@ -71,7 +73,7 @@ button {
   padding: 9px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #21343a;
+  background-color: #21343a;
   color: var(--text);
 }
 
@@ -87,7 +89,7 @@ button {
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--panel);
+  background-color: var(--panel);
 }
 
 .preview {
@@ -95,7 +97,7 @@ button {
   height: 200px;
   place-items: center;
   padding: 12px;
-  background: #172327;
+  background-color: #172327;
 }
 
 .preview img {
@@ -158,12 +160,12 @@ dialog {
   max-width: 850px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: var(--panel);
+  background-color: var(--panel);
   color: var(--text);
 }
 
 dialog::backdrop {
-  background: #000b;
+  background-color: #000b;
 }
 
 .detail {
