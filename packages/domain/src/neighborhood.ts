@@ -177,10 +177,69 @@ export const BODEGA_INTERIOR: Neighborhood = Object.freeze({
     { visualId: 'estante-este', x: 20000, y: 7000, width: 2000, height: 5200 },
   ],
 });
-export const AUTHORITATIVE_NEIGHBORHOODS = Object.freeze([FIRST_NEIGHBORHOOD, BODEGA_INTERIOR]);
-export function neighborhoodDoor(id: string) {
-  if (id === FIRST_NEIGHBORHOOD.id)
-    return FIRST_NEIGHBORHOOD.places.find((p) => p.id === 'bodega-la-esquina');
-  if (id === BODEGA_INTERIOR.id) return { ...BODEGA_INTERIOR.spawn, radius: 700 };
-  return undefined;
+
+export const CLINIC_INTERIOR: Neighborhood = Object.freeze({
+  ...FIRST_NEIGHBORHOOD,
+  id: 'interior-consultorio-28',
+  name: 'Consultorio 28 · sala de espera',
+  spawn: { x: 12000, y: 14500 },
+  places: [],
+  obstacles: [
+    { visualId: 'recepcion', x: 3000, y: 3800, width: 8500, height: 1400 },
+    { visualId: 'banco-uno', x: 15000, y: 5200, width: 6000, height: 900 },
+    { visualId: 'banco-dos', x: 15000, y: 8300, width: 6000, height: 900 },
+  ],
+});
+
+export const VENUES = Object.freeze([
+  {
+    placeId: 'bodega-la-esquina',
+    room: BODEGA_INTERIOR,
+    label: 'Entrar a la bodega',
+    floor: 0xe7cb9e,
+    furniture: 0xad6b3c,
+  },
+  {
+    placeId: 'consultorio-28',
+    room: CLINIC_INTERIOR,
+    label: 'Entrar al consultorio',
+    floor: 0xc1dfdb,
+    furniture: 0x31766e,
+  },
+]);
+export const AUTHORITATIVE_NEIGHBORHOODS = Object.freeze([
+  FIRST_NEIGHBORHOOD,
+  ...VENUES.map((v) => v.room),
+]);
+
+export const DOORS = Object.freeze(
+  VENUES.flatMap(({ placeId, room, label }) => {
+    const place = FIRST_NEIGHBORHOOD.places.find((p) => p.id === placeId);
+    if (!place) throw new Error('Lugar sin registrar: ' + placeId);
+    const outside = { x: place.x, y: place.y };
+    return [
+      {
+        from: FIRST_NEIGHBORHOOD.id,
+        to: room.id,
+        position: outside,
+        radius: place.radius,
+        arrival: room.spawn,
+        label,
+      },
+      {
+        from: room.id,
+        to: FIRST_NEIGHBORHOOD.id,
+        position: room.spawn,
+        radius: 700,
+        arrival: outside,
+        label: 'Salir al barrio',
+      },
+    ];
+  }),
+);
+export function inDoorRange(
+  door: (typeof DOORS)[number],
+  position: { readonly x: number; readonly y: number },
+) {
+  return Math.hypot(position.x - door.position.x, position.y - door.position.y) <= door.radius;
 }

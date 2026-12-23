@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FIRST_NEIGHBORHOOD } from './neighborhood.js';
+import {
+  AUTHORITATIVE_NEIGHBORHOODS,
+  DOORS,
+  inDoorRange,
+  FIRST_NEIGHBORHOOD,
+} from './neighborhood.js';
 import { pathIsClear, moveWithinZone } from './movement.js';
 
 describe('primer barrio jugable', () => {
@@ -47,4 +52,19 @@ describe('primer barrio jugable', () => {
       true,
     );
   });
+});
+
+it('cada puerta tiene un retorno, acceso local y destino transitables', () => {
+  const zones = new Map(AUTHORITATIVE_NEIGHBORHOODS.map((z) => [z.id, z]));
+  expect(zones.size).toBe(AUTHORITATIVE_NEIGHBORHOODS.length);
+  for (const door of DOORS) {
+    const reverse = DOORS.filter((d) => d.from === door.to && d.to === door.from);
+    expect(reverse).toHaveLength(1);
+    expect(reverse[0]?.position).toEqual(door.arrival);
+    expect(inDoorRange(door, door.position)).toBe(true);
+    expect(inDoorRange(door, { x: door.position.x + door.radius + 1, y: door.position.y })).toBe(
+      false,
+    );
+    expect(pathIsClear(zones.get(door.from)!, door.position, door.position)).toBe(true);
+  }
 });
