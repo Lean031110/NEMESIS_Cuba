@@ -210,7 +210,7 @@ export class NeighborhoodScene extends Phaser.Scene {
         floor.fillStyle(0x432817, 0.35).fillRoundedRect(x + 5, y + 7, w, h, 5);
         floor.fillStyle(0x743e25).fillRoundedRect(x, y, w, h, 5);
         floor.fillStyle(venue.furniture).fillRoundedRect(x + 3, y + 3, w - 6, h - 14, 4);
-        if (rect.visualId.startsWith('banco-')) {
+        if (rect.visualId?.startsWith('banco-')) {
           for (let i = 8; i < w - 32; i += 40)
             floor.fillStyle(0xdbefec).fillRoundedRect(x + i, y + 5, 31, 19, 4);
           continue;
