@@ -1,0 +1,152 @@
+# MANIFIESTO VIVO — Generación progresiva del mundo de NÉMESIS CUBA
+
+> Estado vivo del trabajo. Se actualiza en cada chequeo programado (cada 12 h)
+> y en cada avance real. La instrucción permanente está en
+> [`PROMPT-MAESTRO-MUNDO.md`](./PROMPT-MAESTRO-MUNDO.md). Rama de trabajo:
+> `feat/world-camaguey-pilot`. Nunca se commitea directamente en `main`.
+
+## 0. Cómo continúa este trabajo (automatización)
+
+- **Chequeo cada 12 horas en este mismo chat** (tarea programada recurrente,
+  intervalo de 43200 s, reejecuta esta tarea conservando el contexto).
+- En cada disparo, el agente debe:
+  1. Consultar el saldo real de PixelLab con `get_balance` (créditos USD y
+     generaciones restantes) y registrarlo en la tabla §7.
+  2. Si hay generaciones/créditos utilizables, avanzar **una unidad de trabajo
+     completa** del plan (§5) sin romper contratos: investigar → diseñar →
+     generar → integrar → validar → documentar → entregar en la rama.
+  3. Si no hay saldo, registrar el chequeo y reportar el bloqueo sin gastar.
+  4. Actualizar este manifiesto, ejecutar las pruebas afectadas y subir los
+     cambios a `feat/world-camaguey-pilot` en GitHub.
+  5. No marcar nada como terminado sin evidencia (pruebas ejecutadas).
+- Regla de gasto PixelLab: consultar `get_balance` antes de cada generación;
+  dejar margen (el propio servicio recomienda dejar ~25 generaciones de
+  margen cuando el coste exacto no está confirmado) y no generar si el saldo
+  no cubre el coste estimado. Las generaciones son asíncronas (2–5 min):
+  usar `wait_for_jobs`/`get_*` para recoger resultados.
+
+## 1. Auditoría del repositorio (Fase A — hecha el 2026-12-22)
+
+Repo: `Lean031110/NEMESIS_Cuba` (base `main` @ `a5062de`). Monorepo npm
+(`apps/*`, `services/*`, `packages/*`) + herramientas en `tools/`.
+
+### Lo que ya existe y NO se debe duplicar
+
+| Sistema | Dónde | Estado |
+|---|---|---|
+| Catálogo administrativo de Cuba (184 registros: 15 provincias, 167 municipios + 1 especial, todos `draft`, sin geometría) | `apps/web/src/territory/data/cuba-territories.json`, generado por `tools/world-content/src/territory-export.mjs` desde `tools/world-content/reference/cuba-administrative/` | ✅ Fuente de verdad territorial |
+| Registro de contenido del mundo (catálogo versionado, validador, grafo de rutas, portales, escenas, assets con estado de revisión) | `tools/world-content/` (`src/`, `schemas/world-catalog.schema.json`, `fixtures/`, `tests/`) | ✅ Pipeline completo y con pruebas |
+| Escenas jugables exportadas al cliente | `apps/web/src/game/territory/data/playable-scenes.json` (formato `nemesis.playable-scenes/1`), generadas por `tools/world-content/src/scene-export.mjs` (`npm run scenes:export`) | ✅ 4 escenas sintéticas |
+| Geometría autoritativa del piloto (servidor valida colisiones) | `packages/domain/src/neighborhood.ts` (`FIRST_NEIGHBORHOOD`, barrio ficticio de La Habana, `testOnly`) | ✅ Contrato servidor |
+| Renderizador y paridad dominio↔contenido por id estable | `apps/web/src/game/territory/` (`pilotScene.ts`, `playableScenes.ts`, `drawTerritoryScene.ts`, `prefabs.ts`, `sceneModel.ts` → reexporta `@nemesis/domain`) | ✅ Si contenido y dominio difieren, la construcción falla |
+| Movimiento por destino, cámara con zoom, reloj continuo | `apps/web/src/game/` (`NeighborhoodScene.ts`, `movementClient.ts`, `routePlan.ts`), migración `0032_continuous_world_clock.sql` | ✅ (PR #110, #114) |
+| Demo previo de Camagüey (sintético, catálogo `camaguey-demo`) | `tools/world-content/data/camaguey-demo/` (world, catalog, scenes, locations, routes, assets) | ⚠️ Válido (0 errores) pero **no conectado al juego** y con 7 pendientes: 6 assets en revisión + 1 ruta planificada no transitable |
+| Assets del juego | `assets/README.md` | ⚠️ Vacío deliberadamente; cada asset exige registro de licencia en `THIRD_PARTY_NOTICES.md` |
+
+### Contratos que el trabajo nuevo debe respetar
+
+- El servidor es la autoridad de movimiento/colisiones; el cliente dibuja.
+- Asociación edificio↔obstáculo por `id` estable (`obstacle.visualId`), nunca
+  por posición u orden.
+- Una escena **sintética no puede declararse de un territorio real** (el
+  validador lo rechaza), salvo la excepción histórica `barrio-primer-encuentro`.
+  Toda geometría de Camagüey que no sea cartografía verificable debe marcarse
+  `synthetic: true` y documentarse como aproximación.
+- Comandos útiles: `npm run scenes:export` / `scenes:check`,
+  `npm run territory:export` / `territory:check`, `npm run territory:parity`,
+  `npm run test:territory-content`, `npm run test:content`, y en
+  `tools/world-content`: `node src/cli.mjs validate --strict`, `npm run verify`.
+- Diseño visual de UI: autoridad única `packages/design-system/` (AGENTS.md).
+  La identidad del mundo (sprites/tiles) se rige por VIS-001 (doc 24) y no se
+  mezcla con tokens de UI.
+
+## 2. Camagüey en el catálogo (punto de partida)
+
+- Provincia: `cu-camaguey`, código administrativo **30**, estado `draft`.
+- Municipios (13): Carlos Manuel de Céspedes (3001), Esmeralda (3002),
+  Sierra de Cubitas (3003), Minas (3004), Nuevitas (3005), Guaímaro (3006),
+  Sibanicú (3007), **Camagüey (3008)**, Florida (3009), Vertientes (3010),
+  Jimaguayú (3011), Najasa (3012), Santa Cruz del Sur (3013).
+- Escenas jugables actuales: ninguna asignada a Camagüey. El piloto jugable
+  vigente es `barrio-primer-encuentro` (La Habana, sintético, `review`).
+
+## 3. Estrategia de assets con PixelLab (MCP)
+
+El MCP de PixelLab está instalado como conector (`pixellab`, 149 herramientas).
+Decisiones de uso:
+
+- **No** usar una ilustración como fondo de mapa. PixelLab genera tilesets,
+  objetos y sprites que se integran como assets del registro
+  (`tools/world-content/content/assets/registry.json` + `THIRD_PARTY_NOTICES.md`).
+- Orden de generación (reutilizable entre provincias, paleta consistente):
+  1. Tileset top-down base (terreno urbano/tierra, calles y aceras).
+  2. Tileset de conexión (p. ej. tierra↔asfalto, parque↔calle) encadenado.
+  3. Objetos: árboles/palmas, farolas, mobiliario urbano, señales.
+  4. Edificios por arquetipo (bodega, consultorio, escuela, mercado, casa,
+     delegación…) como objetos reutilizables.
+  5. Personaje base con animaciones (idle/walk) si el sistema de NPC lo requiere.
+- Cada generación se registra aquí (§6) con coste, fecha y procedencia, y el
+  asset se descarga y versiona en el repo (los UUID de PixelLab son la clave
+  de descarga, pero el repo debe guardar los PNG resultantes).
+- Saldo de partida (2026-12-22): plan trial, **40 generaciones**, $0.00 USD,
+  bonus diario +5 (máx. 20). Concurrencia: 1 job. Alcance cada generación.
+
+## 4. Mapa de trabajo por fases (Prompt Maestro §15)
+
+- [x] **A. Investigación/auditoría** — este documento (§1–§3).
+- [ ] **B. Diseño Camagüey** — representación provincial, municipios, ciudad de
+      Camagüey en barrios/zonas, red de calles, plazas, edificios e interiores
+      como datos del registro (sin inventar cartografía oficial).
+- [ ] **C. Generación** — assets PixelLab registrados + escenas jugables.
+- [ ] **D. Integración** — dominio + exportación + render, sin romper paridad.
+- [ ] **E. Validación** — pruebas del Prompt §14 + capturas.
+- [ ] **F. Documentación** — manifiesto y fichas por territorio.
+- [ ] **G. Entrega** — PR desde `feat/world-camaguey-pilot` siguiendo
+      `.github/pull_request_template.md`.
+
+## 5. Cola de trabajo (en orden; una unidad por chequeo si el saldo no alcanza para más)
+
+1. **B1 — Diseño provincial Camagüey**: documento de diseño con municipios,
+   localidades principales, carreteras y conexiones, marcando qué es dato
+   verificable (catálogo + fuentes del `reference/cuba-administrative`) y qué
+   es aproximación sintética documentada.
+2. **C1 — Tileset base top-down** (calle/acera/tierra) vía PixelLab + registro
+   del asset con licencia/procedencia. Descargar PNG al repo.
+3. **B2/C2 — Escena piloto "Camagüey — barrio"**: primera escena jugable
+   asignada a `cu-camaguey-camaguey` (3008) siguiendo el formato de
+   `playable-scenes.json`, con calles, aceras, parque/plaza, edificios por
+   arquetipo, puntos de interacción y colisiones vía dominio.
+4. **D/E1 — Integración y validación** de la escena piloto (paridad, rutas,
+   entradas/salidas, capturas).
+5. **C3 — Objetos y vegetación** reutilizables (árboles, farolas, mobiliario).
+6. **B3 — Interiores**: escenas interiores conectadas por portales.
+7. **Expansión**: resto de municipios de Camagüey (3001–3013) y después las
+   demás provincias en el orden del catálogo, una zona validada a la vez.
+
+## 6. Registro de assets generados
+
+| Fecha | Asset | Herramienta PixelLab | Coste | Destino en repo | Licencia/procedencia |
+|---|---|---|---|---|---|
+| — | (sin generaciones aún) | — | — | — | — |
+
+## 7. Registro de chequeos de créditos (cada 12 h)
+
+| Fecha/hora (UTC) | Créditos USD | Generaciones restantes | Generaciones hoy | Decisión |
+|---|---|---|---|---|
+| 2026-12-23 02:29 | $0.00 | 40 / 40 (trial) | 5 | Saldo inicial confirmado con `get_balance`; se programa el chequeo cada 12 h y se inicia la Fase B |
+
+## 8. Decisiones y limitaciones conocidas
+
+- El demo `camaguey-demo` es un catálogo de datos válido pero **no** es una
+  escena jugable del cliente; no se reutiliza como mapa, solo como referencia
+  de estructura (y sus 6 assets `pending` no se dan por aprobados).
+- La geometría jugable de Camagüey será **sintética y documentada** hasta
+  disponer de cartografía abierta verificable integrada al pipeline; el
+  validador impide presentarla como territorio real.
+- PixelLab (plan trial): 40 generaciones + 5/día. El mundo completo de Cuba
+  no cabe en ese saldo: el trabajo avanza por reutilización de assets y
+  generación procedural de escenas; el gasto de PixelLab se reserva a
+  tilesets/objetos base reutilizables. Si se requiere más volumen, hará falta
+  ampliar el plan de PixelLab (decisión del propietario).
+- Concurrencia PixelLab trial: 1 job simultáneo; las generaciones tardan
+  2–5 min. En cada chequeo se recoge el resultado con `wait_for_jobs`.
