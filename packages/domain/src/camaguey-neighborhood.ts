@@ -160,6 +160,89 @@ export const CAMAGUEY_NEIGHBORHOOD: Neighborhood = Object.freeze({
 });
 
 /**
+ * Interiores de Camagüey (B3): zonas autoritativas sin obstáculos (v1: se
+ * camina libre por el suelo interior) conectadas con el barrio por portales
+ * de escena. Sus lugares coinciden exactamente con los `interactionPoints`
+ * de `interior-bodega-camaguey` e `interior-consultorio-camaguey` del
+ * contenido, así que la paridad del exportador y de `setZone` se mantiene.
+ * Escala pequeña del paquete (20 x 14, `pixelsPerUnit: 30` en la escena).
+ * El spawn queda junto a la puerta de salida, como manda el portal.
+ */
+export const INTERIOR_BODEGA_CAMAGUEY: Neighborhood = Object.freeze({
+  id: 'interior-bodega-camaguey',
+  name: 'Interior Bodega Camaguey',
+  municipality: 'Camagüey',
+  testOnly: true,
+  width: 20,
+  height: 14,
+  spawn: Object.freeze({ x: 10, y: 11 }),
+  obstacles: Object.freeze([]),
+  speedPerSecond: 3_000,
+  maxStepMs: 1_000,
+  places: Object.freeze([
+    Object.freeze({
+      id: 'mostrador-bodega-camaguey',
+      name: 'Mostrador',
+      kind: 'bodega',
+      description: 'Mostrador de la bodega del barrio.',
+      x: 4,
+      y: 7,
+      radius: 1.2,
+      app: 'economy',
+      actionLabel: 'Comprar en la bodega',
+    }),
+    Object.freeze({
+      id: 'anaqueles-bodega-camaguey',
+      name: 'Anaqueles',
+      kind: 'bodega',
+      description: 'Anaqueles con productos de la canasta.',
+      x: 15,
+      y: 5,
+      radius: 1.2,
+      app: 'economy',
+      actionLabel: 'Ver los anaqueles',
+    }),
+  ]),
+});
+
+export const INTERIOR_CONSULTORIO_CAMAGUEY: Neighborhood = Object.freeze({
+  id: 'interior-consultorio-camaguey',
+  name: 'Interior Consultorio Camaguey',
+  municipality: 'Camagüey',
+  testOnly: true,
+  width: 20,
+  height: 14,
+  spawn: Object.freeze({ x: 10, y: 11 }),
+  obstacles: Object.freeze([]),
+  speedPerSecond: 3_000,
+  maxStepMs: 1_000,
+  places: Object.freeze([
+    Object.freeze({
+      id: 'recepcion-consultorio-camaguey',
+      name: 'Recepcion',
+      kind: 'consultorio',
+      description: 'Recepción y espera del consultorio.',
+      x: 5,
+      y: 7,
+      radius: 1.2,
+      app: 'profile',
+      actionLabel: 'Anotarme en recepcion',
+    }),
+    Object.freeze({
+      id: 'consulta-consultorio-camaguey',
+      name: 'Consulta',
+      kind: 'consultorio',
+      description: 'Consulta médica del barrio.',
+      x: 15,
+      y: 7,
+      radius: 1.2,
+      app: 'profile',
+      actionLabel: 'Pasar a consulta',
+    }),
+  ]),
+});
+
+/**
  * Zonas autoritativas con paridad contenido↔dominio comprobada por el
  * exportador. Solo estas escenas sintéticas pueden declarar un territorio
  * real del catálogo (siguen siendo geometría ficticia, marcada
@@ -168,6 +251,8 @@ export const CAMAGUEY_NEIGHBORHOOD: Neighborhood = Object.freeze({
 export const AUTHORITATIVE_NEIGHBORHOODS: readonly Neighborhood[] = Object.freeze([
   FIRST_NEIGHBORHOOD,
   CAMAGUEY_NEIGHBORHOOD,
+  INTERIOR_BODEGA_CAMAGUEY,
+  INTERIOR_CONSULTORIO_CAMAGUEY,
 ]);
 
 const AUTHORITATIVE_IDS: ReadonlySet<string> = new Set(

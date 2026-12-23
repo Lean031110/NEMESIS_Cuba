@@ -199,6 +199,31 @@ export async function buildClientSceneBundle(source, deps) {
     }
   }
 
+  // Portales entre escenas (B3): el validador de una sola escena no puede
+  // saber si el destino existe. Aquí, con el paquete completo, se exige que
+  // todo portal apunte a una escena presente y que esa escena tenga un
+  // portal de vuelta a la de origen. Una puerta sin vuelta no se publica.
+  const sceneById = new Map(scenes.map((scene) => [scene.sceneId, scene]));
+  for (const scene of scenes) {
+    for (const portal of scene.portals ?? []) {
+      const target = sceneById.get(portal.targetSceneId);
+      if (!target) {
+        errors.push(
+          `${scene.sceneId}/${portal.id}: el portal apunta a la escena desconocida ${portal.targetSceneId}`,
+        );
+        continue;
+      }
+      const hasReturn = (target.portals ?? []).some(
+        (entry) => entry.targetSceneId === scene.sceneId,
+      );
+      if (!hasReturn) {
+        errors.push(
+          `${scene.sceneId}/${portal.id}: la escena ${portal.targetSceneId} no tiene portal de vuelta`,
+        );
+      }
+    }
+  }
+
   // Publicación de contenido: Escena → Arquetipo → Prefab → Asset registrado →
   // Licencia → Estado. Un prefab inexistente, un asset duplicado o un recurso
   // aprobado sin archivo/hash bloquea el paquete. Los placeholders `draft` sí

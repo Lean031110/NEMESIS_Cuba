@@ -81,8 +81,33 @@ test('exporta un paquete válido y determinista', async () => {
   const second = await bundle();
   assert.equal(first.format, CLIENT_SCENE_FORMAT);
   assert.equal(first.contentHash, second.contentHash, 'el hash no cambia sin cambios reales');
-  assert.equal(first.scenes.length, 5);
+  assert.equal(first.scenes.length, 7);
   assert.deepEqual(first.templateIds, ['coastal-base', 'interior-base', 'urban-base']);
+});
+
+test('los portales B3 apuntan a escenas presentes y tienen vuelta', async () => {
+  const { source } = await loadInputs();
+  const byId = new Map(source.scenes.map((scene) => [scene.sceneId, scene]));
+  const camaguey = byId.get('barrio-camaguey-sintetico');
+  assert.deepEqual(
+    (camaguey.portals ?? []).map((portal) => portal.targetSceneId).sort(),
+    ['interior-bodega-camaguey', 'interior-consultorio-camaguey'],
+  );
+  for (const scene of source.scenes) {
+    for (const portal of scene.portals ?? []) {
+      const target = byId.get(portal.targetSceneId);
+      assert.ok(target, `${scene.sceneId}/${portal.id}: destino desconocido`);
+      assert.ok(
+        (target.portals ?? []).some((entry) => entry.targetSceneId === scene.sceneId),
+        `${scene.sceneId}/${portal.id}: sin portal de vuelta en ${portal.targetSceneId}`,
+      );
+    }
+  }
+  // Un portal sin vuelta bloquea el paquete (lo comprueba el exportador).
+  const broken = JSON.parse(JSON.stringify(source));
+  const brokenScene = broken.scenes.find((s) => s.sceneId === 'interior-bodega-camaguey');
+  brokenScene.portals = [];
+  await assert.rejects(bundle({ source: broken }), /no tiene portal de vuelta|portal apunta/);
 });
 
 test('la escena piloto de Camaguey es sintetica, draft y sin territorio real asignado', async () => {

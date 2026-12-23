@@ -19,6 +19,8 @@ import { PlayerStateStore } from '../dist/player-store.js';
 import {
   CAMAGUEY_NEIGHBORHOOD,
   FIRST_NEIGHBORHOOD,
+  INTERIOR_BODEGA_CAMAGUEY,
+  INTERIOR_CONSULTORIO_CAMAGUEY,
   findPath,
 } from '../../../packages/domain/dist/index.js';
 
@@ -262,4 +264,59 @@ test('volver al piloto funciona y una zona desconocida se rechaza', async () => 
   assert.equal(vuelta.kind, 'ok');
   assert.equal(vuelta.state.zoneId, FIRST_NEIGHBORHOOD.id);
   assert.deepEqual({ x: vuelta.state.x, y: vuelta.state.y }, FIRST_NEIGHBORHOOD.spawn);
+});
+
+test('B3: entrar a los interiores de Camagüey por cambio de zona y volver', async () => {
+  const { pool } = createFakePool();
+  const store = new PlayerStateStore({ pool });
+  await store.getState(WORLD, PLAYER, 1_000);
+  await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: CAMAGUEY_NEIGHBORHOOD.id,
+    sequence: 1,
+    expectedVersion: 1,
+    idempotencyKey: 'zona-camaguey-0001',
+    nowMs: 2_000,
+  });
+
+  // La puerta de la bodega lleva al interior: spawn junto a la salida.
+  const bodega = await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: INTERIOR_BODEGA_CAMAGUEY.id,
+    sequence: 2,
+    expectedVersion: 2,
+    idempotencyKey: 'zona-int-bodega-01',
+    nowMs: 3_000,
+  });
+  assert.equal(bodega.kind, 'ok');
+  assert.equal(bodega.state.zoneId, INTERIOR_BODEGA_CAMAGUEY.id);
+  assert.deepEqual({ x: bodega.state.x, y: bodega.state.y }, INTERIOR_BODEGA_CAMAGUEY.spawn);
+
+  // Y la del consultorio, volviendo antes al barrio por su puerta.
+  await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: CAMAGUEY_NEIGHBORHOOD.id,
+    sequence: 3,
+    expectedVersion: 3,
+    idempotencyKey: 'zona-camaguey-0003',
+    nowMs: 4_000,
+  });
+  const consultorio = await store.changeZone({
+    worldId: WORLD,
+    principal: PRINCIPAL,
+    zoneId: INTERIOR_CONSULTORIO_CAMAGUEY.id,
+    sequence: 4,
+    expectedVersion: 4,
+    idempotencyKey: 'zona-int-consul-1',
+    nowMs: 5_000,
+  });
+  assert.equal(consultorio.kind, 'ok');
+  assert.equal(consultorio.state.zoneId, INTERIOR_CONSULTORIO_CAMAGUEY.id);
+  assert.deepEqual(
+    { x: consultorio.state.x, y: consultorio.state.y },
+    INTERIOR_CONSULTORIO_CAMAGUEY.spawn,
+  );
 });

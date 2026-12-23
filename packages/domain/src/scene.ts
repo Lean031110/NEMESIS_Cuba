@@ -159,6 +159,25 @@ export interface InteractionPointSpec {
   readonly app: SceneApp;
 }
 
+/**
+ * Portal entre escenas (B3): una puerta dibujada en esta escena cuyo destino
+ * es otra escena del paquete jugable. El validador de una sola escena
+ * comprueba geometría y plantilla; que el destino exista y tenga portal de
+ * vuelta lo comprueba el exportador del paquete, que ve todas las escenas.
+ * Ausente equivale a "sin portales" (compatibilidad con escenas previas).
+ */
+export interface PortalSpec {
+  readonly id: string;
+  /** sceneId de la escena destino; nunca la propia escena. */
+  readonly targetSceneId: string;
+  readonly x: number;
+  readonly y: number;
+  /** Radio lógico de activación de la puerta, en unidades de mundo. */
+  readonly radius: number;
+  /** Texto visible de la puerta (p. ej. el lugar al que entra). */
+  readonly label: string;
+}
+
 export interface TerritorySceneConfig {
   readonly sceneId: string;
   readonly templateId: SceneTemplateId;
@@ -181,6 +200,8 @@ export interface TerritorySceneConfig {
   readonly decorations: readonly Decoration[];
   readonly coastal: readonly CoastalFeature[];
   readonly interactionPoints: readonly InteractionPointSpec[];
+  /** Puertas a otras escenas del paquete; ausente equivale a ninguna. */
+  readonly portals?: readonly PortalSpec[];
 }
 
 export interface SceneTemplate {
@@ -338,7 +359,7 @@ export function buildingLabelBox(building: BuildingSpec, index: number, scale: n
  * renderizador, de modo que el recorte no depende de Phaser.
  */
 export function interactionLabelBox(
-  point: InteractionPointSpec,
+  point: Pick<InteractionPointSpec, 'x' | 'y' | 'label'>,
   scale: number,
   sceneWidthPx: number,
 ): PixelBox {
@@ -516,6 +537,20 @@ export function parseSceneConfig(
     }
     for (const key of ['id', 'locationId', 'label', 'app']) requireString(key, point);
     for (const key of ['x', 'y', 'radius']) requireNumber(key, point);
+  }
+  if (config['portals'] !== undefined) {
+    if (!Array.isArray(config['portals'])) {
+      findings.push(malformed('portals debe ser una lista'));
+    } else {
+      for (const [index, portal] of config['portals'].entries()) {
+        if (!record(portal)) {
+          findings.push(malformed(`portals[${index}] debe ser un objeto`));
+          continue;
+        }
+        for (const key of ['id', 'targetSceneId', 'label']) requireString(key, portal);
+        for (const key of ['x', 'y', 'radius']) requireNumber(key, portal);
+      }
+    }
   }
 
   if (findings.length > 0) return { ok: false, findings };
@@ -1011,6 +1046,85 @@ export function validateSceneConfig(config: TerritorySceneConfig): readonly Scen
           code: 'INTERACTION_LABEL_OUTSIDE_SCENE',
           severity: 'error',
           message: `la etiqueta de ${point.id} sale de la escena`,
+        });
+      }
+    }
+  }
+
+  const portals = config.portals ?? [];
+  if (portals.length > 0 && !template.layers.includes('interaction-points')) {
+    findings.push({
+      code: 'TEMPLATE_WITHOUT_PORTALS',
+      severity: 'error',
+      message: `la plantilla ${template.id} no dibuja puertas entre escenas`,
+    });
+  }
+  for (const portal of portals) {
+    checkId(portal.id, 'DUPLICATE_PORTAL_ID');
+    if (portal.targetSceneId.trim().length === 0 || portal.targetSceneId === config.sceneId) {
+      findings.push({
+        code: 'INVALID_PORTAL_TARGET',
+        severity: 'error',
+        message: `${portal.id} apunta a sí misma o a un destino vacío`,
+      });
+    }
+    if (!finite(portal.radius) || portal.radius <= 0) {
+      findings.push({
+        code: 'NON_POSITIVE_PORTAL_RADIUS',
+        severity: 'error',
+        message: `${portal.id} debe tener radio finito y positivo`,
+      });
+    }
+    if (!finite(portal.x) || !finite(portal.y)) {
+      findings.push({
+        code: 'NON_FINITE_PORTAL_POSITION',
+        severity: 'error',
+        message: `${portal.id} tiene posición no finita`,
+      });
+      continue;
+    }
+    // El radio lógico se valida en unidades de mundo, como los puntos.
+    const portalRadius = finite(portal.radius) && portal.radius > 0 ? portal.radius : 0;
+    if (!insideUnits(portal.x - portalRadius, portal.y - portalRadius, portalRadius * 2, portalRadius * 2)) {
+      findings.push({
+        code: 'PORTAL_OUTSIDE_SCENE',
+        severity: 'error',
+        message: `${portal.id} con su radio lógico sale de la escena`,
+      });
+    }
+    // La representación visual reutiliza el marcador de interacción: la
+    // puerta se dibuja con el mismo círculo y la misma caja de etiqueta.
+    if (scale !== null && sceneWidthPx !== null && sceneHeightPx !== null) {
+      const marker = INTERACTION_MARKER_PX.radius + INTERACTION_MARKER_PX.stroke;
+      const markerBox: PixelBox = {
+        x: portal.x * scale - marker,
+        y: portal.y * scale - marker,
+        width: marker * 2,
+        height: marker * 2,
+      };
+      if (insidePx(markerBox) === false) {
+        findings.push({
+          code: 'PORTAL_MARKER_OUTSIDE_SCENE',
+          severity: 'error',
+          message: `el marcador de la puerta ${portal.id} sale de la escena`,
+        });
+      }
+      const labelBox = interactionLabelBox(
+        { x: portal.x, y: portal.y, label: portal.label },
+        scale,
+        sceneWidthPx,
+      );
+      if (labelBox.width + INTERACTION_MARKER_PX.marginX * 2 > sceneWidthPx) {
+        findings.push({
+          code: 'PORTAL_LABEL_TOO_WIDE',
+          severity: 'error',
+          message: `la etiqueta de la puerta ${portal.id} no cabe en la escena`,
+        });
+      } else if (insidePx(labelBox) === false) {
+        findings.push({
+          code: 'PORTAL_LABEL_OUTSIDE_SCENE',
+          severity: 'error',
+          message: `la etiqueta de la puerta ${portal.id} sale de la escena`,
         });
       }
     }

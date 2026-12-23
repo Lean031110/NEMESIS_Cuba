@@ -179,8 +179,36 @@ Decisiones de uso:
    `scenes:check` al día, typecheck web OK y `validateSceneConfig` sobre
    la escena con 0 errores (solo el warning histórico de escena sintética
    con territorio). Saldo tras el gasto: 27/40 (ver §7).
-7. **B3 — Interiores** ← siguiente unidad: escenas interiores conectadas por portales.
-8. **Expansión**: resto de municipios de Camagüey (3001–3013) y después las
+7. **B3 — Interiores por portales** ✅ (2026-12-23): contrato de portal en
+   el dominio (`PortalSpec` opcional en la escena: parseo, destino no vacío
+   ni a sí misma, radio lógico y huella visual dentro de la escena con el
+   mismo marcador validado que los puntos), dibujo de puerta ámbar en el
+   renderizador, y validación de grafo en el exportador: todo portal debe
+   apuntar a una escena del paquete y tener portal de vuelta o el paquete
+   no se publica. Contenido: dos escenas interiores nuevas
+   (`interior-bodega-camaguey` e `interior-consultorio-camaguey`,
+   `interior-base` 20x14, `draft`, sintéticas) con portal de salida al
+   barrio, puertas de entrada en la boca sur de la bodega (105,116) y el
+   consultorio (220,111) de Camagüey, y el par histórico del piloto
+   (`puerta-bodega-piloto` ↔ `salida-bodega-piloto`). Zonas autoritativas
+   interiores en el dominio (`INTERIOR_BODEGA_CAMAGUEY`,
+   `INTERIOR_CONSULTORIO_CAMAGUEY`, sin obstáculos en v1, spawn junto a la
+   puerta) registradas en `AUTHORITATIVE_NEIGHBORHOODS`: el servidor las
+   sirve y acepta el cambio de zona, y el cliente las dibuja con la misma
+   paridad contenido↔dominio de D/E2 (los interiores aparecen también en
+   el selector de zonas, que es la vía actual de cambio; el portal es la
+   puerta prevista en el mundo). **Limitación honesta:** activar un portal
+   al entrar en su radio (teletransporte cliente→servidor al pisarlo) es
+   trabajo posterior; B3 deja el contrato de datos, el contenido, el
+   grafo validado y la navegabilidad de las zonas. Pruebas ejecutadas:
+   dominio Node 6/6, navegación store 4/4 (incluye entrar a ambos
+   interiores y volver), pipeline 191/191 (incluye portal sin vuelta
+   bloqueando el paquete), `validateSceneConfig` con 0 errores en las 7
+   escenas y casos negativos de portal rechazados, paridad OK,
+   `scenes:check` al día (7 escenas), typecheck web y dominio OK;
+   `validate` del catálogo demo sigue con 0 errores bloqueantes (7
+   pendientes históricos). Sin gasto PixelLab.
+8. **Expansión** ← siguiente unidad: resto de municipios de Camagüey (3001–3013) y después las
    demás provincias en el orden del catálogo, una zona validada a la vez.
 
 ## 6. Registro de assets generados
@@ -208,6 +236,7 @@ Decisiones de uso:
 | 2026-12-23 13:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: unidad D/E2 (Camaguey navegable cliente/servidor: zone_id persistido, POST /players/me/zone, escena parametrizada con selector) completada sin gasto PixelLab; prueba Node de navegacion 3/3, dominio 5/5, pipeline 190/190, paridad OK; ver §5.5 y §8 |
 | 2026-12-23 15:30 | $0.00 | 37 / 40 (trial) | 2 | Disparo programado 2h: consulta de saldo al inicio (37 restantes); coste confirmado con get_pro_flash_capabilities (objeto 32x32, 1 direccion = 5 generaciones) |
 | 2026-12-23 15:33 | $0.00 | 27 / 40 (trial) | 4 | Unidad C3 completada: palmera + arbol de sombra Pro Flash (5+5 generaciones), PNG verificados e integrados en registro/dominio/render/escena; quedan 27, sobre el margen de ~25 del manifiesto; ver §5.6 y §6 |
+| 2026-12-23 17:30 | $0.00 | 27 / 40 (trial) | 4 | Disparo programado 2h: saldo sin cambios (27 restantes, 0 jobs); unidad B3 (interiores por portales) completada sin gasto PixelLab; ver §5.7 |
 
 ## 8. Decisiones y limitaciones conocidas
 
@@ -242,3 +271,17 @@ Decisiones de uso:
   pipeline y `typecheck` de web. La suite vitest debe correr en CI.
 - Concurrencia PixelLab trial: 1 job simultáneo; las generaciones tardan
   2–5 min. En cada chequeo se recoge el resultado con `wait_for_jobs`.
+- **Portales B3 (contrato y activación):** el campo `portals` de una escena
+  es opcional y retrocompatible; el validador de escena única no conoce el
+  destino (solo geometría/plantilla) y el exportador del paquete exige
+  destino presente y portal de vuelta. Las zonas interiores no tienen
+  obstáculos en v1 (se camina libre por el suelo) y su cambio se hace hoy
+  por el selector de zonas del registro, igual que D/E2; queda pendiente
+  la activación automática al pisar una puerta. `verified` sigue exigiendo
+  captura en navegador y vitest en CI.
+- **Build de `services/api` en este sandbox:** `npm run build -w @nemesis/api`
+  falla por módulos de workspace no construidos en el sandbox
+  (`@nemesis/economy-world`, `@nemesis/npc`) y un error previo en
+  `policies.test.ts`, ajenos a esta rama; el `dist` previo sí permite
+  ejecutar las pruebas Node del store (4/4). La compilación completa debe
+  confirmarse en CI.

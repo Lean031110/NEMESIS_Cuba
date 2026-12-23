@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMAGUEY_NEIGHBORHOOD,
+  INTERIOR_BODEGA_CAMAGUEY,
+  INTERIOR_CONSULTORIO_CAMAGUEY,
   AUTHORITATIVE_NEIGHBORHOODS,
   isAuthoritativeSceneId,
   authoritativeNeighborhoodById,
@@ -50,15 +52,37 @@ describe('barrio Camagüey (geometría autoritativa sintética)', () => {
     }
   });
 
-  it('registra solo el piloto y Camagüey como zonas autoritativas', () => {
+  it('registra el piloto, Camagüey y sus interiores B3 como zonas autoritativas', () => {
     expect(AUTHORITATIVE_NEIGHBORHOODS.map((zone) => zone.id).sort()).toEqual(
-      [FIRST_NEIGHBORHOOD.id, CAMAGUEY_NEIGHBORHOOD.id].sort(),
+      [
+        FIRST_NEIGHBORHOOD.id,
+        CAMAGUEY_NEIGHBORHOOD.id,
+        INTERIOR_BODEGA_CAMAGUEY.id,
+        INTERIOR_CONSULTORIO_CAMAGUEY.id,
+      ].sort(),
     );
     expect(isAuthoritativeSceneId('barrio-camaguey-sintetico')).toBe(true);
     expect(isAuthoritativeSceneId('barrio-primer-encuentro')).toBe(true);
+    expect(isAuthoritativeSceneId('interior-bodega-camaguey')).toBe(true);
+    expect(isAuthoritativeSceneId('interior-consultorio-camaguey')).toBe(true);
     expect(isAuthoritativeSceneId('zona-comercial-sintetica')).toBe(false);
     expect(authoritativeNeighborhoodById('barrio-camaguey-sintetico')).toBe(CAMAGUEY_NEIGHBORHOOD);
+    expect(authoritativeNeighborhoodById('interior-bodega-camaguey')).toBe(
+      INTERIOR_BODEGA_CAMAGUEY,
+    );
     expect(authoritativeNeighborhoodById('no-existe')).toBeUndefined();
+  });
+
+  it('los interiores B3 son transitables desde su spawn hasta cada lugar', () => {
+    for (const zone of [INTERIOR_BODEGA_CAMAGUEY, INTERIOR_CONSULTORIO_CAMAGUEY]) {
+      expect(zone.testOnly).toBe(true);
+      expect(zone.obstacles).toHaveLength(0);
+      expect(zone.places).toHaveLength(2);
+      for (const place of zone.places) {
+        const path = findPath(zone, zone.spawn, { x: place.x, y: place.y });
+        expect(path, `ruta interior a ${place.id}`).not.toBeNull();
+      }
+    }
   });
 
   it('permite caminar desde el spawn hasta cada lugar por ruta del dominio', () => {

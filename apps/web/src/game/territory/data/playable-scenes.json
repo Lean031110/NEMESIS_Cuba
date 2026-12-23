@@ -1,7 +1,7 @@
 {
   "format": "nemesis.playable-scenes/1",
   "contentVersion": "1.0.0",
-  "contentHash": "fb90c92c37379edcd53a097d3955b296c6282a0006456ed2d34f203178ef4bd3",
+  "contentHash": "3a9b0901bed7d836fa8928f3df243f45f1794877c4a3800e67ced7ffc50673a0",
   "notice": "Contenido jugable validado. Las escenas sintéticas no representan cartografía oficial. Estar registrado en el catálogo administrativo no implica tener escena.",
   "templateIds": [
     "coastal-base",
@@ -255,6 +255,24 @@
           "radius": 30,
           "label": "Delegacion Camaguey",
           "app": "profile"
+        }
+      ],
+      "portals": [
+        {
+          "id": "puerta-bodega-camaguey",
+          "targetSceneId": "interior-bodega-camaguey",
+          "x": 105,
+          "y": 116,
+          "radius": 6,
+          "label": "Bodega Camaguey"
+        },
+        {
+          "id": "puerta-consultorio-camaguey",
+          "targetSceneId": "interior-consultorio-camaguey",
+          "x": 220,
+          "y": 111,
+          "radius": 6,
+          "label": "Consultorio Camaguey"
         }
       ]
     },
@@ -542,6 +560,16 @@
           "label": "Delegación Municipal",
           "app": "profile"
         }
+      ],
+      "portals": [
+        {
+          "id": "puerta-bodega-piloto",
+          "targetSceneId": "interior-bodega-sintetico",
+          "x": 5500,
+          "y": 5450,
+          "radius": 300,
+          "label": "Bodega La Esquina"
+        }
       ]
     },
     {
@@ -702,6 +730,57 @@
       ]
     },
     {
+      "sceneId": "interior-bodega-camaguey",
+      "templateId": "interior-base",
+      "environmentProfile": "INLAND",
+      "territoryId": null,
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 20,
+        "height": 14
+      },
+      "pixelsPerUnit": 30,
+      "ground": {
+        "kind": "interior-floor"
+      },
+      "roads": [],
+      "parks": [],
+      "buildings": [],
+      "decorations": [],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "mostrador-bodega-camaguey-punto",
+          "locationId": "mostrador-bodega-camaguey",
+          "x": 4,
+          "y": 7,
+          "radius": 1.2,
+          "label": "Mostrador",
+          "app": "economy"
+        },
+        {
+          "id": "anaqueles-bodega-camaguey-punto",
+          "locationId": "anaqueles-bodega-camaguey",
+          "x": 15,
+          "y": 5,
+          "radius": 1.2,
+          "label": "Anaqueles",
+          "app": "economy"
+        }
+      ],
+      "portals": [
+        {
+          "id": "salida-interior-bodega-camaguey",
+          "targetSceneId": "barrio-camaguey-sintetico",
+          "x": 10,
+          "y": 12.5,
+          "radius": 0.8,
+          "label": "Barrio Camaguey"
+        }
+      ]
+    },
+    {
       "sceneId": "interior-bodega-sintetico",
       "templateId": "interior-base",
       "environmentProfile": "INLAND",
@@ -739,6 +818,67 @@
           "radius": 0.8,
           "label": "Salida",
           "app": "social"
+        }
+      ],
+      "portals": [
+        {
+          "id": "salida-bodega-piloto",
+          "targetSceneId": "barrio-primer-encuentro",
+          "x": 10,
+          "y": 12.5,
+          "radius": 0.8,
+          "label": "Barrio Primer Encuentro"
+        }
+      ]
+    },
+    {
+      "sceneId": "interior-consultorio-camaguey",
+      "templateId": "interior-base",
+      "environmentProfile": "INLAND",
+      "territoryId": null,
+      "synthetic": true,
+      "status": "draft",
+      "size": {
+        "width": 20,
+        "height": 14
+      },
+      "pixelsPerUnit": 30,
+      "ground": {
+        "kind": "interior-floor"
+      },
+      "roads": [],
+      "parks": [],
+      "buildings": [],
+      "decorations": [],
+      "coastal": [],
+      "interactionPoints": [
+        {
+          "id": "recepcion-consultorio-camaguey-punto",
+          "locationId": "recepcion-consultorio-camaguey",
+          "x": 5,
+          "y": 7,
+          "radius": 1.2,
+          "label": "Recepcion",
+          "app": "profile"
+        },
+        {
+          "id": "consulta-consultorio-camaguey-punto",
+          "locationId": "consulta-consultorio-camaguey",
+          "x": 15,
+          "y": 7,
+          "radius": 1.2,
+          "label": "Consulta",
+          "app": "profile"
+        }
+      ],
+      "portals": [
+        {
+          "id": "salida-interior-consultorio-camaguey",
+          "targetSceneId": "barrio-camaguey-sintetico",
+          "x": 10,
+          "y": 12.5,
+          "radius": 0.8,
+          "label": "Barrio Camaguey"
         }
       ]
     },

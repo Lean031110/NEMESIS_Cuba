@@ -389,4 +389,33 @@ function drawInteractionPoints(scene: Phaser.Scene, config: TerritorySceneConfig
       })
       .setDepth(DEPTH['interaction-points'] + 1);
   }
+  // Puertas entre escenas (B3): mismo marcador validado que los puntos,
+  // en ámbar para distinguirlas, con el destino en la etiqueta. El destino
+  // lo garantiza el exportador del paquete (existe y tiene vuelta).
+  for (const portal of config.portals ?? []) {
+    const x = portal.x * config.pixelsPerUnit;
+    const y = portal.y * config.pixelsPerUnit;
+    const label = interactionLabelBox(portal, config.pixelsPerUnit, sceneWidthPx);
+    scene.add
+      .circle(x, y, INTERACTION_MARKER_PX.radius, 0xf2a541, 0.95)
+      .setStrokeStyle(INTERACTION_MARKER_PX.stroke, 0x1b1209)
+      .setDepth(DEPTH['interaction-points']);
+    scene.add
+      .text(x, y, '▸', {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#1b1209',
+      })
+      .setOrigin(0.5, 0.5)
+      .setDepth(DEPTH['interaction-points'] + 1);
+    scene.add
+      .text(label.x, label.y, `Puerta · ${portal.label}`, {
+        fontFamily: 'monospace',
+        fontSize: '15px',
+        color: '#ffe3b3',
+        backgroundColor: '#1b1209cc',
+        padding: { x: 3, y: 1 },
+      })
+      .setDepth(DEPTH['interaction-points'] + 1);
+  }
 }

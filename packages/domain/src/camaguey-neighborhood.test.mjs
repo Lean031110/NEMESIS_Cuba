@@ -51,16 +51,35 @@ test('cada lugar está dentro de la zona y fuera de los edificios', () => {
   }
 });
 
-test('el registro de zonas autoritativas contiene el piloto y Camagüey', () => {
+test('el registro de zonas autoritativas contiene el piloto, Camagüey y sus interiores B3', () => {
   assert.deepEqual(
     AUTHORITATIVE_NEIGHBORHOODS.map((zone) => zone.id).sort(),
-    [FIRST_NEIGHBORHOOD.id, CAMAGUEY_NEIGHBORHOOD.id].sort(),
+    [
+      FIRST_NEIGHBORHOOD.id,
+      CAMAGUEY_NEIGHBORHOOD.id,
+      'interior-bodega-camaguey',
+      'interior-consultorio-camaguey',
+    ].sort(),
   );
   assert.equal(isAuthoritativeSceneId('barrio-camaguey-sintetico'), true);
   assert.equal(isAuthoritativeSceneId('barrio-primer-encuentro'), true);
+  assert.equal(isAuthoritativeSceneId('interior-bodega-camaguey'), true);
+  assert.equal(isAuthoritativeSceneId('interior-consultorio-camaguey'), true);
   assert.equal(isAuthoritativeSceneId('zona-comercial-sintetica'), false);
   assert.equal(authoritativeNeighborhoodById('barrio-camaguey-sintetico'), CAMAGUEY_NEIGHBORHOOD);
   assert.equal(authoritativeNeighborhoodById('no-existe'), undefined);
+});
+
+test('los interiores B3 tienen ruta del spawn a cada lugar', () => {
+  for (const id of ['interior-bodega-camaguey', 'interior-consultorio-camaguey']) {
+    const zone = authoritativeNeighborhoodById(id);
+    assert.ok(zone, `falta la zona ${id}`);
+    assert.equal(zone.obstacles.length, 0);
+    assert.equal(zone.places.length, 2);
+    for (const place of zone.places) {
+      assert.ok(findPath(zone, zone.spawn, { x: place.x, y: place.y }) !== null, place.id);
+    }
+  }
 });
 
 test('hay ruta del spawn a cada lugar y el movimiento por intención la respeta', () => {
