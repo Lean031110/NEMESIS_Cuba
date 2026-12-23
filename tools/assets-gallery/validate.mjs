@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateAssetRegistry, blockingAssetFindings } from '../../tools/world-content/src/assets.mjs';
+import {
+  validateAssetRegistry,
+  blockingAssetFindings,
+} from '../../tools/world-content/src/assets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const manifest = JSON.parse(
@@ -41,14 +44,21 @@ for (const asset of manifest.assets) {
   if (!registered) {
     errors.push('Missing canonical registry record: ' + asset.id);
   } else {
-    if (registered.file !== asset.path) errors.push('Registry path mismatch: ' + asset.id);
-    if (registered.sha256 !== hash) errors.push('Registry hash mismatch: ' + asset.id);
-    if (registered.status !== asset.status) errors.push('Registry status mismatch: ' + asset.id);
+    if (registered.file !== asset.path) {
+      errors.push('Registry path mismatch: ' + asset.id);
+    }
+    if (registered.sha256 !== hash) {
+      errors.push('Registry hash mismatch: ' + asset.id);
+    }
+    if (registered.status !== asset.status) {
+      errors.push('Registry status mismatch: ' + asset.id);
+    }
   }
 
   if (
     asset.status === 'approved' &&
-    (asset.licenseStatus !== 'redistribution-cleared' || asset.integrationStatus !== 'integrated')
+    (asset.licenseStatus !== 'redistribution-cleared' ||
+      asset.integrationStatus !== 'integrated')
   ) {
     errors.push('Premature approval: ' + asset.id);
   }

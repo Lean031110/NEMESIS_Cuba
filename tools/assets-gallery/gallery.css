@@ -27,8 +27,8 @@ body {
 
 .eyebrow {
   color: var(--accent);
-  letter-spacing: 0.15em;
   font-size: 0.75rem;
+  letter-spacing: 0.15em;
 }
 
 h1 {
@@ -50,18 +50,18 @@ header p {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 16px;
   margin: 24px 0;
-  background: var(--panel);
+  padding: 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
+  background: var(--panel);
 }
 
 .toolbar label {
   display: grid;
+  flex: 1;
   gap: 5px;
   min-width: 150px;
-  flex: 1;
   color: var(--muted);
 }
 
@@ -85,9 +85,9 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
+  background: var(--panel);
 }
 
 .preview {
@@ -95,18 +95,7 @@ button {
   height: 200px;
   place-items: center;
   padding: 12px;
-  background-color: #172327;
-  background-image:
-    linear-gradient(45deg, #223237 25%, transparent 25%),
-    linear-gradient(-45deg, #223237 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #223237 75%),
-    linear-gradient(-45deg, transparent 75%, #223237 75%);
-  background-size: 18px 18px;
-  background-position:
-    0 0,
-    0 9px,
-    9px -9px,
-    -9px 0;
+  background: #172327;
 }
 
 .preview img {
