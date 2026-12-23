@@ -3,6 +3,9 @@ import {
   AUTHORITATIVE_NEIGHBORHOODS,
   DOORS,
   inDoorRange,
+  indexZones,
+  clearDoorAccess,
+  lookupZone,
   FIRST_NEIGHBORHOOD,
 } from './neighborhood.js';
 import { pathIsClear, moveWithinZone } from './movement.js';
@@ -68,4 +71,28 @@ it('cada puerta tiene un retorno, acceso local y destino transitables', () => {
     );
     expect(pathIsClear(zones.get(door.from)!, door.position, door.position)).toBe(true);
   }
+});
+
+it('rechaza registros ambiguos y puertas sin destino', () => {
+  expect(() => indexZones([FIRST_NEIGHBORHOOD], DOORS)).toThrow();
+  expect(() => indexZones(AUTHORITATIVE_NEIGHBORHOODS, [...DOORS, DOORS[0]!])).toThrow();
+  expect(lookupZone('localidad-no-habilitada')).toBeUndefined();
+});
+it('el radio no permite atravesar un muro ni aparecer en un obstáculo', () => {
+  const door = DOORS[0]!;
+  const target = lookupZone(door.to)!.zone;
+  const player = { x: door.position.x - 300, y: door.position.y };
+  const wall = { visualId: 'wall', x: player.x + 100, y: player.y - 50, width: 40, height: 100 };
+  expect(clearDoorAccess(door, FIRST_NEIGHBORHOOD, target, player)).toBe(true);
+  expect(clearDoorAccess(door, { ...FIRST_NEIGHBORHOOD, obstacles: [wall] }, target, player)).toBe(
+    false,
+  );
+  expect(
+    clearDoorAccess(
+      door,
+      FIRST_NEIGHBORHOOD,
+      { ...target, obstacles: [{ ...wall, ...door.arrival }] },
+      player,
+    ),
+  ).toBe(false);
 });
