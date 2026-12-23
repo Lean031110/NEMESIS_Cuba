@@ -1652,6 +1652,11 @@ button.link {
 .phone-stage[data-world='true'] .phone {
   max-width: var(--nc-content-width);
 }
+@media (max-height: 680px) {
+  .phone-stage[data-world='true'] .phone {
+    min-height: var(--nc-viewport-height);
+  }
+}
 .world-app .game-panel {
   margin-bottom: var(--nc-space-4);
 }

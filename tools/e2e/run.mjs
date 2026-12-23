@@ -1403,6 +1403,13 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       const canvas = page.locator('.game-canvas canvas');
       await canvas.waitFor({ state: 'visible', timeout: 20_000 });
       await sleep(600);
+      // Una captura desplaza automáticamente la página. Medir antes para
+      // detectar la entrada desde un dock situado por debajo del viewport.
+      const visible = await canvas.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.top >= 0 && rect.bottom <= window.innerHeight;
+      });
+      assert.ok(visible, 'el barrio debe abrirse dentro de la pantalla');
       const shot = await canvas.screenshot();
       const stats = pixels(shot);
       assert.ok(stats.colors > 5, `el canvas debe tener una escena real (${stats.colors} colores)`);

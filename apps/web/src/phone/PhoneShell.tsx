@@ -95,6 +95,12 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
   const [app, setApp] = useState<AppId>('home');
   const appRef = useRef<AppId>('home');
   appRef.current = app;
+  const phoneRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // El dock puede estar al pie de una página desplazada en pantallas bajas.
+    if (app === 'world')
+      phoneRef.current?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+  }, [app]);
   const [worldMounted, setWorldMounted] = useState(false);
   const [chatTarget, setChatTarget] = useState<string | null>(null);
   const [chatConversation, setChatConversation] = useState<{
@@ -333,7 +339,7 @@ export function PhoneShell({ session, onSignOut, onUnauthorized }: PhoneShellPro
       </header>
 
       <div className="phone-stage" data-world={app === 'world'}>
-        <div className="phone">
+        <div className="phone" ref={phoneRef}>
           <div className="phone__notch" aria-hidden="true" />
           <div className="phone__status">
             <span>{clock}</span>
