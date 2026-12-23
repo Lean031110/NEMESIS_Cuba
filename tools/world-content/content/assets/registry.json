@@ -381,6 +381,82 @@
       "sha256": null,
       "status": "draft",
       "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "generated-ground-tileset-v001",
+      "kind": "sprite-sheet",
+      "author": "NEMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/tilesets/caribbean-ground-v001.svg",
+      "sha256": "2512fa4e284a5a47b0f4356535b3b0da5e7c642cdea7880162744a14c55e4fbc",
+      "status": "review",
+      "note": "Terrenos caribenos: 64 celdas de 16x16; autotile no validado. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+    },
+    {
+      "assetId": "generated-urban-props-v001",
+      "kind": "sprite-sheet",
+      "author": "NEMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/props/urban-props-v001.svg",
+      "sha256": "3cb99c23898f56b0b973c56c2b0738011723af7aa3e871afeb581fad19961140",
+      "status": "review",
+      "note": "Ocho props urbanos, palmera, farola, banco, papelera, parada, arbusto, senal y jardinera. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+    },
+    {
+      "assetId": "generated-cuban-buildings-v001",
+      "kind": "sprite-sheet",
+      "author": "NEMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/buildings/community-buildings-v001.svg",
+      "sha256": "c82583e138da8ef1401cef530a124ce5f110dee15330b42ae92a75375606d1b5",
+      "status": "review",
+      "note": "Seis fachadas conceptuales; pendientes de homologacion VIS-001. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
+    },
+    {
+      "assetId": "generated-citizens-v001",
+      "kind": "sprite-sheet",
+      "author": "NEMESIS CUBA",
+      "originUrl": "https://github.com/Lean031110/NEMESIS_Cuba",
+      "license": {
+        "id": "LicenseRef-Nemesis-Proprietary",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": false,
+        "attribution": false,
+        "file": "LICENSE"
+      },
+      "file": "assets/generated/characters/citizens-front-v001.svg",
+      "sha256": "947e9b1236df33526052208e1bbb8140ca4f116481af7133c48a3b5fa5344e2d",
+      "status": "review",
+      "note": "Ocho poses idle frontales 16x32; sin ciclos de caminata. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
