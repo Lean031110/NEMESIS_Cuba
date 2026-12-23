@@ -244,7 +244,7 @@ export function WorldApp({
           <strong>Tomar una siesta</strong>
           <p className="muted small">
             {siestaSeconds === null
-              ? '30 segundos. Recupera energía parcial y detiene tu tiempo de personaje.'
+              ? '30 segundos reales. Recupera energía parcial; el mundo sigue su reloj.'
               : `Descansando… quedan ${siestaSeconds} s.`}
           </p>
         </div>

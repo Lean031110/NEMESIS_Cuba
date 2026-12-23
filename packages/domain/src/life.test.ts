@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  activeElapsedMs,
   applyPassiveDecay,
   clampStat,
   completeSiesta,
@@ -41,28 +40,20 @@ describe('regla de siesta (producto)', () => {
     expect(capped.recoveredEnergy).toBe(10);
   });
 
-  it('no avanza el reloj del mundo durante la siesta', () => {
+  it('el reloj del mundo avanza también durante la siesta', () => {
     const siesta = startSiesta(5_000);
-    expect(worldTimeAfter(1_000, 5_000, 35_000, [siesta])).toBe(1_000);
-    expect(activeElapsedMs(5_000, 35_000, [siesta])).toBe(0);
-    expect(worldTimeAfter(1_000, 0, 40_000, [siesta])).toBe(1_000 + 10_000);
+    expect(siesta.endsAtMs).toBe(35_000);
+    expect(worldTimeAfter(1_000, 5_000, 35_000)).toBe(1_000 + 30_000);
+    expect(worldTimeAfter(1_000, 0, 40_000)).toBe(1_000 + 40_000);
   });
 
-  it('excluye siestas solapadas parcialmente', () => {
-    const siesta = startSiesta(10_000);
-    expect(activeElapsedMs(0, 20_000, [siesta])).toBe(10_000);
-    expect(activeElapsedMs(20_000, 40_000, [siesta])).toBe(0);
-    expect(activeElapsedMs(0, 40_000, [siesta])).toBe(10_000);
-  });
-
-  it('aplica desgaste solo al tiempo activo', () => {
+  it('aplica el desgaste al tiempo real aunque haya siesta', () => {
+    const state = applyPassiveDecay(createLifeState(), 2 * 3_600_000);
+    expect(state.energy).toBe(94);
+    expect(state.hunger).toBe(92);
+    // La siesta es una actividad, no una exención del reloj.
     const siesta = startSiesta(0);
-    const active = activeElapsedMs(0, 2 * 3_600_000, [siesta]);
-    const state = applyPassiveDecay(createLifeState(), active);
-    expect(active).toBe(2 * 3_600_000 - 30_000);
-    expect(state.energy).toBeLessThan(100);
-    expect(state.hunger).toBeLessThan(100);
-    expect(state.hunger).toBeCloseTo(100 - 4 * ((2 * 3_600_000 - 30_000) / 3_600_000), 3);
+    expect(siesta.endsAtMs - siesta.startedAtMs).toBe(30_000);
   });
 
   it('la saciedad disminuye con el tiempo activo y no se queda en 100', () => {
@@ -91,7 +82,7 @@ describe('regla de siesta (producto)', () => {
 
   it('rechaza entradas inválidas', () => {
     expect(() => startSiesta(-1)).toThrow(LifeRuleError);
-    expect(() => activeElapsedMs(10, 5, [])).toThrow(LifeRuleError);
+    expect(() => worldTimeAfter(0, 10, 5)).toThrow(LifeRuleError);
     expect(() => applyPassiveDecay(createLifeState(), -1)).toThrow(LifeRuleError);
     expect(() => applyPassiveDecay(createLifeState(), 1, { energyDecayPerHour: -1 })).toThrow(
       LifeRuleError,
