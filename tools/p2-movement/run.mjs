@@ -217,6 +217,55 @@ async function main() {
 
   try {
     await group('posición y movimiento', async (suite) => {
+      await suite.test('puerta: distancia, concurrencia, replay, reconexión y vuelta', async () => {
+        await withApp(async ({ app, pool }) => {
+          const zoneId = 'interior-bodega-la-esquina';
+          const door = (target, sequence) => ({
+            ...moveRequest({ version: sequence, payload: { zoneId: target, sequence } }),
+            url: '/worlds/' + WORLD + '/players/me/zone',
+          });
+          const read = () =>
+            app.inject({
+              method: 'GET',
+              url: '/worlds/' + WORLD + '/players/me/position',
+              headers: { authorization: 'Bearer p2-token' },
+            });
+          await read();
+          assert.equal((await app.inject(door(zoneId, 1))).statusCode, 422);
+          const forged = door(zoneId, 1);
+          forged.payload.x = 5500;
+          assert.equal((await app.inject(forged)).statusCode, 400);
+          await pool.query(
+            "UPDATE world_player_state SET x_milli=5500,y_milli=5700 WHERE player_id='player-a'",
+          );
+          await pool.query(
+            `INSERT INTO player_movement_route
+            (world_id,player_id,route_id,status,destination_x_milli,destination_y_milli,path,route_length_milli,travelled_milli,started_at_ms,last_advanced_at_ms)
+            VALUES ($1,'player-a','outside','cancelled',5500,5700,'[{"x":5500,"y":5700}]',0,0,0,0)`,
+            [WORLD],
+          );
+          const request = door(zoneId, 1);
+          const results = await Promise.all([app.inject(request), app.inject(request)]);
+          for (const r of results) {
+            assert.equal(r.statusCode, 200, r.body);
+            assert.equal(r.json().zoneId, zoneId);
+            assert.equal(r.json().version, 2);
+          }
+          const restored = await new PlayerStateStore({ pool }).getState(
+            WORLD,
+            'player-a',
+            1000001,
+          );
+          assert.equal(restored.zoneId, zoneId);
+          assert.equal(restored.route, null);
+          assert.equal(restored.y, 14500);
+          assert.equal((await app.inject(door(zoneId, 2))).statusCode, 422);
+          const back = await app.inject(door('barrio-primer-encuentro', 2));
+          assert.equal(back.statusCode, 200, back.body);
+          assert.equal(back.json().x, 5500);
+          assert.equal((await read()).json().version, 3);
+        });
+      });
       await suite.test('aparición confirmada y movimiento dentro de límites', async () => {
         await withApp(async ({ app, advance }) => {
           const spawn = await app.inject({

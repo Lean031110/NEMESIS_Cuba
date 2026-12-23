@@ -163,3 +163,24 @@ export const FIRST_NEIGHBORHOOD: Neighborhood = Object.freeze({
     }),
   ]),
 });
+
+// Interior original del barrio TEST_ONLY, en las mismas miliunidades que P2.
+export const BODEGA_INTERIOR: Neighborhood = Object.freeze({
+  ...FIRST_NEIGHBORHOOD,
+  id: 'interior-bodega-la-esquina',
+  name: 'Bodega La Esquina · salón',
+  spawn: { x: 12000, y: 14500 },
+  places: [],
+  obstacles: [
+    { visualId: 'mostrador', x: 5000, y: 3800, width: 14000, height: 1600 },
+    { visualId: 'estante-oeste', x: 2000, y: 7000, width: 2000, height: 5200 },
+    { visualId: 'estante-este', x: 20000, y: 7000, width: 2000, height: 5200 },
+  ],
+});
+export const AUTHORITATIVE_NEIGHBORHOODS = Object.freeze([FIRST_NEIGHBORHOOD, BODEGA_INTERIOR]);
+export function neighborhoodDoor(id: string) {
+  if (id === FIRST_NEIGHBORHOOD.id)
+    return FIRST_NEIGHBORHOOD.places.find((p) => p.id === 'bodega-la-esquina');
+  if (id === BODEGA_INTERIOR.id) return { ...BODEGA_INTERIOR.spawn, radius: 700 };
+  return undefined;
+}

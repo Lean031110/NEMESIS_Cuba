@@ -1565,6 +1565,29 @@ async function runViewport(browser, viewport, databaseUrl, mailboxBase) {
       await auditAccessibility(page, 'lugar-en-alcance');
     });
 
+    await step('bodega-entrada-salida', async () => {
+      const door = page.getByTestId('zone-door');
+      for (const [label, zone] of [
+        ['Entrar a la bodega', 'interior-bodega-la-esquina'],
+        ['Salir al barrio', 'barrio-primer-encuentro'],
+      ]) {
+        await page.getByRole('button', { name: label, exact: true }).waitFor();
+        const confirmed = page.waitForResponse(
+          (r) => r.request().method() === 'POST' && r.url().endsWith('/players/me/zone'),
+        );
+        await door.click();
+        const response = await confirmed;
+        assert.equal(response.status(), 200);
+        assert.equal((await response.json()).zoneId, zone);
+        await page.locator('canvas').first().waitFor({ state: 'visible' });
+        if (zone === 'interior-bodega-la-esquina') {
+          await page.getByText('Bodega La Esquina · salón', { exact: true }).first().waitFor();
+          await auditAccessibility(page, 'bodega-interior');
+        }
+      }
+      await page.getByTestId('place-action').waitFor();
+      await page.locator('canvas').first().click({ trial: true });
+    });
     await step('lugar-al-alejarse', async () => {
       await leavePlace(page, network, expectedWalls);
       assert.equal(
