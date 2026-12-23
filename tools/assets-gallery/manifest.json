@@ -28,7 +28,7 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "2512fa4e284a5a47b0f4356535b3b0da5e7c642cdea7880162744a14c55e4fbc"
+      "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b"
     },
     {
       "id": "generated-urban-props-v001",
@@ -50,7 +50,7 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "3cb99c23898f56b0b973c56c2b0738011723af7aa3e871afeb581fad19961140"
+      "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313"
     },
     {
       "id": "generated-cuban-buildings-v001",
@@ -72,7 +72,7 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "c82583e138da8ef1401cef530a124ce5f110dee15330b42ae92a75375606d1b5"
+      "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6"
     },
     {
       "id": "generated-citizens-v001",
@@ -94,7 +94,7 @@
       "integrationStatus": "not-integrated",
       "licenseStatus": "owner-review-required",
       "provider": "procedural-svg",
-      "sha256": "947e9b1236df33526052208e1bbb8140ca4f116481af7133c48a3b5fa5344e2d"
+      "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d"
     }
   ]
 }
