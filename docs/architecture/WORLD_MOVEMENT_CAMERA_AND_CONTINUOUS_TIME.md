@@ -1,4 +1,13 @@
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:30f5b46da1fc1ea3d1fa9b4ab820ce103fae982f85b5e012861d5a0bfd3466c2 -->
+
 # Mundo persistente: tiempo continuo, movimiento por destino, proximidad y cámara
+
+**Corte 23/12/2026.** La sección 10 y el estado al aprobar son históricos. En main `387e84a`, #110, #114 y #123 incorporan destino persistente, reloj y barrio TEST_ONLY. Esto no acredita un mapa real. En la candidata de rescate de #115, `AuthoritativeMovementClient` serializa pasos y destinos con una sola cadena; una ráfaga ya procesada no debe impedir la siguiente intención. Reproducir con `npm test -w @nemesis/web -- src/game/movementClient.test.ts`.
+
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Estado:** CANÓNICO · DECISIONES APROBADAS · IMPLEMENTACIÓN PENDIENTE  
 **Aprobación:** propietario, 2026-12-12  
