@@ -94,5 +94,10 @@
     }
   ],
   "reducedMotion": "usable con movimiento reducido eligiendo flags one-shot o desactivando el bucle",
-  "loopHazards": false
+  "loopHazards": false,
+  "license": {
+    "id": "LicenseRef-Nemesis-Cuba-Assets-1.0",
+    "version": "1.0",
+    "file": "LICENSES/NEMESIS-CUBA-ASSET-LICENSE-1.0.md"
+  }
 }
