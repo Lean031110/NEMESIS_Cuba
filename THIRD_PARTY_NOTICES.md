@@ -32,3 +32,9 @@ reevalúa aquí antes de actualizar.
 | Alpine Linux (imagen base) | MIT y otras | contenedores |
 
 No hay aún assets, tipografías ni música de terceros en el juego.
+
+## Assets generados con PixelLab
+
+| Asset | Herramienta | Fecha | Licencia | Uso |
+|---|---|---|---|---|
+| assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da) | PixelLab MCP create_topdown_tileset (standard, 16px, 16 tiles Wang), id cbf621d2-4124-49eb-afd6-41a9e0e6b621, coste 1 generacion | 2026-12-23 | PixelLab Terms of Service (2026-10-30): el usuario es dueno del copyright de sus creaciones, con uso comercial y no comercial sin permiso adicional. Ver https://www.pixellab.ai/termsofservice | Piloto Camaguey: terreno tierra seca/hierba. Estado review en el registro de assets; no es arte aprobado hasta revision visual e integracion. |

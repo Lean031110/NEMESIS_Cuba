@@ -112,6 +112,8 @@ Decisiones de uso:
    es aproximación sintética documentada.
 2. **C1 — Tileset base top-down** (calle/acera/tierra) vía PixelLab + registro
    del asset con licencia/procedencia. Descargar PNG al repo.
+   - [x] C1a Tierra seca/hierba 16px generado y registrado (2026-12-23, coste 1; ver §6).
+   - [ ] C1b Encadenar asfalto/calle y acera desde base_tile_id upper `2b510533-9e38-464c-bdd2-d26d2cadd370`.
 3. **B2/C2 — Escena piloto "Camagüey — barrio"**: primera escena jugable
    asignada a `cu-camaguey-camaguey` (3008) siguiendo el formato de
    `playable-scenes.json`, con calles, aceras, parque/plaza, edificios por
@@ -127,13 +129,14 @@ Decisiones de uso:
 
 | Fecha | Asset | Herramienta PixelLab | Coste | Destino en repo | Licencia/procedencia |
 |---|---|---|---|---|---|
-| — | (sin generaciones aún) | — | — | — | — |
+| 2026-12-23 | camaguey-tileset-tierra-hierba-16px — tileset Wang 16px tierra seca/hierba (16 tiles, 64x64px) | create_topdown_tileset standard | 1 generacion | assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png (+ .metadata.json) | PixelLab ToS 2026-10-30: propiedad del usuario, uso comercial/no comercial. SHA-256 a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da. Estado review |
 
 ## 7. Registro de chequeos de créditos (cada 12 h)
 
 | Fecha/hora (UTC) | Créditos USD | Generaciones restantes | Generaciones hoy | Decisión |
 |---|---|---|---|---|
 | 2026-12-23 02:29 | $0.00 | 40 / 40 (trial) | 5 | Saldo inicial confirmado con `get_balance`; se programa el chequeo cada 12 h y se inicia la Fase B |
+| 2026-12-23 03:34 | $0.00 | 39 / 40 (trial) | 4 | Primera generacion manual: tileset tierra/hierba Camaguey (coste 1) completado, descargado y validado; ver §6 |
 
 ## 8. Decisiones y limitaciones conocidas
 

@@ -381,6 +381,25 @@
       "sha256": null,
       "status": "draft",
       "note": "Placeholder dibujado por código."
+    },
+    {
+      "assetId": "camaguey-tileset-tierra-hierba-16px",
+      "kind": "image",
+      "author": "PixelLab AI (generado para NEMESIS CUBA)",
+      "originUrl": "https://api.pixellab.ai/mcp/tilesets/cbf621d2-4124-49eb-afd6-41a9e0e6b621/image",
+      "license": {
+        "id": "PixelLab-Terms-2026-10-30",
+        "version": "1.0",
+        "commercialUse": true,
+        "modification": true,
+        "redistribution": true,
+        "attribution": false,
+        "file": "https://www.pixellab.ai/termsofservice"
+      },
+      "file": "assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.png",
+      "sha256": "a3267d5f10b7903cbbe48bd2fa750eb4269b54d3804f7cd05720fc6dc3d175da",
+      "status": "review",
+      "note": "Tileset Wang top-down 16x16 (16 tiles) tierra seca/hierba para piloto Camaguey. PixelLab id cbf621d2-4124-49eb-afd6-41a9e0e6b621, coste 1 generacion, 2026-12-23. Base ids: lower 7e8b2c8e-c858-451f-9e6a-f454aa18ca8f, upper 2b510533-9e38-464c-bdd2-d26d2cadd370. Metadata en assets/tilesets/camaguey-pilot/tileset-tierra-hierba-16px.metadata.json. Terminos PixelLab 2026-10-30: el usuario es dueno de sus creaciones, uso comercial y no comercial. En revision visual; no aprobado para escenas hasta integracion."
     }
   ],
   "notice": "Los valores de licencia describen el permiso interno del titular sobre su propio material; no conceden derechos a terceros. La licencia de distribución sigue pendiente (LICENSE, NOTICE.md)."
