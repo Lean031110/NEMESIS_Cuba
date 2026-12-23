@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { composeAvatar, type AvatarSprite, type CharacterAppearance } from '@nemesis/domain';
 import { GAME_ASSETS } from './assets';
 import type { MovementDirection } from './movementClient';
+import { actorFrameColumn, actorVisualState } from './actorState';
 import { footDepth, poseFrame } from './presentation';
 import { ensureAtlasFrames, readAtlas } from './textureAtlas';
 
@@ -255,13 +256,6 @@ function playerAtlas(scene: Phaser.Scene, appearance: CharacterAppearance): stri
   return key;
 }
 
-const DIRECTION_BASE: Readonly<Record<MovementDirection, number>> = Object.freeze({
-  south: 2,
-  north: 6,
-  east: 10,
-  west: 14,
-});
-
 export interface ActorOptions {
   /** Apariencia del catálogo para el personaje jugador. */
   readonly appearance?: CharacterAppearance;
@@ -333,15 +327,12 @@ export function createActor(
       if (body.frame.name !== frame) body.setFrame(frame);
       return;
     }
-    let column: number;
-    if (walking && animate) {
-      const step = Math.floor(time / 120) % 4;
-      column = (DIRECTION_BASE[facing] ?? 2) + step;
-    } else if (animate) {
-      column = Math.floor(time / 480) % 2;
-    } else {
-      column = 0;
-    }
+    const column = actorFrameColumn({
+      state: actorVisualState(walking && animate),
+      facing,
+      time,
+      animate,
+    });
     const frame = variant === 'player' ? String(column) : `${row}:${column}`;
     if (body.frame.name !== frame) body.setFrame(frame);
   }

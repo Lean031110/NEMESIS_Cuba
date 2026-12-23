@@ -27,6 +27,18 @@ import {
   type TerritorySceneConfig,
 } from './sceneModel';
 import { drawPrefab, drawParkPrefab } from './prefabs';
+import {
+  TERRAIN_DRAW_ORDER,
+  buildTerrainGrid,
+  terrainAt,
+  terrainFrameAt,
+  type TerrainMaterial,
+} from './terrainAutotile';
+import {
+  VEHICLE_DECORATION_MODEL,
+  propIdForDecoration,
+  vehicleColumnForDecoration,
+} from './decorationSprites';
 
 const GROUND = 0x3d3326;
 const DIRT = 0x5b4a35;
@@ -76,19 +88,20 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
   const height = px(config.size.height);
 
   const labels: Phaser.GameObjects.Text[] = [];
+  let terrainTextured = false;
   for (const layer of template.layers) {
     switch (layer) {
       case 'ground':
-        drawGround(scene, config, width, height);
+        terrainTextured = drawGround(scene, config, width, height);
         break;
       case 'roads':
-        drawRoads(scene, config, width, height);
+        drawRoads(scene, config, width, height, terrainTextured);
         break;
       case 'parks':
         drawParks(scene, config);
         break;
       case 'coastal':
-        drawCoastal(scene, config);
+        drawCoastal(scene, config, terrainTextured);
         break;
       case 'buildings':
         drawBuildings(scene, config);
@@ -105,24 +118,64 @@ export function drawTerritoryScene(scene: Phaser.Scene, input: unknown) {
 }
 
 const TILE_SCALE = 2;
+const TILE_SIZE_PX = 16;
+const TERRAIN_CELL_PX = TILE_SIZE_PX * TILE_SCALE;
 
-function tileSprite(
+interface TerrainStamp {
+  readonly column: number;
+  readonly row: number;
+  readonly frame: string;
+}
+
+/**
+ * Pinta el terreno completo en una única RenderTexture por escena.
+ * Cada celda usa una variante de centro o una máscara de transición según sus
+ * vecinos. Las celdas se estampan por prioridad ascendente para que un borde
+ * recortado revele siempre el material correcto y no queden huecos.
+ */
+function renderTerrainTexture(
   scene: Phaser.Scene,
-  key: string,
-  frame: string,
-  x: number,
-  y: number,
+  config: TerritorySceneConfig,
   width: number,
   height: number,
-  depth: number,
-): Phaser.GameObjects.TileSprite | null {
-  if (!ensureAtlasFrames(scene, key)) return null;
-  if (!scene.textures.get(key).has(frame)) return null;
-  return scene.add
-    .tileSprite(x, y, width / TILE_SCALE, height / TILE_SCALE, key, frame)
+): boolean {
+  const key = GAME_ASSETS.terrain.key;
+  if (!ensureAtlasFrames(scene, key)) return false;
+  const grid = buildTerrainGrid(config, {
+    cellPx: TERRAIN_CELL_PX,
+    widthPx: width,
+    heightPx: height,
+  });
+  const texture = scene.textures.get(key);
+  const stamps = new Map<TerrainMaterial, TerrainStamp[]>();
+  for (let row = 0; row < grid.rows; row += 1) {
+    for (let column = 0; column < grid.columns; column += 1) {
+      const material = terrainAt(grid, column, row) ?? 'grass';
+      const frame = terrainFrameAt(grid, column, row);
+      if (!texture.has(frame)) return false;
+      const list = stamps.get(material);
+      if (list === undefined) stamps.set(material, [{ column, row, frame }]);
+      else list.push({ column, row, frame });
+    }
+  }
+  const renderTexture = scene.add
+    .renderTexture(0, 0, width, height)
     .setOrigin(0, 0)
-    .setScale(TILE_SCALE)
-    .setDepth(depth);
+    .setDepth(DEPTH.ground);
+  for (const material of TERRAIN_DRAW_ORDER) {
+    const list = stamps.get(material);
+    if (list === undefined) continue;
+    for (const stamp of list) {
+      renderTexture.stamp(
+        key,
+        stamp.frame,
+        stamp.column * TERRAIN_CELL_PX,
+        stamp.row * TERRAIN_CELL_PX,
+        { originX: 0, originY: 0, scale: TILE_SCALE },
+      );
+    }
+  }
+  return true;
 }
 
 function drawGround(
@@ -130,39 +183,21 @@ function drawGround(
   config: TerritorySceneConfig,
   width: number,
   height: number,
-): void {
+): boolean {
   const px = (value: number): number => value * config.pixelsPerUnit;
-  const terrainKey = GAME_ASSETS.terrain.key;
-  const textured = tileSprite(
-    scene,
-    terrainKey,
-    'grass:center:0',
-    0,
-    0,
-    width,
-    height,
-    DEPTH.ground,
-  );
+  const textured = renderTerrainTexture(scene, config, width, height);
   const g = scene.add.graphics().setDepth(textured ? DEPTH.ground + 0.05 : DEPTH.ground);
-  if (textured === null) {
+  if (!textured) {
     g.fillStyle(GROUND, 1).fillRect(0, 0, width, height);
     for (let y = 0; y < height; y += 24) {
       g.fillStyle(GROUND_LINE, 0.18).fillRect(0, y, width, 1);
     }
-  }
-  if (config.ground.dirtEdge === true) {
-    // Borde de tierra, no una playa: el conjunto INLAND no tiene litoral.
-    if (
-      textured !== null &&
-      tileSprite(scene, terrainKey, 'dirt:center:0', 0, 0, width, 10, DEPTH.ground + 0.02) !== null
-    ) {
-      // Textura de tierra en la franja superior.
-    } else {
+    if (config.ground.dirtEdge === true) {
       g.fillStyle(DIRT, 1).fillRect(0, 0, width, 10);
     }
   }
   for (const building of config.buildings) {
-    g.fillStyle(SIDEWALK, textured === null ? 0.5 : 0.22).fillRoundedRect(
+    g.fillStyle(SIDEWALK, textured ? 0.22 : 0.5).fillRoundedRect(
       px(building.x) - BUILDING_VISUAL_PAD_PX.left,
       px(building.y) - BUILDING_VISUAL_PAD_PX.left,
       px(building.width) + BUILDING_VISUAL_PAD_PX.left + BUILDING_VISUAL_PAD_PX.right,
@@ -170,6 +205,7 @@ function drawGround(
       3,
     );
   }
+  return textured;
 }
 
 function drawRoads(
@@ -177,42 +213,17 @@ function drawRoads(
   config: TerritorySceneConfig,
   width: number,
   height: number,
+  terrainTextured: boolean,
 ): void {
+  // Con textura, calles y aceras se resuelven en la cuadrícula de autotiling.
+  if (terrainTextured) return;
   const px = (value: number): number => value * config.pixelsPerUnit;
-  const terrainKey = GAME_ASSETS.terrain.key;
-  const textured = ensureAtlasFrames(scene, terrainKey);
-  const g = scene.add.graphics().setDepth(textured ? DEPTH.roads - 0.05 : DEPTH.roads);
+  const g = scene.add.graphics().setDepth(DEPTH.roads);
   for (const road of config.roads) {
     const at = px(road.at);
     const size = px(road.width);
     const sidewalk = px(road.sidewalk);
     if (road.orientation === 'horizontal') {
-      if (textured) {
-        if (sidewalk > 0)
-          tileSprite(
-            scene,
-            terrainKey,
-            'sidewalk:center:0',
-            0,
-            at - sidewalk,
-            width,
-            sidewalk,
-            DEPTH.roads,
-          );
-        tileSprite(scene, terrainKey, 'asphalt:center:0', 0, at, width, size, DEPTH.roads + 0.02);
-        if (sidewalk > 0)
-          tileSprite(
-            scene,
-            terrainKey,
-            'sidewalk:center:1',
-            0,
-            at + size,
-            width,
-            sidewalk,
-            DEPTH.roads + 0.01,
-          );
-        continue;
-      }
       if (sidewalk > 0) g.fillStyle(CURB, 0.95).fillRect(0, at - sidewalk, width, sidewalk);
       g.fillStyle(ROAD_BASE, 1).fillRect(0, at, width, size);
       g.fillStyle(ROAD, 1).fillRect(0, at + size * 0.38, width, 2);
@@ -228,32 +239,6 @@ function drawRoads(
         }
       }
     } else {
-      if (textured) {
-        if (sidewalk > 0)
-          tileSprite(
-            scene,
-            terrainKey,
-            'sidewalk:center:2',
-            at - sidewalk,
-            0,
-            sidewalk,
-            height,
-            DEPTH.roads,
-          );
-        tileSprite(scene, terrainKey, 'asphalt:center:1', at, 0, size, height, DEPTH.roads + 0.02);
-        if (sidewalk > 0)
-          tileSprite(
-            scene,
-            terrainKey,
-            'sidewalk:center:3',
-            at + size,
-            0,
-            sidewalk,
-            height,
-            DEPTH.roads + 0.01,
-          );
-        continue;
-      }
       if (sidewalk > 0) g.fillStyle(CURB, 0.95).fillRect(at - sidewalk, 0, sidewalk, height);
       g.fillStyle(ROAD_BASE, 1).fillRect(at, 0, size, height);
       g.fillStyle(ROAD, 1).fillRect(at + size * 0.48, 0, 2, height);
@@ -299,38 +284,17 @@ function drawParks(scene: Phaser.Scene, config: TerritorySceneConfig): void {
   }
 }
 
-function drawCoastal(scene: Phaser.Scene, config: TerritorySceneConfig): void {
+function drawCoastal(
+  scene: Phaser.Scene,
+  config: TerritorySceneConfig,
+  terrainTextured: boolean,
+): void {
   if (config.coastal.length === 0) return;
-  const terrainKey = GAME_ASSETS.terrain.key;
-  const textured = ensureAtlasFrames(scene, terrainKey);
   const g = scene.add.graphics().setDepth(DEPTH.coastal);
   for (const feature of config.coastal) {
-    if (textured && feature.kind === 'sea') {
-      tileSprite(
-        scene,
-        terrainKey,
-        'water:center:0',
-        feature.x * config.pixelsPerUnit,
-        feature.y * config.pixelsPerUnit,
-        feature.width * config.pixelsPerUnit,
-        feature.height * config.pixelsPerUnit,
-        DEPTH.coastal,
-      );
-      continue;
-    }
-    if (textured && feature.kind === 'beach') {
-      tileSprite(
-        scene,
-        terrainKey,
-        'sand:center:0',
-        feature.x * config.pixelsPerUnit,
-        feature.y * config.pixelsPerUnit,
-        feature.width * config.pixelsPerUnit,
-        feature.height * config.pixelsPerUnit,
-        DEPTH.coastal,
-      );
-      continue;
-    }
+    // Mar y playa ya están en la cuadrícula de autotiling; el muelle sigue
+    // siendo geométrico porque no tiene frame en el atlas.
+    if (terrainTextured && feature.kind !== 'jetty') continue;
     drawCoastalFeature(g, feature, config.pixelsPerUnit);
   }
 }
@@ -415,15 +379,6 @@ function drawDecorations(scene: Phaser.Scene, config: TerritorySceneConfig): voi
   }
 }
 
-const PROP_BY_DECORATION: Readonly<Record<string, string>> = Object.freeze({
-  palm: 'palm-large',
-  lamp: 'street-lamp',
-  clothesline: 'laundry-line',
-  crates: 'crate',
-  cart: 'market-stall',
-  domino: 'domino-table',
-});
-
 function drawDecorationSprite(
   scene: Phaser.Scene,
   decoration: Decoration,
@@ -432,10 +387,8 @@ function drawDecorationSprite(
   key: string,
   atlas: ReturnType<typeof readAtlas>,
 ): boolean {
-  if (decoration.kind === 'car' || decoration.kind === 'lamp') return false;
-  let id = PROP_BY_DECORATION[decoration.kind];
-  if (decoration.kind === 'palm' && decoration.variant % 3 === 0) id = 'palm-small';
-  if (id === undefined) return false;
+  const id = propIdForDecoration(decoration);
+  if (id === null) return false;
   const frame = frameIndexFor(atlas, id);
   if (frame === null || !scene.textures.get(key).has(String(frame))) return false;
   scene.add
@@ -455,9 +408,9 @@ function drawVehicleSprite(
   atlas: ReturnType<typeof readAtlas>,
 ): boolean {
   if (decoration.kind !== 'car') return false;
-  const row = atlasRowFor(atlas, 'almendron');
+  const row = atlasRowFor(atlas, VEHICLE_DECORATION_MODEL);
   if (row === null) return false;
-  const column = decoration.color % 2 === 0 ? 1 : 3;
+  const column = vehicleColumnForDecoration(decoration.color);
   const frame = `${row}:${column}`;
   if (!scene.textures.get(key).has(frame)) return false;
   scene.add
