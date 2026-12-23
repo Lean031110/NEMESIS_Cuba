@@ -398,7 +398,7 @@
       },
       "file": "assets/generated/tilesets/caribbean-ground-v001.svg",
       "sha256": "17b9f64eecce21d0093685e0b56a84ee1a27594adb26f07bbfcad4384a92680b",
-      "status": "review",
+      "status": "draft",
       "note": "Terrenos caribenos: 64 celdas de 16x16; autotile no validado. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
     },
     {
@@ -417,7 +417,7 @@
       },
       "file": "assets/generated/props/urban-props-v001.svg",
       "sha256": "f79a00fe0418fc58fb2b69edd1b36f1d7816ee3ed89ab9d403f1865042499313",
-      "status": "review",
+      "status": "draft",
       "note": "Ocho props urbanos, palmera, farola, banco, papelera, parada, arbusto, senal y jardinera. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
     },
     {
@@ -436,7 +436,7 @@
       },
       "file": "assets/generated/buildings/community-buildings-v001.svg",
       "sha256": "1973ad899b78ca1e4437c46f1308f3ba5033ec360d3d6c29d27fc511d5b582f6",
-      "status": "review",
+      "status": "draft",
       "note": "Seis fachadas conceptuales; pendientes de homologacion VIS-001. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
     },
     {
@@ -455,7 +455,7 @@
       },
       "file": "assets/generated/characters/citizens-front-v001.svg",
       "sha256": "f56ebcb69855b04513ff629a8f3778d9079d45da5e1dc94ec4a1008c9b37086d",
-      "status": "review",
+      "status": "draft",
       "note": "Ocho poses idle frontales 16x32; sin ciclos de caminata. Arte vectorial original creado para el proyecto. No integrado; revision del titular y gate de distribucion pendientes."
     }
   ],
